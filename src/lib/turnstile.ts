@@ -41,7 +41,7 @@ function readableFailure(codes: string[]): string {
   }
   if (codes.includes("invalid-input-secret") || codes.includes("missing-input-secret")) {
     // Ours, not theirs. Say so plainly rather than blaming the user.
-    return "Bot verification is misconfigured on the server (TURNSTILE_SECRET). This is not your fault.";
+    return "Bot verification is misconfigured on the server (TURNSTILE_SECRET_KEY). This is not your fault.";
   }
   return `Verification failed (${codes.join(", ") || "no code"}). Try again.`;
 }
@@ -57,7 +57,7 @@ export async function verifyTurnstile(
   token: string | null | undefined,
   remoteIp?: string | null,
 ): Promise<TurnstileResult> {
-  const secret = process.env.TURNSTILE_SECRET?.trim();
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
 
   if (!secret) {
     /*
@@ -70,7 +70,7 @@ export async function verifyTurnstile(
     */
     return {
       ok: false,
-      reason: "Bot verification is not configured on the server (TURNSTILE_SECRET is unset).",
+      reason: "Bot verification is not configured on the server (TURNSTILE_SECRET_KEY is unset).",
       codes: ["missing-input-secret"],
     };
   }

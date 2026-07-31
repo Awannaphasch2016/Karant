@@ -1,43 +1,60 @@
 "use server";
 
-import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { verifyTurnstile, clientIpFrom, TURNSTILE_FIELD } from "@/lib/turnstile";
+import { TURNSTILE_FIELD_NAME as TURNSTILE_FIELD } from "./form-constants";
 import { checkEmail, checkPassword } from "@/lib/auth/password-policy";
 
 /**
- * Sign-in and sign-up, moved server-side.
+ * Sign-in and sign-up, server-side.
  *
- * They used to call `supabase.auth.*` straight from the browser. Turnstile
- * cannot work that way: siteverify needs the secret, the secret cannot reach
- * the client, and a verdict the client computes is a verdict the client can
- * forge. So the browser now posts here, this verifies the token, and only then
- * does Supabase get called.
+ * WHO VERIFIES THE TURNSTILE TOKEN, and why it is not us.
  *
- * The session still lands in cookies exactly as before — `createClient()` is
- * the `@supabase/ssr` server client and writes them through `next/headers`.
- * Nothing about RLS changes: the same Supabase JWT, the same
- * `request.jwt.claims`, the same policies.
+ * This file used to call `verifyTurnstile()` itself and then hand the request
+ * to Supabase. That was wrong twice over, and both showed up the moment it met
+ * a real project:
  *
- * ORDER MATTERS. Turnstile is checked BEFORE the password, and both before
- * Supabase. Validating cheap things first would let an unverified client
- * enumerate which emails are registered by timing the difference.
+ * 1. IT PROTECTED NOTHING. `POST /auth/v1/signup` is publicly reachable with
+ *    the anon key — the key that is, by design, in the browser bundle. A bot
+ *    skips this server action entirely and posts straight to Supabase.
+ *    Demonstrated with one curl. A check on our endpoint cannot defend an
+ *    endpoint that is not ours.
+ *
+ * 2. THE TOKEN IS SINGLE-USE. Cloudflare redeems it at siteverify. With
+ *    Supabase's own captcha protection enabled, the token has to reach Supabase
+ *    unspent; verifying it here first meant Supabase received a used one and
+ *    answered `timeout-or-duplicate`.
+ *
+ * So the token is passed THROUGH to Supabase as `options.captchaToken`, and
+ * Supabase performs siteverify at the endpoint that actually needs defending.
+ * The secret lives in the Supabase dashboard (Authentication > Settings >
+ * Enable Captcha protection), not in our environment.
+ *
+ * `src/lib/turnstile.ts` stays: it is the correct implementation for OUR OWN
+ * endpoints — the S2 upload-init route and anything else we expose — where we
+ * are the only server in the path and the argument above does not apply.
+ *
+ * Everything else is unchanged. The session lands in cookies via
+ * `@supabase/ssr`, and RLS sees the same JWT and the same
+ * `request.jwt.claims` it always did.
  */
 
 export type AuthResult =
   | { ok: true; needsEmailConfirmation: boolean }
   | { ok: false; message: string; problems?: string[] };
 
-async function gate(token: string | null): Promise<{ ok: true } | { ok: false; message: string }> {
-  const h = await headers();
-  const result = await verifyTurnstile(token, clientIpFrom(h));
-  return result.ok ? { ok: true } : { ok: false, message: result.reason };
+/**
+ * Fail fast when the widget produced nothing, so the user gets a sentence
+ * instead of Supabase's `captcha protection: request disallowed`.
+ */
+function requireToken(token: unknown): string | null {
+  return typeof token === "string" && token.length > 0 ? token : null;
 }
 
 export async function signIn(formData: FormData): Promise<AuthResult> {
-  const token = formData.get(TURNSTILE_FIELD);
-  const verified = await gate(typeof token === "string" ? token : null);
-  if (!verified.ok) return { ok: false, message: verified.message };
+  const captchaToken = requireToken(formData.get(TURNSTILE_FIELD));
+  if (!captchaToken) {
+    return { ok: false, message: "Complete the verification challenge, then submit." };
+  }
 
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -53,16 +70,21 @@ export async function signIn(formData: FormData): Promise<AuthResult> {
     makes no sense when they are typing the password that has always worked.
   */
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken },
+  });
   if (error) return { ok: false, message: readableAuthError(error.message) };
 
   return { ok: true, needsEmailConfirmation: false };
 }
 
 export async function signUp(formData: FormData): Promise<AuthResult> {
-  const token = formData.get(TURNSTILE_FIELD);
-  const verified = await gate(typeof token === "string" ? token : null);
-  if (!verified.ok) return { ok: false, message: verified.message };
+  const captchaToken = requireToken(formData.get(TURNSTILE_FIELD));
+  if (!captchaToken) {
+    return { ok: false, message: "Complete the verification challenge, then submit." };
+  }
 
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -82,7 +104,11 @@ export async function signUp(formData: FormData): Promise<AuthResult> {
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { captchaToken },
+  });
   if (error) return { ok: false, message: readableAuthError(error.message) };
 
   /*
@@ -116,6 +142,11 @@ function readableAuthError(message: string): string {
   if (m.includes("password should be at least")) return "That password is too short.";
   if (m.includes("rate limit") || m.includes("too many"))
     return "Too many attempts. Wait a moment and try again.";
+  // Supabase's own captcha verdict, surfaced in words the user can act on.
+  // `timeout-or-duplicate` means the token was already spent — a retry with the
+  // same one, which is why every failure path resets the widget.
+  if (m.includes("captcha") || m.includes("timeout-or-duplicate"))
+    return "Verification failed or expired. The challenge has been reset — try again.";
   if (m.includes("fetch") || m.includes("network"))
     return "Cannot reach the server — check that NEXT_PUBLIC_SUPABASE_URL is set correctly.";
   return message;
