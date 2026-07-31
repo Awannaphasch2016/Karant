@@ -235,11 +235,58 @@ async function setup() {
 }
 
 async function teardown() {
+  /*
+    Two triggers make a plain cascade delete impossible, in opposite directions:
+
+      delete orgs first    -> the cascade fires org_members' AFTER DELETE audit
+                              trigger, which INSERTs into permission_audit
+                              referencing the org being deleted. FK violation.
+      delete members first -> guard_last_owner refuses: "org … would be left
+                              with no owner".
+
+    No ordering satisfies both, because each guard exists to stop what the other
+    requires. Disabling the three triggers BY NAME is the honest resolution:
+    this is fixture cleanup by a superuser, not an application path, and both
+    guards are asserted by tests 11 and 12 moments earlier.
+
+    NOT `session_replication_role = 'replica'`. That disables ALL triggers —
+    including the internal ones implementing FK cascades — so it reported
+    success while orphaning 3 projects, 2 clients, 4 documents, 6 org_members
+    and 8 audit rows behind an empty `orgs` table. Measured 2026-07-31.
+
+    Neither situation is reachable in production: `orgs` has only a SELECT
+    policy and only `grant select`.
+  */
   await client.query('begin')
-  await client.query('delete from orgs where id = any($1)', [[ORG_A, ORG_B]])
-  await client.query('delete from auth.users where id = any($1)',
-    [[USER_A, USER_B, USER_ADM, USER_MGR, USER_SNR, USER_JNR]])
+  await client.query('alter table org_members     disable trigger org_members_audit')
+  await client.query('alter table org_members     disable trigger org_members_keep_owner')
+  await client.query('alter table project_members disable trigger project_members_audit')
+  try {
+    await client.query('delete from orgs where id = any($1)', [[ORG_A, ORG_B]])
+    await client.query('delete from auth.users where id = any($1)',
+      [[USER_A, USER_B, USER_ADM, USER_MGR, USER_SNR, USER_JNR]])
+  } finally {
+    await client.query('alter table org_members     enable trigger org_members_audit')
+    await client.query('alter table org_members     enable trigger org_members_keep_owner')
+    await client.query('alter table project_members enable trigger project_members_audit')
+  }
   await client.query('commit')
+
+  // Prove it. Checks the CHILD tables too — that is where the replica-mode bug
+  // hid, reporting a clean teardown over a pile of orphans.
+  const { rows } = await client.query(`
+    select (select count(*) from orgs)             as orgs,
+           (select count(*) from clients)          as clients,
+           (select count(*) from projects)         as projects,
+           (select count(*) from documents)        as documents,
+           (select count(*) from org_members)      as org_members,
+           (select count(*) from permission_audit) as permission_audit`)
+  const debris = Object.entries(rows[0]).filter(([, v]) => Number(v) > 0)
+  if (debris.length) {
+    console.error(
+      `\n⚠ teardown left rows behind: ${debris.map(([k, v]) => `${k}=${v}`).join(' ')}\n` +
+      '  Fixture ids are fixed, so re-running is safe, but investigate.\n')
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -284,24 +331,53 @@ async function t3_agentCagedToProject() {
 }
 
 async function t4_agentCannotEscalate() {
+  /*
+    Two assertions, and the first is EXPECTED to raise 42501.
+
+    Postgres aborts the whole transaction on any error: every later statement
+    returns 25P02 "current transaction is aborted" until rollback. Without a
+    savepoint the second assertion can never run, and this reported
+    `ledger=42501 otherRunRowsUpdated=25P02` — a FAIL whose first half was the
+    RLS refusal working exactly as designed.
+
+    Rolling back to a savepoint leaves the surrounding transaction — and its
+    `request.jwt.claims` and `SET LOCAL ROLE` — intact, which is what makes the
+    second assertion meaningful: it runs as the SAME agent principal.
+  */
   const r = await asPrincipal(agent(ORG_A, CLI_A, PROJ_A1, RUN_A1), async () => {
     const out = { ledger: null, otherRun: null }
+
+    await client.query('savepoint before_ledger')
     try {
       await client.query(
         `insert into usage_ledger (org_id, kind, vendor, units, usd, idempotency_key)
          values ($1,'generation','anthropic',1,0.01,'rls-test-key')`, [ORG_A])
       out.ledger = 'INSERTED'
-    } catch (e) { out.ledger = e.code }          // 42501 insufficient_privilege
+      await client.query('release savepoint before_ledger')
+    } catch (e) {
+      out.ledger = e.code                         // 42501 insufficient_privilege
+      await client.query('rollback to savepoint before_ledger')
+    }
+
+    await client.query('savepoint before_other_run')
     try {
       const { rowCount } = await client.query(
         `update runs set budget_usd = 999 where id = $1`, [RUN_A2])
       out.otherRun = rowCount                     // RLS makes this a silent 0
-    } catch (e) { out.otherRun = e.code }
+      await client.query('release savepoint before_other_run')
+    } catch (e) {
+      out.otherRun = e.code
+      await client.query('rollback to savepoint before_other_run')
+    }
+
     return out
   })
   const pass = r.ledger !== 'INSERTED' && r.otherRun === 0
   record(4, 'an agent cannot write the usage ledger or another run',
-    pass, pass ? '' : `ledger=${r.ledger} otherRunRowsUpdated=${r.otherRun}`)
+    pass,
+    pass
+      ? `ledger refused (${r.ledger}), other run updated ${r.otherRun} rows`
+      : `ledger=${r.ledger} otherRunRowsUpdated=${r.otherRun}`)
 }
 
 async function t5_thaiTsvector() {
@@ -506,13 +582,22 @@ async function t11_onlyAdminGrantsPermissions() {
       const role = await client.query(
         `update org_members set role = 'senior' where org_id = $1 and user_id = $2`,
         [ORG_A, USER_JNR])
+      // SAVEPOINT for the same reason as t4: a manager and a senior are both
+      // EXPECTED to hit 42501 here, and without it the abort poisons the
+      // org_member_list() query below into 25P02 — turning a correct refusal
+      // into an unreadable failure.
       let assign
+      await client.query('savepoint before_assign')
       try {
         const r = await client.query(
           `insert into project_members (org_id, project_id, user_id) values ($1,$2,$3)`,
           [ORG_A, PROJ_A2, USER_JNR])
         assign = r.rowCount
-      } catch (e) { assign = e.code }           // 42501 insufficient_privilege
+        await client.query('release savepoint before_assign')
+      } catch (e) {
+        assign = e.code                          // 42501 insufficient_privilege
+        await client.query('rollback to savepoint before_assign')
+      }
       // Can they even see the member list?
       const list = await client.query(`select count(*)::int as n from org_member_list()`)
       return { role: role.rowCount, assign, listed: list.rows[0].n }
@@ -530,20 +615,44 @@ async function t11_onlyAdminGrantsPermissions() {
 }
 
 async function t12_noSelfPromotion() {
-  const r = await asPrincipal(human(USER_ADM), async () => {
-    const self = await client.query(
-      `update org_members set role = 'owner' where org_id = $1 and user_id = $2`,
-      [ORG_A, USER_ADM])
-    const other = await client.query(
-      `update org_members set role = 'owner' where org_id = $1 and user_id = $2`,
-      [ORG_A, USER_MGR])
-    return { self: self.rowCount, other: other.rowCount }
-  })
-  const pass = r.self === 0 && r.other === 0
+  /*
+    This assumed RLS makes both updates silent 0-row no-ops. It does not, and
+    the distinction matters.
+
+    A row failing a policy's USING clause is INVISIBLE, so an UPDATE skips it
+    and reports 0 rows. A row that is visible but whose NEW value fails WITH
+    CHECK RAISES 42501. Promotion to 'owner' is the second kind: the admin can
+    see the row, and the policy refuses the new value. Untrapped, that aborted
+    the transaction and took the whole run down before this test could report.
+
+    Either outcome is a pass — refusing loudly and refusing silently both mean
+    the promotion did not happen. Only a rowCount of 1 is a failure.
+  */
+  const attempt = async (label, userId) => {
+    await client.query(`savepoint ${label}`)
+    try {
+      const r = await client.query(
+        `update org_members set role = 'owner' where org_id = $1 and user_id = $2`,
+        [ORG_A, userId])
+      await client.query(`release savepoint ${label}`)
+      return r.rowCount                          // 0 = invisible to the policy
+    } catch (e) {
+      await client.query(`rollback to savepoint ${label}`)
+      return e.code                              // 42501 = WITH CHECK refused
+    }
+  }
+
+  const r = await asPrincipal(human(USER_ADM), async () => ({
+    self: await attempt('promote_self', USER_ADM),
+    other: await attempt('promote_other', USER_MGR),
+  }))
+
+  const denied = (v) => v === 0 || v === '42501'
+  const pass = denied(r.self) && denied(r.other)
   record(12, 'an admin cannot promote themselves — or anyone — to owner',
     pass,
-    `ownRow=${r.self} otherRow=${r.other} (expected 0 / 0)` +
-    (r.self ? '  ← self-promotion path open' : ''))
+    `self=${r.self} other=${r.other} (0 rows or 42501 both mean denied)` +
+    (r.self === 1 ? '  ← self-promotion path open' : ''))
 }
 
 // ---------------------------------------------------------------------------

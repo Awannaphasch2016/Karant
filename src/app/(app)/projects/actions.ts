@@ -9,6 +9,9 @@ const UNIQUE_VIOLATION = "23505";
 const RLS_VIOLATION = "42501";
 const SLUG_ATTEMPTS = 5;
 
+/** Longest ASCII slug kept from a name. Slugs are display ids, not keys. */
+const SLUG_MAX_LEN = 40;
+
 /**
  * A Thai project name yields no ASCII, so the slug falls back to a prefix plus
  * a random suffix. Same reasoning as `(auth)/onboarding/actions.ts` — kept
@@ -21,7 +24,7 @@ function slugify(name: string, fallback: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
+    .slice(0, SLUG_MAX_LEN);
   return ascii.length >= 2 ? ascii : fallback;
 }
 

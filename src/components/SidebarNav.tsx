@@ -11,7 +11,17 @@ type NavItem = {
   /** The sprint that builds this route. Anything past S1 has no page yet. */
   sprint: string;
 };
-type Perms = { clearance: number; canManagePeople: boolean };
+/**
+ * Every field here comes straight from `karant_whoami()`, which derives them
+ * from `role_rank()` server-side. No threshold is re-derived in TypeScript —
+ * a `clearance >= 30` here would be a second copy of a number the database
+ * already owns, and the two would drift the first time a rung moved.
+ */
+type Perms = {
+  canAnswerAsks: boolean;
+  canSeeCosts: boolean;
+  canManagePeople: boolean;
+};
 
 /**
  * `sprint` is not decoration. A link to a route that does not exist yet renders
@@ -23,8 +33,8 @@ const NAV: NavItem[] = [
   { href: "/projects", label: "Projects", show: () => true, sprint: "S1" },
   { href: "/ask", label: "Ask the corpus", show: () => true, sprint: "S5" },
   { href: "/agents", label: "Running agents", show: () => true, sprint: "S1" },
-  { href: "/asks", label: "Waiting on you", show: (p) => p.clearance >= 20, sprint: "S5" },
-  { href: "/usage", label: "Spend", show: (p) => p.clearance >= 30, sprint: "S6" },
+  { href: "/asks", label: "Waiting on you", show: (p) => p.canAnswerAsks, sprint: "S5" },
+  { href: "/usage", label: "Spend", show: (p) => p.canSeeCosts, sprint: "S6" },
   // Admin and owner only — a manager never sees this link, and would be
   // refused by the database even if they did.
   { href: "/admin", label: "Access control", show: (p) => p.canManagePeople, sprint: "S1" },
@@ -35,16 +45,18 @@ const BUILT = new Set(["S1"]);
 
 export function SidebarNav({
   userEmail,
-  clearance,
+  canAnswerAsks,
+  canSeeCosts,
   canManagePeople,
   openAsks,
 }: {
   userEmail: string;
-  clearance: number;
+  canAnswerAsks: boolean;
+  canSeeCosts: boolean;
   canManagePeople: boolean;
   openAsks: number;
 }) {
-  const perms: Perms = { clearance, canManagePeople };
+  const perms: Perms = { canAnswerAsks, canSeeCosts, canManagePeople };
   const pathname = usePathname();
   const router = useRouter();
 
