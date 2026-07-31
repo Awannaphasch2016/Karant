@@ -204,15 +204,15 @@ if (!r2Account || !r2Key || !r2Secret) {
 // ── Turnstile ──────────────────────────────────────────────────────────────
 section("Cloudflare Turnstile  (auth forms)");
 
-const tsSite = env("NEXT_PUBLIC_TURNSTILE_SITE_KEY");
+const tsSite = env("TURNSTILE_SITE_KEY");
 const tsSecret = env("TURNSTILE_SECRET");
 
 if (!tsSite) {
-  fail("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "blank — /login and /signup refuse to submit without it");
+  fail("TURNSTILE_SITE_KEY", "blank — /login and /signup refuse to submit without it");
 } else if (!/^0x[A-Za-z0-9_-]{10,}$/.test(tsSite)) {
-  fail("NEXT_PUBLIC_TURNSTILE_SITE_KEY", `expected 0x… got ${redact(tsSite, 10)}`);
+  fail("TURNSTILE_SITE_KEY", `expected 0x… got ${redact(tsSite, 10)}`);
 } else {
-  pass("NEXT_PUBLIC_TURNSTILE_SITE_KEY", `${tsSite} (public by design)`);
+  pass("TURNSTILE_SITE_KEY", `${tsSite} (public by design)`);
 }
 
 if (!tsSecret) {
