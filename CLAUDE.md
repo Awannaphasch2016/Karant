@@ -24,22 +24,31 @@ without saying so out loud.
 
 ## Do not rebuild these
 
-On disk, reviewed, correct:
+On disk, **applied to a live database and exercised** — not merely reviewed:
 
 ```
-supabase/migrations/0001_init.sql       12 tables, RLS on all, the agent cage
+supabase/migrations/0001_init.sql      12 tables, RLS on all, the agent cage
 supabase/migrations/0002_search.sql    check_coverage, search_chunks, find_precedent
 supabase/migrations/0003_roles.sql     5-role ladder, clearance vs assignment
 supabase/migrations/0004_admin.sql     permission management, last-owner guard
 supabase/migrations/0005_typed_tables  8 typed tables, sensitivity inheritance
-scripts/rls-test.mjs                   12 isolation invariants
+supabase/migrations/0006_ai_settings   per-org model choice + append-only audit
+scripts/rls-test.mjs                   12 isolation invariants — 12/12 passing
+scripts/guards.mjs                     the static guards six acceptance boxes promise
 mcp/index.mjs                          MCP server, 7 tools
+src/lib/supabase/database.types.ts     GENERATED — npm run db:types, never by hand
 src/app/(app)/admin/                   permission dashboard
 src/app/(app)/agents/                  running-agent dashboard
 ```
 
-**If a task appears to require changing a policy in `0001`–`0005`, stop and
+**If a task appears to require changing a policy in `0001`–`0006`, stop and
 raise it.** Those encode decisions that took a full review to reach.
+
+**"Reviewed" is not "runs".** `0001` had been reviewed for months and failed on
+its first real `db push`: `is_org_member()` sat in Section 1 but read
+`org_members`, which Section 2 creates 33 lines later, and Postgres validates a
+`LANGUAGE sql` body at CREATE time. Prefer evidence from a command over
+confidence from a reading — of your own work most of all.
 
 ---
 
@@ -95,21 +104,21 @@ Two different things, and conflating them breaks one or the other.
    "the highlighter is slightly off" and drifts further with each `ำ`.
 3. **Thai numerals `๐-๙` → `0-9`** in indexed and embedded text, on **both** the
    document and the query side. Preserve originals for display.
-3b. **`pg_trgm` cannot tell Thai tone marks apart.** Measured: `similarity('ค่า',
+4. **`pg_trgm` cannot tell Thai tone marks apart.** Measured: `similarity('ค่า',
    'ค้า') = 1.0` — mai ek and mai tho hash into the same 3-byte bucket, and those
    are different words ("cost" vs "trade"). It *does* detect mark presence
    (`0.2` vs the stripped form). So `decisions_question_trgm` is a **fuzzy
    candidate index only** — never use trigram similarity for exact Thai
    matching. Also: `show_trgm` renders every multibyte trigram as `0x…`, so
    reading its output for literal marks always reports a false negative.
-4. **Chunk on characters, not tokens.** The same Thai sentence is 71 tokens on
+5. **Chunk on characters, not tokens.** The same Thai sentence is 71 tokens on
    `cl100k` and 31 on `o200k`. Never a splitter whose ladder ends in `''`.
-5. **`<w:br/>` in a Thai run is a space-less JOIN**, not a paragraph break.
-6. **Never** `/<w:t[^>]*>(.*?)<\/w:t>/` on DOCX — it matches `<w:tab/>` too and
+6. **`<w:br/>` in a Thai run is a space-less JOIN**, not a paragraph break.
+7. **Never** `/<w:t[^>]*>(.*?)<\/w:t>/` on DOCX — it matches `<w:tab/>` too and
    inflated one measured extraction 6×.
-7. **Offsets via `Array.from()`**, not `String.length`. Assert
+8. **Offsets via `Array.from()`**, not `String.length`. Assert
    `Array.from(text).length === char_length(text)` at ingest.
-8. **Glyph corruption is per text run**, not per file. One PDF embeds up to eight
+9. **Glyph corruption is per text run**, not per file. One PDF embeds up to eight
    subset fonts with different broken CMaps. Flag `quality_flag` and set
    `citable = false` — such chunks may inform an answer, never be quoted.
 
@@ -134,9 +143,10 @@ retrieved. **Unresolvable citations are dropped, not rendered.**
 Free: `.md`, `.html`, `.docx`, `.xlsx`, `.pptx`, code, email, **text-layer PDF
 pages** (470 of 551 measured), manual entry. Upload without limit.
 
-Paid, and gated: OCR on text-layer-**absent** pages only (~81/project), vision
-captioning after the free filter cascade (~363 of 1,658). Both metered to
-`usage_ledger` with `idempotency_key`.
+Paid, and gated: OCR on text-layer-**absent** pages only (**81/project measured,
+78 after dedupe ≈ $0.78**), vision captioning after the free filter cascade
+(~363 of 1,658). Both metered to `usage_ledger` with `idempotency_key`.
+Ungated OCR measures **$5.51**, so the gate is worth ~7×.
 
 **Never estimate cost from file size.** `Project_ DMCR MOU.docx` is 300 KB
 holding 428 characters of text; 331 KB is embedded fonts.
@@ -145,8 +155,11 @@ holding 428 characters of text; 331 KB is embedded fonts.
 
 ## Never claim completion
 
-There is no execution environment. Vercel has no filesystem and no subprocess —
-nothing here can clone a repo, install dependencies, build, or run a test suite.
+Two different environments, and the rule differs.
+
+**The deployed product has no execution environment.** Vercel has no filesystem
+and no subprocess — the running agent cannot clone a repo, install dependencies,
+build, or run a test suite. Everything it produces is a draft.
 
 | Never write | Write instead |
 |---|---|
@@ -154,6 +167,13 @@ nothing here can clone a repo, install dependencies, build, or run a test suite.
 | "Fixed the bug" | "Proposed one approach; someone must run the tests" |
 | "All tests pass" | "Wrote 12 test cases; none have been executed" |
 | "Ready for production" | "Ready for review — not built, not deployed" |
+
+**Development has one, so use it.** Never tick a box in `SPRINTS.md` from having
+read the code — name the command and quote its output. A green tick nobody
+verified is worse than an unticked box, because it stops anyone looking again.
+And a check that cannot fail is not a check: break the thing on purpose, watch
+it go red, put it back. Several checks in this repo reported confidently on
+databases they were reading wrong.
 
 Every generated `.md` and every completed run card carries:
 
@@ -173,18 +193,28 @@ npm run env-check      # validate .env.local — shape, then live read-only prob
 npm run db:push        # supabase db push — applies 0001 → 0006
 npm run db:types       # regenerate src/lib/supabase/database.types.ts
 npm run db:seed        # psql -f supabase/seed.sql — karant-dev ONLY
-npm run rls-test       # 12 isolation invariants — karant-test ONLY
+npm run db-checks      # 6 read-only checks against the live schema
+npm run http-checks    # middleware + open-redirect — needs `npm run dev`
+npm run rls-test       # 12 isolation invariants — DESTRUCTIVE, four interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
 node tools/build-flow-doc.mjs prompt/karant-flow.src.html
 ```
 
-**Supabase is hosted. No Docker, no local stack.** Three projects:
-`karant-dev` (seeded, disposable) · `karant-test` (the isolation suite only —
-it inserts into `auth.users` and deletes orgs) · `karant-prod` (migrations only,
-never a reset).
+**Supabase is hosted. No Docker, no local stack.** Not a preference — the
+Supabase CLI's `gen types --db-url` and `db --local` both start containers, so
+type generation goes through `SUPABASE_ACCESS_TOKEN` and the Management API.
+Three projects: `karant-dev` (seeded, disposable) · `karant-test` (the isolation
+suite only) · `karant-prod` (migrations only, never a reset).
 
-`DIRECT_URL` must be the **session pooler, port 5432**. The transaction
-pooler on 6543 rejects `SET LOCAL ROLE`, which every policy test depends on.
+`DIRECT_URL` must be the **session pooler, port 5432**. The transaction pooler
+on 6543 rejects `SET LOCAL ROLE`, which every policy test depends on — and it
+fails looking like a policy bug, not a connection one.
+
+`npm run rls-test` deletes orgs. Four interlocks, the last of which asks *is the
+target empty, or declared a test project?* — the question that matters, rather
+than comparing project names. Keep `KARANT_ALLOW_DESTRUCTIVE_TEST` and
+`KARANT_TEST_PROJECT_REF` **blank** in `.env.local`; pass them per command so
+the interlock stays a decision rather than an ambient setting.
 
 ---
 
