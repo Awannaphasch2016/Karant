@@ -3,7 +3,7 @@
  *
  * `@/lib/turnstile` is `server-only` — importing it from `AuthForm` would fail
  * the build, and correctly so: it holds the siteverify call and reads
- * `TURNSTILE_SECRET`. The form needs one string out of it, so that string lives
+ * `TURNSTILE_SECRET_KEY`. The form needs one string out of it, so that string lives
  * here and the server module imports it from here rather than the other way
  * round.
  */

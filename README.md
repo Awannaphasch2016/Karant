@@ -223,7 +223,7 @@ Two things Vercel needs before any of this works:
   after a deployment changes nothing until the next build. `prebuild` refuses to
   build without them, so a missing value fails loudly instead of shipping a
   green deployment over a site that 500s on every route.
-- **`TURNSTILE_SECRET`.** `verifyTurnstile()` fails closed, so without it every
+- **`TURNSTILE_SECRET_KEY`.** `verifyTurnstile()` fails closed, so without it every
   sign-in and sign-up is refused.
 
 ---

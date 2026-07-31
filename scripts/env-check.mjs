@@ -205,7 +205,7 @@ if (!r2Account || !r2Key || !r2Secret) {
 section("Cloudflare Turnstile  (auth forms)");
 
 const tsSite = env("TURNSTILE_SITE_KEY");
-const tsSecret = env("TURNSTILE_SECRET");
+const tsSecret = env("TURNSTILE_SECRET_KEY");
 
 if (!tsSite) {
   fail("TURNSTILE_SITE_KEY", "blank — /login and /signup refuse to submit without it");
@@ -217,14 +217,14 @@ if (!tsSite) {
 
 if (!tsSecret) {
   fail(
-    "TURNSTILE_SECRET",
+    "TURNSTILE_SECRET_KEY",
     "blank — verifyTurnstile() FAILS CLOSED, so every sign-in and sign-up is refused.\n" +
       "Cloudflare dashboard > Turnstile > your widget > Settings.",
   );
 } else if (tsSecret === tsSite) {
-  fail("TURNSTILE_SECRET", "this is the SITE key, not the secret. The site key is public; the secret is not.");
+  fail("TURNSTILE_SECRET_KEY", "this is the SITE key, not the secret. The site key is public; the secret is not.");
 } else {
-  pass("TURNSTILE_SECRET", redact(tsSecret, 6));
+  pass("TURNSTILE_SECRET_KEY", redact(tsSecret, 6));
 }
 
 // ── Admin ──────────────────────────────────────────────────────────────────
