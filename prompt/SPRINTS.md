@@ -482,8 +482,27 @@ Spec: `PHASE-1.md` §8, §12E
       `สัญญาจ้างทำของ` as missing — refusal sentence in English, filename verbatim
 - [ ] A topic the documents genuinely do not cover returns **"silent"**, distinct
       from "absent"
-- [ ] `reason = 'no_commercial_documents_uploaded'` **also** refuses — it returns
-      `ready = TRUE` and is the trap the gate exists to catch
+- [ ] **`ready` ALONE IS NOT THE GATE.** `ready` is
+      `critical_total = 0 or critical_embedded = critical_total`, so it is
+      **TRUE whenever no commercial document exists at all** — including on a
+      brand-new empty project. Measured 2026-07-31 on a real project with zero
+      documents: `ready = true, reason = 'no_documents'`.
+
+      | reason | ready | must the answer path refuse? |
+      |---|---|---|
+      | `ok` | true | no |
+      | `no_documents` | **true** | **YES** |
+      | `no_commercial_documents_uploaded` | **true** | **YES** |
+      | `commercial_documents_not_ready` | false | yes |
+
+      Two of the four refusing states return `ready = true`. An answer path that
+      branches on `ready` answers commercial questions about a project holding
+      nothing — which is exactly *"reporting absence of a clause as absence of
+      an obligation"*. **Branch on `reason === 'ok'`.**
+
+      `/projects` already does: `CoverageCell` tests
+      `cov.ready && cov.reason === "ok"` and renders "No documents yet" rather
+      than "Ready".
 - [ ] Every factual sentence carries a citation marker
 - [ ] Clicking a citation on a **text-layer PDF** highlights the exact span
 - [ ] Clicking one on a **scanned page** draws a bbox on the rendered image with

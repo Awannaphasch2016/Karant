@@ -37,11 +37,24 @@ const NAV: NavItem[] = [
   { href: "/usage", label: "Spend", show: (p) => p.canSeeCosts, sprint: "S6" },
   // Admin and owner only — a manager never sees this link, and would be
   // refused by the database even if they did.
+  { href: "/admin/members", label: "Members & roles", show: (p) => p.canManagePeople, sprint: "S1" },
   { href: "/admin", label: "Access control", show: (p) => p.canManagePeople, sprint: "S1" },
 ];
 
 /** Routes that exist on disk today. Everything else renders inert. */
 const BUILT = new Set(["S1"]);
+
+/**
+ * Exact match, or a real path segment below it.
+ *
+ * A plain `startsWith` lit BOTH `/admin` and `/admin/members` while on the
+ * latter — two highlighted nav items and no way to tell where you are. It also
+ * would have matched a hypothetical `/admin-archive`, which is not a child at
+ * all. Requiring the `/` makes it a segment boundary rather than a prefix.
+ */
+function isActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export function SidebarNav({
   userEmail,
@@ -69,9 +82,9 @@ export function SidebarNav({
   return (
     <aside className="k-sidebar md:w-60 md:min-h-screen flex md:flex-col overflow-x-auto md:overflow-visible shrink-0">
       <div className="hidden md:block px-5 pt-6 pb-4">
-        <div className="font-bold text-lg leading-tight">Karant</div>
+        <div className="font-bold text-lg leading-tight">KarantAI</div>
         <div className="k-mono text-[10px] mt-1" style={{ color: "var(--nav-fg-dim)" }}>
-          engineering knowledge layer
+          engineering knowledge layer for your Enterprise
         </div>
       </div>
 
@@ -118,7 +131,7 @@ export function SidebarNav({
             <Link
               key={href}
               href={href}
-              className={`${className} ${pathname.startsWith(href) ? "active" : ""}`}
+              className={`${className} ${isActive(pathname, href) ? "active" : ""}`}
             >
               {body}
             </Link>

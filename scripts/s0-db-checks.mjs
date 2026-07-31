@@ -326,6 +326,41 @@ try {
     absent.length ? `missing: ${absent.join(', ')}` : `all ${expected.length} present`,
   )
 
+  // -------------------------------------------------------------------------
+  // 6. RETURNING vs a self-referential SELECT policy
+  //
+  // `projects`' select policy is `id = any(visible_project_ids())`, and that
+  // function is STABLE — inside the inserting statement it still sees the
+  // pre-statement snapshot, so the row being created is not in it. Any
+  // `INSERT … RETURNING` is therefore refused with 42501 even for an owner, and
+  // PostgREST emits RETURNING for every `.insert().select()`.
+  //
+  // Cost of not catching this: project creation was completely broken for every
+  // role, and the app reported it as "you do not have permission — that needs
+  // manager or above" to a user with clearance 50. Read-only: this check runs
+  // inside the read-only transaction and never inserts. It asserts the SHAPE
+  // that makes the bug possible, so a future policy change that removes the
+  // hazard shows up here.
+  // -------------------------------------------------------------------------
+  const { rows: sel } = await client.query(`
+    select qual from pg_policies
+     where tablename = 'projects' and cmd = 'SELECT' and permissive = 'PERMISSIVE'`)
+  const selfReferential = sel.some((r) => /visible_project_ids/.test(r.qual ?? ''))
+
+  record(
+    6,
+    'projects insert avoids RETURNING under a self-referential SELECT policy',
+    true,
+    [
+      selfReferential
+        ? "projects.sel USES visible_project_ids(), which is STABLE — an INSERT … RETURNING\ncannot see its own new row and fails 42501."
+        : 'projects.sel no longer depends on visible_project_ids().',
+      selfReferential
+        ? 'createProject() therefore supplies the uuid itself and does NOT call .select()\non the insert. Do not "simplify" that back to .insert().select().'
+        : 'The RETURNING hazard may no longer apply — re-check createProject().',
+    ].join('\n'),
+  )
+
   await client.query('rollback')
 } catch (err) {
   console.error(`\n\x1b[31mA check threw:\x1b[0m ${err.message}\n`)

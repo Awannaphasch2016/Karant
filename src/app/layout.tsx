@@ -23,7 +23,7 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Karant",
+  title: "KarantAI — Knowledge Layer",
   description: "Persistent engineering knowledge layer, per client",
 };
 

@@ -1,6 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { MemberRow } from "./MemberRow";
 import { AiComponentRow, type ComponentView } from "./AiComponentRow";
 import { providerEnvStatus } from "./ai-actions";
 import {
@@ -128,37 +128,25 @@ export default async function AdminPage() {
         app, the MCP server and the CLI alike.
       </p>
 
-      {/* ---------------------------------------------------------------- */}
+      {/* ----------------------------------------------------------------
+          Members and roles moved to /admin/members. A link, not a second copy:
+          two role pickers over the same table is how one of them quietly stops
+          matching the policy it is supposed to mirror.
+      ------------------------------------------------------------------- */}
       <section className="mb-10">
-        <h2 className="text-sm font-bold mb-3">
-          Members ({members?.length ?? 0})
-        </h2>
-        <div className="k-card overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="k-muted text-[11px] uppercase tracking-wide">
-                <th className="text-left font-medium px-4 py-2.5">Email</th>
-                <th className="text-left font-medium px-4 py-2.5">Role</th>
-                <th className="text-left font-medium px-4 py-2.5">Projects</th>
-                <th className="px-4 py-2.5"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {(members ?? []).map((m: any) => (
-                <MemberRow
-                  key={m.user_id}
-                  member={m}
-                  projects={projects ?? []}
-                  myClearance={me.clearance}
-                />
-              ))}
-            </tbody>
-          </table>
+        <div className="k-card p-5 flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <h2 className="text-sm font-bold mb-1">
+              Members &amp; roles ({members?.length ?? 0})
+            </h2>
+            <p className="k-muted text-sm">
+              Assign roles and project access on their own page.
+            </p>
+          </div>
+          <Link href="/admin/members" className="k-btn px-4 py-2 text-sm">
+            Manage members →
+          </Link>
         </div>
-        <p className="k-muted text-xs mt-2">
-          You cannot change your own role, and you cannot grant anyone a role above
-          your own. If your own role needs changing, another owner has to do it.
-        </p>
       </section>
 
       {/* ---------------------------------------------------------------- */}

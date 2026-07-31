@@ -91,23 +91,47 @@ export async function createProject(input: {
   }
 
   // --- create the project -------------------------------------------------
+  /*
+    NO `.select()` HERE, and the id is generated client-side. Both deliberate.
+
+    PostgREST turns `.insert().select()` into `INSERT … RETURNING`, and RETURNING
+    makes Postgres apply the SELECT policy to the new row. That policy is
+
+      using (id = any(visible_project_ids()))
+
+    and `visible_project_ids()` is STABLE, so inside the inserting statement it
+    still sees the pre-statement snapshot — the row being created is not in it.
+    The insert succeeds and the RETURNING is refused, surfacing as 42501, which
+    `createProject` then reported as "you do not have permission … needs manager
+    or above" to an OWNER with clearance 50.
+
+    Measured 2026-07-31 against the live database:
+      INSERT without RETURNING  → OK
+      INSERT … RETURNING id     → 42501
+      visible_project_ids()     → []
+
+    It was never a permission problem, and it blocked EVERY project creation for
+    every role, not just the first one in an org.
+
+    Supplying the uuid ourselves means no RETURNING is needed: the value is
+    already known. `projects.id` still defaults to gen_random_uuid() for anyone
+    inserting without one.
+  */
   const base = slugify(projectName, "project");
 
   for (let attempt = 0; attempt < SLUG_ATTEMPTS; attempt++) {
-    const { data, error } = await supabase
-      .from("projects")
-      .insert({
-        org_id: orgId,
-        client_id: clientId,
-        name: projectName,
-        slug: withSuffix(base, attempt),
-      })
-      .select("id")
-      .single();
+    const projectId = crypto.randomUUID();
+    const { error } = await supabase.from("projects").insert({
+      id: projectId,
+      org_id: orgId,
+      client_id: clientId,
+      name: projectName,
+      slug: withSuffix(base, attempt),
+    });
 
     if (!error) {
       revalidatePath("/projects");
-      return { ok: true, projectId: data.id };
+      return { ok: true, projectId };
     }
 
     if (error.code === UNIQUE_VIOLATION) continue;
