@@ -1,0 +1,476 @@
+#!/usr/bin/env node
+/**
+ * Karant MCP server — v0, stdio transport.
+ *
+ * Exposes a software house's own engineering corpus to any MCP-capable AI
+ * client (Claude Code, Claude Desktop, Cursor, Windsurf, Cline, VS Code).
+ *
+ * DESIGN NOTES THAT MATTER:
+ *
+ *  - No authorisation logic lives here. The server talks to Supabase with the
+ *    caller's own token, so every RLS policy in 0001_init.sql applies. If this
+ *    file had a bug that asked for another client's rows, the database would
+ *    still refuse. That is the point of pushing isolation into RLS.
+ *
+ *  - Thai queries are segmented HERE, with the same Intl.Segmenter the ingest
+ *    worker uses. Postgres has no Thai text-search configuration; an unsegmented
+ *    Thai query matches nothing and raises no error.
+ *
+ *  - karant_check_coverage is described so the calling model is pushed to run it
+ *    before commercial questions. That is a nudge, not a guarantee — the real
+ *    enforcement is that karant_search returns a coverage warning alongside
+ *    every result set, so an answer built on an incomplete corpus carries the
+ *    caveat into the model's context whether it asked or not.
+ *
+ *  - v0 is lexical-only retrieval. It works the day you run `supabase db reset`,
+ *    with no embedding provider wired up. Dense search arrives by passing an
+ *    embedding into search_chunks(); the SQL already accepts it.
+ */
+
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import { createClient } from '@supabase/supabase-js'
+import { z } from 'zod'
+
+const SUPABASE_URL = process.env.KARANT_SUPABASE_URL
+const TOKEN = process.env.KARANT_TOKEN
+const ANON = process.env.KARANT_SUPABASE_ANON_KEY
+
+if (!SUPABASE_URL || !TOKEN || !ANON) {
+  console.error(
+    'Missing config. Set KARANT_SUPABASE_URL, KARANT_SUPABASE_ANON_KEY and KARANT_TOKEN.\n' +
+    'See mcp/README.md.',
+  )
+  process.exit(1)
+}
+
+const db = createClient(SUPABASE_URL, ANON, {
+  global: { headers: { Authorization: `Bearer ${TOKEN}` } },
+  auth: { persistSession: false, autoRefreshToken: false },
+})
+
+// ---------------------------------------------------------------------------
+// Thai handling. Both of these must match the ingest worker exactly or lexical
+// retrieval silently degrades to nothing.
+// ---------------------------------------------------------------------------
+
+const hasThai = (s) => /[฀-๿]/.test(s)
+
+/** NFC exactly once. Never NFKC: it decomposes ำ (U+0E33) and shifts every
+ *  downstream character offset, which presents as "the highlighter is slightly
+ *  off on some documents" and drifts further with each ำ. */
+const nfc = (s) => s.normalize('NFC')
+
+function segment(query) {
+  const q = nfc(query)
+  if (!hasThai(q)) return q
+  const seg = new Intl.Segmenter('th', { granularity: 'word' })
+  return Array.from(seg.segment(q))
+    .map((x) => x.segment)
+    .filter((x) => x.trim().length > 0)
+    .join(' ')
+}
+
+const text = (s) => ({ content: [{ type: 'text', text: s }] })
+const fail = (s) => ({ content: [{ type: 'text', text: s }], isError: true })
+
+// ---------------------------------------------------------------------------
+
+const server = new McpServer({ name: 'karant', version: '0.1.0' })
+
+// --- identity --------------------------------------------------------------
+
+server.registerTool(
+  'karant_whoami',
+  {
+    title: 'Who is this user and what may they see',
+    description:
+      'Report the current user\'s organisation, role and permissions. Call this when a ' +
+      'search returns less than the user expected, or before telling them something is ' +
+      'not in the corpus — it may be present but above their clearance. A refusal that ' +
+      'says "the cost sheet is restricted to managers" is honest; one that implies the ' +
+      'document does not exist is not. This tool reports permissions, it does not grant ' +
+      'them: the database enforces them regardless of what you do with this answer.',
+    inputSchema: {},
+  },
+  async () => {
+    const { data, error } = await db.rpc('karant_whoami')
+    if (error) return fail(`Query failed: ${error.message}`)
+    const me = data?.[0]
+    if (!me) return fail('This token is not attached to any organisation.')
+
+    return text(
+      [
+        `Organisation: ${me.org_name}`,
+        `Role: ${me.role} (clearance ${me.clearance})`,
+        `Projects you can reach: ${me.visible_projects}`,
+        '',
+        `${me.can_see_commercial ? '✅' : '⛔'} see contracts and cost sheets`,
+        `${me.can_answer_asks ? '✅' : '⛔'} answer questions an agent sends back`,
+        `${me.can_approve_risky ? '✅' : '⛔'} approve high-risk items (auth · production · PII)`,
+        `${me.can_see_costs ? '✅' : '⛔'} see spend`,
+      ].join('\n'),
+    )
+  },
+)
+
+// --- projects --------------------------------------------------------------
+
+server.registerTool(
+  'karant_list_projects',
+  {
+    title: 'List projects',
+    description:
+      'List every client project this user can access, with its status and how much of ' +
+      'its corpus is indexed. Call this first when the user names a project loosely — ' +
+      'project names are Thai and rarely typed exactly.',
+    inputSchema: {},
+  },
+  async () => {
+    const { data, error } = await db
+      .from('projects')
+      .select('id, slug, name, status, contract_value_thb, clients(name)')
+      .order('name')
+    if (error) return fail(`Query failed: ${error.message}`)
+    if (!data?.length) return text('No projects visible to this token.')
+
+    const lines = data.map(
+      (p) =>
+        `- ${p.name}  [${p.slug}]\n  id: ${p.id}\n  client: ${p.clients?.name ?? '—'}` +
+        `  ·  status: ${p.status}` +
+        (p.contract_value_thb ? `  ·  ฿${Number(p.contract_value_thb).toLocaleString()}` : ''),
+    )
+    return text(`${data.length} project(s):\n\n${lines.join('\n\n')}`)
+  },
+)
+
+// --- coverage --------------------------------------------------------------
+
+server.registerTool(
+  'karant_check_coverage',
+  {
+    title: 'Check what the corpus is missing',
+    description:
+      'REQUIRED before answering any question about money, contract terms, deadlines, ' +
+      'penalties, acceptance criteria, warranty or scope. Reports which commercially ' +
+      'critical documents (SOW, contract, TOR, cost sheet) are absent or still ' +
+      'processing, and which uploaded documents are only fragments of a larger file. ' +
+      'If this reports ready=false you must refuse the question and name the missing ' +
+      'file — never answer from what happens to be indexed. Reporting absence of a ' +
+      'clause as absence of an obligation is the worst possible output.',
+    inputSchema: { project_id: z.string().uuid() },
+  },
+  async ({ project_id }) => {
+    const { data, error } = await db.rpc('check_coverage', { p_project_id: project_id })
+    if (error) return fail(`Coverage check failed: ${error.message}`)
+    const c = data?.[0]
+    if (!c) return fail('No coverage row returned — project id may not be visible to this token.')
+
+    const out = [
+      c.ready ? '✅ READY' : '⛔ NOT READY — refuse commercial questions',
+      `reason: ${c.reason}`,
+      `documents: ${c.docs_embedded}/${c.docs_total} indexed`,
+      `commercially critical: ${c.critical_embedded}/${c.critical_total} indexed`,
+    ]
+    if (c.missing_files?.length) {
+      out.push('', 'MISSING — name these back to the user:', ...c.missing_files.map((f) => `  · ${f}`))
+    }
+    if (c.fragments?.length) {
+      out.push('', 'FRAGMENTS — these are partial documents, not whole ones:',
+        ...c.fragments.map((f) => `  · ${f}`))
+    }
+    return text(out.join('\n'))
+  },
+)
+
+// --- search ----------------------------------------------------------------
+
+server.registerTool(
+  'karant_search',
+  {
+    title: 'Search project documents',
+    description:
+      'Search one or more client projects and return passages with citation anchors. ' +
+      'Pass several project ids to answer cross-project questions such as "what does ' +
+      'this agency always require of us?". Queries may be Thai or English — the server ' +
+      'segments Thai itself. Every result carries a citable flag: passages marked ' +
+      'citable=false came from a vision caption or a document with a corrupt font map, ' +
+      'so they may inform an answer but must never be quoted verbatim.',
+    inputSchema: {
+      project_ids: z.array(z.string().uuid()).min(1).max(5),
+      query: z.string().min(1),
+      limit: z.number().int().min(1).max(20).default(8),
+    },
+  },
+  async ({ project_ids, query, limit }) => {
+    const seg = segment(query)
+
+    const { data, error } = await db.rpc('search_chunks', {
+      p_project_ids: project_ids,
+      p_query_seg: seg,
+      p_embedding: null, // v0: lexical only
+      p_limit: limit,
+    })
+    if (error) return fail(`Search failed: ${error.message}`)
+
+    // Coverage travels with every result set, so an answer built on a partial
+    // corpus carries the caveat even when the model skipped the gate.
+    const warnings = []
+    for (const pid of project_ids) {
+      const { data: cov } = await db.rpc('check_coverage', { p_project_id: pid })
+      const c = cov?.[0]
+      // Warn on ANY reason other than 'ok' — not just !ready.
+      // check_coverage() returns ready=TRUE when critical_total = 0, i.e. when
+      // nothing that could answer a contract question was ever uploaded. That
+      // is the exact case the gate exists to catch, and testing !ready alone
+      // sails straight past it.
+      if (c && c.reason !== 'ok') {
+        const detail =
+          c.reason === 'no_commercial_documents_uploaded'
+            ? ' — no SOW, contract, TOR or cost sheet has been uploaded at all. ' +
+              'Refuse commercial questions and say which types are absent.'
+            : c.missing_files?.length
+              ? ` — missing: ${c.missing_files.join(', ')}`
+              : ''
+        warnings.push(`⚠ project ${pid}: ${c.reason}${detail}`)
+      }
+      if (c?.fragments?.length) {
+        warnings.push(`⚠ project ${pid}: partial documents — ${c.fragments.join(' · ')}`)
+      }
+    }
+
+    if (!data?.length) {
+      return text(
+        [
+          `No passages matched "${query}".`,
+          `(segmented as: ${seg})`,
+          '',
+          'This means the corpus does not contain it — NOT that the answer is "no".',
+          ...warnings,
+        ].join('\n'),
+      )
+    }
+
+    const blocks = data.map((r, i) => {
+      const a = r.anchor ?? {}
+      let where
+      switch (r.anchor_kind) {
+        case 'pdf_ocr':
+        case 'pdf_text':
+          where = `p. ${a.page_label ?? r.page_index}` +
+            (r.anchor_kind === 'pdf_ocr' ? ' (OCR)' : '')
+          break
+        case 'ooxml_docx':
+          where = `para ${a.paragraph_index}` + (a.clause ? ` · clause ${a.clause}` : '')
+          break
+        case 'xlsx':
+          where = `${a.sheet_name} ${a.cell_range}`
+          break
+        case 'manual':
+          where = `noted by ${a.author ?? 'unknown'} · ${a.written_at ?? ''}`
+          break
+        default:
+          where = r.anchor_kind
+      }
+      const flag = r.citable
+        ? ''
+        : `\n  ⚠ NOT QUOTABLE (${r.quality_flag ?? 'derived'}) — use for context only`
+      return (
+        `[S${i + 1}] ${r.filename} · ${where}${flag}\n` +
+        `${r.text}\n` +
+        `  ↳ chunk_id=${r.chunk_id} doc=${r.document_id} type=${r.doc_type}`
+      )
+    })
+
+    return text([...warnings, warnings.length ? '' : null, ...blocks].filter(Boolean).join('\n\n'))
+  },
+)
+
+// --- decisions -------------------------------------------------------------
+
+server.registerTool(
+  'karant_get_decisions',
+  {
+    title: 'Past architecture decisions',
+    description:
+      'Return accepted decision records (ADRs) for a project, newest first. Use before ' +
+      'proposing an architectural approach: these are constraints the team already ' +
+      'settled, with the reasoning. Do not re-litigate one without saying you are doing ' +
+      'so. A decision with superseded_by set is history, not current guidance.',
+    inputSchema: {
+      project_id: z.string().uuid(),
+      search: z.string().optional(),
+    },
+  },
+  async ({ project_id, search }) => {
+    let q = db
+      .from('decisions')
+      .select('display_no, slug, question, outcome, rationale, status, valid_from, resolved_at')
+      .eq('project_id', project_id)
+      .eq('status', 'accepted')
+      .is('superseded_by', null)
+      .order('resolved_at', { ascending: false })
+      .limit(20)
+    if (search) q = q.ilike('question', `%${nfc(search)}%`)
+
+    const { data, error } = await q
+    if (error) return fail(`Query failed: ${error.message}`)
+    if (!data?.length) return text('No accepted decisions recorded for this project yet.')
+
+    return text(
+      data
+        .map(
+          (d) =>
+            `ADR-${String(d.display_no).padStart(4, '0')} — ${d.slug}` +
+            `  (decided ${d.resolved_at?.slice(0, 10) ?? '—'})\n` +
+            `  Question: ${d.question}\n` +
+            `  Outcome: ${d.outcome}\n` +
+            `  Rationale: ${d.rationale}`,
+        )
+        .join('\n\n'),
+    )
+  },
+)
+
+// --- document detail -------------------------------------------------------
+
+server.registerTool(
+  'karant_get_document',
+  {
+    title: 'Read a document',
+    description:
+      'Return a document\'s metadata and its passages in order. Use after karant_search ' +
+      'when you need surrounding context rather than isolated matches. Check ' +
+      'is_fragment: a fragment is part of a larger file, so anything absent from it may ' +
+      'exist in the part that was never uploaded.',
+    inputSchema: {
+      document_id: z.string().uuid(),
+      from_ordinal: z.number().int().min(1).default(1),
+      limit: z.number().int().min(1).max(50).default(20),
+    },
+  },
+  async ({ document_id, from_ordinal, limit }) => {
+    const { data: doc, error: de } = await db
+      .from('documents')
+      .select('filename, doc_type, status, page_count, is_fragment, fragment_note, ' +
+              'extraction_confidence, thai_glyph_corrupt, source_type')
+      .eq('id', document_id)
+      .single()
+    if (de) return fail(`Document not found or not visible: ${de.message}`)
+
+    const { data: chunks, error: ce } = await db
+      .from('chunks')
+      .select('ordinal, text, page_index, citable, quality_flag')
+      .eq('document_id', document_id)
+      .gte('ordinal', from_ordinal)
+      .order('ordinal')
+      .limit(limit)
+    if (ce) return fail(`Query failed: ${ce.message}`)
+
+    const head = [
+      `${doc.filename}  ·  ${doc.doc_type}  ·  ${doc.status}`,
+      doc.page_count ? `${doc.page_count} pages` : null,
+      doc.extraction_confidence != null
+        ? `Extraction confidence: ${(doc.extraction_confidence * 100).toFixed(0)}%`
+        : null,
+      doc.is_fragment ? `⚠ FRAGMENT — ${doc.fragment_note ?? 'partial document'}` : null,
+      doc.thai_glyph_corrupt
+        ? '⚠ The Thai font in this file is corrupt — some text is readable but MUST NOT be quoted verbatim'
+        : null,
+    ].filter(Boolean)
+
+    const body = (chunks ?? []).map(
+      (c) =>
+        `[${c.ordinal}]${c.page_index ? ` p. ${c.page_index}` : ''}` +
+        `${c.citable ? '' : ' ⚠ do not quote'}\n${c.text}`,
+    )
+
+    return text([head.join('\n'), '', ...body].join('\n\n'))
+  },
+)
+
+// --- write back ------------------------------------------------------------
+
+server.registerTool(
+  'karant_add_note',
+  {
+    title: 'Save a note to the project',
+    description:
+      'Record something learned that is not written in any delivered document — a client ' +
+      'habit, a gotcha, why an approach was abandoned. This is the highest-value and ' +
+      'cheapest input the system takes: no extraction, no OCR, perfect provenance. ' +
+      'Ask the user before saving; do not record notes unprompted.',
+    inputSchema: {
+      project_id: z.string().uuid(),
+      subject: z.string().min(3).max(200),
+      body: z.string().min(10),
+      tags: z.array(z.string()).max(10).default([]),
+    },
+  },
+  async ({ project_id, subject, body, tags }) => {
+    const { data: proj, error: pe } = await db
+      .from('projects').select('org_id, name').eq('id', project_id).single()
+    if (pe) return fail(`Project not visible: ${pe.message}`)
+
+    const { data: doc, error } = await db
+      .from('documents')
+      .insert({
+        org_id: proj.org_id,
+        project_id,
+        source_type: 'manual',
+        filename: nfc(subject),
+        title: nfc(subject),
+        doc_type: 'note',
+        tags,
+        // 'chunked', not 'pending': a manual note has no bytes to fetch and
+        // nothing to extract, so it enters the pipeline at the embed step.
+        status: 'chunked',
+      })
+      .select('id')
+      .single()
+    if (error) return fail(`Save failed: ${error.message}`)
+
+    // The note text IS the content. It has to be persisted here — there is no
+    // R2 object and no extractor pass that would ever supply it later.
+    const noteText = nfc(body)
+    const { error: ce } = await db.from('chunks').insert({
+      org_id: proj.org_id,
+      project_id,
+      document_id: doc.id,
+      ordinal: 1,
+      text: noteText,
+      // Same segmenter as ingest. Without it the lexical leg is dead for this
+      // chunk alone — the worst kind of partial failure, because everything
+      // else keeps working.
+      text_seg: segment(noteText),
+      lang: hasThai(noteText) ? 'th' : 'en',
+      anchor_kind: 'manual',
+      anchor: { kind: 'manual', written_at: new Date().toISOString().slice(0, 10) },
+      citable: true,
+      quality_flag: 'clean',
+      // Codepoints, not UTF-16 units — offsets must agree with Postgres char_length().
+      char_length: Array.from(noteText).length,
+    })
+
+    if (ce) {
+      // Never leave a documents row whose content was silently dropped: it would
+      // count towards coverage and answer as an empty source.
+      await db.from('documents').delete().eq('id', doc.id)
+      return fail(`Save failed while writing the note body: ${ce.message}`)
+    }
+
+    return text(
+      `Saved to project ${proj.name}\n` +
+      `document_id: ${doc.id}\n` +
+      `Subject: ${subject}\n` +
+      `Length: ${Array.from(noteText).length} characters\n\n` +
+      `Findable immediately by lexical search · it joins dense search once the worker embeds it`,
+    )
+  },
+)
+
+// ---------------------------------------------------------------------------
+
+const transport = new StdioServerTransport()
+await server.connect(transport)
+console.error('karant mcp server ready (stdio)')

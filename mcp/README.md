@@ -1,0 +1,188 @@
+# Karant MCP Server
+
+เอกสารนี้เขียนสำหรับคนที่ยังไม่เคยทำ MCP มาก่อน อ่านจากบนลงล่างได้เลย
+
+---
+
+## MCP คืออะไร (สั้นที่สุดที่จะสั้นได้)
+
+**MCP = Model Context Protocol** — มาตรฐานกลางที่ให้ AI เรียกใช้เครื่องมือภายนอกได้
+
+เทียบง่าย ๆ: **MCP คือพอร์ต USB-C ของ AI** ก่อนมี USB-C อุปกรณ์แต่ละยี่ห้อมีสายชาร์จของตัวเอง ก่อนมี MCP ถ้าอยากให้ Claude เข้าถึงข้อมูลคุณต้องเขียนแบบหนึ่ง อยากให้ Cursor เข้าถึงต้องเขียนอีกแบบ ตอนนี้เขียนครั้งเดียวใช้ได้ทุกตัว
+
+ประกอบด้วย 3 ส่วน:
+
+| ส่วน | คืออะไร | ในโปรเจกต์นี้ |
+|---|---|---|
+| **Host** | โปรแกรมที่ผู้ใช้เปิด | Claude Code, Cursor, Windsurf |
+| **Client** | ตัวเชื่อมข้างใน host | host จัดการให้เอง ไม่ต้องเขียน |
+| **Server** | โปรแกรมที่ให้เครื่องมือ | **ไฟล์นี้** — `index.mjs` |
+
+Server ให้ได้ 3 อย่าง — **Tools** (ฟังก์ชันที่ AI เรียก) · **Resources** (ข้อมูลที่อ่านได้) · **Prompts** (เทมเพลตสำเร็จรูป) เราใช้แค่ Tools
+
+**การเชื่อมต่อมี 2 แบบ:**
+- **stdio** — server รันบนเครื่องผู้ใช้ คุยผ่าน stdin/stdout เหมือนเรียกโปรแกรม CLI ← **ตัวนี้ใช้แบบนี้**
+- **HTTP (remote)** — server รันบนคลาวด์ ผู้ใช้ล็อกอินผ่าน OAuth ← ค่อยทำตอนมีลูกค้าจริง
+
+---
+
+## ทำไมเริ่มจาก stdio
+
+เพราะไม่ต้องมี OAuth ไม่ต้อง deploy ไม่ต้องมีโดเมน รันบนเครื่องได้เลยวันนี้ พอมีลูกค้าจ่ายเงินจริงค่อยย้ายไป remote + OAuth ซึ่งเป็นการเปลี่ยน transport ชั้นเดียว **ตัว tools ทั้ง 6 ตัวไม่ต้องแก้เลย**
+
+---
+
+## ติดตั้ง
+
+### 1. ลง dependencies
+
+```bash
+cd mcp && npm install
+```
+
+### 2. เตรียมฐานข้อมูล
+
+**ไม่ใช้ Docker และไม่ใช้ local stack** — ใช้โปรเจกต์จริงบน supabase.com
+
+```bash
+supabase link --project-ref <ref>
+supabase db push                              # 0001 → 0004
+psql "$DIRECT_URL" -f ../supabase/seed.sql   # เฉพาะโปรเจกต์ dev
+```
+
+`DIRECT_URL` ให้ใช้ **session pooler port 5432** ไม่ใช่ transaction pooler 6543
+
+### 3. หา token
+
+Server ใช้ **token ของผู้ใช้จริง** ไม่ใช่ service role key — เพราะ RLS ต้องทำงาน
+service role มี `BYPASSRLS` ดังนั้นถ้าใช้ policy ทั้งหมดจะถูกข้าม และ MCP server
+จะกลายเป็นช่องโหว่ที่ใหญ่ที่สุดในระบบ
+
+API URL กับ anon key อยู่ที่ Dashboard → Project Settings → API
+
+สมัครผู้ใช้ที่แอปหรือผ่าน API แล้วผูกเข้า demo org:
+
+```sql
+select join_demo_org('you@example.com');
+```
+
+จากนั้นเอา `access_token` จากการล็อกอิน (ใน dev เอาจาก localStorage ของเบราว์เซอร์ก็ได้)
+
+### 4. ทดสอบก่อนต่อเข้า AI
+
+```bash
+npm run inspect
+```
+
+เปิด MCP Inspector ในเบราว์เซอร์ — กดเรียก tool ทีละตัวดูผลได้ **ทำขั้นนี้ก่อนเสมอ** ดีบั๊กที่นี่ง่ายกว่าไปงมใน Claude Code สิบเท่า
+
+---
+
+## ต่อเข้า AI แต่ละตัว
+
+### Claude Code
+
+```bash
+claude mcp add karant \
+  --env KARANT_SUPABASE_URL=https://<ref>.supabase.co \
+  --env KARANT_SUPABASE_ANON_KEY=eyJ... \
+  --env KARANT_TOKEN=eyJ... \
+  -- node D:/github/karant/mcp/index.mjs
+```
+
+ตรวจด้วย `claude mcp list`
+
+### Claude Desktop
+
+แก้ `%APPDATA%\Claude\claude_desktop_config.json` (Windows) แล้ว**ปิดเปิดโปรแกรมใหม่**
+
+```json
+{
+  "mcpServers": {
+    "karant": {
+      "command": "node",
+      "args": ["D:/github/karant/mcp/index.mjs"],
+      "env": {
+        "KARANT_SUPABASE_URL": "https://<ref>.supabase.co",
+        "KARANT_SUPABASE_ANON_KEY": "eyJ...",
+        "KARANT_TOKEN": "eyJ..."
+      }
+    }
+  }
+}
+```
+
+### Cursor
+
+`.cursor/mcp.json` ในโปรเจกต์ (หรือ `~/.cursor/mcp.json` สำหรับทุกโปรเจกต์) — รูปแบบเดียวกับ Claude Desktop
+
+### Windsurf / Cline / VS Code
+
+ใช้รูปแบบ `mcpServers` เหมือนกัน ต่างแค่ที่อยู่ไฟล์ config
+
+---
+
+## เครื่องมือที่มี
+
+| Tool | ทำอะไร |
+|---|---|
+| `karant_list_projects` | รายการโครงการทั้งหมดที่ token นี้เข้าถึงได้ |
+| `karant_check_coverage` | **ด่านความครบถ้วน** — บอกว่าเอกสารสำคัญตัวไหนหาย |
+| `karant_search` | ค้นหาข้ามโครงการ ตัดคำไทยให้เอง คืน citation anchor |
+| `karant_get_decisions` | ADR ที่ทีมตัดสินไปแล้ว |
+| `karant_get_document` | อ่านเอกสารทั้งฉบับเรียงตามลำดับ |
+| `karant_add_note` | บันทึกความรู้ที่ไม่มีในเอกสารไหนเลย |
+
+### สองอย่างที่ทำให้ server ตัวนี้ต่างจาก MCP ทั่วไป
+
+**1. ไม่มี authorization logic ในไฟล์นี้เลยแม้แต่บรรทัดเดียว**
+
+Server คุยกับ Supabase ด้วย token ของผู้ใช้ ดังนั้น RLS ใน `0001_init.sql` บังคับใช้ทั้งหมด ถ้าโค้ดในไฟล์นี้มีบั๊กแล้วเผลอขอข้อมูลลูกค้ารายอื่น **ฐานข้อมูลก็ยังปฏิเสธอยู่ดี** — นี่คือเหตุผลที่ผลักเรื่อง isolation ลงไปอยู่ใน RLS ตั้งแต่แรก
+
+**2. ความครบถ้วนติดไปกับผลค้นหาทุกครั้ง**
+
+`karant_search` แนบคำเตือนความครบถ้วนไปกับทุกชุดผลลัพธ์ ไม่ว่าโมเดลจะเรียก `karant_check_coverage` หรือไม่ เพราะคำอธิบาย tool เป็นแค่การชี้แนะ ไม่ใช่การบังคับ — โมเดลข้ามได้ แต่คำเตือนจะเข้าไปอยู่ใน context อยู่ดี
+
+---
+
+## ปัญหาที่เจอบ่อย
+
+| อาการ | สาเหตุ |
+|---|---|
+| host ไม่เห็น server | ใช้ path เต็มของ `node` และของ `index.mjs` — host ไม่ได้ใช้ PATH เดียวกับ terminal คุณ |
+| `Missing config` | env ไม่ได้ถูกส่ง ตรวจ block `env` ใน config |
+| ทุก tool คืนค่าว่าง | token หมดอายุ (ปกติ 1 ชม.) หรือผู้ใช้ยังไม่ได้ผูกกับ org — RLS จะกรองทุกแถวออกเงียบ ๆ ไม่มี error |
+| ค้นภาษาไทยไม่เจอ | เช็คว่า `chunks.text_seg` มีค่า ถ้าเป็น NULL แปลว่า ingest worker ยังไม่ได้ตัดคำ |
+| Claude Desktop ไม่โหลด config | ต้องปิดโปรแกรมให้สนิทก่อนเปิดใหม่ ไม่ใช่แค่ปิดหน้าต่าง |
+
+**อย่า `console.log()` ใน stdio server** — stdout คือช่องทางของโปรโตคอล ถ้าพิมพ์อะไรลงไปจะทำให้ JSON-RPC พัง ใช้ `console.error()` เท่านั้น
+
+---
+
+## เส้นทางไปสู่ production
+
+1. **ตอนนี้** — stdio + token ใส่มือ สำหรับคุณและ design partner
+2. **มีลูกค้าจ่ายเงินแล้ว** — remote MCP (`StreamableHTTPServerTransport`) + OAuth ผู้ใช้กด authorize ครั้งเดียว ไม่ต้อง copy token อีก
+3. **หลังจากนั้น** — เพิ่ม dense retrieval โดยส่ง embedding เข้า `search_chunks()` (SQL รองรับอยู่แล้ว รอแค่ embedding provider)
+
+ตอนย้ายไป remote **tools ทั้ง 6 ตัวไม่ต้องแก้** เปลี่ยนแค่ transport กับวิธีได้ token มา
+
+---
+
+## MCP กับ Skill ต่างกันยังไง
+
+| | **MCP Server** | **Skill** |
+|---|---|---|
+| คืออะไร | เซิร์ฟเวอร์ที่ให้เครื่องมือ | โฟลเดอร์ที่มี `SKILL.md` เป็นคำสั่งให้ AI |
+| ใช้ได้กับ | Claude Code, Claude Desktop, Cursor, Windsurf, Cline, VS Code | เฉพาะผลิตภัณฑ์ของ Claude |
+| เข้าถึงข้อมูลหลัง auth | ได้ (OAuth หรือ token) | ต้องแนบสคริปต์ไปเอง |
+| เหมาะกับ | **การเข้าถึงข้อมูล** | **วิธีทำงาน / ขั้นตอน** |
+
+**ทั้งสองอย่างไม่ใช่ทางเลือกแทนกัน แต่เป็นคนละชั้น**
+
+- **MCP = ท่อ** — AI เอื้อมถึงข้อมูลได้อย่างไร
+- **Skill = คู่มือ** — AI ควรใช้ข้อมูลนั้นอย่างไรให้ถูกวิธี
+
+สำหรับ Karant ควรทำ **ทั้งคู่** โดยทำ MCP ก่อน เพราะเป้าหมายที่ตั้งไว้คือ "ใช้ได้กับ AI ทุกตัว" ซึ่ง Skill ทำไม่ได้ แล้วค่อยเพิ่ม Skill ทีหลังเพื่อสอนขั้นตอนการทำงาน เช่น *"ก่อนตอบคำถามเรื่องเงินให้เรียก check_coverage ทุกครั้ง แล้วถ้า ready=false ให้ปฏิเสธพร้อมบอกชื่อไฟล์ที่ขาด"*
+
+ดูตัวอย่าง Skill ที่ `skills/karant-review/SKILL.md`

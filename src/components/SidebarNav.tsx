@@ -1,0 +1,131 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+
+type NavItem = {
+  href: string;
+  label: string;
+  show: (p: Perms) => boolean;
+  /** The sprint that builds this route. Anything past S1 has no page yet. */
+  sprint: string;
+};
+type Perms = { clearance: number; canManagePeople: boolean };
+
+/**
+ * `sprint` is not decoration. A link to a route that does not exist yet renders
+ * a 404 the user has to interpret, so unbuilt entries stay visible — the shape
+ * of the product is worth showing — but are inert and say which sprint builds
+ * them. Delete the `sprint` marker when the page lands, not before.
+ */
+const NAV: NavItem[] = [
+  { href: "/projects", label: "Projects", show: () => true, sprint: "S1" },
+  { href: "/ask", label: "Ask the corpus", show: () => true, sprint: "S5" },
+  { href: "/agents", label: "Running agents", show: () => true, sprint: "S1" },
+  { href: "/asks", label: "Waiting on you", show: (p) => p.clearance >= 20, sprint: "S5" },
+  { href: "/usage", label: "Spend", show: (p) => p.clearance >= 30, sprint: "S6" },
+  // Admin and owner only — a manager never sees this link, and would be
+  // refused by the database even if they did.
+  { href: "/admin", label: "Access control", show: (p) => p.canManagePeople, sprint: "S1" },
+];
+
+/** Routes that exist on disk today. Everything else renders inert. */
+const BUILT = new Set(["S1"]);
+
+export function SidebarNav({
+  userEmail,
+  clearance,
+  canManagePeople,
+  openAsks,
+}: {
+  userEmail: string;
+  clearance: number;
+  canManagePeople: boolean;
+  openAsks: number;
+}) {
+  const perms: Perms = { clearance, canManagePeople };
+  const pathname = usePathname();
+  const router = useRouter();
+
+  async function signOut() {
+    await createClient().auth.signOut();
+    router.push("/login");
+    router.refresh();
+  }
+
+  return (
+    <aside className="k-sidebar md:w-60 md:min-h-screen flex md:flex-col overflow-x-auto md:overflow-visible shrink-0">
+      <div className="hidden md:block px-5 pt-6 pb-4">
+        <div className="font-bold text-lg leading-tight">Karant</div>
+        <div className="k-mono text-[10px] mt-1" style={{ color: "var(--nav-fg-dim)" }}>
+          engineering knowledge layer
+        </div>
+      </div>
+
+      <nav className="flex md:flex-col flex-1">
+        {/*
+          show() hides links a user cannot use. PRESENTATION ONLY — typing the
+          URL still works, and it must, because the real refusal happens in RLS.
+          Every page re-checks server-side, and even with that check deleted the
+          database still returns nothing.
+        */}
+        {NAV.filter((n) => n.show(perms)).map(({ href, label, sprint }) => {
+          const built = BUILT.has(sprint);
+          const body = (
+            <>
+              <span>{label}</span>
+              {built && href === "/asks" && openAsks > 0 && (
+                <span className="k-chip k-chip-stale k-tabular">{openAsks}</span>
+              )}
+              {!built && (
+                <span className="k-mono text-[10px]" style={{ color: "var(--nav-fg-dim)" }}>
+                  {sprint}
+                </span>
+              )}
+            </>
+          );
+          const className =
+            "k-nav px-5 py-3 text-sm flex items-center justify-between gap-2 whitespace-nowrap";
+
+          if (!built) {
+            return (
+              <span
+                key={href}
+                className={className}
+                style={{ opacity: 0.45, cursor: "not-allowed" }}
+                title={`Not built yet — lands in sprint ${sprint}`}
+                aria-disabled="true"
+              >
+                {body}
+              </span>
+            );
+          }
+
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={`${className} ${pathname.startsWith(href) ? "active" : ""}`}
+            >
+              {body}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="hidden md:block px-5 py-4">
+        <div className="k-mono text-[10px] mb-2 truncate" style={{ color: "var(--nav-fg-dim)" }}>
+          {userEmail}
+        </div>
+        <button
+          onClick={signOut}
+          className="k-btn-ghost text-xs px-3 py-1.5 w-full"
+          style={{ color: "var(--nav-fg)", borderColor: "#2c3f34" }}
+        >
+          Sign out
+        </button>
+      </div>
+    </aside>
+  );
+}

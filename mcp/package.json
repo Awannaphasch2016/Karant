@@ -1,0 +1,23 @@
+{
+  "name": "@karant/mcp",
+  "version": "0.1.0",
+  "description": "Karant MCP server — expose a software house's engineering corpus to any MCP-capable AI client",
+  "type": "module",
+  "bin": {
+    "karant-mcp": "./index.mjs"
+  },
+  "main": "./index.mjs",
+  "files": ["index.mjs", "README.md"],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.mjs",
+    "inspect": "npx -y @modelcontextprotocol/inspector node index.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@supabase/supabase-js": "^2.45.0",
+    "zod": "^3.23.0"
+  }
+}

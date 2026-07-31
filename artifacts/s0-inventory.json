@@ -1,0 +1,68 @@
+{
+  "measured_at": "2026-07-30T14:54:48.627064+00:00",
+  "roots": [
+    "C:/Users/solex/Downloads/Project_ GIT Conference-20260726T014723Z-1-001",
+    "C:/Users/solex/Downloads/Project_ ทุ่นทะเล-20260726T014725Z-1-001",
+    "C:/Users/solex/Downloads/Project_ DMCR MOU-20260726T014722Z-1-001"
+  ],
+  "totals": {
+    "files": 61,
+    "unique_by_sha256": 56,
+    "redundant": 5,
+    "bytes": 334369550,
+    "scan_pages_after_dedupe": 78
+  },
+  "by_extension": {
+    ".pdf": 29,
+    ".docx": 22,
+    ".xlsx": 9,
+    ".zip": 1
+  },
+  "duplicate_groups": [
+    {
+      "sha256": "a49c2ef87bf8526c47422047373700a2b1c125330e53e257a504593e4ca04234",
+      "count": 2,
+      "bytes": 179422,
+      "names": [
+        "6.WP-PS-MEET-01_Kick off Internal _GIT Omni Channel_101067.docx",
+        "15.WP-PS-MEET-01_Kick off Internal _GIT Omni Channel_101067.docx"
+      ]
+    },
+    {
+      "sha256": "df71aed70bdc08ab21604df6ee23be8f0980e692f65b42482e8165646840e759",
+      "count": 2,
+      "bytes": 222554,
+      "names": [
+        "6.WP-PS-MEET-01_Kick off Internal _GIT Omni Channel_101067.pdf",
+        "15.WP-PS-MEET-01_Kick off Internal _GIT Omni Channel_101067.pdf"
+      ]
+    },
+    {
+      "sha256": "79dcdf7f52a8e70f65afc0be95648b27bab60c281fda4ad0e61e4f51fbdc7efa",
+      "count": 2,
+      "bytes": 973553,
+      "names": [
+        "7.WP-PS-PR-01_Repository_GIT Omni Channel.docx",
+        "30.WP-PD-BK-01_Backup_GIT Omni Channel.docx"
+      ]
+    },
+    {
+      "sha256": "c6a6ec52cdd3fa57940fe3836366da56bf6688e3bac1a53059adfb52f20b4428",
+      "count": 2,
+      "bytes": 268111,
+      "names": [
+        "7.WP-PS-PR-01_Repository_GIT Omni Channel.pdf",
+        "30.WP-PA-BK-01_Backup_GIT Omni Channel.pdf"
+      ]
+    },
+    {
+      "sha256": "7ad4a7e25b1542e03600fb6943ca178458549049bf3486bffa862edac0312788",
+      "count": 2,
+      "bytes": 18654033,
+      "names": [
+        "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+        "30.WP-PD-PR-01_Delivery Doc P.2_GIT Omni Channel.pdf"
+      ]
+    }
+  ]
+}

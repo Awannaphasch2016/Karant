@@ -1,0 +1,1073 @@
+<title>Karant — Application Flow</title>
+
+<style>
+  :root {
+    --ink:#0E1D21; --ink-2:#26383D; --muted:#5F7377; --line:#D6DEDE;
+    --ground:#F4F7F6; --card:#FFFFFF; --accent:#0C6B6D; --accent-dim:#E2EFEE;
+    --amber:#9A5B00; --amber-dim:#FBF0DC; --red:#9E362B; --red-dim:#FAE7E4;
+    --green:#2C6449; --green-dim:#E2F0E8;
+    --sans:"Sarabun","Leelawadee UI","Noto Sans Thai","Segoe UI",system-ui,sans-serif;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink:#E8EFEE; --ink-2:#B9C9C8; --muted:#83999C; --line:#2A3B3E;
+      --ground:#0B1618; --card:#101F22; --accent:#4FBDB6; --accent-dim:#10312F;
+      --amber:#D99A3C; --amber-dim:#2E2312; --red:#E08277; --red-dim:#331915;
+      --green:#6FBF95; --green-dim:#12291F;
+    }
+  }
+  :root[data-theme="dark"]{--ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;--ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;--amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;--green:#6FBF95;--green-dim:#12291F;}
+  :root[data-theme="light"]{--ink:#0E1D21;--ink-2:#26383D;--muted:#5F7377;--line:#D6DEDE;--ground:#F4F7F6;--card:#FFFFFF;--accent:#0C6B6D;--accent-dim:#E2EFEE;--amber:#9A5B00;--amber-dim:#FBF0DC;--red:#9E362B;--red-dim:#FAE7E4;--green:#2C6449;--green-dim:#E2F0E8;}
+
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.7;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1120px;margin:0 auto;padding:4rem 1.5rem 6rem;}
+
+  .mast{border-bottom:2px solid var(--ink);padding-bottom:1.5rem;margin-bottom:3rem;}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.9rem;}
+  h1{font-size:clamp(2rem,4.4vw,3rem);line-height:1.12;font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin-bottom:.6rem;}
+  .sub{color:var(--muted);max-width:62ch;font-size:1rem;}
+
+  section{margin-top:4.5rem;}
+  h2{font-size:1.55rem;font-weight:700;letter-spacing:-.01em;padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.4rem;display:flex;align-items:baseline;gap:.75rem;text-wrap:balance;}
+  h2 .num{font-family:var(--mono);font-size:.78rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:.1rem .4rem;letter-spacing:.04em;flex:none;}
+  .lede{color:var(--muted);max-width:70ch;margin:.9rem 0 2rem;}
+  h3{font-size:1.08rem;font-weight:700;margin:2.4rem 0 .9rem;letter-spacing:-.005em;}
+
+  .rail{display:flex;flex-direction:column;gap:.5rem;}
+  .stage{display:grid;grid-template-columns:3.1rem 1fr;gap:1.1rem;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.05rem 1.15rem;}
+  .stage.gate{border-left:3px solid var(--amber);}
+  .stage.fail{border-left:3px solid var(--red);}
+  .stage.done{border-left:3px solid var(--green);}
+  .stage.key{border-left:3px solid var(--accent);}
+  .sn{font-family:var(--mono);font-size:.82rem;font-weight:600;color:var(--muted);padding-top:.12rem;font-variant-numeric:tabular-nums;}
+  .st{font-weight:700;margin-bottom:.3rem;}
+  .sd{color:var(--ink-2);font-size:.95rem;}
+  .sd code,.inline{font-family:var(--mono);font-size:.84em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.05em .35em;}
+  .who{display:inline-block;font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:var(--accent-dim);border-radius:3px;padding:.12rem .45rem;margin-left:.5rem;vertical-align:1px;}
+  .note{margin-top:.6rem;padding:.55rem .75rem;border-radius:3px;font-size:.89rem;line-height:1.6;}
+  .note{position:relative;padding-left:2.1rem;}
+  .note::before{position:absolute;left:.7rem;top:.5rem;font-weight:700;font-size:.95em;}
+  .note.warn{background:var(--amber-dim);color:var(--ink);border-left:2px solid var(--amber);}
+  .note.warn::before{content:"!";color:var(--amber);}
+  .note.bad{background:var(--red-dim);color:var(--ink);border-left:2px solid var(--red);}
+  .note.bad::before{content:"\00d7";color:var(--red);}
+  .note.ok{background:var(--green-dim);color:var(--ink);border-left:2px solid var(--green);}
+  .note.ok::before{content:"\2713";color:var(--green);}
+  .note b{font-weight:700;}
+
+  .phase{display:flex;align-items:center;gap:1rem;margin:1.6rem 0 1rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);}
+  .phase::before,.phase::after{content:"";height:1px;background:var(--accent);opacity:.4;flex:1;}
+
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem 1rem;overflow-x:auto;margin:1.5rem 0;}
+  .diagram pre.mermaid{background:transparent;border:0;margin:0;}
+
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:1.2rem 0;background:var(--card);}
+  table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:560px;}
+  th,td{text-align:left;padding:.62rem .85rem;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:0;}
+  td code{font-family:var(--mono);font-size:.85em;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:.45rem;margin:1.1rem 0;}
+  .chip{font-family:var(--mono);font-size:.74rem;padding:.22rem .55rem;border-radius:3px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);white-space:nowrap;}
+  .chip.a{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+  .chip.g{border-color:var(--green);color:var(--green);background:var(--green-dim);}
+  .chip.r{border-color:var(--red);color:var(--red);background:var(--red-dim);}
+  .chip.w{border-color:var(--amber);color:var(--amber);background:var(--amber-dim);}
+
+  pre.code{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;padding:1rem 1.1rem;overflow-x:auto;font-family:var(--mono);font-size:.82rem;line-height:1.65;color:var(--ink-2);}
+
+  .astates{display:grid;gap:.7rem;margin:1.2rem 0;}
+  @media (min-width:760px){.astates{grid-template-columns:repeat(3,1fr);}}
+  .as{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1rem;}
+  .as .lbl{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.5rem;}
+  .as.s1{border-top:3px solid var(--green);} .as.s1 .lbl{color:var(--green);}
+  .as.s2{border-top:3px solid var(--amber);} .as.s2 .lbl{color:var(--amber);}
+  .as.s3{border-top:3px solid var(--red);}   .as.s3 .lbl{color:var(--red);}
+  .as p{font-size:.93rem;color:var(--ink-2);}
+  .as .ex{font-size:.88rem;color:var(--muted);margin-top:.5rem;font-style:italic;}
+
+  ul.tight{padding-left:1.15rem;}
+  ul.tight li{margin:.35rem 0;color:var(--ink-2);font-size:.95rem;}
+  strong{font-weight:700;color:var(--ink);}
+  a{color:var(--accent);}
+  hr.soft{border:0;border-top:1px solid var(--line);margin:3rem 0 0;}
+
+  @media print {
+    :root{--ground:#fff;--card:#fff;--ink:#000;--ink-2:#222;--muted:#555;--line:#bbb;}
+    .wrap{max-width:none;padding:0;}
+    section{break-inside:auto;}
+    .stage,.as,.diagram,.tw,pre.code{break-inside:avoid;}
+    h2,h3{break-after:avoid;}
+    .diagram{overflow:visible;}
+    .tw{overflow:visible;}
+    a::after{content:" (" attr(href) ")";font-size:.8em;color:#555;}
+  }
+  .foot{color:var(--muted);font-size:.88rem;margin-top:1.2rem;}
+</style>
+
+<div class="wrap">
+
+  <header class="mast">
+    <div class="eyebrow">Karant · Application Flow · Phase 1</div>
+    <h1>How the whole system works</h1>
+    <p class="sub">Two paths — getting knowledge in, and getting an answer out — plus the moments where the system must stop, refuse, or admit it does not know.</p>
+  </header>
+
+  <section>
+    <h2><span class="num">C4</span> Architecture, in four levels</h2>
+    <p class="lede">Standard C4. Level 1 is who uses it and what it talks to; level 2 is what actually gets deployed; level 3 opens the two containers that matter. There is no level 4 — the code is the code.</p>
+
+    <div class="note ok">
+      <b>Colour is meaning here, not styling.</b> These four diagrams keep the standard C4
+      palette rather than this document's: <b>blue = built by us</b>, <b>grey = someone else's
+      system</b>. Count the grey boxes and you have the sub-processor list a client's security
+      reviewer will ask for.
+    </div>
+
+    <div class="note warn">
+      <b>Read level 2 before quoting any cost.</b> Everything inside the Vercel boundary is
+      serverless and scales to zero. <b>There is no always-on server anywhere in this
+      architecture</b> — the only fixed monthly cost is the Supabase Postgres instance.
+    </div>
+
+    <h3>Level 1 — System context</h3>
+    <div class="diagram">
+<pre class="mermaid">
+C4Context
+  title Karant — Level 1 System Context
+  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
+
+  Person(eng, "Engineer", "Junior / Senior. Reads assigned projects, uploads files, drafts decisions")
+  Person(mgr, "Delivery manager", "Sees every project, contract and cost line. Approves high-risk asks")
+  Person(adm, "Admin / Owner", "The only roles that can grant access to anyone")
+
+  System(karant, "Karant", "Per-client engineering knowledge layer. Every answer resolves to a page, clause or cell — or names the file that is missing")
+
+  System_Ext(ide, "Coding agent", "Claude Code, Cursor, Windsurf. Reaches Karant over MCP so answers arrive in the IDE")
+  System_Ext(anth, "Anthropic API", "Cited answers, image captions, typed-table extraction")
+  System_Ext(az, "Azure Document Intelligence", "Thai OCR including handwriting, with polygons. Only for pages that have no text layer")
+  System_Ext(cf, "Cloudflare", "R2 object storage and Workers AI embeddings")
+  System_Ext(sb, "Supabase Cloud", "Postgres, pgvector and Auth")
+
+  Rel(eng, karant, "Uploads, asks, notes")
+  Rel(mgr, karant, "Reviews, approves")
+  Rel(adm, karant, "Grants access")
+  Rel(ide, karant, "Searches", "MCP")
+  Rel(karant, anth, "Cited answers")
+  Rel(karant, az, "OCR")
+  Rel(karant, cf, "Files, embeddings")
+  Rel(karant, sb, "All state")
+</pre>
+    </div>
+
+    <h3>Level 2 — Containers</h3>
+    <div class="diagram">
+<pre class="mermaid">
+C4Container
+  title Karant — Level 2 Containers
+  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="2")
+
+  Person(user, "Engineer / Manager", "Browser")
+  System_Ext(ide, "Coding agent", "MCP client")
+
+  Container_Boundary(vercel, "Vercel Pro — serverless, scales to zero") {
+    Container(web, "Web app", "Next.js 15, TypeScript", "Pages, auth, upload broker, source viewer with client-side pdf.js")
+    Container(ask, "Answer API", "Route handler", "Coverage gate, retrieval, citation validation")
+    Container(worker, "Ingest worker", "Route + Vercel Cron", "Drains the job queue, one row through consecutive steps")
+    Container(render, "Export renderer", "On-demand route", "Page images for export, share and print only")
+  }
+
+  Container(mcp, "MCP server", "Node, stdio in Phase 1", "7 tools. Runs on the engineer's own machine, authenticates as that engineer")
+
+  ContainerDb(pg, "Supabase Postgres", "Postgres 17, pgvector", "Documents, chunks, vectors, typed rows, runs, asks. RLS on every table")
+  ContainerDb(r2, "Cloudflare R2", "Object storage", "Originals, raw extractor output, page renders. Content-addressed")
+
+  System_Ext(anth, "Anthropic API", "Claude")
+  System_Ext(az, "Azure DI", "Thai OCR")
+  System_Ext(cfai, "Workers AI", "BGE-M3 embeddings, free tier")
+
+  Rel(user, web, "Uses")
+  Rel(user, ask, "Asks")
+  Rel(ide, mcp, "Tools", "stdio")
+
+  Rel(web, r2, "Presigns")
+  Rel(web, pg, "Read/write")
+
+  Rel(worker, pg, "Claims work")
+  Rel(worker, r2, "Files")
+  Rel(worker, az, "Submit + poll")
+  Rel(worker, cfai, "Embed")
+  Rel(worker, anth, "Caption, extract")
+
+  Rel(ask, pg, "Gate + search")
+  Rel(ask, cfai, "Embed query")
+  Rel(ask, anth, "Cited answer")
+
+  Rel(mcp, pg, "Caller's token")
+  Rel(render, r2, "Renders")
+</pre>
+    </div>
+
+    <h3>Level 3a — Inside the ingest worker</h3>
+    <div class="diagram">
+<pre class="mermaid">
+C4Component
+  title Karant — Level 3 Components, ingest worker
+  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+
+  ContainerDb(pg, "Postgres", "documents, chunks", "Job queue and index")
+  ContainerDb(r2, "R2", "Object storage", "Originals and raw extract")
+  System_Ext(az, "Azure DI", "OCR")
+  System_Ext(anth, "Anthropic", "Haiku 4.5")
+  System_Ext(cfai, "Workers AI", "BGE-M3")
+
+  Container_Boundary(w, "Ingest worker") {
+    Component(drain, "Queue drainer", "TypeScript", "Claims 10 rows, drains each through consecutive steps until it blocks")
+    Component(classify, "Classifier", "Pure code, no model", "mime, page count, font objects, Thai corruption ratio, Office twin, blank template, fragment")
+    Component(route, "Page router", "Pure code", "Per page: text layer of 40 or more characters goes in-process, otherwise to OCR")
+    Component(parse, "In-process parsers", "OOXML, PDF text", "docx, xlsx, pptx, text-layer PDF, code, email. Never sent to a vendor")
+    Component(ocr, "OCR client", "HTTPS", "Submits and polls. Persists raw output before parsing it")
+    Component(cascade, "Image filter cascade", "sharp, node crypto", "SHA-256, size, aspect, entropy, dHash, pHash logo detection. 1658 to about 363")
+    Component(caption, "Vision client", "HTTPS", "Captions survivors. Downsamples to 1280px first")
+    Component(norm, "Normaliser", "Pure code", "NFC once, Thai numerals, Buddhist era, Excel serials, catchwords")
+    Component(chunk, "Chunker", "Intl.Segmenter", "900 Thai characters, clause-aware, never mid-syllable")
+    Component(embed, "Embed client", "HTTPS", "Batches of 128")
+    Component(typed, "Table extractor", "JSON schema", "Eight typed tables. Text task, not vision")
+    Component(cov, "Coverage tracker", "SQL", "Which critical documents are absent or partial")
+    Component(reap, "Reaper", "Cron", "Rescues rows stuck in extracting or captioning")
+  }
+
+  Rel(drain, pg, "Claim + commit")
+  Rel(drain, classify, "Step 1")
+  Rel(classify, route, "Classified")
+  Rel(route, parse, "Has text layer")
+  Rel(route, ocr, "No text layer")
+  Rel(ocr, az, "Analyze")
+  Rel(ocr, r2, "Persist raw")
+  Rel(cascade, caption, "363 survive")
+  Rel(caption, anth, "Caption")
+  Rel(parse, norm, "Text")
+  Rel(ocr, norm, "Text + polygons")
+  Rel(norm, chunk, "NFC text")
+  Rel(chunk, embed, "Chunks")
+  Rel(embed, cfai, "Embed")
+  Rel(chunk, typed, "Tables")
+  Rel(typed, anth, "Extract")
+  Rel(cov, pg, "Coverage")
+  Rel(reap, pg, "Fail stalled")
+</pre>
+    </div>
+
+    <h3>Level 3b — Inside the answer API</h3>
+    <div class="diagram">
+<pre class="mermaid">
+C4Component
+  title Karant — Level 3 Components, answer path
+  UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+
+  Person(user, "Engineer", "Asks a question")
+  ContainerDb(pg, "Postgres", "chunks, typed rows", "pgvector plus tsvector")
+  ContainerDb(r2, "R2", "Originals", "Served by presigned URL")
+  System_Ext(anth, "Anthropic", "Claude Sonnet 5")
+  System_Ext(cfai, "Workers AI", "BGE-M3")
+
+  Container_Boundary(a, "Answer API") {
+    Component(gate, "Coverage gate", "SQL", "Runs FIRST. Four reasons, not two. Refuses commercial questions and names the missing file")
+    Component(qroute, "Question router", "Keyword patterns", "Counting goes to SQL, semantic goes to retrieval")
+    Component(sql, "Aggregate answerer", "SQL", "Counts over typed rows. Top-k would return a confidently wrong number")
+    Component(prep, "Query preparer", "Intl.Segmenter plus glossary", "Same segmenter as ingest, plus a static bilingual procurement glossary")
+    Component(ret, "Hybrid retriever", "SQL", "Dense plus lexical, RRF fusion, at most 2 chunks per document")
+    Component(gen, "Answer generator", "HTTPS", "Native document citations enabled")
+    Component(val, "Citation validator", "Pure code", "Every document index checked against the chunks actually retrieved. Unresolvable ones are DROPPED")
+  }
+
+  Rel(user, gate, "Question + scope")
+  Rel(gate, pg, "check_coverage")
+  Rel(gate, user, "Refusal + filename")
+  Rel(gate, qroute, "Ready")
+  Rel(qroute, sql, "Counting")
+  Rel(qroute, prep, "Semantic")
+  Rel(prep, cfai, "Embed")
+  Rel(prep, ret, "Segmented + vector")
+  Rel(ret, pg, "search_chunks")
+  Rel(sql, gen, "Rows + anchors")
+  Rel(ret, gen, "Top 8")
+  Rel(gen, anth, "Citations on")
+  Rel(gen, val, "Answer + blocks")
+  Rel(val, user, "Answer + chips")
+  Rel(user, r2, "Opens original")
+</pre>
+    </div>
+
+    <div class="note ok">
+      <b>Three things the levels make visible that prose kept hiding.</b>
+      The <b>MCP server runs on the engineer's own machine</b> in Phase 1 and authenticates as
+      that engineer, which is why it needs no authorisation code of its own — level 2 shows it
+      outside the Vercel boundary for exactly that reason.
+      The <b>coverage gate is the first component in the answer path</b>, not a check somewhere
+      in the middle; level 3b makes the ordering structural.
+      And the <b>ingest worker never talks to the browser</b> — every arrow into it comes from
+      Postgres, which is what makes each step safe to re-run.
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">00</span> The whole picture</h2>
+    <p class="lede">Ingestion on the left, questions on the right. They meet only through Postgres and R2 — no state survives anywhere else, which is why any step can be re-run for free.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+  subgraph IN["1 · Add knowledge"]
+    direction TB
+    U0{"How?"}
+    U1["Upload files<br/>md · html · docx · xlsx · pptx<br/>pdf · png · jpg · code · eml · zip"]
+    UM["Type it<br/>subject · body · tags"]
+    U2["SHA-256 in browser<br/>dedupe before uploading"]
+    U3["PUT direct to R2<br/>never through Vercel"]
+    U4["documents row<br/>status = pending"]
+    U0 -->|file| U1 --> U2 --> U3 --> U4
+    U0 -->|text| UM --> U4
+  end
+
+  subgraph WK["2 · Job queue — Vercel Cron, 60s"]
+    direction TB
+    W1["claim 10 rows<br/>FOR UPDATE SKIP LOCKED"]
+    W2["classify — free,<br/>before any paid call"]
+    W3{"text layer,<br/>or a .docx twin?"}
+    W4["parse in-process<br/>OOXML / plain text"]
+    W5["Azure DI<br/>Thai OCR + bbox"]
+    W6["normalise · chunk<br/>· embed BGE-M3"]
+    WR["reaper<br/>stuck rows to failed"]
+    W1 --> W2 --> W3
+    W3 -->|yes| W4 --> W6
+    W3 -->|no| W5 --> W6
+    W5 -.-> WR
+  end
+
+  DB[("Supabase Postgres<br/>chunks · vectors<br/>typed rows · coverage")]
+  R2[("Cloudflare R2<br/>originals · raw extract<br/>page renders")]
+
+  subgraph QY["3 · Ask"]
+    direction TB
+    Q1["one question box<br/>+ scope · no form"]
+    Q2{"Coverage gate<br/>critical docs present?"}
+    Q3["REFUSE<br/>name the missing file"]
+    Q4{"Ask, or Run?"}
+    Q5{"counting, or semantic?"}
+    Q6["SQL over typed rows"]
+    Q7["hybrid retrieval<br/>+ rerank"]
+    Q8["answer with citations<br/>every anchor validated"]
+    Q9["background run<br/>emits .md / .html"]
+    QA{"hits a trigger<br/>needing a human?"}
+    QB["stop · write handoff<br/>· raise an ask"]
+    Q1 --> Q2
+    Q2 -->|no| Q3
+    Q2 -->|yes| Q4
+    Q4 -->|ask| Q5
+    Q5 -->|counting| Q6 --> Q8
+    Q5 -->|semantic| Q7 --> Q8
+    Q4 -->|run| Q9 --> QA
+    QA -->|yes| QB
+    QA -->|no| Q8
+    QB -.->|the answer starts a NEW run| Q9
+  end
+
+  U4 --> W1
+  W6 --> DB
+  W6 --> R2
+  DB --> Q2
+  DB --> Q7
+  R2 --> Q8
+</pre>
+    </div>
+
+    <div class="note warn">
+      <b>Supabase is hosted. There is no local database and no Docker.</b>
+      Three projects on supabase.com — <code>karant-dev</code> (seeded, disposable),
+      <code>karant-test</code> (the isolation suite only; it creates and deletes users),
+      <code>karant-prod</code> (migrations only, never a reset). Schema goes on with
+      <code>supabase db push</code>; seed data is applied separately with <code>psql</code>.
+      Region <code>ap-southeast-1</code>. For scripts use the <b>session pooler on port 5432</b> —
+      the transaction pooler on 6543 rejects <code>SET LOCAL ROLE</code>, and the direct
+      connection is IPv6-only without the paid add-on.
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">01</span> Path 1 — getting knowledge in</h2>
+    <p class="lede">One principle holds every step together: each stage is a pure function of <span class="inline">(row, R2 object)</span>, so it can always be re-run without paying twice or creating duplicates. That is why this needs no step-function engine.</p>
+
+    <h3>Two ways in — upload a file, or just type</h3>
+
+    <div class="note warn" style="margin-bottom:1.2rem">
+      <b>Engineering note — the cost column is real money leaving per file.</b>
+      <span class="chip g" style="display:inline-block">free</span> paths run entirely
+      in-process with no external API call, so users may upload without limit.
+      <span class="chip r" style="display:inline-block">paid</span> paths must pass through
+      <code>classifyDocument()</code> first, and must be metered and capped per project
+      from the first commit — not bolted on later.
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Type</th><th></th><th>How it is read</th><th>Cost</th><th>Citation anchor</th></tr></thead>
+        <tbody>
+          <tr><td><code>typed note</code></td><td><span class="chip g">free</span></td><td>no extraction at all</td><td>$0</td><td>direct + author</td></tr>
+          <tr><td><code>.md .txt</code></td><td><span class="chip g">free</span></td><td>read directly</td><td>$0</td><td><code>char_start/end</code></td></tr>
+          <tr><td><code>.html</code></td><td><span class="chip g">free</span></td><td>sanitise, keep heading tree</td><td>$0</td><td><code>char</code> + heading path</td></tr>
+          <tr><td><code>.docx</code></td><td><span class="chip g">free</span></td><td>OOXML parser, in-process</td><td>$0</td><td><code>part · paragraph · run · char</code></td></tr>
+          <tr><td><code>.xlsx .csv</code></td><td><span class="chip g">free</span></td><td>merge-aware, in-process</td><td>$0</td><td>resolved record</td></tr>
+          <tr><td><code>.pptx</code></td><td><span class="chip g">free</span></td><td>per slide + speaker notes</td><td>$0</td><td><code>slide_index</code></td></tr>
+          <tr><td>code <code>.ts .php .sql</code></td><td><span class="chip g">free</span></td><td>chunk on function boundaries</td><td>$0</td><td><code>file · line_start/end</code></td></tr>
+          <tr><td><code>.eml .msg</code></td><td><span class="chip g">free</span></td><td>header + body + attachments</td><td>$0</td><td><code>message_id · char</code></td></tr>
+          <tr><td><code>.pdf</code> with text layer</td><td><span class="chip g">free</span></td><td>in-process</td><td>$0</td><td><code>page · char · bbox</code></td></tr>
+          <tr><td><code>.zip .tar</code></td><td><span class="chip">inherits</span></td><td>expand, loop back into this table</td><td>depends on contents</td><td>from child files</td></tr>
+          <tr><td><code>.pdf</code> scanned</td><td><span class="chip r">paid</span></td><td>Azure Document Intelligence</td><td>$10 / 1,000 pages</td><td><code>page · bbox</code> only</td></tr>
+          <tr><td><code>.png .jpg</code> with text</td><td><span class="chip r">paid</span></td><td>Azure Document Intelligence</td><td>$10 / 1,000 pages</td><td><code>bbox</code></td></tr>
+          <tr><td><code>.png .jpg</code> no text</td><td><span class="chip r">paid</span></td><td>vision caption · Haiku 4.5</td><td>~$0.003 / image</td><td><code>image_index</code> · <strong>citable = false</strong></td></tr>
+          <tr><td>embedding, all types</td><td><span class="chip w">cheap</span></td><td>BGE-M3</td><td>$0.01 / M tokens<br/><span style="color:var(--muted)">≈ $0.015 per project</span></td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note bad">
+      <b>Measured on the real GIT corpus — design for this shape.</b><br/>
+      OCR: <b>81 scan-only pages of 551</b> (68 after dedupe) ≈ <b>$0.68</b> ·
+      Vision: <b>1,658 embedded images</b> ≈ $4.30, falling to ≈ <b>$0.94</b> after the free CPU cascade ·
+      Embedding ≈ <b>$0.015</b>, or <b>$0</b> on Cloudflare's free tier.<br/>
+      Measured ingest today is <b>$9.32</b>; with both gates in place, <b>~$1.62</b>.<br/><br/>
+      <b>The two paid paths have different drivers, and that decides how you control each.</b>
+      Vision scales with embedded image count, which correlates with nothing visible before you
+      open the file — so <b>cap it</b>. OCR scales with scan-only page count, which classify
+      measures exactly and for free — so <b>gate it</b>.
+      <code>Project_ DMCR MOU.docx</code> is 300 KB holding 428 characters of text; 331 KB of
+      it is embedded fonts. <b>Never estimate cost from file size.</b> Count images during
+      <code>classify</code> and ask the user to confirm above a threshold.
+    </div>
+
+    <div class="note warn">
+      <b>Images split three ways before you pay for anything.</b> Photographed documents,
+      whiteboards and scans carry real text and need OCR · UI screenshots get a vision
+      caption and <code>citable=false</code>, because a caption is an inference ·
+      diagrams need both, a caption for the whole plus OCR for the labels inside.
+      The discriminator is the fraction of the image area that is glyphs — free to compute
+      before any vendor call.
+    </div>
+
+    <div class="stage key" style="margin:1.2rem 0">
+      <div class="sn">✎</div>
+      <div>
+        <div class="st">Typed notes are the cheapest input and the most valuable</div>
+        <div class="sd">Three fields — <strong>subject</strong>, <strong>body</strong>,
+          <strong>tags</strong> — landing in <code>documents</code> with
+          <code>source_type='manual'</code> exactly like any file, but skipping stages 06–12
+          entirely. No extraction cost, no OCR, no <code>extraction_confidence</code> to
+          caveat.</div>
+        <div class="note ok">
+          <b>They capture what no delivered document contains.</b> The GIT project's formal
+          30-item risk register predicted none of its three real blockers — and two of those
+          were caused by the client. Knowledge like <em>"this agency is always late with
+          credentials"</em> never reaches a deliverable. Someone has to type it.
+        </div>
+        <div class="note warn">
+          <b>Tags need two layers.</b> <code>doc_type</code> is a closed enum tracking the
+          ISO/IEC 29110 thirty work products — it drives the SQL aggregates and the coverage
+          gate. Free tags sit on top for search. Free tags alone become landfill within three
+          months, and <b>the coverage gate stops working entirely</b>, because it can no
+          longer tell that the contract is missing.
+        </div>
+      </div>
+    </div>
+
+    <div class="note warn" style="margin-bottom:1.2rem">
+      <b>Numbering note.</b> This document runs stages 01–18; <code>PHASE-1.md §7</code> lists
+      16 steps for the same pipeline. The difference is presentational — this version splits
+      hashing from dedupe and splits noise suppression from chunking. Where the two disagree on
+      a parameter or a threshold, <b><code>PHASE-1.md</code> is authoritative</b>: it is the
+      build specification, this is the explainer.
+    </div>
+
+    <div class="phase">A · In the browser</div>
+    <div class="rail">
+      <div class="stage">
+        <div class="sn">01</div>
+        <div>
+          <div class="st">Streaming SHA-256<span class="who">browser · files only</span></div>
+          <div class="sd">Use <code>hash-wasm</code>. <code>SubtleCrypto</code> has no streaming digest and a 2 GB archive will exhaust the tab.</div>
+        </div>
+      </div>
+
+      <div class="stage key">
+        <div class="sn">02</div>
+        <div>
+          <div class="st">Dedupe before spending anything<span class="who">vercel · postgres</span></div>
+          <div class="sd">POST <code>/api/uploads/init</code> with <code>{filename, size, sha256, mime}</code> → <code>select 1 from documents where org_id=$1 and sha256=$2</code>. If present, return <code>{deduped:true}</code> and upload nothing at all.</div>
+          <div class="note ok">Measured on the real corpus: <b>56 files collapse to 51</b> — five byte-identical pairs, including an 18,654,033-byte delivery package filed twice under two names in two lifecycle folders.</div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="sn">03</div>
+        <div>
+          <div class="st">Presigned upload straight to R2<span class="who">browser → r2</span></div>
+          <div class="sd">Single PUT below 16 MiB, multipart at or above.</div>
+          <div class="note warn"><b>R2 is stricter than S3:</b> 5 MiB minimum part, 10,000 parts maximum, and <b>every part except the last must be exactly the same size</b> — an adaptive-chunk uploader gets <code>InvalidPart</code> at completion. Bucket CORS must expose <code>ETag</code> or the browser cannot read the part ETags it needs to complete.</div>
+          <div class="note bad"><b>No file byte may pass through a Vercel function.</b> Vercel caps request and response bodies at 4.5 MB and there is a 25.5 MB manual in the corpus. This is not a tunable setting.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase">B · The queue</div>
+    <div class="rail">
+      <div class="stage key">
+        <div class="sn">04</div>
+        <div>
+          <div class="st">Write the row, let cron do the rest<span class="who">postgres</span></div>
+          <div class="sd">Vercel Cron hits <code>/api/ingest/tick</code> every 60 seconds and claims work with <code>for update skip locked</code>, ten rows at a time, advancing each exactly one step before committing.</div>
+          <div class="chips">
+            <span class="chip">pending</span><span class="chip a">extracting</span><span class="chip a">extracted</span><span class="chip a">captioning</span><span class="chip a">chunked</span><span class="chip g">embedded</span><span class="chip w">skipped_duplicate</span><span class="chip r">failed</span>
+          </div>
+          <div class="note ok">Roughly 60 files × 9 steps × 20 projects/month ≈ <b>11k transitions</b>. That is a <code>skip locked</code> loop, not a durable-execution problem — which is why there is no step function anywhere in this design.</div>
+        </div>
+      </div>
+
+      <div class="stage fail">
+        <div class="sn">05</div>
+        <div>
+          <div class="st">The reaper — required from day one<span class="who">cron</span></div>
+          <div class="sd">Any row sitting in <code>extracting</code> past its timeout becomes <code>failed</code> with reason <code>extraction_timeout</code>.</div>
+          <div class="note bad">Without it, one stalled operation leaves a permanently invisible hole — and the system keeps answering fluently from a 78%-complete index with no idea anything is missing. That is the failure this product cannot survive. The reaper must cover <b>both</b> <code>extracting</code> and <code>captioning</code>.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase">C · Per document</div>
+    <div class="rail">
+      <div class="stage">
+        <div class="sn">06</div>
+        <div>
+          <div class="st">Expand archives, hashing the entries inside</div>
+          <div class="sd">Hash the entries, never the zip. <code>OneDrive_1_19-07-2026.zip</code> is a verified 100% duplicate of the tree extracted beside it, and users will drag both.</div>
+          <div class="note warn">Use a zip library that honours the UTF-8 flag bit (0x800). All 56 entries set it, but shelling out to <code>unzip</code> on Windows mojibakes every Thai filename — and filenames are where <code>doc_type</code> is inferred from.</div>
+        </div>
+      </div>
+
+      <div class="stage key">
+        <div class="sn">07</div>
+        <div>
+          <div class="st">Classify — free, and always before paying</div>
+          <div class="sd">mime · page count · presence of font objects · Thai corruption ratio · matching <code>.docx</code> twin · blank-template detection · fragment detection. This one step decides every cost that follows.</div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="sn">08</div>
+        <div>
+          <div class="st">Route</div>
+          <div class="sd">
+            <strong>DOCX / XLSX</strong> → parsed in-process, never sent to a vendor: any path that renders DOCX→PDF→OCR reintroduces exactly the Thai glyph corruption you are paying to escape.<br/>
+            <strong>PDF with a clean DOCX twin</strong> → text from the DOCX; render the PDF to page images purely as a "see the original" affordance, <em>claiming no coordinate correspondence</em>.<br/>
+            <strong>PDF — decided PER PAGE, on text-layer presence</strong> → a page yielding ≥40 characters of extractable text is parsed in-process, twin or no twin. A clean DOCX twin replaces the <em>text</em> of a corrupt layer; it is <strong>not</strong> the OCR trigger. Only text-layer-absent pages go to Azure Document Intelligence.<br/><br/>
+            <strong>Measured: 470 of 551 pages have a text layer, 81 do not.</strong> Routing on twin-absence instead bills OCR on ~470 pages that already carry exact coordinates — then discards those coordinates, because a <code>pdf_ocr</code> anchor forbids char offsets.
+          </div>
+          <div class="note bad"><b>Never borrow coordinates from the PDF twin.</b> The fact that they disagree is the whole reason you preferred the DOCX. String-alignment succeeds on clean runs and fails silently on corrupted ones — which are precisely the passages you wanted.</div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="sn">09</div>
+        <div>
+          <div class="st">Submit, then poll — Azure DI has no webhook<span class="who">azure di</span></div>
+          <div class="sd">It answers <code>202 Accepted</code> with an <code>Operation-Location</code> header that the <em>client</em> polls. There is no callback URL anywhere in the API, so a route built as an "Azure DI webhook receiver" would never fire. Store the operation id in the same transaction that marks submit done, leave the row <code>extracting</code>, and poll — under Fluid Compute, waiting on I/O is not billed as Active CPU.</div>
+        </div>
+      </div>
+
+      <div class="stage key">
+        <div class="sn">10</div>
+        <div>
+          <div class="st">Persist raw extractor output before parsing it</div>
+          <div class="sd">Keyed on <code>(sha256, extractor_version)</code>.</div>
+          <div class="note ok">The most consequential idempotency decision in the pipeline. Extraction is the largest single ingest cost — measured <b>$5.00 of a $9.32 per-project ingest (53.6%)</b>, falling to ~$0.68 once OCR is gated on text-layer absence. Vision captioning is the other $4.30 and becomes the largest line after that, so it needs <b>its own cache</b> keyed on <code>(sha256, page_index, image_index)</code>. Both are irreversible spends, and the chunking strategy will change a dozen times: a re-chunk must never re-pay either.</div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="sn">11</div>
+        <div>
+          <div class="st">Do not rasterise server-side for the viewer</div>
+          <div class="sd">Serve the original PDF by short-TTL presigned URL and render it client-side with <strong>pdf.js</strong>, drawing the Azure polygon as an SVG overlay — <code>PageViewport</code> already folds CropBox, viewBox origin and <code>/Rotate</code> into its transform, and since <code>pdfjs-dist</code> 5.4.624 it decodes JBIG2 with PDFium compiled to WASM, the same C++ a server renderer would have run. Server rendering survives only for export, share, print and thumbnails, in one on-demand function using <code>@hyzyla/pdfium</code> (MIT, pure WASM, no native binding). Embedded images come from Azure itself via <code>output=figures</code>. No Python, no subprocess — which matters, because §05 says this stack has neither.</div>
+          <div class="note warn">Do not lift the one-image-per-page XObject. Verified on the ทุ่นทะเล TOR: pages 1 and 10 place the image at y-offset 502.4 under a clip path, so the same paragraph sits ~10% down the rendered page but ~65% down the raw JPEG. XObject-derived boxes are wrong by more than half a page.</div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="sn">12</div>
+        <div>
+          <div class="st">Caption embedded images<span class="who">haiku 4.5</span></div>
+          <div class="sd">A GIT-sized project holds <strong>~1,658 images</strong> (1,503 across 28 PDFs plus ~155 OOXML media parts). At 3–5s each with concurrency 10 that is 8–20 minutes.</div>
+          <div class="note warn">About $4.30 per project — <b>a wall-clock problem, not a cost problem</b>. Meter and cap it per project anyway, because it scales with something invisible before the file is opened.</div>
+        </div>
+      </div>
+
+      <div class="stage key">
+        <div class="sn">13</div>
+        <div>
+          <div class="st">Normalise — the stage Thai forces on you</div>
+          <div class="sd"><strong>NFC exactly once</strong>, never NFKC · <strong>Thai numerals ๐-๙ → 0-9</strong> in indexed and embedded text, originals kept for display · <strong>Buddhist Era → CE</strong> (−543) · <strong>Excel serial → date</strong> (−25569) · <strong>strip catchwords</strong>, the repeated next-page opening words printed at the bottom right of each page</div>
+          <div class="note bad"><b>NFKC destroys Thai.</b> <code>ำ</code> (U+0E33) carries a compatibility decomposition, so every NFKC pass shifts all subsequent character offsets. It shows up as "the highlight is slightly off in some documents" and drifts further with each <code>ำ</code> — a bug that never gets prioritised and never gets fixed.</div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="sn">14</div>
+        <div>
+          <div class="st">Chunk on characters, not tokens</div>
+          <div class="sd">Target 900 Thai characters · range 600–1,200 · hard cap 1,600 · overlap 150 snapped outward to a word boundary · minimum 120 then merge backwards.<br/>Split priority: clause regex (<code>4.3.1.2.14</code>, <code>๔.๖</code>) → blank lines → <code>Intl.Segmenter</code> word boundaries → grapheme clusters as the floor.</div>
+          <div class="note warn">The character-to-token ratio varies threefold between tokenizers — the same Thai sentence measures 71 tokens on <code>cl100k</code> and 31 on <code>o200k</code>. Characters are the only stable unit.<br/><br/>And <code>&lt;w:br/&gt;</code> inside a Thai run is a <b>space-less join</b>, not a paragraph break. The four in <code>SOW-DMCR-MOU.docx</code> exist purely for visual justification and split clause (6) mid-sentence — turning one requirement into three separately-retrievable orphans, each citing half a clause.</div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="sn">15</div>
+        <div>
+          <div class="st">Suppress the noise before it reaches the index</div>
+          <div class="sd">Strip headers and footers appearing on more than 20% of pages · MinHash-drop chunks above 0.8 Jaccard · cap any one document at 2 of the final 8 results.</div>
+          <div class="note ok">Measured: <code>โครงการงานพัฒนาปรับปรุง GIT Omni Channel</code> appears <b>141 times</b>, once per page · the 141-page manual is <b>36.3% exact repeats</b> · the 159 test cases exist in five copies across the corpus.</div>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="sn">16</div>
+        <div>
+          <div class="st">Embed<span class="who">bge-m3</span></div>
+          <div class="sd">1024 dimensions into <code>vector(1024)</code> with HNSW. In the same pass write <code>text_seg</code> (ICU-segmented, space-joined) and the generated <code>tsvector</code> built from it.</div>
+          <div class="note warn">MIRACL Thai nDCG@10 — BGE-M3 <b>82.6</b> · multilingual-e5-large 80.2 · OpenAI text-embedding-3-large <b>65.2</b> · BM25 25.6. A 17-point gap is not a rounding error.</div>
+        </div>
+      </div>
+
+      <div class="stage key">
+        <div class="sn">17</div>
+        <div>
+          <div class="st">Extract tables into SQL, not into chunks</div>
+          <div class="sd">Real tables: <code>corrections</code> · <code>defects</code> · <code>test_cases</code> · <code>risks</code> · <code>traceability</code> · <code>cost_lines</code> · <code>payment_milestones</code> · <code>sla_terms</code></div>
+          <div class="note bad">"How many test cases failed?" over 159 rows answered by top-k returns 8 of them and a confidently wrong number — <b>the single worst output a product sold on provenance can produce.</b></div>
+        </div>
+      </div>
+
+      <div class="stage gate">
+        <div class="sn">18</div>
+        <div>
+          <div class="st">Update the coverage model</div>
+          <div class="sd">
+            <strong>Source completeness</strong> — outline discontinuity (<code>SOW-DMCR-MOU.docx</code> starts cold at 4.3.1.2.14) · printed page range against actual page count (the ทุ่นทะเล TOR prints ๑๔–๒๓ inside a 10-page file)<br/>
+            <strong>Index completeness</strong> — <code>documents_total</code> against <code>documents_embedded</code>, per <code>doc_type</code>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase">D · Two phases, one boundary</div>
+    <div class="rail">
+      <div class="stage done">
+        <div class="sn">▸</div>
+        <div>
+          <div class="st">Phase 1 — answerable in 90 seconds</div>
+          <div class="sd">Everything above, plus chunk and embed of content that already had a text layer. A 56-file project yields <strong>284,696 immediately extractable characters</strong> — enough to answer commercial and process questions.</div>
+          <div class="note ok">Show it plainly: <b>"X of Y documents still processing · scanned contracts not yet readable"</b> — and <b>never a single aggregate ETA</b>, because variance across files spans two orders of magnitude.</div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="sn">▸</div>
+        <div>
+          <div class="st">Phase 2 — 25 to 60 minutes</div>
+          <div class="sd">OCR the scans, caption every image, extract the typed tables, and unlock the rest.</div>
+        </div>
+      </div>
+      <div class="stage">
+        <div class="sn">▸</div>
+        <div>
+          <div class="st">Progress is per file, never one bar</div>
+          <div class="sd">The user has to see which file is stuck, which was skipped as a duplicate (<em>"skipped, duplicate of X"</em> — otherwise they assume files were lost), which is a blank template, which is a fragment, and which failed and can be retried without touching the other 55.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">02</span> Path 2 — asking a question</h2>
+    <p class="lede">Order matters more than content here. The coverage gate runs <em>before</em> retrieval, because a system that searches first and checks second will always find a reason to answer.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant A as Next.js API
+  participant P as Postgres
+  participant E as BGE-M3
+  participant C as Claude
+  participant S as R2
+
+  U->>A: question + scope (1 to 5 projects)
+  A->>P: check_coverage() on sow / contract / tor / cost_sheet
+  alt a commercially critical document is missing
+    A-->>U: refuse, and name the file
+  else ready
+    A->>A: counting question, or semantic?
+    alt counting / aggregate
+      A->>P: SQL over typed rows
+      Note over A,P: 159 test cases via top-k returns 8<br/>and a confidently wrong number
+    else semantic
+      A->>A: segment the query — Intl.Segmenter('th')<br/>the SAME segmenter used at ingest
+      A->>C: bilingual keyword expansion (~40 tokens)
+      A->>E: embed the query
+      A->>P: dense HNSW k=50 + sparse tsvector
+      P-->>A: RRF fusion (k=60), cap 2 chunks per document
+      A->>A: rerank bge-reranker-v2-m3 to k=8
+    end
+    A->>C: answer with citations enabled
+    C-->>A: text + char_location / page_location
+    A->>A: validate every document_index against the chunks<br/>actually retrieved — DROP anything unresolvable
+    A-->>U: answer + clickable citation chips
+    U->>A: click a chip
+    A->>S: short-TTL presigned URL
+    S-->>U: original document, scrolled and highlighted
+  end
+</pre>
+    </div>
+
+    <h3>No form — but two modes that must not be confused</h3>
+    <div class="astates" style="grid-template-columns:1fr 1fr">
+      <div class="as s1">
+        <div class="lbl">Ask</div>
+        <p><strong>One text box and a scope picker</strong>, defaulting to the open project. Two to eight seconds. Returns an answer with citation chips.</p>
+        <p style="margin-top:.6rem">Never pauses, never checkpoints, produces no files. If it cannot answer, it says so.</p>
+        <div class="ex">"What are the penalty terms here?" · "Which agencies have required ThaID SSO?"</div>
+      </div>
+      <div class="as s2">
+        <div class="lbl">Run</div>
+        <p><strong>A command that produces an artifact.</strong> Minutes, in the background, emitting <code>.md</code> files or an <code>.html</code> report.</p>
+        <p style="margin-top:.6rem"><strong>This is the only place checkpoints and escalation exist.</strong></p>
+        <div class="ex">"Diff the risk register against the correction register across three projects" · "Draft a risk brief for this TOR from what we have delivered before"</div>
+      </div>
+    </div>
+
+    <div class="note bad">
+      <b>Do not put a form in front of the question box.</b> The structured intake derived
+      from the Grand Unified table belongs to <b>Mode 2 (build from scratch)</b>, not here.
+      Put it in this path and the product dies in three weeks — nobody frustrated and
+      time-pressured fills in a form to ask one question.
+    </div>
+
+    <div class="note warn">
+      <b>What does belong here is shortcuts, not fields.</b> Three or four chips above the
+      box that pre-fill it, restricted to questions the data genuinely answers well:
+      <em>risks predicted versus risks that actually happened</em> ·
+      <em>defects by module</em> · <em>ISO 29110 work-product completeness</em>.
+      All three are computed from typed rows rather than retrieved, so they are always correct.
+    </div>
+
+    <h3>The coverage gate — one hard rule</h3>
+    <pre class="code">if any document with doc_type in (sow | contract | tor | cost_sheet)
+   is not in state 'embedded':
+       refuse every commercial question
+       name the missing file back to the user
+       do not answer from whatever happens to be indexed</pre>
+
+    <div class="note bad" style="margin-top:1rem">
+      Tested against the real corpus: ask <b>"what are the penalty terms on the ทุ่นทะเล
+      project?"</b> and the index holds a rich, authoritative-looking government TOR
+      containing nothing whatsoever about penalties. A system with no truncation signal has
+      every incentive to invent plausible Thai boilerplate — and it will do so fluently and
+      with confidence. Detecting the gap is cheap: printed page range ๑๔–๒๓ against a
+      10-page file, plus an outline starting at ๔.๖, both computable from regexes you need
+      anyway.
+    </div>
+
+    <h3>Three answer states, never two</h3>
+    <div class="note warn">
+      <b>The diagrams above show only two outcomes — refuse, or answer.</b> That is a
+      simplification for legibility, not the contract. The third state, <em>silent</em>, has no
+      branch of its own because it is produced by the answer step itself: retrieval succeeds,
+      the documents are present, and they do not address the question. Implement three;
+      the flowchart draws two.
+    </div>
+    <div class="astates">
+      <div class="as s1">
+        <div class="lbl">Answered</div>
+        <p>The documents state it.</p>
+        <div class="ex">Verbatim Thai quote, an inline gloss, and a link to the source page</div>
+      </div>
+      <div class="as s2">
+        <div class="lbl">Silent</div>
+        <p>Relevant documents are indexed, but they do not address the question.</p>
+        <div class="ex">The DMCR SOW says nothing about IP ownership — that is silence, not a negative finding</div>
+      </div>
+      <div class="as s3">
+        <div class="lbl">Absent</div>
+        <p>What would answer was never uploaded.</p>
+        <div class="ex">Name it: "the signed hire-of-work contract is not in the corpus"</div>
+      </div>
+    </div>
+    <p class="lede" style="margin-top:.4rem">A naive prompt collapses all three into one, and reporting <em>absence of a clause</em> as <em>absence of an obligation</em> on a legal question is the worst thing this product can do.</p>
+
+    <h3>Citation anchors differ by source type</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Source</th><th>Anchor</th><th>Rendered as</th></tr></thead>
+        <tbody>
+          <tr><td><code>pdf</code> with text layer</td><td><code>page_index</code>, <code>page_label</code>, <code>char_start/end</code>, <code>bbox[]</code></td><td>scroll to the page and highlight the span — note <code>page_index ≠ page_label</code>: the manual prints "หน้า 18" on PDF page 21</td></tr>
+          <tr><td><code>pdf</code> scanned (OCR)</td><td><code>page_index</code> + <code>bbox</code> + per-region confidence</td><td>a box drawn on the rendered image — <strong>never character offsets</strong>, which would index a string the user has never seen and cannot check</td></tr>
+          <tr><td><code>ooxml_docx</code></td><td><code>part</code>, <code>paragraph_index</code>, <code>run_index</code>, <code>char_start/end</code></td><td><strong>no page number</strong> — OOXML has no page model until something renders it</td></tr>
+          <tr><td><code>xlsx</code></td><td><code>sheet_name</code>, <code>sheet_id</code>, <code>anchor_cell</code>, <code>cell_range</code>, <code>header_path</code>, <code>record_label</code></td><td>a resolved table fragment, never a cell reference</td></tr>
+          <tr><td><code>image</code></td><td><code>page_index</code>, <code>image_index</code>, <code>bbox</code>, <code>source</code></td><td><code>source</code> is mandatory — a caption is an <strong>inference</strong> and must not render as a verified citation</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note warn">
+      <b>Why a spreadsheet cannot be cited by cell.</b> Measured on
+      <code>19.WP-SE-Traceabilities-01</code>: the sheet declares 1010 rows × 30 columns
+      (30,300 cells) and holds 193 non-empty — <b>0.64% density</b> — across 108 merge
+      ranges. One logical requirement spans B12:M24: the record number in merged B12, the
+      parent requirement in C12, twelve TOR sub-clauses in C13..C24, the test result in J12,
+      and <b>the column name up in row 10</b>. Citing "C17" yields a bare string with no
+      requirement id, no module, no test result and no column meaning.
+    </div>
+
+    <div class="note bad">
+      <b><code>SourceChips.tsx</code> from project-brain must be replaced.</b> It regex-scrapes
+      a <code>SOURCES:</code> line out of the model's free text and validates nothing. If the
+      model invents <code>ADR-009</code>, it renders as a green "verified" chip linking
+      nowhere. <b>The citation is the product, and today it is the least defended thing in
+      the codebase.</b>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">03</span> Data model</h2>
+    <p class="lede">R2 holds every original file and every raw extractor output. Postgres holds identity, path, version, vectors — and the <strong>chunk text</strong>, because retrieval and citation both need it inline. What Postgres never holds is a whole document body or a file.</p>
+
+    <pre class="code">-- carried over from project-brain, reusable as-is
+orgs · org_members · clients
+
+-- ★ MISSING FROM project-brain, and everything depends on it
+projects(id, org_id, client_id, name, slug, ...)
+   ↑ 0001_init.sql had only `clients`, yet one client plainly has many
+     engagements — the folder labelled "GIT Conference" holds two distinct
+     projects. Every Mode 1 table hangs off a project_id that did not exist.
+
+-- new for Phase 1
+documents(id, org_id, project_id, sha256, storage_key, mime, size_bytes,
+          doc_type, sensitivity, status, attempts, last_error,
+          extractor_version, extraction_confidence, thai_glyph_corrupt,
+          parent_archive_id, is_fragment, has_docx_twin, claimed_at)
+          unique(org_id, sha256)
+
+chunks(id, org_id, project_id, document_id,     ← org_id/project_id denormalised
+       text, text_seg, lang, quality_flag, citable, sensitivity,
+       anchor_kind, anchor jsonb, page_index,
+       embedding vector(1024),
+       fts tsvector generated always as
+           (to_tsvector('simple', coalesce(text_seg, text))) stored)
+
+extraction_artifacts(sha256, extractor_version, r2_key)  ← never re-pay OCR
+runs · run_events · asks · decisions · usage_ledger
+project_members · permission_audit
+
+-- typed rows from stage 17
+corrections · defects · test_cases · risks · traceability
+cost_lines · payment_milestones · sla_terms</pre>
+
+    <h3>Three schema fixes — all three are already applied</h3>
+    <div class="note ok">
+      These were defects in <code>project-brain</code>. They are <b>already fixed in
+      <code>0001_init.sql</code></b>, which is on disk and reviewed. They are listed here as the
+      reasoning behind the current schema, not as work outstanding — do not "fix" them again.
+    </div>
+    <ul class="tight">
+      <li><strong>Add <code>projects</code></strong> — the only unit that existed was <code>clients</code>.</li>
+      <li><strong>Delete the blanket <code>ALTER DEFAULT PRIVILEGES</code></strong> granting all future <code>public</code> tables to <code>authenticated</code>. RLS is not on by default in Postgres, so one later migration that creates <code>chunks</code> and forgets <code>enable row level security</code> produces a table every signed-in user in every org can read and write.</li>
+      <li><strong>Never port the correlated-subquery policy to <code>chunks</code></strong> — <code>is_org_member((select org_id from clients where id = client_id))</code> calls a SECURITY DEFINER function per candidate row and destroys the HNSW index outright. Denormalise <code>org_id</code> and use it flat, and wrap <code>auth.uid()</code> as <code>(select auth.uid())</code> so Postgres hoists it into an InitPlan.</li>
+    </ul>
+
+    <div class="note bad">
+      <b>Hyperdrive is banned in this product.</b> It authenticates as a database role and
+      bypasses RLS — and here that is not merely a data leak. The GIT Project Plan publishes
+      production and staging IPs (203.188.34.188, 49.0.69.109), a database host:port
+      (10.10.1.58:3306), ufw ports 4040/9906, and a credentials file path. Same reasoning
+      bans the service-role key from anything that serves a page: <code>service_role</code>
+      carries <code>BYPASSRLS</code>, so every policy — including the agent cage — silently
+      stops applying.
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">04</span> Who can see what</h2>
+    <p class="lede">Five roles on two independent axes, deliberately not merged into one.</p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Capability</th><th>Junior</th><th>Senior</th><th>Manager</th><th>Admin</th></tr></thead>
+        <tbody>
+          <tr><td>Read documents on assigned projects</td><td>●</td><td>●</td><td>●</td><td>●</td></tr>
+          <tr><td>Upload files · save notes</td><td>●</td><td>●</td><td>●</td><td>●</td></tr>
+          <tr><td>Draft an ADR (status <code>proposed</code>)</td><td>●</td><td>●</td><td>●</td><td>●</td></tr>
+          <tr><td>Accept an ADR</td><td>○</td><td>●</td><td>●</td><td>●</td></tr>
+          <tr><td>Answer an escalation</td><td>○</td><td>●</td><td>●</td><td>●</td></tr>
+          <tr><td>See every project in the org</td><td>○</td><td>○</td><td>●</td><td>●</td></tr>
+          <tr><td><strong>See contracts and cost sheets</strong></td><td>○</td><td>○</td><td>●</td><td>●</td></tr>
+          <tr><td>Approve high-risk asks (auth · production · PII · budget)</td><td>○</td><td>○</td><td>●</td><td>●</td></tr>
+          <tr><td>See spend</td><td>○</td><td>○</td><td>●</td><td>●</td></tr>
+          <tr><td><strong>Add or remove people · change roles · assign projects</strong></td><td>○</td><td>○</td><td>○</td><td>●</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note ok">
+      <b>Clearance and authority are kept separate on purpose.</b> "How sensitive a document
+      may you read" and "may you hand that access to someone else" are different questions,
+      and organisations routinely want them to disagree. Admin currently outranks manager on
+      the data ladder too — but the permission check is a named capability, not a rung, so if
+      you later need an admin who manages accounts without reading margins, you change one
+      number and no permission policy moves.
+    </div>
+
+    <div class="note warn">
+      <b>The admin screen is a management surface, not the security boundary.</b> Hiding a
+      nav link is presentation; redirecting is courtesy. If a manager types
+      <code>/admin</code> directly, calls the server action by hand, or points curl at
+      PostgREST, the policies refuse — the member list returns empty and every UPDATE affects
+      zero rows. Build the page as though the route check did not exist.
+    </div>
+
+    <p class="lede" style="margin-top:1.4rem">Three guards close the classic self-escalation
+    hole: you cannot edit your own membership row; you cannot grant a role above your own or
+    modify someone who outranks you; and a deferred constraint trigger guarantees the
+    organisation always retains at least one owner — while still permitting an ownership
+    swap inside a single transaction.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">05</span> What ships, and how people reach it</h2>
+    <p class="lede">Karant does not build applications, and should not. Claude Code and Cursor own function 8 (Execute). <strong>Function 4 — Reconstruct Context — is unclaimed, and that is what this sells.</strong></p>
+
+    <div class="astates" style="grid-template-columns:1fr 1fr">
+      <div class="as s1">
+        <div class="lbl">.md — the source of record</div>
+        <p>Many small files, versionable in git, machine-readable, and <strong>the thing a coding agent consumes</strong></p>
+        <div class="ex">AGENTS.md · requirements.md · risk-brief.md · decisions/0001-slug.md · plan.md · .karant/sources.json</div>
+      </div>
+      <div class="as s2">
+        <div class="lbl">.html — a rendering</div>
+        <p><strong>Regenerated from live rows on every open</strong>, never a frozen file. Tabs are fine — it is a <em>view</em>, not the work.</p>
+        <div class="ex">Handover pack · status summary · completeness matrix — always with a generated-at stamp</div>
+      </div>
+    </div>
+
+    <div class="note bad">
+      <b>Do not freeze the HTML.</b> Store <code>template_version</code>,
+      <code>input_hash</code>, <code>report_hash</code>, an <code>.inputs.json</code> sidecar
+      and a fixed LLM narrative, and the document is stale the moment one ADR is superseded —
+      and you have sent a client a report citing a decision that was reversed. Render live,
+      with a <em>"N decisions cited here have changed"</em> banner. Let the model fill only
+      short narrative fields that the template escapes; <b>never let it emit raw HTML</b>,
+      because you ingest arbitrary client files.
+    </div>
+
+    <h3>Never report completion</h3>
+    <div class="note bad">
+      <b>There is no execution environment.</b> Vercel has no filesystem and no subprocess:
+      nothing here can clone a repo, install dependencies, build, or run a test suite.
+      Functions 8 (Execute) and 9 (Verify) have no home on this stack. So when a run ends,
+      the system <b>cannot know whether what it wrote works</b> — and must never speak as
+      though it does.
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Never write</th><th>Write instead</th></tr></thead>
+        <tbody>
+          <tr><td><span style="color:var(--red)">"Built the system"</span></td><td><span style="color:var(--green)">"Drafted — not run, not tested"</span></td></tr>
+          <tr><td><span style="color:var(--red)">"Fixed the bug"</span></td><td><span style="color:var(--green)">"Proposed one approach; someone must run the tests"</span></td></tr>
+          <tr><td><span style="color:var(--red)">"All tests pass"</span></td><td><span style="color:var(--green)">"Wrote 12 test cases; none have been executed"</span></td></tr>
+          <tr><td><span style="color:var(--red)">"Ready for production"</span></td><td><span style="color:var(--green)">"Ready for review — not built, not deployed"</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note warn">
+      <b>This must be on screen permanently, not only inside a reply.</b> On every finished
+      run card, and at the head of every generated <code>.md</code>:<br/>
+      <code style="display:block;padding:.6rem;background:var(--ground);border-radius:3px;margin-top:.4rem">
+      ⚠ AI draft · not run · not tested · not reviewed<br/>
+      Karant reads documents and proposes approaches. It cannot execute code.
+      </code><br/>
+      When a pack is exported, embed a <b>non-removable provenance appendix</b>. If an
+      AI-drafted document reaches a client, its accuracy falls under the warranty clause of
+      the delivery contract.
+    </div>
+
+    <h3>MCP is the primary surface, not an extra</h3>
+    <p class="lede" style="margin-bottom:1rem">A web app is a seventh tab, and seventh tabs die in three weeks. Engineers live in the IDE. If the answer arrives inside Claude Code or Cursor with a working citation link, the habit costs nothing to form.</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Surface</th><th>Who uses it</th><th>For what</th></tr></thead>
+        <tbody>
+          <tr><td><strong>MCP server</strong><br/><span style="color:var(--muted);font-size:.85em">stdio now · remote + OAuth later</span></td><td>Engineers, via Claude Code · Cursor · Windsurf · Cline · VS Code</td><td>Search · decisions · coverage · notes — where they already work</td></tr>
+          <tr><td><strong>CLI</strong><br/><code>npx karant close-out</code></td><td>Delivery lead at handover</td><td>Run inside the client repo, pack files against an ignore list, harvest AGENTS.md / CLAUDE.md, upload direct to storage</td></tr>
+          <tr><td><strong>Web app</strong></td><td><strong>The person who signs the invoice</strong> — not the engineer</td><td>Upload · coverage · access audit · SLA calendar · billing</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note ok">
+      <b>The RLS already carries this.</b> An MCP token is minted with the same
+      <code>karant.org_id</code> / <code>client_id</code> / <code>project_id</code> claims as
+      an agent, so the existing cage policies bound it automatically — no second
+      authorisation layer to write, and no second layer to get wrong. A junior's token
+      returns strictly fewer results than a manager's for an identical call,
+      <b>with no change to the server code</b>.
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">06</span> Gates before real client data</h2>
+    <p class="lede">Both of these are pre-upload gates, not post-ingest flags.</p>
+
+    <div class="rail">
+      <div class="stage fail">
+        <div class="sn">!</div>
+        <div>
+          <div class="st">Cross-client contamination detection</div>
+          <div class="sd">Three confirmed instances in a single corpus — a complete INSEE/EEC requirements matrix (UC-EEC001-101..209) sitting as a sheet inside GIT's own traceability workbook · a GIT prototype document naming the Department of Medical Sciences as its client · a Correction Register naming a different PM from every other file.</div>
+          <div class="note bad">Bulk-uploading the GIT project <b>discloses a third client's material on day one</b>, before Karant does anything at all.</div>
+        </div>
+      </div>
+      <div class="stage fail">
+        <div class="sn">!</div>
+        <div>
+          <div class="st">Infrastructure secret detection</div>
+          <div class="sd">Production and staging IPs · database host:port · credential file paths · ~20 still-live OneDrive share links · VPN access notes</div>
+        </div>
+      </div>
+      <div class="stage gate">
+        <div class="sn">!</div>
+        <div>
+          <div class="st">Contradiction as a first-class UI state</div>
+          <div class="sd">When a document's internal client name disagrees with the project it was uploaded to, <strong>show the conflict — never silently pick a winner</strong>. Precedence: path beats in-document header (three documents print WP-PE-MEET-01 while their filenames say WP-PC-MEET-01), but display the disagreement.</div>
+          <div class="note ok">This is not only defensive. <b>"This document disagrees with the project it belongs to"</b> is a feature nothing on the market offers, and it is far easier to defend than synthesising an answer across the conflict.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="soft"/>
+  <p class="foot">Derived from analysis of three real Thai client corpora — GIT Omni Channel · ทุ่นทะเล TOR · DMCR MOU — and the <code>project-brain</code> reference implementation.
+  Counts taken from the files themselves — 551 pages, 81 without a text layer, 1,658 embedded images, a 141-page manual at 36.3% exact repeats, 0.64% spreadsheet density — are <b>measurements</b>.
+  Costs are vendor list prices applied to those counts, and the 78% filter-cascade reduction is a <b>model</b> awaiting its first real run.
+  Full build specification: <code>prompt/PHASE-1.md</code>.</p>
+
+</div>

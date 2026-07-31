@@ -1,0 +1,577 @@
+#!/usr/bin/env node
+/**
+ * Static guards — the checks that six acceptance boxes in PHASE-1.md §A/§D call
+ * "a CI grep". They run here rather than in YAML so they run identically on a
+ * developer's Windows machine and in CI, and so each one can carry the reason
+ * it exists.
+ *
+ *   node scripts/guards.mjs            # source guards only
+ *   node scripts/guards.mjs --bundle   # also scan .next/static (run after build)
+ *
+ * Three outcomes, never two:
+ *   PASS  — the check ran and found nothing
+ *   FAIL  — the check ran and found something; exit code 1
+ *   SKIP  — the check could not run. NEVER counted as a pass, always printed
+ *           with the reason and what would make it runnable.
+ *
+ * An exemption is written at the offending line as a marker comment:
+ *
+ *     const nfkc = s.normalize('NFKC').length   // guard-allow:no-nfkc why...
+ *
+ * The marker names the rule id, so it exempts that one line from that one rule
+ * and nothing else. A central allowlist file would rot silently; this cannot.
+ */
+
+import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
+import { join, relative, sep, extname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
+const SCAN_BUNDLE = process.argv.includes("--bundle");
+
+const IGNORED_DIRS = new Set([
+  "node_modules", ".next", ".git", ".vercel", "dist", "build", "coverage", ".turbo",
+]);
+
+// ---------------------------------------------------------------------------
+// file collection
+// ---------------------------------------------------------------------------
+
+/** @returns {string[]} repo-relative paths, POSIX-separated */
+function walk(dir, out = []) {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const e of entries) {
+    if (e.name.startsWith(".") && e.name !== ".github" && !e.name.startsWith(".env")) continue;
+    const full = join(dir, e.name);
+    if (e.isDirectory()) {
+      if (IGNORED_DIRS.has(e.name)) continue;
+      walk(full, out);
+    } else if (e.isFile()) {
+      out.push(relative(ROOT, full).split(sep).join("/"));
+    }
+  }
+  return out;
+}
+
+const ALL_FILES = walk(ROOT);
+
+/**
+ * Files no rule may scan.
+ *
+ * This file names every banned construct in order to ban it, so it fails all of
+ * its own greps. Vendored bundles are third-party bytes nobody here writes —
+ * flagging them trains people to ignore the whole report, which is the only way
+ * a guard truly fails.
+ */
+const EXEMPT_FILES = new Set(["scripts/guards.mjs"]);
+const isVendored = (p) => /\.min\.(js|mjs|css)$/.test(p) || p.includes("/vendor/");
+
+function inScope(path, scope) {
+  if (EXEMPT_FILES.has(path) || isVendored(path)) return false;
+  return scope.some((s) =>
+    s.endsWith("/") ? path.startsWith(s) : path === s || path.endsWith(s),
+  );
+}
+
+const CODE_EXT = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
+
+// ---------------------------------------------------------------------------
+// comment stripping
+//
+// Without this, every rule fires on the comment that explains it — CLAUDE.md's
+// "never getSession()" note in middleware.ts would fail the getSession guard
+// against a codebase that is doing exactly the right thing. Comments are
+// replaced with spaces so line and column numbers survive.
+// ---------------------------------------------------------------------------
+
+function stripComments(src, kind) {
+  const blank = (m) => m.replace(/[^\n]/g, " ");
+  if (kind === "sql") {
+    return src
+      .replace(/\/\*[\s\S]*?\*\//g, blank)
+      .replace(/--[^\n]*/g, blank);
+  }
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, blank)
+    .replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + blank(m.slice(p1.length)));
+}
+
+function kindOf(path) {
+  if (path.endsWith(".sql")) return "sql";
+  if (CODE_EXT.has(extname(path))) return "code";
+  return "text";
+}
+
+// ---------------------------------------------------------------------------
+// the runner
+// ---------------------------------------------------------------------------
+
+const results = [];
+
+function report(id, status, detail, hits = []) {
+  results.push({ id, status, detail, hits });
+}
+
+const COMMENT_LINE = /^\s*(\/\/|\/\*|\*|--|#)/;
+
+/** True when `guard-allow:<id>` sits on the line, or in the comment block above it. */
+function isExempt(rawLines, i, id) {
+  const marker = `guard-allow:${id}`;
+  if (rawLines[i].includes(marker)) return true;
+  for (let j = i - 1; j >= 0 && COMMENT_LINE.test(rawLines[j]); j--) {
+    if (rawLines[j].includes(marker)) return true;
+  }
+  return false;
+}
+
+/**
+ * @param {{id: string, why: string, scope: string[], pattern: RegExp,
+ *          strip?: boolean}} rule
+ */
+function grepRule(rule) {
+  const { id, why, scope, pattern, strip = true } = rule;
+  const files = ALL_FILES.filter((f) => inScope(f, scope));
+  if (files.length === 0) {
+    report(id, "SKIP", `${why}\n      no files matched scope: ${scope.join(", ")}`);
+    return;
+  }
+
+  const hits = [];
+  for (const path of files) {
+    let raw;
+    try {
+      raw = readFileSync(join(ROOT, path), "utf8");
+    } catch {
+      continue;
+    }
+    const kind = kindOf(path);
+    const body = strip ? stripComments(raw, kind) : raw;
+    const rawLines = raw.split(/\r?\n/);
+    const lines = body.split(/\r?\n/);
+
+    for (let i = 0; i < lines.length; i++) {
+      const re = new RegExp(pattern.source, pattern.flags.replace("g", ""));
+      if (!re.test(lines[i])) continue;
+      // The marker lives in a comment, so look for it in the RAW lines: on the
+      // offending line, or anywhere in the unbroken comment block directly
+      // above it. An exemption worth granting usually needs a paragraph, and
+      // that paragraph must not push the marker out of range.
+      if (isExempt(rawLines, i, id)) continue;
+      hits.push(`${path}:${i + 1}: ${rawLines[i].trim().slice(0, 120)}`);
+    }
+  }
+
+  if (hits.length) report(id, "FAIL", why, hits);
+  else report(id, "PASS", `${why}  (${files.length} files)`);
+}
+
+// ---------------------------------------------------------------------------
+// 1. secrets and connection routes
+// ---------------------------------------------------------------------------
+
+grepRule({
+  id: "no-service-role",
+  why: "The service-role key carries BYPASSRLS. Importing it under src/ or mcp/ turns every policy off, including the agent cage. PHASE-1.md §A.",
+  scope: ["src/", "mcp/"],
+  pattern: /service[_-]?role/i,
+});
+
+grepRule({
+  id: "no-hyperdrive",
+  why: "Hyperdrive authenticates as a database role, so it bypasses RLS entirely. PHASE-1.md §A.",
+  scope: ["src/", "mcp/", "scripts/", "tools/", "supabase/", "package.json", "next.config.ts", "next.config.mjs", "wrangler.toml", "wrangler.jsonc"],
+  pattern: /hyperdrive/i,
+});
+
+grepRule({
+  id: "no-public-connstring",
+  why: "A connection string behind a NEXT_PUBLIC_ name is inlined into the client bundle by Next.js and is then public. PHASE-1.md §A.",
+  scope: ["src/", "mcp/", "scripts/", "tools/", ".env", ".env.local", ".env.example", ".env.production", "next.config.ts", "next.config.mjs"],
+  pattern: /NEXT_PUBLIC_[A-Z0-9_]*\s*[=:]\s*['"`]?\s*(postgres(ql)?:\/\/|.*(DB_URL|DATABASE_URL|POOLER))/i,
+  strip: false,
+});
+
+// ---------------------------------------------------------------------------
+// 2. auth
+// ---------------------------------------------------------------------------
+
+grepRule({
+  id: "no-get-session",
+  why: "getSession() reads the cookie without verifying its signature, so a forged cookie passes. getUser() calls the auth server. SPRINTS.md S1.4.",
+  scope: ["src/", "mcp/"],
+  pattern: /\.auth\s*\.\s*getSession\s*\(/,
+});
+
+// ---------------------------------------------------------------------------
+// 3. Thai correctness
+// ---------------------------------------------------------------------------
+
+grepRule({
+  id: "no-nfkc",
+  why: "NFKC decomposes ำ (U+0E33), which shifts every offset after it. It presents as a highlighter that is slightly off and drifts with each ำ. PHASE-1.md §D.",
+  scope: ["src/", "mcp/", "scripts/", "tools/"],
+  pattern: /normalize\s*\(\s*['"`]NFK/,
+});
+
+grepRule({
+  id: "no-wt-regex",
+  why: "/<w:t[^>]*>(.*?)<\\/w:t>/ also matches <w:tab/>, which inflated one measured DOCX extraction 6x. CLAUDE.md.",
+  scope: ["src/", "mcp/", "scripts/", "tools/"],
+  pattern: /<w:t\[\^>\]\*>/,
+});
+
+/*
+  The INTERFACE is English. The CORPUS is Thai.
+
+  Those are not in tension, and the distinction is the whole point of this rule:
+  a Thai string in `src/` is almost always a hard-coded UI label that slipped
+  back in, because real Thai content arrives at runtime from the database and
+  never appears in source. The exceptions are genuine and few — the `hasThai`
+  detector's own character class, the U+0E33 explanation, a Thai fixture in a
+  measurement script — and each carries a `guard-allow:no-thai-in-ui` marker
+  saying which it is.
+
+  Scoped to `src/` only. `scripts/` holds the Thai corpus fixtures that prove
+  segmentation works, and `mcp/` keeps the U+0E33 comment.
+*/
+grepRule({
+  id: "no-thai-in-ui",
+  why: "The interface is English; Thai in src/ is a hard-coded label, not content. Real Thai arrives from the database at runtime.",
+  scope: ["src/"],
+  pattern: /[฀-๿]/,
+});
+
+grepRule({
+  id: "no-empty-tail-separator",
+  why: "A splitter whose separator ladder ends in '' falls back to splitting mid-character-cluster, which silently destroys Thai. CLAUDE.md.",
+  scope: ["src/", "mcp/", "scripts/", "tools/"],
+  // An array LITERAL of string elements whose last element is empty. A bare
+  // `, '',` anywhere would match half the SQL fixtures in rls-test.mjs and mean
+  // nothing.
+  pattern: /\[\s*(['"`][^'"`]*['"`]\s*,\s*)+(""|''|``)\s*\]/,
+});
+
+// ---------------------------------------------------------------------------
+// 4. SQL structure — checkable without a database
+// ---------------------------------------------------------------------------
+
+sqlStructureRules();
+
+function sqlStructureRules() {
+  const migrations = ALL_FILES.filter(
+    (f) => f.startsWith("supabase/migrations/") && f.endsWith(".sql"),
+  ).sort();
+
+  if (migrations.length === 0) {
+    report("sql-rls-every-table", "SKIP", "No migrations found under supabase/migrations/.");
+    report("sql-no-permissive-for-all", "SKIP", "No migrations found under supabase/migrations/.");
+    report("sql-hoisted-auth-uid", "SKIP", "No migrations found under supabase/migrations/.");
+    return;
+  }
+
+  const created = [];      // { table, file, line }
+  const rlsEnabled = new Set();
+  const forAllHits = [];
+  const bareUidHits = [];
+
+  for (const path of migrations) {
+    const raw = readFileSync(join(ROOT, path), "utf8");
+    const body = stripComments(raw, "sql");
+    const lines = body.split(/\r?\n/);
+    const rawLines = raw.split(/\r?\n/);
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+
+      const create = /^\s*create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?/i.exec(line);
+      if (create) created.push({ table: create[1].toLowerCase(), file: path, line: i + 1 });
+
+      const enable = /alter\s+table\s+(?:only\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?\s+enable\s+row\s+level\s+security/i.exec(line);
+      if (enable) rlsEnabled.add(enable[1].toLowerCase());
+
+      // `create policy ... for all` is only legitimate when RESTRICTIVE — the
+      // agent cage. A PERMISSIVE FOR ALL grants insert/update/delete by
+      // accident while looking like a read policy.
+      if (/create\s+policy/i.test(line)) {
+        const stmt = lines.slice(i, i + 3).join(" ");
+        if (/\bfor\s+all\b/i.test(stmt) && !/as\s+restrictive/i.test(stmt)) {
+          if (!isExempt(rawLines, i, "sql-no-permissive-for-all")) {
+            forAllHits.push(`${path}:${i + 1}: ${rawLines[i].trim().slice(0, 120)}`);
+          }
+        }
+      }
+
+      // (select auth.uid()) lets the planner hoist it to an InitPlan, one
+      // evaluation per statement instead of one per row.
+      for (const m of line.matchAll(/auth\.uid\s*\(\s*\)/gi)) {
+        const before = line.slice(0, m.index);
+        if (!/\(\s*select\s+$/i.test(before)) {
+          if (!isExempt(rawLines, i, "sql-hoisted-auth-uid")) {
+            bareUidHits.push(`${path}:${i + 1}: ${rawLines[i].trim().slice(0, 120)}`);
+          }
+        }
+      }
+    }
+
+    /*
+      0005 enables RLS inside a `do $$ ... loop`, because eight identical policy
+      sets hand-copied is eight chances to omit one. A literal-only scan would
+      report those eight tables as unprotected, which is the exact false alarm
+      that teaches people to ignore a guard. Read the loop's array literal.
+    */
+    for (const block of body.matchAll(/do\s*\$\$[\s\S]*?\$\$/gi)) {
+      if (!/enable\s+row\s+level\s+security/i.test(block[0])) continue;
+      for (const arr of block[0].matchAll(/array\s*\[([^\]]*)\]/gi)) {
+        for (const ident of arr[1].matchAll(/'([a-z_][a-z0-9_]*)'/gi)) {
+          rlsEnabled.add(ident[1].toLowerCase());
+        }
+      }
+    }
+  }
+
+  const unprotected = created.filter((c) => !rlsEnabled.has(c.table));
+  if (unprotected.length) {
+    report(
+      "sql-rls-every-table",
+      "FAIL",
+      "Every table in public must have RLS enabled. Invariant 1.",
+      unprotected.map((c) => `${c.file}:${c.line}: table ${c.table} has no ENABLE ROW LEVEL SECURITY`),
+    );
+  } else {
+    report(
+      "sql-rls-every-table",
+      "PASS",
+      `Every table in public has RLS enabled. Invariant 1.  (${created.length} tables across ${migrations.length} migrations)`,
+    );
+  }
+
+  if (forAllHits.length) {
+    report("sql-no-permissive-for-all", "FAIL", "A PERMISSIVE policy must be per-command; FOR ALL is reserved for the RESTRICTIVE agent cage. CLAUDE.md.", forAllHits);
+  } else {
+    report("sql-no-permissive-for-all", "PASS", "No permissive FOR ALL policies. CLAUDE.md.");
+  }
+
+  if (bareUidHits.length) {
+    report("sql-hoisted-auth-uid", "FAIL", "auth.uid() must be written (select auth.uid()) so the planner hoists it to an InitPlan. CLAUDE.md.", bareUidHits);
+  } else {
+    report("sql-hoisted-auth-uid", "PASS", "Every auth.uid() is hoisted as (select auth.uid()). CLAUDE.md.");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 5. client bundle
+//
+// PHASE-1.md §A says to grep .next/static for `eyJ`. That grep fails against a
+// CORRECT build: NEXT_PUBLIC_SUPABASE_ANON_KEY is itself a JWT beginning `eyJ`
+// and is inlined on purpose. Decoding the payload and reading `role` is the
+// check that was meant — it passes the anon key and fails the service-role key,
+// which is the only distinction that matters. PHASE-1.md §A has been corrected
+// to say so.
+// ---------------------------------------------------------------------------
+
+bundleRule();
+
+function bundleRule() {
+  const staticDir = join(ROOT, ".next", "static");
+
+  if (!SCAN_BUNDLE) {
+    report("bundle-no-secrets", "SKIP", "Not requested. Run `npm run build` then `node scripts/guards.mjs --bundle`.");
+    return;
+  }
+  if (!existsSync(staticDir)) {
+    report("bundle-no-secrets", "SKIP", "No .next/static on disk — the build has not run. This guard cannot pass without one.");
+    return;
+  }
+
+  const files = [];
+  (function collect(dir) {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, e.name);
+      if (e.isDirectory()) collect(full);
+      else if (statSync(full).size < 20 * 1024 * 1024) files.push(full);
+    }
+  })(staticDir);
+
+  const hits = [];
+  let jwtsSeen = 0;
+
+  for (const full of files) {
+    let src;
+    try {
+      src = readFileSync(full, "utf8");
+    } catch {
+      continue; // binary asset
+    }
+    const rel = relative(ROOT, full).split(sep).join("/");
+
+    if (src.includes("sk-ant-")) hits.push(`${rel}: contains an Anthropic key prefix 'sk-ant-'`);
+    if (/postgres(ql)?:\/\/[^\s"']+/.test(src)) hits.push(`${rel}: contains a Postgres connection string`);
+
+    /*
+      Supabase's current key format is NOT a JWT, so the decoder below cannot
+      see it. `sb_publishable_…` is browser-safe by design and expected here;
+      `sb_secret_…` is the service-role equivalent and must never be inlined.
+      They differ by one word, they are adjacent in the dashboard, and copying
+      the wrong one produces a working app that has silently turned RLS off.
+    */
+    if (/\bsb_secret_[A-Za-z0-9_-]{8,}/.test(src)) {
+      hits.push(`${rel}: contains a Supabase SECRET key ('sb_secret_…') — that is the service-role key`);
+    }
+
+    for (const m of src.matchAll(/eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}/g)) {
+      const payload = decodeJwtPayload(m[0]);
+      if (!payload) continue;
+      jwtsSeen++;
+      const role = String(payload.role ?? "");
+      if (role && role !== "anon") {
+        hits.push(`${rel}: JWT with role='${role}' is in the client bundle`);
+      }
+    }
+  }
+
+  if (hits.length) {
+    report("bundle-no-secrets", "FAIL", "No secret VALUE may reach the client bundle. PHASE-1.md §A.", [...new Set(hits)]);
+    return;
+  }
+
+  /*
+    A build made with NEXT_PUBLIC_SUPABASE_ANON_KEY empty inlines nothing, so
+    this guard finds nothing and reports green having proved nothing at all.
+    That is the exact shape of a check that stops anyone looking again. Say so
+    instead.
+  */
+  const publicKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+    "";
+  const sawPublishable = files.some((full) => {
+    try {
+      return /\bsb_publishable_[A-Za-z0-9_-]{8,}/.test(readFileSync(full, "utf8"));
+    } catch {
+      return false;
+    }
+  });
+  if (jwtsSeen === 0 && !sawPublishable && publicKey.trim() === "") {
+    report(
+      "bundle-no-secrets",
+      "SKIP",
+      "Scanned a build made with an EMPTY Supabase public key — no key was inlined, so finding none proves nothing.\n" +
+        "      Set NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or the legacy NEXT_PUBLIC_SUPABASE_ANON_KEY)\n" +
+        "      in .env.local, rebuild, and re-run.",
+    );
+    return;
+  }
+
+  const inlined = sawPublishable
+    ? `sb_publishable_ key inlined (browser-safe by design)`
+    : `${jwtsSeen} inlined JWT${jwtsSeen === 1 ? "" : "s"}, all role='anon'`;
+
+  report(
+    "bundle-no-secrets",
+    "PASS",
+    `No secret values in the client bundle. PHASE-1.md §A.  (${files.length} files, ${inlined})`,
+  );
+}
+
+function decodeJwtPayload(token) {
+  try {
+    const part = token.split(".")[1];
+    const json = Buffer.from(part.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+    const parsed = JSON.parse(json);
+    return typeof parsed === "object" && parsed !== null ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 6. checks that need a database, declared so they are never mistaken for green
+// ---------------------------------------------------------------------------
+
+generatedTypesRule();
+
+/**
+ * `database.types.ts` starts life as a permissive placeholder so the wiring
+ * compiles before a schema exists. That is the correct starting state and a
+ * dangerous resting state: everything type-checks, nothing is actually typed.
+ * Reported as SKIP — visible on every run, never counted as a pass.
+ */
+function generatedTypesRule() {
+  const path = "src/lib/supabase/database.types.ts";
+  const full = join(ROOT, path);
+
+  if (!existsSync(full)) {
+    report("db-generated-types", "FAIL",
+      `${path} is missing, but client.ts, server.ts and middleware.ts import Database from it.`,
+      [`run: npm run db:types`]);
+    return;
+  }
+
+  const src = readFileSync(full, "utf8");
+  if (src.includes("KARANT_TYPES_PLACEHOLDER")) {
+    report("db-generated-types", "SKIP",
+      "src/lib/supabase/database.types.ts is still the PLACEHOLDER — `Database` is `any`, so no query is\n" +
+      "      actually type-checked. The wiring is done; only the file needs replacing:\n" +
+      "        npm run db:push     apply 0001 -> 0006\n" +
+      "        npm run db:types    overwrite the placeholder");
+    return;
+  }
+
+  const tables = (src.match(/^ {6}\w+: \{$/gm) ?? []).length;
+  if (!src.includes("export type Database") || tables === 0) {
+    report("db-generated-types", "FAIL",
+      `${path} exists but declares no tables — it was generated against an empty database.`,
+      ["run: npm run db:push, then npm run db:types"]);
+    return;
+  }
+
+  report("db-generated-types", "PASS",
+    `Generated Supabase types are in place (~${tables} type blocks). Queries are type-checked against the real schema.`);
+}
+
+report("db-thai-lexemes", "SKIP",
+  "to_tsvector('simple', text_seg) yielding >1 lexeme on a real Thai clause needs a live database. `npm run rls-test` territory — DIRECT_URL is not set here.");
+report("db-show-trgm", "SKIP",
+  "show_trgm('ค่าใช้จ่าย') needs a live database. S0 item 6, blocked on DIRECT_URL.");
+report("db-rls-runtime", "SKIP",
+  "relrowsecurity = true for every table in public is asserted at runtime by `npm run rls-test` (invariant 1). The static guard above proves the DDL says so; only the database proves it took effect.");
+
+// ---------------------------------------------------------------------------
+// output
+// ---------------------------------------------------------------------------
+
+const RESET = "[0m";
+const colour = { PASS: "[32m", FAIL: "[31m", SKIP: "[33m" };
+
+let failed = 0;
+let skipped = 0;
+
+console.log("");
+console.log("Karant static guards");
+console.log("=".repeat(72));
+
+for (const r of results) {
+  if (r.status === "FAIL") failed++;
+  if (r.status === "SKIP") skipped++;
+  console.log(`${colour[r.status]}${r.status.padEnd(4)}${RESET}  ${r.id}`);
+  console.log(`      ${r.detail.replace(/\n/g, "\n      ")}`);
+  for (const h of r.hits.slice(0, 20)) console.log(`      → ${h}`);
+  if (r.hits.length > 20) console.log(`      → ...and ${r.hits.length - 20} more`);
+  console.log("");
+}
+
+console.log("=".repeat(72));
+console.log(
+  `${results.length - failed - skipped} passed · ${failed} failed · ${skipped} skipped`,
+);
+if (skipped > 0) {
+  console.log("A skipped guard has NOT passed. Each one prints what would make it runnable.");
+}
+console.log("");
+
+process.exit(failed > 0 ? 1 : 0);

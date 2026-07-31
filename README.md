@@ -1,0 +1,219 @@
+# Karant
+
+A subscription SaaS giving a software house a persistent engineering knowledge
+layer, scoped per client. The corpus is Thai government software-delivery
+documents — TORs, contracts, SOWs, cost sheets, test reports, UAT records.
+
+**Every answer resolves to a page, clause or cell in a real file — or names the
+file that is missing.** That behaviour is not a feature. It is the product.
+
+Reporting *absence of a clause* as *absence of an obligation* is the worst
+output this system can produce, so it never has two answer states. It has three:
+
+| State | Meaning |
+|---|---|
+| **Answered** | The documents state it. Verbatim Thai quote plus a resolvable anchor. |
+| **Silent** | Relevant documents are indexed and do not address it. |
+| **Absent** | What would answer was never uploaded. The missing file is named. |
+
+---
+
+## Status
+
+Phase 1, sprint S1. **Nothing is deployed.** The database schema is live on a
+hosted Supabase project and the auth surface works end to end; ingestion,
+retrieval and the answer path are not built.
+
+| | |
+|---|---|
+| Schema `0001`–`0006` | ✅ applied · 24 tables, 73 RLS policies |
+| Tenant isolation | ✅ **12/12 invariants** |
+| Thai correctness | ✅ 6/6 offline · 6/6 against the database |
+| Static guards | ✅ 13 passed, 0 failed |
+| Generated DB types | ✅ 34 type blocks, queries type-checked |
+| Pages | `/login` `/signup` `/onboarding` `/projects` `/admin` `/agents` |
+| Ingestion (S2–S4) | ❌ not built |
+| Answer path (S5) | ❌ not built |
+| MCP server (S6) | drafted, not wired |
+
+`prompt/SPRINTS.md` is the execution order and records what was measured.
+`prompt/PHASE-1.md` is the reference spec and records why.
+
+---
+
+## Getting started
+
+Requires Node 20+. **No Docker** — Supabase is hosted, and nothing here runs a
+local stack.
+
+```bash
+npm install
+cp .env.local .env.local.bak     # if you already have one
+npm run env-check                # validates every variable, live
+```
+
+`env-check` reports **PASS / FAIL / SKIP** for each variable — shape first, then
+read-only probes against Supabase, Postgres, R2 and Cloudflare. It never writes,
+never spends, and never prints a secret. A `SKIP` is never counted as a pass.
+
+Then:
+
+```bash
+npm run db:push      # apply migrations 0001 -> 0006
+npm run db:types     # generate src/lib/supabase/database.types.ts
+npm run dev
+```
+
+---
+
+## Commands
+
+| | |
+|---|---|
+| `npm run dev` | Next.js dev server |
+| `npm run verify` | thai-checks → guards → typecheck → build → bundle scan |
+| `npm run env-check` | validate `.env.local`, including live read-only probes |
+| `npm run guards` | static guards (add `:bundle` after a build) |
+| `npm run typecheck` | TypeScript strict, zero errors |
+| `npm run thai-checks` | 6 Thai invariants, zero dependencies, no network |
+| `npm run db:push` | apply migrations |
+| `npm run db:types` | regenerate database types |
+| `npm run db-checks` | 6 read-only checks against the live schema |
+| `npm run http-checks` | middleware + open-redirect checks (needs `npm run dev`) |
+| `npm run rls-test` | **destructive.** 12 isolation invariants — see below |
+
+---
+
+## The parts that are load-bearing
+
+### Security lives in the database
+
+RLS is the boundary. Hiding a nav link is presentation; redirecting is courtesy.
+**Every page is built as though the route check did not exist.**
+
+The app reaches Postgres only through PostgREST, as the signed-in user. There is
+**no ORM and no direct `pg` client in the app path** — Prisma, Drizzle and
+Hyperdrive are all excluded for the same reason: they authenticate as a database
+*role*, and a role is not a user. `(select auth.uid())` returns null, all 73
+policies stop applying, and the app keeps working while returning other tenants'
+documents.
+
+Typed queries come from `supabase gen types typescript`, which reads the schema
+and opens no connection the app will ever use.
+
+### Thai fails silently if you get it wrong
+
+Each of these was measured against the real corpus, not assumed:
+
+1. **`Intl.Segmenter('th')`, and write `text_seg`.** Postgres has no Thai
+   text-search configuration. An unsegmented Thai sentence becomes **one**
+   lexeme and `ts_rank` returns 0 — no error, no warning. Measured: 1 lexeme
+   unsegmented, 17 segmented; `ts_rank` 0.268 vs 1e-20.
+2. **NFC exactly once. NFKC is forbidden.** `ำ` (U+0E33) has a compatibility
+   decomposition, so every NFKC pass shifts all following offsets. It presents
+   as "the highlighter is slightly off" and drifts with each `ำ`.
+3. **Thai numerals `๐-๙` → `0-9`** on both the document and the query side.
+4. **Chunk on characters, not tokens.** The same Thai sentence is 71 tokens on
+   `cl100k` and 31 on `o200k`.
+5. **Offsets via `Array.from()`**, never `String.length`.
+6. **`pg_trgm` cannot tell Thai tone marks apart.** `similarity('ค่า','ค้า')` is
+   **1.0** — mai ek and mai tho hash into the same three-byte bucket, and those
+   are different words ("cost" vs "trade"). It *does* detect mark presence
+   (0.2 against the stripped form). So the trigram index is a **fuzzy candidate
+   generator only**, never exact Thai matching.
+
+### The interface is English; the corpus is Thai
+
+Two different things. Every user-facing string under `src/` is English and
+`npm run guards` fails the build on a Thai character there. Thai still has to
+*render* — every quoted clause and filename on screen comes out of a Thai
+government document, so `layout.tsx` keeps Sarabun's `thai` subset.
+
+### Cost is gated, and never estimated from file size
+
+Free: `.md`, `.html`, `.docx`, `.xlsx`, `.pptx`, code, email, **text-layer PDF
+pages**, manual entry. Measured: **470 of 551 pages** carry a text layer.
+
+Paid and gated: OCR on text-layer-*absent* pages only (**81 pages, 78 after
+dedupe ≈ $0.78/project**), and vision captioning after a free filter cascade.
+Both metered with an idempotency key.
+
+`Project_ DMCR MOU.docx` is 300 KB holding 428 characters of text; 331 KB is
+embedded fonts. Count pages and images at classify time.
+
+---
+
+## Running the isolation suite
+
+`npm run rls-test` proves tenant isolation — the artifact you hand a client's
+procurement officer. It is also **destructive**: it inserts into `auth.users`
+and deletes orgs.
+
+Four interlocks, and it refuses unless all four hold:
+
+1. `DIRECT_URL` is not port 6543 — the transaction pooler rejects
+   `SET LOCAL ROLE`, which every policy test depends on
+2. `KARANT_ALLOW_DESTRUCTIVE_TEST=1`
+3. the connection string contains `test`, **or** `KARANT_TEST_PROJECT_REF` names
+   the project
+4. **the target database is empty**, or is declared a test project
+
+Interlock 4 asks the question that matters — *is there anything here to lose?* —
+rather than comparing project names. It runs after connecting, so it can look.
+
+Interlock 3 runs **before** connecting and only sees the string, which is why a
+project not named `karant-test` needs naming even when it is empty:
+
+```bash
+# against a project called karant-test
+KARANT_ALLOW_DESTRUCTIVE_TEST=1 npm run rls-test
+
+# against any other project — name it, deliberately, every time
+KARANT_ALLOW_DESTRUCTIVE_TEST=1 KARANT_TEST_PROJECT_REF=<ref> npm run rls-test
+```
+
+That is two acknowledgments for one destructive command, on purpose.
+
+Keep `KARANT_ALLOW_DESTRUCTIVE_TEST` and `KARANT_TEST_PROJECT_REF` **blank** in
+`.env.local`. Filling them in makes the interlock ambient on every command
+instead of a decision made once, deliberately.
+
+---
+
+## Layout
+
+```
+prompt/SPRINTS.md          execution order — what is next, and what was measured
+prompt/PHASE-1.md          reference spec — why each decision went that way
+prompt/karant-flow.html    the same thing as diagrams, including C4
+CLAUDE.md                  operating rules, always loaded
+
+supabase/migrations/       0001 init · 0002 search · 0003 roles
+                           0004 admin · 0005 typed tables · 0006 ai settings
+scripts/                   guards, env-check, the S0 measurements, rls-test
+artifacts/s0-*.json        raw evidence behind the numbers in the spec
+src/lib/ai/catalogue.ts    which model runs which step — code, not config
+src/lib/supabase/          PostgREST clients and generated types
+mcp/                       MCP server, 7 tools (S6)
+```
+
+`supabase/migrations/0001`–`0006` and `scripts/rls-test.mjs` encode decisions
+that took a full review to reach. **If a change appears to require editing a
+policy there, stop and raise it.**
+
+---
+
+## Never claim completion
+
+There is no execution environment in the authoring loop. Every generated `.md`
+and every completed run card carries:
+
+```
+⚠ AI draft · not run · not tested · not reviewed
+Karant reads documents and proposes approaches. It cannot execute code.
+```
+
+The same discipline applies to this repository. A checkbox ticked from reading
+the code is worse than an unticked box, because it stops anyone looking again —
+so every claim in `SPRINTS.md` names the command that produced it, and anything
+that has not been run says so.

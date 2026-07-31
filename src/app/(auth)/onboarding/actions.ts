@@ -1,0 +1,82 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+
+export type BootstrapResult = { ok: true; orgId: string } | { ok: false; message: string };
+
+/** Postgres unique-violation. Retried, not surfaced — a taken slug is not the user's problem. */
+const UNIQUE_VIOLATION = "23505";
+const SLUG_ATTEMPTS = 5;
+
+/**
+ * Turn an organisation name into a URL-safe slug.
+ *
+ * Thai has no case and no word spaces, so a name that is entirely Thai
+ * transliterates to nothing under an ASCII-only filter — and an empty slug hits
+ * the NOT NULL constraint with an error the user cannot act on. When nothing
+ * survives, fall back to a stable prefix plus a random suffix rather than
+ * failing.
+ */
+function slugify(name: string): string {
+  const ascii = name
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  return ascii.length >= 2 ? ascii : "org";
+}
+
+function withSuffix(base: string, attempt: number): string {
+  if (attempt === 0) return base;
+  // Short, lowercase, collision-tolerant. Not security-sensitive — this is a
+  // display slug, not a token.
+  const suffix = Math.random().toString(36).slice(2, 7);
+  return `${base}-${suffix}`;
+}
+
+export async function bootstrapOrg(name: string): Promise<BootstrapResult> {
+  const trimmed = name.trim();
+  if (trimmed.length < 2) {
+    return { ok: false, message: "That organisation name is too short." };
+  }
+  if (trimmed.length > 120) {
+    return { ok: false, message: "That organisation name is longer than 120 characters." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, message: "Not signed in." };
+
+  const base = slugify(trimmed);
+
+  for (let attempt = 0; attempt < SLUG_ATTEMPTS; attempt++) {
+    const { data, error } = await supabase.rpc("bootstrap_org", {
+      org_name: trimmed,
+      org_slug: withSuffix(base, attempt),
+    });
+
+    if (!error) {
+      // bootstrap_org is idempotent: if the caller already belongs to an org it
+      // returns that org rather than creating a second one. Both paths land here.
+      return { ok: true, orgId: String(data) };
+    }
+
+    if (error.code === UNIQUE_VIOLATION) continue;
+
+    if (/not authenticated/i.test(error.message)) {
+      return { ok: false, message: "Your session expired — sign in again." };
+    }
+    if (/agent principal/i.test(error.message)) {
+      return { ok: false, message: "This token belongs to an agent. Agents cannot create organisations." };
+    }
+    return { ok: false, message: `Could not create the organisation: ${error.message}` };
+  }
+
+  return {
+    ok: false,
+    message: `That name collided with an existing organisation ${SLUG_ATTEMPTS} times — try a different one.`,
+  };
+}

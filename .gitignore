@@ -1,0 +1,15 @@
+.tmp-render/
+tools/mermaid.min.js
+node_modules/
+.next/
+.env*.local
+.vercel/
+.env*
+
+# Playwright MCP scratch: screenshots, a11y snapshots, console logs. Evidence
+# for one verification run, not source.
+.playwright-mcp/
+
+# artifacts/s0-*.json is deliberately NOT ignored — it is the raw evidence
+# behind the 81/551 and $0.78 figures in PHASE-1.md. A number in a spec with no
+# artifact behind it is a claim, not a measurement.

@@ -1,0 +1,90 @@
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { SUPABASE_URL, SUPABASE_PUBLIC_KEY } from "@/lib/supabase/public-env";
+import type { Database } from "@/lib/supabase/database.types";
+
+/**
+ * See `src/lib/supabase/server.ts` — the `cookies` option is a union of the
+ * current and deprecated method sets, so this callback's parameter cannot be
+ * inferred and would be an implicit `any` under strict mode.
+ */
+type CookiesToSet = { name: string; value: string; options: CookieOptions }[];
+
+export async function middleware(request: NextRequest) {
+  let response = NextResponse.next({ request });
+
+  const supabase = createServerClient<Database>(
+    SUPABASE_URL(),
+    SUPABASE_PUBLIC_KEY(),
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet: CookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options),
+          );
+        },
+      },
+    },
+  );
+
+  // getUser(), never getSession(): getSession reads the cookie without
+  // verifying it, so a forged cookie passes.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { pathname } = request.nextUrl;
+  const isPublic = PUBLIC_PATHS.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`),
+  );
+
+  if (!user && !isPublic) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    // Preserve where they were going so sign-in can return them to it.
+    // Only the path — never the full URL, which would make this an open
+    // redirect that an attacker could point at their own host.
+    url.searchParams.set("next", pathname);
+    return NextResponse.redirect(url);
+  }
+
+  // A signed-in user on a sign-in page is stuck otherwise: the page renders,
+  // they submit, Supabase says "already authenticated", and nothing moves.
+  if (user && (pathname === "/login" || pathname === "/signup")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/projects";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  return response;
+}
+
+/**
+ * Paths reachable without a session.
+ *
+ * `/login` alone is not enough — `/signup` would be redirected to `/login`,
+ * which is a sign-up flow that cannot be reached. Kept as an explicit list so
+ * adding a public page is a deliberate edit rather than a prefix that
+ * accidentally widens.
+ */
+const PUBLIC_PATHS = ["/login", "/signup", "/auth"] as const;
+
+export const config = {
+  matcher: [
+    /*
+     * Everything except static assets AND the ingest callbacks.
+     *
+     * api/ingest/* is excluded deliberately: an OCR vendor's webhook carries no
+     * session cookie, so middleware would redirect it to /login and the
+     * document would sit in `extracting` until the reaper failed it. Those
+     * routes authenticate by HMAC over the raw body instead.
+     */
+    "/((?!_next/static|_next/image|favicon.ico|api/ingest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+  ],
+};

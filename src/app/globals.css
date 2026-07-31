@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Design tokens carried over from project-brain, with a dark theme added.
+   Style through the tokens only — never hardcode a colour in a component, or
+   the dark theme silently stops working for that element.
+   --------------------------------------------------------------------------- */
+
+:root {
+  --ink: #0f1d15;
+  --ink2: #1b2e22;
+  --paper: #fafaf6;
+  --card: #ffffff;
+  --verify: #1e8f55;
+  --verify-bg: #e7f4ec;
+  --stale: #b96a1b;
+  --stale-bg: #fbf0e0;
+  --crit: #b3362b;
+  --crit-bg: #f9e8e6;
+  --line: #e4e7de;
+  --muted: #66716a;
+  --text: #18211b;
+  --nav-fg: #9db3a4;
+  --nav-fg-dim: #7e947f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #08110c;
+    --ink2: #12211a;
+    --paper: #0c1410;
+    --card: #121d17;
+    --verify: #4fbd83;
+    --verify-bg: #102c1e;
+    --stale: #d99a3c;
+    --stale-bg: #2e2312;
+    --crit: #e08277;
+    --crit-bg: #331915;
+    --line: #24352c;
+    --muted: #86988c;
+    --text: #e6efe8;
+    --nav-fg: #9db3a4;
+    --nav-fg-dim: #6f8574;
+  }
+}
+
+/* The viewer's theme toggle stamps data-theme on the root; it must win over
+   the media query in both directions. */
+:root[data-theme="light"] {
+  --ink: #0f1d15; --ink2: #1b2e22; --paper: #fafaf6; --card: #ffffff;
+  --verify: #1e8f55; --verify-bg: #e7f4ec; --stale: #b96a1b; --stale-bg: #fbf0e0;
+  --crit: #b3362b; --crit-bg: #f9e8e6; --line: #e4e7de; --muted: #66716a;
+  --text: #18211b; --nav-fg: #9db3a4; --nav-fg-dim: #7e947f;
+}
+:root[data-theme="dark"] {
+  --ink: #08110c; --ink2: #12211a; --paper: #0c1410; --card: #121d17;
+  --verify: #4fbd83; --verify-bg: #102c1e; --stale: #d99a3c; --stale-bg: #2e2312;
+  --crit: #e08277; --crit-bg: #331915; --line: #24352c; --muted: #86988c;
+  --text: #e6efe8; --nav-fg: #9db3a4; --nav-fg-dim: #6f8574;
+}
+
+body {
+  background: var(--paper);
+  color: var(--text);
+  /* Noto Sans Thai is not optional: without it every Thai document title and
+     citation snippet falls back to a system font with different metrics. */
+  font-family: var(--font-display), "Noto Sans Thai", system-ui, sans-serif;
+}
+
+.k-mono { font-family: var(--font-mono), "Noto Sans Thai Looped", monospace; }
+.k-muted { color: var(--muted); }
+.k-tabular { font-variant-numeric: tabular-nums; }
+
+.k-sidebar { background: var(--ink); color: #e8ede7; }
+.k-nav {
+  border-left: 3px solid transparent;
+  color: var(--nav-fg);
+  transition: all 0.15s;
+  cursor: pointer;
+}
+.k-nav:hover { color: #fff; background: var(--ink2); }
+.k-nav.active { color: #fff; border-left-color: var(--verify); background: var(--ink2); }
+
+.k-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+
+.k-chip {
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  display: inline-block;
+  white-space: nowrap;
+}
+.k-chip-verify { background: var(--verify-bg); color: var(--verify); }
+.k-chip-ink    { background: var(--ink2); color: #e8ede7; }
+.k-chip-stale  { background: var(--stale-bg); color: var(--stale); }
+.k-chip-crit   { background: var(--crit-bg); color: var(--crit); }
+.k-chip-quiet  { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+
+.k-btn {
+  background: var(--verify); color: #fff; border-radius: 8px;
+  font-weight: 500; transition: opacity 0.15s; cursor: pointer; border: none;
+}
+.k-btn:hover { opacity: 0.88; }
+.k-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.k-btn-ghost {
+  background: transparent; border: 1px solid var(--line);
+  color: var(--text); border-radius: 8px; cursor: pointer;
+}
+.k-btn-ghost:hover:not(:disabled) { border-color: var(--muted); }
+.k-btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.k-select {
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card); color: var(--text); outline: none;
+}
+.k-select:focus { border-color: var(--verify); }
+
+.k-btn:focus-visible,
+.k-btn-ghost:focus-visible,
+.k-select:focus-visible,
+.k-nav:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--verify);
+  outline-offset: 2px;
+}
+
+/* The eleven cognitive functions, as a progress ribbon. State is encoded by
+   fill and ring, never by hue alone. */
+.k-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.k-dot-off     { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.k-dot-done    { background: var(--verify); }
+.k-dot-current { background: var(--verify); box-shadow: 0 0 0 3px var(--verify-bg); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

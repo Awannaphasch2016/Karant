@@ -1,0 +1,441 @@
+#!/usr/bin/env node
+/**
+ * Validate .env.local — shape first, then live.
+ *
+ *   npm run env-check
+ *
+ * Three outcomes, never two, same contract as scripts/guards.mjs:
+ *   PASS  checked, and correct
+ *   FAIL  checked, and wrong — exit code 1
+ *   SKIP  blank or unreachable. NEVER a pass; always says what would fix it.
+ *
+ * Every network call is READ-ONLY: an auth attempt with a deliberately wrong
+ * password, a token-verify endpoint, a bucket listing, `select 1`. Nothing here
+ * writes, and nothing here spends.
+ *
+ * Secrets are never printed. Values are shown as a prefix plus a length.
+ */
+
+import { createHash, createHmac } from "node:crypto";
+import pg from "pg";
+import "./load-env.mjs";
+
+const env = (k) => (process.env[k] ?? "").trim();
+const results = [];
+
+const C = { PASS: "\x1b[32m", FAIL: "\x1b[31m", SKIP: "\x1b[33m", dim: "\x1b[2m", off: "\x1b[0m" };
+
+function record(status, name, detail = "") {
+  results.push({ status, name });
+  console.log(`  ${C[status]}${status.padEnd(4)}${C.off}  ${name}`);
+  for (const line of String(detail).split("\n").filter(Boolean)) {
+    console.log(`        ${C.dim}${line}${C.off}`);
+  }
+}
+
+const pass = (n, d) => record("PASS", n, d);
+const fail = (n, d) => record("FAIL", n, d);
+const skip = (n, d) => record("SKIP", n, d);
+
+/** Never print a secret. Prefix plus length is enough to tell two keys apart. */
+const redact = (v, keep = 8) =>
+  !v ? "(blank)" : `${v.slice(0, keep)}…  ${v.length} chars`;
+
+function section(title) {
+  console.log(`\n${title}\n${"─".repeat(72)}`);
+}
+
+function decodeJwt(token) {
+  try {
+    const [, payload] = token.split(".");
+    return JSON.parse(Buffer.from(payload.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+console.log("\nKarant — environment check");
+
+// ── Supabase, offline shape ────────────────────────────────────────────────
+section("Supabase");
+
+const supaUrl = env("NEXT_PUBLIC_SUPABASE_URL");
+const projectRef = env("SUPABASE_PROJECT_REF");
+const publishable = env("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+const anonJwt = env("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+
+const urlRef = (supaUrl.match(/^https:\/\/([a-z0-9]{20})\.supabase\.co\/?$/) || [])[1];
+
+if (!supaUrl) {
+  fail("NEXT_PUBLIC_SUPABASE_URL", "blank — the app cannot start without it");
+} else if (!urlRef) {
+  fail("NEXT_PUBLIC_SUPABASE_URL", `${supaUrl}\nexpected https://<20-char-ref>.supabase.co with no trailing path`);
+} else {
+  pass("NEXT_PUBLIC_SUPABASE_URL", `project ${urlRef}`);
+}
+
+if (!projectRef) skip("SUPABASE_PROJECT_REF", "blank — `npm run db:types` falls back to DIRECT_URL");
+else if (urlRef && projectRef !== urlRef)
+  fail("SUPABASE_PROJECT_REF", `${projectRef} does not match the URL's ${urlRef}`);
+else pass("SUPABASE_PROJECT_REF", projectRef);
+
+if (!publishable && !anonJwt) {
+  fail("Supabase public key", "both PUBLISHABLE_KEY and ANON_KEY are blank");
+} else {
+  if (publishable) {
+    if (publishable.startsWith("sb_secret_"))
+      fail("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "THIS IS THE SECRET KEY. It carries BYPASSRLS and is inlined into the browser bundle. Replace it with sb_publishable_…");
+    else if (!publishable.startsWith("sb_publishable_"))
+      fail("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", `expected sb_publishable_… got ${redact(publishable)}`);
+    else pass("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", redact(publishable, 20));
+  }
+
+  if (anonJwt) {
+    const claims = decodeJwt(anonJwt);
+    if (!claims) fail("NEXT_PUBLIC_SUPABASE_ANON_KEY", "not a decodable JWT");
+    else if (claims.role !== "anon")
+      fail("NEXT_PUBLIC_SUPABASE_ANON_KEY", `role="${claims.role}" — only "anon" may reach the browser`);
+    else if (urlRef && claims.ref && claims.ref !== urlRef)
+      fail("NEXT_PUBLIC_SUPABASE_ANON_KEY", `key belongs to project ${claims.ref}, URL points at ${urlRef}`);
+    else {
+      const expires = claims.exp ? new Date(claims.exp * 1000).toISOString().slice(0, 10) : "no exp";
+      const expired = claims.exp && claims.exp * 1000 < Date.now();
+      if (expired) fail("NEXT_PUBLIC_SUPABASE_ANON_KEY", `EXPIRED ${expires}`);
+      else pass("NEXT_PUBLIC_SUPABASE_ANON_KEY", `role=anon · ref=${claims.ref} · expires ${expires}`);
+    }
+  }
+}
+
+// ── DIRECT_URL shape ───────────────────────────────────────────────────────
+const directUrl = env("DIRECT_URL");
+if (!directUrl) {
+  skip("DIRECT_URL", "blank — db:push, db:seed, db:types, db-checks and rls-test all need it");
+} else {
+  const port = (directUrl.match(/:(\d{4})\/[^/]*$/) || [])[1];
+  const dbRef = (directUrl.match(/postgres\.([a-z0-9]{20}):/) || directUrl.match(/@db\.([a-z0-9]{20})\./) || [])[1];
+
+  if (port === "6543")
+    fail("DIRECT_URL", "port 6543 is the TRANSACTION pooler. It rejects SET LOCAL ROLE, which every policy test needs. Use the session pooler on 5432.");
+  else if (port !== "5432")
+    fail("DIRECT_URL", `port ${port ?? "?"} — expected 5432`);
+  else if (urlRef && dbRef && dbRef !== urlRef)
+    fail("DIRECT_URL", `points at project ${dbRef}, but the app uses ${urlRef}`);
+  else pass("DIRECT_URL", `session pooler · port 5432 · project ${dbRef ?? "?"}`);
+}
+
+// ── Interlocks ─────────────────────────────────────────────────────────────
+const allowDestructive = env("KARANT_ALLOW_DESTRUCTIVE_TEST");
+const testRef = env("KARANT_TEST_PROJECT_REF");
+
+if (allowDestructive === "1" && testRef && urlRef && testRef === urlRef) {
+  fail("rls-test interlocks", "ARMED AND AIMED AT THE APP'S OWN PROJECT. rls-test.mjs deletes orgs. Blank both.");
+} else if (allowDestructive === "1") {
+  fail("rls-test interlocks", "KARANT_ALLOW_DESTRUCTIVE_TEST=1 is set in the env file, making it ambient on every command. Blank it and pass it per-command instead.");
+} else if (testRef) {
+  skip("rls-test interlocks", `KARANT_TEST_PROJECT_REF=${testRef} is set. Harmless while KARANT_ALLOW_DESTRUCTIVE_TEST is blank, but it is one of four safety checks — prefer blank.`);
+} else {
+  pass("rls-test interlocks", "both blank — the destructive suite cannot run by accident");
+}
+
+// ── Things that must never appear ──────────────────────────────────────────
+const forbidden = ["SUPABASE_SERVICE_ROLE_KEY", "DATABASE_URL"];
+const present = forbidden.filter((k) => env(k));
+if (present.length) fail("forbidden variables", `${present.join(", ")} — see CLAUDE.md; these bypass RLS`);
+else pass("forbidden variables", "no service-role key, no ORM connection string");
+
+// ── MCP ────────────────────────────────────────────────────────────────────
+section("MCP server  (S6)");
+
+const mcpUrl = env("KARANT_SUPABASE_URL");
+const mcpKey = env("KARANT_SUPABASE_ANON_KEY");
+const mcpToken = env("KARANT_TOKEN");
+
+if (!mcpUrl) skip("KARANT_SUPABASE_URL", "blank — needed only when the MCP server runs");
+else if (mcpUrl !== supaUrl) fail("KARANT_SUPABASE_URL", `differs from NEXT_PUBLIC_SUPABASE_URL\n  mcp: ${mcpUrl}\n  app: ${supaUrl}`);
+else pass("KARANT_SUPABASE_URL", "matches the app");
+
+if (!mcpKey) skip("KARANT_SUPABASE_ANON_KEY", "blank — needed only when the MCP server runs");
+else if (mcpKey === anonJwt || mcpKey === publishable) pass("KARANT_SUPABASE_ANON_KEY", "matches the app's public key");
+else {
+  const c = decodeJwt(mcpKey);
+  if (c && c.role !== "anon") fail("KARANT_SUPABASE_ANON_KEY", `role="${c.role}" — must be anon`);
+  else pass("KARANT_SUPABASE_ANON_KEY", redact(mcpKey));
+}
+
+if (!mcpToken) skip("KARANT_TOKEN", "blank — a signed-in user's access_token. Expires in ~1 hour; set it when you launch the MCP server, not before.");
+else {
+  const c = decodeJwt(mcpToken);
+  if (!c) fail("KARANT_TOKEN", "not a decodable JWT");
+  else if (c.role === "service_role") fail("KARANT_TOKEN", "this is the SERVICE-ROLE key. It bypasses RLS, which defeats the entire purpose of the MCP token.");
+  else if (c.exp && c.exp * 1000 < Date.now())
+    fail("KARANT_TOKEN", `expired ${new Date(c.exp * 1000).toISOString()} — every tool will return empty results with no error`);
+  else {
+    const mins = c.exp ? Math.round((c.exp * 1000 - Date.now()) / 60000) : null;
+    pass("KARANT_TOKEN", `role=${c.role}${mins !== null ? ` · expires in ${mins} min` : ""}`);
+  }
+}
+
+// ── Cloudflare R2 ──────────────────────────────────────────────────────────
+section("Cloudflare R2  (S2)");
+
+const r2Account = env("R2_ACCOUNT_ID");
+const r2Bucket = env("R2_BUCKET_NAME");
+const r2Key = env("R2_ACCESS_KEY_ID");
+const r2Secret = env("R2_SECRET_ACCESS_KEY");
+const r2Endpoint = env("R2_ENDPOINT");
+
+if (!r2Account || !r2Key || !r2Secret) {
+  skip("R2 credentials", "incomplete — needed in S2, not before");
+} else {
+  const expected = `https://${r2Account}.r2.cloudflarestorage.com`;
+  if (r2Endpoint && r2Endpoint.replace(/\/$/, "") !== expected)
+    fail("R2_ENDPOINT", `${r2Endpoint}\nexpected ${expected}`);
+  else pass("R2_ENDPOINT", expected);
+
+  if (!/^[0-9a-f]{32}$/.test(r2Key)) fail("R2_ACCESS_KEY_ID", `expected 32 hex chars, got ${redact(r2Key)}`);
+  else pass("R2_ACCESS_KEY_ID", redact(r2Key));
+
+  if (!/^[0-9a-f]{64}$/.test(r2Secret)) fail("R2_SECRET_ACCESS_KEY", `expected 64 hex chars, got ${r2Secret.length}`);
+  else pass("R2_SECRET_ACCESS_KEY", `64 hex chars`);
+}
+
+// ── Cloudflare account ─────────────────────────────────────────────────────
+section("Cloudflare Workers AI  (S3)");
+
+const cfAccount = env("CLOUDFLARE_ACCOUNT_ID");
+const cfToken = env("CLOUDFLARE_API_TOKEN");
+
+if (cfAccount && r2Account && cfAccount !== r2Account)
+  fail("CLOUDFLARE_ACCOUNT_ID", `${cfAccount} differs from R2_ACCOUNT_ID ${r2Account} — usually a copy/paste slip`);
+else if (cfAccount) pass("CLOUDFLARE_ACCOUNT_ID", cfAccount);
+else skip("CLOUDFLARE_ACCOUNT_ID", "blank — needed in S3");
+
+// ── Secrets ────────────────────────────────────────────────────────────────
+section("Generated secrets  (S6)");
+
+for (const name of ["INTERNAL_API_SECRET", "CRON_SECRET"]) {
+  const v = env(name);
+  if (!v) skip(name, "blank — needed in S6");
+  else if (!/^[0-9a-f]{64}$/.test(v)) fail(name, `expected 64 hex chars (openssl rand -hex 32), got ${v.length}`);
+  else pass(name, "64 hex chars");
+}
+if (env("INTERNAL_API_SECRET") && env("INTERNAL_API_SECRET") === env("CRON_SECRET"))
+  fail("secret reuse", "INTERNAL_API_SECRET and CRON_SECRET are identical — two different trust boundaries need two different secrets");
+
+// ── Deferred ───────────────────────────────────────────────────────────────
+section("Deferred");
+for (const [name, when] of [
+  ["ANTHROPIC_API_KEY", "S3/S5"],
+  ["AZURE_DOCINTEL_ENDPOINT", "S4 — and the ocr component is held at not_ready"],
+  ["AZURE_DOCINTEL_KEY", "S4 — and the ocr component is held at not_ready"],
+]) {
+  const v = env(name);
+  if (!v) skip(name, `blank — needed in ${when}`);
+  else pass(name, redact(v));
+}
+
+// ---------------------------------------------------------------------------
+// LIVE PROBES — all read-only
+// ---------------------------------------------------------------------------
+
+section("Live probes  (read-only)");
+
+// Supabase auth: a wrong password proves the KEY is accepted.
+// 400 invalid_credentials = key good. 401 = key bad.
+async function probeSupabaseKey(label, key) {
+  if (!supaUrl || !key) return skip(label, "skipped — url or key blank");
+  try {
+    const res = await fetch(`${supaUrl}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: key, Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ email: "env-check@invalid.example", password: "deliberately-wrong" }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 400 && /invalid_credentials|invalid login/i.test(JSON.stringify(body)))
+      pass(label, "key accepted (400 invalid_credentials, as expected for a bogus login)");
+    else if (res.status === 401)
+      fail(label, `key REJECTED — ${body.message ?? body.msg ?? res.statusText}`);
+    else pass(label, `HTTP ${res.status} ${JSON.stringify(body).slice(0, 90)}`);
+  } catch (e) {
+    skip(label, `network: ${e.message}`);
+  }
+}
+
+await probeSupabaseKey("Supabase · publishable key", publishable);
+await probeSupabaseKey("Supabase · anon JWT", anonJwt);
+
+// Postgres
+if (!directUrl) {
+  skip("Postgres · DIRECT_URL", "blank");
+} else {
+  const client = new pg.Client({ connectionString: directUrl, connectionTimeoutMillis: 15000 });
+  try {
+    await client.connect();
+    const { rows } = await client.query(
+      `select current_database() as db, current_user as usr,
+              (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
+                where n.nspname='public' and c.relkind='r') as tables,
+              (select count(*) from pg_extension where extname in ('vector','pg_trgm')) as ext`,
+    );
+    const r = rows[0];
+    const detail = `connected as ${r.usr} to ${r.db} · ${r.tables} tables in public · ${r.ext}/2 extensions`;
+    if (Number(r.tables) === 0)
+      skip("Postgres · DIRECT_URL", `${detail}\nSCHEMA NOT APPLIED — run \`npm run db:push\``);
+    else pass("Postgres · DIRECT_URL", detail);
+    await client.end();
+  } catch (e) {
+    fail("Postgres · DIRECT_URL", e.message);
+    try { await client.end(); } catch { /* already down */ }
+  }
+}
+
+/**
+ * SigV4-sign a read-only R2 request. R2 uses region "auto", service "s3".
+ */
+function signR2(method, path, query = "") {
+  const host = `${r2Account}.r2.cloudflarestorage.com`;
+  const amzDate = new Date().toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const emptyHash = createHash("sha256").update("").digest("hex");
+
+  const canonical = [
+    method, path, query,
+    `host:${host}`, `x-amz-content-sha256:${emptyHash}`, `x-amz-date:${amzDate}`, "",
+    "host;x-amz-content-sha256;x-amz-date",
+    emptyHash,
+  ].join("\n");
+
+  const scope = `${dateStamp}/auto/s3/aws4_request`;
+  const toSign = [
+    "AWS4-HMAC-SHA256", amzDate, scope,
+    createHash("sha256").update(canonical).digest("hex"),
+  ].join("\n");
+
+  const hmac = (key, data) => createHmac("sha256", key).update(data).digest();
+  const signingKey = hmac(hmac(hmac(hmac(`AWS4${r2Secret}`, dateStamp), "auto"), "s3"), "aws4_request");
+  const signature = createHmac("sha256", signingKey).update(toSign).digest("hex");
+
+  return {
+    url: `https://${host}${path}${query ? `?${query}` : ""}`,
+    headers: {
+      Host: host,
+      "x-amz-date": amzDate,
+      "x-amz-content-sha256": emptyHash,
+      Authorization:
+        `AWS4-HMAC-SHA256 Credential=${r2Key}/${scope}, ` +
+        `SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=${signature}`,
+    },
+  };
+}
+
+/**
+ * Two probes, because one answer is ambiguous.
+ *
+ * ListBuckets is an ACCOUNT-level operation. An R2 token scoped to one bucket —
+ * which is the correct, least-privilege way to issue one — is denied it. So a
+ * 403 there says nothing about whether the credentials work.
+ *
+ * What matters is whether they can read the bucket the app will actually use,
+ * so fall through to ListObjectsV2 on R2_BUCKET_NAME. That is also the closest
+ * read-only analogue of what S2 will do.
+ */
+async function probeR2() {
+  if (!r2Account || !r2Key || !r2Secret) return skip("R2 · credentials", "incomplete — needed in S2");
+
+  let accountScoped = false;
+  try {
+    const req = signR2("GET", "/");
+    const res = await fetch(req.url, { headers: req.headers });
+    const xml = await res.text();
+    if (res.ok) {
+      accountScoped = true;
+      const buckets = [...xml.matchAll(/<Name>([^<]+)<\/Name>/g)].map((m) => m[1]);
+      pass("R2 · account access", `account-scoped token · ${buckets.length} bucket(s): ${buckets.join(", ")}`);
+      if (r2Bucket && !buckets.includes(r2Bucket))
+        fail("R2 · bucket name", `R2_BUCKET_NAME="${r2Bucket}" is not in this account`);
+    }
+  } catch {
+    /* fall through to the bucket probe */
+  }
+
+  if (!accountScoped) {
+    skip("R2 · account access", "ListBuckets denied — expected when the token is scoped to a single bucket, which is the right way to issue one. Checking the bucket directly instead.");
+  }
+
+  if (!r2Bucket) return skip("R2 · bucket access", "R2_BUCKET_NAME is blank");
+
+  try {
+    const req = signR2("GET", `/${r2Bucket}`, "list-type=2&max-keys=1");
+    const res = await fetch(req.url, { headers: req.headers });
+    const xml = await res.text();
+    const msg = (xml.match(/<Message>(.*?)<\/Message>/) || [])[1] ?? "";
+    const code = (xml.match(/<Code>(.*?)<\/Code>/) || [])[1] ?? "";
+
+    if (res.ok) {
+      const keys = (xml.match(/<KeyCount>(\d+)<\/KeyCount>/) || [])[1] ?? "?";
+      pass("R2 · bucket access", `can read "${r2Bucket}" · KeyCount=${keys}`);
+    } else if (res.status === 404 || /NoSuchBucket/i.test(code)) {
+      fail("R2 · bucket access", `bucket "${r2Bucket}" does not exist in account ${r2Account}`);
+    } else if (res.status === 403) {
+      fail("R2 · bucket access", `403 ${code} ${msg}\nthe access key is not authorised for "${r2Bucket}" — check the token's bucket scope, or that key and secret are from the same token`);
+    } else {
+      fail("R2 · bucket access", `HTTP ${res.status} ${code} ${msg}`);
+    }
+  } catch (e) {
+    skip("R2 · bucket access", `network: ${e.message}`);
+  }
+}
+await probeR2();
+
+// Cloudflare API token
+async function probeCloudflare() {
+  if (!cfToken) return skip("Cloudflare · token verify", "CLOUDFLARE_API_TOKEN blank");
+  try {
+    const res = await fetch("https://api.cloudflare.com/client/v4/user/tokens/verify", {
+      headers: { Authorization: `Bearer ${cfToken}` },
+    });
+    const body = await res.json().catch(() => ({}));
+    if (body?.success && body?.result?.status === "active") {
+      pass("Cloudflare · token verify", `active${body.result.expires_on ? ` · expires ${body.result.expires_on}` : " · no expiry"}`);
+    } else {
+      const msg = body?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || `HTTP ${res.status}`;
+      fail("Cloudflare · token verify", msg);
+    }
+  } catch (e) {
+    skip("Cloudflare · token verify", `network: ${e.message}`);
+  }
+
+  if (!cfAccount) return skip("Cloudflare · Workers AI reachable", "CLOUDFLARE_ACCOUNT_ID blank");
+  try {
+    const res = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/models/search?search=bge-m3&per_page=1`,
+      { headers: { Authorization: `Bearer ${cfToken}` } },
+    );
+    const body = await res.json().catch(() => ({}));
+    if (body?.success) {
+      const found = body.result?.[0]?.name ?? "(no match)";
+      pass("Cloudflare · Workers AI reachable", `token can read the model catalogue · ${found}`);
+    } else {
+      const msg = body?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || `HTTP ${res.status}`;
+      fail("Cloudflare · Workers AI reachable", `${msg}\nthe token verifies but lacks Workers AI scope on this account`);
+    }
+  } catch (e) {
+    skip("Cloudflare · Workers AI reachable", `network: ${e.message}`);
+  }
+}
+await probeCloudflare();
+
+// ---------------------------------------------------------------------------
+
+const failed = results.filter((r) => r.status === "FAIL").length;
+const skipped = results.filter((r) => r.status === "SKIP").length;
+const passed = results.length - failed - skipped;
+
+console.log(`\n${"═".repeat(72)}`);
+console.log(`${passed} passed · ${failed} failed · ${skipped} skipped`);
+if (skipped) console.log("A skipped check has NOT passed. Each says what would make it runnable.");
+console.log("");
+
+process.exit(failed > 0 ? 1 : 0);

@@ -1,0 +1,1837 @@
+// GENERATED FILE — do not edit by hand.
+// Regenerate with: npm run db:types
+// Source: the live `public` schema, i.e. supabase/migrations/0001–0006.
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.15"
+  }
+  public: {
+    Tables: {
+      ai_settings: {
+        Row: {
+          component_id: string
+          model_id: string
+          note: string | null
+          org_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          component_id: string
+          model_id: string
+          note?: string | null
+          org_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          component_id?: string
+          model_id?: string
+          note?: string | null
+          org_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_settings_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_settings_audit: {
+        Row: {
+          action: string
+          actor_id: string | null
+          component_id: string
+          created_at: string
+          from_model: string | null
+          id: number
+          org_id: string
+          to_model: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          component_id: string
+          created_at?: string
+          from_model?: string | null
+          id?: never
+          org_id: string
+          to_model?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          component_id?: string
+          created_at?: string
+          from_model?: string | null
+          id?: never
+          org_id?: string
+          to_model?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_settings_audit_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      asks: {
+        Row: {
+          answer: Json | null
+          answered_at: string | null
+          answered_by: string | null
+          body_r2_key: string | null
+          client_id: string
+          created_at: string
+          deadline: string
+          decision_point: string | null
+          headline: string
+          id: string
+          lookup_audit: Json | null
+          options: Json
+          org_id: string
+          precedent: Json | null
+          project_id: string
+          reason: string
+          recommended_option_id: string | null
+          risk_keys: string[]
+          run_id: string
+          state: string
+        }
+        Insert: {
+          answer?: Json | null
+          answered_at?: string | null
+          answered_by?: string | null
+          body_r2_key?: string | null
+          client_id: string
+          created_at?: string
+          deadline?: string
+          decision_point?: string | null
+          headline: string
+          id?: string
+          lookup_audit?: Json | null
+          options?: Json
+          org_id: string
+          precedent?: Json | null
+          project_id: string
+          reason: string
+          recommended_option_id?: string | null
+          risk_keys?: string[]
+          run_id: string
+          state?: string
+        }
+        Update: {
+          answer?: Json | null
+          answered_at?: string | null
+          answered_by?: string | null
+          body_r2_key?: string | null
+          client_id?: string
+          created_at?: string
+          deadline?: string
+          decision_point?: string | null
+          headline?: string
+          id?: string
+          lookup_audit?: Json | null
+          options?: Json
+          org_id?: string
+          precedent?: Json | null
+          project_id?: string
+          reason?: string
+          recommended_option_id?: string | null
+          risk_keys?: string[]
+          run_id?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "asks_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asks_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "asks_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chunks: {
+        Row: {
+          anchor: Json
+          anchor_kind: string
+          char_length: number | null
+          citable: boolean
+          content_hash: string | null
+          created_at: string
+          document_id: string
+          embedding: string | null
+          embedding_model: string
+          fts: unknown
+          id: number
+          lang: string
+          ordinal: number
+          org_id: string
+          page_index: number | null
+          project_id: string
+          quality_flag: string | null
+          sensitivity: number
+          text: string
+          text_seg: string | null
+          token_count: number | null
+        }
+        Insert: {
+          anchor?: Json
+          anchor_kind: string
+          char_length?: number | null
+          citable?: boolean
+          content_hash?: string | null
+          created_at?: string
+          document_id: string
+          embedding?: string | null
+          embedding_model?: string
+          fts?: unknown
+          id?: never
+          lang?: string
+          ordinal: number
+          org_id: string
+          page_index?: number | null
+          project_id: string
+          quality_flag?: string | null
+          sensitivity?: number
+          text: string
+          text_seg?: string | null
+          token_count?: number | null
+        }
+        Update: {
+          anchor?: Json
+          anchor_kind?: string
+          char_length?: number | null
+          citable?: boolean
+          content_hash?: string | null
+          created_at?: string
+          document_id?: string
+          embedding?: string | null
+          embedding_model?: string
+          fts?: unknown
+          id?: never
+          lang?: string
+          ordinal?: number
+          org_id?: string
+          page_index?: number | null
+          project_id?: string
+          quality_flag?: string | null
+          sensitivity?: number
+          text?: string
+          text_seg?: string | null
+          token_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chunks_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chunks_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      clients: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          org_id: string
+          slug: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          org_id: string
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          org_id?: string
+          slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clients_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      corrections: {
+        Row: {
+          anchor: Json
+          caused_by: string | null
+          closed_on: string | null
+          created_at: string
+          discipline: string | null
+          document_id: string
+          fix_method: string | null
+          id: number
+          module: string | null
+          org_id: string
+          project_id: string
+          raised_by: string | null
+          raised_on: string | null
+          ref: string | null
+          sensitivity: number
+          severity: string | null
+          source_confidence: number | null
+          summary: string
+        }
+        Insert: {
+          anchor?: Json
+          caused_by?: string | null
+          closed_on?: string | null
+          created_at?: string
+          discipline?: string | null
+          document_id: string
+          fix_method?: string | null
+          id?: never
+          module?: string | null
+          org_id: string
+          project_id: string
+          raised_by?: string | null
+          raised_on?: string | null
+          ref?: string | null
+          sensitivity?: number
+          severity?: string | null
+          source_confidence?: number | null
+          summary: string
+        }
+        Update: {
+          anchor?: Json
+          caused_by?: string | null
+          closed_on?: string | null
+          created_at?: string
+          discipline?: string | null
+          document_id?: string
+          fix_method?: string | null
+          id?: never
+          module?: string | null
+          org_id?: string
+          project_id?: string
+          raised_by?: string | null
+          raised_on?: string | null
+          ref?: string | null
+          sensitivity?: number
+          severity?: string | null
+          source_confidence?: number | null
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "corrections_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "corrections_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      cost_lines: {
+        Row: {
+          amount_thb: number | null
+          anchor: Json
+          category: string | null
+          created_at: string
+          document_id: string
+          headcount: number | null
+          id: number
+          inconsistent: boolean
+          months: number | null
+          note: string | null
+          org_id: string
+          project_id: string
+          rate_thb: number | null
+          role: string | null
+          sensitivity: number
+          source_confidence: number | null
+        }
+        Insert: {
+          amount_thb?: number | null
+          anchor?: Json
+          category?: string | null
+          created_at?: string
+          document_id: string
+          headcount?: number | null
+          id?: never
+          inconsistent?: boolean
+          months?: number | null
+          note?: string | null
+          org_id: string
+          project_id: string
+          rate_thb?: number | null
+          role?: string | null
+          sensitivity?: number
+          source_confidence?: number | null
+        }
+        Update: {
+          amount_thb?: number | null
+          anchor?: Json
+          category?: string | null
+          created_at?: string
+          document_id?: string
+          headcount?: number | null
+          id?: never
+          inconsistent?: boolean
+          months?: number | null
+          note?: string | null
+          org_id?: string
+          project_id?: string
+          rate_thb?: number | null
+          role?: string | null
+          sensitivity?: number
+          source_confidence?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cost_lines_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cost_lines_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      decisions: {
+        Row: {
+          artifact_r2_key: string | null
+          ask_id: string | null
+          client_id: string
+          created_at: string
+          decision_point: string | null
+          display_no: number
+          id: string
+          options: Json
+          org_id: string
+          outcome: string | null
+          project_id: string
+          question: string
+          rationale: string | null
+          resolved_at: string | null
+          resolved_by_user_id: string | null
+          risk_key: string
+          run_id: string | null
+          slug: string
+          status: string
+          superseded_by: string | null
+          valid_from: string | null
+          valid_until: string | null
+        }
+        Insert: {
+          artifact_r2_key?: string | null
+          ask_id?: string | null
+          client_id: string
+          created_at?: string
+          decision_point?: string | null
+          display_no: number
+          id?: string
+          options?: Json
+          org_id: string
+          outcome?: string | null
+          project_id: string
+          question: string
+          rationale?: string | null
+          resolved_at?: string | null
+          resolved_by_user_id?: string | null
+          risk_key?: string
+          run_id?: string | null
+          slug: string
+          status?: string
+          superseded_by?: string | null
+          valid_from?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          artifact_r2_key?: string | null
+          ask_id?: string | null
+          client_id?: string
+          created_at?: string
+          decision_point?: string | null
+          display_no?: number
+          id?: string
+          options?: Json
+          org_id?: string
+          outcome?: string | null
+          project_id?: string
+          question?: string
+          rationale?: string | null
+          resolved_at?: string | null
+          resolved_by_user_id?: string | null
+          risk_key?: string
+          run_id?: string | null
+          slug?: string
+          status?: string
+          superseded_by?: string | null
+          valid_from?: string | null
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "decisions_ask_id_fkey"
+            columns: ["ask_id"]
+            isOneToOne: false
+            referencedRelation: "asks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "decisions_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "decisions_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "decisions_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "decisions_superseded_by_fkey"
+            columns: ["superseded_by"]
+            isOneToOne: false
+            referencedRelation: "decisions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      defects: {
+        Row: {
+          anchor: Json
+          assignee_kind: string | null
+          created_at: string
+          document_id: string
+          id: number
+          module: string | null
+          org_id: string
+          priority: string | null
+          project_id: string
+          ref: string | null
+          sensitivity: number
+          source_confidence: number | null
+          status: string | null
+          summary: string
+          surface: string | null
+        }
+        Insert: {
+          anchor?: Json
+          assignee_kind?: string | null
+          created_at?: string
+          document_id: string
+          id?: never
+          module?: string | null
+          org_id: string
+          priority?: string | null
+          project_id: string
+          ref?: string | null
+          sensitivity?: number
+          source_confidence?: number | null
+          status?: string | null
+          summary: string
+          surface?: string | null
+        }
+        Update: {
+          anchor?: Json
+          assignee_kind?: string | null
+          created_at?: string
+          document_id?: string
+          id?: never
+          module?: string | null
+          org_id?: string
+          priority?: string | null
+          project_id?: string
+          ref?: string | null
+          sensitivity?: number
+          source_confidence?: number | null
+          status?: string | null
+          summary?: string
+          surface?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "defects_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "defects_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      documents: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          created_at: string
+          created_by: string | null
+          doc_type: string
+          embedded_at: string | null
+          extraction_confidence: number | null
+          extractor: string | null
+          extractor_version: string
+          filename: string
+          fragment_note: string | null
+          has_docx_twin: string | null
+          has_text_layer: boolean | null
+          id: string
+          image_count: number | null
+          is_fragment: boolean
+          last_error: string | null
+          mime: string | null
+          org_id: string
+          page_count: number | null
+          parent_archive_id: string | null
+          project_id: string
+          sensitivity: number
+          sha256: string | null
+          size_bytes: number | null
+          source_type: string
+          status: string
+          storage_key: string | null
+          tags: string[]
+          thai_glyph_corrupt: boolean
+          title: string | null
+        }
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          doc_type?: string
+          embedded_at?: string | null
+          extraction_confidence?: number | null
+          extractor?: string | null
+          extractor_version?: string
+          filename: string
+          fragment_note?: string | null
+          has_docx_twin?: string | null
+          has_text_layer?: boolean | null
+          id?: string
+          image_count?: number | null
+          is_fragment?: boolean
+          last_error?: string | null
+          mime?: string | null
+          org_id: string
+          page_count?: number | null
+          parent_archive_id?: string | null
+          project_id: string
+          sensitivity?: number
+          sha256?: string | null
+          size_bytes?: number | null
+          source_type?: string
+          status?: string
+          storage_key?: string | null
+          tags?: string[]
+          thai_glyph_corrupt?: boolean
+          title?: string | null
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          doc_type?: string
+          embedded_at?: string | null
+          extraction_confidence?: number | null
+          extractor?: string | null
+          extractor_version?: string
+          filename?: string
+          fragment_note?: string | null
+          has_docx_twin?: string | null
+          has_text_layer?: boolean | null
+          id?: string
+          image_count?: number | null
+          is_fragment?: boolean
+          last_error?: string | null
+          mime?: string | null
+          org_id?: string
+          page_count?: number | null
+          parent_archive_id?: string | null
+          project_id?: string
+          sensitivity?: number
+          sha256?: string | null
+          size_bytes?: number | null
+          source_type?: string
+          status?: string
+          storage_key?: string | null
+          tags?: string[]
+          thai_glyph_corrupt?: boolean
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "documents_parent_archive_id_fkey"
+            columns: ["parent_archive_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      extraction_artifacts: {
+        Row: {
+          bytes: number | null
+          created_at: string
+          extractor_version: string
+          org_id: string
+          page_count: number | null
+          r2_key: string
+          sha256: string
+        }
+        Insert: {
+          bytes?: number | null
+          created_at?: string
+          extractor_version: string
+          org_id: string
+          page_count?: number | null
+          r2_key: string
+          sha256: string
+        }
+        Update: {
+          bytes?: number | null
+          created_at?: string
+          extractor_version?: string
+          org_id?: string
+          page_count?: number | null
+          r2_key?: string
+          sha256?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "extraction_artifacts_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      org_members: {
+        Row: {
+          created_at: string
+          org_id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          org_id: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          org_id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_members_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orgs: {
+        Row: {
+          created_at: string
+          id: string
+          monthly_usd_cap: number
+          name: string
+          plan: string
+          settings: Json
+          slug: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          monthly_usd_cap?: number
+          name: string
+          plan?: string
+          settings?: Json
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          monthly_usd_cap?: number
+          name?: string
+          plan?: string
+          settings?: Json
+          slug?: string
+        }
+        Relationships: []
+      }
+      payment_milestones: {
+        Row: {
+          accepted_on: string | null
+          amount_thb: number | null
+          anchor: Json
+          created_at: string
+          document_id: string
+          due_on: string | null
+          id: number
+          label: string | null
+          ordinal: number | null
+          org_id: string
+          percent: number | null
+          project_id: string
+          sensitivity: number
+          source_confidence: number | null
+          trigger_kind: string | null
+        }
+        Insert: {
+          accepted_on?: string | null
+          amount_thb?: number | null
+          anchor?: Json
+          created_at?: string
+          document_id: string
+          due_on?: string | null
+          id?: never
+          label?: string | null
+          ordinal?: number | null
+          org_id: string
+          percent?: number | null
+          project_id: string
+          sensitivity?: number
+          source_confidence?: number | null
+          trigger_kind?: string | null
+        }
+        Update: {
+          accepted_on?: string | null
+          amount_thb?: number | null
+          anchor?: Json
+          created_at?: string
+          document_id?: string
+          due_on?: string | null
+          id?: never
+          label?: string | null
+          ordinal?: number | null
+          org_id?: string
+          percent?: number | null
+          project_id?: string
+          sensitivity?: number
+          source_confidence?: number | null
+          trigger_kind?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_milestones_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_milestones_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      permission_audit: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          from_value: string | null
+          id: number
+          org_id: string
+          project_id: string | null
+          target_id: string | null
+          to_value: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          from_value?: string | null
+          id?: never
+          org_id: string
+          project_id?: string | null
+          target_id?: string | null
+          to_value?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          from_value?: string | null
+          id?: never
+          org_id?: string
+          project_id?: string | null
+          target_id?: string | null
+          to_value?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "permission_audit_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_members: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          org_id: string
+          project_id: string
+          user_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          assigned_by?: string | null
+          org_id: string
+          project_id: string
+          user_id: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string | null
+          org_id?: string
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_members_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          client_id: string
+          contract_value_thb: number | null
+          created_at: string
+          decision_counter: number
+          ended_on: string | null
+          id: string
+          name: string
+          org_id: string
+          repo_url: string | null
+          slug: string
+          started_on: string | null
+          status: string
+        }
+        Insert: {
+          client_id: string
+          contract_value_thb?: number | null
+          created_at?: string
+          decision_counter?: number
+          ended_on?: string | null
+          id?: string
+          name: string
+          org_id: string
+          repo_url?: string | null
+          slug: string
+          started_on?: string | null
+          status?: string
+        }
+        Update: {
+          client_id?: string
+          contract_value_thb?: number | null
+          created_at?: string
+          decision_counter?: number
+          ended_on?: string | null
+          id?: string
+          name?: string
+          org_id?: string
+          repo_url?: string | null
+          slug?: string
+          started_on?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_org_id_client_id_fkey"
+            columns: ["org_id", "client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "projects_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      risks: {
+        Row: {
+          anchor: Json
+          category: string | null
+          created_at: string
+          description: string
+          document_id: string
+          id: number
+          impact: string | null
+          likelihood: string | null
+          materialised: boolean
+          mitigation: string | null
+          org_id: string
+          owner: string | null
+          project_id: string
+          ref: string | null
+          sensitivity: number
+          source_confidence: number | null
+        }
+        Insert: {
+          anchor?: Json
+          category?: string | null
+          created_at?: string
+          description: string
+          document_id: string
+          id?: never
+          impact?: string | null
+          likelihood?: string | null
+          materialised?: boolean
+          mitigation?: string | null
+          org_id: string
+          owner?: string | null
+          project_id: string
+          ref?: string | null
+          sensitivity?: number
+          source_confidence?: number | null
+        }
+        Update: {
+          anchor?: Json
+          category?: string | null
+          created_at?: string
+          description?: string
+          document_id?: string
+          id?: never
+          impact?: string | null
+          likelihood?: string | null
+          materialised?: boolean
+          mitigation?: string | null
+          org_id?: string
+          owner?: string | null
+          project_id?: string
+          ref?: string | null
+          sensitivity?: number
+          source_confidence?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "risks_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "risks_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      run_events: {
+        Row: {
+          client_id: string
+          function_id: number | null
+          id: number
+          org_id: string
+          payload: Json
+          run_id: string
+          ts: string
+          type: string
+        }
+        Insert: {
+          client_id: string
+          function_id?: number | null
+          id?: never
+          org_id: string
+          payload?: Json
+          run_id: string
+          ts?: string
+          type: string
+        }
+        Update: {
+          client_id?: string
+          function_id?: number | null
+          id?: never
+          org_id?: string
+          payload?: Json
+          run_id?: string
+          ts?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "run_events_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "run_events_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      runs: {
+        Row: {
+          assignee_id: string | null
+          budget_usd: number
+          client_id: string
+          created_at: string
+          created_by: string | null
+          current_function: number | null
+          ended_at: string | null
+          id: string
+          last_event_at: string
+          mode: string
+          no_progress_iterations: number
+          open_items: Json
+          org_id: string
+          pending_ask_id: string | null
+          project_id: string
+          prompt: string
+          segment_no: number
+          spend_usd: number
+          status: string
+          tokens_in: number
+          tokens_out: number
+          workflow_row: string | null
+        }
+        Insert: {
+          assignee_id?: string | null
+          budget_usd?: number
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          current_function?: number | null
+          ended_at?: string | null
+          id?: string
+          last_event_at?: string
+          mode?: string
+          no_progress_iterations?: number
+          open_items?: Json
+          org_id: string
+          pending_ask_id?: string | null
+          project_id: string
+          prompt: string
+          segment_no?: number
+          spend_usd?: number
+          status?: string
+          tokens_in?: number
+          tokens_out?: number
+          workflow_row?: string | null
+        }
+        Update: {
+          assignee_id?: string | null
+          budget_usd?: number
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          current_function?: number | null
+          ended_at?: string | null
+          id?: string
+          last_event_at?: string
+          mode?: string
+          no_progress_iterations?: number
+          open_items?: Json
+          org_id?: string
+          pending_ask_id?: string | null
+          project_id?: string
+          prompt?: string
+          segment_no?: number
+          spend_usd?: number
+          status?: string
+          tokens_in?: number
+          tokens_out?: number
+          workflow_row?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runs_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "runs_pending_ask_fk"
+            columns: ["pending_ask_id"]
+            isOneToOne: false
+            referencedRelation: "asks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sla_terms: {
+        Row: {
+          anchor: Json
+          created_at: string
+          document_id: string
+          exclusions: string | null
+          fix_within_days: number | null
+          id: number
+          inspection_dates: string[]
+          onsite_chargeable: boolean | null
+          org_id: string
+          project_id: string
+          renewal_solicit_on: string | null
+          sensitivity: number
+          source_confidence: number | null
+          void_conditions: string | null
+          warranty_from: string | null
+          warranty_to: string | null
+        }
+        Insert: {
+          anchor?: Json
+          created_at?: string
+          document_id: string
+          exclusions?: string | null
+          fix_within_days?: number | null
+          id?: never
+          inspection_dates?: string[]
+          onsite_chargeable?: boolean | null
+          org_id: string
+          project_id: string
+          renewal_solicit_on?: string | null
+          sensitivity?: number
+          source_confidence?: number | null
+          void_conditions?: string | null
+          warranty_from?: string | null
+          warranty_to?: string | null
+        }
+        Update: {
+          anchor?: Json
+          created_at?: string
+          document_id?: string
+          exclusions?: string | null
+          fix_within_days?: number | null
+          id?: never
+          inspection_dates?: string[]
+          onsite_chargeable?: boolean | null
+          org_id?: string
+          project_id?: string
+          renewal_solicit_on?: string | null
+          sensitivity?: number
+          source_confidence?: number | null
+          void_conditions?: string | null
+          warranty_from?: string | null
+          warranty_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sla_terms_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sla_terms_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      test_cases: {
+        Row: {
+          actual: string | null
+          anchor: Json
+          created_at: string
+          document_id: string
+          expected: string | null
+          family: string | null
+          id: number
+          org_id: string
+          precondition: string | null
+          project_id: string
+          ref: string | null
+          result: string | null
+          run_kind: string | null
+          run_on: string | null
+          sensitivity: number
+          source_confidence: number | null
+          steps: string | null
+          title: string
+        }
+        Insert: {
+          actual?: string | null
+          anchor?: Json
+          created_at?: string
+          document_id: string
+          expected?: string | null
+          family?: string | null
+          id?: never
+          org_id: string
+          precondition?: string | null
+          project_id: string
+          ref?: string | null
+          result?: string | null
+          run_kind?: string | null
+          run_on?: string | null
+          sensitivity?: number
+          source_confidence?: number | null
+          steps?: string | null
+          title: string
+        }
+        Update: {
+          actual?: string | null
+          anchor?: Json
+          created_at?: string
+          document_id?: string
+          expected?: string | null
+          family?: string | null
+          id?: never
+          org_id?: string
+          precondition?: string | null
+          project_id?: string
+          ref?: string | null
+          result?: string | null
+          run_kind?: string | null
+          run_on?: string | null
+          sensitivity?: number
+          source_confidence?: number | null
+          steps?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "test_cases_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "test_cases_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      traceability: {
+        Row: {
+          anchor: Json
+          created_at: string
+          design_ref: string | null
+          document_id: string
+          id: number
+          module: string | null
+          org_id: string
+          project_id: string
+          ref: string | null
+          requirement: string
+          result: string | null
+          sensitivity: number
+          source_confidence: number | null
+          test_ref: string | null
+          tor_clauses: string[]
+        }
+        Insert: {
+          anchor?: Json
+          created_at?: string
+          design_ref?: string | null
+          document_id: string
+          id?: never
+          module?: string | null
+          org_id: string
+          project_id: string
+          ref?: string | null
+          requirement: string
+          result?: string | null
+          sensitivity?: number
+          source_confidence?: number | null
+          test_ref?: string | null
+          tor_clauses?: string[]
+        }
+        Update: {
+          anchor?: Json
+          created_at?: string
+          design_ref?: string | null
+          document_id?: string
+          id?: never
+          module?: string | null
+          org_id?: string
+          project_id?: string
+          ref?: string | null
+          requirement?: string
+          result?: string | null
+          sensitivity?: number
+          source_confidence?: number | null
+          test_ref?: string | null
+          tor_clauses?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "traceability_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "traceability_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      usage_ledger: {
+        Row: {
+          created_at: string
+          document_id: string | null
+          id: number
+          idempotency_key: string
+          kind: string
+          model: string | null
+          org_id: string
+          project_id: string | null
+          run_id: string | null
+          units: number
+          usd: number
+          vendor: string
+        }
+        Insert: {
+          created_at?: string
+          document_id?: string | null
+          id?: never
+          idempotency_key: string
+          kind: string
+          model?: string | null
+          org_id: string
+          project_id?: string | null
+          run_id?: string | null
+          units: number
+          usd: number
+          vendor: string
+        }
+        Update: {
+          created_at?: string
+          document_id?: string | null
+          id?: never
+          idempotency_key?: string
+          kind?: string
+          model?: string | null
+          org_id?: string
+          project_id?: string | null
+          run_id?: string | null
+          units?: number
+          usd?: number
+          vendor?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usage_ledger_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      project_coverage: {
+        Row: {
+          commercial_critical: boolean | null
+          doc_type: string | null
+          embedded: number | null
+          failed: number | null
+          fragments: number | null
+          not_ready: string[] | null
+          org_id: string | null
+          project_id: string | null
+          total: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+    }
+    Functions: {
+      agent_client: { Args: never; Returns: string }
+      agent_org: { Args: never; Returns: string }
+      agent_project: { Args: never; Returns: string }
+      agent_run: { Args: never; Returns: string }
+      ai_settings_for_org: {
+        Args: { p_org_id: string }
+        Returns: {
+          component_id: string
+          model_id: string
+          note: string
+          updated_at: string
+        }[]
+      }
+      ask_required_rank: {
+        Args: { p_reason: string; p_risk_keys: string[] }
+        Returns: number
+      }
+      bootstrap_org: {
+        Args: { org_name: string; org_slug: string }
+        Returns: string
+      }
+      can_manage_permissions: { Args: { check_org: string }; Returns: boolean }
+      check_coverage: {
+        Args: { p_project_id: string }
+        Returns: {
+          critical_embedded: number
+          critical_total: number
+          docs_embedded: number
+          docs_total: number
+          fragments: string[]
+          missing_files: string[]
+          ready: boolean
+          reason: string
+        }[]
+      }
+      find_precedent: {
+        Args: {
+          p_client_id: string
+          p_decision_point: string
+          p_project_id: string
+          p_risk_key?: string
+        }
+        Returns: {
+          display_no: number
+          id: string
+          outcome: string
+          question: string
+          rationale: string
+          resolved_at: string
+          same_project: boolean
+        }[]
+      }
+      is_agent: { Args: never; Returns: boolean }
+      is_org_member: { Args: { check_org: string }; Returns: boolean }
+      karant_claims: { Args: never; Returns: Json }
+      karant_clearance: { Args: { check_org: string }; Returns: number }
+      karant_whoami: {
+        Args: never
+        Returns: {
+          can_answer_asks: boolean
+          can_approve_risky: boolean
+          can_manage_people: boolean
+          can_see_commercial: boolean
+          can_see_costs: boolean
+          clearance: number
+          org_id: string
+          org_name: string
+          role: string
+          user_id: string
+          visible_projects: number
+        }[]
+      }
+      org_member_list: {
+        Args: never
+        Returns: {
+          email: string
+          is_self: boolean
+          joined_at: string
+          project_count: number
+          rank: number
+          role: string
+          user_id: string
+        }[]
+      }
+      org_member_projects: {
+        Args: { p_user_id: string }
+        Returns: {
+          assigned: boolean
+          project_id: string
+          project_name: string
+        }[]
+      }
+      role_rank: { Args: { r: string }; Returns: number }
+      search_chunks: {
+        Args: {
+          p_candidates?: number
+          p_embedding?: string
+          p_limit?: number
+          p_per_doc_cap?: number
+          p_project_ids: string[]
+          p_query_seg: string
+        }
+        Returns: {
+          anchor: Json
+          anchor_kind: string
+          chunk_id: number
+          citable: boolean
+          doc_type: string
+          document_id: string
+          filename: string
+          page_index: number
+          project_id: string
+          quality_flag: string
+          score: number
+          text: string
+        }[]
+      }
+      sensitivity_for_doc_type: { Args: { dt: string }; Returns: number }
+      show_limit: { Args: never; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
+      visible_project_ids: { Args: never; Returns: string[] }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const

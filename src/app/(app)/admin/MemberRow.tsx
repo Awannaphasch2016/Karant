@@ -1,0 +1,145 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { changeRole, setProjectAssignment } from "./actions";
+
+const ROLES = [
+  { value: "junior", label: "Junior", rank: 10 },
+  { value: "senior", label: "Senior", rank: 20 },
+  { value: "manager", label: "Manager", rank: 30 },
+  { value: "admin", label: "Admin", rank: 40 },
+  { value: "owner", label: "Owner", rank: 50 },
+];
+
+const CHIP: Record<string, string> = {
+  owner: "k-chip-crit",     // rarest and most powerful — should stand out
+  admin: "k-chip-verify",
+  manager: "k-chip-ink",
+  senior: "k-chip-ink",
+  junior: "k-chip-quiet",
+};
+
+export function MemberRow({
+  member,
+  projects,
+  myClearance,
+}: {
+  member: { user_id: string; email: string; role: string; rank: number; is_self: boolean; project_count: number };
+  projects: Array<{ id: string; name: string }>;
+  myClearance: number;
+}) {
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [open, setOpen] = useState(false);
+  const [assigned, setAssigned] = useState<Set<string> | null>(null);
+
+  // Mirrors the RLS predicate exactly. Disabling the control is a courtesy so
+  // the user is not invited to attempt something that will fail; the refusal
+  // itself happens in the database.
+  const locked = member.is_self || member.rank > myClearance;
+
+  // Manager and above see every project regardless of assignment, so the
+  // picker would be misleading for them.
+  const showProjects = member.rank < 30;
+
+  function onRole(role: string) {
+    start(async () => {
+      const r = await changeRole(member.user_id, role);
+      setMsg({ ok: r.ok, text: r.message });
+    });
+  }
+
+  async function toggleProjects() {
+    if (!open && assigned === null) {
+      const res = await fetch(`/api/admin/assignments?user=${member.user_id}`);
+      const rows = await res.json();
+      setAssigned(new Set(rows.filter((r: any) => r.assigned).map((r: any) => r.project_id)));
+    }
+    setOpen((o) => !o);
+  }
+
+  function onToggleProject(projectId: string, next: boolean) {
+    start(async () => {
+      const r = await setProjectAssignment(member.user_id, projectId, next);
+      if (r.ok) {
+        setAssigned((prev) => {
+          const s = new Set(prev ?? []);
+          next ? s.add(projectId) : s.delete(projectId);
+          return s;
+        });
+      }
+      setMsg({ ok: r.ok, text: r.message });
+    });
+  }
+
+  return (
+    <>
+      <tr style={{ borderTop: "1px solid var(--line)" }}>
+        <td className="px-4 py-2.5">
+          {member.email}
+          {member.is_self && <span className="k-chip k-chip-quiet ml-2">you</span>}
+        </td>
+        <td className="px-4 py-2.5">
+          {locked ? (
+            <span className={`k-chip ${CHIP[member.role]}`}>{member.role}</span>
+          ) : (
+            <select
+              className="k-select text-sm px-2 py-1"
+              defaultValue={member.role}
+              disabled={pending}
+              onChange={(e) => onRole(e.target.value)}
+            >
+              {ROLES.filter((r) => r.rank <= myClearance).map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          )}
+        </td>
+        <td className="px-4 py-2.5 k-muted">
+          {showProjects ? `${member.project_count} project${member.project_count === 1 ? "" : "s"}` : "all"}
+        </td>
+        <td className="px-4 py-2.5 text-right">
+          {showProjects && (
+            <button className="k-btn-ghost text-xs px-2.5 py-1" onClick={toggleProjects}>
+              {open ? "Close" : "Assign"}
+            </button>
+          )}
+        </td>
+      </tr>
+
+      {msg && (
+        <tr>
+          <td colSpan={4} className="px-4 pb-2">
+            <span className={`k-chip ${msg.ok ? "k-chip-verify" : "k-chip-crit"}`}>{msg.text}</span>
+          </td>
+        </tr>
+      )}
+
+      {open && (
+        <tr>
+          <td colSpan={4} className="px-4 pb-4">
+            <div className="flex flex-wrap gap-2">
+              {projects.map((p) => {
+                const on = assigned?.has(p.id) ?? false;
+                return (
+                  <button
+                    key={p.id}
+                    disabled={pending}
+                    onClick={() => onToggleProject(p.id, !on)}
+                    className={`k-chip ${on ? "k-chip-verify" : "k-chip-quiet"} px-2.5 py-1`}
+                    style={{ cursor: pending ? "default" : "pointer" }}
+                  >
+                    {on ? "✓ " : "+ "}
+                    {p.name}
+                  </button>
+                );
+              })}
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}

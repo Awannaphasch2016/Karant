@@ -1,0 +1,47 @@
+{
+  "name": "karant",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Persistent engineering knowledge layer per client, for software houses",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "guards": "node scripts/guards.mjs",
+    "guards:bundle": "node scripts/guards.mjs --bundle",
+    "thai-checks": "node scripts/s0-thai-checks.mjs",
+    "db-checks": "node scripts/s0-db-checks.mjs",
+    "http-checks": "node scripts/s1-http-checks.mjs",
+    "verify": "npm run thai-checks && npm run guards && npm run typecheck && npm run build && npm run guards:bundle",
+    "db:push": "node scripts/db-push.mjs",
+    "db:seed": "node -e \"console.error('Run: psql \\\"$DIRECT_URL\\\" -f supabase/seed.sql  (needs a POSIX shell; npm uses cmd.exe on Windows)'); process.exit(1)\"",
+    "rls-test": "node scripts/rls-test.mjs",
+    "mcp:install": "npm --prefix mcp install",
+    "mcp:inspect": "npm --prefix mcp run inspect",
+    "db:types": "node scripts/gen-types.mjs",
+    "env-check": "node scripts/env-check.mjs"
+  },
+  "dependencies": {
+    "@next/env": "^15.1.0",
+    "@supabase/ssr": "^0.12.4",
+    "@supabase/supabase-js": "^2.111.0",
+    "next": "^15.1.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "pg": "^8.13.0",
+    "supabase": "^2.110.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.0"
+  }
+}
