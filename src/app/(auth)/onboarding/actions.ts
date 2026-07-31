@@ -8,6 +8,9 @@ export type BootstrapResult = { ok: true; orgId: string } | { ok: false; message
 const UNIQUE_VIOLATION = "23505";
 const SLUG_ATTEMPTS = 5;
 
+/** Longest ASCII slug kept from a name. Slugs are display ids, not keys. */
+const SLUG_MAX_LEN = 40;
+
 /**
  * Turn an organisation name into a URL-safe slug.
  *
@@ -23,7 +26,7 @@ function slugify(name: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
+    .slice(0, SLUG_MAX_LEN);
   return ascii.length >= 2 ? ascii : "org";
 }
 

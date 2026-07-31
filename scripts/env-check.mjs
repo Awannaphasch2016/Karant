@@ -201,6 +201,51 @@ if (!r2Account || !r2Key || !r2Secret) {
   else pass("R2_SECRET_ACCESS_KEY", `64 hex chars`);
 }
 
+// ── Turnstile ──────────────────────────────────────────────────────────────
+section("Cloudflare Turnstile  (auth forms)");
+
+const tsSite = env("NEXT_PUBLIC_TURNSTILE_SITE_KEY");
+const tsSecret = env("TURNSTILE_SECRET");
+
+if (!tsSite) {
+  fail("NEXT_PUBLIC_TURNSTILE_SITE_KEY", "blank — /login and /signup refuse to submit without it");
+} else if (!/^0x[A-Za-z0-9_-]{10,}$/.test(tsSite)) {
+  fail("NEXT_PUBLIC_TURNSTILE_SITE_KEY", `expected 0x… got ${redact(tsSite, 10)}`);
+} else {
+  pass("NEXT_PUBLIC_TURNSTILE_SITE_KEY", `${tsSite} (public by design)`);
+}
+
+if (!tsSecret) {
+  fail(
+    "TURNSTILE_SECRET",
+    "blank — verifyTurnstile() FAILS CLOSED, so every sign-in and sign-up is refused.\n" +
+      "Cloudflare dashboard > Turnstile > your widget > Settings.",
+  );
+} else if (tsSecret === tsSite) {
+  fail("TURNSTILE_SECRET", "this is the SITE key, not the secret. The site key is public; the secret is not.");
+} else {
+  pass("TURNSTILE_SECRET", redact(tsSecret, 6));
+}
+
+// ── Admin ──────────────────────────────────────────────────────────────────
+section("Platform admin  (break-glass)");
+
+const adminIds = env("ADMIN_USER_IDS")
+  .replace(/#.*$/, "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+if (adminIds.length === 0) {
+  skip("ADMIN_USER_IDS", "blank — no platform admins. Optional; org owner/admin is unaffected.");
+} else {
+  const bad = adminIds.filter(
+    (id) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id),
+  );
+  if (bad.length) fail("ADMIN_USER_IDS", `not UUIDs: ${bad.join(", ")}`);
+  else pass("ADMIN_USER_IDS", `${adminIds.length} id(s) — run \`npm run admin:sync\` to write them`);
+}
+
 // ── Cloudflare account ─────────────────────────────────────────────────────
 section("Cloudflare Workers AI  (S3)");
 

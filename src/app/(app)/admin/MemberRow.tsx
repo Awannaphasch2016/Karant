@@ -2,14 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { changeRole, setProjectAssignment } from "./actions";
-
-const ROLES = [
-  { value: "junior", label: "Junior", rank: 10 },
-  { value: "senior", label: "Senior", rank: 20 },
-  { value: "manager", label: "Manager", rank: 30 },
-  { value: "admin", label: "Admin", rank: 40 },
-  { value: "owner", label: "Owner", rank: 50 },
-];
+// The ladder lives in one place. It used to be restated here as five literal
+// ranks, which is precisely what 0003_roles.sql warns against — it exists so
+// "you change ONE number in role_rank() and not a single policy breaks", and a
+// second copy in a component is how that stops being true.
+import { ROLE_LADDER, CLEARANCE } from "@/lib/auth/clearance";
 
 const CHIP: Record<string, string> = {
   owner: "k-chip-crit",     // rarest and most powerful — should stand out
@@ -39,8 +36,9 @@ export function MemberRow({
   const locked = member.is_self || member.rank > myClearance;
 
   // Manager and above see every project regardless of assignment, so the
-  // picker would be misleading for them.
-  const showProjects = member.rank < 30;
+  // picker would be misleading for them. Mirrors the `role_rank(m.role) >= 30`
+  // branch of visible_project_ids().
+  const showProjects = member.rank < CLEARANCE.MANAGER;
 
   function onRole(role: string) {
     start(async () => {
@@ -89,7 +87,7 @@ export function MemberRow({
               disabled={pending}
               onChange={(e) => onRole(e.target.value)}
             >
-              {ROLES.filter((r) => r.rank <= myClearance).map((r) => (
+              {ROLE_LADDER.filter((r) => r.rank <= myClearance).map((r) => (
                 <option key={r.value} value={r.value}>
                   {r.label}
                 </option>

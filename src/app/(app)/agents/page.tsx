@@ -11,6 +11,22 @@ const FUNCTIONS = [
   "Decide", "Plan", "Execute", "Verify", "Confirm", "Continue",
 ];
 
+/**
+ * How many runs this page pulls, and how many finished ones it shows.
+ *
+ * Named because the numbers are a judgement, not an accident: the page polls
+ * every 3 seconds, so RUN_FETCH_LIMIT is the per-poll cost, and an org past it
+ * has outgrown a flat list and needs filters — which is S6.
+ *
+ * Live runs are never truncated. Only the finished list is capped, because
+ * hiding a run that is waiting on you is the one thing this page must not do.
+ */
+const RUN_FETCH_LIMIT = 60;
+const FINISHED_SHOWN = 15;
+
+/** Run states, from the CHECK constraint on `runs.status` in 0001_init.sql. */
+const LIVE_STATES = ["blocked_ask", "running", "queued"] as const;
+
 const STATUS: Record<string, { label: string; chip: string }> = {
   queued:      { label: "Queued",       chip: "k-chip-quiet" },
   running:     { label: "Running",      chip: "k-chip-verify" },
@@ -58,13 +74,13 @@ export default async function AgentsPage() {
       "asks!asks_run_id_fkey(id, reason, headline, state, deadline)",
     )
     .order("last_event_at", { ascending: false })
-    .limit(60);
+    .limit(RUN_FETCH_LIMIT);
 
   const all = runs ?? [];
   const needsYou = all.filter((r: any) => r.status === "blocked_ask");
   const working = all.filter((r: any) => r.status === "running" || r.status === "queued");
   const finished = all.filter(
-    (r: any) => !["blocked_ask", "running", "queued"].includes(r.status),
+    (r: any) => !LIVE_STATES.includes(r.status),
   );
 
   return (
@@ -109,7 +125,7 @@ export default async function AgentsPage() {
         <section>
           <h2 className="text-sm font-bold mb-3">Finished · {finished.length}</h2>
           <div className="space-y-3">
-            {finished.slice(0, 15).map((r: any) => <RunCard key={r.id} run={r} />)}
+            {finished.slice(0, FINISHED_SHOWN).map((r: any) => <RunCard key={r.id} run={r} />)}
           </div>
         </section>
       )}

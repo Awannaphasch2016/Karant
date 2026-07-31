@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { canCreateProject, seesWholeOrg } from "@/lib/auth/clearance";
 import { NewProjectForm, type ClientOption } from "./NewProjectForm";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +10,9 @@ export const dynamic = "force-dynamic";
  * on screen rather than silently showing a truncated list.
  */
 const PROJECT_LIMIT = 50;
+
+/** Missing filenames listed inline before collapsing to "+N". */
+const MISSING_FILES_SHOWN = 3;
 
 const STATUS: Record<string, { label: string; chip: string }> = {
   bidding:  { label: "Bidding",   chip: "k-chip-quiet" },
@@ -55,7 +59,7 @@ export default async function ProjectsPage() {
     );
   }
 
-  const canCreate: boolean = me.clearance >= 30;
+  const canCreate = canCreateProject(me.clearance);
 
   const [{ data: projects, error: projectsError }, { data: clients }] = await Promise.all([
     supabase
@@ -107,7 +111,7 @@ export default async function ProjectsPage() {
           <h1 className="text-2xl font-bold">Projects</h1>
           <p className="k-muted text-sm mt-1">
             {me.org_name} · {visible.length.toLocaleString("en-GB")} visible
-            {me.clearance >= 30
+            {seesWholeOrg(me.clearance)
               ? " (the whole organisation)"
               : " (only what you are assigned to)"}
           </p>
@@ -193,8 +197,8 @@ function CoverageCell({ cov }: { cov: Coverage }) {
       </span>
       {cov.missing_files.length > 0 && (
         <span className="k-mono text-[11px] k-muted">
-          Missing: {cov.missing_files.slice(0, 3).join(", ")}
-          {cov.missing_files.length > 3 && ` +${cov.missing_files.length - 3}`}
+          Missing: {cov.missing_files.slice(0, MISSING_FILES_SHOWN).join(", ")}
+          {cov.missing_files.length > MISSING_FILES_SHOWN && ` +${cov.missing_files.length - MISSING_FILES_SHOWN}`}
         </span>
       )}
     </div>

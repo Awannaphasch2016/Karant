@@ -14,6 +14,19 @@ import { HELD_TYPES } from "@/lib/ingest/file-types";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * How many audit entries the permission-history panel shows.
+ *
+ * A cap, not a page — `permission_audit` is append-only and grows forever, and
+ * the panel exists to answer "what changed lately", not to be the record. The
+ * record is the table, and the answer to "who granted access to our project and
+ * when" is a query against it, not this list.
+ */
+const AUDIT_ENTRIES_SHOWN = 12;
+
+/** Characters of a user id to show when their email is not resolvable. */
+const ID_PREFIX_LEN = 8;
+
 const MATRIX: Array<[string, boolean, boolean, boolean, boolean]> = [
   // capability,                                              junior senior manager admin
   ["Read documents in an assigned project", true, true, true, true],
@@ -48,7 +61,7 @@ export default async function AdminPage() {
         .from("permission_audit")
         .select("id, action, from_value, to_value, created_at, target_id, project_id")
         .order("created_at", { ascending: false })
-        .limit(12),
+        .limit(AUDIT_ENTRIES_SHOWN),
       supabase.rpc("ai_settings_for_org", { p_org_id: me.org_id }),
       providerEnvStatus(),
     ]);
@@ -305,7 +318,7 @@ export default async function AdminPage() {
                     })}
                   </span>
                   <span>
-                    {emailFor.get(a.target_id) ?? a.target_id?.slice(0, 8)}{" "}
+                    {emailFor.get(a.target_id) ?? a.target_id?.slice(0, ID_PREFIX_LEN)}{" "}
                     {a.action === "role_changed" && (
                       <>
                         role changed <b>{a.from_value}</b> → <b>{a.to_value}</b>

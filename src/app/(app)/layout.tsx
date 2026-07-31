@@ -26,7 +26,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex flex-col md:flex-row min-h-screen">
       <SidebarNav
         userEmail={user.email ?? ""}
-        clearance={me.clearance}
+        canAnswerAsks={me.can_answer_asks}
+        canSeeCosts={me.can_see_costs}
         canManagePeople={me.can_manage_people}
         openAsks={openAsks ?? 0}
       />

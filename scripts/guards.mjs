@@ -246,6 +246,26 @@ grepRule({
   pattern: /[฀-๿]/,
 });
 
+/*
+  The role ladder lives in ONE place.
+
+  `role_rank()` in 0003_roles.sql is the source of truth, and its own comment
+  says the ranks are spaced by 10 so "you change ONE number and not a single
+  policy breaks". That guarantee dies the moment a component restates `>= 30`.
+
+  Found on 2026-07-31: five bare thresholds across four files, plus the entire
+  ladder duplicated as literal ranks in MemberRow.tsx. Now
+  `src/lib/auth/clearance.ts` names them once — and better, most call sites use
+  the booleans `karant_whoami()` already computes server-side, so no threshold
+  is re-derived in TypeScript at all.
+*/
+grepRule({
+  id: "no-bare-clearance",
+  why: "Clearance thresholds belong in src/lib/auth/clearance.ts, or better, use the booleans karant_whoami() already returns. A bare >= 30 is a second copy of a number 0003_roles.sql owns.",
+  scope: ["src/"],
+  pattern: /\b(clearance|rank)\s*[<>]=?\s*\d+|\bclearance\s*===?\s*\d+/i,
+});
+
 grepRule({
   id: "no-empty-tail-separator",
   why: "A splitter whose separator ladder ends in '' falls back to splitting mid-character-cluster, which silently destroys Thai. CLAUDE.md.",
