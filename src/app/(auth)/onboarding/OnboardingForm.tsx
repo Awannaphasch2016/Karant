@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { bootstrapOrg } from "./actions";
+import { actionErrorMessage } from "@/lib/stale-deployment";
 
 export function OnboardingForm({ email }: { email: string }) {
   const router = useRouter();
@@ -15,7 +16,21 @@ export function OnboardingForm({ email }: { email: string }) {
     setError(null);
     setBusy(true);
 
-    const result = await bootstrapOrg(name);
+    /*
+      The call itself can throw, separately from the action returning ok:false.
+      The commonest cause in production is version skew — a tab loaded before a
+      deploy posting a Server Action id the new deployment does not have. That
+      arrives here as an exception, and without this it escaped as a raw Next.js
+      error page.
+    */
+    let result;
+    try {
+      result = await bootstrapOrg(name);
+    } catch (err) {
+      setError(actionErrorMessage(err));
+      setBusy(false);
+      return;
+    }
 
     if (!result.ok) {
       setError(result.message);
