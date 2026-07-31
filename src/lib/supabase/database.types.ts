@@ -968,6 +968,48 @@ export type Database = {
           },
         ]
       }
+      platform_admins: {
+        Row: {
+          created_at: string
+          note: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          note?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string
+          email_confirmed_at: string | null
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          email_confirmed_at?: string | null
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          email_confirmed_at?: string | null
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       project_members: {
         Row: {
           assigned_at: string
@@ -1636,6 +1678,7 @@ export type Database = {
       }
       is_agent: { Args: never; Returns: boolean }
       is_org_member: { Args: { check_org: string }; Returns: boolean }
+      is_platform_admin: { Args: never; Returns: boolean }
       karant_claims: { Args: never; Returns: Json }
       karant_clearance: { Args: { check_org: string }; Returns: number }
       karant_whoami: {
@@ -1652,6 +1695,16 @@ export type Database = {
           role: string
           user_id: string
           visible_projects: number
+        }[]
+      }
+      my_org_list: {
+        Args: never
+        Returns: {
+          created_at: string
+          name: string
+          org_id: string
+          role: string
+          slug: string
         }[]
       }
       org_member_list: {
@@ -1672,6 +1725,16 @@ export type Database = {
           assigned: boolean
           project_id: string
           project_name: string
+        }[]
+      }
+      platform_org_list: {
+        Args: never
+        Returns: {
+          created_at: string
+          members: number
+          name: string
+          org_id: string
+          slug: string
         }[]
       }
       role_rank: { Args: { r: string }; Returns: number }

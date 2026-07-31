@@ -26,6 +26,11 @@ export default async function LoginPage({
       mode="signin"
       next={safeNext(next)}
       initialError={error}
+      // Read on the SERVER and passed down. It is public by design — Cloudflare
+      // shows it in the widget markup — but reading it here keeps the client
+      // component free of `process.env`, which Next.js only inlines for a
+      // full static member expression and silently leaves undefined otherwise.
+      turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || null}
       footer={
         <>
           No account yet?{" "}

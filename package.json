@@ -25,7 +25,8 @@
     "mcp:inspect": "npm --prefix mcp run inspect",
     "db:types": "node scripts/gen-types.mjs",
     "env-check": "node scripts/env-check.mjs",
-    "prebuild": "node scripts/check-build-env.mjs"
+    "prebuild": "node scripts/check-build-env.mjs",
+    "admin:sync": "node scripts/admin-sync.mjs"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

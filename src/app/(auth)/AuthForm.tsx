@@ -2,73 +2,124 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { signIn, signUp } from "./actions";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
+import { actionErrorMessage } from "@/lib/stale-deployment";
+import {
+  checkPassword,
+  passwordStrength,
+  PASSWORD_MIN_LENGTH,
+  TURNSTILE_FIELD_NAME,
+} from "./form-constants";
 
 /**
  * Sign-in and sign-up share a form because they differ by one call. Splitting
- * them into two components duplicates the error handling, and the error
- * handling is the part that matters — a wrong password and an unconfirmed email
- * are different problems and must not both read "something went wrong".
+ * them duplicates the error handling, and the error handling is the part that
+ * matters — a wrong password and an unconfirmed email are different problems
+ * and must not both read "something went wrong".
+ *
+ * Submission goes to a SERVER ACTION, not to Supabase directly. Turnstile needs
+ * the secret to verify, the secret cannot reach the browser, so the order is
+ * browser → our action → siteverify → Supabase. See `actions.ts`.
  */
 export function AuthForm({
   mode,
   next,
   initialError,
+  turnstileSiteKey,
   footer,
 }: {
   mode: "signin" | "signup";
   next: string;
   initialError?: string;
+  /** Absent when TURNSTILE_SITE_KEY is unset — the form then refuses to submit. */
+  turnstileSiteKey: string | null;
   footer: ReactNode;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [token, setToken] = useState<string | null>(null);
+  const [resetSignal, setResetSignal] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
+  const [problems, setProblems] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
 
   const isSignup = mode === "signup";
+  const strength = isSignup ? passwordStrength(password) : 0;
+  const localCheck = isSignup && password ? checkPassword(password, email) : { ok: true as const };
 
-  async function onSubmit(e: React.FormEvent) {
+  /** Every failure path lands here, because every one of them burns the token. */
+  function fail(message: string, details: string[] = []) {
+    setError(message);
+    setProblems(details);
+    setBusy(false);
+    // Tokens are single-use: Cloudflare already redeemed this one at siteverify,
+    // and a retry with it returns `timeout-or-duplicate`. Force a fresh one.
+    setToken(null);
+    setResetSignal((n) => n + 1);
+  }
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    setProblems([]);
     setNotice(null);
+
+    if (!turnstileSiteKey) {
+      setError("Bot verification is not configured. Set TURNSTILE_SITE_KEY and redeploy.");
+      return;
+    }
+    if (!token) {
+      setError("Complete the verification challenge below, then submit.");
+      return;
+    }
+    if (isSignup && !localCheck.ok) {
+      setError("That password does not meet the requirements.");
+      setProblems(localCheck.problems);
+      return;
+    }
+
     setBusy(true);
 
-    const supabase = createClient();
+    const formData = new FormData();
+    formData.set("email", email);
+    formData.set("password", password);
+    formData.set(TURNSTILE_FIELD_NAME, token);
+
+    let result;
     try {
-      if (isSignup) {
-        const { data, error } = await supabase.auth.signUp({ email, password });
-        if (error) throw error;
-
-        // With email confirmation on, signUp succeeds but returns no session.
-        // Saying "account created" and then redirecting to a page that bounces
-        // them back to sign-in is the worst possible version of this.
-        if (!data.session) {
-          setNotice(
-            "Account created. Check your email to confirm it, then come back and sign in.",
-          );
-          return;
-        }
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-      }
-
-      // refresh() so the server components re-run with the new cookie before
-      // the navigation lands; push() alone can render the old session.
-      router.push(next);
-      router.refresh();
+      result = isSignup ? await signUp(formData) : await signIn(formData);
     } catch (err) {
-      setError(readableAuthError(err));
-    } finally {
-      setBusy(false);
+      // Version skew, network, anything escaping the action.
+      fail(actionErrorMessage(err));
+      return;
     }
+
+    if (!result.ok) {
+      fail(result.message, result.problems ?? []);
+      return;
+    }
+
+    if (result.needsEmailConfirmation) {
+      setNotice(
+        "Account created. Check your email to confirm it, then come back and sign in.",
+      );
+      setBusy(false);
+      setToken(null);
+      setResetSignal((n) => n + 1);
+      return;
+    }
+
+    // refresh() so server components re-run with the new cookie before the
+    // navigation lands; push() alone can render the old session.
+    router.push(next);
+    router.refresh();
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4">
+    <main className="min-h-screen flex items-center justify-center px-4 py-10">
       <div className="k-card p-7 w-full max-w-sm">
         <div
           className="k-mono text-[11px] tracking-wider uppercase mb-1"
@@ -90,6 +141,7 @@ export function AuthForm({
             <span className="text-xs k-muted">Email</span>
             <input
               type="email"
+              name="email"
               required
               autoComplete="email"
               className="k-select px-3 py-2 text-sm"
@@ -103,20 +155,42 @@ export function AuthForm({
             <span className="text-xs k-muted">Password</span>
             <input
               type="password"
+              name="password"
               required
-              minLength={8}
+              minLength={isSignup ? PASSWORD_MIN_LENGTH : undefined}
               autoComplete={isSignup ? "new-password" : "current-password"}
               className="k-select px-3 py-2 text-sm"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={busy}
             />
+            {isSignup && <StrengthMeter score={strength} shown={password.length > 0} />}
             {isSignup && (
-              <span className="k-muted text-[11px]">At least 8 characters.</span>
+              <span className="k-muted text-[11px]">
+                At least {PASSWORD_MIN_LENGTH} characters. A passphrase beats a short
+                complicated one.
+              </span>
             )}
           </label>
 
-          {error && (
+          {/* Live, non-blocking while typing — the real gate is server-side. */}
+          {isSignup && password.length > 0 && !localCheck.ok && (
+            <ul className="text-[11px] k-muted list-disc pl-4 space-y-0.5">
+              {localCheck.problems.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          )}
+
+          {turnstileSiteKey ? (
+            <div className="mt-1">
+              <TurnstileWidget
+                siteKey={turnstileSiteKey}
+                resetSignal={resetSignal}
+                onToken={setToken}
+              />
+            </div>
+          ) : (
             <p
               className="text-sm px-3 py-2 rounded"
               style={{
@@ -126,8 +200,30 @@ export function AuthForm({
               }}
               role="alert"
             >
-              {error}
+              Bot verification is not configured — <span className="k-mono">TURNSTILE_SITE_KEY</span>{" "}
+              is unset, so this form cannot be submitted.
             </p>
+          )}
+
+          {error && (
+            <div
+              className="text-sm px-3 py-2 rounded"
+              style={{
+                background: "var(--crit-bg)",
+                color: "var(--crit)",
+                borderLeft: "2px solid var(--crit)",
+              }}
+              role="alert"
+            >
+              {error}
+              {problems.length > 0 && (
+                <ul className="list-disc pl-4 mt-1 space-y-0.5 text-[12px]">
+                  {problems.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
 
           {notice && (
@@ -144,7 +240,11 @@ export function AuthForm({
             </p>
           )}
 
-          <button type="submit" className="k-btn px-4 py-2 text-sm mt-1" disabled={busy}>
+          <button
+            type="submit"
+            className="k-btn px-4 py-2 text-sm mt-1"
+            disabled={busy || !turnstileSiteKey}
+          >
             {busy ? "Working…" : isSignup ? "Create account" : "Sign in"}
           </button>
         </form>
@@ -155,28 +255,26 @@ export function AuthForm({
   );
 }
 
-/**
- * Supabase returns a small set of messages that a user can act on and a lot
- * that they cannot. Translate the actionable ones; pass the rest through rather
- * than flattening everything to "something went wrong", which tells a user
- * nothing and tells support less.
- */
-function readableAuthError(err: unknown): string {
-  const message =
-    typeof err === "object" && err !== null && "message" in err
-      ? String((err as { message: unknown }).message)
-      : String(err);
-
-  const m = message.toLowerCase();
-  if (m.includes("invalid login credentials")) return "Incorrect email or password.";
-  if (m.includes("email not confirmed"))
-    return "That email is not confirmed yet — check your inbox first.";
-  if (m.includes("user already registered"))
-    return "An account already exists for that email. Try signing in instead.";
-  if (m.includes("password should be at least")) return "That password is too short.";
-  if (m.includes("rate limit") || m.includes("too many"))
-    return "Too many attempts. Wait a moment and try again.";
-  if (m.includes("fetch") || m.includes("network"))
-    return "Cannot reach the server — check that NEXT_PUBLIC_SUPABASE_URL is set correctly.";
-  return message;
+/** Presentation only. `checkPassword` decides; this just shows the direction. */
+function StrengthMeter({ score, shown }: { score: number; shown: boolean }) {
+  if (!shown) return null;
+  const labels = ["Very weak", "Weak", "Fair", "Good", "Strong"];
+  const colour =
+    score <= 1 ? "var(--crit)" : score === 2 ? "var(--stale)" : "var(--verify)";
+  return (
+    <div className="flex items-center gap-2 mt-1">
+      <div className="flex gap-1 flex-1" aria-hidden>
+        {[0, 1, 2, 3].map((i) => (
+          <span
+            key={i}
+            className="h-1 flex-1 rounded-full"
+            style={{ background: i < score ? colour : "var(--line)" }}
+          />
+        ))}
+      </div>
+      <span className="k-mono text-[10px]" style={{ color: colour }}>
+        {labels[score]}
+      </span>
+    </div>
+  );
 }
