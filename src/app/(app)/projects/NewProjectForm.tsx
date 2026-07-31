@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createProject } from "./actions";
+import { actionErrorMessage } from "@/lib/stale-deployment";
 
 export type ClientOption = { id: string; name: string };
 
@@ -24,11 +25,20 @@ export function NewProjectForm({ clients }: { clients: ClientOption[] }) {
     setError(null);
     setBusy(true);
 
-    const result = await createProject({
-      clientId: creatingClient ? undefined : clientId,
-      newClientName: creatingClient ? newClientName : undefined,
-      projectName,
-    });
+    // See OnboardingForm: the call can throw independently of the action's own
+    // ok:false result, and version skew is the commonest reason in production.
+    let result;
+    try {
+      result = await createProject({
+        clientId: creatingClient ? undefined : clientId,
+        newClientName: creatingClient ? newClientName : undefined,
+        projectName,
+      });
+    } catch (err) {
+      setError(actionErrorMessage(err));
+      setBusy(false);
+      return;
+    }
 
     if (!result.ok) {
       setError(result.message);
