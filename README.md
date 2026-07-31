@@ -180,6 +180,54 @@ instead of a decision made once, deliberately.
 
 ---
 
+## Deployment
+
+Vercel's Git integration builds **every push the moment it lands**, in parallel
+with CI and knowing nothing about it — a commit that fails typecheck ships
+anyway. `.github/workflows/ci.yml` closes that: `deploy-preview` and
+`deploy-production` both declare `needs: build`, so nothing reaches Vercel until
+guards, typecheck, build, the bundle scan and the HTTP checks have passed.
+
+**Turning it on** — three repository secrets (Settings → Secrets → Actions):
+
+| Secret | Where |
+|---|---|
+| `VERCEL_TOKEN` | vercel.com/account/tokens |
+| `VERCEL_ORG_ID` | `npx vercel link` writes both into `.vercel/project.json` |
+| `VERCEL_PROJECT_ID` | ” |
+
+Until `VERCEL_TOKEN` exists the deploy jobs **skip with a warning** rather than
+failing the run, so adding the secret is what switches deployment on.
+
+**Then turn off the Git integration** (Vercel → Project → Settings → Git).
+Until you do, both paths deploy and the last one to finish wins — worse than
+either alone.
+
+| Trigger | Result |
+|---|---|
+| push to any branch except `main`, or a PR | preview deploy, then smoke-tested |
+| push to `main` | production deploy, then smoke-tested |
+
+The smoke test is `scripts/s1-http-checks.mjs` pointed at the deployment via
+`KARANT_BASE_URL` — the same middleware and open-redirect checks CI runs
+locally, re-run against the real thing.
+
+`vercel.json` keeps build settings in git rather than only in the dashboard, and
+`scripts/vercel-ignore.mjs` skips builds for documentation-only pushes.
+**Its exit codes are inverted** — `0` skips, `1` builds — so it is canary-tested
+in both directions rather than trusted.
+
+Two things Vercel needs before any of this works:
+
+- **`NEXT_PUBLIC_*` are inlined at BUILD time.** Setting them in the dashboard
+  after a deployment changes nothing until the next build. `prebuild` refuses to
+  build without them, so a missing value fails loudly instead of shipping a
+  green deployment over a site that 500s on every route.
+- **`TURNSTILE_SECRET`.** `verifyTurnstile()` fails closed, so without it every
+  sign-in and sign-up is refused.
+
+---
+
 ## Layout
 
 ```

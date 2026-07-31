@@ -138,3 +138,136 @@ jobs:
           DIRECT_URL: ${{ secrets.KARANT_TEST_DB_URL }}
           KARANT_ALLOW_DESTRUCTIVE_TEST: "1"
         run: npm run rls-test
+
+  # ===========================================================================
+  # DEPLOY — CI gates CD, which is the part Vercel's Git integration will not
+  # do on its own.
+  #
+  # Vercel builds every push the moment it lands, in parallel with this
+  # workflow and with no knowledge of it. A commit that fails typecheck ships
+  # anyway. These jobs deploy explicitly, AFTER `build` has passed.
+  #
+  # To make that the only path, turn OFF the Git integration once these are
+  # green: Vercel > Project > Settings > Git > "Ignored Build Step" or disable
+  # the connected repository. Until you do, both paths run and the last one to
+  # finish wins — which is worse than either alone.
+  #
+  # Every deploy job is conditional on VERCEL_TOKEN. Without it they skip with
+  # a warning rather than failing the run, so adding the secret is what turns
+  # deployment on. Required repository secrets:
+  #   VERCEL_TOKEN       vercel.com/account/tokens
+  #   VERCEL_ORG_ID      `npx vercel link` writes both into .vercel/project.json
+  #   VERCEL_PROJECT_ID
+  # ===========================================================================
+
+  deploy-preview:
+    name: deploy preview
+    runs-on: ubuntu-latest
+    needs: build                      # never deploy a commit that failed CI
+    if: github.ref != 'refs/heads/main' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    environment:
+      name: preview
+      url: ${{ steps.deploy.outputs.url }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Skip when VERCEL_TOKEN is absent
+        id: gate
+        run: |
+          if [ -z "${{ secrets.VERCEL_TOKEN }}" ]; then
+            echo "::warning::VERCEL_TOKEN is not set — no preview was deployed. This is a SKIP, not a pass."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Vercel CLI
+        if: steps.gate.outputs.enabled == 'true'
+        run: npm install --global vercel@latest
+
+      # `vercel build` runs OUR prebuild gate, so a preview with missing
+      # NEXT_PUBLIC_* fails here rather than deploying 500s.
+      - name: Pull env, build, deploy
+        id: deploy
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
+          vercel build --token="${{ secrets.VERCEL_TOKEN }}"
+          url=$(vercel deploy --prebuilt --token="${{ secrets.VERCEL_TOKEN }}")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url"
+
+      # The same middleware and open-redirect checks, against the real
+      # deployment. scripts/s1-http-checks.mjs already reads KARANT_BASE_URL.
+      - name: Smoke-test the preview
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          KARANT_BASE_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null "$KARANT_BASE_URL/login" && break
+            sleep 2
+          done
+          node scripts/s1-http-checks.mjs
+
+  deploy-production:
+    name: deploy production
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Skip when VERCEL_TOKEN is absent
+        id: gate
+        run: |
+          if [ -z "${{ secrets.VERCEL_TOKEN }}" ]; then
+            echo "::warning::VERCEL_TOKEN is not set — nothing was deployed to production."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Vercel CLI
+        if: steps.gate.outputs.enabled == 'true'
+        run: npm install --global vercel@latest
+
+      - name: Pull env, build, deploy
+        id: deploy
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
+          vercel build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+          url=$(vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Production: $url"
+
+      - name: Smoke-test production
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          KARANT_BASE_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null "$KARANT_BASE_URL/login" && break
+            sleep 2
+          done
+          node scripts/s1-http-checks.mjs
