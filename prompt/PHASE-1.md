@@ -634,8 +634,22 @@ fails silently, which is why they are listed rather than left to judgement.
    R2 is stricter than S3: minimum part 5 MiB, maximum 10,000 parts, and **all
    parts except the last must be identical in size**. Expose `ETag` in bucket
    CORS or the browser cannot read its own part ETags. Key is
-   `org/{org}/project/{project}/{sha256}` — content-addressed, so re-upload is
-   idempotent by construction.
+   ~~`org/{org}/project/{project}/{sha256}`~~ **`{org_id}/{sha256}`** —
+   content-addressed, so re-upload is idempotent by construction.
+
+   *Corrected 2026-08-01, while implementing it.* The project segment cannot be
+   in the key. Dedupe is `documents_sha_unique (org_id, sha256)` — ORG-scoped,
+   not project-scoped — so the same file uploaded to a second project in the
+   same org would compute a different key, upload a second copy of identical
+   bytes, and then have its `documents` row rejected by the unique constraint
+   anyway. The segment would cost an upload and buy nothing.
+   Org-scoping the key is also the tenant boundary: R2 has no row-level
+   security, so the object store sits OUTSIDE what RLS defends, and the prefix
+   is the only thing keeping one tenant out of another's namespace. It is built
+   server-side from `karant_whoami()`, never from a request parameter.
+   Deliberately NOT deduped across orgs: one client deleting a file would remove
+   another client's only copy, and the existence of a shared key leaks that a
+   second tenant holds the identical document.
 4. **Expand archives, hashing the inner entries** — not the zip. The GIT
    `OneDrive_1_19-07-2026.zip` is a verified 100% duplicate of the tree extracted
    beside it. Use a zip library honouring the UTF-8 flag bit (0x800); shelling

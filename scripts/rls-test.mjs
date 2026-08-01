@@ -963,6 +963,148 @@ async function t16_usageLedgerIdempotency() {
     `clock-shaped key=${r.clockKey}, other org billing us=${crossOrg}`)
 }
 
+// --- the chunk writer (0014_chunk_writer.sql) ------------------------------
+//
+// `chunks` is SELECT-only for every user, because a chunk is what an answer
+// CITES. These prove the one function that may write them enforces what the
+// missing policies would have.
+
+const DOC_A1 = '0a000000-0000-4000-8000-0000000000d1'
+
+/** A real TOR clause. guard-allow:no-thai-in-ui — corpus fixture, not a label. */
+const THAI_CLAUSE = 'ผู้รับจ้างต้องออกแบบและเสนอให้กรมทรัพยากรทางทะเลและชายฝั่งเห็นชอบ'
+
+/** Build the jsonb argument the ingest worker sends. */
+const chunkArg = (n, overrides = {}) =>
+  JSON.stringify(
+    Array.from({ length: n }, (_, i) => ({
+      ordinal: i + 1,
+      text: `chunk ${i + 1} body`,
+      text_seg: `chunk ${i + 1} body`,
+      lang: 'en',
+      anchor_kind: 'plain',
+      anchor: {},
+      char_length: `chunk ${i + 1} body`.length,
+      ...overrides,
+    })),
+  )
+
+async function t17_chunkWriterIsIdempotent() {
+  /*
+    "Killing the worker mid-run loses nothing and re-pays no extraction cost"
+    means a re-run must CONVERGE, not accumulate.
+
+    The subtle half is shrinking. An upsert on (document_id, ordinal) would
+    leave the surplus high ordinals of a longer previous run behind — and a
+    stranded chunk is text no longer in the document, still retrievable and
+    still citable. Writing 5 then 2 must leave 2.
+  */
+  const r = await asUser(USER_A, async () => {
+    const count = async () =>
+      Number((await client.query('select count(*)::int n from chunks where document_id=$1', [DOC_A1])).rows[0].n)
+
+    await client.query(`select write_document_chunks($1,$2::jsonb,'test','v1')`, [DOC_A1, chunkArg(5)])
+    const five = await count()
+    await client.query(`select write_document_chunks($1,$2::jsonb,'test','v1')`, [DOC_A1, chunkArg(5)])
+    const rerun = await count()
+    await client.query(`select write_document_chunks($1,$2::jsonb,'test','v1')`, [DOC_A1, chunkArg(2)])
+    const shrunk = await count()
+    const status = (await client.query('select status from documents where id=$1', [DOC_A1])).rows[0].status
+    return { five, rerun, shrunk, status }
+  })
+
+  const pass = r.five === 5 && r.rerun === 5 && r.shrunk === 2 && r.status === 'chunked'
+  record(17, 'the chunk writer converges on re-run and drops surplus ordinals',
+    pass,
+    `write 5 -> ${r.five} · same 5 again -> ${r.rerun} · then 2 -> ${r.shrunk} (no orphans) · status=${r.status}`)
+}
+
+async function t18_chunkWriterRefusesBadInput() {
+  /*
+    Three refusals, each guarding a failure that is otherwise SILENT:
+
+      a. char_length disagreement — String.length counts UTF-16 code units,
+         which match codepoints for all Thai. The bug hides across this whole
+         corpus until one emoji appears, then every later offset is wrong.
+      b. unsegmented Thai — one lexeme, ts_rank 0, forever, with no error.
+      c. an agent principal writing a citable chunk at all.
+  */
+  const attempt = async (label, sql, params) => {
+    await client.query(`savepoint ${label}`)
+    try {
+      await client.query(sql, params)
+      await client.query(`release savepoint ${label}`)
+      return 'ALLOWED'
+    } catch (e) {
+      await client.query(`rollback to savepoint ${label}`)
+      return e.code
+    }
+  }
+
+  const r = await asUser(USER_A, async () => ({
+    // char_length deliberately one too small
+    badLen: await attempt('bad_len',
+      `select write_document_chunks($1,$2::jsonb,'test','v1')`,
+      [DOC_A1, JSON.stringify([{ ordinal: 1, text: 'abcdef', text_seg: 'abcdef',
+        anchor_kind: 'plain', char_length: 5 }])]),
+    // Thai text whose text_seg carries no word boundaries
+    unsegmented: await attempt('unseg',
+      `select write_document_chunks($1,$2::jsonb,'test','v1')`,
+      [DOC_A1, JSON.stringify([{ ordinal: 1, text: THAI_CLAUSE, text_seg: THAI_CLAUSE,
+        anchor_kind: 'plain', char_length: Array.from(THAI_CLAUSE).length }])]),
+    // a glyph-corrupted chunk must not be citable by default
+    corruptCitable: await (async () => {
+      await client.query(`select write_document_chunks($1,$2::jsonb,'test','v1')`,
+        [DOC_A1, JSON.stringify([{ ordinal: 1, text: 'corrupt run', text_seg: 'corrupt run',
+          anchor_kind: 'pdf_text', quality_flag: 'glyph_corrupt',
+          char_length: 'corrupt run'.length }])])
+      return (await client.query('select citable from chunks where document_id=$1', [DOC_A1])).rows[0].citable
+    })(),
+  }))
+
+  const agentBlocked = await asPrincipal(agent(ORG_A, CLI_A, PROJ_A1, RUN_A1), async () => {
+    try {
+      await client.query(`select write_document_chunks($1,$2::jsonb,'test','v1')`, [DOC_A1, chunkArg(1)])
+      return 'ALLOWED'
+    } catch (e) { return e.code }
+  })
+
+  const pass =
+    r.badLen === '22023' && r.unsegmented === '22023' &&
+    r.corruptCitable === false && agentBlocked === '42501'
+
+  record(18, 'the chunk writer refuses what would corrupt a citation',
+    pass,
+    `char_length mismatch=${r.badLen} · unsegmented Thai=${r.unsegmented} · ` +
+    `glyph_corrupt defaults citable=${r.corruptCitable} · agent write=${agentBlocked}`)
+}
+
+async function t19_chunkWriterRespectsTenancy() {
+  /*
+    The writer is SECURITY DEFINER, so RLS does not apply inside it and
+    `postgres` carries BYPASSRLS. Everything the policies would have enforced
+    is restated in its body — this is what proves the restatement is real.
+  */
+  const crossOrg = await asUser(USER_B, async () => {
+    try {
+      await client.query(`select write_document_chunks($1,$2::jsonb,'test','v1')`, [DOC_A1, chunkArg(1)])
+      return 'ALLOWED'
+    } catch (e) { return e.code }
+  })
+
+  const failCrossOrg = await asUser(USER_B, async () => {
+    try {
+      await client.query(`select fail_document_extraction($1,'nope')`, [DOC_A1])
+      return 'ALLOWED'
+    } catch (e) { return e.code }
+  })
+
+  const pass = crossOrg === '42501' && failCrossOrg === '42501'
+  record(19, 'a member of another org cannot write or fail this org\'s documents',
+    pass,
+    `write=${crossOrg} · fail=${failCrossOrg} (42501 = refused)`)
+}
+
 // ---------------------------------------------------------------------------
 
 async function main() {
@@ -992,6 +1134,11 @@ async function main() {
     await t14_cannotCageToAnotherTenantsRun()
     await t15_forgedClaimsCannotWiden()
     await t16_usageLedgerIdempotency()
+
+    console.log('\n  the chunk writer (0014_chunk_writer.sql)\n')
+    await t17_chunkWriterIsIdempotent()
+    await t18_chunkWriterRefusesBadInput()
+    await t19_chunkWriterRespectsTenancy()
   } finally {
     await teardown().catch(e => console.error('teardown failed:', e.message))
     await client.end()

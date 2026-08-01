@@ -1,0 +1,208 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { objectKey, presign } from "@/lib/r2/sign";
+import { extractDocument, UnsupportedFile } from "@/lib/ingest/extract";
+
+/**
+ * POST /api/ingest/drain — the extraction worker.
+ *
+ * PHASE-1 §4.2 is explicit about why this is a DRAIN and not a tick:
+ *
+ *   "Advancing each row one step per tick makes the scheduler the clock: 9
+ *    steps is 9 minutes for a single file, and 540 transitions ÷ 10 rows per
+ *    tick is 54 ticks = 54 minutes of pure scheduler floor for a 60-file
+ *    project — against §7's claim of ~90 seconds."
+ *
+ * So one invocation claims a row, works it to completion, and takes the next,
+ * until there is nothing left or the time budget runs out. The first drain is
+ * fired synchronously from the upload handler, so a single clean file is
+ * queryable in one invocation rather than after nine cron ticks.
+ *
+ * ------------------------------------------------------------------------
+ * CLAIM AND COMMIT — NEVER A TRANSACTION ACROSS A NETWORK CALL
+ * ------------------------------------------------------------------------
+ *
+ * `claim_next_document()` marks the row taken and returns; that statement
+ * commits before this route fetches anything. Holding a transaction open across
+ * an R2 fetch would pin a pooled connection for the duration of someone else's
+ * network, and one slow object would queue every other request behind it.
+ *
+ * `for update skip locked` inside the claim makes concurrent drains take
+ * DIFFERENT rows. That is the normal case, not an edge one: Vercel documents
+ * cron delivery as best-effort in both directions, so a run can be skipped
+ * silently or fired twice.
+ *
+ * ------------------------------------------------------------------------
+ * IDENTITY
+ * ------------------------------------------------------------------------
+ *
+ * This runs as the SIGNED-IN USER, and every function it calls is keyed on
+ * `auth.uid()` and scoped to `visible_project_ids()`. There is no worker
+ * principal and no service-role key — a drain cannot touch a project its
+ * caller cannot see, which is also why the reaper runs here rather than in a
+ * standalone cron job with no user to be.
+ */
+
+export const runtime = "nodejs";
+export const maxDuration = 300;
+
+/**
+ * §4.2: "until it blocks or hits a ~240 s budget (well inside Pro/Fluid's
+ * 800 s)". Checked BEFORE claiming the next document, never mid-file — a
+ * half-extracted document is worse than a slow one.
+ */
+const BUDGET_MS = 240_000;
+
+/** A single object we refuse to pull into a function's memory. */
+const MAX_EXTRACT_BYTES = 80 * 1024 * 1024;
+
+type Outcome = {
+  documentId: string;
+  filename: string;
+  status: "chunked" | "failed" | "skipped";
+  chunks?: number;
+  error?: string;
+};
+
+export async function POST(request: NextRequest) {
+  const startedAt = Date.now();
+  const supabase = await createClient();
+
+  const { data: whoami, error: whoamiError } = await supabase.rpc("karant_whoami");
+  if (whoamiError) return NextResponse.json({ error: whoamiError.message }, { status: 401 });
+  const me = whoami?.[0];
+  if (!me) return NextResponse.json({ error: "No organisation." }, { status: 403 });
+
+  let projectId: string | null = null;
+  try {
+    const body = await request.json();
+    if (typeof body?.projectId === "string" && body.projectId.trim()) projectId = body.projectId.trim();
+  } catch {
+    /* an empty body means "drain everything I can see" */
+  }
+
+  /*
+    The reaper first, and in this route rather than a cron job of its own.
+    §4.2 puts it "in the same route"; the reason it must be here is identity —
+    every writer in the schema is keyed on auth.uid() and service_role is
+    banned, so a standalone reaper would have no principal to act as.
+  */
+  const { data: reaped, error: reapError } = await supabase.rpc("reap_stale_claims");
+  if (reapError) {
+    return NextResponse.json({ error: `Could not reap stale claims: ${reapError.message}` }, { status: 500 });
+  }
+
+  const outcomes: Outcome[] = [];
+  let budgetExhausted = false;
+
+  for (;;) {
+    if (Date.now() - startedAt > BUDGET_MS) {
+      budgetExhausted = true;
+      break;
+    }
+
+    const { data: claimedId, error: claimError } = await supabase.rpc("claim_next_document", {
+      p_project_id: projectId ?? undefined,
+    });
+    if (claimError) {
+      return NextResponse.json({ error: `Could not claim work: ${claimError.message}` }, { status: 500 });
+    }
+    if (!claimedId) break;                       // nothing left to do
+
+    const documentId = claimedId as unknown as string;
+
+    // Read the row AFTER claiming: the claim is the lock, and re-reading is how
+    // this gets the filename and key without holding anything open.
+    const { data: doc } = await supabase
+      .from("documents")
+      .select("filename, sha256, storage_key, size_bytes")
+      .eq("id", documentId)
+      .maybeSingle();
+
+    const filename = doc?.filename ?? "(unknown)";
+
+    try {
+      if (!doc?.sha256 || !doc.storage_key) {
+        throw new UnsupportedFile("This document has no stored object to extract.");
+      }
+      if ((doc.size_bytes ?? 0) > MAX_EXTRACT_BYTES) {
+        throw new UnsupportedFile(
+          `This file is ${Math.round((doc.size_bytes ?? 0) / 1048576)} MB, above the ${MAX_EXTRACT_BYTES / 1048576} MB ` +
+            "in-process limit. Large files need the streaming path, which S4 adds.",
+        );
+      }
+
+      /*
+        Fetched with a presigned GET rather than a public URL. The bucket has no
+        public access and must not gain any — these are Thai government contract
+        documents scoped per client, and a public object URL is readable by
+        anyone who ever sees it.
+      */
+      const url = presign({ method: "GET", key: objectKey(me.org_id, doc.sha256) });
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`Storage returned ${res.status} for this object.`);
+
+      const blob = await res.blob();
+      const extracted = await extractDocument(blob, filename);
+
+      if (!extracted.chunks.length) {
+        // Not a failure. A blank template genuinely has nothing to index, and
+        // recording it as an error would put a red row in front of a user who
+        // did nothing wrong.
+        const { error } = await supabase.rpc("write_document_chunks", {
+          p_document_id: documentId,
+          p_chunks: [],
+          p_extractor: extracted.kind,
+          p_extractor_version: "v1",
+          p_status: "chunked",
+          p_has_text_layer: extracted.hasTextLayer ?? undefined,
+        });
+        if (error) throw new Error(error.message);
+        outcomes.push({ documentId, filename, status: "skipped", chunks: 0, error: extracted.note });
+        continue;
+      }
+
+      const { data: written, error: writeError } = await supabase.rpc("write_document_chunks", {
+        p_document_id: documentId,
+        p_chunks: extracted.chunks,
+        p_extractor: extracted.kind,
+        p_extractor_version: "v1",
+        p_status: "chunked",
+        p_page_count: extracted.pageCount ?? undefined,
+        p_has_text_layer: extracted.hasTextLayer ?? undefined,
+      });
+      if (writeError) throw new Error(writeError.message);
+
+      outcomes.push({ documentId, filename, status: "chunked", chunks: Number(written ?? 0) });
+    } catch (err) {
+      /*
+        The claim is released and the reason recorded, so the next drain can
+        retry — up to the attempt ceiling, after which the document stops being
+        reclaimed. A file that reliably kills its worker would otherwise consume
+        every drain forever while real work waits behind it.
+      */
+      const message = err instanceof Error ? err.message : String(err);
+      await supabase.rpc("fail_document_extraction", { p_document_id: documentId, p_error: message });
+      outcomes.push({ documentId, filename, status: "failed", error: message });
+    }
+  }
+
+  const { data: backlog } = await supabase.rpc("extraction_backlog", {
+    p_project_id: projectId ?? undefined,
+  });
+
+  return NextResponse.json({
+    ok: true,
+    elapsedMs: Date.now() - startedAt,
+    reaped: Number(reaped ?? 0),
+    processed: outcomes.length,
+    chunked: outcomes.filter((o) => o.status === "chunked").length,
+    failed: outcomes.filter((o) => o.status === "failed").length,
+    skipped: outcomes.filter((o) => o.status === "skipped").length,
+    // True when work remains — the caller should drain again rather than
+    // assuming one invocation finished the project.
+    budgetExhausted,
+    backlog: backlog?.[0] ?? null,
+    outcomes,
+  });
+}
