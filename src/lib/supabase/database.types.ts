@@ -1689,6 +1689,21 @@ export type Database = {
         }[]
       }
       claim_next_document: { Args: { p_project_id?: string }; Returns: string }
+      coverage_gate: {
+        Args: { p_needs_commercial?: boolean; p_project_id: string }
+        Returns: {
+          absent_doc_types: string[]
+          allowed: boolean
+          critical_embedded: number
+          critical_total: number
+          docs_embedded: number
+          docs_total: number
+          fragments: string[]
+          message: string
+          missing_files: string[]
+          reason: string
+        }[]
+      }
       create_manual_document: {
         Args: {
           p_body: string
@@ -1738,6 +1753,7 @@ export type Database = {
       karant_agent_begin: { Args: { p_run_id: string }; Returns: Json }
       karant_claims: { Args: never; Returns: Json }
       karant_clearance: { Args: { check_org: string }; Returns: number }
+      karant_commercial_doc_types: { Args: never; Returns: string[] }
       karant_extraction_lease: { Args: never; Returns: string }
       karant_lock_down_routines: { Args: never; Returns: number }
       karant_max_attempts: { Args: never; Returns: number }

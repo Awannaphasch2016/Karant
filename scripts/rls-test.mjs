@@ -1105,6 +1105,94 @@ async function t19_chunkWriterRespectsTenancy() {
     `write=${crossOrg} · fail=${failCrossOrg} (42501 = refused)`)
 }
 
+// --- the coverage gate (0017_coverage_gate.sql) ----------------------------
+
+async function t20_coverageGateFourStates() {
+  /*
+    PHASE-1 §8: "check_coverage(project_id) returns FOUR reasons, not two.
+    Handle all of them."
+
+    Built inside the rolled-back transaction so each state is exact rather than
+    whatever the other fixtures happen to leave behind.
+
+    The second state is the one this test exists for. `check_coverage()` returns
+    ready = TRUE when critical_total = 0 — correctly, because every critical
+    document that EXISTS is indexed, and none exist. A caller reading `ready`
+    answers a contract question from meeting notes.
+  */
+  const gate = async (projectId, needsCommercial) => {
+    const { rows } = await client.query(
+      `select allowed, reason, absent_doc_types from coverage_gate($1, $2)`,
+      [projectId, needsCommercial])
+    return rows[0]
+  }
+
+  const r = await asUser(USER_A, async () => {
+    // 1. no_documents — clear the project entirely.
+    await client.query('delete from documents where project_id = $1', [PROJ_A2])
+    const empty = await gate(PROJ_A2, false)
+
+    // 2. no_commercial_documents_uploaded — a note, and nothing critical.
+    await client.query(
+      `insert into documents (id, org_id, project_id, source_type, filename, doc_type, status)
+       values ($1,$2,$3,'manual','meeting-note.md','note','embedded')`,
+      ['0a000000-0000-4000-8000-0000000000e1', ORG_A, PROJ_A2])
+    const notesOnly = await gate(PROJ_A2, false)
+    const notesOnlyCommercial = await gate(PROJ_A2, true)          // <- the trap
+    const readyFlag = (await client.query(
+      'select ready from check_coverage($1)', [PROJ_A2])).rows[0].ready
+
+    // 3. commercial_documents_not_ready — a contract that is not indexed.
+    await client.query(
+      `insert into documents (id, org_id, project_id, source_type, sha256, storage_key,
+                              filename, doc_type, status)
+       values ($1,$2,$3,'file','a'||repeat('0',63),'k/1','contract.pdf','contract','pending')`,
+      ['0a000000-0000-4000-8000-0000000000e2', ORG_A, PROJ_A2])
+    const notReady = await gate(PROJ_A2, true)
+
+    // 4. ok — index it.
+    await client.query(`update documents set status='embedded' where id=$1`,
+      ['0a000000-0000-4000-8000-0000000000e2'])
+    const ok = await gate(PROJ_A2, true)
+
+    return { empty, notesOnly, notesOnlyCommercial, readyFlag, notReady, ok }
+  })
+
+  const pass =
+    r.empty.reason === 'no_documents' && r.empty.allowed === false &&
+    r.notesOnly.reason === 'no_commercial_documents_uploaded' && r.notesOnly.allowed === true &&
+    r.notesOnlyCommercial.reason === 'no_commercial_documents_uploaded' &&
+    r.notesOnlyCommercial.allowed === false &&
+    r.readyFlag === true &&
+    r.notReady.reason === 'commercial_documents_not_ready' && r.notReady.allowed === false &&
+    r.ok.reason === 'ok' && r.ok.allowed === true
+
+  record(20, 'the coverage gate answers all four states, and closes the ready=TRUE trap',
+    pass,
+    [
+      `1 no_documents                     -> ${r.empty.reason} allowed=${r.empty.allowed}`,
+      `2 no_commercial_documents_uploaded -> allowed=${r.notesOnly.allowed} for a general question,`,
+      `                                      allowed=${r.notesOnlyCommercial.allowed} for a commercial one,`,
+      `                                      while check_coverage().ready = ${r.readyFlag}  <- THE TRAP`,
+      `  absent types named: ${(r.notesOnlyCommercial.absent_doc_types ?? []).join(', ')}`,
+      `3 commercial_documents_not_ready   -> ${r.notReady.reason} allowed=${r.notReady.allowed}`,
+      `4 ok                               -> ${r.ok.reason} allowed=${r.ok.allowed}`,
+    ].join('\n'))
+}
+
+async function t21_coverageGateRespectsTenancy() {
+  const crossOrg = await asUser(USER_B, async () => {
+    try {
+      await client.query('select allowed from coverage_gate($1, true)', [PROJ_A1])
+      return 'ALLOWED'
+    } catch (e) { return e.code }
+  })
+  record(21, 'the coverage gate refuses a project the caller cannot see',
+    crossOrg === '42501',
+    `org B asking about org A's project = ${crossOrg} (42501 = refused; a gate that ` +
+    'answered would leak the project\'s shape)')
+}
+
 // ---------------------------------------------------------------------------
 
 async function main() {
@@ -1139,6 +1227,10 @@ async function main() {
     await t17_chunkWriterIsIdempotent()
     await t18_chunkWriterRefusesBadInput()
     await t19_chunkWriterRespectsTenancy()
+
+    console.log('\n  the coverage gate (0017_coverage_gate.sql)\n')
+    await t20_coverageGateFourStates()
+    await t21_coverageGateRespectsTenancy()
   } finally {
     await teardown().catch(e => console.error('teardown failed:', e.message))
     await client.end()
