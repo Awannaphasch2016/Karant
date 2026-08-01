@@ -40,8 +40,11 @@ export type FileState =
   | "recording"
   | "done"
   | "deduped"
-  | "blank_template" // set by S3
-  | "fragment"       // set by S3
+  | "extracting"     // the drain has the document; parsing and chunking
+  | "indexed"        // chunked and embedded — answerable now
+  | "needs_ocr"      // no text layer on any page; S4's paid path, never silent
+  | "blank_template" // set by classifyDocument()
+  | "fragment"       // set by classifyDocument()
   | "failed";
 
 export type FileProgress = {
@@ -99,11 +102,12 @@ function isRetryable(status: number | null): boolean {
   return status >= 500;
 }
 
-async function postJson(url: string, body: unknown): Promise<{ status: number; data: Record<string, unknown> }> {
+async function postJson(url: string, body: unknown, signal?: AbortSignal): Promise<{ status: number; data: Record<string, unknown> }> {
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal,
   });
   let data: Record<string, unknown> = {};
   try {
@@ -310,11 +314,31 @@ export async function uploadFiles(args: {
 }): Promise<void> {
   const nextId = () => `f${++idCounter}`;
 
+  /*
+    What was uploaded, so the drain's per-document outcome can be reported
+    against the row the user is already looking at. Keyed by document id
+    because that is the only identifier both halves share — the progress id is
+    local to this tab and the filename is not unique inside an archive.
+  */
+  const uploaded = new Map<string, { id: string; name: string; sizeBytes: number; archivePath?: string }>();
+
+  const track = async (
+    entry: { id: string; name: string; sizeBytes: number; archivePath?: string },
+    run: Promise<string | null>,
+  ) => {
+    const documentId = await run;
+    if (documentId) uploaded.set(documentId, entry);
+  };
+
   for (const file of args.files) {
     if (args.signal?.aborted) return;
 
     if (!isArchive(file.name)) {
-      await uploadOne({ blob: file, name: file.name, projectId: args.projectId, id: nextId(), emit: args.emit, signal: args.signal });
+      const id = nextId();
+      await track(
+        { id, name: file.name, sizeBytes: file.size },
+        uploadOne({ blob: file, name: file.name, projectId: args.projectId, id, emit: args.emit, signal: args.signal }),
+      );
       continue;
     }
 
@@ -390,21 +414,140 @@ export async function uploadFiles(args: {
         continue;
       }
 
-      await uploadOne({
-        blob,
-        // The FULL archive-relative path becomes `filename`. `documents` has no
-        // column for a path, and the leaf alone would lose the folder structure
-        // that gives an entry its meaning — `2_TOR/ภาคผนวก/ก.pdf` and
-        // `3_Contract/ภาคผนวก/ก.pdf` are different documents with one leaf name.
-        name: entry.path,
-        archivePath: entry.path,
-        projectId: args.projectId,
-        id: nextId(),
-        emit: args.emit,
-        nameEncoding: entry.encoding,
-        nameInferred: !entry.encodingDeclared,
-        signal: args.signal,
-      });
+      const id = nextId();
+      await track(
+        { id, name: entry.path.split("/").pop() ?? entry.path, sizeBytes: entry.uncompressedSize, archivePath: entry.path },
+        uploadOne({
+          blob,
+          // The FULL archive-relative path becomes `filename`. `documents` has no
+          // column for a path, and the leaf alone would lose the folder structure
+          // that gives an entry its meaning — `2_TOR/ภาคผนวก/ก.pdf` and
+          // `3_Contract/ภาคผนวก/ก.pdf` are different documents with one leaf name.
+          name: entry.path,
+          archivePath: entry.path,
+          projectId: args.projectId,
+          id,
+          emit: args.emit,
+          nameEncoding: entry.encoding,
+          nameInferred: !entry.encodingDeclared,
+          signal: args.signal,
+        }),
+      );
     }
   }
+
+  await drainUploaded(args.projectId, uploaded, args.emit, args.signal);
+}
+
+/**
+ * Fire the first drain, synchronously, and report what it decided.
+ *
+ * SPRINTS.md S3: *"A single clean text-layer file completes in one invocation,
+ * not nine cron ticks."* Without this the drain is only reachable by hand — a
+ * file lands in `pending` and sits there until something else happens to run,
+ * which for a user who just watched an upload bar fill is indistinguishable
+ * from the upload having failed.
+ *
+ * Called from the TAB, not from the upload route, and that is the identity
+ * argument again: every function the drain touches is keyed on `auth.uid()`
+ * and there is no worker principal. The browser already holds the only
+ * credential that works.
+ *
+ * Bounded per pass so peak memory stays flat — pdf.js holds a whole page tree
+ * per document, and a 141-page manual next to a 157-chunk spreadsheet is not
+ * something to parse alongside fifty others in one function.
+ */
+async function drainUploaded(
+  projectId: string,
+  uploaded: Map<string, { id: string; name: string; sizeBytes: number; archivePath?: string }>,
+  emit: Emit,
+  signal?: AbortSignal,
+): Promise<void> {
+  if (!uploaded.size) return;
+
+  for (const [, f] of uploaded) {
+    emit({ ...f, state: "extracting", fraction: 1 });
+  }
+
+  const seen = new Set<string>();
+  /*
+    A ceiling on passes, not a `while (backlog)`. The drain is bounded per call,
+    so the loop must end even if something upstream keeps re-queueing work —
+    an unbounded client loop against a server route is how a stuck document
+    becomes a spinning tab.
+  */
+  const MAX_PASSES = Math.ceil(uploaded.size / 2) + 4;
+
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    if (signal?.aborted) return;
+
+    let body: DrainResponse;
+    try {
+      const res = await postJson("/api/ingest/drain", { projectId, limit: 2 }, signal);
+      if (res.status !== 200) {
+        // Extraction failing does not un-upload anything. The bytes are in R2
+        // and the row is in `pending`, so say what is true — it is queued, not
+        // lost — rather than marking a stored document failed.
+        return;
+      }
+      body = res.data as DrainResponse;
+    } catch {
+      return;
+    }
+
+    for (const outcome of body.outcomes ?? []) {
+      const f = uploaded.get(outcome.documentId);
+      if (!f) continue;                     // someone else's document in the same project
+      seen.add(outcome.documentId);
+      emit({ ...f, ...describe(outcome), fraction: 1 });
+    }
+
+    if (!body.budgetExhausted) break;
+  }
+
+  // Anything the drain never reported on is still queued, and saying so beats
+  // leaving a row spinning on "extracting" forever.
+  for (const [documentId, f] of uploaded) {
+    if (!seen.has(documentId)) emit({ ...f, state: "done", fraction: 1 });
+  }
+}
+
+type DrainOutcome = {
+  documentId: string;
+  status: "chunked" | "failed" | "skipped";
+  chunks?: number;
+  embedded?: number;
+  error?: string;
+  embedError?: string;
+  docType?: string;
+};
+
+type DrainResponse = { outcomes?: DrainOutcome[]; budgetExhausted?: boolean };
+
+/**
+ * Turn one drain outcome into something a person can act on.
+ *
+ * `blank_template` and `fragment` are the two `classifyDocument()` decisions
+ * that change what a document MEANS rather than how it was parsed, so they
+ * outrank the parse result in this ladder. A blank form that indexed perfectly
+ * is still a blank form, and a user who is told "indexed" will believe their
+ * requirements are covered by a document containing none.
+ */
+function describe(o: DrainOutcome): { state: FileState; error?: string } {
+  if (o.docType === "blank_template") return { state: "blank_template" };
+  if (o.docType === "fragment") return { state: "fragment" };
+
+  if (o.status === "failed") return { state: "failed", error: o.error };
+
+  // Skipped means extraction ran and found nothing to index — a scan-only PDF.
+  // Never silent: this is the one that costs money to resolve.
+  if (o.status === "skipped" || (o.status === "chunked" && !o.chunks)) {
+    return { state: "needs_ocr", error: o.error };
+  }
+
+  // Chunked but not embedded is a real, useful state — the text is stored and
+  // lexically searchable; only the vector leg is outstanding.
+  if (!o.embedded) return { state: "done", error: o.embedError };
+
+  return { state: "indexed" };
 }

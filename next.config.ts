@@ -24,6 +24,23 @@ const nextConfig: NextConfig = {
     here is the correct no-op for local dev.
   */
   deploymentId: process.env.VERCEL_DEPLOYMENT_ID,
+
+  /*
+    pdfjs-dist must NOT be bundled.
+
+    pdf.js resolves its worker at runtime by path, relative to the module that
+    loaded it. Bundled into a server chunk, that path becomes one inside .next
+    that no file was ever emitted to, and every PDF fails identically:
+
+      Setting up fake worker failed: Cannot find module
+      '…/.next/server/vendor-chunks/pdf.worker.mjs'
+
+    Measured on the real corpus: 26 of 55 documents failed this way while the
+    same files extracted cleanly through a plain `node` script — which is
+    precisely why a standalone harness cannot stand in for the route. Marking it
+    external leaves it in node_modules where its own path arithmetic holds.
+  */
+  serverExternalPackages: ["pdfjs-dist"],
 };
 
 export default nextConfig;

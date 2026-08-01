@@ -185,6 +185,36 @@ jobs:
       # which database they are wiping, and there is no human in a CI run. What
       # protects CI is KARANT_PROD_PROJECT_REF, which is not derivable and must
       # be configured.
+      # -----------------------------------------------------------------------
+      # THESE RUN BEFORE rls-test, AND THE ORDER IS LOAD-BEARING.
+      #
+      # `npm run rls-test` deletes orgs — which deletes their projects, their
+      # documents and every chunk. Running the eval after it would measure an
+      # empty index and report "nothing to retrieve from", exit 0, and go green
+      # on a corpus the previous step had just destroyed.
+      #
+      # SPRINTS.md S3: "The eval harness runs on every merge — recall@8, MRR,
+      # citation validity, printed as a delta." PHASE-1 §14 puts the reason
+      # plainly: without it, every quality decision for six months is made on
+      # vibes, in a product whose only differentiator is answer correctness.
+      # -----------------------------------------------------------------------
+      - name: S3 corpus checks
+        if: steps.target.outputs.ready == 'true'
+        env:
+          DIRECT_URL: ${{ secrets.KARANT_TEST_DB_URL }}
+        run: npm run corpus-checks
+
+      # --require-corpus: an empty index FAILS here rather than skipping. A
+      # harness that cannot fail is not a harness, and "nothing is indexed" in
+      # CI means something upstream is wrong, not that there is nothing to do.
+      - name: Evaluation harness (recall@8, MRR, citation validity)
+        if: steps.target.outputs.ready == 'true'
+        env:
+          DIRECT_URL: ${{ secrets.KARANT_TEST_DB_URL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npm run eval -- --require-corpus
+
       - name: npm run rls-test
         if: steps.target.outputs.ready == 'true'
         env:

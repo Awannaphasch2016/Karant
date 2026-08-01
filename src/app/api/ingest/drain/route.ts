@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { objectKey, presign } from "@/lib/r2/sign";
 import { extractDocument, UnsupportedFile } from "@/lib/ingest/extract";
-import { embedBatch, EMBED_BATCH, estimateTokens } from "@/lib/embed/workers-ai";
+import { embedBatch, packByTokens, estimateTokens } from "@/lib/embed/workers-ai";
 import { classifyDocument } from "@/lib/ingest/classify";
 
 /**
@@ -97,9 +97,23 @@ async function embedDocument(
 
   let embedded = 0;
 
-  for (let i = 0; i < rows.length; i += EMBED_BATCH) {
-    const batch = rows.slice(i, i + EMBED_BATCH);
-    const result = await embedBatch(batch.map((r) => r.text_for_embedding));
+  /*
+    Packed by TOKENS, not by count. Workers AI sums the tokens of every text in
+    a request against one 60k ceiling, so slicing `rows` into fixed 128s
+    strands whichever documents happen to be text-dense — measured, at 60,416
+    tokens for a 157-chunk configuration sheet. See EMBED_TOKEN_BUDGET.
+
+    `packByTokens` works on the strings, so the ordinals are recovered by
+    walking `rows` in step with it — the batches are in order and partition the
+    input exactly.
+  */
+  const packed = packByTokens(rows.map((r) => r.text_for_embedding));
+  let cursor = 0;
+
+  for (const texts of packed) {
+    const batch = rows.slice(cursor, cursor + texts.length);
+    cursor += texts.length;
+    const result = await embedBatch(texts);
 
     if (!result.ok) {
       // Stop, keep what landed. A 429 is the daily Neuron budget, not a defect
@@ -134,7 +148,15 @@ async function embedDocument(
       p_model: "bge-m3",
       p_units: estimateTokens(batch.map((r) => r.text_for_embedding)),
       p_usd: 0,
-      p_idempotency_key: `${documentId}:embed.${Math.floor(i / EMBED_BATCH)}`,
+      /*
+        Keyed on the batch's FIRST ORDINAL, not on a batch counter.
+
+        A counter is only stable while the batch boundaries are — and they are
+        not: packing is by token estimate now, so tuning EMBED_TOKEN_BUDGET or
+        TOKEN_SAFETY would renumber every batch and re-bill a re-drain that
+        should have been free. An ordinal is a property of the chunk itself.
+      */
+      p_idempotency_key: `${documentId}:embed.${batch[0].ordinal}`,
       p_project_id: projectId ?? undefined,
       p_document_id: documentId,
     });
@@ -143,7 +165,34 @@ async function embedDocument(
   return { embedded };
 }
 
+/*
+  A top-level catch, because an unhandled throw here returns Next's HTML error
+  page — a 500 whose body is a document, to a caller expecting JSON. Measured
+  while draining the real 55-document corpus: the client saw
+  `SyntaxError: Unexpected token '<'` and the actual reason never left the
+  server.
+
+  Whatever went wrong, the caller needs it as a string it can print.
+*/
 export async function POST(request: NextRequest) {
+  try {
+    return await drain(request);
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error: err instanceof Error ? err.message : String(err),
+        where: "drain",
+        // The stack is the difference between "it failed" and "here is the
+        // line". This route is authenticated and org-scoped, so it is not
+        // leaking anything a caller cannot already reach.
+        stack: err instanceof Error ? err.stack?.split("\n").slice(0, 6) : undefined,
+      },
+      { status: 500 },
+    );
+  }
+}
+
+async function drain(request: NextRequest) {
   const startedAt = Date.now();
   const supabase = await createClient();
 
@@ -153,9 +202,19 @@ export async function POST(request: NextRequest) {
   if (!me) return NextResponse.json({ error: "No organisation." }, { status: 403 });
 
   let projectId: string | null = null;
+  /*
+    A document ceiling as well as a time budget, because the two bound different
+    failures. BUDGET_MS bounds the platform's function timeout; `limit` bounds
+    PEAK MEMORY. pdf.js holds a whole rendered page tree per document, and a
+    56-file corpus with a 141-page manual in it will exhaust a dev server's heap
+    long before 240 s elapse — measured. A caller that wants the corpus drained
+    calls this repeatedly; the claim/skip-locked queue makes that safe.
+  */
+  let limit = Number.POSITIVE_INFINITY;
   try {
     const body = await request.json();
     if (typeof body?.projectId === "string" && body.projectId.trim()) projectId = body.projectId.trim();
+    if (Number.isFinite(body?.limit) && body.limit > 0) limit = Math.floor(body.limit);
   } catch {
     /* an empty body means "drain everything I can see" */
   }
@@ -175,7 +234,7 @@ export async function POST(request: NextRequest) {
   let budgetExhausted = false;
 
   for (;;) {
-    if (Date.now() - startedAt > BUDGET_MS) {
+    if (Date.now() - startedAt > BUDGET_MS || outcomes.length >= limit) {
       budgetExhausted = true;
       break;
     }

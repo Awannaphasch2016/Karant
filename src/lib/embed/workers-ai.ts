@@ -45,6 +45,98 @@ export const EMBEDDING_DIMS = 1024;
 /** PHASE-1 §7 step 14: "BGE-M3 → vector(1024), batches of 128". */
 export const EMBED_BATCH = 128;
 
+/**
+ * The budget that actually binds, and it is neither `EMBED_BATCH` nor a sum.
+ *
+ *   Max context reached 60416 tokens but model supports only 60000
+ *
+ * That arrived from the real corpus on a 157-chunk XLSX whose 128-chunk first
+ * batch held **31,528 characters**. A sum-of-tokens model cannot produce 60,416
+ * from 31,528 characters by any ratio a tokeniser uses. Three probes against
+ * the live endpoint say what the number actually is:
+ *
+ *   | batch                  | total chars | reported |
+ *   |------------------------|-------------|----------|
+ *   | 400 x 5-char           |       2,000 | accepted |
+ *   | 200 x 1,160-char Thai  |     232,000 |   60,159 |
+ *   | 128 x 246-char average |      31,528 |   60,416 |
+ *
+ * 400 texts pass while 128 fail, so it is not an item count. 232,000 characters
+ * cost LESS than 31,528, so it is not a sum. What fits all three is the shape of
+ * the padded tensor the server actually builds:
+ *
+ *   cost ≈ batch_size × tokens(longest text in the batch)
+ *
+ * Every text in a batch is padded to the longest one, so ONE long chunk taxes
+ * every short chunk beside it. That is why the densest documents — the ones
+ * most worth indexing — are exactly the ones that get stranded.
+ */
+export const EMBED_TOKEN_BUDGET = 60_000;
+
+/**
+ * Characters per token, for Thai-and-English mixed text under BGE-M3.
+ *
+ * Derived from the table above rather than assumed: 200 identical 1,160-char
+ * Thai texts reported 60,159, which puts the longest text at ~301 tokens and
+ * gives ~3.9 characters per token. The 128-chunk batch implies ~3.4 on its
+ * longest member. Taking the LOWER figure makes the estimate pessimistic, which
+ * is the direction that costs an extra HTTP call rather than a stranded
+ * document.
+ *
+ * `estimateTokens` keeps 4.0 for METERING, where the question is different: it
+ * counts real tokens consumed against a daily budget, not tensor width.
+ */
+const CHARS_PER_TOKEN = 3.4;
+
+/**
+ * Headroom, because every figure above is an estimate.
+ *
+ * The true count comes from BGE-M3's own tokeniser, which is not available
+ * here, and the server adds an output allowance on top ("input and maximum
+ * output tokens"). Overshooting strands a document; undershooting costs one
+ * more HTTP request. The asymmetry is not close.
+ */
+const TOKEN_SAFETY = 0.7;
+
+/**
+ * Split texts into requests that fit the padded-tensor budget.
+ *
+ * Greedy and order-preserving: a batch grows while `size × longest` stays under
+ * cap, and closes as soon as adding the next text would break it. Sorting by
+ * length would pack tighter, but ordinals are how embeddings are written back
+ * and order is worth more here than a few saved requests.
+ *
+ * A single text too long to fit alone still gets its own request rather than
+ * being dropped — it may well pass, since this is deliberately pessimistic, and
+ * if it does not, the caller gets a real error naming a real document instead
+ * of a silent gap in the index.
+ */
+export function packByTokens(texts: string[]): string[][] {
+  const cap = EMBED_TOKEN_BUDGET * TOKEN_SAFETY;
+  const tokensOf = (t: string) => Math.ceil(Array.from(t).length / CHARS_PER_TOKEN);
+
+  const batches: string[][] = [];
+  let current: string[] = [];
+  let longest = 0;
+
+  for (const text of texts) {
+    const cost = tokensOf(text);
+    const widest = Math.max(longest, cost);
+
+    // The cost of the batch this text WOULD make, not of the text itself.
+    if (current.length && ((current.length + 1) * widest > cap || current.length >= EMBED_BATCH)) {
+      batches.push(current);
+      current = [];
+      longest = 0;
+    }
+
+    current.push(text);
+    longest = Math.max(longest, cost);
+  }
+  if (current.length) batches.push(current);
+  return batches;
+}
+
 export type EmbedResult =
   | { ok: true; vectors: number[][]; model: string }
   | { ok: false; error: string; retryable: boolean };

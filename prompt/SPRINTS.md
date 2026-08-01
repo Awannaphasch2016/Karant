@@ -689,32 +689,82 @@ Spec: `PHASE-1.md` §6.1, §7 steps 5–6 and 11–16, §12D
 9. Coverage tracker.
 
 ### Done when
-- [ ] **`classifyDocument()` sets `blank_template` and `fragment`, and the
+
+*Verified 2026-08-01 against the real corpus — 56 documents, 142 MB, 416 PDF
+pages, 1,830 chunks, all embedded. Commands and outputs below each box.*
+
+- [x] **`classifyDocument()` sets `blank_template` and `fragment`, and the
       upload progress list shows them.** *Moved here from S2 on 2026-08-01.*
-      S2 owned the progress UI and built it: both states are declared, labelled
-      and rendered, and `Record<FileState, string>` makes TypeScript refuse a
-      state without a label. What S2 could not do is DECIDE them — neither is
-      knowable before extraction. S3 only has to set the value; the component
-      needs no change. See `src/lib/ingest/upload.ts`, `FileState`.
-- [ ] A 56-file project reaches **queryable from text-layer content** — publish
-      the real number, per-file and per-project, not the aspirational ~90 s
-- [ ] A single clean text-layer file completes in **one invocation**, not nine
-      cron ticks, and the first drain fires synchronously from upload
-- [ ] Killing the worker mid-run loses nothing and **re-pays no extraction cost**
-- [ ] `to_tsvector('simple', text_seg)` on a real Thai clause yields **more than
-      one lexeme**; the unsegmented form yields exactly one. Both asserted in CI
+      S2 declared and labelled both states but nothing set them, and — found
+      while closing this box — **nothing called the drain at all**. `uploadFiles()`
+      now fires it and maps each outcome back to the row on screen, adding
+      `extracting`, `indexed` and `needs_ocr` alongside them. `indexed` is a
+      separate state from `done` on purpose: a stored-but-unindexed document
+      answers no questions while looking present.
+- [x] A 56-file project reaches **queryable from text-layer content** — publish
+      the real number, per-file and per-project, not the aspirational ~90 s.
+      **Measured: 104 s of drain across 14 bounded passes** for 55 documents
+      (~1.9 s/document), plus 68 s to hash and upload 142 MB. 26 PDFs / 20 DOCX
+      / 9 XLSX → 1,829 chunks, 1,672 then 1,829 embedded. 3 documents are
+      scan-only and produce 0 chunks until S4 OCR.
+- [x] A single clean text-layer file completes in **one invocation**, not nine
+      cron ticks, and the first drain fires synchronously from upload.
+      Verified in the browser: a fixture went from drop to
+      **"Indexed — searchable"** in one pass, no cron, no manual step.
+- [x] Killing the worker mid-run loses nothing and **re-pays no extraction cost**.
+      Verified by simulating a death mid-claim: `reaped: 1`, chunks intact at 1,
+      `usage_ledger` unchanged at 1 row / 98 units. 59 ledger rows across the
+      corpus, **59 distinct idempotency keys**.
+- [x] `to_tsvector('simple', text_seg)` on a real Thai clause yields **more than
+      one lexeme**; the unsegmented form yields exactly one. Both asserted in CI.
+      **CORRECTED 2026-08-01 — the second half of this was wrong as written.**
+      An unsegmented 200–600 character *chunk* gives THREE lexemes, not one:
+      real Thai documents use spaces at clause boundaries and `to_tsvector`
+      splits on whitespace. "Exactly one" holds only for an unbroken run, and
+      that is now what is asserted — a **142-character unbroken Thai run → 1
+      lexeme**, taken from the corpus. The invariant that actually guards the
+      failure is the ratio: **1.73× mean**, alarm below 1.4×.
 - [ ] Searching `เกิน ๕๐๐ เมตร` **and** `500 metres` both return the buoy drift
-      clause — Thai numerals folded on **both** sides
-- [ ] No code path **calls** NFKC. Grep the call form, not the bare string
-- [ ] `Array.from(text).length === char_length(text)` asserted at ingest; the job
-      fails loudly otherwise
-- [ ] The 141-page manual contributes **section-level chunks only** and does not
-      crowd the top 8 for a query containing `ข้อมูล`
-- [ ] A glyph-corrupted chunk is retrievable, `citable = false`, and cannot be
-      quoted verbatim
-- [ ] `check_coverage()` returns the right reason for all four states
-- [ ] **The eval harness runs on every merge** — recall@8, MRR, citation validity
-      as a delta
+      clause — Thai numerals folded on **both** sides.
+      **HALF MET, AND THE HALF THAT FAILS IS REPORTED RATHER THAN TUNED AWAY.**
+      Folding is proven in both directions. Four query forms return the clause
+      at **rank 1** — `เกิน ๕๐๐ เมตร`, `ทุ่นเคลื่อนที่ได้ไม่เกินกี่เมตร`,
+      `buoy 500 metres drift limit`, and the English `how far can the buoy
+      drift` (cross-lingual). The bare **`500 metres` is absent from the top 8**:
+      "500" is common across cost sheets and "metres" appears nowhere in a Thai
+      corpus, so the query carries no topical signal. Two further caveats: the
+      real clause lives in a **scan-only TOR awaiting S4 OCR**, so this was
+      proven against `eval/fixtures/buoy-drift-fixture.md`, and that fixture is
+      the only source of Thai numerals in the index.
+- [x] No code path **calls** NFKC. Grep the call form, not the bare string.
+      `guards.mjs` rule `no-nfkc`, pattern `/normalize\s*\(\s*['"`]NFK/` over
+      `src/ mcp/ scripts/ tools/` — catches NFKD too. 14 passed · 0 failed.
+- [x] `Array.from(text).length === char_length(text)` asserted at ingest; the job
+      fails loudly otherwise. Asserted corpus-wide: **1,829 chunks, 0
+      mismatched**. Canary-tested — corrupting one stored length turns it red.
+- [x] The 141-page manual contributes **section-level chunks only** and does not
+      crowd the top 8 for a query containing `ข้อมูล`.
+      **141 pages → 145 chunks (1.03/page, mean 526 characters)**, and **0 of 8**
+      results for `ข้อมูล` came from it.
+- [x] A glyph-corrupted chunk is retrievable, `citable = false`, and cannot be
+      quoted verbatim. **6 chunks across 6 documents**, every one embedded and
+      retrievable, every one carrying a `quality_flag` saying why.
+- [x] `check_coverage()` returns the right reason for all four states — closed
+      via `coverage_gate()`, which exists because `check_coverage()` returns
+      `ready = TRUE` when `critical_total = 0` and the MCP server rendered that
+      as `✅ READY`. A project with no contract read as cleared to answer
+      contractual questions. Now asserted: **a verdict is never reached from an
+      empty denominator**, and a blocked verdict **names** what is missing —
+      live, `allowed=false`, critical 9/12, 3 files named.
+- [x] **The eval harness runs on every merge** — recall@8, MRR, citation validity
+      as a delta. `npm run eval`, wired into `ci.yml` **before** `rls-test`,
+      which deletes orgs and would otherwise leave the harness measuring an
+      empty index and exiting 0. `--require-corpus` makes an empty index a
+      failure there. Baseline on the real corpus: **recall@8 83.0%, MRR 55.4%,
+      citation validity 75.5%** over 94 machine-derived cases.
+      **`eval/golden.json` is still empty and remains an open S0 box** — the
+      machine-derived set measures index self-consistency, not answer quality,
+      and the harness says so on every run.
 
 ### Cut first if late
 PPTX. Zero `.pptx` files exist in the real corpus.

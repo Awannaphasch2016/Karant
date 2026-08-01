@@ -1,0 +1,2192 @@
+[
+  {
+    "id": "20.WP-SA-TC-01-Test Case and Test Proced#33",
+    "question": "_1 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ทั้งหมด C: กดปุ่ม \"Export Excel\" D: ระบบจะ Export ข้อมูลทั้งหมดเป็นไฟล์ Excel A: TC_PDPA_2 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ตามกลุ่ม หรือระยะเวลา",
+    "expected_chunk_id": "974",
+    "expected_source": {
+      "filename": "20.WP-SA-TC-01-Test Case and Test Procedure_Template_GIT Ommi Channel.xlsx",
+      "quote": "_1 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ทั้งหมด C: กดปุ่ม \"Export Excel\" D: ระบบจะ Export ข้อมูลทั้งหมดเป็นไฟล์ Excel A: TC_PDPA_2 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ตามกลุ่ม หรือระยะเวลา",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 9,
+        "cell_range": "A142:L146",
+        "sheet_name": "GIT Test Case (STAGING)",
+        "anchor_cell": "A142",
+        "header_path": [
+          "Created by"
+        ],
+        "record_label": "ระบบการขอใช้สิทธิเจ้าของข้อมูลส่วนบุคคล"
+      }
+    },
+    "doc_type": "test_case",
+    "derived": true
+  },
+  {
+    "id": "20.WP-SA-TC-01-Test Case and Test Proced#99",
+    "question": "_1 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ทั้งหมด C: กดปุ่ม \"Export Excel\" D: ระบบจะ Export ข้อมูลทั้งหมดเป็นไฟล์ Excel A: TC_PDPA_2 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ตามกลุ่ม หรือระยะเวลา",
+    "expected_chunk_id": "1040",
+    "expected_source": {
+      "filename": "20.WP-SA-TC-01-Test Case and Test Procedure_Template_GIT Ommi Channel.xlsx",
+      "quote": "_1 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ทั้งหมด C: กดปุ่ม \"Export Excel\" D: ระบบจะ Export ข้อมูลทั้งหมดเป็นไฟล์ Excel A: TC_PDPA_2 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ตามกลุ่ม หรือระยะเวลา",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 12,
+        "cell_range": "A142:L146",
+        "sheet_name": "GIT Test Case (UAT) ",
+        "anchor_cell": "A142",
+        "header_path": [
+          "Created by"
+        ],
+        "record_label": "ระบบการขอใช้สิทธิเจ้าของข้อมูลส่วนบุคคล"
+      }
+    },
+    "doc_type": "test_case",
+    "derived": true
+  },
+  {
+    "id": "14.WP-PC-MEET-01_Closure_GIT Omni Channe#1",
+    "question": "ม (Developer) 4. นายภานุวัตร สุทธิวงค์ ผู้ช่วยพัฒนาโปรแกรม (Developer) 5. นายเจษฎา ทินนท์ IT Support วาระที่ 1 เรื่องที่แจ้งให้ที่ประชุมทราบ บริษัท วีเว็บพลัส จำกัด แจ้งให้ที่ประชุมในครั้งนี้ เป็นการประชุมปิดโครงการโครงก",
+    "expected_chunk_id": "809",
+    "expected_source": {
+      "filename": "14.WP-PC-MEET-01_Closure_GIT Omni Channel_130168.docx",
+      "quote": "ม (Developer) 4. นายภานุวัตร สุทธิวงค์ ผู้ช่วยพัฒนาโปรแกรม (Developer) 5. นายเจษฎา ทินนท์ IT Support วาระที่ 1 เรื่องที่แจ้งให้ที่ประชุมทราบ บริษัท วีเว็บพลัส จำกัด แจ้งให้ที่ประชุมในครั้งนี้ เป็นการประชุมปิดโครงการโครงก",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 1,
+        "char_end": 799,
+        "char_start": 0,
+        "has_tables": true,
+        "paragraphs": 54
+      }
+    },
+    "doc_type": "project_plan",
+    "derived": true
+  },
+  {
+    "id": "13.WP-PC-MEET-01_UAT_GIT Omni Channel_04#2",
+    "question": "น้าจอ ตามขอบเขตที่กำหนด ข้อ 6.2.3 1.4 สามารถจัดการฐานข้อมูลในลักษณะ GUI รูปภาพหน้าจอ ตามขอบเขตที่กำหนด ข้อ 6.2.4 1.5 สนับสนุนการเชื่อมต่อเครือข่ายโดยใช้โพรโทคอล TCP/IP, HTTP, HTTPS รูปภาพหน้าจอ ตามขอบเขตที่กำหนด ข้อ 6.2.",
+    "expected_chunk_id": "795",
+    "expected_source": {
+      "filename": "13.WP-PC-MEET-01_UAT_GIT Omni Channel_041267.docx",
+      "quote": "น้าจอ ตามขอบเขตที่กำหนด ข้อ 6.2.3 1.4 สามารถจัดการฐานข้อมูลในลักษณะ GUI รูปภาพหน้าจอ ตามขอบเขตที่กำหนด ข้อ 6.2.4 1.5 สนับสนุนการเชื่อมต่อเครือข่ายโดยใช้โพรโทคอล TCP/IP, HTTP, HTTPS รูปภาพหน้าจอ ตามขอบเขตที่กำหนด ข้อ 6.2.",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 2,
+        "char_end": 2216,
+        "char_start": 1016,
+        "has_tables": true,
+        "paragraphs": 510
+      }
+    },
+    "doc_type": "uat",
+    "derived": true
+  },
+  {
+    "id": "13.WP-PC-MEET-01_UAT_GIT Omni Channel_04#12",
+    "question": "เนื้อหา และสื่อมัลติมีเดียได้ 3.3.7.8 สามารถแนบไฟล์ (Document File) ประกอบเนื้อหาข่าวได้ 3.3.7.9 สามารถเรียงลำดับการแสดงผลของข่าวประชาสัมพันธ์บนเว็บไซต์ได้ 3.3.7.10 สามารถกำหนดวันในการแพร่และวันสิ้นสุดการแสดงผลได้ 3.3.7.",
+    "expected_chunk_id": "805",
+    "expected_source": {
+      "filename": "13.WP-PC-MEET-01_UAT_GIT Omni Channel_041267.docx",
+      "quote": "เนื้อหา และสื่อมัลติมีเดียได้ 3.3.7.8 สามารถแนบไฟล์ (Document File) ประกอบเนื้อหาข่าวได้ 3.3.7.9 สามารถเรียงลำดับการแสดงผลของข่าวประชาสัมพันธ์บนเว็บไซต์ได้ 3.3.7.10 สามารถกำหนดวันในการแพร่และวันสิ้นสุดการแสดงผลได้ 3.3.7.",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 12,
+        "char_end": 12089,
+        "char_start": 10909,
+        "has_tables": true,
+        "paragraphs": 510
+      }
+    },
+    "doc_type": "uat",
+    "derived": true
+  },
+  {
+    "id": "26.WP-SI-TCTP-01_UAT_GIT Ommi Channel.xl#115",
+    "question": "_1 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ทั้งหมด C: กดปุ่ม \"Export Excel\" D: ระบบจะ Export ข้อมูลทั้งหมดเป็นไฟล์ Excel A: TC_PDPA_2 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ตามกลุ่ม หรือระยะเวลา",
+    "expected_chunk_id": "1343",
+    "expected_source": {
+      "filename": "26.WP-SI-TCTP-01_UAT_GIT Ommi Channel.xlsx",
+      "quote": "_1 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ทั้งหมด C: กดปุ่ม \"Export Excel\" D: ระบบจะ Export ข้อมูลทั้งหมดเป็นไฟล์ Excel A: TC_PDPA_2 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ตามกลุ่ม หรือระยะเวลา",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 12,
+        "cell_range": "A142:L146",
+        "sheet_name": "GIT Test Case_template_(UAT) ",
+        "anchor_cell": "A142",
+        "header_path": [
+          "Created by"
+        ],
+        "record_label": "ระบบการขอใช้สิทธิเจ้าของข้อมูลส่วนบุคคล"
+      }
+    },
+    "doc_type": "uat",
+    "derived": true
+  },
+  {
+    "id": "26.WP-SI-TCTP-01_UAT_GIT Ommi Channel.xl#33",
+    "question": "_1 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ทั้งหมด C: กดปุ่ม \"Export Excel\" D: ระบบจะ Export ข้อมูลทั้งหมดเป็นไฟล์ Excel A: TC_PDPA_2 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ตามกลุ่ม หรือระยะเวลา",
+    "expected_chunk_id": "1261",
+    "expected_source": {
+      "filename": "26.WP-SI-TCTP-01_UAT_GIT Ommi Channel.xlsx",
+      "quote": "_1 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ทั้งหมด C: กดปุ่ม \"Export Excel\" D: ระบบจะ Export ข้อมูลทั้งหมดเป็นไฟล์ Excel A: TC_PDPA_2 B: กรณี Export Excel ข้อมูล \"สถิติผู้เข้าใช้บริการ\" ตามกลุ่ม หรือระยะเวลา",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 9,
+        "cell_range": "A142:L146",
+        "sheet_name": "GIT Test Case (STAGING)",
+        "anchor_cell": "A142",
+        "header_path": [
+          "Created by"
+        ],
+        "record_label": "ระบบการขอใช้สิทธิเจ้าของข้อมูลส่วนบุคคล"
+      }
+    },
+    "doc_type": "uat",
+    "derived": true
+  },
+  {
+    "id": "19.WP-SE-Traceabilities-01_GIT Ommi Chan#25",
+    "question": "ารถพิมพ์หลักฐานการอนุมัติและสามารถบันทึกหลักฐานการอนุมัติ ในรูปแบบข้อมูลอิเล็กทรอนิกส์ในรูปแบบไฟล์ PDF ได้ 5.2.4.3 ออกแบบและพัฒนาระบบให้รองรับการเพิกถอนหนังสือ เอกสารหรือหลักฐานการอนุมัติที่ สกพอ. ได้มีการออกให้ผู้ประกอบ",
+    "expected_chunk_id": "855",
+    "expected_source": {
+      "filename": "19.WP-SE-Traceabilities-01_GIT Ommi Channel.xlsx",
+      "quote": "ารถพิมพ์หลักฐานการอนุมัติและสามารถบันทึกหลักฐานการอนุมัติ ในรูปแบบข้อมูลอิเล็กทรอนิกส์ในรูปแบบไฟล์ PDF ได้ 5.2.4.3 ออกแบบและพัฒนาระบบให้รองรับการเพิกถอนหนังสือ เอกสารหรือหลักฐานการอนุมัติที่ สกพอ. ได้มีการออกให้ผู้ประกอบ",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "part": 11,
+        "sheet_id": 2,
+        "cell_range": "B11:H34",
+        "sheet_name": "INSEE Traceability",
+        "anchor_cell": "B11",
+        "header_path": [
+          "Project Name"
+        ],
+        "record_label": "PJ : INSEE-001"
+      }
+    },
+    "doc_type": "traceability",
+    "derived": true
+  },
+  {
+    "id": "19.WP-SE-Traceabilities-01_GIT Ommi Chan#24",
+    "question": "นี้ 1) สามารถแสดงผลและเรียกดูรายการการยื่นคำขออนุมัติสั่งปล่อยการนำเข้า โดยมีรายละเอียด อย่างน้อยดังนี้ 1.1) ประเภทการยื่นคำขอ 1.2) ชื่อผู้ยื่นคำขอ 1.3) วันที่ยื่นคำขอ 1.4) สถานะของการยื่นคำขอ 1.5) ประเภทรายการที่ขออนุมั",
+    "expected_chunk_id": "854",
+    "expected_source": {
+      "filename": "19.WP-SE-Traceabilities-01_GIT Ommi Channel.xlsx",
+      "quote": "นี้ 1) สามารถแสดงผลและเรียกดูรายการการยื่นคำขออนุมัติสั่งปล่อยการนำเข้า โดยมีรายละเอียด อย่างน้อยดังนี้ 1.1) ประเภทการยื่นคำขอ 1.2) ชื่อผู้ยื่นคำขอ 1.3) วันที่ยื่นคำขอ 1.4) สถานะของการยื่นคำขอ 1.5) ประเภทรายการที่ขออนุมั",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "part": 10,
+        "sheet_id": 2,
+        "cell_range": "B11:H34",
+        "sheet_name": "INSEE Traceability",
+        "anchor_cell": "B11",
+        "header_path": [
+          "Project Name"
+        ],
+        "record_label": "PJ : INSEE-001"
+      }
+    },
+    "doc_type": "traceability",
+    "derived": true
+  },
+  {
+    "id": "8.WP-PE-MEET-01_Meeting Record Costumer #4",
+    "question": "k 3) (week 4) (week 1) (week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-End Dev & Back-end Dev Sprint 2 ส่งมอบงานงวดที่ 1 ส่งม",
+    "expected_chunk_id": "471",
+    "expected_source": {
+      "filename": "8.WP-PE-MEET-01_Meeting Record Costumer _GIT Omni Channel_021267.docx",
+      "quote": "k 3) (week 4) (week 1) (week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-End Dev & Back-end Dev Sprint 2 ส่งมอบงานงวดที่ 1 ส่งม",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 4,
+        "char_end": 3768,
+        "char_start": 2575,
+        "has_tables": true,
+        "paragraphs": 655
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "8.WP-PE-MEET-01_Meeting Record Costumer #8",
+    "question": "1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-E",
+    "expected_chunk_id": "475",
+    "expected_source": {
+      "filename": "8.WP-PE-MEET-01_Meeting Record Costumer _GIT Omni Channel_021267.docx",
+      "quote": "1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-E",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 8,
+        "char_end": 7121,
+        "char_start": 5940,
+        "has_tables": true,
+        "paragraphs": 655
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "การพัฒนาระบบต้นแบบ (Prototype model).doc#2",
+    "question": "บบเมนูที่เข้าถึงง่าย ไม่เกิน 3 ระดับ และมีการจัดวางที่กว้าง ง่ายต่อการอ่าน หรือการใช้งานผ่าน Mobile / Tablet ได้ง่าย - กรณีที่คนไม่อ่าน แต่ Scan วิเคราะห์พฤติกรรมของคนอ่านจาก ซ้ายไปขวา บนลงล่าง แนวทางการออกแบบจะเน้นทำภาพ",
+    "expected_chunk_id": "1066",
+    "expected_source": {
+      "filename": "การพัฒนาระบบต้นแบบ (Prototype model).docx",
+      "quote": "บบเมนูที่เข้าถึงง่าย ไม่เกิน 3 ระดับ และมีการจัดวางที่กว้าง ง่ายต่อการอ่าน หรือการใช้งานผ่าน Mobile / Tablet ได้ง่าย - กรณีที่คนไม่อ่าน แต่ Scan วิเคราะห์พฤติกรรมของคนอ่านจาก ซ้ายไปขวา บนลงล่าง แนวทางการออกแบบจะเน้นทำภาพ",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 2,
+        "char_end": 1938,
+        "char_start": 742,
+        "has_tables": false,
+        "paragraphs": 48
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "การพัฒนาระบบต้นแบบ (Prototype model).doc#1",
+    "question": "งการเข้าถึงข้อมูลในส่วนต่างๆ การค้นหาข้อมูลบนเว็บไซต์ แสดงถึงภาพลักษณ์ที่ดี เป็นสากล และตามข้อเสนอแนะของกรมวิทยาศาสตร์การแพทย์ 2. แนวคิดการออกแบบเว็บไซต์ (Concept Design) 1) แนวคิดการออกแบบ และการวาง CI Guideline - อัตลั",
+    "expected_chunk_id": "1065",
+    "expected_source": {
+      "filename": "การพัฒนาระบบต้นแบบ (Prototype model).docx",
+      "quote": "งการเข้าถึงข้อมูลในส่วนต่างๆ การค้นหาข้อมูลบนเว็บไซต์ แสดงถึงภาพลักษณ์ที่ดี เป็นสากล และตามข้อเสนอแนะของกรมวิทยาศาสตร์การแพทย์ 2. แนวคิดการออกแบบเว็บไซต์ (Concept Design) 1) แนวคิดการออกแบบ และการวาง CI Guideline - อัตลั",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 1,
+        "char_end": 893,
+        "char_start": 0,
+        "has_tables": false,
+        "paragraphs": 48
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "12.WP-PA-BK-01_Backup_GIT Omni Channel.p#1",
+    "question": "ได้มีการจัดเก็บข้อมูลโครงการในผ่านระบบปฏิบัติการ OnedriveProject Re",
+    "expected_chunk_id": "1633",
+    "expected_source": {
+      "filename": "12.WP-PA-BK-01_Backup_GIT Omni Channel.pdf",
+      "quote": "ได้มีการจัดเก็บข้อมูลโครงการในผ่านระบบปฏิบัติการ OnedriveProject Re",
+      "page_index": 0,
+      "anchor": {
+        "bbox": {
+          "x": 72.024,
+          "y": 38.88,
+          "x2": 425.82484,
+          "y2": 771.82
+        },
+        "kind": "pdf_text",
+        "char_end": 204,
+        "char_start": 0,
+        "page_index": 0,
+        "page_width_pt": 595.32,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "8.WP-PE-MEET-01_Process Internal _GIT Om#4",
+    "question": "k 3) (week 4) (week 1) (week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-End Dev & Back-end Dev Sprint 2 ส่งมอบงานงวดที่ 1 ส่งม",
+    "expected_chunk_id": "480",
+    "expected_source": {
+      "filename": "8.WP-PE-MEET-01_Process Internal _GIT Omni Channel_211067.docx",
+      "quote": "k 3) (week 4) (week 1) (week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-End Dev & Back-end Dev Sprint 2 ส่งมอบงานงวดที่ 1 ส่งม",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 4,
+        "char_end": 3795,
+        "char_start": 2602,
+        "has_tables": true,
+        "paragraphs": 459
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "8.WP-PE-MEET-01_Process Internal _GIT Om#3",
+    "question": "3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-End Dev & Back-end Dev Sprint 2 ส่งมอบงานงวดที่ 1 ส่งมอบงานงวดที่ 1 Back-end Dev Sprint 1 /",
+    "expected_chunk_id": "479",
+    "expected_source": {
+      "filename": "8.WP-PE-MEET-01_Process Internal _GIT Omni Channel_211067.docx",
+      "quote": "3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-End Dev & Back-end Dev Sprint 2 ส่งมอบงานงวดที่ 1 ส่งมอบงานงวดที่ 1 Back-end Dev Sprint 1 /",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 3,
+        "char_end": 2752,
+        "char_start": 1612,
+        "has_tables": true,
+        "paragraphs": 459
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "16.WP-SR-RS-01_SRS_GIT Ommi Channel.pdf#17",
+    "question": "าพ ตาราง) ของแตSละ เมนูยSอยไดFอยSางสะดวกโดยมีเครื่องมือในปอนขFอมูลคลFายกับ Microsoft Word เชSน ตัวอักษรเอียง หนา ใสSสี แทรกตาราง กำหนดลิ้งค6 (Link) ไดF 3.3.2.5 รองรับการใสS Code HTML ในเนื้อหาขFอมูลไดF 3.3.2.6 รองรับการแ",
+    "expected_chunk_id": "1700",
+    "expected_source": {
+      "filename": "16.WP-SR-RS-01_SRS_GIT Ommi Channel.pdf",
+      "quote": "าพ ตาราง) ของแตSละ เมนูยSอยไดFอยSางสะดวกโดยมีเครื่องมือในปอนขFอมูลคลFายกับ Microsoft Word เชSน ตัวอักษรเอียง หนา ใสSสี แทรกตาราง กำหนดลิ้งค6 (Link) ไดF 3.3.2.5 รองรับการใสS Code HTML ในเนื้อหาขFอมูลไดF 3.3.2.6 รองรับการแ",
+      "page_index": 15,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 523.44336,
+          "y2": 807.84
+        },
+        "kind": "pdf_text",
+        "char_end": 1168,
+        "char_start": 0,
+        "page_index": 15,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "srs",
+    "derived": true
+  },
+  {
+    "id": "16.WP-SR-RS-01_SRS_GIT Ommi Channel.pdf#14",
+    "question": "2.3.1 พัฒนาระบบบริหารจัดการคSาบริการ และตารางหลักสูตรฝกอบรม โดยมี รายละเอียด ดังนี้ 3.3.1.1 สามารถเพิ่ม / แกFไข / ลบ / เรียงลำดับ / การเปลี่ยนสถานะของขFอมูล 3.3.1.2 สามารถใสS Tag เพื่อรองรับการคFนหาไดF 3.3.1.3 สามารถจั",
+    "expected_chunk_id": "1697",
+    "expected_source": {
+      "filename": "16.WP-SR-RS-01_SRS_GIT Ommi Channel.pdf",
+      "quote": "2.3.1 พัฒนาระบบบริหารจัดการคSาบริการ และตารางหลักสูตรฝกอบรม โดยมี รายละเอียด ดังนี้ 3.3.1.1 สามารถเพิ่ม / แกFไข / ลบ / เรียงลำดับ / การเปลี่ยนสถานะของขFอมูล 3.3.1.2 สามารถใสS Tag เพื่อรองรับการคFนหาไดF 3.3.1.3 สามารถจั",
+      "page_index": 13,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 523.44336,
+          "y2": 807.84
+        },
+        "kind": "pdf_text",
+        "char_end": 1146,
+        "char_start": 0,
+        "page_index": 13,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "srs",
+    "derived": true
+  },
+  {
+    "id": "8.WP-PE-MEET-02_Process Internal _GIT Om#4",
+    "question": "k 3) (week 4) (week 1) (week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-End Dev & Back-end Dev Sprint 2 ส่งมอบงานงวดที่ 1 ส่งม",
+    "expected_chunk_id": "486",
+    "expected_source": {
+      "filename": "8.WP-PE-MEET-02_Process Internal _GIT Omni Channel_211067.docx",
+      "quote": "k 3) (week 4) (week 1) (week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-End Dev & Back-end Dev Sprint 2 ส่งมอบงานงวดที่ 1 ส่งม",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 4,
+        "char_end": 3795,
+        "char_start": 2602,
+        "has_tables": true,
+        "paragraphs": 651
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "8.WP-PE-MEET-02_Process Internal _GIT Om#8",
+    "question": "1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-E",
+    "expected_chunk_id": "490",
+    "expected_source": {
+      "filename": "8.WP-PE-MEET-02_Process Internal _GIT Omni Channel_211067.docx",
+      "quote": "1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-E",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 8,
+        "char_end": 7148,
+        "char_start": 5967,
+        "has_tables": true,
+        "paragraphs": 651
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "8.WP-PE-MEET-01_Meeting Record Internal #7",
+    "question": "6/12/244 Setting & Installation 2/12/24 – 6/12/24 6/12/245 Document Phase 2 2/12/24 – 13/12/24 10/12/246 Training 16/12/24 – 20/12/24 20/12/247 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/248 ส่งมอบงานงวดที่ 2 23",
+    "expected_chunk_id": "1592",
+    "expected_source": {
+      "filename": "8.WP-PE-MEET-01_Meeting Record Internal _GIT Omni Channel_010268.pdf",
+      "quote": "6/12/244 Setting & Installation 2/12/24 – 6/12/24 6/12/245 Document Phase 2 2/12/24 – 13/12/24 10/12/246 Training 16/12/24 – 20/12/24 20/12/247 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/248 ส่งมอบงานงวดที่ 2 23",
+      "page_index": 6,
+      "anchor": {
+        "bbox": {
+          "x": 72.024,
+          "y": 20.664,
+          "x2": 720.2640000000001,
+          "y2": 577.44
+        },
+        "kind": "pdf_text",
+        "char_end": 800,
+        "char_start": 0,
+        "page_index": 6,
+        "page_width_pt": 792,
+        "page_height_pt": 612
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "8.WP-PE-MEET-01_Meeting Record Internal #13",
+    "question": "ual1 Training 16/12/24 – 20/12/24 20/12/242 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/243 ส่งมอบงานงวดที่ 2 23/12/24 – 27/12/24 27/12/24Project Summary - Key Ac",
+    "expected_chunk_id": "1598",
+    "expected_source": {
+      "filename": "8.WP-PE-MEET-01_Meeting Record Internal _GIT Omni Channel_010268.pdf",
+      "quote": "ual1 Training 16/12/24 – 20/12/24 20/12/242 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/243 ส่งมอบงานงวดที่ 2 23/12/24 – 27/12/24 27/12/24Project Summary - Key Ac",
+      "page_index": 12,
+      "anchor": {
+        "bbox": {
+          "x": 72.024,
+          "y": 20.664,
+          "x2": 720.2640000000001,
+          "y2": 577.44
+        },
+        "kind": "pdf_text",
+        "char_end": 509,
+        "char_start": 0,
+        "page_index": 12,
+        "page_width_pt": 792,
+        "page_height_pt": 612
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "10.WPChange Request Form-01_GIT Ommi Cha#3",
+    "question": "....... ☐ ดำเนินการเปลี่ยนแปลงระบบตามที่ผู้ใช้งานแจ้ง ผู้ได้รับมอบหมายให้ดำเนินการแก้ไข ☐ เข้าที่ประชุม ................................................................................... ☐ ปฏิเสธการเปลี่ยนแปลงระบบ (ระบุ",
+    "expected_chunk_id": "620",
+    "expected_source": {
+      "filename": "10.WPChange Request Form-01_GIT Ommi Channel.docx",
+      "quote": "....... ☐ ดำเนินการเปลี่ยนแปลงระบบตามที่ผู้ใช้งานแจ้ง ผู้ได้รับมอบหมายให้ดำเนินการแก้ไข ☐ เข้าที่ประชุม ................................................................................... ☐ ปฏิเสธการเปลี่ยนแปลงระบบ (ระบุ",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 3,
+        "char_end": 3086,
+        "char_start": 1892,
+        "has_tables": true,
+        "paragraphs": 145
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "10.WPChange Request Form-01_GIT Ommi Cha#1",
+    "question": "เบอร์โทรติดต่อ : ………………………………………………. สาเหตุที่ขอเปลี่ยนแปลงระบบ : ระดับความจำเป็นเร่งด่วน : ☐ แก้ไขความผิดพลาดจากผู้ใช้งานระบบ ☐ มีความจำเป็นเร่งด่วนมากในการขอ ☐ แก้ไขความผิดพลาดของระบบ เปลี่ยนแปลง (1-3 วันทำการ) ☐ ปรับ",
+    "expected_chunk_id": "618",
+    "expected_source": {
+      "filename": "10.WPChange Request Form-01_GIT Ommi Channel.docx",
+      "quote": "เบอร์โทรติดต่อ : ………………………………………………. สาเหตุที่ขอเปลี่ยนแปลงระบบ : ระดับความจำเป็นเร่งด่วน : ☐ แก้ไขความผิดพลาดจากผู้ใช้งานระบบ ☐ มีความจำเป็นเร่งด่วนมากในการขอ ☐ แก้ไขความผิดพลาดของระบบ เปลี่ยนแปลง (1-3 วันทำการ) ☐ ปรับ",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 1,
+        "char_end": 1120,
+        "char_start": 0,
+        "has_tables": true,
+        "paragraphs": 145
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "29.WP-SI-SUD-01_User Manual_GIT Omni Cha#6",
+    "question": ".................1194.15 GIT E-Learning ..........................................................................................................................1204.16 สมาชิกสัมพันธr ...................................",
+    "expected_chunk_id": "1825",
+    "expected_source": {
+      "filename": "29.WP-SI-SUD-01_User Manual_GIT Omni Channel.pdf",
+      "quote": ".................1194.15 GIT E-Learning ..........................................................................................................................1204.16 สมาชิกสัมพันธr ...................................",
+      "page_index": 2,
+      "anchor": {
+        "bbox": {
+          "x": 84.959952,
+          "y": 19.200000000000045,
+          "x2": 523.2889919999996,
+          "y2": 788.1600000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 1200,
+        "char_start": 0,
+        "page_index": 2,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "29.WP-SI-SUD-01_User Manual_GIT Omni Cha#4",
+    "question": "... 164.1 ตั้งคoา .............................................................................................................................................. 164.2 ศูนยrข#อมูลขoาวสาร ..................................",
+    "expected_chunk_id": "1823",
+    "expected_source": {
+      "filename": "29.WP-SI-SUD-01_User Manual_GIT Omni Channel.pdf",
+      "quote": "... 164.1 ตั้งคoา .............................................................................................................................................. 164.2 ศูนยrข#อมูลขoาวสาร ..................................",
+      "page_index": 1,
+      "anchor": {
+        "bbox": {
+          "x": 84.959952,
+          "y": 228.48000000000008,
+          "x2": 523.2901680000025,
+          "y2": 425.52000000000004
+        },
+        "kind": "pdf_text",
+        "char_end": 3295,
+        "char_start": 2095,
+        "page_index": 1,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "5.WP-PS-PLAN-02_Project Plan_GIT Omni Ch#2",
+    "question": "ชื่อมั่นคุณภาพของสินค้าอัญมณีและเครื่องประดับไทย ให้เป็นที่ยอมรับในระดับนานาชาติ รวมถึงมีการประชาสัมพันธ์ ข่าวสารกิจกรรมต่าง ๆ โดยมีบทความด้านอัญมณีและเครื่องประดับ ด้านการออกแบบ และสื่อการเรียนรู้ทางออนไลน์ให้กับผู้ที่ส",
+    "expected_chunk_id": "175",
+    "expected_source": {
+      "filename": "5.WP-PS-PLAN-02_Project Plan_GIT Omni Channel.docx",
+      "quote": "ชื่อมั่นคุณภาพของสินค้าอัญมณีและเครื่องประดับไทย ให้เป็นที่ยอมรับในระดับนานาชาติ รวมถึงมีการประชาสัมพันธ์ ข่าวสารกิจกรรมต่าง ๆ โดยมีบทความด้านอัญมณีและเครื่องประดับ ด้านการออกแบบ และสื่อการเรียนรู้ทางออนไลน์ให้กับผู้ที่ส",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 2,
+        "char_end": 1661,
+        "char_start": 463,
+        "has_tables": true,
+        "paragraphs": 236
+      }
+    },
+    "doc_type": "contract",
+    "derived": true
+  },
+  {
+    "id": "5.WP-PS-PLAN-02_Project Plan_GIT Omni Ch#4",
+    "question": "รโครงการ (Project Manager) 85,600 1 คน X 85,600 บาท 1.2 ผู้เชี่ยวชาญด้านการวิเคราะห์และออกแบบระบบ (System Analyst) 64,200 1 คน X 64,200 บาท 1.3 ผู้เชี่ยวชาญด้านการพัฒนาระบบ (Developer) 201,750 1 คน X 50,000 บาท 1.4 ผู้เช",
+    "expected_chunk_id": "177",
+    "expected_source": {
+      "filename": "5.WP-PS-PLAN-02_Project Plan_GIT Omni Channel.docx",
+      "quote": "รโครงการ (Project Manager) 85,600 1 คน X 85,600 บาท 1.2 ผู้เชี่ยวชาญด้านการวิเคราะห์และออกแบบระบบ (System Analyst) 64,200 1 คน X 64,200 บาท 1.3 ผู้เชี่ยวชาญด้านการพัฒนาระบบ (Developer) 201,750 1 คน X 50,000 บาท 1.4 ผู้เช",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 4,
+        "char_end": 3575,
+        "char_start": 2383,
+        "has_tables": true,
+        "paragraphs": 236
+      }
+    },
+    "doc_type": "contract",
+    "derived": true
+  },
+  {
+    "id": "6.WP-PS-MEET-01_Kick off Internal _GIT O#5",
+    "question": "& Installation 2/12/24 – 6/12/24 6/12/245 Document Phase 2 2/12/24 – 13/12/24 10/12/246 Training 16/12/24 – 20/12/24 20/12/247 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/248 ส่งมอบงานงวดที่ 2 23/12/24 – 27/12/24",
+    "expected_chunk_id": "1582",
+    "expected_source": {
+      "filename": "6.WP-PS-MEET-01_Kick off Internal _GIT Omni Channel_101067.pdf",
+      "quote": "& Installation 2/12/24 – 6/12/24 6/12/245 Document Phase 2 2/12/24 – 13/12/24 10/12/246 Training 16/12/24 – 20/12/24 20/12/247 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/248 ส่งมอบงานงวดที่ 2 23/12/24 – 27/12/24",
+      "page_index": 4,
+      "anchor": {
+        "bbox": {
+          "x": 76.584,
+          "y": 22.224,
+          "x2": 721.4159999999999,
+          "y2": 542.62
+        },
+        "kind": "pdf_text",
+        "char_end": 764,
+        "char_start": 0,
+        "page_index": 4,
+        "page_width_pt": 792,
+        "page_height_pt": 612
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "6.WP-PS-MEET-01_Kick off Internal _GIT O#3",
+    "question": "10/24 11/10/242 Workflow 14/10/24 – 25/10/24 25/10/243 Document 14/10/24 – 25/10/24 8/11/244 Back-end Dev Sprint 1 21/10/24 – 28/11/24 28/11/245 Document Phase 1 4/11/24 – 8/11/24 8/11/246 Recheck Data & Information 4/11",
+    "expected_chunk_id": "1580",
+    "expected_source": {
+      "filename": "6.WP-PS-MEET-01_Kick off Internal _GIT Omni Channel_101067.pdf",
+      "quote": "10/24 11/10/242 Workflow 14/10/24 – 25/10/24 25/10/243 Document 14/10/24 – 25/10/24 8/11/244 Back-end Dev Sprint 1 21/10/24 – 28/11/24 28/11/245 Document Phase 1 4/11/24 – 8/11/24 8/11/246 Recheck Data & Information 4/11",
+      "page_index": 2,
+      "anchor": {
+        "bbox": {
+          "x": 72.024,
+          "y": 20.664,
+          "x2": 720.144,
+          "y2": 577.44
+        },
+        "kind": "pdf_text",
+        "char_end": 670,
+        "char_start": 0,
+        "page_index": 2,
+        "page_width_pt": 792,
+        "page_height_pt": 612
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "1.WP-PP-COST-01_Cost sheet_GIT Omni Chan#11",
+    "question": "ธิบายถึงความสัมพันธ6ของข:อมูลที่ จัดเก็บอยู7ภายในระบบ- การจัดทำ Data Dictionary เพื่ออธิบายถึงความหมายของข:อมูลต7าง ๆ ที่จัดเก็บอยู7 ภายในระบบ- การจัดทำ Function Decomposition เพื่ออธิบายถึงการแตกองค6ประกอบย7อย ของแต7ละก",
+    "expected_chunk_id": "1537",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "ธิบายถึงความสัมพันธ6ของข:อมูลที่ จัดเก็บอยู7ภายในระบบ- การจัดทำ Data Dictionary เพื่ออธิบายถึงความหมายของข:อมูลต7าง ๆ ที่จัดเก็บอยู7 ภายในระบบ- การจัดทำ Function Decomposition เพื่ออธิบายถึงการแตกองค6ประกอบย7อย ของแต7ละก",
+      "page_index": 9,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 250.32000000000005,
+          "x2": 524.2826400000001,
+          "y2": 808.8000000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 1200,
+        "char_start": 0,
+        "page_index": 9,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "derived": true
+  },
+  {
+    "id": "1.WP-PP-COST-01_Cost sheet_GIT Omni Chan#9",
+    "question": "บงานปจจุบัน (Survey Current System)- ระบุรายละเอียดความต:องการของข:อมูล (Identify Information need)- ระบุรายละเอียดความต:องการของระบบ (Identify System Requirements)• รายงานผลการวิเคราะห6ระบบและการรับรองระบบงาน (System A",
+    "expected_chunk_id": "1535",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "บงานปจจุบัน (Survey Current System)- ระบุรายละเอียดความต:องการของข:อมูล (Identify Information need)- ระบุรายละเอียดความต:องการของระบบ (Identify System Requirements)• รายงานผลการวิเคราะห6ระบบและการรับรองระบบงาน (System A",
+      "page_index": 8,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 281.28000000000003,
+          "x2": 524.2949999999989,
+          "y2": 808.8000000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 1200,
+        "char_start": 0,
+        "page_index": 8,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "derived": true
+  },
+  {
+    "id": "WP-SR-RS-01_Ver&Val External_GIT Ommi Ch#1",
+    "question": "วาระที่ 1 เรื่องที่แจ้งให้ที่ประชุมทราบ บริษัท วีเว็บพลัส จำกัด แจ้งให้ที่ประชุมทราบถึงรายละเอียดในการประชุมครั้งนี้ เป็นการประชุมเพื่อสรุปแผนการดำเนิน โครงการงานพัฒนาปรับปรุง GIT Omni Channel พร้อมทั้งนำเสนอรายละเอียดต่",
+    "expected_chunk_id": "826",
+    "expected_source": {
+      "filename": "WP-SR-RS-01_Ver&Val External_GIT Ommi Channel.docx",
+      "quote": "วาระที่ 1 เรื่องที่แจ้งให้ที่ประชุมทราบ บริษัท วีเว็บพลัส จำกัด แจ้งให้ที่ประชุมทราบถึงรายละเอียดในการประชุมครั้งนี้ เป็นการประชุมเพื่อสรุปแผนการดำเนิน โครงการงานพัฒนาปรับปรุง GIT Omni Channel พร้อมทั้งนำเสนอรายละเอียดต่",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 1,
+        "char_end": 1076,
+        "char_start": 0,
+        "has_tables": true,
+        "paragraphs": 90
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "WP-SR-RS-01_Ver&Val External_GIT Ommi Ch#2",
+    "question": "น ระบุการดำเนินการหลักที่ซอฟต์แวร์ต้องดำเนินการ เช่น การประมวลผลข้อมูล การดำเนินการของอินเทอร์เฟซผู้ใช้ หรือการตอบสนองของระบบต่ออินพุตเฉพาะ ข้อกำหนดแต่ละข้อควรชัดเจน ทดสอบได้ และมีเอกสารประกอบพร้อมตัวอย่างหรือกรณีการใช้ง",
+    "expected_chunk_id": "827",
+    "expected_source": {
+      "filename": "WP-SR-RS-01_Ver&Val External_GIT Ommi Channel.docx",
+      "quote": "น ระบุการดำเนินการหลักที่ซอฟต์แวร์ต้องดำเนินการ เช่น การประมวลผลข้อมูล การดำเนินการของอินเทอร์เฟซผู้ใช้ หรือการตอบสนองของระบบต่ออินพุตเฉพาะ ข้อกำหนดแต่ละข้อควรชัดเจน ทดสอบได้ และมีเอกสารประกอบพร้อมตัวอย่างหรือกรณีการใช้ง",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 2,
+        "char_end": 1984,
+        "char_start": 924,
+        "has_tables": true,
+        "paragraphs": 90
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "WP-SE-IA-04_Software Configuration _GIT #124",
+    "question": "E-IA-04: WP-PS-PLAN-เวอร์ชั่นเอกสาร_Project Plan_ชื่อโครงการ Project name : GIT Omni Channel: Project Team and Stakeholder Responsibilities WP-SE-IA-04: วิทยพงษ์ (PM) C: WP-PS-PLAN-01_Project Plan_GIT Omni Channel WP-SE-",
+    "expected_chunk_id": "2407",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "E-IA-04: WP-PS-PLAN-เวอร์ชั่นเอกสาร_Project Plan_ชื่อโครงการ Project name : GIT Omni Channel: Project Team and Stakeholder Responsibilities WP-SE-IA-04: วิทยพงษ์ (PM) C: WP-PS-PLAN-01_Project Plan_GIT Omni Channel WP-SE-",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "part": 1,
+        "sheet_id": 3,
+        "cell_range": "A10:E18",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A10",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "5"
+      }
+    },
+    "doc_type": "contract",
+    "derived": true
+  },
+  {
+    "id": "WP-SE-IA-04_Software Configuration _GIT #81",
+    "question": "ชอบ: วิทยพงษ์ (PM) Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Project Estimation => Schedule, Effort, Cost, Duration ที่จัดเก็บ: https://1drv.ms/b/c/F677E891E61BF585/EWntcViHduFKo0oW7qEMRYEBoFiDdSd",
+    "expected_chunk_id": "2364",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "ชอบ: วิทยพงษ์ (PM) Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Project Estimation => Schedule, Effort, Cost, Duration ที่จัดเก็บ: https://1drv.ms/b/c/F677E891E61BF585/EWntcViHduFKo0oW7qEMRYEBoFiDdSd",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "part": 1,
+        "sheet_id": 1,
+        "cell_range": "A10:G18",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A10",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "5"
+      }
+    },
+    "doc_type": "contract",
+    "derived": true
+  },
+  {
+    "id": "28.WP-SI-POG-01_Operation Guide_GIT Ommi#6",
+    "question": "install -m 0755 -d /etc/apt/keyrings sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc sudo chmod a+r /etc/apt/keyrings/docker.asc # Add the repository to Apt sources: echo \\ \"d",
+    "expected_chunk_id": "1806",
+    "expected_source": {
+      "filename": "28.WP-SI-POG-01_Operation Guide_GIT Ommi Channel.pdf",
+      "quote": "install -m 0755 -d /etc/apt/keyrings sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc sudo chmod a+r /etc/apt/keyrings/docker.asc # Add the repository to Apt sources: echo \\ \"d",
+      "page_index": 6,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 31.199999999999932,
+          "x2": 540.0026399999999,
+          "y2": 751.1999999999999
+        },
+        "kind": "pdf_text",
+        "char_end": 736,
+        "char_start": 0,
+        "page_index": 6,
+        "page_width_pt": 612,
+        "page_height_pt": 792
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "28.WP-SI-POG-01_Operation Guide_GIT Ommi#1",
+    "question": "................................................................................................................. 4 3. Database Server .....................................................................................",
+    "expected_chunk_id": "1801",
+    "expected_source": {
+      "filename": "28.WP-SI-POG-01_Operation Guide_GIT Ommi Channel.pdf",
+      "quote": "................................................................................................................. 4 3. Database Server .....................................................................................",
+      "page_index": 1,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 582,
+          "x2": 539.5289760000002,
+          "y2": 722.64
+        },
+        "kind": "pdf_text",
+        "char_end": 666,
+        "char_start": 0,
+        "page_index": 1,
+        "page_width_pt": 612,
+        "page_height_pt": 792
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "16.WP-SR-RS-01_SRS_GIT Ommi Channel.docx#9",
+    "question": "ink) ได้ 3.3.2.5 รองรับการใส่ Code HTML ในเนื้อหาข้อมูลได้ 3.3.2.6 รองรับการแนบไฟล์เอกสาร (Document File) ได้ เช่น .docx/ .xlsx/ pdf/ และ .pptx หรือนามสกุลอื่น ๆ ที่เกี่ยวข้องได้ 3.3.2.7 รองรับการแบบไฟล์รูป วีดีโอ และ Em",
+    "expected_chunk_id": "818",
+    "expected_source": {
+      "filename": "16.WP-SR-RS-01_SRS_GIT Ommi Channel.docx",
+      "quote": "ink) ได้ 3.3.2.5 รองรับการใส่ Code HTML ในเนื้อหาข้อมูลได้ 3.3.2.6 รองรับการแนบไฟล์เอกสาร (Document File) ได้ เช่น .docx/ .xlsx/ pdf/ และ .pptx หรือนามสกุลอื่น ๆ ที่เกี่ยวข้องได้ 3.3.2.7 รองรับการแบบไฟล์รูป วีดีโอ และ Em",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 9,
+        "char_end": 8723,
+        "char_start": 7570,
+        "has_tables": true,
+        "paragraphs": 535
+      }
+    },
+    "doc_type": "srs",
+    "derived": true
+  },
+  {
+    "id": "16.WP-SR-RS-01_SRS_GIT Ommi Channel.docx#3",
+    "question": "ั้งของหน่วยงาน 2 ข้อมูลติดต่อหน่วยงาน เบอร์โทรศัพท์ หรืออีเมลสำหรับติดต่อหน่วยงาน 3 Social media ช่องทางการติดตามข่าวสารหน่วยงาน ได้แก่ Facebook Line Instagram และ Twitter 4 Google Map สำหรับคลิก เพื่อไป Google Map ของหน",
+    "expected_chunk_id": "812",
+    "expected_source": {
+      "filename": "16.WP-SR-RS-01_SRS_GIT Ommi Channel.docx",
+      "quote": "ั้งของหน่วยงาน 2 ข้อมูลติดต่อหน่วยงาน เบอร์โทรศัพท์ หรืออีเมลสำหรับติดต่อหน่วยงาน 3 Social media ช่องทางการติดตามข่าวสารหน่วยงาน ได้แก่ Facebook Line Instagram และ Twitter 4 Google Map สำหรับคลิก เพื่อไป Google Map ของหน",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 3,
+        "char_end": 3006,
+        "char_start": 1856,
+        "has_tables": true,
+        "paragraphs": 535
+      }
+    },
+    "doc_type": "srs",
+    "derived": true
+  },
+  {
+    "id": "WP-SR-RS-01_Ver&Val External_GIT Ommi Ch#2",
+    "question": "ว(าซอฟตHแวรHที่ส(งมอบตรงตามวัตถุประสงคHที่ตั้งใจไว#3 ความต*องการการทำงาน ระบุการดำเนินการหลักที่ซอฟตHแวรHต#องดำเนินการ เช(น การประมวลผล ข#อมูล การดำเนินการของอินเทอรHเฟซผู#ใช# หรือการตอบสนองของระบบต(ออินพุตเฉพาะ ข#อกำหนด",
+    "expected_chunk_id": "1714",
+    "expected_source": {
+      "filename": "WP-SR-RS-01_Ver&Val External_GIT Ommi Channel.pdf",
+      "quote": "ว(าซอฟตHแวรHที่ส(งมอบตรงตามวัตถุประสงคHที่ตั้งใจไว#3 ความต*องการการทำงาน ระบุการดำเนินการหลักที่ซอฟตHแวรHต#องดำเนินการ เช(น การประมวลผล ข#อมูล การดำเนินการของอินเทอรHเฟซผู#ใช# หรือการตอบสนองของระบบต(ออินพุตเฉพาะ ข#อกำหนด",
+      "page_index": 1,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 24.960000000000036,
+          "x2": 540.0009600000001,
+          "y2": 757.92
+        },
+        "kind": "pdf_text",
+        "char_end": 1103,
+        "char_start": 0,
+        "page_index": 1,
+        "page_width_pt": 612,
+        "page_height_pt": 792
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "WP-SR-RS-01_Ver&Val External_GIT Ommi Ch#1",
+    "question": "บวรธรรมกิจรายชื่อเจ#าหน#าที่ บริษัท วีเว็บพลัส จำกัด 1. นายวิทยพงษH ทองพันธH 2. นางสาวศุภนิตยH บัวรุ(งเริ่มประชุมเวลา 13.30 น.วาระที่ 1 เรื่องที่แจ*งให*ที่ประชุมทราบบริษัท วีเว็บพลัส จำกัด แจ#งให#ที่ประชุมทราบถึงรายละเอ",
+    "expected_chunk_id": "1713",
+    "expected_source": {
+      "filename": "WP-SR-RS-01_Ver&Val External_GIT Ommi Channel.pdf",
+      "quote": "บวรธรรมกิจรายชื่อเจ#าหน#าที่ บริษัท วีเว็บพลัส จำกัด 1. นายวิทยพงษH ทองพันธH 2. นางสาวศุภนิตยH บัวรุ(งเริ่มประชุมเวลา 13.30 น.วาระที่ 1 เรื่องที่แจ*งให*ที่ประชุมทราบบริษัท วีเว็บพลัส จำกัด แจ#งให#ที่ประชุมทราบถึงรายละเอ",
+      "page_index": 0,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 24.960000000000036,
+          "x2": 540.4705920000007,
+          "y2": 757.92
+        },
+        "kind": "pdf_text",
+        "char_end": 925,
+        "char_start": 0,
+        "page_index": 0,
+        "page_width_pt": 612,
+        "page_height_pt": 792
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "10.WPChange Request Form-01_GIT Ommi Cha#1",
+    "question": "าดของระบบ เปลี่ยนแปลง (1-3 วันทำการ)☒ ปรับปรุงการทำงานให9เหมาะสมกับ กระบวนการทำงาน☒ ปกติ สามารถเปลี่ยนแปลงตามความสำคัญ ของระบบงาน☐ สร9างกระบวนการใหมSเพื่อรองรับการทำงานคำอธิบายรายละเอียดความตBองการในการขอเปลี่ยนแปลงการทำ",
+    "expected_chunk_id": "1624",
+    "expected_source": {
+      "filename": "10.WPChange Request Form-01_GIT Ommi Channel(2).pdf",
+      "quote": "าดของระบบ เปลี่ยนแปลง (1-3 วันทำการ)☒ ปรับปรุงการทำงานให9เหมาะสมกับ กระบวนการทำงาน☒ ปกติ สามารถเปลี่ยนแปลงตามความสำคัญ ของระบบงาน☐ สร9างกระบวนการใหมSเพื่อรองรับการทำงานคำอธิบายรายละเอียดความตBองการในการขอเปลี่ยนแปลงการทำ",
+      "page_index": 0,
+      "anchor": {
+        "bbox": {
+          "x": 77.76002399999999,
+          "y": 357.6000000000001,
+          "x2": 523.380408,
+          "y2": 766.32
+        },
+        "kind": "pdf_text",
+        "char_end": 1200,
+        "char_start": 0,
+        "page_index": 0,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "test_report",
+    "derived": true
+  },
+  {
+    "id": "10.WPChange Request Form-01_GIT Ommi Cha#3",
+    "question": "...... ลงชื่อผู9รับเรื่อง นางสาวศุภนิตยO บัวรุ_งวันที่รับเรื่อง 20/11/2024ในกรณีที่มีการอนุมัติใหBดำเนินการแกBไขเปลี่ยนแปลงวันที่เริ่มการดำเนินการเปลี่ยนแปลงระบบ 21/11/2024วันที่จบการดำเนินการเปลี่ยนแปลงระบบ 21/11/2024แผ",
+    "expected_chunk_id": "1626",
+    "expected_source": {
+      "filename": "10.WPChange Request Form-01_GIT Ommi Channel(2).pdf",
+      "quote": "...... ลงชื่อผู9รับเรื่อง นางสาวศุภนิตยO บัวรุ_งวันที่รับเรื่อง 20/11/2024ในกรณีที่มีการอนุมัติใหBดำเนินการแกBไขเปลี่ยนแปลงวันที่เริ่มการดำเนินการเปลี่ยนแปลงระบบ 21/11/2024วันที่จบการดำเนินการเปลี่ยนแปลงระบบ 21/11/2024แผ",
+      "page_index": 1,
+      "anchor": {
+        "bbox": {
+          "x": 77.76002399999999,
+          "y": 288.4800000000001,
+          "x2": 516.4026960000007,
+          "y2": 771.84
+        },
+        "kind": "pdf_text",
+        "char_end": 1200,
+        "char_start": 0,
+        "page_index": 1,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "test_report",
+    "derived": true
+  },
+  {
+    "id": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_G#43",
+    "question": "0% 40% 0% 0% 0% 3.) การเชื่อมโยงเนื้อหาในการฝLกอบรม 60% 40% 0% 0% 0% 4.) มีความครบถ2วนของเนื้อหาในการฝLกอบรม 60% 40% 0% 0% 0% 5.) การใช2เวลาตามที่กำหนดไว2 60% 40% 0% 0% 0% 6.) การตอบข2อซักถามในการฝLกอบรม 60% 40% 0% 0% 0%",
+    "expected_chunk_id": "1774",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "0% 40% 0% 0% 0% 3.) การเชื่อมโยงเนื้อหาในการฝLกอบรม 60% 40% 0% 0% 0% 4.) มีความครบถ2วนของเนื้อหาในการฝLกอบรม 60% 40% 0% 0% 0% 5.) การใช2เวลาตามที่กำหนดไว2 60% 40% 0% 0% 0% 6.) การตอบข2อซักถามในการฝLกอบรม 60% 40% 0% 0% 0%",
+      "page_index": 42,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 27.120000000000005,
+          "x2": 799.7987999999998,
+          "y2": 561.12
+        },
+        "kind": "pdf_text",
+        "char_end": 1200,
+        "char_start": 0,
+        "page_index": 42,
+        "page_width_pt": 841.92,
+        "page_height_pt": 595.44
+      }
+    },
+    "doc_type": "delivery_doc",
+    "derived": true
+  },
+  {
+    "id": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_G#50",
+    "question": "อ เพื่อใหPประกอบกันเปCนเว็บไซต1ที่สมบูรณ1และมีขPอมูลครบถPวนกLอนที่หนPาเว็บไซต1 นั้นๆ จะถูกนำไปเผยแพรLบนโลกอินเตอร1เน็ต3.1.2 แผนภาพกระแสข)อมูล (Data Flow Diagram : DFD)เปCนเครื่องมือเชิงโครงสรPางที่ใชPบรรยายภาพรวมของระบบโ",
+    "expected_chunk_id": "1781",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "อ เพื่อใหPประกอบกันเปCนเว็บไซต1ที่สมบูรณ1และมีขPอมูลครบถPวนกLอนที่หนPาเว็บไซต1 นั้นๆ จะถูกนำไปเผยแพรLบนโลกอินเตอร1เน็ต3.1.2 แผนภาพกระแสข)อมูล (Data Flow Diagram : DFD)เปCนเครื่องมือเชิงโครงสรPางที่ใชPบรรยายภาพรวมของระบบโ",
+      "page_index": 48,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 525.0525359999991,
+          "y2": 774.503544
+        },
+        "kind": "pdf_text",
+        "char_end": 1197,
+        "char_start": 0,
+        "page_index": 48,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "delivery_doc",
+    "derived": true
+  },
+  {
+    "id": "8.WP-PE-MEET-02_Process Internal _GIT Om#7",
+    "question": "12/244 Setting & Installation 2/12/24 – 6/12/24 6/12/245 Document Phase 2 2/12/24 – 13/12/24 10/12/246 Training 16/12/24 – 20/12/24 20/12/247 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/248 ส่งมอบงานงวดที่ 2 23/12",
+    "expected_chunk_id": "1616",
+    "expected_source": {
+      "filename": "8.WP-PE-MEET-02_Process Internal _GIT Omni Channel_211067.pdf",
+      "quote": "12/244 Setting & Installation 2/12/24 – 6/12/24 6/12/245 Document Phase 2 2/12/24 – 13/12/24 10/12/246 Training 16/12/24 – 20/12/24 20/12/247 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/248 ส่งมอบงานงวดที่ 2 23/12",
+      "page_index": 6,
+      "anchor": {
+        "bbox": {
+          "x": 72.024,
+          "y": 20.664,
+          "x2": 720.264,
+          "y2": 577.44
+        },
+        "kind": "pdf_text",
+        "char_end": 793,
+        "char_start": 0,
+        "page_index": 6,
+        "page_width_pt": 792,
+        "page_height_pt": 612
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "8.WP-PE-MEET-02_Process Internal _GIT Om#13",
+    "question": "Training 16/12/24 – 20/12/24 20/12/242 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/243 ส่งมอบงานงวดที่ 2 23/12/24 – 27/12/24 27/12/24Project Summary - Key Achi",
+    "expected_chunk_id": "1622",
+    "expected_source": {
+      "filename": "8.WP-PE-MEET-02_Process Internal _GIT Omni Channel_211067.pdf",
+      "quote": "Training 16/12/24 – 20/12/24 20/12/242 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/243 ส่งมอบงานงวดที่ 2 23/12/24 – 27/12/24 27/12/24Project Summary - Key Achi",
+      "page_index": 12,
+      "anchor": {
+        "bbox": {
+          "x": 72.024,
+          "y": 20.664,
+          "x2": 720.264,
+          "y2": 577.44
+        },
+        "kind": "pdf_text",
+        "char_end": 502,
+        "char_start": 0,
+        "page_index": 12,
+        "page_width_pt": 792,
+        "page_height_pt": 612
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "WP_SLA2412_01 GIT Omni Channel_68.pdf#2",
+    "question": "ลัง ส่งมอบงาน ทางบริษัทฯ จะไม่ ต้องรับผิดชอบใดๆ ในทุกกรณี หรืออีกนัยหนึ่ง คือ จะถือว่าการรับประกันงานความชำรุดบกพร่องของระบบหมดอายุในทันทีการดูแลรักษาระบบก่อนระยะเวลารับประกันงานจะสิ้นสุด 1 เดือน ทางบริษัทฯ จะทำการเรียกเ",
+    "expected_chunk_id": "1966",
+    "expected_source": {
+      "filename": "WP_SLA2412_01 GIT Omni Channel_68.pdf",
+      "quote": "ลัง ส่งมอบงาน ทางบริษัทฯ จะไม่ ต้องรับผิดชอบใดๆ ในทุกกรณี หรืออีกนัยหนึ่ง คือ จะถือว่าการรับประกันงานความชำรุดบกพร่องของระบบหมดอายุในทันทีการดูแลรักษาระบบก่อนระยะเวลารับประกันงานจะสิ้นสุด 1 เดือน ทางบริษัทฯ จะทำการเรียกเ",
+      "page_index": 1,
+      "anchor": {
+        "bbox": {
+          "x": 71.52002399999999,
+          "y": 382.32000000000005,
+          "x2": 563.776439999999,
+          "y2": 742.8000000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 1198,
+        "char_start": 0,
+        "page_index": 1,
+        "page_width_pt": 594.96,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "contract",
+    "derived": true
+  },
+  {
+    "id": "WP_SLA2412_01 GIT Omni Channel_68.pdf#4",
+    "question": "ิ่มเติม ซึ่งทางบริษัท ฯ จะมีการจัดส่งใบเสนอราคาให้ พิจารณาก่อนเข้าเริ่มดำเนินการดังกล่าวข้อมูลการติดตอลูกค้าสามารถแจ้งขอรับบริการและปัญหาต่างๆของระบบ ในวันและเวลาทำการ วันจันทร์-วันศุกร์ เวลา 09.00 – 18.00 น.โดยบริษัทฯ",
+    "expected_chunk_id": "1968",
+    "expected_source": {
+      "filename": "WP_SLA2412_01 GIT Omni Channel_68.pdf",
+      "quote": "ิ่มเติม ซึ่งทางบริษัท ฯ จะมีการจัดส่งใบเสนอราคาให้ พิจารณาก่อนเข้าเริ่มดำเนินการดังกล่าวข้อมูลการติดตอลูกค้าสามารถแจ้งขอรับบริการและปัญหาต่างๆของระบบ ในวันและเวลาทำการ วันจันทร์-วันศุกร์ เวลา 09.00 – 18.00 น.โดยบริษัทฯ",
+      "page_index": 2,
+      "anchor": {
+        "bbox": {
+          "x": 71.040048,
+          "y": 355.9200000000001,
+          "x2": 565.0053599999999,
+          "y2": 743.5200000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 669,
+        "char_start": 0,
+        "page_index": 2,
+        "page_width_pt": 594.96,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "contract",
+    "derived": true
+  },
+  {
+    "id": "13.WP-PC-MEET-01_UAT_GIT Omni Channel_04#26",
+    "question": "3.3.1.4 สามารถบริหารจัดการเนื้อหา (เชAน ขKอความ รูปภาพ ตาราง) ของแตAละ เมนูยAอยไดKอยAางสะดวกโดยมีเครื่องมือในปอนขKอมูลคลKายกับ Microsoft Word เชAน ตัวอักษรเอียง หนา ใสAสี แทรกตาราง กำหนดลิงคOไดK 3.3.1.5 รองรับการใสA Cod",
+    "expected_chunk_id": "1661",
+    "expected_source": {
+      "filename": "13.WP-PC-MEET-01_UAT_GIT Omni Channel_041267.pdf",
+      "quote": "3.3.1.4 สามารถบริหารจัดการเนื้อหา (เชAน ขKอความ รูปภาพ ตาราง) ของแตAละ เมนูยAอยไดKอยAางสะดวกโดยมีเครื่องมือในปอนขKอมูลคลKายกับ Microsoft Word เชAน ตัวอักษรเอียง หนา ใสAสี แทรกตาราง กำหนดลิงคOไดK 3.3.1.5 รองรับการใสA Cod",
+      "page_index": 25,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 523.44144,
+          "y2": 807.84
+        },
+        "kind": "pdf_text",
+        "char_end": 1154,
+        "char_start": 0,
+        "page_index": 25,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "uat",
+    "derived": true
+  },
+  {
+    "id": "13.WP-PC-MEET-01_UAT_GIT Omni Channel_04#31",
+    "question": "องแตAละ เมนูยAอยไดKอยAางสะดวกโดยมีเครื่องมือในปอนขKอมูลคลKายกับ Microsoft Word เชAน ตัวอักษรเอียง หนา ใสAสี แทรกตาราง กำหนดลิ้งคO (Link) ไดK 3.3.2.5 รองรับการใสA Code HTML ในเนื้อหาขKอมูลไดK 3.3.2.6 รองรับการแนบไฟลOเอกส",
+    "expected_chunk_id": "1666",
+    "expected_source": {
+      "filename": "13.WP-PC-MEET-01_UAT_GIT Omni Channel_041267.pdf",
+      "quote": "องแตAละ เมนูยAอยไดKอยAางสะดวกโดยมีเครื่องมือในปอนขKอมูลคลKายกับ Microsoft Word เชAน ตัวอักษรเอียง หนา ใสAสี แทรกตาราง กำหนดลิ้งคO (Link) ไดK 3.3.2.5 รองรับการใสA Code HTML ในเนื้อหาขKอมูลไดK 3.3.2.6 รองรับการแนบไฟลOเอกส",
+      "page_index": 29,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 523.44144,
+          "y2": 807.84
+        },
+        "kind": "pdf_text",
+        "char_end": 1149,
+        "char_start": 0,
+        "page_index": 29,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "uat",
+    "derived": true
+  },
+  {
+    "id": "6.WP-PS-MEET-01_Kick off Internal _GIT O#3",
+    "question": "ents - Meeting Kick Off Project (Customer) - Weekly Meeting - Customer Requirement Plan Phase 2 Plan Phase 2 October November December (week 1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) (week 1) (wee",
+    "expected_chunk_id": "308",
+    "expected_source": {
+      "filename": "6.WP-PS-MEET-01_Kick off Internal _GIT Omni Channel_101067.docx",
+      "quote": "ents - Meeting Kick Off Project (Customer) - Weekly Meeting - Customer Requirement Plan Phase 2 Plan Phase 2 October November December (week 1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) (week 1) (wee",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 3,
+        "char_end": 2840,
+        "char_start": 1640,
+        "has_tables": true,
+        "paragraphs": 281
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "6.WP-PS-MEET-01_Kick off Internal _GIT O#2",
+    "question": "week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-End Dev & Back-end Dev Sprint 2 ส่งมอบงานงวดที่ 1 ส่งมอบงานงวดที่ 1 Back-end D",
+    "expected_chunk_id": "307",
+    "expected_source": {
+      "filename": "6.WP-PS-MEET-01_Kick off Internal _GIT Omni Channel_101067.docx",
+      "quote": "week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-End Dev & Back-end Dev Sprint 2 ส่งมอบงานงวดที่ 1 ส่งมอบงานงวดที่ 1 Back-end D",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 2,
+        "char_end": 1795,
+        "char_start": 620,
+        "has_tables": true,
+        "paragraphs": 281
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "7.WP-PS-PR-01_Repository_GIT Omni Channe#1",
+    "question": "ve Project Repository Back up #1 การสำรองข้อมูลโครงการผ่าน เครื่อง NAS Project Repos",
+    "expected_chunk_id": "310",
+    "expected_source": {
+      "filename": "7.WP-PS-PR-01_Repository_GIT Omni Channel.docx",
+      "quote": "ve Project Repository Back up #1 การสำรองข้อมูลโครงการผ่าน เครื่อง NAS Project Repos",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 1,
+        "char_end": 257,
+        "char_start": 0,
+        "has_tables": false,
+        "paragraphs": 16
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "27.WP-SI-TCTP-01_UAT Report_GIT Ommi Cha#112",
+    "question": "CC_8 B: การจัดเรียง Top C: กดปุ่ม \"Top\" ข้อมูลที่ต้องการให้อยู่ด้านบนสุด D: ระบบแสดงข้อมูลที่เลือกอยู่ด้านบนสุด E: Pass F: 2024-12-02 I: Pass A: TC_CC_9 B: กรณีเปิดการใช้งาน/แสดงผลข้อมูล C: กดปุ่ม \"Disable\" D: ระบบจะเปลี",
+    "expected_chunk_id": "1479",
+    "expected_source": {
+      "filename": "27.WP-SI-TCTP-01_UAT Report_GIT Ommi Channel.xlsx",
+      "quote": "CC_8 B: การจัดเรียง Top C: กดปุ่ม \"Top\" ข้อมูลที่ต้องการให้อยู่ด้านบนสุด D: ระบบแสดงข้อมูลที่เลือกอยู่ด้านบนสุด E: Pass F: 2024-12-02 I: Pass A: TC_CC_9 B: กรณีเปิดการใช้งาน/แสดงผลข้อมูล C: กดปุ่ม \"Disable\" D: ระบบจะเปลี",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "part": 2,
+        "sheet_id": 10,
+        "cell_range": "A75:J99",
+        "sheet_name": "GIT Test Case (UAT)",
+        "anchor_cell": "A75",
+        "header_path": [
+          "Created by"
+        ],
+        "record_label": "2024-12-04"
+      }
+    },
+    "doc_type": "uat",
+    "derived": true
+  },
+  {
+    "id": "27.WP-SI-TCTP-01_UAT Report_GIT Ommi Cha#6",
+    "question": ": เลือกรายการที่ต้องการลบ กดปุ่ม \"ลบ\" ที่รายการนั้นๆ D: ระบบแสดง Popup ยืนยันการลบข้อมูล กด \"ตกลง\" ระบบจะลบข้อมูลนั้นๆ กด \"ยกเลิก\" ระบบจะยังไม่ทำการลบข้อมูลนั้นๆ E: Pass F: 2024-11-26 A: TC_Service fee_04 B: กรณีลบข้อมูล",
+    "expected_chunk_id": "1373",
+    "expected_source": {
+      "filename": "27.WP-SI-TCTP-01_UAT Report_GIT Ommi Channel.xlsx",
+      "quote": ": เลือกรายการที่ต้องการลบ กดปุ่ม \"ลบ\" ที่รายการนั้นๆ D: ระบบแสดง Popup ยืนยันการลบข้อมูล กด \"ตกลง\" ระบบจะลบข้อมูลนั้นๆ กด \"ยกเลิก\" ระบบจะยังไม่ทำการลบข้อมูลนั้นๆ E: Pass F: 2024-11-26 A: TC_Service fee_04 B: กรณีลบข้อมูล",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "part": 1,
+        "sheet_id": 9,
+        "cell_range": "A8:J18",
+        "sheet_name": "GIT Test Case (STAGING)",
+        "anchor_cell": "A8",
+        "header_path": [
+          "Created by"
+        ],
+        "record_label": "2024-12-04"
+      }
+    },
+    "doc_type": "uat",
+    "derived": true
+  },
+  {
+    "id": "24.WP-SI-TCTP-01_Test Report_Result_GIT #65",
+    "question": "งานพัฒนาปรับปรุง GIT Omni Channel Areeya: Arisa Created by: Created date Areeya: 2024-11-12 Severity: Major ข้อผิดพลาดที่ทำให้ระบบหรือฟีเจอร์ทำงานผิดปกติ แต่สามารถใช้ระบบได้ในระดับหนึ่ง Areeya: 2024-11-12 โครงการงานพัฒนา",
+    "expected_chunk_id": "1131",
+    "expected_source": {
+      "filename": "24.WP-SI-TCTP-01_Test Report_Result_GIT Ommi Channel.xlsx",
+      "quote": "งานพัฒนาปรับปรุง GIT Omni Channel Areeya: Arisa Created by: Created date Areeya: 2024-11-12 Severity: Major ข้อผิดพลาดที่ทำให้ระบบหรือฟีเจอร์ทำงานผิดปกติ แต่สามารถใช้ระบบได้ในระดับหนึ่ง Areeya: 2024-11-12 โครงการงานพัฒนา",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 2,
+        "cell_range": "A3:K6",
+        "sheet_name": "GIT Defect Report (STAGING)",
+        "anchor_cell": "A3",
+        "header_path": [
+          "โครงการงานพัฒนาปรับปรุง GIT Omni Channel"
+        ],
+        "record_label": "โครงการงานพัฒนาปรับปรุง GIT Omni Channel"
+      }
+    },
+    "doc_type": "test_case",
+    "derived": true
+  },
+  {
+    "id": "24.WP-SI-TCTP-01_Test Report_Result_GIT #24",
+    "question": "กข้อมูลครบถ้วนและถูกต้อง กดปุ่ม \"บันทึก\" D: ระบบจะทำการจัดเก็บข้อมูล และแสดงผลหน้ารายการ หน้าเว็บไซต์ : เมื่อคลิกที่เนื้อหา จะไปยังลิงก์นั้นๆ E: Pass F: 2024-11-26 I: Pass A: TC_Calendar_3 B: กรณีเพิ่มข้อมูล โดยกรอกข้อมู",
+    "expected_chunk_id": "1090",
+    "expected_source": {
+      "filename": "24.WP-SI-TCTP-01_Test Report_Result_GIT Ommi Channel.xlsx",
+      "quote": "กข้อมูลครบถ้วนและถูกต้อง กดปุ่ม \"บันทึก\" D: ระบบจะทำการจัดเก็บข้อมูล และแสดงผลหน้ารายการ หน้าเว็บไซต์ : เมื่อคลิกที่เนื้อหา จะไปยังลิงก์นั้นๆ E: Pass F: 2024-11-26 I: Pass A: TC_Calendar_3 B: กรณีเพิ่มข้อมูล โดยกรอกข้อมู",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "part": 1,
+        "sheet_id": 9,
+        "cell_range": "A34:L45",
+        "sheet_name": "GIT Test Case (STAGING)",
+        "anchor_cell": "A34",
+        "header_path": [
+          "Created by"
+        ],
+        "record_label": "2024-11-29"
+      }
+    },
+    "doc_type": "test_case",
+    "derived": true
+  },
+  {
+    "id": "WP-PP-COST-01_Cost sheet_GIT Omni Channe#12",
+    "question": "โดยเป็นการรายงานข้อมูลที่ทำให้ผู้ใช้งานสามารถเข้าใจและเข้าถึงวัตถุประสงค์ของการพัฒนาแอปพลิเคชัน ซึ่งเป็นการใช้งานที่ไม่ซับช้อน ใช้สีและภาพประกอบที่สามารถสื่อความหมายโดยการใช้ User Interface เข้ามาช่วยในการสนับสนุนการใช้",
+    "expected_chunk_id": "156",
+    "expected_source": {
+      "filename": "WP-PP-COST-01_Cost sheet_GIT Omni Channel.docx",
+      "quote": "โดยเป็นการรายงานข้อมูลที่ทำให้ผู้ใช้งานสามารถเข้าใจและเข้าถึงวัตถุประสงค์ของการพัฒนาแอปพลิเคชัน ซึ่งเป็นการใช้งานที่ไม่ซับช้อน ใช้สีและภาพประกอบที่สามารถสื่อความหมายโดยการใช้ User Interface เข้ามาช่วยในการสนับสนุนการใช้",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 12,
+        "char_end": 11198,
+        "char_start": 9998,
+        "has_tables": true,
+        "paragraphs": 746
+      }
+    },
+    "doc_type": "cost_sheet",
+    "derived": true
+  },
+  {
+    "id": "WP-PP-COST-01_Cost sheet_GIT Omni Channe#1",
+    "question": "้าอัญมณีเครื่องประดับ และโลหะมีค่า เพื่อสร้างความเชื่อมั่นคุณภาพของสินค้าอัญมณีและเครื่องประดับไทย ให้เป็นที่ยอมรับในระดับนานาชาติ รวมถึงมีการประชาสัมพันธ์ ข่าวสารกิจกรรมต่าง ๆ โดยมีบทความด้านอัญมณีและเครื่องประดับ ด้านก",
+    "expected_chunk_id": "145",
+    "expected_source": {
+      "filename": "WP-PP-COST-01_Cost sheet_GIT Omni Channel.docx",
+      "quote": "้าอัญมณีเครื่องประดับ และโลหะมีค่า เพื่อสร้างความเชื่อมั่นคุณภาพของสินค้าอัญมณีและเครื่องประดับไทย ให้เป็นที่ยอมรับในระดับนานาชาติ รวมถึงมีการประชาสัมพันธ์ ข่าวสารกิจกรรมต่าง ๆ โดยมีบทความด้านอัญมณีและเครื่องประดับ ด้านก",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 1,
+        "char_end": 1200,
+        "char_start": 0,
+        "has_tables": true,
+        "paragraphs": 746
+      }
+    },
+    "doc_type": "cost_sheet",
+    "derived": true
+  },
+  {
+    "id": "9.WP-SE-RISK-01_Risk Assess_GIT Omni Cha#14",
+    "question": "risk การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ",
+    "expected_chunk_id": "505",
+    "expected_source": {
+      "filename": "9.WP-SE-RISK-01_Risk Assess_GIT Omni Channel.xlsx",
+      "quote": "risk การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 2,
+        "cell_range": "B11:S11",
+        "sheet_name": "Internal Risk",
+        "anchor_cell": "B11",
+        "header_path": [
+          "การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project)"
+        ],
+        "record_label": "Internal Risk"
+      }
+    },
+    "doc_type": "risk_register",
+    "derived": true
+  },
+  {
+    "id": "9.WP-SE-RISK-01_Risk Assess_GIT Omni Cha#40",
+    "question": "risk การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ",
+    "expected_chunk_id": "531",
+    "expected_source": {
+      "filename": "9.WP-SE-RISK-01_Risk Assess_GIT Omni Channel.xlsx",
+      "quote": "risk การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "B11:S11",
+        "sheet_name": "External Risk",
+        "anchor_cell": "B11",
+        "header_path": [
+          "การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project)"
+        ],
+        "record_label": "External Risk"
+      }
+    },
+    "doc_type": "risk_register",
+    "derived": true
+  },
+  {
+    "id": "WP-SA-PT-01_Prototype model_GIT Ommi Cha#2",
+    "question": "งผู6ใช6งาน ทั้งในเรื่องการเข6าถึงข6อมูลในสMวนตMางๆ การค6นหาข6อมูลบนเว็บไซต. แสดงถึง ภาพลักษณ.ที่ดี เปZนสากล และตามข6อเสนอแนะของกรมวิทยาศาสตร.การแพทย.2. แนวคิดการออกแบบเว็บไซต> (Concept Design)1) แนวคิดการออกแบบ และการวาง",
+    "expected_chunk_id": "1792",
+    "expected_source": {
+      "filename": "WP-SA-PT-01_Prototype model_GIT Ommi Channel_GIT.pdf",
+      "quote": "งผู6ใช6งาน ทั้งในเรื่องการเข6าถึงข6อมูลในสMวนตMางๆ การค6นหาข6อมูลบนเว็บไซต. แสดงถึง ภาพลักษณ.ที่ดี เปZนสากล และตามข6อเสนอแนะของกรมวิทยาศาสตร.การแพทย.2. แนวคิดการออกแบบเว็บไซต> (Concept Design)1) แนวคิดการออกแบบ และการวาง",
+      "page_index": 1,
+      "anchor": {
+        "bbox": {
+          "x": 84.959952,
+          "y": 39.60000000000002,
+          "x2": 529.175928,
+          "y2": 776.6400000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 934,
+        "char_start": 0,
+        "page_index": 1,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "WP-SA-PT-01_Prototype model_GIT Ommi Cha#3",
+    "question": "งาน สามารถเข6าถึงข6อมูล ปลายทางได6ภายในครั้งเดียว หรือกรณีหากต6องมีการสมัคร หรือการใช6งานที่เปZนขั้นตอน จะมีการควบคุม จำนวนการกดเพื่อให6สำเร็จไมMเกิน 3 ครั้ง - Easy to Access by Mega Menu ใช6วิธีการออกแบบเมนูที่เข6าถึงงM",
+    "expected_chunk_id": "1793",
+    "expected_source": {
+      "filename": "WP-SA-PT-01_Prototype model_GIT Ommi Channel_GIT.pdf",
+      "quote": "งาน สามารถเข6าถึงข6อมูล ปลายทางได6ภายในครั้งเดียว หรือกรณีหากต6องมีการสมัคร หรือการใช6งานที่เปZนขั้นตอน จะมีการควบคุม จำนวนการกดเพื่อให6สำเร็จไมMเกิน 3 ครั้ง - Easy to Access by Mega Menu ใช6วิธีการออกแบบเมนูที่เข6าถึงงM",
+      "page_index": 1,
+      "anchor": {
+        "bbox": {
+          "x": 84.959952,
+          "y": 130.80000000000007,
+          "x2": 525.2916480000004,
+          "y2": 419.28000000000003
+        },
+        "kind": "pdf_text",
+        "char_end": 1572,
+        "char_start": 783,
+        "page_index": 1,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "5.WP-SE-RISK-01_Risk Assess_GIT Omni Cha#14",
+    "question": "risk การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ",
+    "expected_chunk_id": "193",
+    "expected_source": {
+      "filename": "5.WP-SE-RISK-01_Risk Assess_GIT Omni Channel .xlsx",
+      "quote": "risk การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 2,
+        "cell_range": "B11:S11",
+        "sheet_name": "Internal Risk",
+        "anchor_cell": "B11",
+        "header_path": [
+          "การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project)"
+        ],
+        "record_label": "Internal Risk"
+      }
+    },
+    "doc_type": "risk_register",
+    "derived": true
+  },
+  {
+    "id": "5.WP-SE-RISK-01_Risk Assess_GIT Omni Cha#40",
+    "question": "risk การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ",
+    "expected_chunk_id": "219",
+    "expected_source": {
+      "filename": "5.WP-SE-RISK-01_Risk Assess_GIT Omni Channel .xlsx",
+      "quote": "risk การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project): Risk Response / Risk Treatment การประเมินความเสี่ยงของโครงการ",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "B11:S11",
+        "sheet_name": "External Risk",
+        "anchor_cell": "B11",
+        "header_path": [
+          "การประเมินความเสี่ยงของโครงการ (Risk Assessment of Project)"
+        ],
+        "record_label": "External Risk"
+      }
+    },
+    "doc_type": "risk_register",
+    "derived": true
+  },
+  {
+    "id": "12.WP-PA-BK-01_Backup_GIT Omni Channel.d#1",
+    "question": "roject Repository Back up #1 การสำรองข้อมูลโครงการผ่าน เครื่อง NAS ทุกวันศุกร์ Project R",
+    "expected_chunk_id": "793",
+    "expected_source": {
+      "filename": "12.WP-PA-BK-01_Backup_GIT Omni Channel.docx",
+      "quote": "roject Repository Back up #1 การสำรองข้อมูลโครงการผ่าน เครื่อง NAS ทุกวันศุกร์ Project R",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 1,
+        "char_end": 269,
+        "char_start": 0,
+        "has_tables": false,
+        "paragraphs": 16
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "10.WPChange Request Form-01_GIT Ommi Cha#3",
+    "question": "..............................................☐ ปฏิเสธการเปลี่ยนแปลงระบบ (ระบุสาเหตุ).......................................................................................................................................",
+    "expected_chunk_id": "1630",
+    "expected_source": {
+      "filename": "10.WPChange Request Form-01_GIT Ommi Channel.pdf",
+      "quote": "..............................................☐ ปฏิเสธการเปลี่ยนแปลงระบบ (ระบุสาเหตุ).......................................................................................................................................",
+      "page_index": 1,
+      "anchor": {
+        "bbox": {
+          "x": 77.664,
+          "y": 467.59,
+          "x2": 516.74128,
+          "y2": 771.34
+        },
+        "kind": "pdf_text",
+        "char_end": 1200,
+        "char_start": 0,
+        "page_index": 1,
+        "page_width_pt": 595.32,
+        "page_height_pt": 842.04
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "10.WPChange Request Form-01_GIT Ommi Cha#1",
+    "question": "☐ แก้ไขความผิดพลาดจากผู้ใช้งานระบบ ☐ มีความจำเป็นเร่งด่วนมากในการขอ☐ แก้ไขความผิดพลาดของระบบ เปลี่ยนแปลง (1-3 วันทำการ)☐ ปรับปรุงการทำงานให้เหมาะสมกับกระบวนการทำงาน☐ ปกติ สามารถเปลี่ยนแปลงตามความสำคัญของระบบงาน☐ สร้างกระ",
+    "expected_chunk_id": "1628",
+    "expected_source": {
+      "filename": "10.WPChange Request Form-01_GIT Ommi Channel.pdf",
+      "quote": "☐ แก้ไขความผิดพลาดจากผู้ใช้งานระบบ ☐ มีความจำเป็นเร่งด่วนมากในการขอ☐ แก้ไขความผิดพลาดของระบบ เปลี่ยนแปลง (1-3 วันทำการ)☐ ปรับปรุงการทำงานให้เหมาะสมกับกระบวนการทำงาน☐ ปกติ สามารถเปลี่ยนแปลงตามความสำคัญของระบบงาน☐ สร้างกระ",
+      "page_index": 0,
+      "anchor": {
+        "bbox": {
+          "x": 77.664,
+          "y": 402.17,
+          "x2": 523.33286,
+          "y2": 765.94
+        },
+        "kind": "pdf_text",
+        "char_end": 1200,
+        "char_start": 0,
+        "page_index": 0,
+        "page_width_pt": 595.32,
+        "page_height_pt": 842.04
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "ชุดคำสั่งของระบบ (Source Code).pdf#1",
+    "question": "ญมณีและ เครื่องประดับแหIงชาติ (องค>การมหาชน) พรMอมทั้งจัดเก็บชุดคำสั่ง (Source Code) ลงบนเครื่องแมIขIาย (NAS) เรียบรMอยแลMว โดยจัดระเบียบชุดคำสั่งใหMสามารถตรวจสอบไดMงIายแยกเป\\นฟ^งก>ช",
+    "expected_chunk_id": "1969",
+    "expected_source": {
+      "filename": "ชุดคำสั่งของระบบ (Source Code).pdf",
+      "quote": "ญมณีและ เครื่องประดับแหIงชาติ (องค>การมหาชน) พรMอมทั้งจัดเก็บชุดคำสั่ง (Source Code) ลงบนเครื่องแมIขIาย (NAS) เรียบรMอยแลMว โดยจัดระเบียบชุดคำสั่งใหMสามารถตรวจสอบไดMงIายแยกเป\\นฟ^งก>ช",
+      "page_index": 0,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 527.2698480000003,
+          "y2": 775.62588
+        },
+        "kind": "pdf_text",
+        "char_end": 548,
+        "char_start": 0,
+        "page_index": 0,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "5.WP-PS-PLAN-02_Project Plan_GIT Omni Ch#3",
+    "question": "รวมถึงมีการ ประชาสัมพันธ6 ขMาวสารกิจกรรมตMาง ๆ โดยมีบทความด`านอัญมณีและเครื่องประดับ ด`านการออกแบบ และสื่อการ เรียนรู`ทางออนไลน6ให`กับผู`ที่สนใจหรือบุคคลทั่วไปได`ทุก ๆ อุปกรณ6 ทุกที่ทุกเวลา ได`อยMางถูกต`อง รวดเร็ว และเข`",
+    "expected_chunk_id": "1565",
+    "expected_source": {
+      "filename": "5.WP-PS-PLAN-02_Project Plan_GIT Omni Channel.pdf",
+      "quote": "รวมถึงมีการ ประชาสัมพันธ6 ขMาวสารกิจกรรมตMาง ๆ โดยมีบทความด`านอัญมณีและเครื่องประดับ ด`านการออกแบบ และสื่อการ เรียนรู`ทางออนไลน6ให`กับผู`ที่สนใจหรือบุคคลทั่วไปได`ทุก ๆ อุปกรณ6 ทุกที่ทุกเวลา ได`อยMางถูกต`อง รวดเร็ว และเข`",
+      "page_index": 3,
+      "anchor": {
+        "bbox": {
+          "x": 51.600096,
+          "y": 25.680000000000064,
+          "x2": 528.3849600000001,
+          "y2": 808.8
+        },
+        "kind": "pdf_text",
+        "char_end": 1197,
+        "char_start": 0,
+        "page_index": 3,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "contract",
+    "derived": true
+  },
+  {
+    "id": "5.WP-PS-PLAN-02_Project Plan_GIT Omni Ch#6",
+    "question": "ญด`านการวิเคราะห6และออกแบบระบบ (System Analyst) 64,200 1 คน X 64,200 บาท 1.3 ผู`เชี่ยวชาญด`านการพัฒนาระบบ (Developer) 201,750 1 คน X 50,000 บาท 1.4 ผู`เชี่ยวชาญด`านการทดสอบระบบ (Tester) 64,200 1 คน X 19,000 บาท 1.5 ผู`ติ",
+    "expected_chunk_id": "1568",
+    "expected_source": {
+      "filename": "5.WP-PS-PLAN-02_Project Plan_GIT Omni Channel.pdf",
+      "quote": "ญด`านการวิเคราะห6และออกแบบระบบ (System Analyst) 64,200 1 คน X 64,200 บาท 1.3 ผู`เชี่ยวชาญด`านการพัฒนาระบบ (Developer) 201,750 1 คน X 50,000 บาท 1.4 ผู`เชี่ยวชาญด`านการทดสอบระบบ (Tester) 64,200 1 คน X 19,000 บาท 1.5 ผู`ติ",
+      "page_index": 5,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 25.680000000000007,
+          "x2": 772.1848800000002,
+          "y2": 562.0799999999999
+        },
+        "kind": "pdf_text",
+        "char_end": 1148,
+        "char_start": 0,
+        "page_index": 5,
+        "page_width_pt": 841.92,
+        "page_height_pt": 595.2
+      }
+    },
+    "doc_type": "contract",
+    "derived": true
+  },
+  {
+    "id": "WP-SR-RS-01_Ver&Val Internal_GIT Ommi Ch#2",
+    "question": "ฟต?แวร?ที่สFงมอบตรงตามวัตถุประสงค?ที่ตั้งใจไว*3 ความต*องการการทำงาน ระบุการดำเนินการหลักที่ซอฟต?แวร?ต*องดำเนินการ เชFน การประมวลผล ข*อมูล การดำเนินการของอินเทอร?เฟซผู*ใช* หรือการตอบสนองของระบบตFออินพุตเฉพาะ ข*อกำหนด แตFล",
+    "expected_chunk_id": "1717",
+    "expected_source": {
+      "filename": "WP-SR-RS-01_Ver&Val Internal_GIT Ommi Channel.pdf",
+      "quote": "ฟต?แวร?ที่สFงมอบตรงตามวัตถุประสงค?ที่ตั้งใจไว*3 ความต*องการการทำงาน ระบุการดำเนินการหลักที่ซอฟต?แวร?ต*องดำเนินการ เชFน การประมวลผล ข*อมูล การดำเนินการของอินเทอร?เฟซผู*ใช* หรือการตอบสนองของระบบตFออินพุตเฉพาะ ข*อกำหนด แตFล",
+      "page_index": 1,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 24.960000000000036,
+          "x2": 540.0009600000001,
+          "y2": 757.92
+        },
+        "kind": "pdf_text",
+        "char_end": 1113,
+        "char_start": 0,
+        "page_index": 1,
+        "page_width_pt": 612,
+        "page_height_pt": 792
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "WP-SR-RS-01_Ver&Val Internal_GIT Ommi Ch#1",
+    "question": "ุFง 3. นายเศรษฐกิจ หมื่นนาค 4. นายภานุวัตร สุทธิวงค?เริ่มประชุมเวลา 13.30 น.วาระที่ 1 เรื่องที่แจ*งให*ที่ประชุมทราบผู*จัดการโครงการ แจ*งให*ที่ประชุมทราบถึงรายละเอียดในการประชุมครั้งนี้ เปVนการประชุมเพื่อสรุปแผนการ ดำเนิน",
+    "expected_chunk_id": "1716",
+    "expected_source": {
+      "filename": "WP-SR-RS-01_Ver&Val Internal_GIT Ommi Channel.pdf",
+      "quote": "ุFง 3. นายเศรษฐกิจ หมื่นนาค 4. นายภานุวัตร สุทธิวงค?เริ่มประชุมเวลา 13.30 น.วาระที่ 1 เรื่องที่แจ*งให*ที่ประชุมทราบผู*จัดการโครงการ แจ*งให*ที่ประชุมทราบถึงรายละเอียดในการประชุมครั้งนี้ เปVนการประชุมเพื่อสรุปแผนการ ดำเนิน",
+      "page_index": 0,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 24.960000000000036,
+          "x2": 540.4391760000004,
+          "y2": 757.92
+        },
+        "kind": "pdf_text",
+        "char_end": 808,
+        "char_start": 0,
+        "page_index": 0,
+        "page_width_pt": 612,
+        "page_height_pt": 792
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "11.WP-SE-Correction-01_GIT Ommi Channel.#6",
+    "question": ": เลือกรายการที่ต้องการลบ กดปุ่ม \"ลบ\" ที่รายการนั้นๆ D: ระบบแสดง Popup ยืนยันการลบข้อมูล กด \"ตกลง\" ระบบจะลบข้อมูลนั้นๆ กด \"ยกเลิก\" ระบบจะยังไม่ทำการลบข้อมูลนั้นๆ E: Pass F: 2024-11-26 A: TC_Service fee_04 B: กรณีลบข้อมูล",
+    "expected_chunk_id": "629",
+    "expected_source": {
+      "filename": "11.WP-SE-Correction-01_GIT Ommi Channel.xlsx",
+      "quote": ": เลือกรายการที่ต้องการลบ กดปุ่ม \"ลบ\" ที่รายการนั้นๆ D: ระบบแสดง Popup ยืนยันการลบข้อมูล กด \"ตกลง\" ระบบจะลบข้อมูลนั้นๆ กด \"ยกเลิก\" ระบบจะยังไม่ทำการลบข้อมูลนั้นๆ E: Pass F: 2024-11-26 A: TC_Service fee_04 B: กรณีลบข้อมูล",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "part": 1,
+        "sheet_id": 2,
+        "cell_range": "A8:J18",
+        "sheet_name": "GIT  Test Case",
+        "anchor_cell": "A8",
+        "header_path": [
+          "Created by"
+        ],
+        "record_label": "2024-12-04"
+      }
+    },
+    "doc_type": "test_case",
+    "derived": true
+  },
+  {
+    "id": "11.WP-SE-Correction-01_GIT Ommi Channel.#16",
+    "question": "รูปภาพและวิดีโอ กรอกข้อมูลครบถ้วนและถูกต้อง กดปุ่ม \"บันทึก\" D: ระบบจะทำการจัดเก็บข้อมูล และแสดงผลหน้ารายการ หน้าเว็บไซต์ : เมื่อคลิกที่เนื้อหา จะไปยังลิงก์นั้นๆ E: Pass F: 2024-11-26 A: TC_GIT Channel_3 B: กรณีเพิ่มข้อม",
+    "expected_chunk_id": "639",
+    "expected_source": {
+      "filename": "11.WP-SE-Correction-01_GIT Ommi Channel.xlsx",
+      "quote": "รูปภาพและวิดีโอ กรอกข้อมูลครบถ้วนและถูกต้อง กดปุ่ม \"บันทึก\" D: ระบบจะทำการจัดเก็บข้อมูล และแสดงผลหน้ารายการ หน้าเว็บไซต์ : เมื่อคลิกที่เนื้อหา จะไปยังลิงก์นั้นๆ E: Pass F: 2024-11-26 A: TC_GIT Channel_3 B: กรณีเพิ่มข้อม",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "part": 1,
+        "sheet_id": 2,
+        "cell_range": "A45:J57",
+        "sheet_name": "GIT  Test Case",
+        "anchor_cell": "A45",
+        "header_path": [
+          "Created by"
+        ],
+        "record_label": "2024-12-04"
+      }
+    },
+    "doc_type": "test_case",
+    "derived": true
+  },
+  {
+    "id": "18.WP-SA-SD-01_Software Design_GIT Ommi #1",
+    "question": "การ GIT Omni Channel สามารถออกแบบระบบเปfน 2 สEวน ดังนี้ส1วนที่ 1 หน6าหลักของเว็บไซต. (Main Page) ประกอบด+วย 3 สEวน ดังนี้1) Page Header ประกอบด+วย - ปุjมรEวมงานกับเรา และแจ+งเรื่องร+องเรียน เพื่อให+ผู+ใช+งานสามารถเข+าถึง",
+    "expected_chunk_id": "1719",
+    "expected_source": {
+      "filename": "18.WP-SA-SD-01_Software Design_GIT Ommi Channel_GIT.pdf",
+      "quote": "การ GIT Omni Channel สามารถออกแบบระบบเปfน 2 สEวน ดังนี้ส1วนที่ 1 หน6าหลักของเว็บไซต. (Main Page) ประกอบด+วย 3 สEวน ดังนี้1) Page Header ประกอบด+วย - ปุjมรEวมงานกับเรา และแจ+งเรื่องร+องเรียน เพื่อให+ผู+ใช+งานสามารถเข+าถึง",
+      "page_index": 0,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 526.8789119999998,
+          "y2": 774.503544
+        },
+        "kind": "pdf_text",
+        "char_end": 1200,
+        "char_start": 0,
+        "page_index": 0,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "18.WP-SA-SD-01_Software Design_GIT Ommi #7",
+    "question": "งอุปกรณLแสดงผล อีกทั้งยังสามารถจัดเก็บข+อมูลหรือสารสนเทศเหลEานั้นลง ในสื่อจัดเก็บข+อมูล เชEน ฮารLดดิสกL แฟลชไดรLฟ เปfนต+น3) อุปกรณ.เคลื่อนที่ (Mobile Devices) คือ คำทั่วไปที่ใช+เรียกคอมพิวเตอรLพกพา Smart Phone และ Tablet",
+    "expected_chunk_id": "1725",
+    "expected_source": {
+      "filename": "18.WP-SA-SD-01_Software Design_GIT Ommi Channel_GIT.pdf",
+      "quote": "งอุปกรณLแสดงผล อีกทั้งยังสามารถจัดเก็บข+อมูลหรือสารสนเทศเหลEานั้นลง ในสื่อจัดเก็บข+อมูล เชEน ฮารLดดิสกL แฟลชไดรLฟ เปfนต+น3) อุปกรณ.เคลื่อนที่ (Mobile Devices) คือ คำทั่วไปที่ใช+เรียกคอมพิวเตอรLพกพา Smart Phone และ Tablet",
+      "page_index": 4,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 279.6000000000001,
+          "x2": 526.081992,
+          "y2": 638.1600000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 1801,
+        "char_start": 604,
+        "page_index": 4,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "10.WPChange Request Form-01_GIT Ommi Cha#3",
+    "question": "ปลี่ยนแปลงระบบ 21/11/2024 วันที่จบการดำเนินการเปลี่ยนแปลงระบบ 21/11/2024 แผนการทำการทดสอบ และแผนการกู้ข้อมูล แผนการทดสอบ (Test Plan) แผนการกู้ข้อมูล (Recovery Plan) 1. กดเพิ่มรายการปฏิทินกิจกรรม อัพโหลดไฟล์ .avi ระบบจะต้",
+    "expected_chunk_id": "616",
+    "expected_source": {
+      "filename": "10.WPChange Request Form-01_GIT Ommi Channel(2).docx",
+      "quote": "ปลี่ยนแปลงระบบ 21/11/2024 วันที่จบการดำเนินการเปลี่ยนแปลงระบบ 21/11/2024 แผนการทำการทดสอบ และแผนการกู้ข้อมูล แผนการทดสอบ (Test Plan) แผนการกู้ข้อมูล (Recovery Plan) 1. กดเพิ่มรายการปฏิทินกิจกรรม อัพโหลดไฟล์ .avi ระบบจะต้",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 3,
+        "char_end": 3238,
+        "char_start": 2040,
+        "has_tables": true,
+        "paragraphs": 137
+      }
+    },
+    "doc_type": "test_report",
+    "derived": true
+  },
+  {
+    "id": "10.WPChange Request Form-01_GIT Ommi Cha#2",
+    "question": ".............................. ......................................................................................................................................................................... ความเห็นผู้บังคับบั",
+    "expected_chunk_id": "615",
+    "expected_source": {
+      "filename": "10.WPChange Request Form-01_GIT Ommi Channel(2).docx",
+      "quote": ".............................. ......................................................................................................................................................................... ความเห็นผู้บังคับบั",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 2,
+        "char_end": 2194,
+        "char_start": 1005,
+        "has_tables": true,
+        "paragraphs": 137
+      }
+    },
+    "doc_type": "test_report",
+    "derived": true
+  },
+  {
+    "id": "6.WP-PS-MEET-01_Kick off Costumer _GIT O#2",
+    "question": "ument Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-End Dev & Back-end Dev Sprint 2 ส่งมอบงานงวดที่ 1 ส่งมอบงานงวดที่ 1 Back-end Dev Sprint 1 / Recheck Data & Information Back-end Dev Sprint 1 / Recheck",
+    "expected_chunk_id": "303",
+    "expected_source": {
+      "filename": "6.WP-PS-MEET-01_Kick off Costumer _GIT Omni Channel_101067.docx",
+      "quote": "ument Workflow & Document Front-End Dev & Back-end Dev Sprint 2 Front-End Dev & Back-end Dev Sprint 2 ส่งมอบงานงวดที่ 1 ส่งมอบงานงวดที่ 1 Back-end Dev Sprint 1 / Recheck Data & Information Back-end Dev Sprint 1 / Recheck",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 2,
+        "char_end": 1801,
+        "char_start": 611,
+        "has_tables": true,
+        "paragraphs": 302
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "6.WP-PS-MEET-01_Kick off Costumer _GIT O#3",
+    "question": "ement Plan Phase 2 Plan Phase 2 October November December (week 1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Wo",
+    "expected_chunk_id": "304",
+    "expected_source": {
+      "filename": "6.WP-PS-MEET-01_Kick off Costumer _GIT Omni Channel_101067.docx",
+      "quote": "ement Plan Phase 2 Plan Phase 2 October November December (week 1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4) System Analysis System Analysis Workflow & Document Wo",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 3,
+        "char_end": 2826,
+        "char_start": 1651,
+        "has_tables": true,
+        "paragraphs": 302
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "7.WP-PS-PR-01_Repository_GIT Omni Channe#1",
+    "question": "ษัทฯ ได้มีการจัดเก็บข้อมูลโครงการในผ่านระบบปฏิบัติการ OnedrivePr",
+    "expected_chunk_id": "1583",
+    "expected_source": {
+      "filename": "7.WP-PS-PR-01_Repository_GIT Omni Channel.pdf",
+      "quote": "ษัทฯ ได้มีการจัดเก็บข้อมูลโครงการในผ่านระบบปฏิบัติการ OnedrivePr",
+      "page_index": 0,
+      "anchor": {
+        "bbox": {
+          "x": 72.024,
+          "y": 38.88,
+          "x2": 425.82484,
+          "y2": 771.82
+        },
+        "kind": "pdf_text",
+        "char_end": 192,
+        "char_start": 0,
+        "page_index": 0,
+        "page_width_pt": 595.32,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  },
+  {
+    "id": "SOW-DMCR-MOU.docx#1",
+    "question": "ย่างน้อย และทำงานได้อย่างมีประสิทธิภาพ (5) สามารถรองรับการใช้งานของเว็บไซต์รวมข้อมูลบันทึกความเข้าใจ (MOU) ที่เป็นภาษาไทยได้ โดยต้องแสดงผลภาษาที่มีอยู่ในฐานข้อมูลของระบบได้อย่างถูกต้อง ไม่ผิดเพี้ยน (6) ออกแบบและปรับปรุงเ",
+    "expected_chunk_id": "142",
+    "expected_source": {
+      "filename": "SOW-DMCR-MOU.docx",
+      "quote": "ย่างน้อย และทำงานได้อย่างมีประสิทธิภาพ (5) สามารถรองรับการใช้งานของเว็บไซต์รวมข้อมูลบันทึกความเข้าใจ (MOU) ที่เป็นภาษาไทยได้ โดยต้องแสดงผลภาษาที่มีอยู่ในฐานข้อมูลของระบบได้อย่างถูกต้อง ไม่ผิดเพี้ยน (6) ออกแบบและปรับปรุงเ",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 1,
+        "char_end": 1197,
+        "char_start": 0,
+        "has_tables": false,
+        "paragraphs": 22
+      }
+    },
+    "doc_type": "contract",
+    "derived": true
+  },
+  {
+    "id": "SOW-DMCR-MOU.docx#2",
+    "question": "ารเว็บไซต์โดยผ่านระบบบริหารจัดการผู้ใช้งานแบบรวมศูนย์ (Single Sign On : SSO) ของกรม ในรูปแบบของการเข้าสู่ระบบโดยชื่อผู้ใช้งานที่เชื่อมกับข้อมูลของระบบ One Account ของกรมได้ (14) สามารถรองรับการเข้าสู่ระบบบริหารจัดการเว็บ",
+    "expected_chunk_id": "143",
+    "expected_source": {
+      "filename": "SOW-DMCR-MOU.docx",
+      "quote": "ารเว็บไซต์โดยผ่านระบบบริหารจัดการผู้ใช้งานแบบรวมศูนย์ (Single Sign On : SSO) ของกรม ในรูปแบบของการเข้าสู่ระบบโดยชื่อผู้ใช้งานที่เชื่อมกับข้อมูลของระบบ One Account ของกรมได้ (14) สามารถรองรับการเข้าสู่ระบบบริหารจัดการเว็บ",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 2,
+        "char_end": 2153,
+        "char_start": 1047,
+        "has_tables": false,
+        "paragraphs": 22
+      }
+    },
+    "doc_type": "contract",
+    "derived": true
+  },
+  {
+    "id": "8.WP-PE-MEET-01_Process Internal _GIT Om#7",
+    "question": "12/244 Setting & Installation 2/12/24 – 6/12/24 6/12/245 Document Phase 2 2/12/24 – 13/12/24 10/12/246 Training 16/12/24 – 20/12/24 20/12/247 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/248 ส่งมอบงานงวดที่ 2 23/12",
+    "expected_chunk_id": "1606",
+    "expected_source": {
+      "filename": "8.WP-PE-MEET-01_Process Internal _GIT Omni Channel_211067.pdf",
+      "quote": "12/244 Setting & Installation 2/12/24 – 6/12/24 6/12/245 Document Phase 2 2/12/24 – 13/12/24 10/12/246 Training 16/12/24 – 20/12/24 20/12/247 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/248 ส่งมอบงานงวดที่ 2 23/12",
+      "page_index": 6,
+      "anchor": {
+        "bbox": {
+          "x": 72.024,
+          "y": 20.664,
+          "x2": 720.2640000000001,
+          "y2": 577.44
+        },
+        "kind": "pdf_text",
+        "char_end": 793,
+        "char_start": 0,
+        "page_index": 6,
+        "page_width_pt": 792,
+        "page_height_pt": 612
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "8.WP-PE-MEET-01_Process Internal _GIT Om#6",
+    "question": "(week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4)Weekly Update Plan Phase 2System AnalysisWorkflow & DocumentFront-End Dev & Back-end",
+    "expected_chunk_id": "1605",
+    "expected_source": {
+      "filename": "8.WP-PE-MEET-01_Process Internal _GIT Omni Channel_211067.pdf",
+      "quote": "(week 2) (week 3) (week 4) (week 1) (week 2) (week 3) (week 4)Weekly Update Plan Phase 2System AnalysisWorkflow & DocumentFront-End Dev & Back-end",
+      "page_index": 5,
+      "anchor": {
+        "bbox": {
+          "x": 72.024,
+          "y": 20.664,
+          "x2": 720.2640000000001,
+          "y2": 577.44
+        },
+        "kind": "pdf_text",
+        "char_end": 439,
+        "char_start": 0,
+        "page_index": 5,
+        "page_width_pt": 792,
+        "page_height_pt": 612
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "Project_ DMCR MOU.docx#1",
+    "question": "webplus/backoffice26-dmcr-mou Branch : develop Stack : React Repo api : https://github.com/Wewebplus/api26-dmcr-mou Branch : develop Stack : Nest.j",
+    "expected_chunk_id": "141",
+    "expected_source": {
+      "filename": "Project_ DMCR MOU.docx",
+      "quote": "webplus/backoffice26-dmcr-mou Branch : develop Stack : React Repo api : https://github.com/Wewebplus/api26-dmcr-mou Branch : develop Stack : Nest.j",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 1,
+        "char_end": 444,
+        "char_start": 0,
+        "has_tables": false,
+        "paragraphs": 21
+      }
+    },
+    "doc_type": "contract",
+    "derived": true
+  },
+  {
+    "id": "6.WP-PS-MEET-01_Kick off Costumer _GIT O#5",
+    "question": "12/244 Setting & Installation 2/12/24 – 6/12/24 6/12/245 Document Phase 2 2/12/24 – 13/12/24 10/12/246 Training 16/12/24 – 20/12/24 20/12/247 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/248 ส่งมอบงานงวดที่ 2 23/12",
+    "expected_chunk_id": "1576",
+    "expected_source": {
+      "filename": "6.WP-PS-MEET-01_Kick off Costumer _GIT Omni Channel_101067.pdf",
+      "quote": "12/244 Setting & Installation 2/12/24 – 6/12/24 6/12/245 Document Phase 2 2/12/24 – 13/12/24 10/12/246 Training 16/12/24 – 20/12/24 20/12/247 Online Website (Go-Live) 23/12/24 – 27/12/24 27/12/248 ส่งมอบงานงวดที่ 2 23/12",
+      "page_index": 4,
+      "anchor": {
+        "bbox": {
+          "x": 72.024,
+          "y": 20.664,
+          "x2": 720.1440000000001,
+          "y2": 577.44
+        },
+        "kind": "pdf_text",
+        "char_end": 794,
+        "char_start": 0,
+        "page_index": 4,
+        "page_width_pt": 792,
+        "page_height_pt": 612
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "6.WP-PS-MEET-01_Kick off Costumer _GIT O#3",
+    "question": "0/242 Workflow 14/10/24 – 25/10/24 25/10/243 Document 14/10/24 – 25/10/24 8/11/244 Back-end Dev Sprint 1 21/10/24 – 28/11/24 28/11/245 Document Phase 1 4/11/24 – 8/11/24 8/11/246 Recheck Data & Information 4/11/24 – 8",
+    "expected_chunk_id": "1574",
+    "expected_source": {
+      "filename": "6.WP-PS-MEET-01_Kick off Costumer _GIT Omni Channel_101067.pdf",
+      "quote": "0/242 Workflow 14/10/24 – 25/10/24 25/10/243 Document 14/10/24 – 25/10/24 8/11/244 Back-end Dev Sprint 1 21/10/24 – 28/11/24 28/11/245 Document Phase 1 4/11/24 – 8/11/24 8/11/246 Recheck Data & Information 4/11/24 – 8",
+      "page_index": 2,
+      "anchor": {
+        "bbox": {
+          "x": 72.024,
+          "y": 20.664,
+          "x2": 720.1440000000001,
+          "y2": 577.44
+        },
+        "kind": "pdf_text",
+        "char_end": 653,
+        "char_start": 0,
+        "page_index": 2,
+        "page_width_pt": 792,
+        "page_height_pt": 612
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "WP-SR-RS-01_Ver&Val Internal_GIT Ommi Ch#1",
+    "question": "GIT Omni Channel พร้อมทั้งนำเสนอรายละเอียดต่าง ๆ ของโครงการ รวมถึงการพัฒนาระบบเว็บไซต์ ดังนี้ 1. นำเสนอข้อมูลความต้องการของระบบ (SRS) อ้างอิง เอกสารWP-SR-RS-01_SRS_GIT Ommi Channel 2. ยืนยันความถูกต้องครบถ้วน และอนุมัติ",
+    "expected_chunk_id": "829",
+    "expected_source": {
+      "filename": "WP-SR-RS-01_Ver&Val Internal_GIT Ommi Channel.docx",
+      "quote": "GIT Omni Channel พร้อมทั้งนำเสนอรายละเอียดต่าง ๆ ของโครงการ รวมถึงการพัฒนาระบบเว็บไซต์ ดังนี้ 1. นำเสนอข้อมูลความต้องการของระบบ (SRS) อ้างอิง เอกสารWP-SR-RS-01_SRS_GIT Ommi Channel 2. ยืนยันความถูกต้องครบถ้วน และอนุมัติ",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 1,
+        "char_end": 1188,
+        "char_start": 0,
+        "has_tables": true,
+        "paragraphs": 93
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "WP-SR-RS-01_Ver&Val Internal_GIT Ommi Ch#2",
+    "question": "องการ กำหนดเวลา หรือข้อจำกัดของทรัพยากรที่อาจส่งผลต่อโครงการ 5 ฟังก์ชั่นระบบ สรุปฟังก์ชันหลักที่ซอฟต์แวร์จะให้ โดยให้คำอธิบายทั่วไปและเน้นที่การทำงานหลัก บริษัทฯ เห็นชอบ และยืนยันเอกสารสรุปข้อมูลความต้องการของระบบ (SRS)",
+    "expected_chunk_id": "830",
+    "expected_source": {
+      "filename": "WP-SR-RS-01_Ver&Val Internal_GIT Ommi Channel.docx",
+      "quote": "องการ กำหนดเวลา หรือข้อจำกัดของทรัพยากรที่อาจส่งผลต่อโครงการ 5 ฟังก์ชั่นระบบ สรุปฟังก์ชันหลักที่ซอฟต์แวร์จะให้ โดยให้คำอธิบายทั่วไปและเน้นที่การทำงานหลัก บริษัทฯ เห็นชอบ และยืนยันเอกสารสรุปข้อมูลความต้องการของระบบ (SRS)",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 2,
+        "char_end": 2198,
+        "char_start": 1036,
+        "has_tables": true,
+        "paragraphs": 93
+      }
+    },
+    "doc_type": "meeting_record",
+    "derived": true
+  },
+  {
+    "id": "Project_ GIT Conference.docx#1",
+    "question": "t-con Branch : main Stack : PHP รันบน localhost/dev25-git-con หรือ localh",
+    "expected_chunk_id": "1526",
+    "expected_source": {
+      "filename": "Project_ GIT Conference.docx",
+      "quote": "t-con Branch : main Stack : PHP รันบน localhost/dev25-git-con หรือ localh",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 1,
+        "char_end": 221,
+        "char_start": 0,
+        "has_tables": false,
+        "paragraphs": 6
+      }
+    },
+    "doc_type": "unclassified",
+    "derived": true
+  }
+]
