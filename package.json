@@ -17,7 +17,7 @@
     "thai-checks": "node scripts/s0-thai-checks.mjs",
     "db-checks": "node scripts/s0-db-checks.mjs",
     "http-checks": "node scripts/s1-http-checks.mjs",
-    "verify": "npm run thai-checks && npm run guards && npm run typecheck && npm run build && npm run guards:bundle",
+    "verify": "npm run thai-checks && npm run zip-checks && npm run guards && npm run typecheck && npm run build && npm run guards:bundle",
     "db:push": "node scripts/db-push.mjs",
     "db:seed": "node -e \"console.error('Run: psql \\\"$DIRECT_URL\\\" -f supabase/seed.sql  (needs a POSIX shell; npm uses cmd.exe on Windows)'); process.exit(1)\"",
     "rls-test": "node scripts/rls-test.mjs",
@@ -26,12 +26,14 @@
     "db:types": "node scripts/gen-types.mjs",
     "env-check": "node scripts/env-check.mjs",
     "prebuild": "node scripts/check-build-env.mjs",
-    "admin:sync": "node scripts/admin-sync.mjs"
+    "admin:sync": "node scripts/admin-sync.mjs",
+    "zip-checks": "node --no-warnings scripts/s2-zip-checks.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.111.0",
+    "hash-wasm": "^4.12.0",
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

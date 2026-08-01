@@ -140,8 +140,65 @@ function t6_offsetsAgree() {
 
 console.log('\nS0 · Thai checks that need no database and no vendor\n')
 
+/**
+ * t7 — a ZIP filename written by Thai Windows survives being read back.
+ *
+ * SPRINTS.md S2: "Thai filenames survive archive expansion intact."
+ *
+ * A ZIP stores a filename as RAW BYTES plus one flag. Bit 11 (0x800) of the
+ * general purpose bit flag means UTF-8. When Windows Explorer on a Thai-locale
+ * machine writes an archive it does NOT set that flag, and the bytes are the
+ * system ANSI codepage — CP874. The APPNOTE specification says an unflagged
+ * name is CP437, and following that literally is what mojibakes every Thai
+ * filename in the corpus.
+ *
+ * This asserts the three facts `src/lib/ingest/zip.ts` depends on. It does not
+ * import that module — it is a browser module built on Blob and
+ * DecompressionStream — so what is checked here is the PREMISE, and the premise
+ * is where the damage happens.
+ *
+ * It also pins the specific mistake that was made and caught while writing it:
+ * `TextDecoder` has NO cp437 label (checked — it throws), and the nearest
+ * plausible substitute, `ibm866`, is CYRILLIC. Decoding with ibm866 while
+ * calling the result CP437 yields confident box-drawing garbage.
+ */
+function t7_zipFilenameEncoding() {
+  // guard-allow:no-thai-in-ui — corpus fixture, not a UI string.
+  const EXPECTED = 'รายงาน'                    // "report"
+  // The same word as CP874/TIS-620 bytes, which is what lands in the archive.
+  const cp874 = Uint8Array.from([0xC3, 0xD2, 0xC2, 0xA7, 0xD2, 0xB9])
+
+  const asThai = new TextDecoder('windows-874').decode(cp874)
+  const asLatin = new TextDecoder('windows-1252').decode(cp874)
+
+  // The heuristic zip.ts uses to spot a Thai name: every high byte in the
+  // TIS-620 range. CP437 box-drawing names fall outside it.
+  const allThaiRange = cp874.every((b) => b >= 0xA1 && b <= 0xFB)
+
+  let cp437Available = true
+  try { new TextDecoder('cp437') } catch { cp437Available = false }
+
+  const pass =
+    asThai === EXPECTED &&
+    asThai.normalize('NFC') === asThai &&
+    asLatin !== EXPECTED &&
+    allThaiRange &&
+    cp437Available === false
+
+  record(7, 'a CP874 zip filename decodes back to Thai, and the wrong codepage is visibly wrong',
+    pass,
+    [
+      `windows-874  -> ${asThai}   ${[...asThai].map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')).join(' ')}`,
+      `windows-1252 -> ${asLatin}   (mojibake, and unrecoverable — the mapping is lossy)`,
+      `all high bytes within TIS-620 0xA1-0xFB: ${allThaiRange}`,
+      `TextDecoder supports a 'cp437' label: ${cp437Available}  ← it does not, so the`,
+      `  APPNOTE fallback is unreachable and zip.ts uses windows-1252, named honestly.`,
+    ].join('\n'))
+}
+
 const checks = [t1_icuPresent, t2_segmentsRealThai, t3_unsegmentedIsOneToken,
-                t4_nfcIsLengthStable, t5_thaiDigits, t6_offsetsAgree]
+                t4_nfcIsLengthStable, t5_thaiDigits, t6_offsetsAgree,
+                t7_zipFilenameEncoding]
 for (const c of checks) c()
 
 const failed = results.filter(r => r.pass === false)
