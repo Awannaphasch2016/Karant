@@ -149,9 +149,16 @@ start S1 to feel productive.
 Spec: `PHASE-1.md` §4.1, §9, §12A, §12F
 
 ### Do
-1. Three Supabase Cloud projects: `karant-dev`, `karant-test`, `karant-prod`.
-   Region `ap-southeast-1`. **No Docker, no local stack.**
-2. `supabase db push` applies `0001` → `0005`. Seed `karant-dev` only.
+1. ~~Three Supabase Cloud projects: `karant-dev`, `karant-test`, `karant-prod`.~~
+   **TWO: `karant-stage` and `karant-prod`**, region `ap-southeast-1`. Decided
+   2026-08-01. The dedicated `karant-test` was cut on the judgement that the
+   isolation suite only ever deletes its own fixed-uuid fixtures, and that its
+   trigger disable sits inside a transaction that rolls back on a crash — both
+   verified in `rls-test.mjs` before agreeing. The cost accepted is that the
+   destructive suite runs against the same project development uses, which is
+   why interlock 3 became an un-overridable production refusal rather than a
+   name check. **No Docker, no local stack.**
+2. `supabase db push` applies `0001` → `0011`. Seed `karant-dev` only.
 3. Next.js on Vercel Pro with Fluid Compute, deployed day one.
 4. Auth wiring: `@supabase/ssr`, middleware, `getUser()` never `getSession()`.
 5. **Decide and implement the agent-token route** — user token plus a
@@ -184,23 +191,40 @@ below is ticked from having read the code.
       partial state. A static sweep of all six migrations for `LANGUAGE sql`
       functions reading a later-created table found this one and no others.
 
-**Needs `karant-test` — blocked on a second project:**
-- [ ] `npm run rls-test` — **12/12**, against `karant-test`, over the session
-      pooler
-- [ ] The test script refuses a port-6543 URL, refuses without
-      `KARANT_ALLOW_DESTRUCTIVE_TEST=1`, and refuses a non-test connection string
-- [x] Every table in `public` has `relrowsecurity = true` (invariant 1) —
-      **confirmed at runtime**: 24 tables, all with `relrowsecurity = true`,
-      22 of them also `FORCE`. `npm run db-checks` check 4.
-- [ ] A junior cannot see a `cost_sheet` **document or its chunks** (invariant 8)
-- [ ] A senior sees only assigned projects; a manager sees the whole org (9)
-- [ ] A `touches_auth` ask is answerable only by a manager (10)
-- [ ] A manager **cannot** change a role or assign a project (11)
-- [ ] An admin cannot promote anyone to owner (12); deleting the last owner is
-      rejected by the trigger
-- [ ] An agent principal is proven caged by invariant 3
+**The twelve isolation invariants — all passing, 2026-07-31.**
 
-**Proven against the real hosted project (`karant-dev`), 2026-07-30:**
+Run repeatedly against `karant-stage` while it was empty, and again after real
+data existed. The interlocks make that safe: interlock 4 asks whether the target
+holds anything, not what it is called.
+
+~~A dedicated `karant-test` project is still worth creating before the corpus
+lands.~~ **Cut 2026-08-01 — the estate is `karant-stage` and `karant-prod`, and
+that is the whole estate.** The reasoning is recorded under S1 item 1. The
+interlocks were rewritten rather than renamed to carry the extra weight: the
+production refusal now has no override, and the acknowledgement must match the
+target's ref instead of merely being non-empty.
+
+- [x] `npm run rls-test` — **12/12**, over the session pooler
+- [x] The script refuses a port-6543 URL, refuses without
+      `KARANT_ALLOW_DESTRUCTIVE_TEST=1`, refuses a non-test connection string,
+      and refuses a database that holds data it was not told to wipe
+- [x] Every table in `public` has `relrowsecurity = true` (invariant 1) —
+      confirmed at runtime: **26 tables**, all true, 24 also `FORCE`
+- [x] A junior cannot see a `cost_sheet` **document or its chunks** (invariant 8)
+      — measured manager{docs:1,chunks:1} senior{0,0} junior{0,0}
+- [x] A senior sees only assigned projects; a manager sees the whole org (9)
+      — measured manager=2 senior=1
+- [x] A `touches_auth` ask is answerable only by a manager (10)
+      — measured manager=1 senior=0 junior=0
+- [x] A manager **cannot** change a role or assign a project (11)
+      — measured manager{role:0 assign:42501 list:0}
+- [x] An admin cannot promote anyone to owner (12) — self=0 rows, other=42501.
+      Deleting the last owner is rejected by `guard_last_owner`, which fired
+      during teardown and had to be disabled by name to clean up
+- [x] An agent principal is proven caged by invariant 3, and by invariant 4:
+      it cannot write `usage_ledger` (42501) or another run (0 rows)
+
+**Proven against the real hosted project (`karant-stage`), 2026-07-30:**
 - [x] **The browser reaches Supabase and authenticates.** `POST
       /auth/v1/token?grant_type=password` returned **400
       `{"error_code":"invalid_credentials"}`** for a deliberately wrong
@@ -214,12 +238,11 @@ below is ticked from having read the code.
       variable rather than letting `undefined` reach the client, which reports
       "Invalid API key" and names nothing
 
-- [ ] **`supabase db push` has NOT been run against this project.** Probed
-      2026-07-30: `GET /rest/v1/orgs` → `PGRST205 Could not find the table
-      'public.orgs' in the schema cache`, same for `projects`, `ai_settings`,
-      `karant_whoami` and `check_coverage`. The database behind the working URL
-      and key is **empty**. Sign-in reaches Supabase, but anything past it has no
-      schema to read. This is the next action, and it needs `DIRECT_URL`.
+- [x] ~~**`supabase db push` has NOT been run against this project.**~~ It has,
+      2026-07-31. That box was written on 2026-07-30 when `GET /rest/v1/orgs`
+      returned `PGRST205 Could not find the table 'public.orgs'`; the schema now
+      applies cleanly through `0011` and the same request returns `401`, refused
+      at the grant level rather than filtered to empty.
 
 **Generated types — DONE, 2026-07-31:**
 - [x] `npm run db:types` wrote `src/lib/supabase/database.types.ts` from the live
@@ -312,11 +335,116 @@ below is ticked from having read the code.
       ways. Found and fixed one real defect on the way: the AI cost column
       rendered a USD field as `฿0`
 
-**Not started:**
-- [ ] Three Supabase Cloud projects created in `ap-southeast-1`
-- [ ] Deployed to Vercel Pro with Fluid Compute
-- [ ] The agent-token route decided, implemented, and written down (S1 item 5)
-- [ ] `usage_ledger` writes with `idempotency_key` (S1 item 8)
+**The agent-token route and the ledger — DONE, 2026-07-31.**
+
+- [x] **S1 item 5 — the agent-token route is decided, implemented and written
+      down.** `0010_agent_claims.sql`; reasoning in `PHASE-1.md` §12A.
+      **User token + a transaction-local `karant.claims` GUC**, and that was not
+      a preference. Measured from the Management API: the project's HS256 key is
+      `previously_used` and its ES256 key is `in_use`, and ES256 keeps its
+      private half inside Supabase — so minting an agent JWT is not available.
+      The legacy HS256 secret would work, which is the reason to refuse it: it
+      is symmetric, so holding it means being able to mint `role=service_role`,
+      and that carries `BYPASSRLS`. A secret that mints the banned key is worse
+      than the banned key.
+      *(The earlier note in this file that "the project uses HS256" was inferred
+      from the anon key's header. That is a static API key, not a user token,
+      and it was the wrong thing to read.)*
+- [x] **The cage was unreachable in production until now, and that is the gap
+      this closed.** Measured before `0010`: setting `karant.claims` left
+      `is_agent()` false, because `karant_claims()` read only
+      `request.jwt.claims`. Invariants 1–4 had been proving a cage nothing could
+      switch on — forging `request.jwt.claims` needs a superuser connection.
+- [x] **Four new isolation invariants, 16/16 passing.** 13 the GUC narrows to
+      the run's project (3 chunks over 2 projects → 2 over 1); 14 you cannot cage
+      yourself to a run you cannot already see (`karant_agent_begin` is SECURITY
+      **INVOKER** on purpose, so the run lookup runs under the caller's own
+      policy); 15 forged claims can only narrow — claims forged for org B took
+      USER_A from 3 visible chunks to **0**; 16 the ledger.
+      **Canary-tested.** Reverting `karant_claims()` to its pre-`0010` body turns
+      13, 14 and 15 red. Invariant 15 gained an `is_agent()` assertion because
+      without it the test passed vacuously against a completely dead mechanism.
+- [x] **S1 item 8 — `usage_ledger` writes with `idempotency_key`.**
+      `record_usage()` in `0010`, `src/lib/usage/ledger.ts` app side.
+      `usage_ledger` has no INSERT policy for anyone, so the writer is SECURITY
+      DEFINER — and `postgres` carries `rolbypassrls`, so **RLS does not apply
+      inside it**. Every constraint the policies would have imposed is restated
+      in the body: org membership, the cage's org and run, and that a named run
+      or project actually belongs to the org being billed.
+      The key shape is enforced (`is_stable_idempotency_key`): at least two
+      colon-separated segments, and a 10–13 digit leading segment is rejected as
+      a clock. That failure is otherwise silent — every `Date.now()` key is
+      unique, so `unique (idempotency_key)` never fires, every retry inserts a
+      fresh row, and the first symptom is an invoice.
+      Measured: first call `charged=true`, run spend `+0.0015`; replay
+      `charged=false`, same ledger row, spend `+0`. Canary-tested by making the
+      spend update unconditional and stubbing the key check to `true` — 16 goes
+      red on both.
+- [x] `agent-uses-caged-rpc` — a new static guard. Anything under
+      `src/lib/agent/` that calls `.from(` or an RPC outside the caged
+      allow-list fails the build. It exists because the failure it prevents is
+      silent: an uncaged query does not error, it returns the signed-in user's
+      full org-wide visibility and looks normal. Canary-tested.
+
+**Least privilege — three migrations, found while doing the above:**
+- [x] `0008` — `anon` held `DELETE INSERT REFERENCES SELECT TRIGGER TRUNCATE
+      UPDATE` on all 27 objects in `public`, from Supabase's bootstrap
+      `ALTER DEFAULT PRIVILEGES`. 189 grants → **0**; `authenticated`
+      TRUNCATE/REFERENCES/TRIGGER 78 → **0**. `GET /rest/v1/orgs` as anon:
+      `200 []` → **401**. Not exploitable at the time (RLS enabled and FORCED,
+      every policy `to authenticated`); the exposure was that TRUNCATE is not
+      filtered by RLS and that the next table shipped without a policy would be
+      wide open. Its own assertion rejected the first attempt, which used
+      `relkind = 'r'` and missed the `project_coverage` view.
+- [x] `0009` — the same default on **routines**: all 179 functions in `public`
+      were executable by `anon`, 18 of them SECURITY DEFINER. Each of the 18 was
+      re-read; all are keyed on `auth.uid()` and all pin `search_path`, so
+      nothing was exposed. Owner-scoped, because `public` also holds ~140
+      pgvector routines owned by `supabase_admin` and Postgres only *warns* when
+      you revoke a privilege you cannot revoke — the schema-wide form reported
+      success while leaving 149 grants standing.
+- [x] `0011` — **`0009` was wrong about the future.** `ALTER DEFAULT PRIVILEGES
+      … REVOKE EXECUTE ON ROUTINES FROM PUBLIC` does not stop a new function
+      from carrying the built-in PUBLIC EXECUTE grant here: measured, the stored
+      default ACL lists no PUBLIC and a freshly created function still comes out
+      `{=X/postgres,…}`. So `0010`'s four functions shipped callable by anon —
+      `POST /rpc/is_stable_idempotency_key` returned `200 false` with nothing but
+      the publishable key. `0011` adds `karant_lock_down_routines()`, which every
+      migration creating a routine must call last, and `npm run db-checks`
+      check 7 fails if one forgets. Canary-tested with a deliberately
+      unlocked-down function.
+
+**Still not started — both need decisions or accounts that are yours:**
+- [x] **`karant-stage` is in `ap-southeast-1`.** Done 2026-08-01. Supabase cannot
+      move a project between regions, so this was a create-and-migrate: the old
+      project sat in `us-west-2`, and the whole migration was
+      1 user / 1 org / 1 client / 1 project with **0 documents and 0 chunks**.
+      Free at that moment, and it stops being free the day a corpus lands.
+      Verified against the new project, ref `exdhpltvkxgimdgvzagv`:
+      `db-checks` **8/8** (26 tables, RLS on all, 24 also FORCE; all 9 functions
+      present; anon and PUBLIC reach nothing we own) · `rls-test` **16/16** ·
+      `db:types` regenerated from the live schema and the app renders
+      `/projects` and `/admin/members` with zero console errors.
+- [ ] **`karant-prod` in `ap-southeast-1`.** Not created. Nothing is live, so it
+      is not blocking — but two things wait on it: the un-overridable production
+      refusal in `rls-test` stays **inactive** until `KARANT_PROD_PROJECT_REF`
+      names a real ref, and `npm run env-check` reports that as a SKIP on every
+      run rather than implying a protection it is not giving.
+- [ ] Deployed to Vercel Pro with Fluid Compute.
+      **The deploy jobs were REMOVED from `.github/workflows/ci.yml` on
+      2026-08-01, at the product owner's request** — everything to do with
+      deployment lives in Vercel, and no `VERCEL_*` secrets go into GitHub.
+      The property those jobs existed to provide ("CI gates CD") was not
+      dropped; it moved somewhere stronger. Vercel's **Build Command is
+      `npm run verify`** — thai-checks → guards → typecheck → build → bundle
+      secret scan — so a guard failure fails the *deployment itself* rather than
+      a parallel workflow the deployment ignores. It cannot be raced and cannot
+      be bypassed, because no Vercel deployment skips its own build command.
+      What could not move stays in CI: `rls-test` (destructive — it must never
+      run against the database a deployment is about to serve) and `db-checks`
+      (needs `DIRECT_URL`; a deploy should not hang on a database being
+      reachable). Remaining work here is the Vercel project itself and the
+      environment variables — see README for the add/never-add list.
 
 ### Cut first if late
 The `/projects` coverage summary. A plain list is enough to prove auth works.
@@ -354,8 +482,27 @@ Spec: `PHASE-1.md` §7 steps 1–4, §12C
       were lost
 - [ ] Manual entry creates a `documents` row **and persists the body**, skips
       extraction, and is searchable
-- [ ] R2 bucket location hint is `apac`, set at creation — **it cannot be changed
-      later**
+- [ ] ~~R2 bucket location hint is `apac`, set at creation~~ — **NOT MET, and
+      knowingly. Do not tick this.**
+      Measured 2026-08-01, `GET /karant-documents?location=` over the S3 API:
+      `<LocationConstraint>ENAM</LocationConstraint>` — Eastern North America.
+      The bucket was then deleted and recreated **with the APAC hint supplied**,
+      and came back **ENAM again**.
+      The hint is advisory. Cloudflare places a bucket near where it expects
+      first access and is free to ignore it, so this is a documented outcome
+      rather than a mis-step, and there is no way to move a bucket afterwards.
+      Accepted by the product owner on 2026-08-01 rather than spend a third
+      attempt.
+      **Consequence, and why it is survivable:** object reads happen in the
+      ingest worker, not in a user-facing request. Answers are served from
+      `chunks` in Postgres (`ap-southeast-1`). The Pacific crossing therefore
+      lands on background extraction, not on the path a user waits for.
+      **If this is ever revisited it must happen while the bucket is empty.**
+      It held `KeyCount = 0` at the time of this decision; after the corpus
+      lands, changing it means re-uploading every object and rewriting every
+      `documents.storage_key`.
+      `npm run env-check` prints the live location on every run so this is never
+      assumed again.
 
 ### Cut first if late
 Resume-after-refresh on multipart. Losing a 165 MB upload is annoying, not fatal.

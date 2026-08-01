@@ -323,22 +323,66 @@ public schema and re-run `db push` + seed. **Never run a reset against
 Put the session pooler string in `DIRECT_URL`. Never put it in anything
 prefixed `NEXT_PUBLIC_`.
 
-**Asymmetric JWT signing keys — verify this before building the agent token.**
+**Asymmetric JWT signing keys — RESOLVED 2026-07-31. `0010_agent_claims.sql`.**
 
 Hosted Supabase issues JWTs signed with an asymmetric key and publishes a JWKS
 endpoint; the legacy shared HS256 secret is on its way out. The agent principal
 in `0001` reads a namespaced `karant` object out of `request.jwt.claims`, which
-assumes something can mint a token carrying that object.
+assumes something can mint a token carrying that object. Nothing could.
 
-Resolve this explicitly in week 1, and record which route you took:
+Measured, `GET /v1/projects/{ref}/config/auth/signing-keys`:
 
-- **Preferred.** The worker acts with the *initiating user's* access token, and
-  narrows scope by setting a `karant.claims` GUC at the start of each
-  transaction. Widen `karant_claims()` to read that GUC first. This is safe by
-  construction: `is_agent()` only ever *enables* the RESTRICTIVE cage, so a
-  forged GUC can only narrow access, never widen it.
-- **Alternative.** Keep the legacy HS256 secret enabled and mint agent JWTs
-  yourself. Simpler, but it ties you to a deprecated mechanism.
+| algorithm | status | |
+|---|---|---|
+| HS256 | `previously_used` | signs nothing today |
+| ES256 | `in_use` | signs every access token |
+
+and `/auth/v1/.well-known/jwks.json` publishes exactly one key — the ES256 one,
+`key_ops: ["verify"]`.
+
+**Taken: the user token plus a transaction-local `karant.claims` GUC.** Not a
+preference — the alternative is closed twice over. ES256 is asymmetric and
+Supabase keeps the private half, so no supported path signs a token PostgREST
+will accept. And the legacy HS256 secret is symmetric, so whoever holds it can
+mint `{"role":"service_role"}`, which carries `BYPASSRLS` and turns off every
+policy including the cage. A secret that mints the banned key is worse than the
+banned key, because there is no key left to rotate away from. *(That argument
+does not depend on whether PostgREST still accepts HS256: if it does, the secret
+is a live escalation path; if it does not, the route does not exist.)*
+
+Operational consequence: `SUPABASE_ACCESS_TOKEN` reads that secret in plaintext
+from the Management API. Treat it as sensitively as the service-role key, and
+revoke the legacy HS256 signing key once nothing verifies against it.
+
+Two corrections to what this section used to say:
+
+- It said to widen `karant_claims()` to read the GUC **first**. `0010` reads the
+  **JWT first**, GUC second. Identical today, because no token carries a
+  `karant` object. It differs only in a future where both exist, and there
+  JWT-first is what preserves the can-only-narrow property exactly: a GUC can
+  fill a vacuum but can never replace claims that were signed.
+- "Safe by construction" was an assertion; it is now a measurement. Every
+  `is_agent()` use in `0001`–`0007` was enumerated — 14 policies in `0001` plus
+  the bootstrap raise, and one or two each in `0003`, `0004`, `0005`, `0006`,
+  `0007`. All are RESTRICTIVE and of the form `not is_agent() or <narrower>`.
+  Nothing grants a right on the basis of `is_agent()` being true. Invariant 15
+  in `rls-test.mjs` forges the best claims an attacker could pick and measures
+  that they *lose* access.
+
+The constraint that shapes the implementation: `set_config(…, is_local => true)`
+lasts one **transaction**, and PostgREST gives each request its own. So a
+standalone `begin()` RPC would cage nothing, and session-level config would be
+far worse — PostgREST pools connections, so it would leak one caller's scope
+into an unrelated user's next request. The cage is therefore entered *inside*
+the function that does the work, and the agent's whole database vocabulary is
+the set of functions that do that. A guard (`agent-uses-caged-rpc`) fails the
+build if anything under `src/lib/agent/` reaches a table directly.
+
+What it defends against is the model, not the host. A compromised worker could
+decline to enter the cage and would then act as the signed-in user. What it does
+stop is the exposure this product actually has: a prompt injection in a pasted
+transcript telling the model to read another client's corpus, which fails
+because the transaction was narrowed before the injected text was ever read.
 
 **Do not** give the worker the service-role key. `service_role` carries
 `BYPASSRLS`, so every policy in `0001`–`0004` — including the agent cage —
@@ -924,10 +968,30 @@ covers them.
       It also refuses to report green on a build made with an **empty** anon key,
       because finding no key in a build that inlined no key proves nothing.
       `sk-ant-` and `postgres://` are still literal greps and are still correct.
-- [ ] Every table in `public` has `relrowsecurity = true` (invariant 1)
-- [ ] Hyperdrive appears nowhere in the codebase; a lint rule enforces it
-- [ ] The service-role key is not imported anywhere under `src/` or `mcp/`; a CI grep enforces it
-- [ ] The agent-token route (user token + `karant.claims` GUC, or legacy HS256) is decided, implemented, and written down — and an agent principal is proven caged by invariant 3
+- [x] Every table in `public` has `relrowsecurity = true` (invariant 1) —
+      **26 tables**, all true, 24 also `FORCE`. Note what FORCE does *not* buy
+      here: `postgres` owns every table and carries `rolbypassrls`, and BYPASSRLS
+      beats FORCE. FORCE matters for a future non-superuser owner; today the
+      boundary is that `authenticated` is neither the owner nor BYPASSRLS.
+      The same fact is why every SECURITY DEFINER function is a deliberate hole
+      in RLS and has to restate what the policies would have enforced
+- [x] Hyperdrive appears nowhere in the codebase; a lint rule enforces it —
+      `no-hyperdrive`, 44 files
+- [x] The service-role key is not imported anywhere under `src/` or `mcp/`; a CI
+      grep enforces it — `no-service-role`, 30 files
+- [x] The agent-token route is decided, implemented, and written down —
+      **user token + transaction-local `karant.claims` GUC**, `0010_agent_claims.sql`,
+      reasoning in §12A above. Proven by invariant 3 (JWT claims) *and* by
+      invariants 13–16, which exercise the mechanism production actually has.
+      Canary-tested: reverting `karant_claims()` to its pre-`0010` body turns
+      13, 14 and 15 red and exits 1
+- [x] **Nothing `anon` or `PUBLIC` holds in `public` is reachable** —
+      `0008` (tables, views, matviews), `0009` (routines), `0011` (the repair
+      that `ALTER DEFAULT PRIVILEGES` turned out not to perform). Measured:
+      anon grants 189 → 0, `authenticated` TRUNCATE/REFERENCES/TRIGGER 78 → 0,
+      routine EXECUTE grants to anon/PUBLIC → 0. `GET /rest/v1/orgs` as anon went
+      from `200 []` to `401`. `npm run db-checks` check 7 fails if one returns;
+      canary-tested with a function that skipped the lockdown
 
 ### B. Week 0 gate
 

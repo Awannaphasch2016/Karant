@@ -139,6 +139,44 @@ if (allowDestructive === "1" && testRef && urlRef && testRef === urlRef) {
   pass("rls-test interlocks", "both blank — the destructive suite cannot run by accident");
 }
 
+/*
+  The production refusal, which is the OPPOSITE kind of variable.
+
+  KARANT_ALLOW_DESTRUCTIVE_TEST and KARANT_TEST_PROJECT_REF must stay BLANK
+  here and be passed per command, so arming the suite is a decision. This one
+  must be PERMANENTLY SET, because it is the only guard in rls-test.mjs with no
+  override — and it can only refuse a ref it has been told about.
+
+  The estate is two projects, karant-stage and karant-prod (decided 2026-08-01,
+  no separate karant-test). That makes "never prod" the single thing the
+  interlocks exist to enforce, and a Supabase pooler string carries only the
+  ref, never the project name — so nothing can be inferred from the URL.
+*/
+const prodRef = env("KARANT_PROD_PROJECT_REF");
+
+if (!prodRef) {
+  /*
+    SKIP, not FAIL. karant-prod does not exist yet, so there is nothing for the
+    guard to protect and a red line here would be red for weeks — which is how
+    checks get skimmed past. This file prints "A skipped check has NOT passed"
+    at the end, which is exactly the right weight: visible, never counted green.
+  */
+  skip(
+    "rls-test production guard",
+    "KARANT_PROD_PROJECT_REF is blank, so rls-test's one UN-OVERRIDABLE refusal is inactive.\n" +
+      "Correct only while karant-prod does not exist. Set it the moment it does — the ref is\n" +
+      "not a secret, and a Supabase pooler string carries no project name to infer it from.",
+  );
+} else if (prodRef === urlRef) {
+  fail(
+    "rls-test production guard",
+    `DIRECT_URL points at ${urlRef}, which is declared as PRODUCTION. Local development must\n` +
+      "never point at prod. Change DIRECT_URL to karant-stage.",
+  );
+} else {
+  pass("rls-test production guard", `prod is ${prodRef}; DIRECT_URL is ${urlRef} — rls-test will refuse prod outright`);
+}
+
 // ── Things that must never appear ──────────────────────────────────────────
 const forbidden = ["SUPABASE_SERVICE_ROLE_KEY", "DATABASE_URL"];
 const present = forbidden.filter((k) => env(k));
@@ -148,32 +186,90 @@ else pass("forbidden variables", "no service-role key, no ORM connection string"
 // ── MCP ────────────────────────────────────────────────────────────────────
 section("MCP server  (S6)");
 
-const mcpUrl = env("KARANT_SUPABASE_URL");
-const mcpKey = env("KARANT_SUPABASE_ANON_KEY");
-const mcpToken = env("KARANT_TOKEN");
+const mcpUrl = env("NEXT_PUBLIC_SUPABASE_URL");
+const mcpKey = env("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+const mcpToken = env("SUPABASE_ACCESS_TOKEN");
 
-if (!mcpUrl) skip("KARANT_SUPABASE_URL", "blank — needed only when the MCP server runs");
-else if (mcpUrl !== supaUrl) fail("KARANT_SUPABASE_URL", `differs from NEXT_PUBLIC_SUPABASE_URL\n  mcp: ${mcpUrl}\n  app: ${supaUrl}`);
-else pass("KARANT_SUPABASE_URL", "matches the app");
+/*
+  These two are now an OVERRIDE, not a requirement — mcp/index.mjs falls back to
+  NEXT_PUBLIC_SUPABASE_URL and the publishable key. Blank is therefore the
+  RECOMMENDED state: one copy of a fact cannot drift from itself.
 
-if (!mcpKey) skip("KARANT_SUPABASE_ANON_KEY", "blank — needed only when the MCP server runs");
-else if (mcpKey === anonJwt || mcpKey === publishable) pass("KARANT_SUPABASE_ANON_KEY", "matches the app's public key");
-else {
-  const c = decodeJwt(mcpKey);
-  if (c && c.role !== "anon") fail("KARANT_SUPABASE_ANON_KEY", `role="${c.role}" — must be anon`);
-  else pass("KARANT_SUPABASE_ANON_KEY", redact(mcpKey));
+  It drifted here first. Measured 2026-08-01, mid project migration: the
+  canonical variables were blanked while these still held the old project's
+  values, leaving the stale copy as the only populated one. That is why the
+  mismatch below is a FAIL and not a warning.
+*/
+if (!mcpUrl) {
+  pass("NEXT_PUBLIC_SUPABASE_URL", "blank — the MCP server falls back to NEXT_PUBLIC_SUPABASE_URL, so there is one copy to keep right");
+} else if (!supaUrl) {
+  fail(
+    "NEXT_PUBLIC_SUPABASE_URL",
+    `set to ${mcpUrl} while NEXT_PUBLIC_SUPABASE_URL is BLANK.\n` +
+      "The only populated copy is the override, which is how a stale project ref survives a migration.\n" +
+      "Fill in the canonical variable, then blank this one unless the MCP server genuinely targets another project.",
+  );
+} else if (mcpUrl !== supaUrl) {
+  fail("NEXT_PUBLIC_SUPABASE_URL", `differs from NEXT_PUBLIC_SUPABASE_URL\n  mcp: ${mcpUrl}\n  app: ${supaUrl}`);
+} else {
+  pass("NEXT_PUBLIC_SUPABASE_URL", "matches the app — but it is a redundant copy; blank it and the fallback covers you");
 }
 
-if (!mcpToken) skip("KARANT_TOKEN", "blank — a signed-in user's access_token. Expires in ~1 hour; set it when you launch the MCP server, not before.");
+if (!mcpKey) skip("NEXT_PUBLIC_SUPABASE_ANON_KEY", "blank — needed only when the MCP server runs");
+else if (mcpKey === anonJwt || mcpKey === publishable) pass("NEXT_PUBLIC_SUPABASE_ANON_KEY", "matches the app's public key");
 else {
+  const c = decodeJwt(mcpKey);
+  if (c && c.role !== "anon") fail("NEXT_PUBLIC_SUPABASE_ANON_KEY", `role="${c.role}" — must be anon`);
+  else pass("NEXT_PUBLIC_SUPABASE_ANON_KEY", redact(mcpKey));
+}
+
+/*
+  ONE VARIABLE, TWO INCOMPATIBLE CONSUMERS. Measured 2026-08-01.
+
+  `SUPABASE_ACCESS_TOKEN` is now read by both:
+
+    scripts/gen-types.mjs   expects a MANAGEMENT PAT     `sbp_…`
+    mcp/index.mjs           expects a USER ACCESS TOKEN  `eyJ…`, ~1 hour
+
+  Those are different credentials with different formats, so the variable can
+  satisfy exactly one of them at a time. This check used to JWT-decode it
+  unconditionally and reported `not a decodable JWT` against a perfectly valid
+  PAT — a FAIL for a correct configuration, which is worse than no check,
+  because it trains people to ignore the line.
+
+  It now reads the format and says which consumer is served and which is not.
+  Whichever is present, the other is broken — and saying so plainly is the
+  whole job here.
+*/
+if (!mcpToken) {
+  skip(
+    "SUPABASE_ACCESS_TOKEN",
+    "blank — `npm run db:types` needs the sbp_… management PAT, and the MCP server needs a\n" +
+      "signed-in user's access_token. Same variable name, different credentials.",
+  );
+} else if (mcpToken.startsWith("sbp_")) {
+  pass(
+    "SUPABASE_ACCESS_TOKEN",
+    `${redact(mcpToken, 8)} — a MANAGEMENT PAT. Serves \`npm run db:types\`.\n` +
+      "The MCP server reads the same variable and expects a USER access_token (eyJ…), so it\n" +
+      "cannot start while this holds a PAT. MCP is S6; nothing before then is affected.",
+  );
+} else {
   const c = decodeJwt(mcpToken);
-  if (!c) fail("KARANT_TOKEN", "not a decodable JWT");
-  else if (c.role === "service_role") fail("KARANT_TOKEN", "this is the SERVICE-ROLE key. It bypasses RLS, which defeats the entire purpose of the MCP token.");
-  else if (c.exp && c.exp * 1000 < Date.now())
-    fail("KARANT_TOKEN", `expired ${new Date(c.exp * 1000).toISOString()} — every tool will return empty results with no error`);
-  else {
+  if (!c) {
+    fail("SUPABASE_ACCESS_TOKEN", `${redact(mcpToken, 8)} — neither an sbp_ management PAT nor a decodable JWT`);
+  } else if (c.role === "service_role") {
+    fail("SUPABASE_ACCESS_TOKEN", "this is the SERVICE-ROLE key. It bypasses RLS, which defeats the entire purpose of the MCP token.");
+  } else if (c.exp && c.exp * 1000 < Date.now()) {
+    fail("SUPABASE_ACCESS_TOKEN", `expired ${new Date(c.exp * 1000).toISOString()} — every tool will return empty results with no error`);
+  } else {
     const mins = c.exp ? Math.round((c.exp * 1000 - Date.now()) / 60000) : null;
-    pass("KARANT_TOKEN", `role=${c.role}${mins !== null ? ` · expires in ${mins} min` : ""}`);
+    pass(
+      "SUPABASE_ACCESS_TOKEN",
+      `role=${c.role}${mins !== null ? ` · expires in ${mins} min` : ""} — a USER token, so the MCP server works.\n` +
+        "`npm run db:types` reads the same variable and expects an sbp_… PAT, so it will fall back\n" +
+        "to DIRECT_URL, which starts a Docker container this project does not have.",
+    );
   }
 }
 
@@ -215,10 +311,28 @@ if (!tsSite) {
   pass("TURNSTILE_SITE_KEY", `${tsSite} (public by design)`);
 }
 
+/*
+  The old message here said a blank secret means "every sign-in and sign-up is
+  refused". That was wrong, and wrong in the dangerous direction: it described a
+  loud failure where the real one is silent.
+
+  `signIn`/`signUp` hand the token to Supabase as `options.captchaToken`, and
+  Supabase verifies it against the secret configured in ITS dashboard — not this
+  one. That is the only arrangement that protects anything, because
+  /auth/v1/signup is publicly reachable with the publishable key and a check we
+  perform in a server action can simply be walked around.
+
+  So this variable has NO call site today: `verifyTurnstile()` in
+  src/lib/turnstile.ts is reserved for OUR endpoints, starting with the S2
+  upload routes. Blank means those endpoints will fail closed when they land,
+  which is correct behaviour and a bad surprise. Still a FAIL — it is required
+  configuration — but the reason has to be the true one.
+*/
 if (!tsSecret) {
   fail(
     "TURNSTILE_SECRET_KEY",
-    "blank — verifyTurnstile() FAILS CLOSED, so every sign-in and sign-up is refused.\n" +
+    "blank. Auth is unaffected — Supabase verifies the token with the secret in ITS dashboard.\n" +
+      "This one is for our own endpoints (verifyTurnstile), which fail CLOSED without it. S2 uploads need it.\n" +
       "Cloudflare dashboard > Turnstile > your widget > Settings.",
   );
 } else if (tsSecret === tsSite) {
@@ -430,6 +544,48 @@ async function probeR2() {
     }
   } catch (e) {
     skip("R2 · bucket access", `network: ${e.message}`);
+  }
+
+  /*
+    WHERE the bucket physically is. Printed on every run because it cannot be
+    changed and must never be assumed.
+
+    SPRINTS.md S2 asks for `apac`. This bucket reports ENAM. It was deleted and
+    recreated WITH the APAC hint and came back ENAM again — the hint is
+    advisory, Cloudflare places a bucket near where it expects first access, and
+    there is no way to move one afterwards. Accepted 2026-08-01; see the S2
+    acceptance list for the reasoning and the consequence.
+
+    Reported rather than failed, deliberately. A check that is red on every run
+    for a condition nobody intends to change is a check people learn to skip
+    past, and it would sit next to ones that matter.
+
+    Note the SigV4 detail: the canonical query string needs `location=`, not a
+    bare `location`. Sending the bare form returns SignatureDoesNotMatch, which
+    reads exactly like a wrong secret and is not.
+  */
+  try {
+    const req = signR2("GET", `/${r2Bucket}`, "location=");
+    const res = await fetch(req.url, { headers: req.headers });
+    const xml = await res.text();
+    const where = (xml.match(/<LocationConstraint[^>]*>(.*?)<\/LocationConstraint>/) || [])[1] ?? "";
+
+    if (!res.ok) {
+      skip("R2 · bucket location", `HTTP ${res.status} — the token cannot read the location constraint`);
+    } else if (!where) {
+      skip("R2 · bucket location", "R2 returned an empty LocationConstraint");
+    } else if (where.toUpperCase() === "APAC") {
+      pass("R2 · bucket location", `${where} — matches the ap-southeast-1 database`);
+    } else {
+      pass(
+        "R2 · bucket location",
+        `${where} — NOT apac, and it cannot be changed. Accepted 2026-08-01: the location hint is\n` +
+          `advisory and a recreated bucket landed here twice. Object reads happen in the ingest\n` +
+          `worker, not on a request a user waits for, so the crossing is off the critical path.`,
+      );
+    }
+  } catch (e) {
+    skip("R2 · bucket location", `network: ${e.message}`);
   }
 }
 await probeR2();

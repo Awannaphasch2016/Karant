@@ -2,8 +2,9 @@
 /**
  * Karant — tenant isolation proof.
  *
- * Twelve invariants: the seven at the bottom of 0001_init.sql, plus five for
- * the role model in 0003 and 0004. These are not unit tests in the usual sense
+ * Sixteen invariants: the seven at the bottom of 0001_init.sql, five for the
+ * role model in 0003 and 0004, and four for the agent-token route in 0010.
+ * These are not unit tests in the usual sense
  * — they are the artifact you hand a client's procurement officer when they ask
  * how you keep one client's engineering IP away from another's. Keep them green
  * in CI, and keep the output.
@@ -18,6 +19,12 @@
  * `request.jwt.claims` and dropping to the `authenticated` role inside a
  * transaction that is always rolled back. That exercises the real policies
  * without needing to mint signed JWTs.
+ *
+ * Note what that does and does not prove. Forging `request.jwt.claims` needs a
+ * superuser connection, so invariants 1–4 demonstrate a cage no HTTP caller
+ * could ever switch ON. 13–16 use the mechanism production actually has — a
+ * transaction-local `karant.claims` GUC, derived from a run row the caller can
+ * already see — and 15 attacks it the way an attacker would.
  *
  * DESTRUCTIVE. It inserts into auth.users and deletes orgs. Point it at a
  * DEDICATED Supabase project (`karant-test`) — never at dev, never at prod.
@@ -54,14 +61,109 @@ if (process.env.KARANT_ALLOW_DESTRUCTIVE_TEST !== '1') {
   )
   process.exit(1)
 }
-// Belt and braces: the connection string must identify a test project.
 const ref = (URL.match(/(?:postgres\.|@db\.)([a-z0-9]{20})/) || [])[1] ?? 'unknown'
-if (!/test/i.test(URL) && !process.env.KARANT_TEST_PROJECT_REF) {
+
+/*
+  ============================================================================
+  INTERLOCKS 3 AND 4 — REWRITTEN 2026-08-01, and the reason matters.
+
+  The estate was fixed at TWO projects: karant-stage and karant-prod. No
+  karant-test. That is a deliberate call, and it changes what these guards have
+  to do — with a dedicated test project there was one right target and two wrong
+  ones; with stage and prod there is exactly ONE thing that must never happen.
+
+  While adapting them I measured what the old interlock 3 actually did:
+
+      if (!/test/i.test(URL) && !process.env.KARANT_TEST_PROJECT_REF) refuse
+
+  A Supabase session-pooler string is
+
+      postgresql://postgres.<ref>:<pw>@aws-1-<region>.pooler.supabase.com:5432/postgres
+
+  THE PROJECT NAME IS NOT IN IT. Only the ref and the AWS region. So `/test/i`
+  could never match, and the advice it printed — "name the Supabase project
+  karant-test" — could never have helped, because renaming the project does not
+  change the connection string. It was a check that could not PASS, whose remedy
+  did not exist, so the only way through was always the override. Everyone set
+  the override, every run, and the ceremony stopped meaning anything.
+
+  Replaced with two checks that key on the ref, which IS in the string.
+  ============================================================================
+*/
+
+/*
+  INTERLOCK 3 — NEVER PRODUCTION. No flag, no argument, no override.
+
+  Deliberately has no escape hatch. Every other guard here can be satisfied by
+  someone who has decided they know better; this one cannot, because there is no
+  circumstance in which wiping prod is the intent.
+
+  It is only as good as KARANT_PROD_PROJECT_REF, so when that is unset the
+  script says so out loud rather than implying a protection it is not giving.
+*/
+const prodRef = process.env.KARANT_PROD_PROJECT_REF?.trim()
+
+if (prodRef && ref === prodRef) {
   console.error(
     [
-      `Refusing to run: nothing in the connection string says "test" (ref ${ref}).`,
-      'Either name the Supabase project karant-test, or set',
-      'KARANT_TEST_PROJECT_REF to acknowledge which project you are wiping.',
+      '',
+      'REFUSING TO RUN — this target is production.',
+      '',
+      `  target                   ${ref}`,
+      `  KARANT_PROD_PROJECT_REF  ${prodRef}`,
+      '',
+      'This script inserts into auth.users and deletes orgs. No flag makes that',
+      'acceptable here, and this refusal has no override on purpose.',
+      'Point DIRECT_URL at karant-stage.',
+      '',
+    ].join('\n'),
+  )
+  process.exit(1)
+}
+
+if (!prodRef) {
+  console.warn(
+    [
+      '',
+      '\x1b[33m⚠ The production interlock is INACTIVE.\x1b[0m',
+      '  KARANT_PROD_PROJECT_REF is not set, so this script cannot tell whether',
+      '  the target is karant-prod. Set it in .env.local — the ref is not a',
+      '  secret, and it is the only thing standing between a mistyped',
+      '  DIRECT_URL and a wiped production database.',
+      '',
+    ].join('\n'),
+  )
+}
+
+/*
+  INTERLOCK 4 — say WHICH project you are wiping, and be right about it.
+
+  The acknowledgement must EQUAL the target ref. Mere presence used to be
+  enough, which meant `KARANT_TEST_PROJECT_REF=1` satisfied it — an
+  acknowledgement that acknowledges nothing. Requiring a match forces a look at
+  the ref in the connection string, which is the moment someone notices they are
+  pointed at the wrong database.
+*/
+const declaredRef = process.env.KARANT_TEST_PROJECT_REF?.trim()
+
+if (declaredRef !== ref) {
+  console.error(
+    [
+      '',
+      'REFUSING TO RUN — the target is not acknowledged.',
+      '',
+      `  DIRECT_URL points at       ${ref}`,
+      `  KARANT_TEST_PROJECT_REF    ${declaredRef || '(not set)'}`,
+      '',
+      'The Supabase pooler string carries the project REF, never the project',
+      'NAME, so this cannot be inferred and renaming the project would not help.',
+      'Name the ref you intend to wipe:',
+      '',
+      `  KARANT_ALLOW_DESTRUCTIVE_TEST=1 KARANT_TEST_PROJECT_REF=${ref} npm run rls-test`,
+      '',
+      'Keep it BLANK in .env.local and pass it per command, so it stays a',
+      'decision rather than an ambient setting.',
+      '',
     ].join('\n'),
   )
   process.exit(1)
@@ -98,34 +200,19 @@ async function assertNothingToLose() {
     return
   }
 
-  const declaredTest = /test/i.test(URL) || Boolean(process.env.KARANT_TEST_PROJECT_REF)
-  if (declaredTest) {
-    console.log(`Target ${ref} holds ${orgs} org(s) and ${users} user(s), and is declared a test project.\n`)
-    return
-  }
+  /*
+    REPORTS, no longer gates — and that is a downgrade made on purpose.
 
-  console.error(
-    [
-      '',
-      'REFUSING TO RUN — this database is not empty and is not declared a test project.',
-      '',
-      `  target        ${ref}`,
-      `  orgs          ${orgs}`,
-      `  auth.users    ${users}`,
-      '',
-      'This script DELETES ORGS. Deleting an org cascades to its clients,',
-      'projects, documents, chunks, runs, asks and decisions.',
-      '',
-      'If this really is a disposable test project, say so:',
-      '',
-      `  KARANT_TEST_PROJECT_REF=${ref} KARANT_ALLOW_DESTRUCTIVE_TEST=1 npm run rls-test`,
-      '',
-      'If it is not, point DIRECT_URL at one that is.',
-      '',
-    ].join('\n'),
-  )
-  await client.end()
-  process.exit(1)
+    Interlock 4 above now requires KARANT_TEST_PROJECT_REF to EQUAL the target
+    ref, so by the time execution reaches here the operator has already named
+    this exact database. Refusing a second time would be ceremony, and the
+    condition below could never be false anyway — a check that cannot fail.
+
+    What it still earns its place doing is printing what is about to be worked
+    against. "holds 1 org(s) and 1 user(s)" is the line that catches a wrong
+    ref that was acknowledged by copy-paste.
+  */
+  console.log(`Target ${ref} holds ${orgs} org(s) and ${users} user(s) — acknowledged by KARANT_TEST_PROJECT_REF.\n`)
 }
 
 const client = new pg.Client({ connectionString: URL })
@@ -272,15 +359,27 @@ async function teardown() {
   }
   await client.query('commit')
 
-  // Prove it. Checks the CHILD tables too — that is where the replica-mode bug
-  // hid, reporting a clean teardown over a pile of orphans.
+  /*
+    Prove it. Checks the CHILD tables too — that is where the replica-mode bug
+    hid, reporting a clean teardown over a pile of orphans.
+
+    SCOPED TO THE FIXTURE ORGS, not to the whole database. Counting every row
+    was right while interlock 4 only ever allowed an empty target; it is wrong
+    now that the interlock also accepts a declared one. Against a project that
+    holds a real org this fired every single run — and a warning that always
+    fires is a warning nobody reads.
+
+    Orphans are still caught: a child left behind keeps the org_id of the org
+    that was deleted, which is exactly what this counts.
+  */
   const { rows } = await client.query(`
-    select (select count(*) from orgs)             as orgs,
-           (select count(*) from clients)          as clients,
-           (select count(*) from projects)         as projects,
-           (select count(*) from documents)        as documents,
-           (select count(*) from org_members)      as org_members,
-           (select count(*) from permission_audit) as permission_audit`)
+    select (select count(*) from orgs             where id     = any($1)) as orgs,
+           (select count(*) from clients          where org_id = any($1)) as clients,
+           (select count(*) from projects         where org_id = any($1)) as projects,
+           (select count(*) from documents        where org_id = any($1)) as documents,
+           (select count(*) from org_members      where org_id = any($1)) as org_members,
+           (select count(*) from permission_audit where org_id = any($1)) as permission_audit`,
+    [[ORG_A, ORG_B]])
   const debris = Object.entries(rows[0]).filter(([, v]) => Number(v) > 0)
   if (debris.length) {
     console.error(
@@ -655,6 +754,215 @@ async function t12_noSelfPromotion() {
     (r.self === 1 ? '  ← self-promotion path open' : ''))
 }
 
+// --- the agent-token route (0010_agent_claims.sql) -------------------------
+//
+// 1–12 prove the cage works when claims arrive in a JWT. Nothing could mint
+// such a JWT — `asPrincipal` forges `request.jwt.claims` over a superuser
+// connection, which no HTTP caller can do. So invariants 1–12 proved a cage
+// that production could not switch on.
+//
+// 13–16 exercise the route that production actually has: a transaction-local
+// `karant.claims` GUC, set from a run row the caller can already see.
+
+/** Run `fn` with a real `authenticated` session for `userId`, no forged claims. */
+const asUser = (userId, fn) => asPrincipal(human(userId), fn)
+
+async function t13_gucEngagesTheCage() {
+  /*
+    The before/after in ONE transaction, because that is the only place the GUC
+    exists. USER_A owns org A and can see all of its projects; entering the cage
+    for RUN_A1 must leave exactly one project visible — A1 — with no other
+    change to the session.
+
+    Asserted as a PROPERTY, not as two hard-coded counts. The first version of
+    this test expected `2 -> 1` and failed at `3 -> 2`: setupRoles() adds a cost
+    sheet to project A1, which it had no way to know. Counts that encode the
+    current fixture break whenever the fixture grows, and the failure looks like
+    a security regression. "How many distinct projects survive" does not.
+  */
+  const r = await asUser(USER_A, async () => {
+    const shape = async () => (await client.query(
+      `select count(*)::int chunks, count(distinct project_id)::int projects
+       from chunks`)).rows[0]
+
+    const before = await shape()
+    await client.query('select karant_agent_begin($1)', [RUN_A1])
+    const after = await shape()
+    const cage = await client.query('select is_agent() a, agent_project()::text p')
+    const stray = await client.query(
+      'select count(*)::int n from chunks where project_id <> $1', [PROJ_A1])
+
+    return {
+      before, after,
+      isAgent: cage.rows[0].a,
+      project: cage.rows[0].p,
+      stray: stray.rows[0].n,
+    }
+  })
+
+  const pass =
+    r.before.projects > 1 &&        // there was genuinely something to lose
+    r.after.projects === 1 &&       // …and only the run's project survived
+    r.after.chunks < r.before.chunks &&
+    r.stray === 0 &&
+    r.isAgent === true &&
+    r.project === PROJ_A1
+
+  record(13, 'a karant.claims GUC engages the cage and narrows to the run\'s project',
+    pass,
+    `${r.before.chunks} chunks across ${r.before.projects} projects -> ` +
+    `${r.after.chunks} across ${r.after.projects}; ` +
+    `rows outside the caged project: ${r.stray}; is_agent=${r.isAgent}`)
+}
+
+async function t14_cannotCageToAnotherTenantsRun() {
+  /*
+    karant_agent_begin() is SECURITY INVOKER on purpose: it reads `runs` under
+    the caller's own SELECT policy. USER_B is an owner in org B and must not be
+    able to name org A's run, even though the argument is just a uuid they could
+    guess. A DEFINER version of that function would have handed it over.
+
+    Second half: one transaction, one run. Re-entering with a different run is a
+    caller bug, and silently re-scoping would hide it.
+  */
+  const foreign = await asUser(USER_B, async () => {
+    try {
+      await client.query('select karant_agent_begin($1)', [RUN_A1])
+      return 'ALLOWED'
+    } catch (e) { return e.code }
+  })
+
+  const reentry = await asUser(USER_A, async () => {
+    await client.query('select karant_agent_begin($1)', [RUN_A1])
+    await client.query('savepoint reentry')
+    try {
+      await client.query('select karant_agent_begin($1)', [RUN_A2])
+      await client.query('release savepoint reentry')
+      return 'ALLOWED'
+    } catch (e) {
+      await client.query('rollback to savepoint reentry')
+      return e.code
+    }
+  })
+
+  const pass = foreign === '42501' && reentry === '42501'
+  record(14, 'you cannot cage yourself to a run you cannot already see',
+    pass,
+    `org B naming org A's run=${foreign}, re-entry with a second run=${reentry} ` +
+    '(42501 = refused)')
+}
+
+async function t15_forgedClaimsCannotWiden() {
+  /*
+    THE LOAD-BEARING CLAIM of the whole design: the GUC is client-settable in
+    principle, and that is safe because every is_agent() use in 0001–0007 is
+    RESTRICTIVE and of the form `not is_agent() or <narrower>`. Restrictive
+    policies AND with the permissive ones, so claims can only subtract.
+
+    Forge the best claims an attacker could pick — org B, project B1, a run they
+    do not own — while signed in as USER_A. If the property holds, the answer is
+    fewer rows, never more. Zero is the correct result: A's permissive policies
+    deny org B, and the cage now also denies A's own projects.
+  */
+  const r = await asUser(USER_A, async () => {
+    const honest = await client.query('select count(*)::int n from chunks')
+    await client.query('select set_config($1,$2,true)', [
+      'karant.claims',
+      JSON.stringify({ org_id: ORG_B, client_id: CLI_B, project_id: PROJ_B1, run_id: RUN_A1 }),
+    ])
+    const forged = await client.query('select count(*)::int n from chunks')
+    const bText = await client.query(
+      `select count(*)::int n from chunks where text = 'secret-b1.md'`)
+    // Without this the test passes vacuously: if karant_claims() ignored the
+    // GUC entirely, the forge would be a no-op, the count would not move, and
+    // `forged <= honest` would hold. Assert the attack actually landed.
+    const landed = await client.query('select is_agent() a')
+    return {
+      honest: honest.rows[0].n,
+      forged: forged.rows[0].n,
+      bRows: bText.rows[0].n,
+      landed: landed.rows[0].a,
+    }
+  })
+
+  const pass = r.landed === true && r.forged <= r.honest && r.bRows === 0
+  record(15, 'forged agent claims can only narrow — never widen',
+    pass,
+    `forge accepted=${r.landed}; chunks ${r.honest} -> ${r.forged} with claims ` +
+    `forged for org B; org B's own chunk reachable: ${r.bRows} rows`)
+}
+
+async function t16_usageLedgerIdempotency() {
+  /*
+    S1 item 8. usage_ledger has no INSERT policy for anyone, so record_usage()
+    is SECURITY DEFINER — and `postgres` carries BYPASSRLS, so RLS does not
+    apply inside it. Everything the policies would have enforced is restated in
+    its body, and this is what proves the restatement is real rather than a
+    comment.
+
+    Four properties, each a separate way the ledger can be got wrong:
+      a. the first call charges, and moves runs.spend_usd
+      b. the same key charges nothing and moves nothing — the retry is free
+      c. a clock-derived key is refused (its uniqueness would make every retry
+         a new row, and the ledger would over-count with no error anywhere)
+      d. a member of another org cannot bill this one
+  */
+  const KEY = `${RUN_A1}:ocr_page.1`
+
+  const r = await asUser(USER_A, async () => {
+    const spend = async () =>
+      Number((await client.query('select spend_usd from runs where id=$1', [RUN_A1])).rows[0].spend_usd)
+
+    const s0 = await spend()
+    const first = await client.query(
+      `select * from record_usage($1,'ocr_page','azure',1,0.0015,$2,$3,$4)`,
+      [ORG_A, KEY, PROJ_A1, RUN_A1])
+    const s1 = await spend()
+    const again = await client.query(
+      `select * from record_usage($1,'ocr_page','azure',1,0.0015,$2,$3,$4)`,
+      [ORG_A, KEY, PROJ_A1, RUN_A1])
+    const s2 = await spend()
+
+    const clockKey = await (async () => {
+      await client.query('savepoint clock_key')
+      try {
+        await client.query(
+          `select * from record_usage($1,'ocr_page','azure',1,0.0015,$2,$3,$4)`,
+          [ORG_A, '1753900000000:ocr_page', PROJ_A1, RUN_A1])
+        await client.query('release savepoint clock_key')
+        return 'ALLOWED'
+      } catch (e) { await client.query('rollback to savepoint clock_key'); return e.code }
+    })()
+
+    return {
+      charged1: first.rows[0].charged, id1: first.rows[0].ledger_id,
+      charged2: again.rows[0].charged, id2: again.rows[0].ledger_id,
+      delta1: +(s1 - s0).toFixed(4), delta2: +(s2 - s1).toFixed(4),
+      clockKey,
+    }
+  })
+
+  const crossOrg = await asUser(USER_B, async () => {
+    try {
+      await client.query(
+        `select * from record_usage($1,'ocr_page','azure',1,0.0015,$2)`,
+        [ORG_A, `${RUN_A2}:ocr_page.9`])
+      return 'ALLOWED'
+    } catch (e) { return e.code }
+  })
+
+  const pass =
+    r.charged1 === true && r.charged2 === false && r.id1 === r.id2 &&
+    r.delta1 === 0.0015 && r.delta2 === 0 &&
+    r.clockKey === '22023' && crossOrg === '42501'
+
+  record(16, 'usage_ledger is written once per idempotency_key, and only by a member',
+    pass,
+    `charged ${r.charged1}->${r.charged2} (same row: ${r.id1 === r.id2}), ` +
+    `run spend +${r.delta1} then +${r.delta2}, ` +
+    `clock-shaped key=${r.clockKey}, other org billing us=${crossOrg}`)
+}
+
 // ---------------------------------------------------------------------------
 
 async function main() {
@@ -678,6 +986,12 @@ async function main() {
     await t10_askAuthority()
     await t11_onlyAdminGrantsPermissions()
     await t12_noSelfPromotion()
+
+    console.log('\n  the agent-token route (0010_agent_claims.sql)\n')
+    await t13_gucEngagesTheCage()
+    await t14_cannotCageToAnotherTenantsRun()
+    await t15_forgedClaimsCannotWiden()
+    await t16_usageLedgerIdempotency()
   } finally {
     await teardown().catch(e => console.error('teardown failed:', e.message))
     await client.end()
