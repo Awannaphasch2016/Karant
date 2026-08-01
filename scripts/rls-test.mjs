@@ -1193,6 +1193,83 @@ async function t21_coverageGateRespectsTenancy() {
     'answered would leak the project\'s shape)')
 }
 
+// --- classification (0018_apply_classification.sql) ------------------------
+
+async function t22_classificationIsSecurity() {
+  /*
+    `doc_type` feeds sensitivity_for_doc_type(), and a trigger cascades that
+    onto every chunk. So this function decides WHO CAN READ the document, and
+    the three properties below are all security properties, not tidiness.
+
+    It also proves the function RUNS. `0018` applied cleanly with an illegal
+    double assignment to `is_fragment` in its body, because plpgsql only
+    syntax-checks at CREATE time — the same shape of failure `0001` had.
+  */
+  const DOC = '0a000000-0000-4000-8000-0000000000f1'
+
+  const r = await asUser(USER_A, async () => {
+    const mk = async (docType) => {
+      await client.query('delete from documents where id = $1', [DOC])
+      await client.query(
+        `insert into documents (id, org_id, project_id, source_type, filename, doc_type, status)
+         values ($1,$2,$3,'manual','x.docx',$4,'pending')`,
+        [DOC, ORG_A, PROJ_A1, docType])
+    }
+    const read = async () =>
+      (await client.query('select doc_type, sensitivity, is_fragment, fragment_note from documents where id=$1', [DOC])).rows[0]
+
+    // 1. it runs at all, and moves the row off `unclassified`
+    await mk('unclassified')
+    const returned = (await client.query(
+      `select apply_classification($1,'contract',false,null,false,'{}')`, [DOC])).rows[0].apply_classification
+    const classified = await read()
+
+    // 2. a human's label is never overwritten
+    await mk('note')
+    const kept = (await client.query(
+      `select apply_classification($1,'contract',false,null,false,'{}')`, [DOC])).rows[0].apply_classification
+    const stillNote = await read()
+
+    // 3. a blank template is recorded as not-what-it-appears
+    await mk('unclassified')
+    await client.query(`select apply_classification($1,'tor',false,null,true,'{}')`, [DOC])
+    const template = await read()
+
+    return { returned, classified, kept, stillNote, template }
+  })
+
+  const pass =
+    r.returned === 'contract' &&
+    r.classified.doc_type === 'contract' && r.classified.sensitivity === 30 &&
+    r.kept === 'note' && r.stillNote.doc_type === 'note' && r.stillNote.sensitivity === 0 &&
+    r.template.doc_type === 'tor' && r.template.sensitivity === 20 &&
+    r.template.is_fragment === true && /template/i.test(r.template.fragment_note ?? '')
+
+  record(22, 'classification sets sensitivity, and never overwrites a human label',
+    pass,
+    [
+      `unclassified -> contract : doc_type=${r.classified.doc_type} sensitivity=${r.classified.sensitivity} (manager+)`,
+      `note + "contract"        : kept ${r.kept}, sensitivity=${r.stillNote.sensitivity} — a human's label wins`,
+      `blank template -> tor    : sensitivity=${r.template.sensitivity}, is_fragment=${r.template.is_fragment}`,
+      `                           note: ${r.template.fragment_note}`,
+    ].join('\n'))
+}
+
+async function t23_classificationRespectsTenancy() {
+  const crossOrg = await asUser(USER_B, async () => {
+    try {
+      await client.query(
+        `select apply_classification($1,'contract',false,null,false,'{}')`,
+        ['0a000000-0000-4000-8000-0000000000d1'])
+      return 'ALLOWED'
+    } catch (e) { return e.code }
+  })
+  record(23, 'a member of another org cannot reclassify this org\'s documents',
+    crossOrg === '42501',
+    `org B classifying org A's document = ${crossOrg} — and reclassifying is a ` +
+    'sensitivity change, so this is a read-access decision (42501 = refused)')
+}
+
 // ---------------------------------------------------------------------------
 
 async function main() {
@@ -1231,6 +1308,10 @@ async function main() {
     console.log('\n  the coverage gate (0017_coverage_gate.sql)\n')
     await t20_coverageGateFourStates()
     await t21_coverageGateRespectsTenancy()
+
+    console.log('\n  classification (0018_apply_classification.sql)\n')
+    await t22_classificationIsSecurity()
+    await t23_classificationRespectsTenancy()
   } finally {
     await teardown().catch(e => console.error('teardown failed:', e.message))
     await client.end()

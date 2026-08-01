@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { objectKey, presign } from "@/lib/r2/sign";
 import { extractDocument, UnsupportedFile } from "@/lib/ingest/extract";
 import { embedBatch, EMBED_BATCH, estimateTokens } from "@/lib/embed/workers-ai";
+import { classifyDocument } from "@/lib/ingest/classify";
 
 /**
  * POST /api/ingest/drain — the extraction worker.
@@ -67,6 +68,10 @@ type Outcome = {
   embedded?: number;
   /** Why embedding stopped short, when it did. */
   embedError?: string;
+  /** The doc_type that survived — a human label is never overwritten. */
+  docType?: string;
+  /** The first signal that fired, so a wrong label is explicable. */
+  classifiedBy?: string;
 };
 
 /**
@@ -219,6 +224,34 @@ export async function POST(request: NextRequest) {
       const blob = await res.blob();
       const extracted = await extractDocument(blob, filename);
 
+      /*
+        CLASSIFY BEFORE WRITING CHUNKS.
+
+        `doc_type` feeds sensitivity_for_doc_type(), and a trigger cascades that
+        onto every chunk as it is inserted. Classifying afterwards would insert
+        every chunk at the OLD sensitivity — 0, because the document is still
+        `unclassified` — and a contract's chunks would be readable by everyone
+        in the org until something happened to re-run the cascade.
+
+        Order is the whole safety property here.
+      */
+      const verdict = classifyDocument({
+        filename,
+        kind: extracted.kind,
+        text: extracted.chunks.map((c) => c.text).join("\n").slice(0, 4000),
+        pageCount: extracted.pageCount ?? null,
+        hasTextLayer: extracted.hasTextLayer ?? null,
+      });
+
+      const { data: appliedType } = await supabase.rpc("apply_classification", {
+        p_document_id: documentId,
+        p_doc_type: verdict.docType,
+        p_is_fragment: verdict.isFragment,
+        p_fragment_note: verdict.fragmentNote ?? undefined,
+        p_blank_template: verdict.isBlankTemplate,
+        p_signals: verdict.signals,
+      });
+
       if (!extracted.chunks.length) {
         // Not a failure. A blank template genuinely has nothing to index, and
         // recording it as an error would put a red row in front of a user who
@@ -265,6 +298,8 @@ export async function POST(request: NextRequest) {
         chunks: Number(written ?? 0),
         embedded: embedded.embedded,
         embedError: embedded.error,
+        docType: (appliedType as string | null) ?? undefined,
+        classifiedBy: verdict.signals[0],
       });
     } catch (err) {
       /*

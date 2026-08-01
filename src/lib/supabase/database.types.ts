@@ -1659,6 +1659,17 @@ export type Database = {
           updated_at: string
         }[]
       }
+      apply_classification: {
+        Args: {
+          p_blank_template?: boolean
+          p_doc_type: string
+          p_document_id: string
+          p_fragment_note?: string
+          p_is_fragment?: boolean
+          p_signals?: string[]
+        }
+        Returns: string
+      }
       ask_required_rank: {
         Args: { p_reason: string; p_risk_keys: string[] }
         Returns: number

@@ -759,6 +759,140 @@ record(
   "no Thai marks present, so the ratio test does not apply",
 );
 
+// ===========================================================================
+// classifyDocument — the free classifier, and a SECURITY decision.
+//
+// doc_type feeds sensitivity_for_doc_type() in 0003:
+//   contract, cost_sheet -> 30 (manager+) · sow, tor -> 20 (senior+) · else 0
+// so a contract read as `unclassified` is a junior reading contract terms.
+// ===========================================================================
+
+const { classifyDocument, looksLikeBlankTemplate } =
+  await import("../src/lib/ingest/classify.ts");
+
+const cls = (filename: string, text = "", kind = "docx") =>
+  classifyDocument({ filename, kind, text });
+
+// --- filename beats content ----------------------------------------------
+// A contract that MENTIONS a cost sheet is still a contract.
+const contractMentioning = cls("SOW-DMCR-MOU.docx", "This agreement references the attached cost sheet and price schedule.");
+record(
+  "classify: the filename outranks a passing mention in the content",
+  contractMentioning.docType === "sow" || contractMentioning.docType === "contract",
+  `-> ${contractMentioning.docType}\n  signals: ${contractMentioning.signals.join(" · ")}`,
+);
+
+// --- Thai filenames ------------------------------------------------------
+// guard-allow:no-thai-in-ui — corpus fixtures, not UI strings.
+const thaiCases: [string, string][] = [
+  ["สัญญาจ้างพัฒนาระบบ.docx", "contract"],
+  ["ขอบเขตของงาน-DMCR.docx", "sow"],
+  ["ข้อกำหนดและขอบเขตงาน.pdf", "tor"],
+  ["ใบเสนอราคา-2569.xlsx", "cost_sheet"],
+  ["รายงานการประชุม-ครั้งที่-3.docx", "meeting_record"],
+  ["คู่มือการใช้งานระบบ.pdf", "user_manual"],
+];
+for (const [filename, expected] of thaiCases) {
+  const got = cls(filename).docType;
+  record(`classify: ${filename} -> ${expected}`, got === expected, got === expected ? "" : `got ${got}`);
+}
+
+// --- English filenames ---------------------------------------------------
+const englishCases: [string, string][] = [
+  ["19.WP-SE-Traceabilities-01.xlsx", "traceability"],
+  ["TOR_final_v3.pdf", "tor"],
+  ["BOQ-phase-2.xlsx", "cost_sheet"],
+  ["UAT-Report-signed.pdf", "uat_report"],
+  ["Project Plan 2026.xlsx", "project_plan"],
+];
+for (const [filename, expected] of englishCases) {
+  const got = cls(filename).docType;
+  record(`classify: ${filename} -> ${expected}`, got === expected, got === expected ? "" : `got ${got}`);
+}
+
+// --- the acronym boundary, both directions -------------------------------
+/*
+  `\b` treats `_` as a WORD character, so `/\btor\b/` never matched
+  `TOR_final_v3.pdf` — the exact filename shape this corpus uses. Measured
+  before the fix: that name classified as `unclassified`, which would have left
+  a TOR at sensitivity 0 AND invisible to the coverage gate.
+
+  The fix must not swing the other way into bare substring matching.
+*/
+const overEager: [string, string][] = [
+  ["software-architecture.docx", "sow"],       // 'sow' inside 'software'
+  ["translation-notes.docx", "sla"],           // 'sla' inside 'translation'
+  ["torch-integration.md", "tor"],             // 'tor' inside 'torch'
+];
+for (const [filename, mustNotBe] of overEager) {
+  const got = cls(filename).docType;
+  record(
+    `classify: "${filename}" is not read as ${mustNotBe} — the acronym is a substring, not a word`,
+    got !== mustNotBe,
+    `-> ${got}`,
+  );
+}
+
+// --- THE ASYMMETRY -------------------------------------------------------
+// Where the evidence is ambiguous between a commercial type and a general one,
+// the commercial (more restrictive) label must win. Over-restriction is
+// recoverable by asking a manager; a leak is not.
+const ambiguous = cls("meeting-notes-about-the-contract.docx");
+record(
+  "classify: an ambiguous name resolves to the RESTRICTIVE type, and says so",
+  ambiguous.docType === "contract" && ambiguous.erredRestrictive === true,
+  `-> ${ambiguous.docType}  erredRestrictive=${ambiguous.erredRestrictive}\n` +
+    `  ${ambiguous.signals.filter((s) => s.includes("safer")).join("") || "(no safer-error signal)"}`,
+);
+
+const contentOnly = cls("scan_0042.pdf", "สัญญาจ้างเลขที่ 12/2569 ระหว่างกรมทรัพยากรทางทะเล");  // guard-allow:no-thai-in-ui
+record(
+  "classify: an unhelpful filename still yields the restrictive type from content",
+  contentOnly.docType === "contract" && contentOnly.erredRestrictive === true,
+  `-> ${contentOnly.docType} erredRestrictive=${contentOnly.erredRestrictive}`,
+);
+
+// --- nothing matched is `unclassified`, never a guess ---------------------
+const nothing = cls("IMG_2049.docx", "some prose with no document-type words in it at all");
+record(
+  "classify: no signal means unclassified — never a guess",
+  nothing.docType === "unclassified" && nothing.signals.length === 0,
+  `-> ${nothing.docType}, ${nothing.signals.length} signal(s)`,
+);
+
+// --- blank templates -----------------------------------------------------
+// A blank form is indistinguishable from a real document by every other
+// measure: right title, right headings, right doc_type. It will be retrieved
+// and cited as though it stated something. What it states is where to write.
+const blank = "ชื่อโครงการ: ______________________\nผู้รับจ้าง: ______________________\nวันที่: ..................\nมูลค่า: ______________________";  // guard-allow:no-thai-in-ui
+record(
+  "classify: a form full of fill-in rules is flagged as a blank template",
+  looksLikeBlankTemplate(blank) === true,
+  `fill-in ratio over the threshold`,
+);
+record(
+  "classify: real prose is NOT flagged as a blank template",
+  looksLikeBlankTemplate(THAI_CLAUSE.repeat(6)) === false &&
+    looksLikeBlankTemplate("A short note.") === false,
+  "prose has no fill-in runs; text under 40 chars is not judged at all",
+);
+
+// --- fragments, from the filename only -----------------------------------
+// Content-based fragment detection would mean deciding a document "starts
+// mid-sentence", which on unspaced Thai produces false positives on whole
+// files — and a false fragment flag makes a good document look untrustworthy.
+const frag = cls("TOR-part-2.pdf");
+record(
+  "classify: a filename that names a part flags a fragment, with a reason",
+  frag.isFragment === true && Boolean(frag.fragmentNote),
+  `isFragment=${frag.isFragment} note: ${frag.fragmentNote}`,
+);
+record(
+  "classify: an ordinary filename is not a fragment",
+  cls("TOR_final_v3.pdf").isFragment === false,
+  "version suffixes and dates must not read as page ranges",
+);
+
 // ---------------------------------------------------------------------------
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length}/${results.length} passed\n`);
