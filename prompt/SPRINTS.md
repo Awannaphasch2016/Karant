@@ -478,22 +478,48 @@ Spec: `PHASE-1.md` §7 steps 1–4, §12C
 6. Per-file progress UI.
 
 ### Done when
-- [ ] **The mechanism is proven; the stated file is not.** Do not tick yet.
-      Built and measured 2026-08-01 against the live bucket: `/api/uploads/init`
-      returns a presigned URL, the browser PUTs to
-      `<account>.r2.cloudflarestorage.com` directly, and the round trip is
-      byte-identical (PUT 200 + readable ETag, GET matches, DELETE 204). A
-      declared 40 MB file branched to **multipart, 3 parts × 16 MiB**, and R2
-      issued an `UploadId`.
-      What has NOT happened is pushing a real 25.5 MB PDF end to end, so the
-      multipart PUT loop and `CompleteMultipartUpload` are exercised by
-      construction rather than by a file. That is the gap between this and a tick.
-- [ ] **Expansion works; the 165 MB case and the duplicate tree are untested.**
-      Do not tick. An archive is expanded **in the browser** — a 165 MB zip
-      cannot pass through a Vercel function — and each entry is hashed and
-      uploaded on its own, so an identical folder inside the archive dedupes
-      away entry by entry. Both halves are proven separately (expansion through
-      the real UI; dedupe end to end above) but not together, and not at 165 MB.
+- [x] **A 25.5 MB file uploads and no file byte passes through a Vercel
+      function.** Driven through the real UI, 2026-08-01.
+      26,738,732 bytes (25.50 MB), stored in **27.9 seconds**, branching to
+      multipart at the 16 MiB threshold. Verified three ways rather than by
+      watching a spinner:
+      ```
+      Resource Timing, by host, for the whole page life:
+        <account>.r2.cloudflarestorage.com   2 requests   <- the 2 part PUTs
+        localhost:3000                      17 requests   <- dev chunks + small JSON
+
+      R2 listing:      26738732 bytes
+      documents row:   26738732 bytes        MATCH
+      ```
+      Two requests to R2 for a two-part upload, and the object is byte-exact
+      against the row — which only happens if `CompleteMultipartUpload`
+      assembled every part in order. The function saw a hash, a size and a
+      filename.
+- [x] **A 165 MB zip expands; inner entries hashed individually; the duplicate
+      tree is skipped, not re-ingested.** Measured 2026-08-01 against the real
+      modules, with a purpose-built archive holding two byte-identical trees:
+      ```
+      built            165.0 MB
+      expanded          6 entries in 1 ms   <- central directory only; nothing
+                                               is decompressed to LIST entries
+      1_TOR/ตัวอย่าง-1.pdf    28835840 B  windows-874   0ccdb9baf7bb…  new
+      1_TOR/ตัวอย่าง-2.docx   28835840 B  windows-874   36660c7ccbea…  new
+      1_TOR/report-3.xlsx     28835840 B  windows-1252  bc6801188905…  new
+      2_Copy/ตัวอย่าง-1.pdf   28835840 B  windows-874   0ccdb9baf7bb…  DUPLICATE
+      2_Copy/ตัวอย่าง-2.docx  28835840 B  windows-874   36660c7ccbea…  DUPLICATE
+      2_Copy/report-3.xlsx    28835840 B  windows-1252  bc6801188905…  DUPLICATE
+
+      6 entries · 3 unique by content · 3 duplicates
+      ```
+      Thai paths intact through the folder structure, and the duplicate tree
+      hashes identically — so each of its entries gets `deduped: true` and no
+      presigned URL. Note `report-3.xlsx` decoded as windows-1252, correctly:
+      it is pure ASCII, the Thai heuristic did not fire, and ASCII decodes
+      identically either way. The heuristic is not over-reaching.
+      Run with `openAsBlob()` so the archive was never resident in memory —
+      the same reason expansion happens in the browser and not in a function.
+      The property (not the scale) is now in `npm run zip-checks`, at a size
+      that keeps CI fast.
       **RAISED, not done quietly:** the archive container is NOT recorded as a
       `documents` row, which diverges from what `0001` anticipated —
       `parent_archive_id` and `source_type = 'archive_entry'` only make sense if
@@ -538,20 +564,37 @@ Spec: `PHASE-1.md` §7 steps 1–4, §12C
       *The "56 files collapse to 51" figure is from the S0 corpus inventory and
       has NOT been re-measured through this path; no real corpus has been
       uploaded yet.*
-- [ ] **Three of five states are live; two cannot be until S3.** Do not tick.
-      `/upload` renders a per-file row with a progress bar and a state:
-      queued · hashing · expanding · **expanded** · uploading · recording ·
-      stored · **deduped** · **failed**. A failure says whether retrying is
-      worth it — 4xx means the server considered the request and said no, so a
-      retry button there would be a lie; 5xx, 408, 429 and a thrown fetch are
-      "try again".
-      `blank_template` and `fragment` are declared and rendered but never set:
-      both are `classifyDocument()` decisions in S3, and a document with no
-      extracted text cannot be known to be a blank template. Wiring them now
-      means the component is not redesigned when classification lands.
-      **A reporting defect found by driving the real UI:** the archive row read
-      "Stored" — but the container is deliberately NOT stored, only its entries
-      are. Now "Expanded — entries below".
+- [ ] **Three of five states proven live; two cannot exist until S3.** Do not
+      tick — and this box should stay open until `classifyDocument()` lands.
+      Driven through the real UI, 2026-08-01:
+      ```
+      processing        "Hashing" -> "Uploading" -> "Recording", with a bar
+      deduped           "second-copy.txt  duplicate of first-copy.txt
+                         — nothing was uploaded"      -> Skipped, duplicate
+      failed-retryable  "broken.zip  Not a ZIP archive — no end-of-central-
+                         directory record found. — retrying will not change
+                         this."                        -> Failed
+      ```
+      The retryable distinction is real, not decorative: 4xx means the server
+      considered the request and said no, so a retry button there would be a
+      lie; 5xx, 408, 429 and a thrown fetch are "try again".
+      `blank_template` and `fragment` are declared, labelled and rendered, and
+      `Record<FileState, string>` makes TypeScript refuse a state without a
+      label — but nothing can SET them yet. Both are `classifyDocument()`
+      decisions in S3: a document with no extracted text cannot be known to be a
+      blank template.
+      **Two defects found by driving the real UI, neither visible to the type
+      checker:**
+      1. The archive row read "Stored". The container is deliberately NOT
+         stored — only its entries are. Now "Expanded — entries below".
+      2. **Row ids collided across separate drops.** The counter lived inside
+         `uploadFiles()` and reset to 0 per call, and the UI replaces rows by
+         id — so a second drop silently overwrote the first drop's rows one for
+         one, and a successful upload vanished from the list. That is exactly
+         the "users believe files were lost" failure this criterion exists to
+         prevent, arriving through the progress list instead of the dedupe path.
+         Counter moved to module scope; verified two drops now yield 2 then 3
+         rows with all three names present.
 - [x] **"skipped, duplicate of X" is shown by name.** `/api/uploads/init`
       returns `duplicateOf`, and the progress row renders
       "duplicate of <name> — nothing was uploaded" with the name in a `lang="th"`

@@ -71,6 +71,22 @@ const ZIP_EXTENSIONS = [".zip"];
 const isArchive = (name: string) => ZIP_EXTENSIONS.some((e) => name.toLowerCase().endsWith(e));
 
 /**
+ * Row ids, MODULE-scoped so they never repeat within a page's lifetime.
+ *
+ * This counter used to live inside `uploadFiles()` and reset to 0 on every
+ * call. The UI keys rows by id and REPLACES a matching one — so a second drop
+ * silently overwrote the first drop's rows, one for one. Measured: dropping two
+ * files and then a third replaced the first file's row with the third file's,
+ * and the first upload vanished from the list despite having succeeded.
+ *
+ * That is precisely the failure SPRINTS.md names — "otherwise users believe
+ * files were lost" — arriving through the progress list rather than through the
+ * dedupe path. Found by driving the real UI; no type error, no console warning,
+ * and invisible unless you drop twice and count.
+ */
+let idCounter = 0;
+
+/**
  * A network failure is worth a retry button; a refusal is not.
  *
  * 4xx means the server considered the request and said no — retrying sends the
@@ -292,8 +308,7 @@ export async function uploadFiles(args: {
   emit: Emit;
   signal?: AbortSignal;
 }): Promise<void> {
-  let n = 0;
-  const nextId = () => `f${++n}`;
+  const nextId = () => `f${++idCounter}`;
 
   for (const file of args.files) {
     if (args.signal?.aborted) return;
