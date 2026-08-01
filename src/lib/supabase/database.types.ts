@@ -1681,6 +1681,17 @@ export type Database = {
           reason: string
         }[]
       }
+      create_manual_document: {
+        Args: {
+          p_body: string
+          p_body_seg: string
+          p_char_length: number
+          p_project_id: string
+          p_tags?: string[]
+          p_title: string
+        }
+        Returns: string
+      }
       find_precedent: {
         Args: {
           p_client_id: string

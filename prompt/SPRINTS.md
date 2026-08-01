@@ -430,7 +430,16 @@ target's ref instead of merely being non-empty.
       refusal in `rls-test` stays **inactive** until `KARANT_PROD_PROJECT_REF`
       names a real ref, and `npm run env-check` reports that as a SKIP on every
       run rather than implying a protection it is not giving.
-- [ ] Deployed to Vercel Pro with Fluid Compute.
+- [x] **Deployed — https://karant-ai.vercel.app, 2026-08-01.**
+      Not ticked from seeing a URL load. `npm run http-checks` was pointed at the
+      deployment (`KARANT_BASE_URL=https://karant-ai.vercel.app`) and **all 15
+      checks pass in production**: `/projects`, `/admin`, `/agents`,
+      `/onboarding` and `/` each 307 to `/login?next=<path>`; `/login` and
+      `/signup` return 200; and all five hostile `?next=` forms — absolute URL,
+      protocol-relative, single-slash scheme, `javascript:`, bare host — are
+      neutralised to `/projects` while same-site paths survive.
+      The Turnstile widget renders with the right site key and
+      `data-action="turnstile-spin-v2"`.
       **The deploy jobs were REMOVED from `.github/workflows/ci.yml` on
       2026-08-01, at the product owner's request** — everything to do with
       deployment lives in Vercel, and no `VERCEL_*` secrets go into GitHub.
@@ -469,19 +478,107 @@ Spec: `PHASE-1.md` §7 steps 1–4, §12C
 6. Per-file progress UI.
 
 ### Done when
-- [ ] A 25.5 MB PDF uploads, and **no file byte passes through a Vercel
-      function** — verified in the network tab: the PUT goes to R2
-- [ ] A 165 MB zip expands; inner entries hashed individually; the duplicate tree
-      beside it is detected and **skipped, not re-ingested**
-- [ ] Thai filenames survive archive expansion intact
-- [ ] Re-uploading a byte-identical file returns `deduped: true` and uploads
-      nothing. On the real corpus: 56 files collapse to 51
-- [ ] Per-file progress distinguishes: processing · deduped · blank template ·
-      fragment · failed-and-retryable
-- [ ] "skipped, duplicate of X" is shown by name — otherwise users believe files
-      were lost
-- [ ] Manual entry creates a `documents` row **and persists the body**, skips
-      extraction, and is searchable
+- [ ] **The mechanism is proven; the stated file is not.** Do not tick yet.
+      Built and measured 2026-08-01 against the live bucket: `/api/uploads/init`
+      returns a presigned URL, the browser PUTs to
+      `<account>.r2.cloudflarestorage.com` directly, and the round trip is
+      byte-identical (PUT 200 + readable ETag, GET matches, DELETE 204). A
+      declared 40 MB file branched to **multipart, 3 parts × 16 MiB**, and R2
+      issued an `UploadId`.
+      What has NOT happened is pushing a real 25.5 MB PDF end to end, so the
+      multipart PUT loop and `CompleteMultipartUpload` are exercised by
+      construction rather than by a file. That is the gap between this and a tick.
+- [ ] **Expansion works; the 165 MB case and the duplicate tree are untested.**
+      Do not tick. An archive is expanded **in the browser** — a 165 MB zip
+      cannot pass through a Vercel function — and each entry is hashed and
+      uploaded on its own, so an identical folder inside the archive dedupes
+      away entry by entry. Both halves are proven separately (expansion through
+      the real UI; dedupe end to end above) but not together, and not at 165 MB.
+      **RAISED, not done quietly:** the archive container is NOT recorded as a
+      `documents` row, which diverges from what `0001` anticipated —
+      `parent_archive_id` and `source_type = 'archive_entry'` only make sense if
+      it is one. It cannot be, because `check_coverage()` counts every document
+      that is not `skipped_duplicate` in `docs_total` and only `embedded` ones
+      in `docs_embedded`. A zip can never reach `embedded`, so every project
+      containing one would report incomplete coverage **permanently** — and the
+      coverage gate decides whether the product answers at all. The fix is a
+      status meaning "container, nothing to extract", and the status list is a
+      CHECK constraint in `0001`. Entries are ordinary `source_type = 'file'`
+      documents meanwhile, with the FULL archive-relative path in `filename` so
+      the folder structure and its Thai are not lost.
+- [x] **Thai filenames survive archive expansion intact.** Proven twice,
+      2026-08-01.
+      `src/lib/ingest/zip.ts` parses the central directory by hand rather than
+      using a zip library, because every library decodes the filename before the
+      caller gets a say. A ZIP stores the name as raw bytes plus bit 11 (0x800)
+      of the general purpose flag; Thai Windows does NOT set that flag and
+      writes CP874, while the APPNOTE says an unflagged name is CP437. Following
+      the specification literally is what mojibakes the corpus.
+      1. `npm run zip-checks` builds an archive with a CP874 name and the flag
+         unset, reads it back through the real module, and asserts
+         `รายงาน.pdf` — codepoints U+0E23 U+0E32 U+0E22 U+0E07 U+0E32 U+0E19.
+         Canary-tested: swapping the decoder to windows-1252 exits 1.
+      2. The same archive fed through the actual upload UI produced a row
+         reading `รายงาน.pdf` with "name decoded as windows-874 (the archive did
+         not say)" — the inference is surfaced, not hidden.
+      **A defect found and fixed on the way:** `TextDecoder` has NO `cp437`
+      label (it throws), and the nearest substitute `ibm866` is CYRILLIC. The
+      first draft decoded with ibm866 while typing the result `"cp437"`, which
+      would have shipped confident box-drawing garbage. Now windows-1252, named
+      honestly, with the limitation recorded.
+- [x] **Re-uploading a byte-identical file returns `deduped: true` and uploads
+      nothing.** Measured end to end, 2026-08-01:
+      ```
+      1st pass  init -> mode "single"  ·  PUT 200  ·  recorded, documentId issued
+      2nd pass  SAME bytes, DIFFERENT filename ("renamed-copy.txt")
+                -> deduped: true, duplicateOf: "S2-proof.txt", NO url issued
+      ```
+      No presigned URL is handed back on the dedupe path, so nothing can be
+      uploaded — the saving is structural, not a convention.
+      *The "56 files collapse to 51" figure is from the S0 corpus inventory and
+      has NOT been re-measured through this path; no real corpus has been
+      uploaded yet.*
+- [ ] **Three of five states are live; two cannot be until S3.** Do not tick.
+      `/upload` renders a per-file row with a progress bar and a state:
+      queued · hashing · expanding · **expanded** · uploading · recording ·
+      stored · **deduped** · **failed**. A failure says whether retrying is
+      worth it — 4xx means the server considered the request and said no, so a
+      retry button there would be a lie; 5xx, 408, 429 and a thrown fetch are
+      "try again".
+      `blank_template` and `fragment` are declared and rendered but never set:
+      both are `classifyDocument()` decisions in S3, and a document with no
+      extracted text cannot be known to be a blank template. Wiring them now
+      means the component is not redesigned when classification lands.
+      **A reporting defect found by driving the real UI:** the archive row read
+      "Stored" — but the container is deliberately NOT stored, only its entries
+      are. Now "Expanded — entries below".
+- [x] **"skipped, duplicate of X" is shown by name.** `/api/uploads/init`
+      returns `duplicateOf`, and the progress row renders
+      "duplicate of <name> — nothing was uploaded" with the name in a `lang="th"`
+      span so a Thai filename reaches Sarabun's thai subset.
+      One case deliberately withholds the name: the `/init` pre-check runs under
+      RLS and cannot see a duplicate held in a project the caller has no access
+      to, so that collision surfaces from the `documents_sha_unique` constraint
+      at `/complete` and reports "already held by your organisation" **without**
+      the filename. Naming a file from a project they cannot open would leak it.
+- [x] **Manual entry creates a `documents` row, persists the body, skips
+      extraction, and is searchable.** `create_manual_document()` in `0013`,
+      `POST /api/uploads/manual`, measured 2026-08-01 with a real Thai clause:
+      ```
+      query "เกิน ๕๐๐ เมตร"   -> folds to "เกิน 500 เมตร" -> HIT
+      query "เกิน 500 เมตร"   -> folds to "เกิน 500 เมตร" -> HIT
+      query "ผู้รับจ้าง ออกแบบ" -> segments to 3 words     -> HIT
+      stored chunk: text_seg = 13 lexemes, raw text = 4
+      char_length: Postgres 54 == Array.from() 54
+      ```
+      Thai numerals fold on **both** sides, which is S3's criterion proven early.
+      **It is an RPC, not two inserts**, and `chunks` stays SELECT-only: a chunk
+      is what an answer CITES, so a user-writable `chunks` would let someone
+      fabricate a passage and attribute it to a government document with every
+      citation check passing. Two inserts would also not be atomic.
+      `status = 'chunked'`, not `'embedded'` — nothing is left to extract, but
+      there is no embedding either, and claiming one would make
+      `check_coverage()` report a readiness the corpus does not have.
 - [ ] ~~R2 bucket location hint is `apac`, set at creation~~ — **NOT MET, and
       knowingly. Do not tick this.**
       Measured 2026-08-01, `GET /karant-documents?location=` over the S3 API:

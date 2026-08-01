@@ -31,6 +31,10 @@ type Perms = {
  */
 const NAV: NavItem[] = [
   { href: "/projects", label: "Projects", show: () => true, sprint: "S1" },
+  // Everyone assigned to a project may add to it — `ins on documents` is
+  // `project_id = any(visible_project_ids())` with no clearance floor, because
+  // taxing uploads with a role check is how vaults end up empty (0003).
+  { href: "/upload", label: "Add documents", show: () => true, sprint: "S2" },
   { href: "/ask", label: "Ask the corpus", show: () => true, sprint: "S5" },
   { href: "/agents", label: "Running agents", show: () => true, sprint: "S1" },
   { href: "/asks", label: "Waiting on you", show: (p) => p.canAnswerAsks, sprint: "S5" },
