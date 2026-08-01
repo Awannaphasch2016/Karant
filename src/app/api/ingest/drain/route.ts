@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { objectKey, presign } from "@/lib/r2/sign";
 import { extractDocument, UnsupportedFile } from "@/lib/ingest/extract";
+import { embedBatch, EMBED_BATCH, estimateTokens } from "@/lib/embed/workers-ai";
 
 /**
  * POST /api/ingest/drain — the extraction worker.
@@ -62,7 +63,80 @@ type Outcome = {
   status: "chunked" | "failed" | "skipped";
   chunks?: number;
   error?: string;
+  /** How many chunks got a vector. Fewer than `chunks` is not a failure. */
+  embedded?: number;
+  /** Why embedding stopped short, when it did. */
+  embedError?: string;
 };
+
+/**
+ * Embed every chunk of one document, in batches.
+ *
+ * Returns rather than throws: the caller has already stored good text, and a
+ * document that is `chunked` but not `embedded` is a useful document, not a
+ * broken one.
+ */
+async function embedDocument(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  documentId: string,
+  orgId: string,
+  projectId: string | null,
+): Promise<{ embedded: number; error?: string }> {
+  const { data: pending, error } = await supabase.rpc("chunks_awaiting_embedding", {
+    p_document_id: documentId,
+  });
+  if (error) return { embedded: 0, error: error.message };
+
+  const rows = (pending ?? []) as { ordinal: number; text_for_embedding: string }[];
+  if (!rows.length) return { embedded: 0 };
+
+  let embedded = 0;
+
+  for (let i = 0; i < rows.length; i += EMBED_BATCH) {
+    const batch = rows.slice(i, i + EMBED_BATCH);
+    const result = await embedBatch(batch.map((r) => r.text_for_embedding));
+
+    if (!result.ok) {
+      // Stop, keep what landed. A 429 is the daily Neuron budget, not a defect
+      // in this document, and the next drain will pick up where this left off.
+      return { embedded, error: result.error };
+    }
+
+    const { error: writeError } = await supabase.rpc("write_chunk_embeddings", {
+      p_document_id: documentId,
+      p_embeddings: batch.map((r, n) => ({ ordinal: r.ordinal, embedding: result.vectors[n] })),
+      p_model: result.model,
+    });
+    if (writeError) return { embedded, error: writeError.message };
+
+    embedded += batch.length;
+
+    /*
+      Metered even though it is free.
+
+      Workers AI covers this volume at zero cost — 9.3M tokens/day free against
+      ~570k for a whole project — but "free" is a BUDGET, not an absence of one.
+      Recording units makes the daily headroom visible before a 429 arrives
+      mid-ingest, and it is the same ledger that will carry the paid S4 lines.
+
+      The idempotency key is `{document_id}:embed.{batch}` — derived from
+      persisted state, never a timestamp. A re-drain writes nothing new.
+    */
+    await supabase.rpc("record_usage", {
+      p_org_id: orgId,
+      p_kind: "embedding",
+      p_vendor: "cloudflare-workers-ai",
+      p_model: "bge-m3",
+      p_units: estimateTokens(batch.map((r) => r.text_for_embedding)),
+      p_usd: 0,
+      p_idempotency_key: `${documentId}:embed.${Math.floor(i / EMBED_BATCH)}`,
+      p_project_id: projectId ?? undefined,
+      p_document_id: documentId,
+    });
+  }
+
+  return { embedded };
+}
 
 export async function POST(request: NextRequest) {
   const startedAt = Date.now();
@@ -173,7 +247,25 @@ export async function POST(request: NextRequest) {
       });
       if (writeError) throw new Error(writeError.message);
 
-      outcomes.push({ documentId, filename, status: "chunked", chunks: Number(written ?? 0) });
+      /*
+        EMBEDDING IS A SEPARATE STEP AND A SEPARATE FAILURE.
+
+        The text is already stored and already useful — the lexical leg of
+        search_chunks() works on `text_seg` with no vector at all. So a Workers
+        AI outage, or the daily Neuron budget running out, must NOT undo a good
+        extraction. On failure the document stays `chunked`, which is honest:
+        searchable lexically, not yet dense, and picked up by the next drain.
+      */
+      const embedded = await embedDocument(supabase, documentId, me.org_id, projectId);
+
+      outcomes.push({
+        documentId,
+        filename,
+        status: "chunked",
+        chunks: Number(written ?? 0),
+        embedded: embedded.embedded,
+        embedError: embedded.error,
+      });
     } catch (err) {
       /*
         The claim is released and the reason recorded, so the next drain can

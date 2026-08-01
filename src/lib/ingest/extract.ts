@@ -221,11 +221,107 @@ export async function extractDocument(blob: Blob, filename: string): Promise<Ext
       };
     }
 
-    case "pdf":
-      throw new UnsupportedFile(
-        "PDF extraction is not built yet. Text-layer PDF is free and lands next in S3; " +
-          "scanned pages need Azure DI, which is S4 and metered. This file was not billed for.",
-      );
+    case "pdf": {
+      const { extractPdf } = await import("./pdf.ts");
+      const pdf = await extractPdf(new Uint8Array(await blob.arrayBuffer()));
+
+      /*
+        PER PAGE, not per file. PHASE-1 §7 step 6: the two SOWs are wholly
+        scan-only, but the delivery doc, cost sheet, project plan and operation
+        guide each hide only 1–3 scan-only pages inside an otherwise
+        text-bearing file. Gating on the FILE would send ~470 pages that already
+        carry exact coordinates to a vendor — the difference between a measured
+        $5.51 and a measured $0.78 per project.
+
+        Pages below the threshold are simply not chunked here. They are not
+        extracted badly and they are not billed; S4 routes them to Azure DI.
+      */
+      const rows: ChunkRow[] = [];
+
+      for (const page of pdf.pages) {
+        if (!page.hasTextLayer) continue;
+
+        for (const c of chunkText(page.text)) {
+          const prepared = prepareChunkText(c.text);
+
+          /*
+            Corruption is decided per RUN and applied to whichever chunk the run
+            lands in — one PDF embeds up to eight subset fonts with different
+            broken CMaps, so clean Thai and garbage sit side by side on one page.
+
+            A corrupt chunk stays RETRIEVABLE and becomes NOT CITABLE: it may
+            inform an answer, it may never be quoted. That is the only safe
+            direction — quoting mojibake in front of a client is the failure
+            this whole detection exists to prevent.
+          */
+          const overlapping = page.runs.filter(
+            (r) => r.charStart < c.endChar && r.charEnd > c.startChar,
+          );
+          const corrupt = overlapping.some((r) => r.corrupt);
+
+          // The tightest box enclosing the runs this chunk covers, for the
+          // viewer's highlight. Empty when the runs carried no geometry.
+          const boxed = overlapping.filter((r) => r.width > 0 || r.height > 0);
+          const bbox = boxed.length
+            ? {
+                x: Math.min(...boxed.map((r) => r.x)),
+                y: Math.min(...boxed.map((r) => r.y)),
+                x2: Math.max(...boxed.map((r) => r.x + r.width)),
+                y2: Math.max(...boxed.map((r) => r.y + r.height)),
+              }
+            : null;
+
+          rows.push({
+            ordinal: rows.length + 1,
+            text: prepared.text,
+            text_seg: prepared.textSeg,
+            lang: langOf(prepared.text),
+            anchor_kind: "pdf_text",
+            anchor: {
+              kind: "pdf_text",
+              page_index: page.pageIndex,
+              char_start: c.startChar,
+              char_end: c.endChar,
+              page_width_pt: page.widthPt,
+              page_height_pt: page.heightPt,
+              bbox,
+            },
+            page_index: page.pageIndex,
+            char_length: prepared.charLength,
+            citable: !corrupt,
+            quality_flag: corrupt ? "glyph_corrupt" : "clean",
+          });
+        }
+      }
+
+      if (!rows.length) {
+        return {
+          kind: s.kind,
+          chunks: [],
+          pageCount: pdf.pageCount,
+          hasTextLayer: false,
+          note:
+            `None of the ${pdf.pageCount} page(s) carry a text layer of at least 40 characters. ` +
+            "This is a scanned document — it needs OCR, which is metered and lands in S4. " +
+            "Nothing was billed.",
+        };
+      }
+
+      return {
+        kind: s.kind,
+        chunks: rows,
+        pageCount: pdf.pageCount,
+        // A document-level boolean over a per-page reality. `documents` has one
+        // column; the per-page truth lives in each chunk's `page_index`, and the
+        // note below records the split so S4 knows how much is left.
+        hasTextLayer: true,
+        note:
+          pdf.pagesWithoutText > 0
+            ? `${pdf.pagesWithText} of ${pdf.pageCount} pages carried a text layer; ` +
+              `${pdf.pagesWithoutText} did not and await OCR in S4.`
+            : undefined,
+      };
+    }
 
     case "pptx":
       throw new UnsupportedFile(

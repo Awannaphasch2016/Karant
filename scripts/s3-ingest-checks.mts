@@ -659,6 +659,106 @@ record(
   "each chunk's codepoint length equals its offset span",
 );
 
+// ===========================================================================
+// PDF — 29 files, 551 pages, 470 with a text layer (85.3%).
+// ===========================================================================
+
+const { extractPdf, runLooksCorrupt, TEXT_LAYER_MIN_CHARS } =
+  await import("../src/lib/ingest/pdf.ts");
+
+/** A minimal, valid PDF whose single page holds `text`. */
+function makePdf(pages: string[]): Uint8Array {
+  const objs: string[] = [];
+  const kids = pages.map((_, i) => `${3 + i * 2} 0 R`).join(" ");
+  objs[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+  objs[2] = `<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`;
+  const fontObj = 3 + pages.length * 2;
+  pages.forEach((text, i) => {
+    const pageNo = 3 + i * 2;
+    const contentNo = pageNo + 1;
+    objs[pageNo] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] ` +
+      `/Resources << /Font << /F1 ${fontObj} 0 R >> >> /Contents ${contentNo} 0 R >>`;
+    const stream = `BT /F1 12 Tf 72 780 Td (${text}) Tj ET`;
+    objs[contentNo] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`;
+  });
+  objs[fontObj] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
+
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  for (let i = 1; i <= fontObj; i++) {
+    offsets[i] = pdf.length;
+    pdf += `${i} 0 obj\n${objs[i]}\nendobj\n`;
+  }
+  const xref = pdf.length;
+  pdf += `xref\n0 ${fontObj + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= fontObj; i++) pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${fontObj + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return new Uint8Array([...pdf].map((c) => c.charCodeAt(0)));
+}
+
+// --- per-page text-layer routing -----------------------------------------
+// PHASE-1 §7 step 6: the decision is PER PAGE. One short page inside an
+// otherwise text-bearing file must not drag the whole file to a vendor, and
+// one long page must not make a scanned file look extracted.
+const LONG = "This page carries a genuine text layer with well over forty characters on it.";
+const pdfMixed = await extractPdf(makePdf([LONG, "tiny", LONG]));
+record(
+  `pdf: the text-layer decision is per PAGE at ${TEXT_LAYER_MIN_CHARS} characters`,
+  pdfMixed.pageCount === 3 && pdfMixed.pagesWithText === 2 && pdfMixed.pagesWithoutText === 1 &&
+    pdfMixed.pages[1].hasTextLayer === false,
+  `pages=${pdfMixed.pageCount} withText=${pdfMixed.pagesWithText} without=${pdfMixed.pagesWithoutText}\n` +
+    `char counts: ${pdfMixed.pages.map((p) => p.charCount).join(", ")}`,
+);
+
+record(
+  "pdf: page_index is 0-based and each page keeps its own geometry",
+  pdfMixed.pages.map((p) => p.pageIndex).join(",") === "0,1,2" &&
+    pdfMixed.pages.every((p) => p.widthPt === 595 && p.heightPt === 842),
+  `indices=${pdfMixed.pages.map((p) => p.pageIndex).join(",")} ` +
+    `size=${pdfMixed.pages[0].widthPt}x${pdfMixed.pages[0].heightPt}pt`,
+);
+
+record(
+  "pdf: runs carry codepoint offsets that address the page text",
+  pdfMixed.pages[0].runs.length > 0 &&
+    pdfMixed.pages[0].runs.every((r) =>
+      Array.from(pdfMixed.pages[0].text).slice(r.charStart, r.charEnd).join("").length > 0),
+  `${pdfMixed.pages[0].runs.length} run(s); first spans [${pdfMixed.pages[0].runs[0]?.charStart}, ${pdfMixed.pages[0].runs[0]?.charEnd})`,
+);
+
+// --- glyph corruption, per run -------------------------------------------
+// guard-allow:no-thai-in-ui — corpus fixtures, not UI strings.
+const CLEAN_THAI = "ผู้รับจ้างต้องออกแบบและเสนอ";
+const ORPHANED_MARKS = "ิ่้าี์่";   // marks with no bases
+const PUA_RUN = " report";
+const REPLACEMENT_RUN = "cost �� table";
+
+record(
+  "pdf: clean Thai is NOT flagged as corrupt",
+  runLooksCorrupt(CLEAN_THAI) === false,
+  `"${CLEAN_THAI}" -> ${runLooksCorrupt(CLEAN_THAI)}`,
+);
+
+record(
+  "pdf: a run with more combining marks than base consonants IS flagged",
+  runLooksCorrupt(ORPHANED_MARKS) === true,
+  `orphaned marks -> ${runLooksCorrupt(ORPHANED_MARKS)} ` +
+    "(each Thai consonant carries at most two marks, so marks > bases cannot be well-formed)",
+);
+
+record(
+  "pdf: Private Use Area characters are flagged — a subset font with no ToUnicode",
+  runLooksCorrupt(PUA_RUN) === true && runLooksCorrupt(REPLACEMENT_RUN) === true,
+  `PUA -> ${runLooksCorrupt(PUA_RUN)} · U+FFFD -> ${runLooksCorrupt(REPLACEMENT_RUN)}`,
+);
+
+record(
+  "pdf: plain English and numbers are never flagged",
+  !runLooksCorrupt("Section 4.3.1 Payment milestones 1,250,000 THB") &&
+    !runLooksCorrupt("") && !runLooksCorrupt("   "),
+  "no Thai marks present, so the ratio test does not apply",
+);
+
 // ---------------------------------------------------------------------------
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length}/${results.length} passed\n`);

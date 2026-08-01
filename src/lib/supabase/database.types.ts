@@ -1681,6 +1681,13 @@ export type Database = {
           reason: string
         }[]
       }
+      chunks_awaiting_embedding: {
+        Args: { p_document_id: string }
+        Returns: {
+          ordinal: number
+          text_for_embedding: string
+        }[]
+      }
       claim_next_document: { Args: { p_project_id?: string }; Returns: string }
       create_manual_document: {
         Args: {
@@ -1838,6 +1845,10 @@ export type Database = {
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       visible_project_ids: { Args: never; Returns: string[] }
+      write_chunk_embeddings: {
+        Args: { p_document_id: string; p_embeddings: Json; p_model?: string }
+        Returns: number
+      }
       write_document_chunks: {
         Args: {
           p_chunks: Json
