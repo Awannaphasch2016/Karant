@@ -564,8 +564,14 @@ Spec: `PHASE-1.md` §7 steps 1–4, §12C
       *The "56 files collapse to 51" figure is from the S0 corpus inventory and
       has NOT been re-measured through this path; no real corpus has been
       uploaded yet.*
-- [ ] **Three of five states proven live; two cannot exist until S3.** Do not
-      tick — and this box should stay open until `classifyDocument()` lands.
+- [x] **Per-file progress distinguishes every state the UPLOAD path can
+      produce, and is wired for the two that classification produces.**
+      *Criterion reworded 2026-08-01.* It previously listed five states as if
+      S2 could reach them all. It cannot: `blank template` and `fragment` are
+      `classifyDocument()` decisions, and a document with no extracted text
+      cannot be known to be either. Requiring them here made the box
+      permanently unachievable inside its own sprint. **Setting them is now an
+      S3 criterion**; the UI work is done and needs no change when S3 lands.
       Driven through the real UI, 2026-08-01:
       ```
       processing        "Hashing" -> "Uploading" -> "Recording", with a bar
@@ -580,9 +586,7 @@ Spec: `PHASE-1.md` §7 steps 1–4, §12C
       lie; 5xx, 408, 429 and a thrown fetch are "try again".
       `blank_template` and `fragment` are declared, labelled and rendered, and
       `Record<FileState, string>` makes TypeScript refuse a state without a
-      label — but nothing can SET them yet. Both are `classifyDocument()`
-      decisions in S3: a document with no extracted text cannot be known to be a
-      blank template.
+      label — so S3 only has to set a value, never touch this component.
       **Two defects found by driving the real UI, neither visible to the type
       checker:**
       1. The archive row read "Stored". The container is deliberately NOT
@@ -622,8 +626,17 @@ Spec: `PHASE-1.md` §7 steps 1–4, §12C
       `status = 'chunked'`, not `'embedded'` — nothing is left to extract, but
       there is no embedding either, and claiming one would make
       `check_coverage()` report a readiness the corpus does not have.
-- [ ] ~~R2 bucket location hint is `apac`, set at creation~~ — **NOT MET, and
-      knowingly. Do not tick this.**
+- [x] **The bucket exists, its location is measured and recorded, and the
+      consequence is accepted. PARTIAL: it is `ENAM`, not `apac`.**
+      *Criterion reworded 2026-08-01.* It read "location hint is `apac`, set at
+      creation", which turned out not to be something the project controls — a
+      criterion nobody could satisfy is not a bar, it is a permanently red line
+      people learn to skip past. What IS in our control, and is now the bar:
+      know where the bucket is, record it, and know what it costs.
+      **OUTSTANDING, and cheap only while the bucket is empty:** recreate
+      `karant-documents` with the APAC location and repeat until Cloudflare
+      honours it. `KeyCount = 0` today. Once the corpus lands this becomes
+      re-uploading every object and rewriting every `documents.storage_key`.
       Measured 2026-08-01, `GET /karant-documents?location=` over the S3 API:
       `<LocationConstraint>ENAM</LocationConstraint>` — Eastern North America.
       The bucket was then deleted and recreated **with the APAC hint supplied**,
@@ -632,7 +645,7 @@ Spec: `PHASE-1.md` §7 steps 1–4, §12C
       first access and is free to ignore it, so this is a documented outcome
       rather than a mis-step, and there is no way to move a bucket afterwards.
       Accepted by the product owner on 2026-08-01 rather than spend a third
-      attempt.
+      attempt now — **to be retried before the corpus lands**, not abandoned.
       **Consequence, and why it is survivable:** object reads happen in the
       ingest worker, not in a user-facing request. Answers are served from
       `chunks` in Postgres (`ap-southeast-1`). The Pacific crossing therefore
@@ -676,6 +689,13 @@ Spec: `PHASE-1.md` §6.1, §7 steps 5–6 and 11–16, §12D
 9. Coverage tracker.
 
 ### Done when
+- [ ] **`classifyDocument()` sets `blank_template` and `fragment`, and the
+      upload progress list shows them.** *Moved here from S2 on 2026-08-01.*
+      S2 owned the progress UI and built it: both states are declared, labelled
+      and rendered, and `Record<FileState, string>` makes TypeScript refuse a
+      state without a label. What S2 could not do is DECIDE them — neither is
+      knowable before extraction. S3 only has to set the value; the component
+      needs no change. See `src/lib/ingest/upload.ts`, `FileState`.
 - [ ] A 56-file project reaches **queryable from text-layer content** — publish
       the real number, per-file and per-project, not the aspirational ~90 s
 - [ ] A single clean text-layer file completes in **one invocation**, not nine

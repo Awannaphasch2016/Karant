@@ -45,8 +45,22 @@ const NAV: NavItem[] = [
   { href: "/admin", label: "Access control", show: (p) => p.canManagePeople, sprint: "S1" },
 ];
 
-/** Routes that exist on disk today. Everything else renders inert. */
-const BUILT = new Set(["S1"]);
+/**
+ * Routes that exist on disk today. Everything else renders inert.
+ *
+ * BY HREF, not by sprint. This was `new Set(["S1"])` and gated on the sprint
+ * marker, which broke the moment S2 shipped `/upload`: the page existed, the
+ * link rendered dead with an "S2" badge next to it, and the only way to reach
+ * the feature was to type the URL.
+ *
+ * The sprint-level form is also wrong in the other direction, and would have
+ * failed silently. S5 builds two entries — `/ask` and `/asks` — so the day the
+ * first lands, adding "S5" here would light up a link to a route that does not
+ * exist and hand the user a 404 to interpret. A sprint is not a deployment unit.
+ *
+ * `sprint` stays on each item, but only as the badge shown on unbuilt entries.
+ */
+const BUILT = new Set(["/projects", "/upload", "/agents", "/admin/members", "/admin"]);
 
 /**
  * Exact match, or a real path segment below it.
@@ -100,7 +114,7 @@ export function SidebarNav({
           database still returns nothing.
         */}
         {NAV.filter((n) => n.show(perms)).map(({ href, label, sprint }) => {
-          const built = BUILT.has(sprint);
+          const built = BUILT.has(href);
           const body = (
             <>
               <span>{label}</span>
