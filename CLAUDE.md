@@ -33,16 +33,29 @@ supabase/migrations/0003_roles.sql     5-role ladder, clearance vs assignment
 supabase/migrations/0004_admin.sql     permission management, last-owner guard
 supabase/migrations/0005_typed_tables  8 typed tables, sensitivity inheritance
 supabase/migrations/0006_ai_settings   per-org model choice + append-only audit
-scripts/rls-test.mjs                   12 isolation invariants — 12/12 passing
+supabase/migrations/0007_profiles      profiles mirror of auth.users, platform admins
+supabase/migrations/0008_least_privilege  anon's blanket table grants, removed
+supabase/migrations/0009_function_grants  the same for routines
+supabase/migrations/0010_agent_claims  THE AGENT-TOKEN ROUTE + record_usage()
+supabase/migrations/0011_routine_lockdown karant_lock_down_routines(), and why
+scripts/rls-test.mjs                   16 isolation invariants — 16/16 passing
 scripts/guards.mjs                     the static guards six acceptance boxes promise
+src/lib/agent/session.ts               the only way the agent reaches Postgres
+src/lib/usage/ledger.ts                the only way usage_ledger is written
 mcp/index.mjs                          MCP server, 7 tools
 src/lib/supabase/database.types.ts     GENERATED — npm run db:types, never by hand
 src/app/(app)/admin/                   permission dashboard
 src/app/(app)/agents/                  running-agent dashboard
 ```
 
-**If a task appears to require changing a policy in `0001`–`0006`, stop and
+**If a task appears to require changing a policy in `0001`–`0011`, stop and
 raise it.** Those encode decisions that took a full review to reach.
+
+**Any migration that creates a routine ends with `select
+karant_lock_down_routines();`** — `ALTER DEFAULT PRIVILEGES … REVOKE EXECUTE ON
+ROUTINES FROM PUBLIC` does not stop a new function carrying the built-in PUBLIC
+EXECUTE grant on this database. Measured, twice, in `0011`'s header. `npm run
+db-checks` check 7 fails if one is forgotten.
 
 **"Reviewed" is not "runs".** `0001` had been reviewed for months and failed on
 its first real `db push`: `is_org_member()` sat in Section 1 but read
@@ -190,12 +203,12 @@ Karant reads documents and proposes approaches. It cannot execute code.
 npm run build          # TypeScript strict, zero errors
 npm run verify         # thai-checks + guards + typecheck + build + bundle scan
 npm run env-check      # validate .env.local — shape, then live read-only probes
-npm run db:push        # supabase db push — applies 0001 → 0006
+npm run db:push        # supabase db push — applies 0001 → 0011
 npm run db:types       # regenerate src/lib/supabase/database.types.ts
-npm run db:seed        # psql -f supabase/seed.sql — karant-dev ONLY
+npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY
 npm run db-checks      # 6 read-only checks against the live schema
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`
-npm run rls-test       # 12 isolation invariants — DESTRUCTIVE, four interlocks
+npm run rls-test       # 16 isolation invariants — DESTRUCTIVE, four interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
 node tools/build-flow-doc.mjs prompt/karant-flow.src.html
 ```
@@ -203,18 +216,35 @@ node tools/build-flow-doc.mjs prompt/karant-flow.src.html
 **Supabase is hosted. No Docker, no local stack.** Not a preference — the
 Supabase CLI's `gen types --db-url` and `db --local` both start containers, so
 type generation goes through `SUPABASE_ACCESS_TOKEN` and the Management API.
-Three projects: `karant-dev` (seeded, disposable) · `karant-test` (the isolation
-suite only) · `karant-prod` (migrations only, never a reset).
+**TWO projects, both `ap-southeast-1`:** `karant-stage` (development and the
+isolation suite; disposable) · `karant-prod` (migrations only, never a reset).
+Decided 2026-08-01. This file previously said three, with a dedicated
+`karant-test`; that was cut deliberately, not forgotten. The consequence is that
+the destructive suite runs against the same project development uses, which is
+why the interlocks below were rewritten rather than merely renamed.
 
 `DIRECT_URL` must be the **session pooler, port 5432**. The transaction pooler
 on 6543 rejects `SET LOCAL ROLE`, which every policy test depends on — and it
 fails looking like a policy bug, not a connection one.
 
-`npm run rls-test` deletes orgs. Four interlocks, the last of which asks *is the
-target empty, or declared a test project?* — the question that matters, rather
-than comparing project names. Keep `KARANT_ALLOW_DESTRUCTIVE_TEST` and
-`KARANT_TEST_PROJECT_REF` **blank** in `.env.local`; pass them per command so
-the interlock stays a decision rather than an ambient setting.
+**`npm run rls-test` deletes orgs. Four interlocks:**
+
+1. not the transaction pooler
+2. `KARANT_ALLOW_DESTRUCTIVE_TEST=1`
+3. **never production** — refuses when the target ref equals
+   `KARANT_PROD_PROJECT_REF`. **No override exists, on purpose.** Set that
+   variable permanently in `.env.local`; the ref is not a secret, and it is the
+   only guard here that cannot be argued with. Blank means the guard is off, and
+   both the suite and `env-check` say so out loud
+4. `KARANT_TEST_PROJECT_REF` must **equal** the target ref. Keep it and
+   `KARANT_ALLOW_DESTRUCTIVE_TEST` **blank** in `.env.local` and pass them per
+   command, so wiping a database stays a decision rather than an ambient setting
+
+Interlock 4 used to accept any non-empty value, and interlock 3 used to grep the
+connection string for `test`. **A Supabase pooler string carries the project REF
+and never the project NAME** — measured — so that grep could not pass and its
+advice ("name the project karant-test") could not have helped. Never infer the
+target from the URL's text; compare refs.
 
 ---
 

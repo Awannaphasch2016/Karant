@@ -32,16 +32,86 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { createClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 
-const SUPABASE_URL = process.env.KARANT_SUPABASE_URL
-const TOKEN = process.env.KARANT_TOKEN
-const ANON = process.env.KARANT_SUPABASE_ANON_KEY
+/*
+  ONE SOURCE OF TRUTH FOR THE PROJECT, TWO NAMES FOR IT.
+
+  NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY exist because this server is
+  launched by an AI client (Claude Desktop and friends) from its own config
+  block, which has no reason to know the web app's variable names.
+
+  They were also, for a while, a second copy of two facts that already live in
+  NEXT_PUBLIC_SUPABASE_URL and the publishable key — and copies drift. Measured
+  2026-08-01: the canonical variables had been blanked for a project migration
+  while these two still held the OLD project's values, so the only populated
+  copy was the stale one. `npm run env-check` caught it, which is the only
+  reason it did not become a confusing bug in a running MCP session.
+
+  So: KARANT_* still WINS when set — an AI client must be able to point this at
+  a different project than the local web app — but it is now an OVERRIDE rather
+  than a requirement, and .env.local needs the values in one place only.
+
+  SUPABASE_ACCESS_TOKEN has no fallback and must not get one. It is a signed-in user's
+  access token, which is what makes every RLS policy apply to this server. There
+  is no app-wide equivalent because there is no app-wide user.
+*/
+const SUPABASE_URL =
+  process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
+  process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
+
+const ANON =
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+  // Same precedence as src/lib/supabase/public-env.ts: Supabase is mid-migration
+  // from the legacy anon JWT to sb_publishable_…, and both are accepted.
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()
+
+const TOKEN = process.env.SUPABASE_ACCESS_TOKEN?.trim()
 
 if (!SUPABASE_URL || !TOKEN || !ANON) {
+  const missing = [
+    !SUPABASE_URL && 'NEXT_PUBLIC_SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL)',
+    !ANON && 'NEXT_PUBLIC_SUPABASE_ANON_KEY (or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)',
+    !TOKEN && 'SUPABASE_ACCESS_TOKEN — a signed-in user access token, no fallback exists',
+  ].filter(Boolean)
+
   console.error(
-    'Missing config. Set KARANT_SUPABASE_URL, KARANT_SUPABASE_ANON_KEY and KARANT_TOKEN.\n' +
-    'See mcp/README.md.',
+    `Missing config:\n  ${missing.join('\n  ')}\nSee mcp/README.md.`,
   )
   process.exit(1)
+}
+
+/*
+ * This block REFUSES a secret key; it does not use one. The `no-service-role`
+ * guard greps src/ and mcp/ for the string and cannot tell a use from a
+ * refusal, so the exemption is declared with its reason — which is what the
+ * marker exists for, not a way around the rule.
+ *
+ * The two spellings are Supabase's two eras: `sb_secret_…` is the current
+ * secret key, and a legacy service key is a JWT whose role claim says so.
+ * Either carries BYPASSRLS, which would switch off every policy this server
+ * depends on — tenant isolation AND the agent cage — while the server kept
+ * working and quietly answered with another client's documents.
+ *
+ * guard-allow:no-service-role
+ */
+if (/^sb_secret_/.test(ANON) || /"role"\s*:\s*"service_role"/.test(decodeRole(ANON))) {
+  console.error(
+    'Refusing to start: that key grants BYPASSRLS.\n' +
+    'This server must use the publishable/anon key plus a user token, so that\n' +
+    'every RLS policy applies. See CLAUDE.md.',
+  )
+  process.exit(1)
+}
+
+/** Decode a JWT payload far enough to read its claims. Returns '' for non-JWTs. */
+function decodeRole(key) {
+  const part = String(key).split('.')[1]
+  if (!part) return ''
+  try {
+    return Buffer.from(part, 'base64url').toString('utf8')
+  } catch {
+    return ''
+  }
 }
 
 const db = createClient(SUPABASE_URL, ANON, {

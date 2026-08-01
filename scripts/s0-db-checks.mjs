@@ -361,6 +361,64 @@ try {
     ].join('\n'),
   )
 
+  // -------------------------------------------------------------------------
+  // 7. Nothing we own in `public` is reachable by anon or PUBLIC.
+  //
+  // This exists because ALTER DEFAULT PRIVILEGES does not do what 0009 assumed.
+  // Measured on this database: a freshly created function still carries the
+  // built-in PUBLIC EXECUTE grant even with PUBLIC absent from the stored
+  // default ACL, so every migration that adds a routine ships it wide open
+  // until karant_lock_down_routines() runs. `anon` is a member of PUBLIC and
+  // the publishable key that reaches it is in the browser bundle by design.
+  //
+  // Scoped to routines and relations OWNED BY US. `public` also holds ~140
+  // pgvector routines owned by supabase_admin; they are pure type constructors
+  // and operators, we cannot revoke on them anyway, and after 0008 anon has no
+  // table in `public` to point one at.
+  //
+  // If this fails: add `select karant_lock_down_routines();` as the last
+  // statement of the migration that added the routine, and re-push.
+  // -------------------------------------------------------------------------
+  const { rows: openRoutines } = await client.query(`
+    select p.oid::regprocedure::text as sig,
+           case when a.grantee = 0 then 'PUBLIC' else pg_get_userbyid(a.grantee) end as grantee
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+    where n.nspname = 'public'
+      and pg_get_userbyid(p.proowner) = current_user
+      and a.privilege_type = 'EXECUTE'
+      and (a.grantee = 0 or pg_get_userbyid(a.grantee) = 'anon')
+    order by 1`)
+
+  const { rows: openTables } = await client.query(`
+    select c.relname, a.privilege_type
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    cross join lateral aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
+    where n.nspname = 'public'
+      and c.relkind in ('r','v','m','p')
+      and pg_get_userbyid(c.relowner) = current_user
+      and (a.grantee = 0 or pg_get_userbyid(a.grantee) = 'anon')
+    order by 1`)
+
+  const openTotal = openRoutines.length + openTables.length
+  record(
+    7,
+    'anon and PUBLIC can reach nothing we own in public (0008, 0009, 0011)',
+    openTotal === 0,
+    openTotal === 0
+      ? 'zero EXECUTE grants to anon/PUBLIC on our routines; zero table grants to anon.\n' +
+        'RLS is still the boundary — this is the layer underneath it.'
+      : [
+          `${openRoutines.length} routine grant(s) and ${openTables.length} table grant(s) are open:`,
+          ...openRoutines.slice(0, 8).map((r) => `  ${r.grantee} -> ${r.sig}`),
+          ...openTables.slice(0, 8).map((r) => `  anon/PUBLIC -> ${r.relname} (${r.privilege_type})`),
+          openTotal > 16 ? `  … ${openTotal - 16} more` : '',
+          'Fix: end the migration that added them with `select karant_lock_down_routines();`',
+        ].filter(Boolean).join('\n'),
+  )
+
   await client.query('rollback')
 } catch (err) {
   console.error(`\n\x1b[31mA check threw:\x1b[0m ${err.message}\n`)

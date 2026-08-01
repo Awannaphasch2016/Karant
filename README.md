@@ -26,11 +26,13 @@ retrieval and the answer path are not built.
 
 | | |
 |---|---|
-| Schema `0001`–`0006` | ✅ applied · 24 tables, 73 RLS policies |
-| Tenant isolation | ✅ **12/12 invariants** |
-| Thai correctness | ✅ 6/6 offline · 6/6 against the database |
-| Static guards | ✅ 13 passed, 0 failed |
-| Generated DB types | ✅ 34 type blocks, queries type-checked |
+| Schema `0001`–`0011` | ✅ applied · 26 tables, RLS on all |
+| Tenant isolation | ✅ **16/16 invariants** |
+| Agent principal | ✅ user token + `karant.claims` GUC (`0010`) |
+| `anon` / `PUBLIC` reach | ✅ nothing we own (`0008`, `0009`, `0011`) |
+| Thai correctness | ✅ 6/6 offline · 8/8 against the database |
+| Static guards | ✅ 14 passed, 0 failed |
+| Generated DB types | ✅ ~40 type blocks, queries type-checked |
 | Pages | `/login` `/signup` `/onboarding` `/projects` `/admin` `/agents` |
 | Ingestion (S2–S4) | ❌ not built |
 | Answer path (S5) | ❌ not built |
@@ -59,7 +61,7 @@ never spends, and never prints a secret. A `SKIP` is never counted as a pass.
 Then:
 
 ```bash
-npm run db:push      # apply migrations 0001 -> 0006
+npm run db:push      # apply migrations 0001 -> 0011
 npm run db:types     # generate src/lib/supabase/database.types.ts
 npm run dev
 ```
@@ -80,7 +82,7 @@ npm run dev
 | `npm run db:types` | regenerate database types |
 | `npm run db-checks` | 6 read-only checks against the live schema |
 | `npm run http-checks` | middleware + open-redirect checks (needs `npm run dev`) |
-| `npm run rls-test` | **destructive.** 12 isolation invariants — see below |
+| `npm run rls-test` | **destructive.** 16 isolation invariants — see below |
 
 ---
 
@@ -149,34 +151,52 @@ embedded fonts. Count pages and images at classify time.
 procurement officer. It is also **destructive**: it inserts into `auth.users`
 and deletes orgs.
 
+The estate is **two** Supabase projects — `karant-stage` and `karant-prod` — so
+this suite runs against the same project development uses. That makes the
+interlocks load-bearing rather than ceremonial.
+
 Four interlocks, and it refuses unless all four hold:
 
 1. `DIRECT_URL` is not port 6543 — the transaction pooler rejects
    `SET LOCAL ROLE`, which every policy test depends on
 2. `KARANT_ALLOW_DESTRUCTIVE_TEST=1`
-3. the connection string contains `test`, **or** `KARANT_TEST_PROJECT_REF` names
-   the project
-4. **the target database is empty**, or is declared a test project
-
-Interlock 4 asks the question that matters — *is there anything here to lose?* —
-rather than comparing project names. It runs after connecting, so it can look.
-
-Interlock 3 runs **before** connecting and only sees the string, which is why a
-project not named `karant-test` needs naming even when it is empty:
+3. **the target is not production** — the ref does not equal
+   `KARANT_PROD_PROJECT_REF`. **This one has no override.** Every other guard
+   can be satisfied by someone who has decided they know better; there is no
+   circumstance in which wiping prod is the intent
+4. `KARANT_TEST_PROJECT_REF` **equals** the target's project ref
 
 ```bash
-# against a project called karant-test
-KARANT_ALLOW_DESTRUCTIVE_TEST=1 npm run rls-test
-
-# against any other project — name it, deliberately, every time
-KARANT_ALLOW_DESTRUCTIVE_TEST=1 KARANT_TEST_PROJECT_REF=<ref> npm run rls-test
+KARANT_ALLOW_DESTRUCTIVE_TEST=1 KARANT_TEST_PROJECT_REF=<stage-ref> npm run rls-test
 ```
 
-That is two acknowledgments for one destructive command, on purpose.
+Interlock 4 used to accept any non-empty value, so `KARANT_TEST_PROJECT_REF=1`
+satisfied it — an acknowledgement that acknowledged nothing. Requiring a match
+forces a look at the ref in the connection string, which is the moment someone
+notices they are pointed at the wrong database.
+
+Interlock 3 used to grep the connection string for `test`. **A Supabase session
+pooler string carries the project REF and never the project NAME:**
+
+```
+postgresql://postgres.<ref>:<pw>@aws-1-<region>.pooler.supabase.com:5432/postgres
+```
+
+So that check could never pass, and the advice it printed — *"name the Supabase
+project karant-test"* — could never have helped, because renaming a project does
+not change its connection string. It was a check with no achievable remedy, so
+the override became routine. Never infer the target from the URL's text; compare
+refs.
 
 Keep `KARANT_ALLOW_DESTRUCTIVE_TEST` and `KARANT_TEST_PROJECT_REF` **blank** in
 `.env.local`. Filling them in makes the interlock ambient on every command
 instead of a decision made once, deliberately.
+
+`KARANT_PROD_PROJECT_REF` is the opposite and must be **permanently set** — it
+is the only guard with no override, and it can only refuse a ref it has been
+told about. The ref is not a secret. While it is blank, both `rls-test` and
+`npm run env-check` report the production guard as inactive rather than implying
+a protection they are not giving.
 
 ---
 
@@ -245,7 +265,7 @@ src/lib/supabase/          PostgREST clients and generated types
 mcp/                       MCP server, 7 tools (S6)
 ```
 
-`supabase/migrations/0001`–`0006` and `scripts/rls-test.mjs` encode decisions
+`supabase/migrations/0001`–`0011` and `scripts/rls-test.mjs` encode decisions
 that took a full review to reach. **If a change appears to require editing a
 policy there, stop and raise it.**
 

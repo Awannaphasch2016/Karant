@@ -97,11 +97,33 @@ jobs:
         run: node scripts/s1-http-checks.mjs
 
   rls:
-    name: RLS isolation (12 invariants)
+    name: RLS isolation (16 invariants)
     runs-on: ubuntu-latest
     # Runs only where the secret exists. A fork PR has no secrets, and a job
     # that silently no-ops on the main repo would be the worst of both.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+
+    # ONE AT A TIME, ACROSS THE WHOLE REPOSITORY.
+    #
+    # The workflow-level `concurrency` above is keyed on `github.ref`, so it
+    # serialises pushes to the SAME branch and does nothing about two branches
+    # racing. That is fine for a build and wrong for this job.
+    #
+    # rls-test.mjs uses FIXED fixture uuids (0a000000-… / 0b000000-…) so that a
+    # crashed run can be cleaned up by hand. Two concurrent runs therefore share
+    # them: one run's teardown deletes the other's orgs mid-test, and the
+    # failure surfaces as an isolation invariant going red — which is the single
+    # most alarming way for a scheduling bug to present itself.
+    #
+    # This matters more now that the estate is two projects, karant-stage and
+    # karant-prod, with no dedicated test database: the target is the same
+    # project development is using.
+    #
+    # NOT cancel-in-progress. Cancelling mid-run skips teardown and leaves
+    # fixture orgs behind.
+    concurrency:
+      group: rls-isolation-suite
+      cancel-in-progress: false
 
     steps:
       - uses: actions/checkout@v4
@@ -114,160 +136,102 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Guard — the suite must point at a disposable project
+      - name: Guard — the suite must point at karant-stage, never karant-prod
+        id: target
         env:
           DIRECT_URL: ${{ secrets.KARANT_TEST_DB_URL }}
+          PROD_REF: ${{ secrets.KARANT_PROD_PROJECT_REF }}
         run: |
           if [ -z "$DIRECT_URL" ]; then
-            echo "::warning::KARANT_TEST_DB_URL is not set — the 12 RLS invariants did NOT run."
-            echo "This is a SKIP, not a pass. Set the secret to a karant-test SESSION pooler URL (port 5432)."
+            echo "::warning::KARANT_TEST_DB_URL is not set — the 16 RLS invariants did NOT run."
+            echo "This is a SKIP, not a pass. Set it to the karant-stage SESSION pooler URL (port 5432)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+
           case "$DIRECT_URL" in
             *:6543*)
               echo "::error::Transaction pooler (6543) rejects SET LOCAL ROLE, which every policy test depends on. Use the session pooler on 5432."
               exit 1 ;;
           esac
 
-      # rls-test.mjs deletes orgs. Its own four interlocks apply on top of this;
-      # the last asks whether the target database is empty, which is the one
-      # that survives a careless environment.
+          # The pooler string carries the project REF and never the project
+          # NAME, so this is the only way to know what is about to be wiped.
+          REF=$(printf '%s' "$DIRECT_URL" | sed -n 's/.*postgres\.\([a-z0-9]\{20\}\).*/\1/p')
+          if [ -z "$REF" ]; then
+            echo "::error::Could not read a project ref out of KARANT_TEST_DB_URL. Expected the session pooler form postgres.<ref>@…"
+            exit 1
+          fi
+
+          # Belt and braces on top of rls-test.mjs's own un-overridable refusal.
+          # Failing here as well means a mis-set secret is caught before the
+          # script even connects.
+          if [ -n "$PROD_REF" ] && [ "$REF" = "$PROD_REF" ]; then
+            echo "::error::KARANT_TEST_DB_URL points at the PRODUCTION project ($REF). This suite deletes orgs."
+            exit 1
+          fi
+          if [ -z "$PROD_REF" ]; then
+            echo "::warning::KARANT_PROD_PROJECT_REF is not set, so the un-overridable production refusal in rls-test.mjs is INACTIVE."
+          fi
+
+          echo "ref=$REF"      >> "$GITHUB_OUTPUT"
+          echo "ready=true"    >> "$GITHUB_OUTPUT"
+
+      # rls-test.mjs deletes orgs. Its own interlocks apply on top of everything
+      # above — including one that refuses the production ref with no override.
+      #
+      # KARANT_TEST_PROJECT_REF must EQUAL the target ref. Derived here rather
+      # than stored as a fourth secret: the ceremony exists so a HUMAN looks at
+      # which database they are wiping, and there is no human in a CI run. What
+      # protects CI is KARANT_PROD_PROJECT_REF, which is not derivable and must
+      # be configured.
       - name: npm run rls-test
-        if: ${{ secrets.KARANT_TEST_DB_URL != '' }}
+        if: steps.target.outputs.ready == 'true'
         env:
           DIRECT_URL: ${{ secrets.KARANT_TEST_DB_URL }}
           KARANT_ALLOW_DESTRUCTIVE_TEST: "1"
+          KARANT_TEST_PROJECT_REF: ${{ steps.target.outputs.ref }}
+          KARANT_PROD_PROJECT_REF: ${{ secrets.KARANT_PROD_PROJECT_REF }}
         run: npm run rls-test
 
+
   # ===========================================================================
-  # DEPLOY — CI gates CD, which is the part Vercel's Git integration will not
-  # do on its own.
+  # DEPLOYMENT IS NOT HERE, AND THAT IS A DECISION — 2026-08-01.
   #
-  # Vercel builds every push the moment it lands, in parallel with this
-  # workflow and with no knowledge of it. A commit that fails typecheck ships
-  # anyway. These jobs deploy explicitly, AFTER `build` has passed.
+  # This file used to carry `deploy-preview` and `deploy-production` jobs that
+  # ran `vercel deploy` after `build` passed, gated on three repository secrets
+  # (VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID). They were removed at the
+  # product owner's request: everything to do with deployment lives in Vercel.
   #
-  # To make that the only path, turn OFF the Git integration once these are
-  # green: Vercel > Project > Settings > Git > "Ignored Build Step" or disable
-  # the connected repository. Until you do, both paths run and the last one to
-  # finish wins — which is worse than either alone.
+  # The property those jobs existed to provide was "CI gates CD" — Vercel's Git
+  # integration builds every push the moment it lands, in parallel with this
+  # workflow and with no knowledge of it, so a commit that fails typecheck ships
+  # anyway.
   #
-  # Every deploy job is conditional on VERCEL_TOKEN. Without it they skip with
-  # a warning rather than failing the run, so adding the secret is what turns
-  # deployment on. Required repository secrets:
-  #   VERCEL_TOKEN       vercel.com/account/tokens
-  #   VERCEL_ORG_ID      `npx vercel link` writes both into .vercel/project.json
-  #   VERCEL_PROJECT_ID
+  # THAT PROPERTY IS NOT LOST. It moved somewhere stronger. Vercel's Build
+  # Command is set to
+  #
+  #     npm run verify
+  #
+  # which is thai-checks -> guards -> typecheck -> build -> bundle secret scan.
+  # A guard failure or a Thai regression now fails the DEPLOYMENT ITSELF, not a
+  # parallel workflow the deployment ignores. It cannot be raced and it cannot
+  # be bypassed, because there is no path to a Vercel deployment that skips its
+  # own build command.
+  #
+  # What could NOT move, and is why the jobs above still matter:
+  #
+  #   rls-test    destructive — it deletes orgs. It must never run against the
+  #               database a deployment is about to serve.
+  #   db-checks   needs DIRECT_URL. A deploy should not be gated on a live
+  #               database being reachable at that moment.
+  #
+  # Both stay here, where they already skip cleanly when the secret is absent.
+  #
+  # DIRECT_URL MUST NOT BE ADDED TO VERCEL. `src/` reaches Postgres only through
+  # PostgREST as the signed-in user; a connection string in the app environment
+  # is an invitation to use it, and a database role is not a user —
+  # (select auth.uid()) returns null and every policy stops applying while the
+  # app keeps working. Same reason SUPABASE_ACCESS_TOKEN stays out: it can read
+  # the project's legacy JWT secret from the Management API.
   # ===========================================================================
-
-  deploy-preview:
-    name: deploy preview
-    runs-on: ubuntu-latest
-    needs: build                      # never deploy a commit that failed CI
-    if: github.ref != 'refs/heads/main' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-    environment:
-      name: preview
-      url: ${{ steps.deploy.outputs.url }}
-
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-
-      - name: Skip when VERCEL_TOKEN is absent
-        id: gate
-        run: |
-          if [ -z "${{ secrets.VERCEL_TOKEN }}" ]; then
-            echo "::warning::VERCEL_TOKEN is not set — no preview was deployed. This is a SKIP, not a pass."
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Install Vercel CLI
-        if: steps.gate.outputs.enabled == 'true'
-        run: npm install --global vercel@latest
-
-      # `vercel build` runs OUR prebuild gate, so a preview with missing
-      # NEXT_PUBLIC_* fails here rather than deploying 500s.
-      - name: Pull env, build, deploy
-        id: deploy
-        if: steps.gate.outputs.enabled == 'true'
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: |
-          vercel pull --yes --environment=preview --token="${{ secrets.VERCEL_TOKEN }}"
-          vercel build --token="${{ secrets.VERCEL_TOKEN }}"
-          url=$(vercel deploy --prebuilt --token="${{ secrets.VERCEL_TOKEN }}")
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "Preview: $url"
-
-      # The same middleware and open-redirect checks, against the real
-      # deployment. scripts/s1-http-checks.mjs already reads KARANT_BASE_URL.
-      - name: Smoke-test the preview
-        if: steps.gate.outputs.enabled == 'true'
-        env:
-          KARANT_BASE_URL: ${{ steps.deploy.outputs.url }}
-        run: |
-          for i in $(seq 1 30); do
-            curl -fsS -o /dev/null "$KARANT_BASE_URL/login" && break
-            sleep 2
-          done
-          node scripts/s1-http-checks.mjs
-
-  deploy-production:
-    name: deploy production
-    runs-on: ubuntu-latest
-    needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    environment:
-      name: production
-      url: ${{ steps.deploy.outputs.url }}
-
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-
-      - name: Skip when VERCEL_TOKEN is absent
-        id: gate
-        run: |
-          if [ -z "${{ secrets.VERCEL_TOKEN }}" ]; then
-            echo "::warning::VERCEL_TOKEN is not set — nothing was deployed to production."
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Install Vercel CLI
-        if: steps.gate.outputs.enabled == 'true'
-        run: npm install --global vercel@latest
-
-      - name: Pull env, build, deploy
-        id: deploy
-        if: steps.gate.outputs.enabled == 'true'
-        env:
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: |
-          vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
-          vercel build --prod --token="${{ secrets.VERCEL_TOKEN }}"
-          url=$(vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}")
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "Production: $url"
-
-      - name: Smoke-test production
-        if: steps.gate.outputs.enabled == 'true'
-        env:
-          KARANT_BASE_URL: ${{ steps.deploy.outputs.url }}
-        run: |
-          for i in $(seq 1 30); do
-            curl -fsS -o /dev/null "$KARANT_BASE_URL/login" && break
-            sleep 2
-          done
-          node scripts/s1-http-checks.mjs

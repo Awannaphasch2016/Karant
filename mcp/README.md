@@ -78,15 +78,31 @@ npm run inspect
 
 ---
 
+> **`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are now optional
+> overrides.** When they are unset, `index.mjs` falls back to
+> `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (then the
+> legacy anon key). Set them only when this server must target a *different*
+> project than the local web app.
+>
+> Leaving them blank in `.env.local` is the recommended state, because a second
+> copy of a fact can go stale. It already did: on 2026-08-01, mid project
+> migration, the canonical variables were blanked while these still held the old
+> project's values — so the only populated copy was the wrong one.
+> `npm run env-check` fails on exactly that shape now.
+>
+> **`SUPABASE_ACCESS_TOKEN` has no fallback and must not get one.** It is a signed-in
+> user's `access_token`, and it is the reason every RLS policy applies to this
+> server. There is no app-wide equivalent because there is no app-wide user.
+
 ## ต่อเข้า AI แต่ละตัว
 
 ### Claude Code
 
 ```bash
 claude mcp add karant \
-  --env KARANT_SUPABASE_URL=https://<ref>.supabase.co \
-  --env KARANT_SUPABASE_ANON_KEY=eyJ... \
-  --env KARANT_TOKEN=eyJ... \
+  --env NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co \
+  --env NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ... \
+  --env SUPABASE_ACCESS_TOKEN=eyJ... \
   -- node D:/github/karant/mcp/index.mjs
 ```
 
@@ -103,9 +119,9 @@ claude mcp add karant \
       "command": "node",
       "args": ["D:/github/karant/mcp/index.mjs"],
       "env": {
-        "KARANT_SUPABASE_URL": "https://<ref>.supabase.co",
-        "KARANT_SUPABASE_ANON_KEY": "eyJ...",
-        "KARANT_TOKEN": "eyJ..."
+        "NEXT_PUBLIC_SUPABASE_URL": "https://<ref>.supabase.co",
+        "NEXT_PUBLIC_SUPABASE_ANON_KEY": "eyJ...",
+        "SUPABASE_ACCESS_TOKEN": "eyJ..."
       }
     }
   }

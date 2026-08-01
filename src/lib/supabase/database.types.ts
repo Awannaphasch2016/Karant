@@ -1628,6 +1628,28 @@ export type Database = {
       agent_org: { Args: never; Returns: string }
       agent_project: { Args: never; Returns: string }
       agent_run: { Args: never; Returns: string }
+      agent_search_chunks: {
+        Args: {
+          p_embedding?: string
+          p_limit?: number
+          p_query_seg: string
+          p_run_id: string
+        }
+        Returns: {
+          anchor: Json
+          anchor_kind: string
+          chunk_id: number
+          citable: boolean
+          doc_type: string
+          document_id: string
+          filename: string
+          page_index: number
+          project_id: string
+          quality_flag: string
+          score: number
+          text: string
+        }[]
+      }
       ai_settings_for_org: {
         Args: { p_org_id: string }
         Returns: {
@@ -1679,8 +1701,11 @@ export type Database = {
       is_agent: { Args: never; Returns: boolean }
       is_org_member: { Args: { check_org: string }; Returns: boolean }
       is_platform_admin: { Args: never; Returns: boolean }
+      is_stable_idempotency_key: { Args: { k: string }; Returns: boolean }
+      karant_agent_begin: { Args: { p_run_id: string }; Returns: Json }
       karant_claims: { Args: never; Returns: Json }
       karant_clearance: { Args: { check_org: string }; Returns: number }
+      karant_lock_down_routines: { Args: never; Returns: number }
       karant_whoami: {
         Args: never
         Returns: {
@@ -1735,6 +1760,24 @@ export type Database = {
           name: string
           org_id: string
           slug: string
+        }[]
+      }
+      record_usage: {
+        Args: {
+          p_document_id?: string
+          p_idempotency_key: string
+          p_kind: string
+          p_model?: string
+          p_org_id: string
+          p_project_id?: string
+          p_run_id?: string
+          p_units: number
+          p_usd: number
+          p_vendor: string
+        }
+        Returns: {
+          charged: boolean
+          ledger_id: number
         }[]
       }
       role_rank: { Args: { r: string }; Returns: number }
