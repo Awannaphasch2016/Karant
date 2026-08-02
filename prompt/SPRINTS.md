@@ -1081,7 +1081,43 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       47 `[illegible]` markers are the model declining to guess — the honest
       output, counted in the anchor rather than smoothed away.
 
-- [ ] **Vision captioning is written and unit-tested; no image has been sent.**
+- [x] **Vision captioning has run on the real corpus.** *(Was: "written and
+      unit-tested; no image has been sent".)* `npm run caption:run`;
+      `0029_caption_writer.sql`.
+
+      ```
+      215 embedded image(s) -> 126 survivor(s) -> 117 caption(s)
+      across 20 documents · $0.1807 · 0 malformed
+      ```
+
+      **OOXML only, and that is what makes it possible without Azure.**
+      PHASE-1 §7 step 9 forbids the one-image-per-page PDF XObject *because its
+      bbox is wrong by half a page*. `.docx`/`.xlsx` store images as discrete
+      zip entries — whole images, no clip path — so the anchor is
+      `media_path: word/media/image53.png`: exact and resolvable. PDF figures
+      still need Azure `output=figures`.
+
+      **Every caption is `citable = false`.** A caption is the model's
+      description of a picture, not words the document contains. Forced in
+      `0029` rather than trusted from the caller.
+
+      Three bugs, all found by running:
+      - `NO_CONTENT` was matched with EQUALITY, and the model answers
+        `NO_CONTENT` then describes the image anyway. One stored caption began
+        "NO_CONTENT" and continued "The image shows a stylized blue molecular
+        diagram…". Now `startsWith` — **0 malformed** of 117
+      - the script read the CATALOGUE default and ignored `ai_settings`, so it
+        called Anthropic directly and failed on every image while the org had
+        selected OpenRouter through the admin UI and acknowledged the disclosure
+        to do it
+      - `jsonb_to_recordset(...) WITH ORDINALITY as t(cols…)` is rejected by
+        Postgres outright, at run time, because plpgsql only checks a body when
+        it executes
+
+      The run is **resumable**: a document that already has captions is skipped,
+      because the idempotency key stops the ledger double-counting and does not
+      stop the vendor being paid twice. Learned when the run was killed halfway
+      and the obvious retry would have re-bought 15 documents.
       `src/lib/ingest/images/caption.ts`; `npm run caption-checks` —
       **18 passed · 0 failed**, transport stubbed, no credentials.
 
@@ -1265,7 +1301,24 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
         that "may you read this" / "may you grant access" / **"may you commit
         the company's money"** are three questions that clients will eventually
         want to disagree
-- [ ] Every paid call writes `usage_ledger` with
+- [x] Every paid call writes `usage_ledger` with
+      **VERIFIED ON 267 REAL LEDGER ROWS**, not on a unit test:
+
+      ```
+      ledger rows        267
+      distinct keys      267   (no duplicates)
+      {job_id}:{step}    267 of 267
+      fail the validator   0
+      clock-derived        0
+      ```
+
+      197 of those are genuinely paid calls — 71 `ocr_page`, 126
+      `vision_image` — plus 70 metered-but-free embeddings. Every key is
+      `{document_id}:{step}.{n}`, derived from persisted state, and every one
+      passes `is_stable_idempotency_key()` in the database rather than a regex
+      copied from it.
+
+      *Was open on "no paid calls exist". They exist now.*
       `idempotency_key = {job_id}:{step_name}`
 - [x] "How many test cases failed?" is answered by **SQL over `test_cases`**,
       returns the true count, and reports **both** total and distinct-ref counts.

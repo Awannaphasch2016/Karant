@@ -165,7 +165,19 @@ export async function captionDocumentImages(args: {
       three invented sentences about a blank fragment would be worse than
       storing nothing.
     */
-    if (caption.caption.trim() === NO_CONTENT) {
+    /*
+      STARTS WITH, not equals.
+
+      The prompt asks for exactly `NO_CONTENT` and the model frequently answers
+      `NO_CONTENT` and then describes the image anyway. Measured on the corpus,
+      one stored caption began `NO_CONTENT` and continued "The image shows a
+      stylized blue molecular diagram…" — an equality check let it through, and
+      the result was a caption whose first word says it has no content.
+
+      Treated as empty. A model that says the image carries nothing has said so,
+      and the paragraph after it is the model arguing with its own instruction.
+    */
+    if (caption.caption.trim().startsWith(NO_CONTENT)) {
       result.emptyContent++;
       continue;
     }
