@@ -5,6 +5,7 @@ import { recordsFromWorkbook } from "./xlsx-records.ts";
 import { testCasesFromWorkbook, type TestCaseRow } from "./typed/test-cases.ts";
 import { risksFromWorkbook, type RiskRow } from "./typed/risks.ts";
 import { correctionsFromWorkbook, type CorrectionRow } from "./typed/corrections.ts";
+import { defectsFromWorkbook, type DefectRow } from "./typed/defects.ts";
 import { chunkText } from "./chunk.ts";
 import { nfc, hasThai, prepareChunkText, codepointLength } from "./normalise.ts";
 
@@ -87,6 +88,7 @@ export type ExtractionResult = {
     testCases: TestCaseRow[];
     risks: RiskRow[];
     corrections: CorrectionRow[];
+    defects: DefectRow[];
   };
 };
 
@@ -228,6 +230,7 @@ export async function extractDocument(blob: Blob, filename: string): Promise<Ext
           testCases: testCasesFromWorkbook(sheets),
           risks: risksFromWorkbook(sheets),
           corrections: correctionsFromWorkbook(sheets),
+          defects: defectsFromWorkbook(sheets).defects,
         },
       };
     }

@@ -1837,6 +1837,17 @@ export type Database = {
         }
         Returns: string
       }
+      defect_summary: {
+        Args: { p_project_id?: string }
+        Returns: {
+          distinct_refs: number
+          distinct_test_cases: number
+          documents: number
+          linked_to_test_case: number
+          open_items: number
+          total: number
+        }[]
+      }
       extraction_backlog: {
         Args: { p_project_id?: string }
         Returns: {
@@ -1859,6 +1870,19 @@ export type Database = {
           ref: string
           runs: number
           title: string
+        }[]
+      }
+      find_extraction_artifact: {
+        Args: {
+          p_extractor_version: string
+          p_org_id: string
+          p_sha256: string
+        }
+        Returns: {
+          bytes: number
+          created_at: string
+          page_count: number
+          r2_key: string
         }[]
       }
       find_precedent: {
@@ -1951,6 +1975,17 @@ export type Database = {
         Returns: boolean
       }
       reap_stale_claims: { Args: never; Returns: number }
+      record_extraction_artifact: {
+        Args: {
+          p_bytes?: number
+          p_extractor_version: string
+          p_org_id: string
+          p_page_count?: number
+          p_r2_key: string
+          p_sha256: string
+        }
+        Returns: boolean
+      }
       record_usage: {
         Args: {
           p_document_id?: string
@@ -2083,6 +2118,10 @@ export type Database = {
         Returns: number
       }
       write_corrections: {
+        Args: { p_document_id: string; p_rows: Json }
+        Returns: number
+      }
+      write_defects: {
         Args: { p_document_id: string; p_rows: Json }
         Returns: number
       }

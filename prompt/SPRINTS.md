@@ -903,7 +903,32 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
         died captioning does not send its reader to the wrong half of the
         pipeline
 - [ ] Re-chunking re-pays **neither** extraction **nor** captioning.
-      **The cache key is fixed; the persistence path is still to build.**
+      **The cache is built and proven; nothing paid has been stored in it yet.**
+      `0027_artifact_persistence.sql`; `npm run artifact-checks` —
+      **15 passed · 0 failed**, canary-tested by making the lookup ignore
+      `extractor_version` (the stale-output case went red).
+
+      - `record_extraction_artifact()` is **idempotent** and reports whether it
+        created the row. That return value is what separates "I paid and stored
+        it" from "someone already had it" — only the first should write a
+        `usage_ledger` line
+      - `extractor_version` is half the key, so a parser change **misses** the
+        cache instead of being served stale output. Both versions coexist for
+        the same bytes, asserted
+      - a member of one org **cannot read or write** another's artifacts —
+        the scenario `0024` was written for, now exercised end to end
+      - `authenticated` still holds **SELECT only**; every write goes through
+        the definer function
+
+      **Why "before parsing it" is the whole point:** call Azure, parse, store
+      chunks — and a parser that throws loses the response, so the page is
+      re-analysed at $0.01 to try again, on every parser fix during development.
+      Storing the raw response first makes the parser replayable against exactly
+      the bytes that were paid for.
+
+      *Was:* the cache key was fixed in `0024`; the persistence path is now
+      built too. What remains is the caller — there is no paid extractor output
+      to store until Azure is configured.
       `0024_artifacts_per_tenant.sql` — raised and decided 2026-08-02.
 
       `0001` gave `extraction_artifacts` two rules that disagreed: a GLOBAL
@@ -1044,6 +1069,51 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       across two documents written months apart. A function returning
       "risk 14 predicted correction 2" would be inventing the most consequential
       claim in the product.
+
+- [ ] **Typed extraction covers `defects` — all four demo tables are done.**
+      `0028_defect_writer.sql`, `src/lib/ingest/typed/defects.ts`;
+      `npm run defect-checks` — **10 passed · 0 failed**, canary-tested by
+      disabling the scaffold discriminator (two template rows became "defects").
+
+      ⚠ **THIS WAS NEARLY NOT BUILT, ON A CLAIM NOBODY CHECKED.** It was
+      recommended against on the grounds that "the corpus has no defect register
+      distinct from `Issue Case`". Wrong. There are FOUR `GIT Defect Report
+      (STAGING)` sheets and they are not the same:
+
+      | file | defects | refused |
+      |---|---|---|
+      | `20.…_Template` | 0 | 25 |
+      | `26.…_UAT` | 0 | 25 |
+      | `24.…_Test Report_Result` | **3** | 24 |
+      | `27.…_UAT Report` | **3** | 24 |
+
+      **Filled and unfilled rows sit in the SAME sheet** — the software house
+      pastes its test-case list into the scaffold and completes only the rows
+      that failed. So the extractor separates them row by row, and the
+      discriminator is a definition rather than a heuristic: **a defect whose
+      expected result equals its actual result is not a defect.** On the
+      scaffold every column right of `Description` holds one merge-propagated
+      string, so the two agree and all 98 such rows are refused with a reason
+      recorded — "24 rows refused as scaffold" and "this file has no defect
+      report" are different facts that a bare zero cannot distinguish.
+
+      **Two independently built extractors agree.** `test-cases.ts` found three
+      distinct failures by scanning a result column for Pass/Fail vocabulary;
+      `defects.ts` found three defects by comparing expected against actual in a
+      different sheet of a different file. They name the same three:
+      **DEF-001 → TC_Calendar_8, DEF-002 → TC_GIT Channel_4,
+      DEF-003 → TC_Service fee_11.** Neither module knows the other exists, and
+      the agreement is asserted.
+
+      **A gap in `0005`, raised not worked around:** `defects` has no column
+      linking a defect to the test case that found it, though `Test Case ID` is
+      the second column of the software house's own form. Carried in
+      `anchor.related_test_case` for now; a first-class column is a change to
+      `0005` and therefore a decision to raise.
+
+      Separately, `0005`'s "159 rows but only 137 unique ids" claim about
+      `test_cases` **reproduces exactly**: 159 rows extracted from
+      `11.WP-SE-Correction-01`, 124 distinct refs + 13 with none = 137.
 
 - [ ] Vision spend is capped per project and the cap is enforced, not logged.
       **THE MECHANISM IS BUILT AND PROVEN; THE BOX STAYS OPEN BECAUSE NOTHING

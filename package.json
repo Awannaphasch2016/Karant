@@ -39,7 +39,9 @@
     "provider-checks": "node --no-warnings scripts/s4-provider-checks.mjs",
     "caption-checks": "node --no-warnings scripts/s4-caption-checks.mts",
     "risk-checks": "node --no-warnings scripts/s4-risk-checks.mts",
-    "correction-checks": "node --no-warnings scripts/s4-correction-checks.mts"
+    "correction-checks": "node --no-warnings scripts/s4-correction-checks.mts",
+    "artifact-checks": "node --no-warnings scripts/s4-artifact-checks.mjs",
+    "defect-checks": "node --no-warnings scripts/s4-defect-checks.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

@@ -428,6 +428,25 @@ async function drain(request: NextRequest) {
         else typedWritten += Number(n ?? 0);
       }
 
+      const defects = extracted.typed?.defects ?? [];
+      if (defects.length) {
+        const { data: n, error: defErr } = await supabase.rpc("write_defects", {
+          p_document_id: documentId,
+          p_rows: defects.map((r) => ({
+            anchor: r.anchor,
+            source_confidence: r.sourceConfidence,
+            ref: r.ref,
+            summary: r.summary,
+            module: r.module,
+            surface: r.surface,
+            priority: r.priority,
+            status: r.status,
+          })),
+        });
+        if (defErr) typedError = [typedError, defErr.message].filter(Boolean).join("; ");
+        else typedWritten += Number(n ?? 0);
+      }
+
       /*
         EMBEDDING IS A SEPARATE STEP AND A SEPARATE FAILURE.
 
