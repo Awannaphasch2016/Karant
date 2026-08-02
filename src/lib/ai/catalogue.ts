@@ -41,7 +41,7 @@ export const NOT_READY_NOTE =
 // Providers and models
 // ---------------------------------------------------------------------------
 
-export type ProviderId = "anthropic" | "azure" | "cloudflare";
+export type ProviderId = "anthropic" | "azure" | "cloudflare" | "openrouter";
 
 export interface Provider {
   id: ProviderId;
@@ -50,6 +50,16 @@ export interface Provider {
   processorNote: string;
   /** Env vars that must be present for this provider to work at all. */
   requiredEnv: readonly string[];
+  /**
+   * True when selecting this provider adds a SUB-PROCESSOR the customer has
+   * not already contracted with — which makes it a disclosure question, not a
+   * configuration one.
+   *
+   * The database enforces this independently in
+   * `provider_needs_acknowledgement()`. Two copies, deliberately: a safety gate
+   * that lives only in the code being gated is not a gate. See 0023.
+   */
+  needsAcknowledgement?: boolean;
 }
 
 export const PROVIDERS: Readonly<Record<ProviderId, Provider>> = {
@@ -71,6 +81,14 @@ export const PROVIDERS: Readonly<Record<ProviderId, Provider>> = {
     label: "Cloudflare Workers AI",
     processorNote: "Called over HTTPS. Free tier covers this workload.",
     requiredEnv: ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"],
+  },
+  openrouter: {
+    id: "openrouter",
+    label: "OpenRouter (BYOK)",
+    processorNote:
+      "OpenRouter receives the document text and routes it to the model provider. That is TWO processors for one call — OpenRouter, plus whichever provider serves the model — and the second one changes with the model chosen. Under BYOK the model provider bills your own account, which changes the invoice and not who reads the bytes.",
+    requiredEnv: ["OPENROUTER_API_KEY"],
+    needsAcknowledgement: true,
   },
 } as const;
 
@@ -117,6 +135,64 @@ export const MODELS: readonly Model[] = [
     capabilities: ["text", "vision"],
     note: "Default for captioning and structured extraction. Images bill at roughly (w x h) / 750 tokens — downsample first.",
     readiness: "ready",
+  },
+
+  // --- OpenRouter --------------------------------------------------------
+  /*
+    TWO DIFFERENT DECISIONS WEAR THE SAME LABEL HERE, AND CONFLATING THEM IS THE
+    MISTAKE THIS COMMENT EXISTS TO PREVENT.
+
+    Routing Claude THROUGH OpenRouter changes the transport and nothing else:
+    identical weights, identical output, identical Thai quality. What you take
+    on is routing risk — a silent fallback to shared capacity when your key
+    rate-limits, and no way to pin a jurisdiction because BYOK endpoints are
+    prioritised regardless of `provider.order`.
+
+    Routing to GEMINI through OpenRouter changes the model. That is where the
+    ~$7/month saving actually comes from, and it is also where the Thai quality
+    is unmeasured and where Google's unpaid-tier terms permit human review of
+    API input. The saving and the risk are the same choice; they are not
+    available separately.
+
+    So the first is `ready` and the second is `not_ready` until the Thai
+    comparison in §13 has been run. Both still require an acknowledgement,
+    because both put OpenRouter itself in the path.
+  */
+  {
+    id: "openrouter-claude-haiku-4-5",
+    provider: "openrouter",
+    label: "Claude Haiku 4.5 · via OpenRouter",
+    apiName: "anthropic/claude-haiku-4-5",
+    capabilities: ["text", "vision"],
+    note: "Identical model to the direct Anthropic route — same weights, same output. What changes is that OpenRouter sits in the path. No cost saving under BYOK; this exists for operators who already centralise billing there.",
+    readiness: "ready",
+  },
+  {
+    id: "openrouter-claude-sonnet-5",
+    provider: "openrouter",
+    label: "Claude Sonnet 5 · via OpenRouter",
+    apiName: "anthropic/claude-sonnet-5",
+    capabilities: ["text", "vision"],
+    note: "Answers path. NOT recommended in Phase 1: char_location citation fidelity through a proxy has never been demonstrated on Thai, and an off-by-N in offset marshalling returns a schema-valid response with silently wrong highlights.",
+    readiness: "not_ready",
+  },
+  {
+    id: "openrouter-claude-opus-5",
+    provider: "openrouter",
+    label: "Claude Opus 5 · via OpenRouter",
+    apiName: "anthropic/claude-opus-5",
+    capabilities: ["text", "vision"],
+    note: "Identical model to the direct Anthropic route. Costs more per token than Haiku or Sonnet — worth it only where the eval harness shows a quality gap, not by default.",
+    readiness: "ready",
+  },
+  {
+    id: "openrouter-gemini-2-5-flash-lite",
+    provider: "openrouter",
+    label: "Gemini 2.5 Flash Lite · via OpenRouter",
+    apiName: "google/gemini-2.5-flash-lite",
+    capabilities: ["text", "vision"],
+    note: "A DIFFERENT model, ~$0.86/project cheaper. Held until the Thai screenshot comparison runs — and note Google's unpaid-tier terms permit human review of API input, which a router failover can reach without returning an error.",
+    readiness: "not_ready",
   },
 
   // --- Azure -------------------------------------------------------------

@@ -1102,6 +1102,47 @@ export type Database = {
           },
         ]
       }
+      provider_acknowledgements: {
+        Row: {
+          acknowledged_at: string
+          acknowledged_by: string | null
+          component_id: string
+          id: number
+          model_id: string
+          notice_version: string
+          org_id: string
+          provider: string
+        }
+        Insert: {
+          acknowledged_at?: string
+          acknowledged_by?: string | null
+          component_id: string
+          id?: never
+          model_id: string
+          notice_version: string
+          org_id: string
+          provider: string
+        }
+        Update: {
+          acknowledged_at?: string
+          acknowledged_by?: string | null
+          component_id?: string
+          id?: never
+          model_id?: string
+          notice_version?: string
+          org_id?: string
+          provider?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "provider_acknowledgements_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       risks: {
         Row: {
           anchor: Json
@@ -1391,6 +1432,51 @@ export type Database = {
           },
         ]
       }
+      spend_caps: {
+        Row: {
+          cap_usd: number
+          kind: string
+          note: string | null
+          org_id: string
+          project_id: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          cap_usd: number
+          kind: string
+          note?: string | null
+          org_id: string
+          project_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          cap_usd?: number
+          kind?: string
+          note?: string | null
+          org_id?: string
+          project_id?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spend_caps_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "spend_caps_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       test_cases: {
         Row: {
           actual: string | null
@@ -1624,6 +1710,17 @@ export type Database = {
       }
     }
     Functions: {
+      active_third_party_providers: {
+        Args: { p_org_id: string }
+        Returns: {
+          acknowledged_at: string
+          acknowledged_by: string
+          component_id: string
+          model_id: string
+          notice_version: string
+          provider: string
+        }[]
+      }
       agent_client: { Args: never; Returns: string }
       agent_org: { Args: never; Returns: string }
       agent_project: { Args: never; Returns: string }
@@ -1679,6 +1776,7 @@ export type Database = {
         Returns: string
       }
       can_manage_permissions: { Args: { check_org: string }; Returns: boolean }
+      can_manage_spend: { Args: { check_org: string }; Returns: boolean }
       check_coverage: {
         Args: { p_project_id: string }
         Returns: {
@@ -1740,6 +1838,16 @@ export type Database = {
         Args: { p_document_id: string; p_error: string }
         Returns: undefined
       }
+      failed_test_cases: {
+        Args: { p_project_id?: string }
+        Returns: {
+          documents: number
+          last_run_on: string
+          ref: string
+          runs: number
+          title: string
+        }[]
+      }
       find_precedent: {
         Args: {
           p_client_id: string
@@ -1762,6 +1870,7 @@ export type Database = {
       is_platform_admin: { Args: never; Returns: boolean }
       is_stable_idempotency_key: { Args: { k: string }; Returns: boolean }
       karant_agent_begin: { Args: { p_run_id: string }; Returns: Json }
+      karant_captioning_lease: { Args: never; Returns: string }
       karant_claims: { Args: never; Returns: Json }
       karant_clearance: { Args: { check_org: string }; Returns: number }
       karant_commercial_doc_types: { Args: never; Returns: string[] }
@@ -1824,6 +1933,10 @@ export type Database = {
           slug: string
         }[]
       }
+      provider_needs_acknowledgement: {
+        Args: { p_provider: string }
+        Returns: boolean
+      }
       reap_stale_claims: { Args: never; Returns: number }
       record_usage: {
         Args: {
@@ -1869,8 +1982,65 @@ export type Database = {
         }[]
       }
       sensitivity_for_doc_type: { Args: { dt: string }; Returns: number }
+      set_ai_model_acknowledged: {
+        Args: {
+          p_component_id: string
+          p_model_id: string
+          p_note?: string
+          p_notice_version?: string
+          p_org_id: string
+          p_provider: string
+        }
+        Returns: undefined
+      }
+      set_spend_cap: {
+        Args: {
+          p_cap_usd: number
+          p_kind: string
+          p_note?: string
+          p_org_id: string
+          p_project_id?: string
+        }
+        Returns: undefined
+      }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      spend_gate: {
+        Args: {
+          p_estimated_usd: number
+          p_kind: string
+          p_org_id: string
+          p_project_id?: string
+        }
+        Returns: {
+          allowed: boolean
+          cap_usd: number
+          estimated: number
+          headroom: number
+          reason: string
+          spent_usd: number
+        }[]
+      }
+      spend_to_date: {
+        Args: { p_kind: string; p_org_id: string; p_project_id?: string }
+        Returns: number
+      }
+      test_case_summary: {
+        Args: { p_project_id?: string }
+        Returns: {
+          blocked: number
+          distinct_failed: number
+          distinct_passed: number
+          distinct_refs: number
+          documents: number
+          not_run: number
+          total_cases: number
+          total_failed: number
+          total_passed: number
+          unknown_result: number
+          unreferenced: number
+        }[]
+      }
       visible_project_ids: { Args: never; Returns: string[] }
       write_chunk_embeddings: {
         Args: { p_document_id: string; p_embeddings: Json; p_model?: string }
@@ -1887,6 +2057,10 @@ export type Database = {
           p_status?: string
           p_thai_glyph_corrupt?: boolean
         }
+        Returns: number
+      }
+      write_test_cases: {
+        Args: { p_document_id: string; p_rows: Json }
         Returns: number
       }
     }

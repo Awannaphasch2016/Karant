@@ -2,6 +2,7 @@ import { sniff, SNIFF_BYTES, type FileKind } from "./sniff.ts";
 import { extractDocx } from "./docx.ts";
 import { extractXlsx } from "./xlsx.ts";
 import { recordsFromWorkbook } from "./xlsx-records.ts";
+import { testCasesFromWorkbook, type TestCaseRow } from "./typed/test-cases.ts";
 import { chunkText } from "./chunk.ts";
 import { nfc, hasThai, prepareChunkText, codepointLength } from "./normalise.ts";
 
@@ -69,6 +70,20 @@ export type ExtractionResult = {
   note?: string;
   pageCount?: number | null;
   hasTextLayer?: boolean | null;
+  /**
+   * Typed rows found alongside the chunks — S4's typed-table extraction.
+   *
+   * Produced HERE rather than by a second pass, because the alternative is
+   * parsing a 4 MB workbook twice for one file. Empty for every kind that has
+   * no typed extractor, which is all of them but `xlsx` today.
+   *
+   * These do NOT come from the chunks. Chunks overlap by 150 characters, so
+   * counting rows out of them duplicates records — measured, 1,688 entries for
+   * 71 references. Typed rows come from the grid.
+   */
+  typed?: {
+    testCases: TestCaseRow[];
+  };
 };
 
 export class UnsupportedFile extends Error {}
@@ -196,7 +211,17 @@ export async function extractDocument(blob: Blob, filename: string): Promise<Ext
           }
         }
       }
-      return { kind: s.kind, hasTextLayer: true, chunks: rows };
+      /*
+        Typed rows come from the SAME parse. `sheets` is already in hand; a
+        second `extractXlsx` would re-unzip and re-parse a workbook that can run
+        to several megabytes, for a file the drain is already holding.
+      */
+      return {
+        kind: s.kind,
+        hasTextLayer: true,
+        chunks: rows,
+        typed: { testCases: testCasesFromWorkbook(sheets) },
+      };
     }
 
     case "text":

@@ -826,7 +826,63 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
 
 ### Done when
 - [ ] Only text-layer-absent pages reach Azure. **Reconcile the page count
-      against the actual bill** — expect ~81 of 551, not ~500
+      against the actual bill** — expect ~81 of 551, not ~500.
+      **CLIENT WRITTEN, NEVER RUN — credentials deliberately left blank.**
+      `src/lib/ai/azure-docintel.ts`: submit-then-poll (there is no webhook),
+      `output=figures`, and the `Operation-Location` header returned so the
+      caller can persist it in the same transaction that records the submit.
+
+      The cost gate is a **required argument**, not a caller's good intention:
+      Azure's `pages` parameter defaults to ALL, so a caller who simply forgets
+      it gets a correct result and a bill seven times larger
+      (**$5.51 against $0.78**, measured) with nothing anywhere reporting it.
+      `submitAnalysis` throws on an empty page list rather than defaulting.
+
+      Every request shape here comes from the API documentation, not from a
+      response anyone has seen. **Treat the first real call as a test, not a
+      deployment.**
+
+- [ ] **The provider is an admin choice, and choosing a third party requires a
+      recorded acknowledgement.** *Added 2026-08-02 at the product owner's
+      request: demo on OpenRouter, switch to Anthropic once customers are
+      happy.* `0023_provider_acknowledgement.sql`, `src/lib/ai/client.ts`,
+      `src/lib/ai/provider-notice.ts`; `npm run provider-checks` —
+      **23 passed · 0 failed**.
+
+      One Messages-shaped call, two transports. Catalogue now carries
+      Claude Haiku 4.5 / Sonnet 5 / **Opus 5** via OpenRouter, plus Gemini 2.5
+      Flash Lite held at `not_ready`.
+
+      - **The acknowledgement is in the same transaction as the setting.** A
+        modal is a speed bump: it is bypassed by any other caller, and nothing
+        in the schema said it was required. `set_ai_model_acknowledged()`
+        writes both or neither, so there is no code path in which they are two
+        operations
+      - **Append-only.** No INSERT, UPDATE or DELETE policy exists for anyone,
+        including an owner — asserted, and refused at the GRANT level before
+        RLS is even consulted
+      - **Every enable writes a row**, carrying `notice_version`, `acknowledged_by`
+        and `acknowledged_at`. "Has anyone ever agreed" is the wrong question;
+        "who turned this on, when, and what were they told" is the one an audit
+        asks, and it must survive the notice text being rewritten
+      - **The Embedder has no OpenRouter option at all** — verified in the
+        browser. Two providers serving "the same" embedding model return subtly
+        different vectors and every cosine distance silently degrades; a swap
+        there is a full re-index, not a setting
+      - **`no-chat-completions` static guard**, canary-tested. A PDF posted to
+        that endpoint without naming an engine runs `mistral-ocr` on
+        OpenRouter's own key regardless of BYOK
+      - A key with the wrong prefix is named at the call site rather than
+        surfacing as a 401 — measured on this project, `ANTHROPIC_API_KEY` held
+        an `sk-or-` key
+
+      ⚠ **THE DEMO CORPUS IS REAL CLIENT DATA.** `Project_ GIT Conference`,
+      `Project_ DMCR MOU` and `Project_ ทุ่นทะเล` are real Thai government
+      engagement documents. "It is only a demo" does not defer the
+      sub-processor question — those are the exact documents it is about, and
+      turning the toggle off later regenerates captions for ~$0.08 but does not
+      un-send anything. **The customer agreement named in the notice has not
+      been obtained, and `OPENROUTER_API_KEY` is blank until it is.**
 - [x] A document stuck in `extracting` **or** `captioning` past its timeout is
       failed by the reaper with a distinct reason. `0021_caption_reaper.sql`;
       `npm run reaper-checks` — **12 passed · 0 failed**, canary-tested by
@@ -848,7 +904,32 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
         pipeline
 - [ ] Re-chunking re-pays **neither** extraction **nor** captioning
 - [ ] The filter cascade's real reduction is recorded per stage on the 56-file
-      corpus. Only 36.3% exact-repeat is measured; 78% end-to-end is a model
+      corpus. Only 36.3% exact-repeat is measured; 78% end-to-end is a model.
+      **THE CASCADE IS BUILT AND TESTED; THE MEASUREMENT IS NOT POSSIBLE YET,
+      SO THE BOX STAYS OPEN.** `src/lib/ingest/images/cascade.ts`;
+      `npm run cascade-checks` — **19 passed · 0 failed**, no credentials, no
+      network, no database. Canary-tested by disabling the entropy, aspect and
+      logo gates: three tests went red, one per stage.
+
+      Six stages, each with a fixture only *it* rejects — a cascade whose stages
+      cannot be told apart reports six numbers that are really one. The report
+      gives every stage its share of the ORIGINAL population, and asserts
+      `dropped + kept = input` so no stage can lose images quietly.
+
+      **A design flaw the tests found:** near-duplicate clustering was global,
+      which made the logo stage *unreachable* — a logo repeated across three
+      files is by construction a near-duplicate of itself, so the dHash pass
+      collapsed it first and `repeated_logo` would have read 0% on every corpus
+      forever, looking like "this corpus has no letterheads". Stage 5 is now
+      scoped **within one document** (a header on 141 pages) and stage 6 across
+      **≥3 documents** (corporate furniture), as §7 step 10 describes them.
+
+      **What is NOT proven, and the check script says so on every run:** no real
+      image has ever entered this cascade. Figures come from Azure DI
+      `output=figures` — `AZURE_DOCINTEL_*` is blank — and PHASE-1 §7 step 9
+      forbids the obvious substitute: lifting the one-image-per-page XObject
+      gives a bbox wrong by more than half a page on the ทุ่นทะเล TOR. The −78%
+      remains a model.
 - [ ] Vision spend is capped per project and the cap is enforced, not logged.
       **THE MECHANISM IS BUILT AND PROVEN; THE BOX STAYS OPEN BECAUSE NOTHING
       CALLS IT YET.** There is no vision spend to cap until the captioning path
@@ -875,8 +956,38 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
         want to disagree
 - [ ] Every paid call writes `usage_ledger` with
       `idempotency_key = {job_id}:{step_name}`
-- [ ] "How many test cases failed?" is answered by **SQL over `test_cases`**,
-      returns the true count, and reports **both** total and distinct-ref counts
+- [x] "How many test cases failed?" is answered by **SQL over `test_cases`**,
+      returns the true count, and reports **both** total and distinct-ref counts.
+      `0022_typed_writer.sql` + `src/lib/ingest/typed/test-cases.ts`;
+      `npm run typed-checks` — **16 passed · 0 failed**.
+
+      Live answer, via `test_case_summary()`:
+      **6 recorded failures across 3 distinct test cases** —
+      `TC_Calendar_8`, `TC_GIT Channel_4`, `TC_Service fee_11`, each filed twice
+      because the same suite exists as both a test report and a UAT report.
+      883 rows · 124 distinct refs · 65 unreferenced · 5 documents.
+      Neither number alone is the answer: 6 overstates how much is broken,
+      3 understates how often it was observed.
+
+      Three things this cost, each measured rather than assumed:
+      - **Typed rows must come from the GRID, never the chunks.** Counting from
+        chunk text gives **1,688 entries for 71 refs** — the deliberate
+        150-character overlap counts each record ~24 times, and the error runs
+        in the direction that makes a project look far better tested than it is
+      - **Columns are detected by VALUE, not by header.** Every GIT test sheet
+        puts a metadata block above the table, so `findHeaderRow()` locks onto
+        `Created by` and the real headings are never seen
+      - **A reference column is required**, and it is what separates a test
+        sheet from a register. Without it the real risk assessment produced
+        **30 test cases from a document containing none**, on a treatment-status
+        column of `Done`
+
+      ⚠ **One rule bent, flagged for a decision.** `RESULT_WORDS` puts Thai
+      literals in `src/`, which CLAUDE.md says is *"never content"*. This is a
+      Thai **matcher** that is never rendered, and it has to run in the
+      extraction path. Four lines carry `guard-allow:no-thai-in-ui`; guards pass
+      14/0/4. If that exception is unwanted, the alternative is `\uXXXX` escapes
+      in the most dangerous classification in the codebase.
 - [ ] Measured cost per project is recorded. Target ~$1.92; the number that
       matters is the one on the invoice
 

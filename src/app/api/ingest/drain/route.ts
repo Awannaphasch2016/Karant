@@ -68,6 +68,10 @@ type Outcome = {
   embedded?: number;
   /** Why embedding stopped short, when it did. */
   embedError?: string;
+  /** Typed rows written alongside the chunks — S4's typed tables. */
+  typedRows?: number;
+  /** Typed extraction failing is reported, never a document failure. */
+  typedError?: string;
   /** The doc_type that survived — a human label is never overwritten. */
   docType?: string;
   /** The first signal that fired, so a wrong label is explicable. */
@@ -340,6 +344,46 @@ async function drain(request: NextRequest) {
       if (writeError) throw new Error(writeError.message);
 
       /*
+        TYPED ROWS, AFTER THE CHUNKS AND BEFORE THE EMBEDDING.
+
+        After the chunks, because `write_document_chunks` is what moves the
+        document to `chunked` and a typed row pointing at a document still
+        marked `pending` would be visible before its own source was.
+
+        Before the embedding, because embedding is the step that can fail for
+        reasons outside this document — a rate limit, a provider outage — and
+        typed extraction is pure CPU over a grid already in memory. Putting the
+        free, deterministic work behind the paid, flaky work would strand it for
+        no reason.
+
+        A failure here is NOT a document failure. The text is stored and
+        searchable; typed rows are an additional index over it, and losing them
+        must not turn a good extraction red. It is reported instead.
+      */
+      let typedWritten = 0;
+      let typedError: string | undefined;
+      const testCases = extracted.typed?.testCases ?? [];
+      if (testCases.length) {
+        const { data: n, error: typedErr } = await supabase.rpc("write_test_cases", {
+          p_document_id: documentId,
+          p_rows: testCases.map((t) => ({
+            anchor: t.anchor,
+            source_confidence: t.sourceConfidence,
+            ref: t.ref,
+            title: t.title,
+            steps: t.steps,
+            expected: t.expected,
+            actual: t.actual,
+            result: t.result,
+            run_kind: t.runKind,
+            run_on: t.runOn,
+          })),
+        });
+        if (typedErr) typedError = typedErr.message;
+        else typedWritten = Number(n ?? 0);
+      }
+
+      /*
         EMBEDDING IS A SEPARATE STEP AND A SEPARATE FAILURE.
 
         The text is already stored and already useful — the lexical leg of
@@ -357,6 +401,8 @@ async function drain(request: NextRequest) {
         chunks: Number(written ?? 0),
         embedded: embedded.embedded,
         embedError: embedded.error,
+        typedRows: typedWritten || undefined,
+        typedError,
         docType: (appliedType as string | null) ?? undefined,
         classifiedBy: verdict.signals[0],
       });

@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { setComponentModel, clearComponentModel } from "./ai-actions";
-import { NOT_READY_NOTE, type Readiness } from "@/lib/ai/catalogue";
+import { NOT_READY_NOTE, PROVIDERS, type ProviderId, type Readiness } from "@/lib/ai/catalogue";
+import { PROVIDER_NOTICE_VERSION, noticeFor } from "@/lib/ai/provider-notice";
 
 export interface ModelOption {
   id: string;
@@ -45,20 +46,56 @@ export function AiComponentRow({
   const effective = saved ?? component.defaultModelId;
   const held = component.readiness === "not_ready";
 
-  function onPick(value: string) {
+  /*
+    A selection that adds a sub-processor is HELD, not saved.
+
+    The picker's value moves optimistically in the browser, so the modal has to
+    remember what was actually saved and put it back if the administrator
+    declines — otherwise a cancelled disclosure leaves the screen showing a
+    provider that is not in force.
+  */
+  const [awaiting, setAwaiting] = useState<string | null>(null);
+
+  function save(value: string, noticeVersion?: string) {
     setMsg(null);
     start(async () => {
-      if (value === "__default__") {
-        const r = await clearComponentModel(component.id);
-        if (r.ok) setSaved(null);
-        setMsg({ ok: r.ok, text: r.message });
-        return;
-      }
-      const r = await setComponentModel(component.id, value);
+      const r = await setComponentModel(component.id, value, noticeVersion);
       if (r.ok) setSaved(value);
       setMsg({ ok: r.ok, text: r.message });
     });
   }
+
+  function onPick(value: string) {
+    setMsg(null);
+    if (value === "__default__") {
+      start(async () => {
+        const r = await clearComponentModel(component.id);
+        if (r.ok) setSaved(null);
+        setMsg({ ok: r.ok, text: r.message });
+      });
+      return;
+    }
+
+    const chosen = component.options.find((o) => o.id === value);
+    const provider = chosen ? PROVIDERS[chosen.provider as ProviderId] : undefined;
+
+    /*
+      EVERY TIME, not once per organisation.
+
+      A one-off acknowledgement answers "has anyone here ever agreed"; the
+      question an audit asks is "who turned this on, when, and what were they
+      told". Re-shown on every enable, and every enable writes its own row.
+    */
+    if (provider?.needsAcknowledgement) {
+      setAwaiting(value);
+      return;
+    }
+
+    save(value);
+  }
+
+  const awaitingOption = awaiting ? component.options.find((o) => o.id === awaiting) : null;
+  const notice = awaitingOption ? noticeFor(awaitingOption.provider as ProviderId) : null;
 
   return (
     <tr style={{ borderTop: "1px solid var(--line)" }}>
@@ -90,11 +127,94 @@ export function AiComponentRow({
         )}
       </td>
 
+      {/* --- the disclosure, shown on EVERY enable ---------------------- */}
+      {notice && awaitingOption ? (
+        <td style={{ position: "absolute" }}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`notice-${component.id}`}
+            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4"
+            style={{ background: "rgba(0,0,0,0.55)" }}
+          >
+            <div
+              className="k-card my-8 max-w-2xl w-full p-6"
+              style={{ borderTop: "4px solid var(--danger, #d33)" }}
+            >
+              <h2 id={`notice-${component.id}`} className="text-lg font-bold">
+                {notice.title}
+              </h2>
+
+              <p
+                className="text-sm mt-3 px-3 py-2 rounded"
+                style={{
+                  background: "var(--stale-bg)",
+                  borderLeft: "3px solid var(--danger, #d33)",
+                }}
+              >
+                {notice.lede}
+              </p>
+
+              <p className="text-xs k-muted mt-3">
+                Enabling <strong>{awaitingOption.label}</strong> for{" "}
+                <strong>{component.label}</strong>.
+              </p>
+
+              <ul className="mt-4 space-y-3">
+                {notice.points.map((pt) => (
+                  <li key={pt.heading} className="text-sm">
+                    <div className="font-bold">{pt.heading}</div>
+                    <div className="k-muted mt-0.5">{pt.body}</div>
+                  </li>
+                ))}
+              </ul>
+
+              <p
+                className="text-sm mt-5 px-3 py-2.5 rounded font-bold"
+                style={{ background: "var(--stale-bg)", border: "1px solid var(--line)" }}
+              >
+                {notice.attestation}
+              </p>
+
+              {/* Stated plainly. The record is routinely mistaken for the agreement. */}
+              <p className="text-xs k-muted mt-2">{notice.limits}</p>
+
+              <p className="text-[11px] k-muted k-mono mt-3">
+                Recorded against notice version {notice.version}, with your name and the time.
+              </p>
+
+              <div className="flex gap-2 mt-5 flex-wrap">
+                <button
+                  type="button"
+                  className="k-btn text-sm px-4 py-2"
+                  disabled={pending}
+                  onClick={() => {
+                    const id = awaitingOption.id;
+                    setAwaiting(null);
+                    save(id, PROVIDER_NOTICE_VERSION);
+                  }}
+                >
+                  I have the customer&apos;s written agreement — enable
+                </button>
+                <button
+                  type="button"
+                  className="k-btn-ghost text-sm px-4 py-2"
+                  disabled={pending}
+                  onClick={() => setAwaiting(null)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </td>
+      ) : null}
+
       {/* --- which model ------------------------------------------------ */}
       <td className="px-4 py-3 align-top">
         <select
           className="k-select text-sm px-2 py-1 w-full"
-          value={saved ?? "__default__"}
+          value={awaiting ?? saved ?? "__default__"}
           disabled={!canEdit || pending}
           onChange={(e) => onPick(e.target.value)}
           aria-label={`Model for ${component.label}`}
