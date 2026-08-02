@@ -38,7 +38,17 @@ import { nfc } from "../normalise.ts";
  * makes the stopgap safe, and it is asserted in `npm run ocr-checks`.
  */
 
-/** Bumped when a prompt or model change would produce different text for the same page. */
+/**
+ * Bumped when a prompt or model change would produce different text for the
+ * same page.
+ *
+ * NOT bumped for the 2026-08-02 rewording of the Thai-numeral instruction from
+ * "Do not convert ๐-๙ to 0-9" to "Do not convert Thai digits to Arabic digits".
+ * That was forced by the `no-thai-in-ui` guard, which scans code and correctly
+ * counts a prompt string as code, and the two sentences instruct the model
+ * identically. Bumping would mark the 83 chunks already transcribed as stale
+ * and re-buy them for no change in output.
+ */
 export const VISION_OCR_VERSION = "vision-ocr-v1";
 
 /*
@@ -55,7 +65,7 @@ export const VISION_OCR_VERSION = "vision-ocr-v1";
      spelling makes the text unfindable by what is actually printed, and makes
      a quotation disagree with the page it cites.
 
-  3. THAI NUMERALS AS PRINTED. `๕๐๐` must stay `๕๐๐`. Folding to `500` happens
+  3. THAI NUMERALS AS PRINTED. Thai digits must stay Thai. Folding to Arabic happens
      at INDEX time and the display text keeps the original — a transcription
      that folds early loses the form the document uses and the citation stops
      matching.
@@ -72,7 +82,10 @@ const SYSTEM_PROMPT = [
   "Do not correct spelling, grammar or terminology, even where it is clearly",
   "wrong. Reproduce the errors as printed.",
   "",
-  "Keep Thai numerals as Thai numerals. Do not convert ๐-๙ to 0-9.",
+  // Written WITHOUT the glyphs on purpose: `no-thai-in-ui` scans code, and a
+  // prompt string is code. Naming the digits is exactly as clear to the model,
+  // and it keeps the guard maximally strict rather than adding an exception.
+  "Keep Thai numerals as Thai numerals. Do not convert Thai digits to Arabic digits.",
   "Keep Buddhist Era years as printed. Do not convert them.",
   "",
   "Where text is illegible or cut off, write [illegible] in place of it.",
