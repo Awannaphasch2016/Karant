@@ -1,0 +1,89 @@
+{
+  "measured_on": "56 documents",
+  "documents_with_images": 38,
+  "images_harvested": 276,
+  "inline_pdf_images_counted_not_resolved": 0,
+  "xobjects_unparsed_by_pdfjs": 1378,
+  "kept": 118,
+  "reduction": 0.572463768115942,
+  "stages": [
+    {
+      "stage": "exact_duplicate",
+      "dropped": 84,
+      "shareOfInput": 0.30434782608695654
+    },
+    {
+      "stage": "too_small",
+      "dropped": 5,
+      "shareOfInput": 0.018115942028985508
+    },
+    {
+      "stage": "aspect_extreme",
+      "dropped": 2,
+      "shareOfInput": 0.007246376811594203
+    },
+    {
+      "stage": "low_entropy",
+      "dropped": 61,
+      "shareOfInput": 0.2210144927536232
+    },
+    {
+      "stage": "near_duplicate",
+      "dropped": 4,
+      "shareOfInput": 0.014492753623188406
+    },
+    {
+      "stage": "repeated_logo",
+      "dropped": 2,
+      "shareOfInput": 0.007246376811594203
+    },
+    {
+      "stage": "survived",
+      "dropped": 0,
+      "shareOfInput": 0.427536231884058
+    }
+  ],
+  "note": "Images harvested from OOXML media entries and PDF XObjects for MEASUREMENT ONLY. Production figures come from Azure DI output=figures — PHASE-1 §7 step 9 forbids anchoring a citation to an XObject-derived position.",
+  "top_documents": [
+    {
+      "filename": "13.WP-PC-MEET-01_UAT_GIT Omni Channel_041267.docx",
+      "images": 56
+    },
+    {
+      "filename": "16.WP-SR-RS-01_SRS_GIT Ommi Channel.docx",
+      "images": 40
+    },
+    {
+      "filename": "WP-PP-COST-01_Cost sheet_GIT Omni Channel.docx",
+      "images": 24
+    },
+    {
+      "filename": "4.WP-PS-SOW-01_SOW_GIT Omni Channel.pdf",
+      "images": 21
+    },
+    {
+      "filename": "ขอบเขตงาน (TOR) - Dev.pdf",
+      "images": 10
+    },
+    {
+      "filename": "การพัฒนาระบบต้นแบบ (Prototype model).docx",
+      "images": 9
+    },
+    {
+      "filename": "29.WP-SI-SUD-01_User Manual_GIT Omni Channel.pdf",
+      "images": 7
+    },
+    {
+      "filename": "6.WP-PS-MEET-01_Kick off Costumer _GIT Omni Channel_101067.docx",
+      "images": 7
+    },
+    {
+      "filename": "8.WP-PE-MEET-01_Meeting Record Costumer _GIT Omni Channel_021267.docx",
+      "images": 7
+    },
+    {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "images": 6
+    }
+  ]
+}

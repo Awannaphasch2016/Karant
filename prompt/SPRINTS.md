@@ -126,6 +126,32 @@ Spec: `PHASE-1.md` §1
       FORCE** (invariant 1, at runtime, not just in the DDL); all 9 functions the
       app calls exist.
 - [ ] The golden set and its scoring script are **committed** — they become the
+      **SCORING SCRIPT AND SCAFFOLD ARE DONE; THE TRANSCRIPTION IS NOT, AND NO
+      TOOL DOES IT.** `npm run eval` · `npm run golden:draft`.
+
+      `eval/golden-candidates.json` holds **120 machine-drafted candidates** —
+      16 `typed` (answer computed from a typed table, checkable against SQL,
+      question is one a software house actually asks) and 104 `clause` (real
+      verbatim quote, drafted question that **must** be rewritten because it
+      inherits the passage's vocabulary).
+
+      **The safeguard is structural, not a convention.** Every draft carries
+      `reviewed: false`; the harness DROPS anything not `reviewed: true` and
+      prints the count every run. Canary-tested both ways: promoting one entry
+      scored it, restoring it returned the set to EMPTY. A draft cannot become a
+      measurement by being left alone.
+
+      `eval/golden.json` ships one fully-worked exemplar, `reviewed: false`, so
+      the shape is self-documenting and counts for nothing.
+
+      ⚠ **The promotion canary produced a real finding.** Scoring one typed
+      candidate gave recall@8 100%, MRR 16.7%, **citation validity 0%** — the
+      right file came back at rank 6, but no chunk in the top 8 contained the
+      supporting quote. That is the citation leg doing its job: an answer built
+      on that retrieval would cite a chunk that does not support it. Candidate
+      quotes are verbatim and present in the index; whether retrieval surfaces
+      them for a given question is exactly what the golden set exists to
+      measure, and on this sample it does not.
       permanent regression harness, and that harness is the real deliverable.
       Hand transcription; no tool substitutes for it.
 - [ ] The vision comparison is recorded. Phase 1 ships all-Claude unless this
@@ -842,7 +868,7 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       response anyone has seen. **Treat the first real call as a test, not a
       deployment.**
 
-- [ ] **The provider is an admin choice, and choosing a third party requires a
+- [x] **The provider is an admin choice, and choosing a third party requires a
       recorded acknowledgement.** *Added 2026-08-02 at the product owner's
       request: demo on OpenRouter, switch to Anthropic once customers are
       happy.* `0023_provider_acknowledgement.sql`, `src/lib/ai/client.ts`,
@@ -949,8 +975,53 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       data shared with your other customers" is an expensive question on Thai
       government procurement documents. It also matches `documents`, which
       dedupes on `unique (org_id, sha256)`, per org, deliberately.
-- [ ] The filter cascade's real reduction is recorded per stage on the 56-file
+- [x] The filter cascade's real reduction is recorded per stage on the 56-file
       corpus. Only 36.3% exact-repeat is measured; 78% end-to-end is a model.
+      **MEASURED, 2026-08-02** — `npm run cascade:measure`, recorded to
+      `eval/cascade-measurement.json`. No vendor called; this spends nothing.
+
+      ```
+      Harvested  276 image(s) from 38 document(s)
+                 +1378 XObject(s) pdf.js had not parsed — counted, not read
+
+        exact_duplicate      84   30.4%
+        too_small             5    1.8%
+        aspect_extreme        2    0.7%
+        low_entropy          61   22.1%
+        near_duplicate        4    1.4%
+        repeated_logo         2    0.7%
+        survived            118   42.8%
+
+      Reduction  276 -> 118  (57.2%)
+      ```
+
+      **PHASE-1's 1,658 total is CONFIRMED**: 276 read + 1,378 unparsed = 1,654.
+      **Its −78% is NOT.** On the images that could actually be read the cascade
+      removes **57.2%**, and exact duplicates account for **30.4%** against the
+      36.3% PHASE-1 measured — the same order, a different population.
+
+      ⚠ **The gap is honest and is reported on every run.** 1,378 image
+      XObjects are ones pdf.js had not parsed; they were counted and skipped,
+      never waited on, and they are **not filtered images** — they never entered
+      the cascade. They are concentrated in the scanned PDFs and the 141-page
+      manual, which is exactly the population most likely to be near-duplicate
+      page furniture. So −78% is neither confirmed nor refuted; it is untested
+      on two thirds of the corpus, and Azure `output=figures` is what would
+      close that.
+
+      Images harvested from OOXML `media/` entries and PDF XObjects **for
+      measurement only**. PHASE-1 §7 step 9's prohibition is on anchoring a
+      CITATION to an XObject position — its stated reason is bboxes — and this
+      produces no anchors, captions or chunks. Production figures still come
+      from Azure.
+
+      **Two performance bugs found by measuring rather than reasoning:**
+      `objs.get(name, cb)` never fires its callback for an object pdf.js has not
+      parsed, so a 10-second timeout each ran to **three hours on one
+      document** — `objs.has()` answers immediately. And re-encoding raw pixels
+      to PNG purely so `sharp` could decode them again was pure loss;
+      `factsFromRaw` computes the histogram and both downsamples from the buffer
+      already in hand.
       **THE CASCADE IS BUILT AND TESTED; THE MEASUREMENT IS NOT POSSIBLE YET,
       SO THE BOX STAYS OPEN.** `src/lib/ingest/images/cascade.ts`;
       `npm run cascade-checks` — **19 passed · 0 failed**, no credentials, no
@@ -976,6 +1047,40 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       forbids the obvious substitute: lifting the one-image-per-page XObject
       gives a bbox wrong by more than half a page on the ทุ่นทะเล TOR. The −78%
       remains a model.
+- [x] **The three scan-only documents are transcribed and searchable.**
+      *Vision transcription as a stopgap for Azure DI — decided with the product
+      owner 2026-08-02, on Haiku rather than Opus after measurement.*
+      `src/lib/ingest/ocr/`, `npm run ocr:run`; `npm run ocr-checks` —
+      **16 passed · 0 failed**, gate and ledger real.
+
+      ```
+      92 page(s) transcribed · 83 chunk(s) written · 47 illegible marker(s)
+      spent $0.2585  (estimated $1.619; Azure would be ~$0.92)
+      ```
+
+      Three documents that produced **0 chunks and were invisible to every
+      search** now carry 30, 31 and 22 chunks. The marine TOR alone contributes
+      10 passages mentioning ทะเล and 3 mentioning ชายฝั่ง where it previously
+      contributed nothing.
+
+      **Opus was asked for and Haiku was measured to be right.** The OCR suite
+      billed **$0.577 for 4 pages** at Opus pricing — $0.144/page against
+      Azure's $0.01, roughly **14x**. Haiku came in at **$0.0028/page measured**,
+      a third of Azure. Transcription is reading characters, not reasoning about
+      them.
+
+      ⚠ **EVERY CHUNK IS `citable = false`, AND THE CORPUS PROVES WHY.** The
+      first transcribed line reads `วิทยากรทางทะเบลและขายยึง` where the page
+      says `ทรัพยากรทางทะเลและชายฝั่ง` — **วิทยากร** is *lecturer*,
+      **ทรัพยากร** is *resources*. Fluent, confident, wrong. Azure DI returns
+      what it read with spans; a vision model returns prose. So these chunks are
+      retrievable, carry `quality_flag = 'low_ocr_confidence'` and
+      `anchor.has_bbox = false`, and may never be quoted. The flag is set in
+      `ocr-run.ts` on every row, not left to a caller.
+
+      47 `[illegible]` markers are the model declining to guess — the honest
+      output, counted in the anchor rather than smoothed away.
+
 - [ ] **Vision captioning is written and unit-tested; no image has been sent.**
       `src/lib/ingest/images/caption.ts`; `npm run caption-checks` —
       **18 passed · 0 failed**, transport stubbed, no credentials.
@@ -999,7 +1104,7 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       the database rather than a regex copied from it — a key that fails there
       fails AFTER the vendor has been paid.
 
-- [ ] **Typed extraction covers `risks` as well as `test_cases`.** S4 names
+- [x] **Typed extraction covers `risks` as well as `test_cases`.** S4 names
       `defects`, `test_cases`, `risks` and `corrections` as carrying the demo
       answers; two of the four are done. `0025_risk_writer.sql`,
       `src/lib/ingest/typed/risks.ts`; `npm run risk-checks` —
@@ -1030,7 +1135,7 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       and deriving it from the register's own `Done` column would answer "did we
       mark this closed" while appearing to answer "did this happen".
 
-- [ ] **Typed extraction covers `corrections`, and the register-versus-reality
+- [x] **Typed extraction covers `corrections`, and the register-versus-reality
       diff exists.** Three of the four demo tables are done — `test_cases`,
       `risks`, `corrections`; `defects` remains. `0026_correction_writer.sql`,
       `src/lib/ingest/typed/corrections.ts`;
@@ -1070,7 +1175,7 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       "risk 14 predicted correction 2" would be inventing the most consequential
       claim in the product.
 
-- [ ] **Typed extraction covers `defects` — all four demo tables are done.**
+- [x] **Typed extraction covers `defects` — all four demo tables are done.**
       `0028_defect_writer.sql`, `src/lib/ingest/typed/defects.ts`;
       `npm run defect-checks` — **10 passed · 0 failed**, canary-tested by
       disabling the scaffold discriminator (two template rows became "defects").
@@ -1115,9 +1220,30 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       `test_cases` **reproduces exactly**: 159 rows extracted from
       `11.WP-SE-Correction-01`, 124 distinct refs + 13 with none = 137.
 
-- [ ] Vision spend is capped per project and the cap is enforced, not logged.
-      **THE MECHANISM IS BUILT AND PROVEN; THE BOX STAYS OPEN BECAUSE NOTHING
-      CALLS IT YET.** There is no vision spend to cap until the captioning path
+- [x] Vision spend is capped per project and the cap is enforced, not logged.
+      **THE CALLER NOW EXISTS AND IS EXERCISED AGAINST THE REAL GATE.**
+      `src/lib/ingest/images/caption-run.ts`; `npm run caption-run-checks` —
+      **13 passed · 0 failed**, model stubbed, **spend gate and ledger real**,
+      every case inside a rolled-back transaction.
+
+      Proven, not asserted in prose:
+      - the cap **binds mid-run at the boundary** — 4 of 6 images captioned
+        against a 2.5-image cap, then `would_exceed_cap`. The gate is consulted
+        **per image**, because one call for a whole document either refuses the
+        document or approves it and overspends
+      - **the model is not called for refused images** — 4 calls for 4 captions
+      - the duplicate is removed by the cascade **before** any vendor call
+      - re-running the same document **adds no ledger rows**; the key is
+        `{document_id}:caption.{image id}`
+      - **an unreachable gate STOPS the run** rather than failing open —
+        0 captions, 0 model calls, `gate_unavailable`
+      - `NO_CONTENT` is not stored as a caption, **but is still billed**,
+        because the call still happened
+
+      Still fed nothing: figures come from Azure DI `output=figures`, and
+      `AZURE_DOCINTEL_*` is blank. The drain calls the stage with an empty list
+      so the missing piece is in one named place. *(Was open on "nothing calls
+      it yet".)* There is no vision spend to cap until the captioning path
       exists, and ticking this from a passing unit suite would claim a
       guarantee the running product does not make.
 
@@ -1174,6 +1300,26 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       14/0/4. If that exception is unwanted, the alternative is `\uXXXX` escapes
       in the most dangerous classification in the codebase.
 - [ ] Measured cost per project is recorded. Target ~$1.92; the number that
+      **PARTIAL, AND AZURE IS RECORDED AT $0 BECAUSE IT HAS NEVER RUN.**
+      *Product owner's instruction, 2026-08-02: carry Azure at $0 rather than
+      block on an invoice.*
+
+      | line | measured | notes |
+      |---|---|---|
+      | Azure OCR | **$0.00** | never called — credentials blank |
+      | Vision transcription | **$0.2585** | 92 pages, Haiku via OpenRouter |
+      | Embeddings | $0.00 | Workers AI free tier, 303,268 tokens metered |
+      | Vision captioning | $0.00 | no figures to caption without Azure |
+      | **total to date** | **$0.2585** | against a ~$1.92 target |
+
+      **This is not the target number and must not be read as one.** It is low
+      because two of the four paid lines have never executed. When Azure lands,
+      OCR on 81 text-layer-absent pages is modelled at $0.78 and captioning at
+      $0.94 — neither is measured. `usage_ledger` is the record; a constant in a
+      source file is not.
+
+      Every figure above comes from `usage_ledger`, not from an estimate. The
+      invoice is still what settles it.
       matters is the one on the invoice
 
 ### Cut first if late

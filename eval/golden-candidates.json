@@ -1,0 +1,3390 @@
+[
+  {
+    "id": "failed-tc_calendar_8",
+    "family": "typed",
+    "question": "ทำไม TC_Calendar_8 ถึงไม่ผ่านการทดสอบ",
+    "question_en": "Why did TC_Calendar_8 fail testing?",
+    "answer": "กรณีจัดลำดับข้อมูล",
+    "answer_note": "Recorded as failing in 2 test run(s).",
+    "expected_source": {
+      "filename": "24.WP-SI-TCTP-01_Test Report_Result_GIT Ommi Channel.xlsx",
+      "quote": "กรณีจัดลำดับข้อมูล"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from failed_test_cases()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "failed-tc_git-channel_4",
+    "family": "typed",
+    "question": "ทำไม TC_GIT Channel_4 ถึงไม่ผ่านการทดสอบ",
+    "question_en": "Why did TC_GIT Channel_4 fail testing?",
+    "answer": "กรณีเพิ่มข้อมูล โดยกรอกข้อมูลไม่ถูกต้อง",
+    "answer_note": "Recorded as failing in 2 test run(s).",
+    "expected_source": {
+      "filename": "24.WP-SI-TCTP-01_Test Report_Result_GIT Ommi Channel.xlsx",
+      "quote": "กรณีเพิ่มข้อมูล โดยกรอกข้อมูลไม่ถูกต้อง"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from failed_test_cases()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "failed-tc_service-fee_11",
+    "family": "typed",
+    "question": "ทำไม TC_Service fee_11 ถึงไม่ผ่านการทดสอบ",
+    "question_en": "Why did TC_Service fee_11 fail testing?",
+    "answer": "กรณีค้นหาจาก Keyword",
+    "answer_note": "Recorded as failing in 2 test run(s).",
+    "expected_source": {
+      "filename": "24.WP-SI-TCTP-01_Test Report_Result_GIT Ommi Channel.xlsx",
+      "quote": "กรณีค้นหาจาก Keyword"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from failed_test_cases()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "how-many-tests-failed",
+    "family": "typed",
+    "question": "How many test cases failed on this project?",
+    "answer": "6 recorded failing runs across 3 distinct test cases.",
+    "answer_note": "BOTH numbers are the answer. The same suite was filed as a test report and a UAT report, so each failure is recorded twice — one number overstates how much is broken, the other understates how often it was observed.",
+    "expected_source": {
+      "filename": "24.WP-SI-TCTP-01_Test Report_Result_GIT Ommi Channel.xlsx",
+      "quote": "กรณีจัดลำดับข้อมูล"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from test_case_summary()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "defect-def-001",
+    "family": "typed",
+    "question": "DEF-001 คืออะไร และเกี่ยวข้องกับ test case ใด",
+    "question_en": "What is DEF-001, and which test case does it relate to?",
+    "answer": "ระบบไม่สามารถจัดลำดับข้อมูลปฏิทินได้ (TC_Calendar_8)",
+    "expected_source": {
+      "filename": "24.WP-SI-TCTP-01_Test Report_Result_GIT Ommi Channel.xlsx",
+      "quote": "ระบบไม่สามารถจัดลำดับข้อมูลปฏิทินได้"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from defect_summary()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "defect-def-002",
+    "family": "typed",
+    "question": "DEF-002 คืออะไร และเกี่ยวข้องกับ test case ใด",
+    "question_en": "What is DEF-002, and which test case does it relate to?",
+    "answer": "ระบบแจ้งเตือนแต่ยังสามารถบันทึกข้อมูลได้ (TC_GIT Channel_4)",
+    "expected_source": {
+      "filename": "24.WP-SI-TCTP-01_Test Report_Result_GIT Ommi Channel.xlsx",
+      "quote": "ระบบแจ้งเตือนแต่ยังสามารถบันทึกข้อมูลได้"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from defect_summary()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "defect-def-003",
+    "family": "typed",
+    "question": "DEF-003 คืออะไร และเกี่ยวข้องกับ test case ใด",
+    "question_en": "What is DEF-003, and which test case does it relate to?",
+    "answer": "ระบบไม่สามารถแสดงข้อมูลตามที่ค้นหาจาก Keyword ได้ (TC_Service fee_11)",
+    "expected_source": {
+      "filename": "24.WP-SI-TCTP-01_Test Report_Result_GIT Ommi Channel.xlsx",
+      "quote": "ระบบไม่สามารถแสดงข้อมูลตามที่ค้นหาจาก Keyword ได้"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from defect_summary()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "blocker-1",
+    "family": "typed",
+    "question": "What blocked delivery on this project, and how long did it take to clear?",
+    "answer": "นามสกุลไฟล์วิดีโอ .AVI บราวเซอร์ไม่รองรับการแสดงผลแล้ว ยืนยันการตัดฟังก์ชันออก — raised 2024-11-20, closed 2024-11-21 (Medium).",
+    "answer_note": "One of three formal blockers on the Correction Register, as distinct from the 57 QA findings on Issue Case.",
+    "expected_source": {
+      "filename": "11.WP-SE-Correction-01_GIT Ommi Channel.xlsx",
+      "quote": "นามสกุลไฟล์วิดีโอ .AVI บราวเซอร์ไม่รองรับการแสดงผลแล้ว ยืนยันการตัดฟังก์ชันออก"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from register_versus_reality()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "blocker-2",
+    "family": "typed",
+    "question": "What blocked delivery on this project, and how long did it take to clear?",
+    "answer": "ไม่สามารถเข้าสู่ Server Production ได้ เนื่องจากยังไม่มีข้อมูล VPN ในการเข้าถึง — raised 2024-11-26, closed 2024-11-27 (High).",
+    "answer_note": "One of three formal blockers on the Correction Register, as distinct from the 57 QA findings on Issue Case.",
+    "expected_source": {
+      "filename": "11.WP-SE-Correction-01_GIT Ommi Channel.xlsx",
+      "quote": "ไม่สามารถเข้าสู่ Server Production ได้ เนื่องจากยังไม่มีข้อมูล VPN ในการเข้าถึง"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from register_versus_reality()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "blocker-3",
+    "family": "typed",
+    "question": "What blocked delivery on this project, and how long did it take to clear?",
+    "answer": "ไม่สามารถติดตั้ง Analytics GA4 เนื่องจากขาดข้อมูล Tag ในการติดตั้ง — raised 2024-11-30, closed 2024-12-15 (Low).",
+    "answer_note": "One of three formal blockers on the Correction Register, as distinct from the 57 QA findings on Issue Case.",
+    "expected_source": {
+      "filename": "11.WP-SE-Correction-01_GIT Ommi Channel.xlsx",
+      "quote": "ไม่สามารถติดตั้ง Analytics GA4 เนื่องจากขาดข้อมูล Tag ในการติดตั้ง"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from register_versus_reality()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "risk-3-supply-chain-disrupt",
+    "family": "typed",
+    "question": "ความเสี่ยงเรื่อง Supply Chain Disruptions ถูกประเมินไว้อย่างไร",
+    "question_en": "How was the Supply Chain Disruptions risk assessed?",
+    "answer": "ภาวะเศรษฐกิจถดถอยที่ส่งผลกระทบต่อการจัดหาเงินทุนสำหรับโครงการ — likelihood 2, impact 4 (exposure 8).",
+    "expected_source": {
+      "filename": "5.WP-SE-RISK-01_Risk Assess_GIT Omni Channel .xlsx",
+      "quote": "ภาวะเศรษฐกิจถดถอยที่ส่งผลกระทบต่อการจัดหาเงินทุนสำหรับโครงการ"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from risk_summary()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "risk-12-incomplete-requireme",
+    "family": "typed",
+    "question": "ความเสี่ยงเรื่อง Incomplete Requirements ถูกประเมินไว้อย่างไร",
+    "question_en": "How was the Incomplete Requirements risk assessed?",
+    "answer": "ข้อกำหนดโครงการที่คลุมเครือหรือไม่สมบูรณ์ทำให้เกิดการเปลี่ยนแปลงขอบเขต — likelihood 2, impact 4 (exposure 8).",
+    "expected_source": {
+      "filename": "5.WP-SE-RISK-01_Risk Assess_GIT Omni Channel .xlsx",
+      "quote": "ข้อกำหนดโครงการที่คลุมเครือหรือไม่สมบูรณ์ทำให้เกิดการเปลี่ยนแปลงขอบเขต"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from risk_summary()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "risk-6-budget-overruns",
+    "family": "typed",
+    "question": "ความเสี่ยงเรื่อง Budget Overruns ถูกประเมินไว้อย่างไร",
+    "question_en": "How was the Budget Overruns risk assessed?",
+    "answer": "การประมาณการต้นทุนและการวางแผนงบประมาณที่ไม่ถูกต้อง — likelihood 2, impact 4 (exposure 8).",
+    "expected_source": {
+      "filename": "5.WP-SE-RISK-01_Risk Assess_GIT Omni Channel .xlsx",
+      "quote": "การประมาณการต้นทุนและการวางแผนงบประมาณที่ไม่ถูกต้อง"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from risk_summary()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "risk-11-market-competition",
+    "family": "typed",
+    "question": "ความเสี่ยงเรื่อง Market Competition ถูกประเมินไว้อย่างไร",
+    "question_en": "How was the Market Competition risk assessed?",
+    "answer": "การแข่งขันที่เพิ่มขึ้นจากผู้เข้าใหม่หรือคู่แข่งที่มีอยู่ — likelihood 2, impact 4 (exposure 8).",
+    "expected_source": {
+      "filename": "5.WP-SE-RISK-01_Risk Assess_GIT Omni Channel .xlsx",
+      "quote": "การแข่งขันที่เพิ่มขึ้นจากผู้เข้าใหม่หรือคู่แข่งที่มีอยู่"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from risk_summary()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "risk-10-third-party-dependen",
+    "family": "typed",
+    "question": "ความเสี่ยงเรื่อง Third-Party Dependencies ถูกประเมินไว้อย่างไร",
+    "question_en": "How was the Third-Party Dependencies risk assessed?",
+    "answer": "การพึ่งพาบริการหรือเครื่องมือของบุคคลที่สามที่อาจไม่พร้อมใช้งานหรือไม่น่าเชื่อถือ — likelihood 2, impact 3 (exposure 6).",
+    "expected_source": {
+      "filename": "5.WP-SE-RISK-01_Risk Assess_GIT Omni Channel .xlsx",
+      "quote": "การพึ่งพาบริการหรือเครื่องมือของบุคคลที่สามที่อาจไม่พร้อมใช้งานหรือไม่น่าเชื่อถือ"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from risk_summary()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "risk-4-economic-factors",
+    "family": "typed",
+    "question": "ความเสี่ยงเรื่อง Economic Factors ถูกประเมินไว้อย่างไร",
+    "question_en": "How was the Economic Factors risk assessed?",
+    "answer": "ภาวะเศรษฐกิจถดถอยที่ส่งผลกระทบต่อการจัดหาเงินทุนสำหรับโครงการ — likelihood 2, impact 3 (exposure 6).",
+    "expected_source": {
+      "filename": "5.WP-SE-RISK-01_Risk Assess_GIT Omni Channel .xlsx",
+      "quote": "ภาวะเศรษฐกิจถดถอยที่ส่งผลกระทบต่อการจัดหาเงินทุนสำหรับโครงการ"
+    },
+    "commercial": false,
+    "verifiable_by": "select * from risk_summary()",
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1563",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Doc_Control_RevisionProject Code : GIT_Omni_Channel_67 Project Name : โครงการงาน",
+    "answer": "",
+    "expected_source": {
+      "filename": "5.WP-PS-PLAN-02_Project Plan_GIT Omni Channel.pdf",
+      "quote": "Doc_Control_RevisionProject Code : GIT_Omni_Channel_67 Project Name : โครงการงานพัฒนาปรับปรุง GIT Omni Channel Project M",
+      "page_index": 1,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 414.48,
+          "x2": 523.2773279999994,
+          "y2": 808.8
+        },
+        "kind": "pdf_text",
+        "char_end": 440,
+        "char_start": 0,
+        "page_index": 1,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-141",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "DMCR MOU (CI/CD) Repo frontend : https://github.com/Wewebplus/next26-dmcr-mou Br",
+    "answer": "",
+    "expected_source": {
+      "filename": "Project_ DMCR MOU.docx",
+      "quote": "DMCR MOU (CI/CD) Repo frontend : https://github.com/Wewebplus/next26-dmcr-mou Branch : develop Stack : Next.js Repo back",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 1,
+        "char_end": 444,
+        "char_start": 0,
+        "has_tables": false,
+        "paragraphs": 21
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1965",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "WP_SLA2412_01ข้อมูลลูกค้ารายการและระยะเวลารับประกันชื่อผู้ติดต่อ คุณปิงอีเมล bse",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP_SLA2412_01 GIT Omni Channel_68.pdf",
+      "quote": "WP_SLA2412_01ข้อมูลลูกค้ารายการและระยะเวลารับประกันชื่อผู้ติดต่อ คุณปิงอีเมล bseksan@git.or.thระยะเวลาการรับประกัน1 มกรา",
+      "page_index": 0,
+      "anchor": {
+        "bbox": {
+          "x": 72.719976,
+          "y": 193.68000000000006,
+          "x2": 539.95248,
+          "y2": 734.0423544
+        },
+        "kind": "pdf_text",
+        "char_end": 514,
+        "char_start": 0,
+        "page_index": 0,
+        "page_width_pt": 594.96,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-174",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project Code : GIT_Omni_Channel_67 Project Name : โครงการงานพัฒนาปรับปรุง GIT Om",
+    "answer": "",
+    "expected_source": {
+      "filename": "5.WP-PS-PLAN-02_Project Plan_GIT Omni Channel.docx",
+      "quote": "Project Code : GIT_Omni_Channel_67 Project Name : โครงการงานพัฒนาปรับปรุง GIT Omni Channel Project Manager : นายวิทยพงษ์",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 1,
+        "char_end": 616,
+        "char_start": 0,
+        "has_tables": true,
+        "paragraphs": 236
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-144",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เนื้อหาของ Google Search เพื่อป้องกันการเอาเนื้อหาไปเผยแพร่ผ่าน Google Search (1",
+    "answer": "",
+    "expected_source": {
+      "filename": "SOW-DMCR-MOU.docx",
+      "quote": "เนื้อหาของ Google Search เพื่อป้องกันการเอาเนื้อหาไปเผยแพร่ผ่าน Google Search (17) จัดทำระบบกำหนดสิทธิ์ของหน่วยงานที่สาม",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 3,
+        "char_end": 2676,
+        "char_start": 2001,
+        "has_tables": false,
+        "paragraphs": 22
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1566",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เปlนการเชื่อมโยงชMองทางตMาง ๆ รวมให`เปlนหนึ่งเดียวบนเว็บไซต6ของสถาบันวัตถุประสงค",
+    "answer": "",
+    "expected_source": {
+      "filename": "5.WP-PS-PLAN-02_Project Plan_GIT Omni Channel.pdf",
+      "quote": "เปlนการเชื่อมโยงชMองทางตMาง ๆ รวมให`เปlนหนึ่งเดียวบนเว็บไซต6ของสถาบันวัตถุประสงคN2.1 เพื่อปรับปรุงเว็บไชต6ของสถาบันให`มี",
+      "page_index": 3,
+      "anchor": {
+        "bbox": {
+          "x": 51.600096,
+          "y": 304.80000000000007,
+          "x2": 526.8895200000002,
+          "y2": 516.72
+        },
+        "kind": "pdf_text",
+        "char_end": 1683,
+        "char_start": 1046,
+        "page_index": 3,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1968",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "การบริการ Onsite-Serviceรายละเอียดการรับประกันในกรณีที่ลูกค้ามีความต้องการให้ทาง",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP_SLA2412_01 GIT Omni Channel_68.pdf",
+      "quote": "การบริการ Onsite-Serviceรายละเอียดการรับประกันในกรณีที่ลูกค้ามีความต้องการให้ทางบริษัทฯ ดำเนินการให้บริการในช่วงของการรั",
+      "page_index": 2,
+      "anchor": {
+        "bbox": {
+          "x": 71.040048,
+          "y": 355.9200000000001,
+          "x2": 565.0053599999999,
+          "y2": 743.5200000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 669,
+        "char_start": 0,
+        "page_index": 2,
+        "page_width_pt": 594.96,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1567",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "WP-PS-PLAN-02 แผนการดำเนินงาน (Project Plan)โครงการงานพัฒนาปรับปรุง GIT Omni Cha",
+    "answer": "",
+    "expected_source": {
+      "filename": "5.WP-PS-PLAN-02_Project Plan_GIT Omni Channel.pdf",
+      "quote": "WP-PS-PLAN-02 แผนการดำเนินงาน (Project Plan)โครงการงานพัฒนาปรับปรุง GIT Omni Channel 21. แผนการดำเนินงานทางบริษัทฯ ได`ปร",
+      "page_index": 4,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 25.680000000000007,
+          "x2": 772.1848800000002,
+          "y2": 562.0799999999999
+        },
+        "kind": "pdf_text",
+        "char_end": 379,
+        "char_start": 0,
+        "page_index": 4,
+        "page_width_pt": 841.92,
+        "page_height_pt": 595.2
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1570",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "WP-PS-PLAN-02 แผนการดำเนินงาน (Project Plan)โครงการงานพัฒนาปรับปรุง GIT Omni Cha",
+    "answer": "",
+    "expected_source": {
+      "filename": "5.WP-PS-PLAN-02_Project Plan_GIT Omni Channel.pdf",
+      "quote": "WP-PS-PLAN-02 แผนการดำเนินงาน (Project Plan)โครงการงานพัฒนาปรับปรุง GIT Omni Channel3. โครงสรlางคณะทำงาน4. Project Envir",
+      "page_index": 7,
+      "anchor": {
+        "bbox": {
+          "x": 51.600096,
+          "y": 25.680000000000064,
+          "x2": 536.0848800000001,
+          "y2": 808.8
+        },
+        "kind": "pdf_text",
+        "char_end": 520,
+        "char_start": 0,
+        "page_index": 7,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7757",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "ชื่อโครงการ: Plan review by Project team (same as Seq. 15) C: Meeting Record_Kic",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "ชื่อโครงการ: Plan review by Project team (same as Seq. 15) C: Meeting Record_Kick off Internal _GIT URL: Onedrive E: วิท",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 2,
+        "cell_range": "B20:F20",
+        "sheet_name": "Document Mapping Final",
+        "anchor_cell": "B20",
+        "header_path": [
+          "ชื่อโครงการ"
+        ],
+        "record_label": "Plan review by Project team (same as Seq. 15)"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7758",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "ชื่อโครงการ: Plan agreed by Customer **** C: Meeting Record_Kick off_GIT_101068 ",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "ชื่อโครงการ: Plan agreed by Customer **** C: Meeting Record_Kick off_GIT_101068 URL: Onedrive E: วิทยพงษ์ (PM) F: ทำเทมเ",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 2,
+        "cell_range": "B21:F21",
+        "sheet_name": "Document Mapping Final",
+        "anchor_cell": "B21",
+        "header_path": [
+          "ชื่อโครงการ"
+        ],
+        "record_label": "Plan agreed by Customer  ****"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7769",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "ชื่อโครงการ: Change Request => Cost, schedule, technical impact (Must define wit",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "ชื่อโครงการ: Change Request => Cost, schedule, technical impact (Must define with change information) can't use blank fo",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 2,
+        "cell_range": "A32:E32",
+        "sheet_name": "Document Mapping Final",
+        "anchor_cell": "A32",
+        "header_path": [
+          "ชื่อโครงการ"
+        ],
+        "record_label": "Change Request => Cost, schedule, technical impact\r\n(Must define with change information) can't use blank form"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7774",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "ชื่อโครงการ: Project Closure A: 14 C: รายงานการประชุม วันจันทร์ ปิดโครงการ E: เศ",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "ชื่อโครงการ: Project Closure A: 14 C: รายงานการประชุม วันจันทร์ ปิดโครงการ E: เศรษฐกิจ (SI) F: แบบสรุปปิดโครงการ E: เศรษ",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 2,
+        "cell_range": "A37:F43",
+        "sheet_name": "Document Mapping Final",
+        "anchor_cell": "A37",
+        "header_path": [
+          "ชื่อโครงการ"
+        ],
+        "record_label": "Project Closure"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7776",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "ชื่อโครงการ: Plan reviewed by project team A: 15 C: Project Plan and Project Sch",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "ชื่อโครงการ: Plan reviewed by project team A: 15 C: Project Plan and Project Schedule Plan by Instagratt_GIT Ommi Channe",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 2,
+        "cell_range": "A45:E45",
+        "sheet_name": "Document Mapping Final",
+        "anchor_cell": "A45",
+        "header_path": [
+          "ชื่อโครงการ"
+        ],
+        "record_label": "Plan reviewed by project team"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7781",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "ชื่อโครงการ: Requirements Specification (RS) Baseline A: 17 C: SRS&Validation Re",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "ชื่อโครงการ: Requirements Specification (RS) Baseline A: 17 C: SRS&Validation Result_GIT Ommi Channel E: เศรษฐกิจ (SI) F",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 2,
+        "cell_range": "A51:F51",
+        "sheet_name": "Document Mapping Final",
+        "anchor_cell": "A51",
+        "header_path": [
+          "ชื่อโครงการ"
+        ],
+        "record_label": "Requirements Specification (RS) Baseline"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7801",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "ชื่อโครงการ: Defect from Ver, Val, Test A: 25 C: Test Report_GIT Ommi Channel UR",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "ชื่อโครงการ: Defect from Ver, Val, Test A: 25 C: Test Report_GIT Ommi Channel URL: Defect ที่ test บน Wewebserver E: เศร",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 2,
+        "cell_range": "A71:F71",
+        "sheet_name": "Document Mapping Final",
+        "anchor_cell": "A71",
+        "header_path": [
+          "ชื่อโครงการ"
+        ],
+        "record_label": "Defect from Ver, Val, Test"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7812",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "ชื่อโครงการ: Baselined C: เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel E: เศรษฐกิจ (",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "ชื่อโครงการ: Baselined C: เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel E: เศรษฐกิจ (SI) C: คู่มือการใช้งานผู้ดูแลระบบ_GIT Om",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 2,
+        "cell_range": "B82:E87",
+        "sheet_name": "Document Mapping Final",
+        "anchor_cell": "B82",
+        "header_path": [
+          "ชื่อโครงการ"
+        ],
+        "record_label": "Baselined"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7815",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 2 Project name : GIT Omni Channel / ISO/",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 2 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Goods, Servi",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A6:F6",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A6",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "2"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7816",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 3 Project name : GIT Omni Channel / ISO/",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 3 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Project Mana",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A7:F7",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A7",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "3"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7818",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 4 Project name : GIT Omni Channel / ISO/",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 4 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Scope Of Wor",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A9:F9",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A9",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "4"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7821",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "IEC29110 Standard Document: Risks ชื่อไฟล์เอกสารโครงการ: WP-SE-RISK-01_Risk Asse",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "IEC29110 Standard Document: Risks ชื่อไฟล์เอกสารโครงการ: WP-SE-RISK-01_Risk Assess_GIT Omni Channel D: amwa ที่จัดเก็บ:",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "part": 3,
+        "sheet_id": 1,
+        "cell_range": "A10:G18",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A10",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "5"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7823",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 7 Project name : GIT Omni Channel / ISO/",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 7 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Project Repo",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A22:G22",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A22",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "7"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7825",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 8 Project name : GIT Omni Channel / ISO/",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 8 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Meeting Reco",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A24:F27",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A24",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "8"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7828",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 10 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 10 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Change Requ",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A33:F33",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A33",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "10"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7829",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 11 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 11 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Correction",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A34:F34",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A34",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "11"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7830",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 12 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 12 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Project Rep",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A35:G35",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A35",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "12"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7832",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 13 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 13 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Acceptance",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A37:G37",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A37",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "13"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7833",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 14 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 14 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Project Clo",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A38:G38",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A38",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "14"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7835",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 15 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 15 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Plan review",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A40:F40",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A40",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "15"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7837",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 17 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 17 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Requirement",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A45:G45",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A45",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "17"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7839",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 18 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 18 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Software Ar",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A47:H50",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A47",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "18"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7840",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 19 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 19 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Traceabilit",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A51:H54",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A51",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "19"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7842",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 21 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 21 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Software Co",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A58:G58",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A58",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "21"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7843",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 22 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 22 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Traceabilit",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A59:F59",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A59",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "22"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7844",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 23 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 23 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Software Pr",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A60:F62",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A60",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "23"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7846",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 24 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 24 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: TCTP Report",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A64:G64",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A64",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "24"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7847",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 25 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 25 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Defect from",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A65:G65",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A65",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "25"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7848",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 26 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 26 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Acceptance",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A66:G67",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A66",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "26"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7849",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 27 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 27 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: AT Report/R",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A68:G68",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A68",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "27"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7850",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 28 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 28 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Product Ope",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A69:F69",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A69",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "28"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7851",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel / Seq.: 29 Project name : GIT Omni Channel / ISO",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel / Seq.: 29 Project name : GIT Omni Channel / ISO/IEC29110 Standard Document: Software Us",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 1,
+        "cell_range": "A70:F70",
+        "sheet_name": "Document Mapping",
+        "anchor_cell": "A70",
+        "header_path": [
+          "Project name : GIT Omni Channel",
+          "Seq."
+        ],
+        "record_label": "29"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7855",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: Seq. Project name : GIT Omni Channel: ISO/IEC29",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: Seq. Project name : GIT Omni Channel: ISO/IEC29110 Standard Document C: ชื่อไฟล์เอกสารโ",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A2:E2",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A2",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "Seq."
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7857",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 1 Project name : GIT Omni Channel: Contract Doc",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 1 Project name : GIT Omni Channel: Contract Document C: WP-PP-COST-01_Cost sheet_GIT Om",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A4:E5",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A4",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "1"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7858",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 2 Project name : GIT Omni Channel: Goods, Servi",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 2 Project name : GIT Omni Channel: Goods, Service, and infrastructure C: WP-PP-COST-01_",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A6:E6",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A6",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "2"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7859",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 3 Project name : GIT Omni Channel: Project Mana",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 3 Project name : GIT Omni Channel: Project Manager Assignment C: WP-PP-COST-01_Cost she",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A7:E7",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A7",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "3"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7861",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 4 Project name : GIT Omni Channel: Scope Of Wor",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 4 Project name : GIT Omni Channel: Scope Of Work and deliverables items C: WP-PS-SOW-01",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A9:E9",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A9",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "4"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7863",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Plan_GIT Omni Channel WP-SE-IA-04: WP-PS-PLAN-เวอร์ชั่นเอกสาร_Project Plan_ชื่อโ",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Plan_GIT Omni Channel WP-SE-IA-04: WP-PS-PLAN-เวอร์ชั่นเอกสาร_Project Plan_ชื่อโครงการ Project name : GIT Omni Channel:",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "part": 2,
+        "sheet_id": 3,
+        "cell_range": "A10:E18",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A10",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "5"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7864",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 6 Project name : GIT Omni Channel: Project Plan",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 6 Project name : GIT Omni Channel: Project Plan Meeting Project name : GIT Omni Channel",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A19:E21",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A19",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "6"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7865",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 7 Project name : GIT Omni Channel: Project Repo",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 7 Project name : GIT Omni Channel: Project Repository C: WP-PS-PR-01_Repository_GIT Omn",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A22:E22",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A22",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "7"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7867",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 8 Project name : GIT Omni Channel: Meeting Reco",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 8 Project name : GIT Omni Channel: Meeting Record Project name : GIT Omni Channel: Proj",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A24:E26",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A24",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "8"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7868",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 9 Project name : GIT Omni Channel: Progress Sta",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 9 Project name : GIT Omni Channel: Progress Status Record Project name : GIT Omni Chann",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A27:E30",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A27",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "9"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7870",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 10 Project name : GIT Omni Channel: Change Requ",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 10 Project name : GIT Omni Channel: Change Request => Cost, schedule, technical impact",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A32:E32",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A32",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "10"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7871",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 11 Project name : GIT Omni Channel: Correction ",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 11 Project name : GIT Omni Channel: Correction Register C: WP-SE-Correction-01_GIT Ommi",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A33:E33",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A33",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "11"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7872",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 12 Project name : GIT Omni Channel: Project Rep",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 12 Project name : GIT Omni Channel: Project Repository Backup C: WP-PA-BK-01_Backup_GIT",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A34:E34",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A34",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "12"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7874",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 13 Project name : GIT Omni Channel: Acceptance ",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 13 Project name : GIT Omni Channel: Acceptance Record C: WP-PC-MEET-01_UAT_GIT Omni Cha",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A36:E36",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A36",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "13"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7875",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 14 Project name : GIT Omni Channel: Project Clo",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 14 Project name : GIT Omni Channel: Project Closure C: WP-PC-MEET-01_Closure_GIT Omni C",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A37:E37",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A37",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "14"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7877",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 15 Project name : GIT Omni Channel: Plan review",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 15 Project name : GIT Omni Channel: Plan reviewed by project team C: WP-SR-MEET-01_Kick",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A39:E39",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A39",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "15"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7878",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 16 Project name : GIT Omni Channel: Requirement",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 16 Project name : GIT Omni Channel: Requirements Specification (RS) C: WP-SR-RS-01_Ver&",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A40:E43",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A40",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "16"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7879",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 17 Project name : GIT Omni Channel: Requirement",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 17 Project name : GIT Omni Channel: Requirements Specification (RS) Baseline C: WP-SR-R",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A44:E44",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A44",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "17"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7881",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 18 Project name : GIT Omni Channel: Software Ar",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 18 Project name : GIT Omni Channel: Software Architectural and Detailed C: WP-SA-SD-01_",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A46:G49",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A46",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "18"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7882",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 19 Project name : GIT Omni Channel: Traceabilit",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 19 Project name : GIT Omni Channel: Traceability Record C: WP-SE-Traceabilities-01_GIT",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A50:G53",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A50",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "19"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7885",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 22 Project name : GIT Omni Channel: Traceabilit",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 22 Project name : GIT Omni Channel: Traceability Record =>SW component C: WP-SE-Traceab",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A58:E58",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A58",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "22"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7886",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 23 Project name : GIT Omni Channel: Software Pr",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 23 Project name : GIT Omni Channel: Software Project name : GIT Omni Channel: Unit test",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A59:E61",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A59",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "23"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7888",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 24 Project name : GIT Omni Channel: TCTP Report",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 24 Project name : GIT Omni Channel: TCTP Report/Result+Defect C: WP-SI-TCTP-01_Tester_G",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A63:E63",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A63",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "24"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7889",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 25 Project name : GIT Omni Channel: Defect from",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 25 Project name : GIT Omni Channel: Defect from Ver, Val, Test C: WP-SI-TCTP-01_Test Re",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A64:E64",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A64",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "25"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7890",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 26 Project name : GIT Omni Channel: Acceptance ",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 26 Project name : GIT Omni Channel: Acceptance Test Cases&Test Procedures (AT) C: WP-SI",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A65:E66",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A65",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "26"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7891",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 27 Project name : GIT Omni Channel: AT Report/R",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 27 Project name : GIT Omni Channel: AT Report/Result+Defect C: WP-SI-TCTP-01_UAT Report",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A67:E67",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A67",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "27"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7892",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 28 Project name : GIT Omni Channel: Product Ope",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 28 Project name : GIT Omni Channel: Product Operation Guide C: WP-SI-POG-01_Operation G",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A68:E68",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A68",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "28"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7893",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 29 Project name : GIT Omni Channel: Software Us",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 29 Project name : GIT Omni Channel: Software User Documentation C: WP-SI-SUD-01User Man",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A69:E69",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A69",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "29"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-7895",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Project name : GIT Omni Channel: 30 Project name : GIT Omni Channel: Software Ve",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-SE-IA-04_Software Configuration _GIT Omni Channel .xlsx",
+      "quote": "Project name : GIT Omni Channel: 30 Project name : GIT Omni Channel: Software Version Control Strategy Project name : GI",
+      "page_index": null,
+      "anchor": {
+        "kind": "xlsx",
+        "sheet_id": 3,
+        "cell_range": "A71:E75",
+        "sheet_name": "WP-SE-IA-04_Doc Guide",
+        "anchor_cell": "A71",
+        "header_path": [
+          "Project name : GIT Omni Channel"
+        ],
+        "record_label": "30"
+      }
+    },
+    "doc_type": "contract",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1529",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "วัตถุประสงค42.1 เพื่อปรับปรุงเว็บไชต6ของสถาบันให:มีรูปแบบการเข:าถึงและเทคโนโลยีก",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "วัตถุประสงค42.1 เพื่อปรับปรุงเว็บไชต6ของสถาบันให:มีรูปแบบการเข:าถึงและเทคโนโลยีการแสดงผลที่ทันสมัย น7าสนใจ เพื่อยกระดับก",
+      "page_index": 2,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 300.72,
+          "x2": 528.9249119999996,
+          "y2": 486.24000000000007
+        },
+        "kind": "pdf_text",
+        "char_end": 1617,
+        "char_start": 1046,
+        "page_index": 2,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1536",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Graphic User, Interface Layout, Report Layout, Error Massage เปeนต:นระยะที่ 3 : ",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "Graphic User, Interface Layout, Report Layout, Error Massage เปeนต:นระยะที่ 3 : การออกแบบระบบ (System Design Phase)เปeนก",
+      "page_index": 8,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 149.76000000000005,
+          "x2": 524.2949999999989,
+          "y2": 363.6
+        },
+        "kind": "pdf_text",
+        "char_end": 1632,
+        "char_start": 1049,
+        "page_index": 8,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1538",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "ทำงานตกลงกันไว:และทำการตรวจสอบโปรแกรม (Unit Test) เพื่อมั่นใจว7าซอฟต6แวร6มีลักษณ",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "ทำงานตกลงกันไว:และทำการตรวจสอบโปรแกรม (Unit Test) เพื่อมั่นใจว7าซอฟต6แวร6มีลักษณะตรงตามต:องการพร:อมทั้งจัดทำเอกสารแบบ งา",
+      "page_index": 9,
+      "anchor": {
+        "bbox": {
+          "x": 162,
+          "y": 89.5200000000001,
+          "x2": 525.8454239999992,
+          "y2": 336.72
+        },
+        "kind": "pdf_text",
+        "char_end": 1669,
+        "char_start": 1050,
+        "page_index": 9,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1539",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "WP-PP-COST-01 9- การประเมินผลการทดลองการใช:ระบบ ซึ่งจะมีเอกสารสรุปผลการทดสอบระบบ",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "WP-PP-COST-01 9- การประเมินผลการทดลองการใช:ระบบ ซึ่งจะมีเอกสารสรุปผลการทดสอบระบบ (Test Script) ที่ทำการสรุปผลการทดสอบระบ",
+      "page_index": 10,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 522.72,
+          "x2": 523.7775839999996,
+          "y2": 808.8000000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 582,
+        "char_start": 0,
+        "page_index": 10,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1540",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "WP-PP-COST-01 10แนวทางการดำเนินงานกระบวนการและวิธีการที่ทางบริษัทฯ ได:นำเสนอในกา",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "WP-PP-COST-01 10แนวทางการดำเนินงานกระบวนการและวิธีการที่ทางบริษัทฯ ได:นำเสนอในการดำเนินงาน คือ การคำนึงถึงส7วนที่เกี่ยวข",
+      "page_index": 11,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 240.72000000000003,
+          "x2": 525.7516079999998,
+          "y2": 808.8000000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 596,
+        "char_start": 0,
+        "page_index": 11,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1545",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เพื่อให:แสดงผลได:อย7างสวยงาม เปeนต:น สุดท:ายคือการใช: CSS3 Media Queries ซึ่งจะช",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "เพื่อให:แสดงผลได:อย7างสวยงาม เปeนต:น สุดท:ายคือการใช: CSS3 Media Queries ซึ่งจะช7วยให:เราสามารถกำหนด style sheets สำหรับ",
+      "page_index": 14,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 106.56000000000006,
+          "x2": 524.6329919999996,
+          "y2": 206.40000000000003
+        },
+        "kind": "pdf_text",
+        "char_end": 1459,
+        "char_start": 1043,
+        "page_index": 14,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-164",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "งานได้ง่ายมากยิ่งขึ้น Features ใหม่ๆ ของ HTML5 1) Semantic Markup : การเพิ่ม Ele",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-PP-COST-01_Cost sheet_GIT Omni Channel.docx",
+      "quote": "งานได้ง่ายมากยิ่งขึ้น Features ใหม่ๆ ของ HTML5 1) Semantic Markup : การเพิ่ม Element ที่ อ่านง่ายมากขึ้น และช่วยให้ทำ SE",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 20,
+        "char_end": 18466,
+        "char_start": 17827,
+        "has_tables": true,
+        "paragraphs": 746
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1547",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "แท็กป¦ด เช7นเดียวกับภาษา HTML แต7ภาษา XML คุณสามารถสร:างแท็กรวมทั้งกำหนดโครงสร:า",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "แท็กป¦ด เช7นเดียวกับภาษา HTML แต7ภาษา XML คุณสามารถสร:างแท็กรวมทั้งกำหนดโครงสร:างของข:อมูลได:เอง ซึ่งความสามารถตรงนี้ตัว",
+      "page_index": 15,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 106.56000000000006,
+          "x2": 524.6157840000001,
+          "y2": 248.40000000000003
+        },
+        "kind": "pdf_text",
+        "char_end": 1581,
+        "char_start": 1047,
+        "page_index": 15,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1549",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "ทำให:ใช:ได:กับหลากหลายภาษา และผสมกันได:หลากหลายภาษา 8) ดึงเอกสาร XML มาใช:งานได:",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "ทำให:ใช:ได:กับหลากหลายภาษา และผสมกันได:หลากหลายภาษา 8) ดึงเอกสาร XML มาใช:งานได:ง7าย และใช:ร7วมกับโปรแกรมประยุกต6อื่นได:",
+      "page_index": 16,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 358.08000000000004,
+          "x2": 523.6563599999995,
+          "y2": 478.8
+        },
+        "kind": "pdf_text",
+        "char_end": 1343,
+        "char_start": 993,
+        "page_index": 16,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-167",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "คือ js, css, fonts ประหยัดเวลาในการพัฒนาเว็บไซต์และนำไปพัฒนาต่อได้ง่าย - เป็น Re",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-PP-COST-01_Cost sheet_GIT Omni Channel.docx",
+      "quote": "คือ js, css, fonts ประหยัดเวลาในการพัฒนาเว็บไซต์และนำไปพัฒนาต่อได้ง่าย - เป็น Responsive Framework พัฒนาเว็บไซต์ที่รองรั",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 23,
+        "char_end": 20499,
+        "char_start": 19806,
+        "has_tables": true,
+        "paragraphs": 746
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1550",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "WP-PP-COST-01 164. PHPภาษาพีเอชพี (PHP Language) คือ ภาษาคอมพิวเตอร6ประเภทโอเพนท",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "WP-PP-COST-01 164. PHPภาษาพีเอชพี (PHP Language) คือ ภาษาคอมพิวเตอร6ประเภทโอเพนท6ซอร6ท (Open Source Computer Language) ส",
+      "page_index": 17,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 399.84000000000003,
+          "x2": 524.7750479999997,
+          "y2": 808.8000000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 549,
+        "char_start": 0,
+        "page_index": 17,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1551",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "WP-PP-COST-01 175. MYSQLMySQL คือ Open Source Relational Database Management Sys",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "WP-PP-COST-01 175. MYSQLMySQL คือ Open Source Relational Database Management System (RDBMS) ซึ่งตอนแรก MySQL นั้นเปeนของ",
+      "page_index": 18,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 336.96000000000004,
+          "x2": 527.0872559999999,
+          "y2": 808.8000000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 633,
+        "char_start": 0,
+        "page_index": 18,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-170",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "ทำตามมาตรฐานสามารถใช้งานได้แม้จะใช้กับเทคโนโลยีใหม่ ๆ สามารถเข้าใจกระบวนการในการ",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-PP-COST-01_Cost sheet_GIT Omni Channel.docx",
+      "quote": "ทำตามมาตรฐานสามารถใช้งานได้แม้จะใช้กับเทคโนโลยีใหม่ ๆ สามารถเข้าใจกระบวนการในการพัฒนาได้แม้จะเปลี่ยนผู้พัฒนาเว็บใหม่เข้า",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 26,
+        "char_end": 22910,
+        "char_start": 22282,
+        "has_tables": true,
+        "paragraphs": 746
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1553",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "WP-PP-COST-01 197. jQueryjQuery คือ JavaScript Library ซึ่งถูกออกแบบมาเพื่อให:กา",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "WP-PP-COST-01 197. jQueryjQuery คือ JavaScript Library ซึ่งถูกออกแบบมาเพื่อให:การเขียน JavaScript นั้นมีความสะดวก และง7า",
+      "page_index": 20,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 211.20000000000005,
+          "x2": 524.7070800000004,
+          "y2": 808.8000000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 689,
+        "char_start": 0,
+        "page_index": 20,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1555",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "WP-PP-COST-01 219. Cascading Style SheetCSS (Cascading Style Sheets) เปeนชุดคำสั",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "WP-PP-COST-01 219. Cascading Style SheetCSS (Cascading Style Sheets) เปeนชุดคำสั่งในการกำหนดดีไซน6ให:กับชิ้นส7วนต7างๆ บน",
+      "page_index": 22,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 378.96000000000004,
+          "x2": 524.5282080000009,
+          "y2": 808.8000000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 553,
+        "char_start": 0,
+        "page_index": 22,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-173",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "UAT 5 days Setting & Installation 5 days Document Phase 2 10 days Training 5 day",
+    "answer": "",
+    "expected_source": {
+      "filename": "WP-PP-COST-01_Cost sheet_GIT Omni Channel.docx",
+      "quote": "UAT 5 days Setting & Installation 5 days Document Phase 2 10 days Training 5 days Online Website (Go-Live) 5 days ส่งมอบ",
+      "page_index": null,
+      "anchor": {
+        "kind": "ooxml_docx",
+        "ordinal": 29,
+        "char_end": 25181,
+        "char_start": 24752,
+        "has_tables": true,
+        "paragraphs": 746
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1556",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "WP-PP-COST-01 2210. Google RecaptchaGoogle Recaptcha เปeนระบบประกันการ \"สแปม\" (S",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "WP-PP-COST-01 2210. Google RecaptchaGoogle Recaptcha เปeนระบบประกันการ \"สแปม\" (Spam) จาก \"บอตส6\" (Bots) ต7างๆเปeนระบบที่",
+      "page_index": 23,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 358.08000000000004,
+          "x2": 524.7613440000001,
+          "y2": 808.8000000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 664,
+        "char_start": 0,
+        "page_index": 23,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1558",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Display คนที่ใช:อุปกรณ6พกพาต7าง ๆ หรืออุปกรณ6อื่น ๆ ที่ อาจมีในอนาคต ฯลฯ – เข:าถ",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "Display คนที่ใช:อุปกรณ6พกพาต7าง ๆ หรืออุปกรณ6อื่น ๆ ที่ อาจมีในอนาคต ฯลฯ – เข:าถึงกลุ7มลูกค:าได:ทุกกลุ7มในเชิงธุรกิจ ซึ่",
+      "page_index": 24,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 106.56000000000006,
+          "x2": 524.0394719999999,
+          "y2": 248.40000000000003
+        },
+        "kind": "pdf_text",
+        "char_end": 1314,
+        "char_start": 960,
+        "page_index": 24,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1559",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "WP-PP-COST-01 2412. Json Web ServicePHP และ JSON กับ Web Service เปeนการรับส7งข:",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "WP-PP-COST-01 2412. Json Web ServicePHP และ JSON กับ Web Service เปeนการรับส7งข:อมูลจาก MySQL ในรูปแบบของ JSON การนำ JSO",
+      "page_index": 25,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 378.96000000000004,
+          "x2": 525.7685279999995,
+          "y2": 808.8000000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 487,
+        "char_start": 0,
+        "page_index": 25,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1562",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "WP-PP-COST-01 29ผู8จัดการโครงการ (Project Manager Assignment)บริษัทฯ ดำเนินการแต",
+    "answer": "",
+    "expected_source": {
+      "filename": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "quote": "WP-PP-COST-01 29ผู8จัดการโครงการ (Project Manager Assignment)บริษัทฯ ดำเนินการแต7งตั้งนายวิทยพงษ6 ทองพันธ6 เปeนผู:ดำรงตำ",
+      "page_index": 30,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 524.1600000000001,
+          "x2": 523.8005040000005,
+          "y2": 808.8000000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 266,
+        "char_start": 0,
+        "page_index": 30,
+        "page_width_pt": 595.2,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "cost_sheet",
+    "commercial": true,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1734",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "โครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 1บทที่ 1ผลการทดสอบและพัฒนาระบบฯ1.1 ",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "โครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 1บทที่ 1ผลการทดสอบและพัฒนาระบบฯ1.1 ผลการทดสอบระบบการทดสอบระบบ คือ กระบวนการ",
+      "page_index": 5,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 525.7674239999997,
+          "y2": 774.503544
+        },
+        "kind": "pdf_text",
+        "char_end": 606,
+        "char_start": 0,
+        "page_index": 5,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1740",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GI",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 75) ศูนยOข4อมูลข7าวสา",
+      "page_index": 11,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 27.120000000000005,
+          "x2": 782.9253600000001,
+          "y2": 561.12
+        },
+        "kind": "pdf_text",
+        "char_end": 157,
+        "char_start": 0,
+        "page_index": 11,
+        "page_width_pt": 841.92,
+        "page_height_pt": 595.44
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1742",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GI",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 95.3 สถิติผู4เข4าใช4บ",
+      "page_index": 13,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 27.120000000000005,
+          "x2": 782.9253600000001,
+          "y2": 561.12
+        },
+        "kind": "pdf_text",
+        "char_end": 141,
+        "char_start": 0,
+        "page_index": 13,
+        "page_width_pt": 841.92,
+        "page_height_pt": 595.44
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1744",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GI",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 117) ระบบการขอใช4สิทธ",
+      "page_index": 15,
+      "anchor": {
+        "bbox": {
+          "x": 72,
+          "y": 27.120000000000005,
+          "x2": 783.7915200000001,
+          "y2": 561.12
+        },
+        "kind": "pdf_text",
+        "char_end": 171,
+        "char_start": 0,
+        "page_index": 15,
+        "page_width_pt": 841.92,
+        "page_height_pt": 595.44
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1746",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบ โครงการงานพัฒนาปรับปรุง G",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบ โครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 131.2 ผลการพัฒนาระบบ",
+      "page_index": 17,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 523.44144,
+          "y2": 807.6
+        },
+        "kind": "pdf_text",
+        "char_end": 542,
+        "char_start": 0,
+        "page_index": 17,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1747",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GI",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 14ลำดับ ผลการดำเนินงา",
+      "page_index": 18,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 523.44144,
+          "y2": 807.6
+        },
+        "kind": "pdf_text",
+        "char_end": 575,
+        "char_start": 0,
+        "page_index": 18,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1748",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GI",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 15ลำดับ ผลการดำเนินงา",
+      "page_index": 19,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 523.44144,
+          "y2": 807.6
+        },
+        "kind": "pdf_text",
+        "char_end": 488,
+        "char_start": 0,
+        "page_index": 19,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1749",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GI",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 16ลำดับ ผลการดำเนินงา",
+      "page_index": 20,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 523.44144,
+          "y2": 807.6
+        },
+        "kind": "pdf_text",
+        "char_end": 574,
+        "char_start": 0,
+        "page_index": 20,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1750",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GI",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 17ลำดับ ผลการดำเนินงา",
+      "page_index": 21,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 523.44144,
+          "y2": 807.6
+        },
+        "kind": "pdf_text",
+        "char_end": 696,
+        "char_start": 0,
+        "page_index": 21,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1751",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GI",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 18ลำดับ ผลการดำเนินงา",
+      "page_index": 22,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 523.44144,
+          "y2": 807.6
+        },
+        "kind": "pdf_text",
+        "char_end": 593,
+        "char_start": 0,
+        "page_index": 22,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1754",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GI",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 21ลำดับ ผลการดำเนินงา",
+      "page_index": 25,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 523.44144,
+          "y2": 807.6
+        },
+        "kind": "pdf_text",
+        "char_end": 669,
+        "char_start": 0,
+        "page_index": 25,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1755",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GI",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 22ลำดับ ผลการดำเนินงา",
+      "page_index": 26,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 523.44144,
+          "y2": 807.6
+        },
+        "kind": "pdf_text",
+        "char_end": 498,
+        "char_start": 0,
+        "page_index": 26,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1757",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "Network เช8น Facebook, Line ไดD เปBนอย8างนDอย 3.3.1.10 สามารถกำหนดหมวดหมู8ของราย",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "Network เช8น Facebook, Line ไดD เปBนอย8างนDอย 3.3.1.10 สามารถกำหนดหมวดหมู8ของรายการเนื้อหาไดDไม8จำกัด และหมวดหมู8 สามารถ",
+      "page_index": 27,
+      "anchor": {
+        "bbox": {
+          "x": 113.040048,
+          "y": 314.64000000000004,
+          "x2": 517.854048,
+          "y2": 728.8800000000001
+        },
+        "kind": "pdf_text",
+        "char_end": 1324,
+        "char_start": 1009,
+        "page_index": 27,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  },
+  {
+    "id": "clause-1758",
+    "family": "clause",
+    "needs_rewrite": true,
+    "rewrite_note": "DRAFT ONLY. This question was written from the passage, so it shares its vocabulary. A real user's wording would overlap far less. Rewrite it as the question a client would actually ask, then set reviewed: true.",
+    "question": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GI",
+    "answer": "",
+    "expected_source": {
+      "filename": "30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2_GIT Omni Channel.pdf",
+      "quote": "เอกสารส@งมอบงานงวดที่ 2 บทที่ 1 ผลการทดสอบและพัฒนาระบบโครงการงานพัฒนาปรับปรุง GIT Omni Channel 1 - 24ลำดับ ผลการดำเนินงา",
+      "page_index": 28,
+      "anchor": {
+        "bbox": {
+          "x": 65.040048,
+          "y": 27.12000000000012,
+          "x2": 523.44144,
+          "y2": 807.6
+        },
+        "kind": "pdf_text",
+        "char_end": 180,
+        "char_start": 0,
+        "page_index": 28,
+        "page_width_pt": 595.44,
+        "page_height_pt": 841.92
+      }
+    },
+    "doc_type": "delivery_doc",
+    "commercial": false,
+    "reviewed": false,
+    "drafted_by": "machine",
+    "drafted_at_corpus": "56 documents, 1830 chunks"
+  }
+]

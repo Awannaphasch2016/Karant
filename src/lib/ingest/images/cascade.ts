@@ -234,6 +234,52 @@ function bitsToHex(bits: string): string {
   return out;
 }
 
+/**
+ * Facts computed straight from a RAW pixel buffer — no encode, no decode.
+ *
+ * pdf.js hands back raw pixels. The first version of the corpus measurement
+ * re-encoded each one to PNG purely so `sharp` could decode it again, and spent
+ * six minutes on a single 141-page manual doing it. Both halves of that round
+ * trip are avoidable: a histogram and two downsamples are arithmetic over the
+ * bytes already in hand.
+ *
+ * `channels` is 1 for greyscale, 3 for RGB, 4 for RGBA — pdf.js `kind` 1, 2
+ * and 3 respectively.
+ */
+export function factsFromRaw(
+  data: Uint8Array,
+  width: number,
+  height: number,
+  channels: 1 | 3 | 4,
+): ImageFacts {
+  const grey = new Uint8Array(width * height);
+  for (let i = 0, p = 0; p < grey.length; i += channels, p++) {
+    grey[p] = channels === 1
+      ? data[i]
+      // Rec. 601 luma, the same weighting `sharp().greyscale()` applies, so a
+      // print computed here and one computed through sharp agree.
+      : (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
+  }
+
+  const histogram = new Array(256).fill(0);
+  for (const v of grey) histogram[v]++;
+
+  /** Nearest-neighbour downsample. Exact enough for a perceptual hash. */
+  const sample = (w: number, h: number) => {
+    const out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const sy = Math.min(height - 1, Math.floor((y * height) / h));
+      for (let x = 0; x < w; x++) {
+        const sx = Math.min(width - 1, Math.floor((x * width) / w));
+        out[y * w + x] = grey[sy * width + sx];
+      }
+    }
+    return out;
+  };
+
+  return { width, height, histogram, grey9x8: sample(9, 8), grey32: sample(32, 32) };
+}
+
 /** What `sharp` (or a test double) must provide for one image. */
 export type ImageFacts = {
   width: number;
@@ -273,6 +319,171 @@ export async function measure(bytes: Uint8Array): Promise<ImageFacts> {
     histogram: hist,
     grey9x8: new Uint8Array(g98),
     grey32: new Uint8Array(g32),
+  };
+}
+
+/**
+ * One image, reduced to the facts the stages actually need.
+ *
+ * The stages are arithmetic over a hash, two dimensions, an entropy figure and
+ * two perceptual hashes — none of them needs the bytes once those are computed.
+ * Separating them is what lets a corpus-wide measurement hold flat memory:
+ * measured, the 56-file corpus yields enough PDF page images that keeping every
+ * buffer alive at once runs to hundreds of megabytes, and the machine this runs
+ * on has crashed doing less.
+ */
+export type ImagePrint = {
+  id: string;
+  documentId: string;
+  pageIndex: number;
+  sha256: string;
+  width: number;
+  height: number;
+  entropy: number;
+  dhash: string;
+  phash: string;
+  /** Set when the image could not be decoded at all. */
+  unreadable?: string;
+};
+
+/** Reduce one image to its print, then let the caller drop the bytes. */
+export async function printImage(
+  img: CandidateImage,
+  factsFor: (i: CandidateImage) => Promise<ImageFacts> = (i) => measure(i.bytes),
+): Promise<ImagePrint> {
+  const base = {
+    id: img.id, documentId: img.documentId, pageIndex: img.pageIndex,
+    sha256: sha256(img.bytes),
+  };
+  try {
+    const f = await factsFor(img);
+    return {
+      ...base,
+      width: f.width, height: f.height,
+      entropy: entropyBits(f.histogram),
+      dhash: dHashFromGrey9x8(f.grey9x8),
+      phash: pHashFromGrey32(f.grey32),
+    };
+  } catch (err) {
+    return {
+      ...base, width: 0, height: 0, entropy: 0, dhash: "", phash: "",
+      unreadable: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+/**
+ * The cascade, over prints rather than images.
+ *
+ * Identical stage logic and identical thresholds to `runCascade` — this is the
+ * same function with the bytes already reduced, so a corpus-scale run can drop
+ * each document's buffers as it goes.
+ */
+export function cascadeOverPrints(prints: ImagePrint[]): CascadeResult {
+  const decisions = new Map<string, CascadeDecision>();
+
+  // --- stage 1: exact duplicate --------------------------------------------
+  const bySha = new Map<string, string>();
+  const unique: ImagePrint[] = [];
+  for (const p of prints) {
+    const seen = bySha.get(p.sha256);
+    if (seen) {
+      decisions.set(p.id, { id: p.id, keep: false, stage: "exact_duplicate",
+        sha256: p.sha256, representativeId: seen,
+        reason: "Byte-identical to an image already kept." });
+      continue;
+    }
+    bySha.set(p.sha256, p.id);
+    unique.push(p);
+  }
+
+  // --- stages 2-4: geometry and entropy ------------------------------------
+  const alive: ImagePrint[] = [];
+  for (const p of unique) {
+    const base = { id: p.id, sha256: p.sha256, width: p.width, height: p.height };
+
+    if (p.unreadable) {
+      decisions.set(p.id, { ...base, keep: false, stage: "too_small",
+        reason: `Unreadable image: ${p.unreadable}` });
+      continue;
+    }
+    if (p.width < MIN_EDGE_PX || p.height < MIN_EDGE_PX || p.width * p.height < MIN_AREA_PX) {
+      decisions.set(p.id, { ...base, keep: false, stage: "too_small",
+        reason: `${p.width}x${p.height} is below the ${MIN_EDGE_PX}px edge / ${MIN_AREA_PX}px area floor.` });
+      continue;
+    }
+    const aspect = Math.max(p.width / p.height, p.height / p.width);
+    if (aspect > MAX_ASPECT) {
+      decisions.set(p.id, { ...base, keep: false, stage: "aspect_extreme",
+        reason: `Aspect ${aspect.toFixed(1)}:1 exceeds ${MAX_ASPECT}:1 — a rule line or border.` });
+      continue;
+    }
+    if (p.entropy < MIN_ENTROPY_BITS) {
+      decisions.set(p.id, { ...base, keep: false, stage: "low_entropy",
+        reason: `Entropy ${p.entropy.toFixed(2)} bits is below ${MIN_ENTROPY_BITS} — a flat fill or blank region.` });
+      continue;
+    }
+    alive.push(p);
+  }
+
+  // --- stage 5: near-duplicate, WITHIN ONE DOCUMENT ------------------------
+  const kept: ImagePrint[] = [];
+  for (const p of alive) {
+    const twin = kept.find((k) => k.documentId === p.documentId && hammingHex(k.dhash, p.dhash) <= DHASH_NEAR_BITS);
+    if (twin) {
+      decisions.set(p.id, { id: p.id, keep: false, stage: "near_duplicate",
+        sha256: p.sha256, dhash: p.dhash, phash: p.phash, width: p.width, height: p.height,
+        representativeId: twin.id,
+        reason: `dHash within ${DHASH_NEAR_BITS} bits of ${twin.id} — the same picture again.` });
+      continue;
+    }
+    kept.push(p);
+  }
+
+  // --- stage 6: repeated logo, across DOCUMENTS ----------------------------
+  const docsPerPhash = new Map<string, Set<string>>();
+  for (const k of kept) {
+    if (!docsPerPhash.has(k.phash)) docsPerPhash.set(k.phash, new Set());
+    docsPerPhash.get(k.phash)!.add(k.documentId);
+  }
+  const rep = new Map<string, string>();
+  const finalKept: ImagePrint[] = [];
+  for (const k of kept) {
+    const docs = docsPerPhash.get(k.phash)!;
+    if (docs.size >= LOGO_MIN_DOCUMENTS) {
+      const first = rep.get(k.phash);
+      if (first) {
+        decisions.set(k.id, { id: k.id, keep: false, stage: "repeated_logo",
+          sha256: k.sha256, dhash: k.dhash, phash: k.phash, width: k.width, height: k.height,
+          representativeId: first,
+          reason: `Same pHash appears in ${docs.size} documents — template furniture, captioned once as ${first}.` });
+        continue;
+      }
+      rep.set(k.phash, k.id);
+    }
+    finalKept.push(k);
+  }
+
+  for (const k of finalKept) {
+    decisions.set(k.id, { id: k.id, keep: true, sha256: k.sha256,
+      dhash: k.dhash, phash: k.phash, width: k.width, height: k.height });
+  }
+
+  const all = [...decisions.values()];
+  const stageNames: DropStage[] = [
+    "exact_duplicate", "too_small", "aspect_extreme", "low_entropy", "near_duplicate", "repeated_logo",
+  ];
+  const stages: StageReport[] = stageNames.map((stage) => {
+    const dropped = all.filter((d) => d.stage === stage).length;
+    return { stage, dropped, shareOfInput: prints.length ? dropped / prints.length : 0 };
+  });
+  const keptCount = all.filter((d) => d.keep).length;
+  stages.push({ stage: "survived", dropped: 0, shareOfInput: prints.length ? keptCount / prints.length : 0 });
+
+  return {
+    input: prints.length, kept: keptCount,
+    reduction: prints.length ? 1 - keptCount / prints.length : 0,
+    stages, decisions: all,
   };
 }
 

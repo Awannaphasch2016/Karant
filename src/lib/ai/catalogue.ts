@@ -228,6 +228,7 @@ export const MODELS_BY_ID: ReadonlyMap<string, Model> = new Map(
 
 export type ComponentId =
   | "ocr"
+  | "vision_ocr"
   | "vision_caption"
   | "table_extract"
   | "embedding"
@@ -262,6 +263,42 @@ export const AI_COMPONENTS: readonly AiComponent[] = [
     holdReason:
       "On hold pending a decision. The pipeline classifies and routes scanned pages correctly, then stops and marks them awaiting OCR rather than calling a vendor.",
     costPerProjectUsd: 0.78,
+  },
+  {
+    /*
+      A SEPARATE COMPONENT FROM `ocr`, DELIBERATELY.
+
+      The obvious move is to let a vision model be selected for `ocr`. It is
+      wrong, and the capability system already says so: `ocr` requires
+      capability "ocr", and a vision model does not have it — not as a
+      technicality, but because Azure DI returns text WITH POLYGONS AND SPANS
+      and a vision model returns text alone.
+
+      That difference is the citation contract. S5 requires clicking a citation
+      on a scanned page to draw a bbox on the rendered image; nothing here can
+      serve that. And a language model reading Thai produces fluent text that
+      may be NEARLY what the page said — a paraphrase presented as a quotation
+      is a fabricated citation that looks checked.
+
+      So this is its own component, its output is stored `citable = false`, and
+      `ocr` stays `not_ready` pointing at Azure. Merging them would let a
+      stopgap quietly inherit a guarantee it cannot make.
+    */
+    id: "vision_ocr",
+    step: "7b",
+    label: "Vision Transcriber (stopgap)",
+    purpose:
+      "Transcribes scan-only pages with a vision model so they are searchable at all. Produces NO bounding boxes, so its output is stored citable = false: it may inform an answer and may never be quoted. A stopgap for OCR Reader, not a replacement.",
+    capability: "vision",
+    defaultModelId: "openrouter-claude-haiku-4-5",
+    readiness: "ready",
+    /*
+      Measured, not estimated: the OCR suite billed $0.577 for 4 pages at Opus 5
+      pricing — $0.144 a page against Azure's $0.01, roughly 14x. Haiku is the
+      default because this is a transcription task, where the work is reading
+      characters rather than reasoning about them.
+    */
+    costPerProjectUsd: 0.9,
   },
   {
     id: "vision_caption",

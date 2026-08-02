@@ -4,6 +4,8 @@ import { objectKey, presign } from "@/lib/r2/sign";
 import { extractDocument, UnsupportedFile } from "@/lib/ingest/extract";
 import { embedBatch, packByTokens, estimateTokens } from "@/lib/embed/workers-ai";
 import { classifyDocument } from "@/lib/ingest/classify";
+import { captionDocumentImages } from "@/lib/ingest/images/caption-run";
+import type { CandidateImage } from "@/lib/ingest/images/cascade";
 
 /**
  * POST /api/ingest/drain — the extraction worker.
@@ -72,6 +74,10 @@ type Outcome = {
   typedRows?: number;
   /** Typed extraction failing is reported, never a document failure. */
   typedError?: string;
+  /** Images described. Absent until Azure supplies figures — see the drain body. */
+  captioned?: number;
+  /** Survivors the project's spend cap refused. */
+  captionSpendRefused?: number;
   /** The doc_type that survived — a human label is never overwritten. */
   docType?: string;
   /** The first signal that fired, so a wrong label is explicable. */
@@ -448,6 +454,38 @@ async function drain(request: NextRequest) {
       }
 
       /*
+        CAPTIONING — WIRED, AND FED NOTHING UNTIL AZURE IS CONFIGURED.
+
+        `captionDocumentImages` runs the free cascade, gates each survivor
+        against the project's spend cap BEFORE calling the model, and meters
+        what it spent afterwards. All of that is exercised by
+        `npm run caption-run-checks` against the real gate and the real ledger.
+
+        What it has no source for is the IMAGES. PHASE-1 §7 step 9 is explicit
+        that figures come from Azure DI's `output=figures` on the Analyze call,
+        and that lifting the one-image-per-page XObject instead is forbidden —
+        on the ทุ่นทะเล TOR that image sits at y-offset 502.4 under a clip path,
+        so an XObject-derived bbox is wrong by more than half a page.
+
+        So this passes an empty list and no-ops. It is wired anyway rather than
+        left for later, because then the only thing missing is the figure
+        source, and it is missing in ONE named place instead of being
+        rediscovered by whoever picks S4 up.
+      */
+      const figures: CandidateImage[] = [];
+      let captionResult: Awaited<ReturnType<typeof captionDocumentImages>> | null = null;
+      if (figures.length) {
+        captionResult = await captionDocumentImages({
+          supabase,
+          documentId,
+          orgId: me.org_id,
+          projectId,
+          images: figures,
+          modelId: "claude-haiku-4-5",
+        });
+      }
+
+      /*
         EMBEDDING IS A SEPARATE STEP AND A SEPARATE FAILURE.
 
         The text is already stored and already useful — the lexical leg of
@@ -466,6 +504,8 @@ async function drain(request: NextRequest) {
         embedded: embedded.embedded,
         embedError: embedded.error,
         typedRows: typedWritten || undefined,
+        captioned: captionResult?.captioned,
+        captionSpendRefused: captionResult?.spendRefused || undefined,
         typedError,
         docType: (appliedType as string | null) ?? undefined,
         classifiedBy: verdict.signals[0],
