@@ -28,7 +28,7 @@ export default async function UploadPage() {
     .order("name");
 
   return (
-    <div className="px-6 md:px-10 py-8 max-w-5xl">
+    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-5xl mx-auto w-full">
       <header className="mb-6">
         <div
           className="k-mono text-[11px] tracking-wider uppercase"

@@ -1756,6 +1756,10 @@ export type Database = {
           updated_at: string
         }[]
       }
+      append_caption_chunks: {
+        Args: { p_captions: Json; p_document_id: string }
+        Returns: number
+      }
       apply_classification: {
         Args: {
           p_blank_template?: boolean
@@ -1846,6 +1850,14 @@ export type Database = {
           linked_to_test_case: number
           open_items: number
           total: number
+        }[]
+      }
+      document_chunk_counts: {
+        Args: { p_project_id: string }
+        Returns: {
+          chunks: number
+          citable_chunks: number
+          document_id: string
         }[]
       }
       extraction_backlog: {

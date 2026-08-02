@@ -98,7 +98,26 @@ export function SidebarNav({
   }
 
   return (
-    <aside className="k-sidebar md:w-60 md:min-h-screen flex md:flex-col overflow-x-auto md:overflow-visible shrink-0">
+    /*
+      STAYS PUT WHILE THE PAGE SCROLLS.
+
+      `sticky`, not `fixed`: fixed takes the sidebar out of flow, and `main`
+      would then need a hard-coded left margin matching `md:w-60` — two numbers
+      that must agree forever, and the day one moved the content would sit
+      under the nav. Sticky keeps it a flex item, so the column it occupies is
+      still real.
+
+      `md:self-start` is load-bearing. A flex row stretches its children to the
+      container height by default, and a stretched element has no room to move
+      within its own box, so `sticky` silently does nothing. This was the whole
+      bug. `md:h-screen` then bounds it and `md:overflow-y-auto` lets the nav
+      scroll inside itself rather than clipping if the list ever outgrows the
+      viewport.
+
+      Sticky on mobile too, where the nav is a horizontal strip at the top and
+      the same argument applies.
+    */
+    <aside className="k-sidebar md:w-60 flex md:flex-col overflow-x-auto md:overflow-y-auto shrink-0 sticky top-0 z-20 md:h-screen md:self-start">
       <div className="hidden md:block px-5 pt-6 pb-4">
         <div className="font-bold text-lg leading-tight">KarantAI</div>
         <div className="k-mono text-[10px] mt-1" style={{ color: "var(--nav-fg-dim)" }}>

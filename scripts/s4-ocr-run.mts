@@ -28,7 +28,7 @@ import "./load-env.mjs";
 import { harvestPdf } from "../src/lib/ingest/images/harvest.ts";
 import { ocrDocument } from "../src/lib/ingest/ocr/ocr-run.ts";
 import { estimateOcrUsd } from "../src/lib/ingest/ocr/vision-ocr.ts";
-import { COMPONENTS_BY_ID, MODELS_BY_ID } from "../src/lib/ai/catalogue.ts";
+import { resolveModel } from "../src/lib/ai/catalogue.ts";
 
 const DRY = process.argv.includes("--dry");
 const LIMIT = Number(process.argv.find((a) => a.startsWith("--pages="))?.split("=")[1] ?? Infinity);
@@ -73,10 +73,6 @@ function signGet(key: string) {
 /** Haiku 4.5 list price. An estimate for the gate; the invoice settles it. */
 const PRICE = { inputPerToken: 1 / 1_000_000, outputPerToken: 5 / 1_000_000 };
 
-const component = COMPONENTS_BY_ID.get("vision_ocr");
-const modelId = component?.defaultModelId ?? "openrouter-claude-haiku-4-5";
-const model = MODELS_BY_ID.get(modelId);
-
 const c = new pg.Client({ connectionString: URL_ });
 await c.connect();
 
@@ -88,8 +84,35 @@ const { rows: docs } = await c.query(`
      ${FORCE ? "" : "and not exists (select 1 from chunks k where k.document_id = d.id)"}
    order by d.filename`);
 
+/*
+  THE MODEL COMES FROM `ai_settings`, NOT FROM A CATALOGUE DEFAULT.
+
+  This used to read `COMPONENTS_BY_ID.get("vision_ocr").defaultModelId`, so
+  choosing a model on step 7 in the admin screen moved a dropdown and changed
+  nothing about what ran. A setting that never reaches the thing it configures
+  is worse than no setting: it reports a decision that was never applied, and
+  neither screen can tell you it was ignored.
+
+  Resolved PER ORG, because these documents can span tenants and the choice is
+  per tenant — `ai_settings` is one row per (org, component).
+*/
+const orgIds = [...new Set(docs.map((d) => d.org_id as string))];
+const settings: { org_id: string; model_id: string }[] = orgIds.length
+  ? (await c.query(
+      `select org_id, model_id from ai_settings
+        where component_id = 'ocr' and org_id = any($1::uuid[])`, [orgIds])).rows
+  : [];
+const savedByOrg = new Map(settings.map((r) => [r.org_id, r.model_id]));
+const modelForOrg = (orgId: string) => resolveModel("ocr", savedByOrg.get(orgId) ?? null);
+
 console.log(`\nKarant — vision transcription of scan-only documents`);
-console.log(`model: ${model?.label ?? modelId}  (${model?.apiName})`);
+for (const orgId of orgIds) {
+  const r = modelForOrg(orgId);
+  console.log(
+    `org ${orgId.slice(0, 8)} -> ${r?.model.label ?? "unresolved"}` +
+    (r ? (r.chosen ? "  (chosen)" : "  (catalogue default)") : "") +
+    (r?.readiness === "not_ready" ? "  [ON HOLD]" : ""));
+}
 console.log(`${docs.length} document(s) with no text layer and no chunks\n`);
 
 if (!docs.length) { console.log("Nothing to do."); await c.end(); process.exit(0); }
@@ -119,6 +142,35 @@ function rpcShim() {
 let grandPages = 0, grandEstimate = 0, grandSpent = 0, grandChunks = 0, grandIllegible = 0;
 
 for (const d of docs) {
+  console.log(`${d.filename.slice(0, 50)}`);
+
+  /*
+    REFUSE BEFORE DOWNLOADING, NOT AFTER SPENDING.
+
+    Three ways the org's selection does not fit this script, and none of them
+    may fall back to "run Haiku anyway" — that transcribes pages with a model
+    the operator did not choose and bills them for it.
+
+    The Azure case is the one that matters. It is a document-intelligence
+    service with a different client and a different output shape, and it is the
+    only selection whose output would be CITABLE. Silently substituting a vision
+    model would write citable = false chunks while the screen said Azure.
+  */
+  const picked = modelForOrg(d.org_id);
+  if (!picked) {
+    console.log(`   ! no model resolved for step 7 in this org — skipped\n`); continue;
+  }
+  if (picked.readiness === "not_ready") {
+    console.log(`   ! step 7 is set to ${picked.model.label}, which is on hold — skipped.`);
+    console.log(`     ${(picked.holdReason ?? "").slice(0, 150)}\n`); continue;
+  }
+  if (!picked.model.capabilities.includes("vision")) {
+    console.log(`   ! step 7 is set to ${picked.model.label}, which this script cannot drive.`);
+    console.log(`     This transcribes with a vision model; that selection needs its own client.\n`);
+    continue;
+  }
+  const modelId = picked.model.id;
+
   const req = signGet(d.storage_key);
   const bytes = new Uint8Array(await (await fetch(req.url, { headers: req.headers })).arrayBuffer());
 
@@ -168,7 +220,6 @@ for (const d of docs) {
   grandPages += pages.length;
   grandEstimate += estimate;
 
-  console.log(`${d.filename.slice(0, 50)}`);
   console.log(`   ${pages.length} page image(s)${unresolved ? `, ${unresolved} XObject(s) pdf.js had not parsed` : ""}  ~$${estimate.toFixed(3)}`);
 
   if (DRY || !pages.length) continue;
@@ -209,7 +260,8 @@ for (const d of docs) {
 console.log("");
 if (DRY) {
   console.log(`DRY RUN — nothing sent, nothing written.`);
-  console.log(`${grandPages} page(s) would cost about $${grandEstimate.toFixed(3)} at ${model?.label ?? modelId} list price.`);
+  console.log(`${grandPages} page(s) would cost about $${grandEstimate.toFixed(3)} at Haiku 4.5 list price.`);
+  console.log(`(Priced with the Haiku constant. Another selection prices differently.)`);
   console.log(`Azure Document Intelligence would be about $${(grandPages * 0.01).toFixed(2)} for the same pages.`);
   console.log(`\nRun without --dry to transcribe.`);
 } else {

@@ -105,6 +105,15 @@ export interface Model {
   /** Free-text guidance shown in the admin picker. Keep it factual. */
   note: string;
   readiness: Readiness;
+  /**
+   * Why THIS model is held, when `readiness` is "not_ready".
+   *
+   * The component's `holdReason` used to answer for everything on hold. That
+   * was fine while a component was held as a whole, and wrong the moment a
+   * READY component was allowed to offer a HELD model: picking Gemini for a
+   * working step reported the reason Azure was unconfigured.
+   */
+  holdReason?: string;
 }
 
 export const MODELS: readonly Model[] = [
@@ -173,8 +182,24 @@ export const MODELS: readonly Model[] = [
     label: "Claude Sonnet 5 · via OpenRouter",
     apiName: "anthropic/claude-sonnet-5",
     capabilities: ["text", "vision"],
-    note: "Answers path. NOT recommended in Phase 1: char_location citation fidelity through a proxy has never been demonstrated on Thai, and an off-by-N in offset marshalling returns a schema-valid response with silently wrong highlights.",
-    readiness: "not_ready",
+    /*
+      FLIPPED TO READY 2026-08-02, AND THE WARNING DID NOT DISAPPEAR — IT MOVED.
+
+      This was `not_ready` for one reason: char_location citation fidelity
+      through a proxy is unproven on Thai, and an off-by-N in offset marshalling
+      returns a schema-valid response with silently wrong highlights.
+
+      That is an ANSWERS-PATH concern. It says nothing about transcribing a
+      scanned page, which produces no offsets to marshal — so a global
+      not_ready was holding this model out of a step it is perfectly able to
+      serve, which is why it could not be offered on OCR Reader.
+
+      The warning now lives on `answer.heldModels`, where it binds exactly the
+      pairing it was ever about. Deleting it here without putting it there
+      would have been the silent loss this comment exists to prevent.
+    */
+    note: "Identical model to the direct Anthropic route — same weights, same output. Held on the answers path only, where citation-offset fidelity through a proxy is unproven on Thai; that concern does not reach transcription.",
+    readiness: "ready",
   },
   {
     id: "openrouter-claude-opus-5",
@@ -193,6 +218,8 @@ export const MODELS: readonly Model[] = [
     capabilities: ["text", "vision"],
     note: "A DIFFERENT model, ~$0.86/project cheaper. Held until the Thai screenshot comparison runs — and note Google's unpaid-tier terms permit human review of API input, which a router failover can reach without returning an error.",
     readiness: "not_ready",
+    holdReason:
+      "Gemini 2.5 Flash Lite is a DIFFERENT model, not a different route to the same one, and its Thai quality here is unmeasured — the §13 comparison has not been run. Google's unpaid-tier terms also permit human review of API input, which a router failover can reach without returning an error. The ~$0.86/project saving and that exposure are the same choice; they are not available separately.",
   },
 
   // --- Azure -------------------------------------------------------------
@@ -204,6 +231,8 @@ export const MODELS: readonly Model[] = [
     capabilities: ["ocr"],
     note: "Returns spans, polygons and per-cell table indices in one call. Use the S0 tier — F0 caps the response at the first two pages per request.",
     readiness: "not_ready",
+    holdReason:
+      "Azure Document Intelligence is not configured — AZURE_DOCINTEL_ENDPOINT and _KEY are blank. Until they are, select one of the vision models on this step: they read the same pages and have already transcribed all 92 scan-only pages in this corpus. What you give up is coordinates. Vision output is stored citable = false and can never be quoted, and only Azure makes a scanned citation clickable.",
   },
 
   // --- Cloudflare --------------------------------------------------------
@@ -228,7 +257,6 @@ export const MODELS_BY_ID: ReadonlyMap<string, Model> = new Map(
 
 export type ComponentId =
   | "ocr"
-  | "vision_ocr"
   | "vision_caption"
   | "table_extract"
   | "embedding"
@@ -240,7 +268,26 @@ export interface AiComponent {
   step: string;
   label: string;
   purpose: string;
+  /**
+   * The kind of model this step natively wants.
+   *
+   * `accepts` widens it where a step is genuinely served by more than one kind
+   * — see `ocr`, where Azure returns coordinates and a vision model returns
+   * text alone. `capability` stays the ideal; `accepts` is what the picker
+   * actually lists.
+   */
   capability: Capability;
+  accepts?: readonly Capability[];
+  /**
+   * Models held for THIS step only, with the reason.
+   *
+   * `Model.readiness` is global and some holds are not. Sonnet 5 through
+   * OpenRouter is unproven for CITATION OFFSETS — decisive on the answers path,
+   * meaningless for transcription. Marking the model not_ready would hold it
+   * everywhere; leaving it plainly ready would lose the warning where it counts.
+   * The hold belongs to the pairing, so it is recorded on the pairing.
+   */
+  heldModels?: Readonly<Record<string, string>>;
   /** Ships pointed at this model unless the org has chosen otherwise. */
   defaultModelId: string;
   readiness: Readiness;
@@ -256,49 +303,49 @@ export const AI_COMPONENTS: readonly AiComponent[] = [
     step: "7",
     label: "OCR Reader",
     purpose:
-      "Reads Thai text from scanned pages, with coordinates and table cell indices. Runs only on pages that have no text layer — 81 of 551 measured.",
-    capability: "ocr",
-    defaultModelId: "azure-prebuilt-layout",
-    readiness: "not_ready",
-    holdReason:
-      "On hold pending a decision. The pipeline classifies and routes scanned pages correctly, then stops and marks them awaiting OCR rather than calling a vendor.",
-    costPerProjectUsd: 0.78,
-  },
-  {
+      "Reads Thai text from scanned pages — the 81 of 551 pages measured to have no text layer. Two kinds of model can do it and they do not make the same promise. Azure returns text WITH coordinates, so a citation can be highlighted on the page and quoted. A vision model returns text alone, so its output is stored citable = false: searchable, never quotable.",
     /*
-      A SEPARATE COMPONENT FROM `ocr`, DELIBERATELY.
+      ONE STEP, TWO KINDS OF MODEL — merged 2026-08-02, and this note records
+      what the merge gave up.
 
-      The obvious move is to let a vision model be selected for `ocr`. It is
-      wrong, and the capability system already says so: `ocr` requires
-      capability "ocr", and a vision model does not have it — not as a
-      technicality, but because Azure DI returns text WITH POLYGONS AND SPANS
-      and a vision model returns text alone.
+      This was two components: `ocr` (Azure, held) and `vision_ocr` at step 7b
+      (a vision model, ready). The reasoning was sound as far as it went — only
+      Azure returns polygons, S5 needs a polygon to draw a box on a scanned
+      page, so letting a vision model be selected "for OCR" risked a stopgap
+      inheriting a guarantee it cannot make.
 
-      That difference is the citation contract. S5 requires clicking a citation
-      on a scanned page to draw a bbox on the rendered image; nothing here can
-      serve that. And a language model reading Thai produces fluent text that
-      may be NEARLY what the page said — a paraphrase presented as a quotation
-      is a fabricated citation that looks checked.
+      What it missed is what the two rows looked like on screen. The step named
+      "OCR Reader" read `not ready` with nothing to choose, while the thing that
+      had already transcribed all 92 scan-only pages in this corpus sat in a
+      separate row below it. That reads as "scanned pages do not work" — and it
+      was reported as exactly that, twice.
 
-      So this is its own component, its output is stored `citable = false`, and
-      `ocr` stays `not_ready` pointing at Azure. Merging them would let a
-      stopgap quietly inherit a guarantee it cannot make.
+      So the two rows are one row, and the guarantee is attached to the MODEL
+      instead of to the component, which is where it belonged: it is the model
+      that does or does not return coordinates. Selecting a vision model here
+      does NOT make its output citable. `ocr-run.ts` forces `citable = false` on
+      every chunk it writes and `npm run ocr-checks` asserts it; the flag is not
+      reachable from this file.
     */
-    id: "vision_ocr",
-    step: "7b",
-    label: "Vision Transcriber (stopgap)",
-    purpose:
-      "Transcribes scan-only pages with a vision model so they are searchable at all. Produces NO bounding boxes, so its output is stored citable = false: it may inform an answer and may never be quoted. A stopgap for OCR Reader, not a replacement.",
-    capability: "vision",
+    capability: "ocr",
+    accepts: ["ocr", "vision"],
+    /*
+      Defaults to the vision route because that is what is configured and what
+      has actually run. Azure stays listed and stays held, so the day the
+      credentials land it is one choice here rather than a code change.
+    */
     defaultModelId: "openrouter-claude-haiku-4-5",
     readiness: "ready",
     /*
-      Measured, not estimated: the OCR suite billed $0.577 for 4 pages at Opus 5
+      Measured, not modelled: the OCR suite billed $0.577 for 4 pages at Opus 5
       pricing — $0.144 a page against Azure's $0.01, roughly 14x. Haiku is the
-      default because this is a transcription task, where the work is reading
-      characters rather than reasoning about them.
+      default because transcription is character reading rather than reasoning.
+
+      The number below is the AZURE-tier estimate for one project. The vision
+      route costs more, and this field holds one figure while the step now has
+      two prices — the invoice settles which was paid.
     */
-    costPerProjectUsd: 0.9,
+    costPerProjectUsd: 0.78,
   },
   {
     id: "vision_caption",
@@ -307,11 +354,24 @@ export const AI_COMPONENTS: readonly AiComponent[] = [
     purpose:
       "Describes embedded images that contain no extractable text — diagrams, screenshots, photographs. Runs after the free filter cascade cuts 1,658 images to roughly 363.",
     capability: "vision",
-    defaultModelId: "claude-haiku-4-5",
-    readiness: "not_ready",
-    holdReason:
-      "On hold with OCR. Both serve the image and scanned-page file types that are still under review.",
-    costPerProjectUsd: 0.94,
+    /*
+      OpenRouter by default, not Anthropic direct.
+
+      The hold this replaced said "on hold with OCR … still under review". That
+      review happened: the product owner chose OpenRouter for the demo, the
+      disclosure in 0023 was acknowledged, and this has since captioned the real
+      corpus — 215 embedded images filtered to 126, 117 captions, $0.18.
+      Leaving it marked not_ready described a decision that had already been
+      made.
+    */
+    defaultModelId: "openrouter-claude-haiku-4-5",
+    readiness: "ready",
+    /*
+      Measured, not modelled: $0.1807 for the 117 captions the corpus actually
+      produced. PHASE-1's $0.94 assumed ~363 images from Azure `output=figures`;
+      OOXML media alone yields fewer, and PDF figures are still to come.
+    */
+    costPerProjectUsd: 0.19,
   },
   {
     id: "table_extract",
@@ -344,6 +404,17 @@ export const AI_COMPONENTS: readonly AiComponent[] = [
     capability: "text",
     defaultModelId: "claude-sonnet-5",
     readiness: "ready",
+    /*
+      Moved here from `openrouter-claude-sonnet-5`'s global readiness flag. This
+      is the step the concern was ever about: citations that resolve to a char
+      offset. An off-by-N in offset marshalling through a proxy returns a
+      schema-valid response with silently wrong highlights — which is this
+      product's worst failure mode wearing a green tick.
+    */
+    heldModels: {
+      "openrouter-claude-sonnet-5":
+        "Sonnet 5 through OpenRouter is not cleared for the answers path. char_location citation fidelity through a proxy has never been demonstrated on Thai, and an off-by-N in offset marshalling returns a schema-valid response with silently wrong highlights. It is cleared for transcription, which produces no offsets.",
+    },
     costPerProjectUsd: null,
   },
 ] as const;
@@ -361,7 +432,7 @@ export interface ResolvedModel {
   model: Model;
   /** True when the org picked this; false when it fell back to the default. */
   chosen: boolean;
-  /** Component readiness AND model readiness. Either being on hold blocks the call. */
+  /** Component, model, and the component-model pairing. Any hold blocks the call. */
   readiness: Readiness;
   holdReason?: string;
 }
@@ -373,7 +444,13 @@ export interface ResolvedModel {
 export function modelsFor(componentId: ComponentId): Model[] {
   const component = COMPONENTS_BY_ID.get(componentId);
   if (!component) return [];
-  return MODELS.filter((m) => m.capabilities.includes(component.capability));
+  /*
+    `accepts` where a step is genuinely served by more than one kind of model,
+    otherwise the single native capability. Widened, not abandoned: an embedding
+    model still can never be selected for the answer path.
+  */
+  const accepted = component.accepts ?? [component.capability];
+  return MODELS.filter((m) => m.capabilities.some((c) => accepted.includes(c)));
 }
 
 /**
@@ -395,16 +472,29 @@ export function resolveModel(
   const model = saved ?? MODELS_BY_ID.get(component.defaultModelId);
   if (!model) return null;
 
-  const onHold = component.readiness === "not_ready" || model.readiness === "not_ready";
+  /*
+    A hold now comes from three places, and each has to report its OWN reason.
+
+    The blanket `component.holdReason` answered for all of them. That was
+    correct while a held component was the only case. It became actively
+    misleading once a ready component could offer a held model: choosing Gemini
+    on a working step reported the reason Azure was unconfigured, which sends
+    the operator to fix a credential that has nothing to do with it.
+  */
+  const pairHold = component.heldModels?.[model.id];
+  const componentHeld = component.readiness === "not_ready";
+  const onHold = componentHeld || model.readiness === "not_ready" || Boolean(pairHold);
+
+  // Component first: if the whole step is held, the model's own reason is
+  // beside the point. Then the pairing, which is more specific than the model.
+  const reason = componentHeld ? component.holdReason : pairHold ?? model.holdReason;
 
   return {
     component,
     model,
     chosen: Boolean(saved),
     readiness: onHold ? "not_ready" : "ready",
-    holdReason: onHold
-      ? component.holdReason ?? `${model.label} is not ready for use yet.`
-      : undefined,
+    holdReason: onHold ? reason ?? `${model.label} is not ready for use yet.` : undefined,
   };
 }
 

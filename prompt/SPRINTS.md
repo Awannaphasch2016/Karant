@@ -1353,6 +1353,7 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       14/0/4. If that exception is unwanted, the alternative is `\uXXXX` escapes
       in the most dangerous classification in the codebase.
 - [ ] Measured cost per project is recorded. Target ~$1.92; the number that
+      matters is the one on the invoice.
       **PARTIAL, AND AZURE IS RECORDED AT $0 BECAUSE IT HAS NEVER RUN.**
       *Product owner's instruction, 2026-08-02: carry Azure at $0 rather than
       block on an invoice.*
@@ -1373,7 +1374,83 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
 
       Every figure above comes from `usage_ledger`, not from an estimate. The
       invoice is still what settles it.
-      matters is the one on the invoice
+
+- [x] **Step 7 offers a model that actually runs.** *Product owner's
+      instruction, 2026-08-02: use OpenRouter on OCR Reader rather than block on
+      Azure.*
+
+      `ocr` and `vision_ocr` (step 7b) were two components. Only Azure returns
+      polygons and a polygon is what makes a scanned citation quotable, so
+      keeping a vision model out of `ocr` was the right instinct. What it missed
+      is what the two rows looked like: the step named "OCR Reader" read
+      `not ready` with nothing to choose, while the thing that had already
+      transcribed all 92 scan-only pages sat in a row below it. That reads as
+      "scanned pages do not work", and was reported as exactly that, twice.
+
+      They are now one step. `ocr` accepts capability `ocr` OR `vision`, defaults
+      to `openrouter-claude-haiku-4-5`, and lists Haiku 4.5, Sonnet 5 and Opus 5
+      through OpenRouter beside Azure, which stays listed and stays held.
+
+      The guarantee moved to the MODEL, where it belonged — it is the model that
+      does or does not return coordinates. Selecting a vision model here does not
+      make its output citable: `ocr-run.ts` forces `citable = false` on every
+      chunk it writes and `ocr-checks` asserts it. The flag is not reachable from
+      the catalogue.
+
+      Two holds were being misreported and are now precise:
+      - `Model.holdReason` — a READY component offering a HELD model printed the
+        COMPONENT's reason, so choosing Gemini reported that Azure's credentials
+        were blank and sent the operator to fix an unrelated variable
+      - `AiComponent.heldModels` — Sonnet 5 via OpenRouter was globally
+        `not_ready` over `char_location` fidelity through a proxy. That is an
+        ANSWERS-path concern and says nothing about transcription, which produces
+        no offsets to marshal. It is ready everywhere now and held on `answer`
+        alone, with the reason bound to that pairing rather than to the model
+
+      ⚠ **`s4-ocr-run.mts` read the catalogue default, never `ai_settings`.** The
+      admin dropdown for this step moved and changed nothing about what ran. It
+      now resolves per org from `ai_settings` and REFUSES rather than
+      substituting: a held selection is skipped with its own reason, and an Azure
+      selection is skipped outright, because quietly running a vision model
+      instead would write `citable = false` chunks while the screen said Azure.
+
+      Verified by probe rather than by reading: step 7 resolves `ready` on all
+      six Claude entries, `HELD` on Azure and Gemini each with its own reason,
+      `answer` + Sonnet-5-via-OpenRouter still resolves `not_ready`, and `bge-m3`
+      is still unreachable from `answer` — the widened filter did not leak.
+      `npx tsc --noEmit` clean · `npm run guards` 15 passed · 0 failed · 4
+      skipped.
+- [x] **A project opens.** `/projects/[id]` did not exist: the list linked
+      nowhere, and "Commercial documents still processing" was a dead end with no
+      detail and no progress.
+
+      The page lists every document with state, chunk counts, size and the
+      coverage gate's own verdict — paginated 30 to a page with a stable `#` per
+      row (ordered oldest-first, so a row number means the same thing between
+      visits), a per-state note saying what "still processing" is waiting on, and
+      an `ⓘ` on the Chunks column explaining what `unquotable` means and — the
+      question a figure like "22 unquotable" actually provokes — whether it needs
+      fixing. Captions never will; scans will, when Azure lands.
+
+      `supabase/migrations/0030_document_chunk_counts.sql` exists because
+      counting chunks through PostgREST truncated silently at 1,000 rows: the
+      page reported "20 produced no text" about healthy documents. Counting in
+      SQL is not an optimisation here — it is the difference between a true and a
+      false statement on screen.
+
+      Layout: the sidebar is `sticky` with `md:self-start`, which is
+      load-bearing. A flex row stretches its children to the container height and
+      a stretched element has no room to move inside its own box, so `sticky`
+      alone did nothing at all. Page content is centred and fills the width.
+
+      ⚠ Two rules bit during this, both correctly. `no-thai-in-ui` refused a Thai
+      word pair used to ILLUSTRATE a mis-transcription in the popover; the
+      illustration is now described in English, since real Thai reaches the
+      screen from the database and never from a source file. And the popover
+      inherited `white-space: nowrap` from the `<th>` it sits in, so every
+      paragraph laid out as one unbroken line shooting past a correctly-sized
+      box. Fixed on the component rather than the cell, because heading cells are
+      exactly where `nowrap` lives.
 
 ### Cut first if late
 Typed-table extraction for `traceability` and `sla_terms`. `defects`,
