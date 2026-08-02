@@ -29,6 +29,7 @@ import { harvestPdf } from "../src/lib/ingest/images/harvest.ts";
 import { ocrDocument } from "../src/lib/ingest/ocr/ocr-run.ts";
 import { estimateOcrUsd } from "../src/lib/ingest/ocr/vision-ocr.ts";
 import { resolveModel } from "../src/lib/ai/catalogue.ts";
+import { makeR2Store } from "./r2-store.mts";
 
 const DRY = process.argv.includes("--dry");
 const LIMIT = Number(process.argv.find((a) => a.startsWith("--pages="))?.split("=")[1] ?? Infinity);
@@ -40,10 +41,15 @@ const LIMIT = Number(process.argv.find((a) => a.startsWith("--pages="))?.split("
   `write_document_chunks` is delete-then-insert, so a forced re-run replaces
   rather than appends.
 
-  It DOES re-pay the vendor for pages already transcribed: the idempotency key
-  protects the LEDGER from double-counting, not the API from being called twice.
-  Not re-paying needs the artifact cache in 0027, which this path does not yet
-  use — recorded rather than glossed.
+  It NO LONGER re-pays the vendor for pages already transcribed. It used to, and
+  the note here recorded that: the idempotency key protects the LEDGER from
+  double-counting, not the API from being called twice. Worse, `record_usage`
+  answers a repeated key with `on conflict do nothing`, so the second purchase
+  was real money that produced no ledger line at all.
+
+  The artifact cache from `0027` is now wired in, keyed on the sha256 of each
+  page image. A page already bought is read back instead of re-analysed, and
+  `--force` re-chunks for nothing.
 */
 const FORCE = process.argv.includes("--force");
 
@@ -103,6 +109,18 @@ const settings: { org_id: string; model_id: string }[] = orgIds.length
         where component_id = 'ocr' and org_id = any($1::uuid[])`, [orgIds])).rows
   : [];
 const savedByOrg = new Map(settings.map((r) => [r.org_id, r.model_id]));
+
+/*
+  No store means every page is bought again on every run, so its absence is
+  announced rather than defaulted past. `makeR2Store` returns null when R2 is
+  unconfigured instead of handing back something that throws on first use.
+*/
+const store = makeR2Store();
+if (!store) {
+  console.log("\n! R2 is not configured, so the paid-response cache is OFF.");
+  console.log("  Pages already transcribed WILL be bought again, and record_usage");
+  console.log("  will not record the repeat purchase. Set R2_* in .env.local.");
+}
 const modelForOrg = (orgId: string) => resolveModel("ocr", savedByOrg.get(orgId) ?? null);
 
 console.log(`\nKarant — vision transcription of scan-only documents`);
@@ -232,7 +250,7 @@ for (const d of docs) {
 
     const { result, chunks } = await ocrDocument({
       supabase: rpcShim(), documentId: d.id, orgId: d.org_id, projectId: d.project_id,
-      pages, modelId, price: PRICE,
+      pages, modelId, price: PRICE, store: store ?? undefined,
     });
 
     if (chunks.length) {
@@ -247,7 +265,8 @@ for (const d of docs) {
     grandSpent += result.usdSpent;
     grandChunks += chunks.length;
     grandIllegible += result.illegible;
-    console.log(`   transcribed ${result.transcribed}/${pages.length}, ${chunks.length} chunk(s), ` +
+    console.log(`   transcribed ${result.transcribed}/${pages.length}` +
+      (result.reused ? `, ${result.reused} reused free` : "") + `, ${chunks.length} chunk(s), ` +
       `${result.illegible} illegible marker(s), $${result.usdSpent.toFixed(4)}` +
       (result.spendReason ? `  [stopped: ${result.spendReason}]` : ""));
     for (const e of result.errors.slice(0, 3)) console.log(`   ! ${e.slice(0, 92)}`);

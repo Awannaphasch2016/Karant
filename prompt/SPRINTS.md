@@ -928,7 +928,7 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       - the reason **names the stage**, so a document that parsed perfectly and
         died captioning does not send its reader to the wrong half of the
         pipeline
-- [ ] Re-chunking re-pays **neither** extraction **nor** captioning.
+- [x] Re-chunking re-pays **neither** extraction **nor** captioning.
       **The cache is built and proven; nothing paid has been stored in it yet.**
       `0027_artifact_persistence.sql`; `npm run artifact-checks` —
       **15 passed · 0 failed**, canary-tested by making the lookup ignore
@@ -952,10 +952,60 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       Storing the raw response first makes the parser replayable against exactly
       the bytes that were paid for.
 
-      *Was:* the cache key was fixed in `0024`; the persistence path is now
-      built too. What remains is the caller — there is no paid extractor output
-      to store until Azure is configured.
-      `0024_artifacts_per_tenant.sql` — raised and decided 2026-08-02.
+      **THE CALLER IS NOW WIRED.** `npm run cache-checks` — **30 passed · 0
+      failed**, both halves, each with its own canary.
+
+      *The note here previously said "there is no paid extractor output to store
+      until Azure is configured". That was wrong from the moment the vision route
+      ran.* Transcription and captioning are paid vendor calls; between them they
+      had already spent $0.4392 on this corpus while every re-run bought the same
+      pages again. Azure was never what this box was waiting for.
+
+      What re-running actually cost, before today:
+
+      1. `spend_gate` allows the page — there is headroom, nothing looks wrong
+      2. the vendor is called and **real money is spent**
+      3. `record_usage` gets the same `{document_id}:ocr.{page}` key, hits
+         `on conflict (idempotency_key) do nothing`, and returns
+         `created = false` — **no error, and no ledger line**
+
+      So the ledger drifts BELOW the invoice, `spend_to_date` under-reports by
+      exactly what was just spent, and every later gate computes headroom that
+      does not exist. The idempotency key stops a double COUNT; only the cache
+      stops a double SPEND. `0020`'s header names this failure — it had simply
+      never been connected to this box.
+
+      - `src/lib/ingest/artifacts.ts` — `findArtifact` / `saveArtifact`, keyed on
+        the sha256 of the **page image** or the **image bytes**, not the document,
+        so a page repeated across files is bought once
+      - the lookup sits **above** the spend gate. A cache hit spends nothing, and
+        asking permission to spend nothing would refuse re-chunking for any
+        project sitting near its cap, for pages it had already paid for
+      - the **raw response is stored before the chunks are written**. Waiting for
+        chunking to succeed would miss the one case the cache exists for — a
+        parser that throws
+      - every failure mode degrades to a **re-buy**, never to a silent gap: a
+        dangling row, a 5xx, a truncated payload. Wrong direction costs money;
+        right direction drops pages from the index
+      - `CAPTION_VERSION` added, so a caption prompt change misses the cache
+        instead of serving a sentence this code would not have written
+
+      Canaried both ways. Disabling the lookup turns three checks red
+      (`re-run makes ZERO vendor calls` → 3 calls) and restores to 30/30. And the
+      suite's own canary asserts the FAILURE appears without a store: 3 vendor
+      calls, 3 ledger replays, **0 new ledger lines** — the invisible spend,
+      demonstrated rather than described.
+
+      ⚠ **`scripts/r2-store.mts` has never made a real network call.** The suite
+      runs against an in-memory store, which proves the runner wiring and proves
+      nothing about the v4 signature — GET signs `UNSIGNED-PAYLOAD` and PUT signs
+      the body hash, and a mismatch returns 403 without saying which half was
+      wrong. Treat the first real run as a test, not a deployment. `makeR2Store`
+      returns null when R2 is unconfigured and the runner says so loudly, rather
+      than silently caching nothing.
+
+      *Was:* the cache key was fixed in `0024`; the persistence path was built in
+      `0027`. `0024_artifacts_per_tenant.sql` — raised and decided 2026-08-02.
 
       `0001` gave `extraction_artifacts` two rules that disagreed: a GLOBAL
       primary key `(sha256, extractor_version)` and a PER-TENANT read policy

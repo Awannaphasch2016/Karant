@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ocrPage, ocrIdempotencyKey, estimateOcrUsd, ILLEGIBLE, VISION_OCR_VERSION } from "./vision-ocr.ts";
+import { ocrPage, ocrIdempotencyKey, estimateOcrUsd, ILLEGIBLE, VISION_OCR_VERSION,
+  type OcrPageResult } from "./vision-ocr.ts";
+import { sha256Hex, findArtifact, saveArtifact, type ArtifactStore } from "../artifacts.ts";
 import { chunkText } from "../chunk.ts";
 import { prepareChunkText, hasThai } from "../normalise.ts";
 import type { ChunkRow } from "../extract.ts";
@@ -26,9 +28,15 @@ import type { ChunkRow } from "../extract.ts";
  * this file — where the reason is written down.
  */
 
+/** The successful shape of a page result, however it was obtained. */
+type Transcribed = Extract<OcrPageResult, { ok: true }>;
+
 export type OcrRunResult = {
   pages: number;
+  /** Pages bought from the vendor on this run. */
   transcribed: number;
+  /** Pages served from the artifact cache — bought on some earlier run, free here. */
+  reused: number;
   chunks: number;
   /** Passages the model marked unreadable rather than inventing. */
   illegible: number;
@@ -53,74 +61,152 @@ export async function ocrDocument(args: {
   pages: { pageIndex: number; bytes: Uint8Array; width: number; height: number; mediaType?: string }[];
   modelId: string;
   price: OcrPrice;
+  /**
+   * The paid-response cache. Optional, and its absence is a real decision
+   * rather than a default: with no store every page is bought again on every
+   * run, and `record_usage` will not even record the second purchase because
+   * the idempotency key already exists. See `../artifacts.ts`.
+   */
+  store?: ArtifactStore;
   deps?: Parameters<typeof ocrPage>[2];
 }): Promise<{ result: OcrRunResult; chunks: ChunkRow[] }> {
-  const { supabase, documentId, orgId, projectId, pages, modelId, price, deps } = args;
+  const { supabase, documentId, orgId, projectId, pages, modelId, price, deps, store } = args;
 
   const result: OcrRunResult = {
-    pages: pages.length, transcribed: 0, chunks: 0, illegible: 0,
+    pages: pages.length, transcribed: 0, reused: 0, chunks: 0, illegible: 0,
     spendRefused: 0, failed: 0, errors: [], usdSpent: 0, inputTokens: 0, outputTokens: 0,
   };
   const chunks: ChunkRow[] = [];
   if (!pages.length) return { result, chunks };
 
   for (const page of pages) {
-    const estimate = estimateOcrUsd(page.width, page.height, price);
+    /*
+      LOOK BEFORE BUYING.
 
-    // BEFORE the call. A gate consulted afterwards is a log entry.
-    const { data: gate, error: gateError } = await supabase.rpc("spend_gate", {
-      p_org_id: orgId,
-      p_kind: "ocr_page",
-      p_estimated_usd: estimate,
-      p_project_id: projectId ?? undefined,
-    });
+      Keyed on the sha256 of the PAGE IMAGE, not of the document, so the same
+      scanned page appearing in two files is bought once — which is where the
+      measured "78 after dedupe" of 81 pages comes from.
 
-    if (gateError) {
-      // Failing open means spending an unknown amount against an unknown
-      // ceiling because Postgres was briefly unavailable.
-      result.errors.push(`Spend gate unavailable: ${gateError.message}`);
-      result.spendRefused = pages.length - result.transcribed;
-      result.spendReason = "gate_unavailable";
-      break;
+      The gate is deliberately BELOW this. A cache hit spends nothing, so asking
+      permission to spend nothing would refuse re-chunking whenever a project sat
+      near its cap, for pages already paid for.
+    */
+    let page_: Transcribed | null = null;
+    const sha = store ? sha256Hex(page.bytes) : null;
+
+    if (store && sha) {
+      const raw = await findArtifact({
+        supabase, orgId, sha256: sha, version: VISION_OCR_VERSION, store,
+      });
+      if (raw) {
+        try {
+          const c = JSON.parse(raw) as Pick<Transcribed, "text" | "provider" | "model" | "illegibleMarkers">;
+          /*
+            Token counts are ZERO on a cache hit and that is not an oversight.
+            They feed `usdSpent`, and nothing was spent — reporting the original
+            call's tokens here would inflate the run's cost by the amount the
+            cache just saved, which is the opposite of the truth.
+          */
+          page_ = {
+            ok: true, pageIndex: page.pageIndex, text: c.text,
+            inputTokens: 0, outputTokens: 0,
+            provider: c.provider, model: c.model,
+            illegibleMarkers: c.illegibleMarkers,
+          };
+          result.reused++;
+        } catch {
+          // A corrupt payload behaves as a miss and re-buys. Serving half a
+          // JSON document as a transcription would put truncated text in the
+          // index and report success.
+          page_ = null;
+        }
+      }
     }
 
-    const verdict = gate?.[0] as { allowed: boolean; reason: string } | undefined;
-    if (!verdict?.allowed) {
-      result.spendRefused = pages.length - result.transcribed;
-      result.spendReason = verdict?.reason ?? "refused";
-      break;
+    if (!page_) {
+      const estimate = estimateOcrUsd(page.width, page.height, price);
+
+      // BEFORE the call. A gate consulted afterwards is a log entry.
+      const { data: gate, error: gateError } = await supabase.rpc("spend_gate", {
+        p_org_id: orgId,
+        p_kind: "ocr_page",
+        p_estimated_usd: estimate,
+        p_project_id: projectId ?? undefined,
+      });
+
+      if (gateError) {
+        // Failing open means spending an unknown amount against an unknown
+        // ceiling because Postgres was briefly unavailable.
+        result.errors.push(`Spend gate unavailable: ${gateError.message}`);
+        result.spendRefused = pages.length - result.transcribed;
+        result.spendReason = "gate_unavailable";
+        break;
+      }
+
+      const verdict = gate?.[0] as { allowed: boolean; reason: string } | undefined;
+      if (!verdict?.allowed) {
+        result.spendRefused = pages.length - result.transcribed;
+        result.spendReason = verdict?.reason ?? "refused";
+        break;
+      }
+
+      const bought = await ocrPage(
+        { pageIndex: page.pageIndex, bytes: page.bytes, mediaType: page.mediaType ?? "image/jpeg" },
+        modelId, deps);
+
+      if (!bought.ok) {
+        result.failed++;
+        result.errors.push(`page ${page.pageIndex + 1}: ${bought.error}`);
+        continue;
+      }
+
+      // The money is now spent. Everything below records it; nothing refuses it.
+      const usd = bought.inputTokens * price.inputPerToken + bought.outputTokens * price.outputPerToken;
+      result.usdSpent += usd;
+      result.inputTokens += bought.inputTokens;
+      result.outputTokens += bought.outputTokens;
+      result.transcribed++;
+
+      const { error: ledgerError } = await supabase.rpc("record_usage", {
+        p_org_id: orgId,
+        p_kind: "ocr_page",
+        p_vendor: bought.provider,
+        p_model: bought.model,
+        p_units: bought.inputTokens + bought.outputTokens,
+        p_usd: usd,
+        p_idempotency_key: ocrIdempotencyKey(documentId, page.pageIndex),
+        p_project_id: projectId ?? undefined,
+        p_document_id: documentId,
+      });
+      if (ledgerError) result.errors.push(`Ledger write failed for page ${page.pageIndex + 1}: ${ledgerError.message}`);
+
+      /*
+        STORE WHAT WAS BOUGHT, and store it even though the chunks below have
+        not been written yet. The point is to survive a parser that throws: if
+        this waited until chunking succeeded, the one case the cache exists for
+        would be the one case it never captures.
+
+        What is stored is the model's TEXT, not the raw HTTP envelope. The text
+        is the entire useful content of an OCR response — there are no spans to
+        preserve, which is the whole reason these chunks are `citable = false` —
+        and it is what the chunker replays against.
+      */
+      if (store && sha) {
+        const saved = await saveArtifact({
+          supabase, orgId, sha256: sha, version: VISION_OCR_VERSION, store,
+          raw: JSON.stringify({
+            text: bought.text, provider: bought.provider, model: bought.model,
+            illegibleMarkers: bought.illegibleMarkers,
+          }),
+          pageCount: 1,
+        });
+        if (saved.error) result.errors.push(`page ${page.pageIndex + 1}: ${saved.error}`);
+      }
+
+      page_ = bought;
     }
 
-    const page_ = await ocrPage(
-      { pageIndex: page.pageIndex, bytes: page.bytes, mediaType: page.mediaType ?? "image/jpeg" },
-      modelId, deps);
-
-    if (!page_.ok) {
-      result.failed++;
-      result.errors.push(`page ${page.pageIndex + 1}: ${page_.error}`);
-      continue;
-    }
-
-    // The money is now spent. Everything below records it; nothing refuses it.
-    const usd = page_.inputTokens * price.inputPerToken + page_.outputTokens * price.outputPerToken;
-    result.usdSpent += usd;
-    result.inputTokens += page_.inputTokens;
-    result.outputTokens += page_.outputTokens;
-    result.transcribed++;
     result.illegible += page_.illegibleMarkers;
-
-    const { error: ledgerError } = await supabase.rpc("record_usage", {
-      p_org_id: orgId,
-      p_kind: "ocr_page",
-      p_vendor: page_.provider,
-      p_model: page_.model,
-      p_units: page_.inputTokens + page_.outputTokens,
-      p_usd: usd,
-      p_idempotency_key: ocrIdempotencyKey(documentId, page.pageIndex),
-      p_project_id: projectId ?? undefined,
-      p_document_id: documentId,
-    });
-    if (ledgerError) result.errors.push(`Ledger write failed for page ${page.pageIndex + 1}: ${ledgerError.message}`);
 
     /*
       A page that transcribed to almost nothing is a blank page, not a failure.

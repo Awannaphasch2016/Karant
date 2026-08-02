@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { runCascade, type CandidateImage } from "./cascade.ts";
-import { captionImage, estimateCaptionUsd, captionIdempotencyKey, NO_CONTENT } from "./caption.ts";
+import { captionImage, estimateCaptionUsd, captionIdempotencyKey, NO_CONTENT,
+  CAPTION_VERSION } from "./caption.ts";
+import { sha256Hex, findArtifact, saveArtifact, type ArtifactStore } from "../artifacts.ts";
 
 /**
  * Caption one document's images: filter, gate, call, meter.
@@ -46,6 +48,8 @@ export type CaptionRunResult = {
   survivors: number;
   /** Captions actually obtained. */
   captioned: number;
+  /** Survivors served from the artifact cache — bought earlier, free here. */
+  reused: number;
   /** Survivors the model said carried nothing worth indexing. */
   emptyContent: number;
   /** Stopped early because the project's cap would have been exceeded. */
@@ -69,11 +73,18 @@ export async function captionDocumentImages(args: {
   modelId: string;
   /** Injected in tests so the cascade and the model can both be stubbed. */
   deps?: Parameters<typeof captionImage>[2];
+  /**
+   * The paid-response cache. Without it, re-captioning a document buys every
+   * image again AND `record_usage` declines to record the second purchase,
+   * because the idempotency key already exists — so the spend becomes invisible.
+   * See `../artifacts.ts`.
+   */
+  store?: ArtifactStore;
 }): Promise<CaptionRunResult> {
-  const { supabase, documentId, orgId, projectId, images, modelId, deps } = args;
+  const { supabase, documentId, orgId, projectId, images, modelId, deps, store } = args;
 
   const result: CaptionRunResult = {
-    candidates: images.length, survivors: 0, captioned: 0, emptyContent: 0,
+    candidates: images.length, survivors: 0, captioned: 0, reused: 0, emptyContent: 0,
     spendRefused: 0, failed: 0, errors: [], usdSpent: 0, captions: [],
   };
   if (!images.length) return result;
@@ -89,74 +100,125 @@ export async function captionDocumentImages(args: {
   result.survivors = survivors.length;
 
   for (const image of survivors) {
-    const facts = cascade.decisions.find((d) => d.id === image.id);
-    const estimate = estimateCaptionUsd(facts?.width ?? 1280, facts?.height ?? 1280);
-
     /*
-      BEFORE the call. A gate consulted afterwards is a log entry.
-    */
-    const { data: gate, error: gateError } = await supabase.rpc("spend_gate", {
-      p_org_id: orgId,
-      p_kind: "vision_image",
-      p_estimated_usd: estimate,
-      p_project_id: projectId ?? undefined,
-    });
+      LOOK BEFORE BUYING.
 
-    if (gateError) {
+      Keyed on the sha256 of the IMAGE BYTES, so the same logo appearing in
+      forty documents is described once. That is the common case in this corpus,
+      not an edge case — the cascade's own measurements show the repeats.
+
+      Above the gate on purpose: a cache hit spends nothing, and asking
+      permission to spend nothing would refuse re-runs for a project near its
+      cap, for images it had already paid for.
+    */
+    let text: string | null = null;
+    const sha = store ? sha256Hex(image.bytes) : null;
+
+    if (store && sha) {
+      const raw = await findArtifact({
+        supabase, orgId, sha256: sha, version: CAPTION_VERSION, store,
+      });
+      if (raw) {
+        try {
+          text = (JSON.parse(raw) as { caption: string }).caption;
+          result.reused++;
+        } catch {
+          // Corrupt payload behaves as a miss and re-buys, rather than storing
+          // a fragment of JSON as a description of the image.
+          text = null;
+        }
+      }
+    }
+
+    if (text === null) {
+      const facts = cascade.decisions.find((d) => d.id === image.id);
+      const estimate = estimateCaptionUsd(facts?.width ?? 1280, facts?.height ?? 1280);
+
       /*
-        A gate that cannot be reached must STOP the run, not wave it through.
-        "Fail open" here means spending an unknown amount against an unknown
-        ceiling because Postgres was briefly unavailable.
+        BEFORE the call. A gate consulted afterwards is a log entry.
       */
-      result.errors.push(`Spend gate unavailable: ${gateError.message}`);
-      result.spendRefused = survivors.length - result.captioned;
-      result.spendReason = "gate_unavailable";
-      break;
-    }
+      const { data: gate, error: gateError } = await supabase.rpc("spend_gate", {
+        p_org_id: orgId,
+        p_kind: "vision_image",
+        p_estimated_usd: estimate,
+        p_project_id: projectId ?? undefined,
+      });
 
-    const verdict = gate?.[0] as { allowed: boolean; reason: string } | undefined;
-    if (!verdict?.allowed) {
-      result.spendRefused = survivors.length - result.captioned;
-      result.spendReason = verdict?.reason ?? "refused";
-      break;
-    }
+      if (gateError) {
+        /*
+          A gate that cannot be reached must STOP the run, not wave it through.
+          "Fail open" here means spending an unknown amount against an unknown
+          ceiling because Postgres was briefly unavailable.
+        */
+        result.errors.push(`Spend gate unavailable: ${gateError.message}`);
+        result.spendRefused = survivors.length - result.captioned;
+        result.spendReason = "gate_unavailable";
+        break;
+      }
 
-    const caption = await captionImage(
-      { id: image.id, bytes: image.bytes, filename: image.id, pageIndex: image.pageIndex },
-      modelId,
-      deps,
-    );
+      const verdict = gate?.[0] as { allowed: boolean; reason: string } | undefined;
+      if (!verdict?.allowed) {
+        result.spendRefused = survivors.length - result.captioned;
+        result.spendReason = verdict?.reason ?? "refused";
+        break;
+      }
 
-    if (!caption.ok) {
-      result.failed++;
-      result.errors.push(`${image.id}: ${caption.error}`);
-      continue;
-    }
+      const caption = await captionImage(
+        { id: image.id, bytes: image.bytes, filename: image.id, pageIndex: image.pageIndex },
+        modelId,
+        deps,
+      );
 
-    /*
-      THE MONEY IS NOW SPENT. Everything below records it; nothing below may
-      refuse it.
-    */
-    const usd =
-      caption.inputTokens * (1.0 / 1_000_000) + caption.outputTokens * (5.0 / 1_000_000);
-    result.usdSpent += usd;
+      if (!caption.ok) {
+        result.failed++;
+        result.errors.push(`${image.id}: ${caption.error}`);
+        continue;
+      }
 
-    const { error: ledgerError } = await supabase.rpc("record_usage", {
-      p_org_id: orgId,
-      p_kind: "vision_image",
-      p_vendor: caption.provider,
-      p_model: caption.model,
-      p_units: caption.inputTokens + caption.outputTokens,
-      p_usd: usd,
-      // `{job_id}:{step_name}`, derived from persisted state — never a clock.
-      p_idempotency_key: captionIdempotencyKey(documentId, image.id),
-      p_project_id: projectId ?? undefined,
-      p_document_id: documentId,
-    });
-    if (ledgerError) {
-      // Reported, never fatal. See the header: the alternative is a ledger that
-      // drifts below the invoice.
-      result.errors.push(`Ledger write failed for ${image.id}: ${ledgerError.message}`);
+      /*
+        THE MONEY IS NOW SPENT. Everything below records it; nothing below may
+        refuse it.
+      */
+      const usd =
+        caption.inputTokens * (1.0 / 1_000_000) + caption.outputTokens * (5.0 / 1_000_000);
+      result.usdSpent += usd;
+
+      const { error: ledgerError } = await supabase.rpc("record_usage", {
+        p_org_id: orgId,
+        p_kind: "vision_image",
+        p_vendor: caption.provider,
+        p_model: caption.model,
+        p_units: caption.inputTokens + caption.outputTokens,
+        p_usd: usd,
+        // `{job_id}:{step_name}`, derived from persisted state — never a clock.
+        p_idempotency_key: captionIdempotencyKey(documentId, image.id),
+        p_project_id: projectId ?? undefined,
+        p_document_id: documentId,
+      });
+      if (ledgerError) {
+        // Reported, never fatal. See the header: the alternative is a ledger that
+        // drifts below the invoice.
+        result.errors.push(`Ledger write failed for ${image.id}: ${ledgerError.message}`);
+      }
+
+      /*
+        STORE WHAT WAS BOUGHT — including a NO_CONTENT answer.
+
+        A model saying an image carries nothing worth indexing is a paid result
+        like any other, and it is the answer most likely to be asked for twice: the
+        cascade keeps letting the same uninformative image through, because the
+        cascade is a filter and not an oracle. Declining to cache those would leave
+        the cheapest thing to remember as the thing most often re-bought.
+      */
+      if (store && sha) {
+        const saved = await saveArtifact({
+          supabase, orgId, sha256: sha, version: CAPTION_VERSION, store,
+          raw: JSON.stringify({ caption: caption.caption, model: caption.model, provider: caption.provider }),
+        });
+        if (saved.error) result.errors.push(`${image.id}: ${saved.error}`);
+      }
+
+      text = caption.caption;
     }
 
     /*
@@ -177,14 +239,14 @@ export async function captionDocumentImages(args: {
       Treated as empty. A model that says the image carries nothing has said so,
       and the paragraph after it is the model arguing with its own instruction.
     */
-    if (caption.caption.trim().startsWith(NO_CONTENT)) {
+    if (text.trim().startsWith(NO_CONTENT)) {
       result.emptyContent++;
       continue;
     }
 
     result.captioned++;
     result.captions.push({
-      id: image.id, caption: caption.caption,
+      id: image.id, caption: text,
       documentId, pageIndex: image.pageIndex,
     });
   }

@@ -41,6 +41,20 @@ import { callModel, type CallResult } from "../../ai/client.ts";
  * question first.
  */
 
+/**
+ * Half the artifact cache key, alongside the sha256 of the image.
+ *
+ * Bump this when a prompt or model change would produce a different caption for
+ * the same image. A stale caption is worse than a re-bought one: it is a
+ * sentence about the picture that this version of the code would not have
+ * written, served as though it had.
+ *
+ * The same reasoning and the same discipline as `VISION_OCR_VERSION` — including
+ * its warning not to bump for a change that cannot alter output, since every
+ * bump re-buys every image already captioned.
+ */
+export const CAPTION_VERSION = "caption-v1";
+
 /** PHASE-1: ~1280px on the long edge. */
 export const MAX_EDGE_PX = 1280;
 
