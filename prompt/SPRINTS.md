@@ -1452,6 +1452,42 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       box. Fixed on the component rather than the cell, because heading cells are
       exactly where `nowrap` lives.
 
+- [x] **The "File types on hold" table stopped being true, and was replaced
+      rather than emptied.** It said *"pending a decision on the OCR vendor"*
+      for scanned PDFs, images with text, and images without — after the
+      decision was made, after all 92 scan pages and 117 captions had run, and
+      after `usage_ledger` had recorded $0.2585 and $0.1807 against them. A
+      screen claiming a vendor question is open while the invoice for it is
+      already paid is the product's own failure mode pointed backwards.
+
+      All three are `ready`. What replaced the hold is a **caveat**, which is a
+      different claim and deliberately a separate field:
+
+      | field | answers |
+      |---|---|
+      | `holdReason` | has this run? |
+      | `caveat` | it ran and it was billed — what may I do with the result? |
+
+      Collapsing the second into the first is how a lifted hold quietly takes a
+      real limitation away with it. Here the limitation is `citable = false`:
+      searchable, may inform an answer, never quoted.
+
+      ⚠ **Quotability is not a property of the file type.** It is a property of
+      the model step 7 is set to, so the admin table resolves it live rather
+      than reprinting a constant: `Model.returnsCoordinates` is true for Azure
+      alone, and the row flips to `quotable` when Azure is both selected and
+      configured. Hard-coding "not quotable" would have started lying on the day
+      Azure landed, in the same way the hold text did.
+
+      For captions the caveat is permanent and says so — a caption is an
+      inference, and no vendor choice makes it something the document said.
+
+      Canaried, because a flag that cannot flip is not a flag: quotable reads
+      false for every vision model and false for Azure-while-held (it produces
+      nothing to quote), and **true** as soon as Azure's readiness is flipped.
+      `HELD_TYPES` is now empty, so that heading renders conditionally instead of
+      sitting above nothing. `npx tsc --noEmit` clean · `npm run guards` 15/0/4.
+
 ### Cut first if late
 Typed-table extraction for `traceability` and `sla_terms`. `defects`,
 `test_cases`, `risks` and `corrections` carry the three demo answers.

@@ -106,6 +106,18 @@ export interface Model {
   note: string;
   readiness: Readiness;
   /**
+   * Whether this model returns text WITH coordinates.
+   *
+   * The single fact the citation contract turns on, and the reason step 7 can
+   * be served by two kinds of model that do not make the same promise. Text
+   * without coordinates cannot be highlighted on a page and cannot be proved
+   * verbatim, so chunks produced from it are stored `citable = false`.
+   *
+   * Absent means false. Only a document-intelligence service returns spans and
+   * polygons; a language model reading an image returns prose, however fluent.
+   */
+  returnsCoordinates?: boolean;
+  /**
    * Why THIS model is held, when `readiness` is "not_ready".
    *
    * The component's `holdReason` used to answer for everything on hold. That
@@ -229,6 +241,7 @@ export const MODELS: readonly Model[] = [
     label: "Document Intelligence · prebuilt-layout",
     apiName: "prebuilt-layout",
     capabilities: ["ocr"],
+    returnsCoordinates: true,
     note: "Returns spans, polygons and per-cell table indices in one call. Use the S0 tier — F0 caps the response at the first two pages per request.",
     readiness: "not_ready",
     holdReason:
