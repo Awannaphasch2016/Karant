@@ -53,6 +53,17 @@ const LIMIT = Number(process.argv.find((a) => a.startsWith("--pages="))?.split("
 */
 const FORCE = process.argv.includes("--force");
 
+/*
+  `--only=<substring>` restricts the run to matching filenames.
+
+  Added because the first targeted re-run had no way to be targeted: `--force`
+  re-processes every scan-only document, so repairing ONE document that came out
+  short meant re-buying all 92 pages instead of the 21 that were missing. The
+  cost difference on this corpus is about $0.28 against $0.06, and it scales with
+  the corpus rather than with the repair.
+*/
+const ONLY = process.argv.find((a) => a.startsWith("--only="))?.split("=")[1] ?? null;
+
 const URL_ = process.env.DIRECT_URL;
 if (!URL_) { console.error("DIRECT_URL is not set."); process.exit(1); }
 
@@ -88,7 +99,10 @@ const { rows: docs } = await c.query(`
    where d.has_text_layer = false
      and d.storage_key is not null
      ${FORCE ? "" : "and not exists (select 1 from chunks k where k.document_id = d.id)"}
-   order by d.filename`);
+     ${ONLY ? "and d.filename like $1" : ""}
+   order by d.filename`, ONLY ? [`%${ONLY}%`] : []);
+
+if (ONLY) console.log(`\n--only=${ONLY} — ${docs.length} document(s) match.`);
 
 /*
   THE MODEL COMES FROM `ai_settings`, NOT FROM A CATALOGUE DEFAULT.
@@ -196,7 +210,7 @@ for (const d of docs) {
     For a scan-only PDF the page IS a single full-page image, so harvesting the
     XObjects gives the page images directly — no renderer, no canvas.
   */
-  const { images, unresolved } = await harvestPdf(bytes, d.id);
+  const { images, unresolved, pageCount } = await harvestPdf(bytes, d.id);
   /*
     ENCODE THE RAW PIXELS. This is not optional and it was missed once.
 
@@ -256,7 +270,14 @@ for (const d of docs) {
     if (chunks.length) {
       const { error } = await c.query(
         "select write_document_chunks(p_document_id => $1, p_chunks => $2, p_extractor => $3, p_extractor_version => $4, p_status => $5, p_page_count => $6, p_has_text_layer => $7)",
-        [d.id, JSON.stringify(chunks), "vision_ocr", "v1", "chunked", pages.length, false],
+        /*
+          `pageCount`, NOT `pages.length`. The latter counts IMAGES, and a scanned
+          page can carry more than one image XObject — `4.WP-PS-SOW-01` carries
+          two, so this wrote 42 for a 21-page document. The corrupted value then
+          made `page-gate-checks` report the document as half untranscribed, and
+          re-buying it to fix a problem that did not exist cost $0.0851.
+        */
+        [d.id, JSON.stringify(chunks), "vision_ocr", "v1", "chunked", pageCount, false],
       ).then(() => ({ error: null })).catch((e) => ({ error: e as Error }));
       if (error) console.log(`   write failed: ${error.message.slice(0, 80)}`);
     }

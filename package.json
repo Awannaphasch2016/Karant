@@ -47,6 +47,7 @@
     "cascade:measure": "node --no-warnings scripts/s4-cascade-measure.mts",
     "ocr-checks": "node --no-warnings scripts/s4-ocr-checks.mts",
     "cache-checks": "node --no-warnings scripts/s4-cache-checks.mts",
+    "page-gate-checks": "node --no-warnings --env-file=.env.local scripts/s4-page-gate-checks.mts",
     "ocr:run": "node --no-warnings scripts/s4-ocr-run.mts",
     "caption:run": "node --no-warnings scripts/s4-caption-corpus.mts"
   },

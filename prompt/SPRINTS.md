@@ -868,6 +868,90 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       response anyone has seen. **Treat the first real call as a test, not a
       deployment.**
 
+      **THE FIRST HALF IS NOW SETTLED AGAINST REAL ROWS.** `npm run
+      page-gate-checks` — **7 passed · 1 failed**, read-only, and the failure is
+      a real finding rather than a broken check.
+
+      Two claims wear this one sentence and only one of them needed Azure. That
+      *only text-layer-absent pages reach the paid OCR route* is an invariant of
+      this system, and the vision route has billed enough to test it:
+
+      | measured | |
+      |---|---|
+      | corpus | 56 documents · 487 paginated pages |
+      | with a text layer | 416 |
+      | scan-only | 71, across 3 documents |
+      | pages billed | **71** — every one on a scan-only document, 0 violations |
+      | ledger records | **$0.2176** |
+      | Azure ungated / gated | $4.87 / $0.71 → **6.9x**, near CLAUDE.md's ~7x |
+
+      Guarded against reading green off an empty table: the ledger is asserted
+      non-empty BEFORE the invariant, and the complement of the same join is
+      asserted to match rows — otherwise "no billed page belongs to a text-layer
+      document" is simply true of a database where OCR never ran. The chunks are
+      checked as a SECOND, independent witness, because a runner that failed to
+      write ledger rows would leave a ledger perfectly consistent with itself.
+
+      ⚠ **487 is a partial denominator.** 30 documents carry no `page_count`, so
+      they are outside it. The error runs in the safe direction — the true total
+      is higher, so 14.0% sent is an upper bound and 7.2x is a lower bound — but
+      it is not PHASE-1's 551 and should not be quoted as though it were.
+
+      ⚠ **The bill half stays open.** The Azure figures above are arithmetic on
+      $0.01/page, not an invoice, and the suite says so in its own output.
+
+      ⚠ **A "half-missing document" was reported here and it was WRONG.** The
+      claim was that `4.WP-PS-SOW-01_SOW_GIT Omni Channel.pdf` had 21 of 42
+      pages transcribed. The PDF has **21 pages**. It was complete all along.
+
+      The false alarm came from a data bug this runner caused. `s4-ocr-run.mts`
+      wrote `documents.page_count` from `pages.length` — the **image** array.
+      A scanned page can carry more than one image XObject, and this one carries
+      two, so a 21-page PDF was recorded as 42 pages. The other two scan-only
+      documents carry exactly one image per page, so their counts happened to be
+      right and the bug stayed invisible until a coverage check divided by it.
+
+      | document | real pages | images | `page_count` was |
+      |---|---|---|---|
+      | 1.WP-PS-SOW | 40 | 40 | 40 — correct by coincidence |
+      | 4.WP-PS-SOW | **21** | **42** | **42 — wrong** |
+      | ขอบเขตงาน TOR | 10 | 10 | 10 — correct by coincidence |
+
+      **Cost of the mistake: $0.0851**, spent re-transcribing a document that
+      needed nothing. Verified by reading `numPages` off the page tree, which is
+      the check that should have come before the spend, not after it.
+
+      Fixed rather than papered over:
+      - `harvestPdf` now returns `pageCount` from `doc.numPages`, and its type
+        carries why the two numbers are not interchangeable
+      - the runner writes that instead of the image count
+      - the corrupted row was repaired (42 → 21)
+      - `page-gate-checks` gained the invariant that catches the same bug from
+        the dangerous side: **no chunk may point past the last page of its
+        document**, which is a citation aimed at a page that does not exist
+      - `--only=<substring>` was added to the runner, so a targeted repair no
+        longer means re-processing every scan-only document
+
+      **Two things the wasted run did establish, and neither was free to get
+      any other way:**
+
+      1. `scripts/r2-store.mts` **works.** Its AWS v4 signature had never made a
+         network call; 42 artifacts were written and read back with no errors.
+         GET signs `UNSIGNED-PAYLOAD`, PUT signs the body hash, and a mismatch
+         would have returned 403 with no clue which half was wrong
+      2. the invisible-spend failure was **observed live, not argued for**. The
+         run spent **$0.0851** and `usage_ledger` recorded **$0.00** of it —
+         every one of the 21 idempotency keys already existed, so `on conflict
+         do nothing` dropped all of them silently. The artifact cache built
+         earlier in this sprint is what prevents it, and this run is now cached,
+         so repeating it costs nothing
+
+      After the repair, `npm run page-gate-checks` — **9 passed · 0 failed**,
+      all three scan-only documents complete at 71 of 71 eligible pages.
+      Corpus denominator corrects to 487 paginated pages and the gate to 6.9x.
+
+      The box stays UNTICKED: the invoice half is still unmet.
+
 - [x] **The provider is an admin choice, and choosing a third party requires a
       recorded acknowledgement.** *Added 2026-08-02 at the product owner's
       request: demo on OpenRouter, switch to Anthropic once customers are
@@ -1408,19 +1492,45 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       *Product owner's instruction, 2026-08-02: carry Azure at $0 rather than
       block on an invoice.*
 
+      **Re-read from `usage_ledger` on 2026-08-02. Two lines below were wrong.**
+
       | line | measured | notes |
       |---|---|---|
       | Azure OCR | **$0.00** | never called — credentials blank |
-      | Vision transcription | **$0.2585** | 92 pages, Haiku via OpenRouter |
-      | Embeddings | $0.00 | Workers AI free tier, 303,268 tokens metered |
-      | Vision captioning | $0.00 | no figures to caption without Azure |
-      | **total to date** | **$0.2585** | against a ~$1.92 target |
+      | Vision transcription | **$0.2176** | **71** ledger rows, Haiku via OpenRouter |
+      | Vision captioning | **$0.1807** | **126** ledger rows — this line read $0.00 |
+      | Embeddings | $0.0000 | Workers AI free tier, 70 rows metered |
+      | **total to date** | **$0.3983** | against a ~$1.92 target |
 
-      **This is not the target number and must not be read as one.** It is low
-      because two of the four paid lines have never executed. When Azure lands,
-      OCR on 81 text-layer-absent pages is modelled at $0.78 and captioning at
-      $0.94 — neither is measured. `usage_ledger` is the record; a constant in a
-      source file is not.
+      What changed, and why it is not a rounding difference:
+
+      - **captioning was recorded as $0.00 with the note "no figures to caption
+        without Azure".** It had already captioned 126 embedded images. OOXML
+        media needs no Azure at all; only PDF figures do. The note described a
+        blocker that applied to half the input and was written as though it
+        applied to all of it
+      - **transcription was recorded as $0.2585 across 92 pages.** The ledger
+        holds 71 rows totalling $0.2176. The ledger is authoritative for what was
+        RECORDED, and 92 was never true — `page-gate-checks` finds one document
+        at 21 of 42 pages
+
+      ⚠ The $0.0409 gap between the two transcription figures is **consistent
+      with money spent that the ledger never received**, which is precisely what
+      an un-cached re-run produced before today: the vendor is paid, and
+      `record_usage` answers the repeated idempotency key with `created = false`.
+      The runner's own `usdSpent` counts those; the ledger cannot. That is the
+      likely provenance of $0.2585 and it is not proven — the earlier figure's
+      origin was not recorded. Stated as a hypothesis, because the alternative
+      is quietly replacing one unexplained number with another.
+
+      **This is not the target number and must not be read as one.** Azure has
+      never run, and one scan-only document is half transcribed — so the total is
+      low partly because work is outstanding, not only because the gate is
+      efficient. When Azure lands, OCR on the text-layer-absent pages is modelled
+      at $0.78 and PDF-figure captioning at $0.94; neither is measured.
+      `usage_ledger` is the record, and a constant in a source file is not — nor
+      is a figure typed into this table by hand, which is how two of them came to
+      disagree with it.
 
       Every figure above comes from `usage_ledger`, not from an estimate. The
       invoice is still what settles it.

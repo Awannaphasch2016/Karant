@@ -120,7 +120,24 @@ export async function harvestPdf(
   bytes: Uint8Array,
   documentId: string,
   opts: { maxPages?: number } = {},
-): Promise<{ images: HarvestedImage[]; inlineSkipped: number; unresolved: number }> {
+): Promise<{
+  images: HarvestedImage[];
+  inlineSkipped: number;
+  unresolved: number;
+  /**
+   * The PDF's real page count.
+   *
+   * Returned because `images.length` IS NOT IT and was being used as if it were.
+   * A scanned page routinely carries more than one image XObject — one document
+   * in this corpus has two per page — so the image count ran at 2x the page
+   * count, and the caller wrote that into `documents.page_count`. It then read
+   * back as a document half of which had never been transcribed.
+   *
+   * It cost $0.0851 to re-buy a document that was already complete, and the two
+   * numbers are never interchangeable. Hence this field.
+   */
+  pageCount: number;
+}> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const task = pdfjs.getDocument({ data: bytes, useSystemFonts: false, verbosity: 0 });
   const doc = await task.promise;
@@ -209,5 +226,5 @@ export async function harvestPdf(
     await task.destroy();
   }
 
-  return { images, inlineSkipped, unresolved };
+  return { images, inlineSkipped, unresolved, pageCount: doc.numPages };
 }
