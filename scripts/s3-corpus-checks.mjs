@@ -335,6 +335,85 @@ if (digits.thai_numerals === 0) {
     digits.unfolded_in_index === 0,
     `${digits.thai_numerals} chunk(s) show Thai numerals, ${digits.unfolded_in_index} leaked into text_seg`,
   );
+
+  /*
+    THE QUERY SIDE — the half that was never asserted, and the half that fails
+    silently.
+
+    "Folded on BOTH sides" is two claims, and the check above only makes one of
+    them. The document side leaves visible evidence: `text_seg` either contains
+    ๐-๙ or it does not. The query side leaves NONE. Drop the fold from the
+    query path and every Thai-numeral search simply returns fewer results —
+    no error, no empty set, just a slightly worse answer nobody attributes to
+    anything.
+
+    So this asks the question end to end: take a real clause the corpus writes
+    in Thai numerals, ask for it in THAI NUMERALS, and require the chunk back.
+
+    ------------------------------------------------------------------------
+    REPLACES `500 metres`, 2026-08-01 — a redraft, on the record.
+    ------------------------------------------------------------------------
+    SPRINTS.md asked for the literal query `500 metres` to return this clause.
+    It does not, and closing that would have meant relaxing
+    `websearch_to_tsquery`'s AND semantics in 0002_search.sql: the chunk holds
+    `500` and `เมตร`, the query wants `500` AND `metres`, and one missing term
+    excludes the row outright. Making terms optional would admit every chunk
+    containing `500` — and the cost sheets are almost entirely numbers.
+
+    Degrading retrieval corpus-wide to pass one two-word query is the wrong
+    trade, so the criterion now tests the MECHANISM it existed to protect
+    rather than one phrasing of it. The scope of that decision is written into
+    SPRINTS.md; this is the check that makes it more than a reworded sentence.
+  */
+  const nfc = (s) => s.normalize("NFC");
+  const foldThaiDigits = (s) => s.replace(/[๐-๙]/g, (d) => String(d.charCodeAt(0) - 0x0e50));
+  const segmentThai = (s) =>
+    Array.from(new Intl.Segmenter("th", { granularity: "word" }).segment(nfc(s)))
+      .map((x) => x.segment)
+      .filter((x) => x.trim())
+      .join(" ");
+
+  // A real clause, taken from the corpus rather than invented — whatever Thai
+  // numeral this index actually holds.
+  const [numeric] = await q(`
+    select id, project_id,
+           (regexp_matches(text, '([\\u0E50-\\u0E59]{2,})'))[1] thai_form
+      from chunks
+     where text ~ '[๐-๙]{2,}'
+     limit 1`);
+
+  const askedInThai = `${numeric.thai_form}`;
+  const folded = foldThaiDigits(segmentThai(askedInThai));
+  const unfolded = segmentThai(askedInThai);
+
+  const hit = await q(
+    `select chunk_id from search_chunks($1::uuid[], $2, null::vector, 20)`,
+    [[numeric.project_id], folded],
+  );
+
+  check(
+    "a query written in THAI numerals reaches a chunk indexed in ARABIC ones",
+    hit.some((r) => r.chunk_id === numeric.id),
+    `asked "${askedInThai}" -> folded to "${folded}" -> ${hit.length} result(s)`,
+  );
+
+  /*
+    And the canary, built into the assertion rather than run once by hand.
+
+    The same query WITHOUT the fold must miss. If it hits, the fold is not doing
+    the work and the check above is passing for some other reason — which is the
+    failure mode this whole file exists to catch.
+  */
+  const unfoldedHit = await q(
+    `select chunk_id from search_chunks($1::uuid[], $2, null::vector, 20)`,
+    [[numeric.project_id], unfolded],
+  );
+
+  check(
+    "the SAME query unfolded misses — the query-side fold is load-bearing",
+    !unfoldedHit.some((r) => r.chunk_id === numeric.id),
+    `asked "${unfolded}" unfolded -> ${unfoldedHit.length} result(s), target absent`,
+  );
 }
 
 // ---------------------------------------------------------------------------

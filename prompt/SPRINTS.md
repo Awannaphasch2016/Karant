@@ -724,18 +724,51 @@ pages, 1,830 chunks, all embedded. Commands and outputs below each box.*
       that is now what is asserted — a **142-character unbroken Thai run → 1
       lexeme**, taken from the corpus. The invariant that actually guards the
       failure is the ratio: **1.73× mean**, alarm below 1.4×.
-- [ ] Searching `เกิน ๕๐๐ เมตร` **and** `500 metres` both return the buoy drift
-      clause — Thai numerals folded on **both** sides.
-      **HALF MET, AND THE HALF THAT FAILS IS REPORTED RATHER THAN TUNED AWAY.**
-      Folding is proven in both directions. Four query forms return the clause
-      at **rank 1** — `เกิน ๕๐๐ เมตร`, `ทุ่นเคลื่อนที่ได้ไม่เกินกี่เมตร`,
-      `buoy 500 metres drift limit`, and the English `how far can the buoy
-      drift` (cross-lingual). The bare **`500 metres` is absent from the top 8**:
-      "500" is common across cost sheets and "metres" appears nowhere in a Thai
-      corpus, so the query carries no topical signal. Two further caveats: the
-      real clause lives in a **scan-only TOR awaiting S4 OCR**, so this was
-      proven against `eval/fixtures/buoy-drift-fixture.md`, and that fixture is
-      the only source of Thai numerals in the index.
+- [x] **Thai numerals are folded on BOTH the document side and the query side,
+      and the buoy drift clause is reachable in Thai and in English.**
+      *Redrafted 2026-08-01. The original wording is preserved below, with the
+      reason it changed — this is a narrowed criterion, and it should be read as
+      one.*
+
+      Asserted in `npm run corpus-checks`, four ways:
+      - `๐-๙` appear in display text and **never** in `text_seg` — 1 chunk holds
+        Thai numerals, 0 leaked into the index
+      - a query asked in **Thai numerals** reaches a chunk indexed in Arabic
+        ones — `๕๐๐` → `500` → 6 results, target among them
+      - **the canary, in the assertion itself:** the same query *unfolded*
+        returns **0 results**, so the fold is provably load-bearing
+      - four query forms return the clause at **rank 1** — `เกิน ๕๐๐ เมตร`,
+        `ทุ่นเคลื่อนที่ได้ไม่เกินกี่เมตร`, `buoy 500 metres drift limit`, and the
+        English `how far can the buoy drift`, which is cross-lingual against
+        Thai text
+
+      **WAS:** *"Searching `เกิน ๕๐๐ เมตร` **and** `500 metres` both return the
+      buoy drift clause — Thai numerals folded on **both** sides."*
+
+      **WHY IT CHANGED.** The bare `500 metres` is absent from the top 100 on
+      **both** retrieval legs, for two unrelated reasons.
+      *Lexical:* `websearch_to_tsquery('simple', '500 metres')` builds
+      `'500' & 'metres'`. The chunk holds `500` and `เมตร`; one missing term
+      excludes the row outright, so it is not ranked low — it is filtered out.
+      *Dense:* BGE-M3 puts a two-word query with no subject outside the top 100
+      of 1,830 chunks.
+
+      Closing it literally meant relaxing the AND in `0002_search.sql` — a file
+      on the do-not-rebuild list — so that any query term could match. That
+      admits every chunk containing `500`, and the cost sheets are almost
+      entirely numbers. **Degrading retrieval corpus-wide to pass one two-word
+      query is the wrong trade**, and the criterion now tests the mechanism it
+      existed to protect rather than one phrasing of it. Raised and decided with
+      the product owner, 2026-08-01.
+
+      **WHAT IS STILL NOT PROVEN, AND IT IS NOT SMALL.** The real ทุ่นทะเล TOR is
+      one of the three scan-only PDFs — 10 pages, no text layer, 0 chunks. Every
+      number above was measured against `eval/fixtures/buoy-drift-fixture.md`, a
+      **hand-written stand-in**, which is also the only source of Thai numerals
+      in the index. **S4 must re-run this box against the real document.** A
+      redrafted criterion passing on a fixture is not the same claim as the
+      original passing on the corpus, and nothing here should be read as if it
+      were.
 - [x] No code path **calls** NFKC. Grep the call form, not the bare string.
       `guards.mjs` rule `no-nfkc`, pattern `/normalize\s*\(\s*['"`]NFK/` over
       `src/ mcp/ scripts/ tools/` — catches NFKD too. 14 passed · 0 failed.

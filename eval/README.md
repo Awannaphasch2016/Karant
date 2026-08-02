@@ -78,3 +78,16 @@ does not support its claim is worse than no citation, because it looks checked.
 it afterwards. A drop of more than 2 points on any metric exits non-zero.
 
 Commit the baseline. A moving baseline measures nothing.
+
+### When to rebaseline, and how to say so
+
+Delete `eval/baseline.json` and re-run **only** when the corpus itself changed
+on purpose. Then say which change, in the commit — a rebaseline with no stated
+cause is indistinguishable from hiding a regression, and it is the one move that
+turns this harness back into vibes.
+
+Never rebaseline to clear a red run you have not explained.
+
+| Date | Baseline | Why it moved |
+|---|---|---|
+| 2026-08-01 | recall@8 **83.0%** · MRR **55.4%** · citation validity **75.5%**, 94 cases | First real corpus: 56 documents, 1,830 chunks. Superseded the 84.0% captured hours earlier at 55 documents — `eval/fixtures/buoy-drift-fixture.md` was added deliberately, and one more competing chunk cost ~1 point of recall. An explained corpus change, not a regression |

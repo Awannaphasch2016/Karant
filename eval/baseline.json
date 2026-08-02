@@ -2,8 +2,8 @@
   "machine": {
     "label": "questions.json  (machine-derived — a regression detector)",
     "cases": 94,
-    "recallAt8": 0.8404255319148937,
-    "mrr": 0.5625379939209728,
+    "recallAt8": 0.8297872340425532,
+    "mrr": 0.5536727456940224,
     "citationChecked": 94,
     "citationValidity": 0.7553191489361702,
     "dense": true,
