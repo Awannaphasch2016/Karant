@@ -963,6 +963,313 @@ async function t16_usageLedgerIdempotency() {
     `clock-shaped key=${r.clockKey}, other org billing us=${crossOrg}`)
 }
 
+// --- the chunk writer (0014_chunk_writer.sql) ------------------------------
+//
+// `chunks` is SELECT-only for every user, because a chunk is what an answer
+// CITES. These prove the one function that may write them enforces what the
+// missing policies would have.
+
+const DOC_A1 = '0a000000-0000-4000-8000-0000000000d1'
+
+/** A real TOR clause. guard-allow:no-thai-in-ui — corpus fixture, not a label. */
+const THAI_CLAUSE = 'ผู้รับจ้างต้องออกแบบและเสนอให้กรมทรัพยากรทางทะเลและชายฝั่งเห็นชอบ'
+
+/** Build the jsonb argument the ingest worker sends. */
+const chunkArg = (n, overrides = {}) =>
+  JSON.stringify(
+    Array.from({ length: n }, (_, i) => ({
+      ordinal: i + 1,
+      text: `chunk ${i + 1} body`,
+      text_seg: `chunk ${i + 1} body`,
+      lang: 'en',
+      anchor_kind: 'plain',
+      anchor: {},
+      char_length: `chunk ${i + 1} body`.length,
+      ...overrides,
+    })),
+  )
+
+async function t17_chunkWriterIsIdempotent() {
+  /*
+    "Killing the worker mid-run loses nothing and re-pays no extraction cost"
+    means a re-run must CONVERGE, not accumulate.
+
+    The subtle half is shrinking. An upsert on (document_id, ordinal) would
+    leave the surplus high ordinals of a longer previous run behind — and a
+    stranded chunk is text no longer in the document, still retrievable and
+    still citable. Writing 5 then 2 must leave 2.
+  */
+  const r = await asUser(USER_A, async () => {
+    const count = async () =>
+      Number((await client.query('select count(*)::int n from chunks where document_id=$1', [DOC_A1])).rows[0].n)
+
+    await client.query(`select write_document_chunks($1,$2::jsonb,'test','v1')`, [DOC_A1, chunkArg(5)])
+    const five = await count()
+    await client.query(`select write_document_chunks($1,$2::jsonb,'test','v1')`, [DOC_A1, chunkArg(5)])
+    const rerun = await count()
+    await client.query(`select write_document_chunks($1,$2::jsonb,'test','v1')`, [DOC_A1, chunkArg(2)])
+    const shrunk = await count()
+    const status = (await client.query('select status from documents where id=$1', [DOC_A1])).rows[0].status
+    return { five, rerun, shrunk, status }
+  })
+
+  const pass = r.five === 5 && r.rerun === 5 && r.shrunk === 2 && r.status === 'chunked'
+  record(17, 'the chunk writer converges on re-run and drops surplus ordinals',
+    pass,
+    `write 5 -> ${r.five} · same 5 again -> ${r.rerun} · then 2 -> ${r.shrunk} (no orphans) · status=${r.status}`)
+}
+
+async function t18_chunkWriterRefusesBadInput() {
+  /*
+    Three refusals, each guarding a failure that is otherwise SILENT:
+
+      a. char_length disagreement — String.length counts UTF-16 code units,
+         which match codepoints for all Thai. The bug hides across this whole
+         corpus until one emoji appears, then every later offset is wrong.
+      b. unsegmented Thai — one lexeme, ts_rank 0, forever, with no error.
+      c. an agent principal writing a citable chunk at all.
+  */
+  const attempt = async (label, sql, params) => {
+    await client.query(`savepoint ${label}`)
+    try {
+      await client.query(sql, params)
+      await client.query(`release savepoint ${label}`)
+      return 'ALLOWED'
+    } catch (e) {
+      await client.query(`rollback to savepoint ${label}`)
+      return e.code
+    }
+  }
+
+  const r = await asUser(USER_A, async () => ({
+    // char_length deliberately one too small
+    badLen: await attempt('bad_len',
+      `select write_document_chunks($1,$2::jsonb,'test','v1')`,
+      [DOC_A1, JSON.stringify([{ ordinal: 1, text: 'abcdef', text_seg: 'abcdef',
+        anchor_kind: 'plain', char_length: 5 }])]),
+    // Thai text whose text_seg carries no word boundaries
+    unsegmented: await attempt('unseg',
+      `select write_document_chunks($1,$2::jsonb,'test','v1')`,
+      [DOC_A1, JSON.stringify([{ ordinal: 1, text: THAI_CLAUSE, text_seg: THAI_CLAUSE,
+        anchor_kind: 'plain', char_length: Array.from(THAI_CLAUSE).length }])]),
+    // a glyph-corrupted chunk must not be citable by default
+    corruptCitable: await (async () => {
+      await client.query(`select write_document_chunks($1,$2::jsonb,'test','v1')`,
+        [DOC_A1, JSON.stringify([{ ordinal: 1, text: 'corrupt run', text_seg: 'corrupt run',
+          anchor_kind: 'pdf_text', quality_flag: 'glyph_corrupt',
+          char_length: 'corrupt run'.length }])])
+      return (await client.query('select citable from chunks where document_id=$1', [DOC_A1])).rows[0].citable
+    })(),
+  }))
+
+  const agentBlocked = await asPrincipal(agent(ORG_A, CLI_A, PROJ_A1, RUN_A1), async () => {
+    try {
+      await client.query(`select write_document_chunks($1,$2::jsonb,'test','v1')`, [DOC_A1, chunkArg(1)])
+      return 'ALLOWED'
+    } catch (e) { return e.code }
+  })
+
+  const pass =
+    r.badLen === '22023' && r.unsegmented === '22023' &&
+    r.corruptCitable === false && agentBlocked === '42501'
+
+  record(18, 'the chunk writer refuses what would corrupt a citation',
+    pass,
+    `char_length mismatch=${r.badLen} · unsegmented Thai=${r.unsegmented} · ` +
+    `glyph_corrupt defaults citable=${r.corruptCitable} · agent write=${agentBlocked}`)
+}
+
+async function t19_chunkWriterRespectsTenancy() {
+  /*
+    The writer is SECURITY DEFINER, so RLS does not apply inside it and
+    `postgres` carries BYPASSRLS. Everything the policies would have enforced
+    is restated in its body — this is what proves the restatement is real.
+  */
+  const crossOrg = await asUser(USER_B, async () => {
+    try {
+      await client.query(`select write_document_chunks($1,$2::jsonb,'test','v1')`, [DOC_A1, chunkArg(1)])
+      return 'ALLOWED'
+    } catch (e) { return e.code }
+  })
+
+  const failCrossOrg = await asUser(USER_B, async () => {
+    try {
+      await client.query(`select fail_document_extraction($1,'nope')`, [DOC_A1])
+      return 'ALLOWED'
+    } catch (e) { return e.code }
+  })
+
+  const pass = crossOrg === '42501' && failCrossOrg === '42501'
+  record(19, 'a member of another org cannot write or fail this org\'s documents',
+    pass,
+    `write=${crossOrg} · fail=${failCrossOrg} (42501 = refused)`)
+}
+
+// --- the coverage gate (0017_coverage_gate.sql) ----------------------------
+
+async function t20_coverageGateFourStates() {
+  /*
+    PHASE-1 §8: "check_coverage(project_id) returns FOUR reasons, not two.
+    Handle all of them."
+
+    Built inside the rolled-back transaction so each state is exact rather than
+    whatever the other fixtures happen to leave behind.
+
+    The second state is the one this test exists for. `check_coverage()` returns
+    ready = TRUE when critical_total = 0 — correctly, because every critical
+    document that EXISTS is indexed, and none exist. A caller reading `ready`
+    answers a contract question from meeting notes.
+  */
+  const gate = async (projectId, needsCommercial) => {
+    const { rows } = await client.query(
+      `select allowed, reason, absent_doc_types from coverage_gate($1, $2)`,
+      [projectId, needsCommercial])
+    return rows[0]
+  }
+
+  const r = await asUser(USER_A, async () => {
+    // 1. no_documents — clear the project entirely.
+    await client.query('delete from documents where project_id = $1', [PROJ_A2])
+    const empty = await gate(PROJ_A2, false)
+
+    // 2. no_commercial_documents_uploaded — a note, and nothing critical.
+    await client.query(
+      `insert into documents (id, org_id, project_id, source_type, filename, doc_type, status)
+       values ($1,$2,$3,'manual','meeting-note.md','note','embedded')`,
+      ['0a000000-0000-4000-8000-0000000000e1', ORG_A, PROJ_A2])
+    const notesOnly = await gate(PROJ_A2, false)
+    const notesOnlyCommercial = await gate(PROJ_A2, true)          // <- the trap
+    const readyFlag = (await client.query(
+      'select ready from check_coverage($1)', [PROJ_A2])).rows[0].ready
+
+    // 3. commercial_documents_not_ready — a contract that is not indexed.
+    await client.query(
+      `insert into documents (id, org_id, project_id, source_type, sha256, storage_key,
+                              filename, doc_type, status)
+       values ($1,$2,$3,'file','a'||repeat('0',63),'k/1','contract.pdf','contract','pending')`,
+      ['0a000000-0000-4000-8000-0000000000e2', ORG_A, PROJ_A2])
+    const notReady = await gate(PROJ_A2, true)
+
+    // 4. ok — index it.
+    await client.query(`update documents set status='embedded' where id=$1`,
+      ['0a000000-0000-4000-8000-0000000000e2'])
+    const ok = await gate(PROJ_A2, true)
+
+    return { empty, notesOnly, notesOnlyCommercial, readyFlag, notReady, ok }
+  })
+
+  const pass =
+    r.empty.reason === 'no_documents' && r.empty.allowed === false &&
+    r.notesOnly.reason === 'no_commercial_documents_uploaded' && r.notesOnly.allowed === true &&
+    r.notesOnlyCommercial.reason === 'no_commercial_documents_uploaded' &&
+    r.notesOnlyCommercial.allowed === false &&
+    r.readyFlag === true &&
+    r.notReady.reason === 'commercial_documents_not_ready' && r.notReady.allowed === false &&
+    r.ok.reason === 'ok' && r.ok.allowed === true
+
+  record(20, 'the coverage gate answers all four states, and closes the ready=TRUE trap',
+    pass,
+    [
+      `1 no_documents                     -> ${r.empty.reason} allowed=${r.empty.allowed}`,
+      `2 no_commercial_documents_uploaded -> allowed=${r.notesOnly.allowed} for a general question,`,
+      `                                      allowed=${r.notesOnlyCommercial.allowed} for a commercial one,`,
+      `                                      while check_coverage().ready = ${r.readyFlag}  <- THE TRAP`,
+      `  absent types named: ${(r.notesOnlyCommercial.absent_doc_types ?? []).join(', ')}`,
+      `3 commercial_documents_not_ready   -> ${r.notReady.reason} allowed=${r.notReady.allowed}`,
+      `4 ok                               -> ${r.ok.reason} allowed=${r.ok.allowed}`,
+    ].join('\n'))
+}
+
+async function t21_coverageGateRespectsTenancy() {
+  const crossOrg = await asUser(USER_B, async () => {
+    try {
+      await client.query('select allowed from coverage_gate($1, true)', [PROJ_A1])
+      return 'ALLOWED'
+    } catch (e) { return e.code }
+  })
+  record(21, 'the coverage gate refuses a project the caller cannot see',
+    crossOrg === '42501',
+    `org B asking about org A's project = ${crossOrg} (42501 = refused; a gate that ` +
+    'answered would leak the project\'s shape)')
+}
+
+// --- classification (0018_apply_classification.sql) ------------------------
+
+async function t22_classificationIsSecurity() {
+  /*
+    `doc_type` feeds sensitivity_for_doc_type(), and a trigger cascades that
+    onto every chunk. So this function decides WHO CAN READ the document, and
+    the three properties below are all security properties, not tidiness.
+
+    It also proves the function RUNS. `0018` applied cleanly with an illegal
+    double assignment to `is_fragment` in its body, because plpgsql only
+    syntax-checks at CREATE time — the same shape of failure `0001` had.
+  */
+  const DOC = '0a000000-0000-4000-8000-0000000000f1'
+
+  const r = await asUser(USER_A, async () => {
+    const mk = async (docType) => {
+      await client.query('delete from documents where id = $1', [DOC])
+      await client.query(
+        `insert into documents (id, org_id, project_id, source_type, filename, doc_type, status)
+         values ($1,$2,$3,'manual','x.docx',$4,'pending')`,
+        [DOC, ORG_A, PROJ_A1, docType])
+    }
+    const read = async () =>
+      (await client.query('select doc_type, sensitivity, is_fragment, fragment_note from documents where id=$1', [DOC])).rows[0]
+
+    // 1. it runs at all, and moves the row off `unclassified`
+    await mk('unclassified')
+    const returned = (await client.query(
+      `select apply_classification($1,'contract',false,null,false,'{}')`, [DOC])).rows[0].apply_classification
+    const classified = await read()
+
+    // 2. a human's label is never overwritten
+    await mk('note')
+    const kept = (await client.query(
+      `select apply_classification($1,'contract',false,null,false,'{}')`, [DOC])).rows[0].apply_classification
+    const stillNote = await read()
+
+    // 3. a blank template is recorded as not-what-it-appears
+    await mk('unclassified')
+    await client.query(`select apply_classification($1,'tor',false,null,true,'{}')`, [DOC])
+    const template = await read()
+
+    return { returned, classified, kept, stillNote, template }
+  })
+
+  const pass =
+    r.returned === 'contract' &&
+    r.classified.doc_type === 'contract' && r.classified.sensitivity === 30 &&
+    r.kept === 'note' && r.stillNote.doc_type === 'note' && r.stillNote.sensitivity === 0 &&
+    r.template.doc_type === 'tor' && r.template.sensitivity === 20 &&
+    r.template.is_fragment === true && /template/i.test(r.template.fragment_note ?? '')
+
+  record(22, 'classification sets sensitivity, and never overwrites a human label',
+    pass,
+    [
+      `unclassified -> contract : doc_type=${r.classified.doc_type} sensitivity=${r.classified.sensitivity} (manager+)`,
+      `note + "contract"        : kept ${r.kept}, sensitivity=${r.stillNote.sensitivity} — a human's label wins`,
+      `blank template -> tor    : sensitivity=${r.template.sensitivity}, is_fragment=${r.template.is_fragment}`,
+      `                           note: ${r.template.fragment_note}`,
+    ].join('\n'))
+}
+
+async function t23_classificationRespectsTenancy() {
+  const crossOrg = await asUser(USER_B, async () => {
+    try {
+      await client.query(
+        `select apply_classification($1,'contract',false,null,false,'{}')`,
+        ['0a000000-0000-4000-8000-0000000000d1'])
+      return 'ALLOWED'
+    } catch (e) { return e.code }
+  })
+  record(23, 'a member of another org cannot reclassify this org\'s documents',
+    crossOrg === '42501',
+    `org B classifying org A's document = ${crossOrg} — and reclassifying is a ` +
+    'sensitivity change, so this is a read-access decision (42501 = refused)')
+}
+
 // ---------------------------------------------------------------------------
 
 async function main() {
@@ -992,6 +1299,19 @@ async function main() {
     await t14_cannotCageToAnotherTenantsRun()
     await t15_forgedClaimsCannotWiden()
     await t16_usageLedgerIdempotency()
+
+    console.log('\n  the chunk writer (0014_chunk_writer.sql)\n')
+    await t17_chunkWriterIsIdempotent()
+    await t18_chunkWriterRefusesBadInput()
+    await t19_chunkWriterRespectsTenancy()
+
+    console.log('\n  the coverage gate (0017_coverage_gate.sql)\n')
+    await t20_coverageGateFourStates()
+    await t21_coverageGateRespectsTenancy()
+
+    console.log('\n  classification (0018_apply_classification.sql)\n')
+    await t22_classificationIsSecurity()
+    await t23_classificationRespectsTenancy()
   } finally {
     await teardown().catch(e => console.error('teardown failed:', e.message))
     await client.end()

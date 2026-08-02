@@ -1659,6 +1659,17 @@ export type Database = {
           updated_at: string
         }[]
       }
+      apply_classification: {
+        Args: {
+          p_blank_template?: boolean
+          p_doc_type: string
+          p_document_id: string
+          p_fragment_note?: string
+          p_is_fragment?: boolean
+          p_signals?: string[]
+        }
+        Returns: string
+      }
       ask_required_rank: {
         Args: { p_reason: string; p_risk_keys: string[] }
         Returns: number
@@ -1681,6 +1692,29 @@ export type Database = {
           reason: string
         }[]
       }
+      chunks_awaiting_embedding: {
+        Args: { p_document_id: string }
+        Returns: {
+          ordinal: number
+          text_for_embedding: string
+        }[]
+      }
+      claim_next_document: { Args: { p_project_id?: string }; Returns: string }
+      coverage_gate: {
+        Args: { p_needs_commercial?: boolean; p_project_id: string }
+        Returns: {
+          absent_doc_types: string[]
+          allowed: boolean
+          critical_embedded: number
+          critical_total: number
+          docs_embedded: number
+          docs_total: number
+          fragments: string[]
+          message: string
+          missing_files: string[]
+          reason: string
+        }[]
+      }
       create_manual_document: {
         Args: {
           p_body: string
@@ -1691,6 +1725,20 @@ export type Database = {
           p_title: string
         }
         Returns: string
+      }
+      extraction_backlog: {
+        Args: { p_project_id?: string }
+        Returns: {
+          chunked: number
+          embedded: number
+          extracting: number
+          failed: number
+          pending: number
+        }[]
+      }
+      fail_document_extraction: {
+        Args: { p_document_id: string; p_error: string }
+        Returns: undefined
       }
       find_precedent: {
         Args: {
@@ -1716,7 +1764,10 @@ export type Database = {
       karant_agent_begin: { Args: { p_run_id: string }; Returns: Json }
       karant_claims: { Args: never; Returns: Json }
       karant_clearance: { Args: { check_org: string }; Returns: number }
+      karant_commercial_doc_types: { Args: never; Returns: string[] }
+      karant_extraction_lease: { Args: never; Returns: string }
       karant_lock_down_routines: { Args: never; Returns: number }
+      karant_max_attempts: { Args: never; Returns: number }
       karant_whoami: {
         Args: never
         Returns: {
@@ -1773,6 +1824,7 @@ export type Database = {
           slug: string
         }[]
       }
+      reap_stale_claims: { Args: never; Returns: number }
       record_usage: {
         Args: {
           p_document_id?: string
@@ -1820,6 +1872,23 @@ export type Database = {
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       visible_project_ids: { Args: never; Returns: string[] }
+      write_chunk_embeddings: {
+        Args: { p_document_id: string; p_embeddings: Json; p_model?: string }
+        Returns: number
+      }
+      write_document_chunks: {
+        Args: {
+          p_chunks: Json
+          p_document_id: string
+          p_extractor: string
+          p_extractor_version: string
+          p_has_text_layer?: boolean
+          p_page_count?: number
+          p_status?: string
+          p_thai_glyph_corrupt?: boolean
+        }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

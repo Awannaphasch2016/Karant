@@ -1,0 +1,22 @@
+{
+  "machine": {
+    "label": "questions.json  (machine-derived — a regression detector)",
+    "cases": 94,
+    "recallAt8": 0.8297872340425532,
+    "mrr": 0.5536727456940224,
+    "citationChecked": 94,
+    "citationValidity": 0.7553191489361702,
+    "dense": true,
+    "misses": [
+      "16.WP-SR-RS-01_SRS_GIT Ommi Channel.pdf#14",
+      "8.WP-PE-MEET-01_Meeting Record Internal #7",
+      "6.WP-PS-MEET-01_Kick off Internal _GIT O#5",
+      "6.WP-PS-MEET-01_Kick off Internal _GIT O#3",
+      "WP-SR-RS-01_Ver&Val External_GIT Ommi Ch#1",
+      "WP-SR-RS-01_Ver&Val External_GIT Ommi Ch#2",
+      "WP-SR-RS-01_Ver&Val External_GIT Ommi Ch#1",
+      "10.WPChange Request Form-01_GIT Ommi Cha#1"
+    ]
+  },
+  "golden": null
+}

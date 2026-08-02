@@ -28,19 +28,35 @@ const STATE_LABEL: Record<FileState, string> = {
   expanded: "Expanded — entries below",
   uploading: "Uploading",
   recording: "Recording",
+  // Stored, but not yet answerable. Distinct from "Indexed" on purpose — a user
+  // told a file is ready will ask questions of it, and a stored-but-unindexed
+  // document answers none of them while looking present.
   done: "Stored",
+  extracting: "Extracting",
+  indexed: "Indexed — searchable",
+  needs_ocr: "No text layer — needs OCR",
   deduped: "Skipped, duplicate",
-  blank_template: "Blank template",
-  fragment: "Fragment",
+  blank_template: "Blank template — no content",
+  fragment: "Fragment — partial document",
   failed: "Failed",
 };
 
 /** Maps to the palette already used across the app. */
 function stateColour(state: FileState): string {
   switch (state) {
-    case "done": return "var(--verify)";
+    // Only `indexed` is the success colour. `done` means stored and not yet
+    // searchable, which is a waypoint, not an outcome.
+    case "indexed": return "var(--verify)";
+    case "done": return "var(--stale)";
     case "expanded": return "var(--stale)";
     case "deduped": return "var(--stale)";
+    /*
+      A blank template and a fragment are not errors — the upload worked and the
+      file is exactly what it is. They are warnings about what the document can
+      be relied on FOR, which is a different thing and gets a different colour
+      from red.
+    */
+    case "needs_ocr":
     case "blank_template":
     case "fragment": return "var(--stale)";
     case "failed": return "var(--danger, #d33)";
@@ -49,7 +65,8 @@ function stateColour(state: FileState): string {
 }
 
 const isBusy = (s: FileState) =>
-  s === "queued" || s === "hashing" || s === "expanding" || s === "uploading" || s === "recording";
+  s === "queued" || s === "hashing" || s === "expanding" || s === "uploading" ||
+  s === "recording" || s === "extracting";
 
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -150,7 +167,16 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
     const by = (s: FileState) => rows.filter((r) => r.state === s).length;
     return {
       total: rows.length,
-      done: by("done"),
+      /*
+        `stored` counts BOTH terminal storage states, because both mean the
+        bytes are safely in R2 and a row exists. `indexed` is the stronger claim
+        and gets its own chip — a file that is stored but not indexed answers no
+        questions, and rolling the two together would report a project as ready
+        when half of it is unsearchable.
+      */
+      stored: by("done") + by("indexed"),
+      indexed: by("indexed"),
+      needsOcr: by("needs_ocr"),
       deduped: by("deduped"),
       failed: by("failed"),
       busy: rows.filter((r) => isBusy(r.state)).length,
@@ -241,7 +267,9 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
             <div className="flex gap-2 flex-wrap mt-4 mb-2">
               <span className="k-chip k-chip-quiet k-tabular">{summary.total} total</span>
               {summary.busy > 0 && <span className="k-chip k-chip-quiet k-tabular">{summary.busy} in progress</span>}
-              <span className="k-chip k-chip-quiet k-tabular">{summary.done} stored</span>
+              <span className="k-chip k-chip-quiet k-tabular">{summary.stored} stored</span>
+              {summary.indexed > 0 && <span className="k-chip k-chip-quiet k-tabular">{summary.indexed} indexed</span>}
+              {summary.needsOcr > 0 && <span className="k-chip k-chip-quiet k-tabular">{summary.needsOcr} need OCR</span>}
               {summary.deduped > 0 && <span className="k-chip k-chip-quiet k-tabular">{summary.deduped} deduped</span>}
               {summary.failed > 0 && <span className="k-chip k-chip-quiet k-tabular">{summary.failed} failed</span>}
             </div>

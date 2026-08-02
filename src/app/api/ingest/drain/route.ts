@@ -1,0 +1,394 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { objectKey, presign } from "@/lib/r2/sign";
+import { extractDocument, UnsupportedFile } from "@/lib/ingest/extract";
+import { embedBatch, packByTokens, estimateTokens } from "@/lib/embed/workers-ai";
+import { classifyDocument } from "@/lib/ingest/classify";
+
+/**
+ * POST /api/ingest/drain — the extraction worker.
+ *
+ * PHASE-1 §4.2 is explicit about why this is a DRAIN and not a tick:
+ *
+ *   "Advancing each row one step per tick makes the scheduler the clock: 9
+ *    steps is 9 minutes for a single file, and 540 transitions ÷ 10 rows per
+ *    tick is 54 ticks = 54 minutes of pure scheduler floor for a 60-file
+ *    project — against §7's claim of ~90 seconds."
+ *
+ * So one invocation claims a row, works it to completion, and takes the next,
+ * until there is nothing left or the time budget runs out. The first drain is
+ * fired synchronously from the upload handler, so a single clean file is
+ * queryable in one invocation rather than after nine cron ticks.
+ *
+ * ------------------------------------------------------------------------
+ * CLAIM AND COMMIT — NEVER A TRANSACTION ACROSS A NETWORK CALL
+ * ------------------------------------------------------------------------
+ *
+ * `claim_next_document()` marks the row taken and returns; that statement
+ * commits before this route fetches anything. Holding a transaction open across
+ * an R2 fetch would pin a pooled connection for the duration of someone else's
+ * network, and one slow object would queue every other request behind it.
+ *
+ * `for update skip locked` inside the claim makes concurrent drains take
+ * DIFFERENT rows. That is the normal case, not an edge one: Vercel documents
+ * cron delivery as best-effort in both directions, so a run can be skipped
+ * silently or fired twice.
+ *
+ * ------------------------------------------------------------------------
+ * IDENTITY
+ * ------------------------------------------------------------------------
+ *
+ * This runs as the SIGNED-IN USER, and every function it calls is keyed on
+ * `auth.uid()` and scoped to `visible_project_ids()`. There is no worker
+ * principal and no service-role key — a drain cannot touch a project its
+ * caller cannot see, which is also why the reaper runs here rather than in a
+ * standalone cron job with no user to be.
+ */
+
+export const runtime = "nodejs";
+export const maxDuration = 300;
+
+/**
+ * §4.2: "until it blocks or hits a ~240 s budget (well inside Pro/Fluid's
+ * 800 s)". Checked BEFORE claiming the next document, never mid-file — a
+ * half-extracted document is worse than a slow one.
+ */
+const BUDGET_MS = 240_000;
+
+/** A single object we refuse to pull into a function's memory. */
+const MAX_EXTRACT_BYTES = 80 * 1024 * 1024;
+
+type Outcome = {
+  documentId: string;
+  filename: string;
+  status: "chunked" | "failed" | "skipped";
+  chunks?: number;
+  error?: string;
+  /** How many chunks got a vector. Fewer than `chunks` is not a failure. */
+  embedded?: number;
+  /** Why embedding stopped short, when it did. */
+  embedError?: string;
+  /** The doc_type that survived — a human label is never overwritten. */
+  docType?: string;
+  /** The first signal that fired, so a wrong label is explicable. */
+  classifiedBy?: string;
+};
+
+/**
+ * Embed every chunk of one document, in batches.
+ *
+ * Returns rather than throws: the caller has already stored good text, and a
+ * document that is `chunked` but not `embedded` is a useful document, not a
+ * broken one.
+ */
+async function embedDocument(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  documentId: string,
+  orgId: string,
+  projectId: string | null,
+): Promise<{ embedded: number; error?: string }> {
+  const { data: pending, error } = await supabase.rpc("chunks_awaiting_embedding", {
+    p_document_id: documentId,
+  });
+  if (error) return { embedded: 0, error: error.message };
+
+  const rows = (pending ?? []) as { ordinal: number; text_for_embedding: string }[];
+  if (!rows.length) return { embedded: 0 };
+
+  let embedded = 0;
+
+  /*
+    Packed by TOKENS, not by count. Workers AI sums the tokens of every text in
+    a request against one 60k ceiling, so slicing `rows` into fixed 128s
+    strands whichever documents happen to be text-dense — measured, at 60,416
+    tokens for a 157-chunk configuration sheet. See EMBED_TOKEN_BUDGET.
+
+    `packByTokens` works on the strings, so the ordinals are recovered by
+    walking `rows` in step with it — the batches are in order and partition the
+    input exactly.
+  */
+  const packed = packByTokens(rows.map((r) => r.text_for_embedding));
+  let cursor = 0;
+
+  for (const texts of packed) {
+    const batch = rows.slice(cursor, cursor + texts.length);
+    cursor += texts.length;
+    const result = await embedBatch(texts);
+
+    if (!result.ok) {
+      // Stop, keep what landed. A 429 is the daily Neuron budget, not a defect
+      // in this document, and the next drain will pick up where this left off.
+      return { embedded, error: result.error };
+    }
+
+    const { error: writeError } = await supabase.rpc("write_chunk_embeddings", {
+      p_document_id: documentId,
+      p_embeddings: batch.map((r, n) => ({ ordinal: r.ordinal, embedding: result.vectors[n] })),
+      p_model: result.model,
+    });
+    if (writeError) return { embedded, error: writeError.message };
+
+    embedded += batch.length;
+
+    /*
+      Metered even though it is free.
+
+      Workers AI covers this volume at zero cost — 9.3M tokens/day free against
+      ~570k for a whole project — but "free" is a BUDGET, not an absence of one.
+      Recording units makes the daily headroom visible before a 429 arrives
+      mid-ingest, and it is the same ledger that will carry the paid S4 lines.
+
+      The idempotency key is `{document_id}:embed.{batch}` — derived from
+      persisted state, never a timestamp. A re-drain writes nothing new.
+    */
+    await supabase.rpc("record_usage", {
+      p_org_id: orgId,
+      p_kind: "embedding",
+      p_vendor: "cloudflare-workers-ai",
+      p_model: "bge-m3",
+      p_units: estimateTokens(batch.map((r) => r.text_for_embedding)),
+      p_usd: 0,
+      /*
+        Keyed on the batch's FIRST ORDINAL, not on a batch counter.
+
+        A counter is only stable while the batch boundaries are — and they are
+        not: packing is by token estimate now, so tuning EMBED_TOKEN_BUDGET or
+        TOKEN_SAFETY would renumber every batch and re-bill a re-drain that
+        should have been free. An ordinal is a property of the chunk itself.
+      */
+      p_idempotency_key: `${documentId}:embed.${batch[0].ordinal}`,
+      p_project_id: projectId ?? undefined,
+      p_document_id: documentId,
+    });
+  }
+
+  return { embedded };
+}
+
+/*
+  A top-level catch, because an unhandled throw here returns Next's HTML error
+  page — a 500 whose body is a document, to a caller expecting JSON. Measured
+  while draining the real 55-document corpus: the client saw
+  `SyntaxError: Unexpected token '<'` and the actual reason never left the
+  server.
+
+  Whatever went wrong, the caller needs it as a string it can print.
+*/
+export async function POST(request: NextRequest) {
+  try {
+    return await drain(request);
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error: err instanceof Error ? err.message : String(err),
+        where: "drain",
+        // The stack is the difference between "it failed" and "here is the
+        // line". This route is authenticated and org-scoped, so it is not
+        // leaking anything a caller cannot already reach.
+        stack: err instanceof Error ? err.stack?.split("\n").slice(0, 6) : undefined,
+      },
+      { status: 500 },
+    );
+  }
+}
+
+async function drain(request: NextRequest) {
+  const startedAt = Date.now();
+  const supabase = await createClient();
+
+  const { data: whoami, error: whoamiError } = await supabase.rpc("karant_whoami");
+  if (whoamiError) return NextResponse.json({ error: whoamiError.message }, { status: 401 });
+  const me = whoami?.[0];
+  if (!me) return NextResponse.json({ error: "No organisation." }, { status: 403 });
+
+  let projectId: string | null = null;
+  /*
+    A document ceiling as well as a time budget, because the two bound different
+    failures. BUDGET_MS bounds the platform's function timeout; `limit` bounds
+    PEAK MEMORY. pdf.js holds a whole rendered page tree per document, and a
+    56-file corpus with a 141-page manual in it will exhaust a dev server's heap
+    long before 240 s elapse — measured. A caller that wants the corpus drained
+    calls this repeatedly; the claim/skip-locked queue makes that safe.
+  */
+  let limit = Number.POSITIVE_INFINITY;
+  try {
+    const body = await request.json();
+    if (typeof body?.projectId === "string" && body.projectId.trim()) projectId = body.projectId.trim();
+    if (Number.isFinite(body?.limit) && body.limit > 0) limit = Math.floor(body.limit);
+  } catch {
+    /* an empty body means "drain everything I can see" */
+  }
+
+  /*
+    The reaper first, and in this route rather than a cron job of its own.
+    §4.2 puts it "in the same route"; the reason it must be here is identity —
+    every writer in the schema is keyed on auth.uid() and service_role is
+    banned, so a standalone reaper would have no principal to act as.
+  */
+  const { data: reaped, error: reapError } = await supabase.rpc("reap_stale_claims");
+  if (reapError) {
+    return NextResponse.json({ error: `Could not reap stale claims: ${reapError.message}` }, { status: 500 });
+  }
+
+  const outcomes: Outcome[] = [];
+  let budgetExhausted = false;
+
+  for (;;) {
+    if (Date.now() - startedAt > BUDGET_MS || outcomes.length >= limit) {
+      budgetExhausted = true;
+      break;
+    }
+
+    const { data: claimedId, error: claimError } = await supabase.rpc("claim_next_document", {
+      p_project_id: projectId ?? undefined,
+    });
+    if (claimError) {
+      return NextResponse.json({ error: `Could not claim work: ${claimError.message}` }, { status: 500 });
+    }
+    if (!claimedId) break;                       // nothing left to do
+
+    const documentId = claimedId as unknown as string;
+
+    // Read the row AFTER claiming: the claim is the lock, and re-reading is how
+    // this gets the filename and key without holding anything open.
+    const { data: doc } = await supabase
+      .from("documents")
+      .select("filename, sha256, storage_key, size_bytes")
+      .eq("id", documentId)
+      .maybeSingle();
+
+    const filename = doc?.filename ?? "(unknown)";
+
+    try {
+      if (!doc?.sha256 || !doc.storage_key) {
+        throw new UnsupportedFile("This document has no stored object to extract.");
+      }
+      if ((doc.size_bytes ?? 0) > MAX_EXTRACT_BYTES) {
+        throw new UnsupportedFile(
+          `This file is ${Math.round((doc.size_bytes ?? 0) / 1048576)} MB, above the ${MAX_EXTRACT_BYTES / 1048576} MB ` +
+            "in-process limit. Large files need the streaming path, which S4 adds.",
+        );
+      }
+
+      /*
+        Fetched with a presigned GET rather than a public URL. The bucket has no
+        public access and must not gain any — these are Thai government contract
+        documents scoped per client, and a public object URL is readable by
+        anyone who ever sees it.
+      */
+      const url = presign({ method: "GET", key: objectKey(me.org_id, doc.sha256) });
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`Storage returned ${res.status} for this object.`);
+
+      const blob = await res.blob();
+      const extracted = await extractDocument(blob, filename);
+
+      /*
+        CLASSIFY BEFORE WRITING CHUNKS.
+
+        `doc_type` feeds sensitivity_for_doc_type(), and a trigger cascades that
+        onto every chunk as it is inserted. Classifying afterwards would insert
+        every chunk at the OLD sensitivity — 0, because the document is still
+        `unclassified` — and a contract's chunks would be readable by everyone
+        in the org until something happened to re-run the cascade.
+
+        Order is the whole safety property here.
+      */
+      const verdict = classifyDocument({
+        filename,
+        kind: extracted.kind,
+        text: extracted.chunks.map((c) => c.text).join("\n").slice(0, 4000),
+        pageCount: extracted.pageCount ?? null,
+        hasTextLayer: extracted.hasTextLayer ?? null,
+      });
+
+      const { data: appliedType } = await supabase.rpc("apply_classification", {
+        p_document_id: documentId,
+        p_doc_type: verdict.docType,
+        p_is_fragment: verdict.isFragment,
+        p_fragment_note: verdict.fragmentNote ?? undefined,
+        p_blank_template: verdict.isBlankTemplate,
+        p_signals: verdict.signals,
+      });
+
+      if (!extracted.chunks.length) {
+        // Not a failure. A blank template genuinely has nothing to index, and
+        // recording it as an error would put a red row in front of a user who
+        // did nothing wrong.
+        const { error } = await supabase.rpc("write_document_chunks", {
+          p_document_id: documentId,
+          p_chunks: [],
+          p_extractor: extracted.kind,
+          p_extractor_version: "v1",
+          p_status: "chunked",
+          p_has_text_layer: extracted.hasTextLayer ?? undefined,
+        });
+        if (error) throw new Error(error.message);
+        outcomes.push({ documentId, filename, status: "skipped", chunks: 0, error: extracted.note });
+        continue;
+      }
+
+      const { data: written, error: writeError } = await supabase.rpc("write_document_chunks", {
+        p_document_id: documentId,
+        p_chunks: extracted.chunks,
+        p_extractor: extracted.kind,
+        p_extractor_version: "v1",
+        p_status: "chunked",
+        p_page_count: extracted.pageCount ?? undefined,
+        p_has_text_layer: extracted.hasTextLayer ?? undefined,
+      });
+      if (writeError) throw new Error(writeError.message);
+
+      /*
+        EMBEDDING IS A SEPARATE STEP AND A SEPARATE FAILURE.
+
+        The text is already stored and already useful — the lexical leg of
+        search_chunks() works on `text_seg` with no vector at all. So a Workers
+        AI outage, or the daily Neuron budget running out, must NOT undo a good
+        extraction. On failure the document stays `chunked`, which is honest:
+        searchable lexically, not yet dense, and picked up by the next drain.
+      */
+      const embedded = await embedDocument(supabase, documentId, me.org_id, projectId);
+
+      outcomes.push({
+        documentId,
+        filename,
+        status: "chunked",
+        chunks: Number(written ?? 0),
+        embedded: embedded.embedded,
+        embedError: embedded.error,
+        docType: (appliedType as string | null) ?? undefined,
+        classifiedBy: verdict.signals[0],
+      });
+    } catch (err) {
+      /*
+        The claim is released and the reason recorded, so the next drain can
+        retry — up to the attempt ceiling, after which the document stops being
+        reclaimed. A file that reliably kills its worker would otherwise consume
+        every drain forever while real work waits behind it.
+      */
+      const message = err instanceof Error ? err.message : String(err);
+      await supabase.rpc("fail_document_extraction", { p_document_id: documentId, p_error: message });
+      outcomes.push({ documentId, filename, status: "failed", error: message });
+    }
+  }
+
+  const { data: backlog } = await supabase.rpc("extraction_backlog", {
+    p_project_id: projectId ?? undefined,
+  });
+
+  return NextResponse.json({
+    ok: true,
+    elapsedMs: Date.now() - startedAt,
+    reaped: Number(reaped ?? 0),
+    processed: outcomes.length,
+    chunked: outcomes.filter((o) => o.status === "chunked").length,
+    failed: outcomes.filter((o) => o.status === "failed").length,
+    skipped: outcomes.filter((o) => o.status === "skipped").length,
+    // True when work remains — the caller should drain again rather than
+    // assuming one invocation finished the project.
+    budgetExhausted,
+    backlog: backlog?.[0] ?? null,
+    outcomes,
+  });
+}

@@ -525,7 +525,7 @@ them breaks one or the other.
 |---|---|---|
 | Interface chrome — labels, buttons, nav, errors, empty states | **English** | The product is sold to software houses whose engineering vocabulary is already English. `doc_type`, `clearance`, `coverage`, `citable` have no settled Thai equivalents, and inventing them makes the spec and the screen disagree |
 | Corpus content — quoted clauses, filenames, citation snippets, project and client names | **Thai, verbatim** | It is evidence. A translated quote is not a citation, and §8's anchor contract resolves to bytes in a real file |
-| Queries | **Either** | `karant_search` segments Thai itself. `เกิน ๕๐๐ เมตร` and `500 metres` must both find the buoy-drift clause (§F) |
+| Queries | **Either** | `karant_search` segments Thai itself and folds `๐-๙` on the query side as well as at ingest, so `เกิน ๕๐๐ เมตร` finds a clause indexed as `500` (§F). Asked in English, `how far can the buoy drift` finds the same Thai clause — the dense leg is cross-lingual. **A bare `500 metres` does not, and that is by design:** the lexical leg requires all query terms (`'500' & 'metres'`), the chunk says `เมตร`, and making terms optional would admit every chunk containing `500`. Two words with no subject carry no topical signal in either leg. Redrafted 2026-08-01 — see SPRINTS.md S3 |
 | Answers | **Follows the source** | A Thai clause is quoted in Thai. The prose around it follows the question |
 
 What this constrains, concretely:
@@ -634,8 +634,22 @@ fails silently, which is why they are listed rather than left to judgement.
    R2 is stricter than S3: minimum part 5 MiB, maximum 10,000 parts, and **all
    parts except the last must be identical in size**. Expose `ETag` in bucket
    CORS or the browser cannot read its own part ETags. Key is
-   `org/{org}/project/{project}/{sha256}` — content-addressed, so re-upload is
-   idempotent by construction.
+   ~~`org/{org}/project/{project}/{sha256}`~~ **`{org_id}/{sha256}`** —
+   content-addressed, so re-upload is idempotent by construction.
+
+   *Corrected 2026-08-01, while implementing it.* The project segment cannot be
+   in the key. Dedupe is `documents_sha_unique (org_id, sha256)` — ORG-scoped,
+   not project-scoped — so the same file uploaded to a second project in the
+   same org would compute a different key, upload a second copy of identical
+   bytes, and then have its `documents` row rejected by the unique constraint
+   anyway. The segment would cost an upload and buy nothing.
+   Org-scoping the key is also the tenant boundary: R2 has no row-level
+   security, so the object store sits OUTSIDE what RLS defends, and the prefix
+   is the only thing keeping one tenant out of another's namespace. It is built
+   server-side from `karant_whoami()`, never from a request parameter.
+   Deliberately NOT deduped across orgs: one client deleting a file would remove
+   another client's only copy, and the existence of a shared key leaks that a
+   second tenant holds the identical document.
 4. **Expand archives, hashing the inner entries** — not the zip. The GIT
    `OneDrive_1_19-07-2026.zip` is a verified 100% duplicate of the tree extracted
    beside it. Use a zip library honouring the UTF-8 flag bit (0x800); shelling
@@ -1023,8 +1037,22 @@ covers them.
 - [x] **Thai content still renders.** `layout.tsx` keeps Sarabun's `thai` subset,
       because every quoted clause and filename on screen is Thai. Deleting that
       subset is how citations become boxes
-- [ ] `to_tsvector('simple', text_seg)` on a real Thai clause yields **more than one lexeme**; the unsegmented form yields exactly one (both asserted in CI)
-- [ ] Searching `เกิน ๕๐๐ เมตร` **and** `500 metres` both return the buoy drift clause
+- [ ] `to_tsvector('simple', text_seg)` on a real Thai clause yields **more than one lexeme**; the unsegmented form yields exactly one (both asserted in CI).
+      **CORRECTED 2026-08-01:** the second half is too strong for a real chunk.
+      An unsegmented 200–600 character chunk yields THREE lexemes, because Thai
+      documents do use spaces at clause boundaries and `to_tsvector` splits on
+      whitespace. "Exactly one" holds only for an unbroken run — measured, a
+      **142-character unbroken Thai run → 1 lexeme**. The invariant now asserted
+      is the ratio: **1.73× mean**, alarm below 1.4×
+- [ ] Thai numerals fold on **both** the document side and the query side, and
+      the buoy drift clause is reachable in Thai and in English.
+      **REDRAFTED 2026-08-01** from *"Searching `เกิน ๕๐๐ เมตร` and `500 metres`
+      both return the buoy drift clause"* — the bare `500 metres` misses on both
+      retrieval legs, and closing it meant relaxing the AND in `0002_search.sql`
+      at a corpus-wide precision cost. Full reasoning and the four assertions
+      that replace it are in SPRINTS.md S3. **Still unproven against the real
+      document:** the ทุ่นทะเล TOR is scan-only, so this is measured on a
+      hand-written fixture until S4 OCR lands
 - [ ] No code path CALLS NFKC normalisation. Grep for the call form —
       `normalize\(['"]NFK` — not the bare string `NFKC`, which legitimately
       appears in the explanatory comment in `mcp/index.mjs` and would fail this

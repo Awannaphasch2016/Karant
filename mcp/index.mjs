@@ -228,22 +228,62 @@ server.registerTool(
       'If this reports ready=false you must refuse the question and name the missing ' +
       'file — never answer from what happens to be indexed. Reporting absence of a ' +
       'clause as absence of an obligation is the worst possible output.',
-    inputSchema: { project_id: z.string().uuid() },
+    inputSchema: {
+      project_id: z.string().uuid(),
+      /*
+        The model must state what KIND of question it is about to answer. There
+        is no safe default for both, so the gate refuses to be consulted without
+        this — see the note below on why `ready` alone was the wrong thing to
+        read.
+      */
+      needs_commercial: z.boolean().describe(
+        'True if the question touches money, contract terms, deadlines, penalties, ' +
+        'acceptance criteria, warranty or scope. When true, the gate refuses unless a ' +
+        'contract, SOW, TOR or cost sheet is actually present and indexed.',
+      ),
+    },
   },
-  async ({ project_id }) => {
-    const { data, error } = await db.rpc('check_coverage', { p_project_id: project_id })
+  async ({ project_id, needs_commercial }) => {
+    /*
+      `coverage_gate()`, NOT `check_coverage()`.
+
+      This tool used to render `c.ready ? 'READY' : 'NOT READY'`, and that was a
+      live instance of the trap PHASE-1 documents. `check_coverage()` returns
+      ready = TRUE when critical_total = 0 — correctly, because every critical
+      document that exists is indexed, and none exist. A project holding twenty
+      meeting notes and no contract therefore reported READY, and the calling
+      model would answer a contract question from whatever happened to be
+      indexed.
+
+      Reporting absence of a clause as absence of an obligation is the worst
+      output this product can produce. 0017 moves the decision into the database
+      so it cannot be re-derived wrongly by the next caller.
+    */
+    const { data, error } = await db.rpc('coverage_gate', {
+      p_project_id: project_id,
+      p_needs_commercial: needs_commercial,
+    })
     if (error) return fail(`Coverage check failed: ${error.message}`)
     const c = data?.[0]
     if (!c) return fail('No coverage row returned — project id may not be visible to this token.')
 
     const out = [
-      c.ready ? '✅ READY' : '⛔ NOT READY — refuse commercial questions',
+      c.allowed
+        ? '✅ ALLOWED — you may answer this question from this corpus'
+        : '⛔ REFUSE — do not answer from what happens to be indexed',
+      c.message,
+      '',
       `reason: ${c.reason}`,
       `documents: ${c.docs_embedded}/${c.docs_total} indexed`,
       `commercially critical: ${c.critical_embedded}/${c.critical_total} indexed`,
     ]
+    if (c.absent_doc_types?.length) {
+      out.push('', 'NEVER UPLOADED — name these types back to the user:',
+        ...c.absent_doc_types.map((t) => `  · ${t}`))
+    }
     if (c.missing_files?.length) {
-      out.push('', 'MISSING — name these back to the user:', ...c.missing_files.map((f) => `  · ${f}`))
+      out.push('', 'PRESENT BUT NOT INDEXED — name these files back to the user:',
+        ...c.missing_files.map((f) => `  · ${f}`))
     }
     if (c.fragments?.length) {
       out.push('', 'FRAGMENTS — these are partial documents, not whole ones:',
