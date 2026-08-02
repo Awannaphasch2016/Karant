@@ -383,6 +383,51 @@ async function drain(request: NextRequest) {
         else typedWritten = Number(n ?? 0);
       }
 
+      const risks = extracted.typed?.risks ?? [];
+      if (risks.length) {
+        const { data: n, error: riskErr } = await supabase.rpc("write_risks", {
+          p_document_id: documentId,
+          p_rows: risks.map((r) => ({
+            anchor: r.anchor,
+            source_confidence: r.sourceConfidence,
+            ref: r.ref,
+            category: r.category,
+            description: r.description,
+            likelihood: r.likelihood,
+            impact: r.impact,
+            mitigation: r.mitigation,
+            owner: r.owner,
+          })),
+        });
+        // Reported, never fatal: the text is stored and searchable either way.
+        if (riskErr) typedError = [typedError, riskErr.message].filter(Boolean).join("; ");
+        else typedWritten += Number(n ?? 0);
+      }
+
+      const corrections = extracted.typed?.corrections ?? [];
+      if (corrections.length) {
+        const { data: n, error: corrErr } = await supabase.rpc("write_corrections", {
+          p_document_id: documentId,
+          p_rows: corrections.map((r) => ({
+            anchor: r.anchor,
+            source_confidence: r.sourceConfidence,
+            ref: r.ref,
+            summary: r.summary,
+            module: r.module,
+            discipline: r.discipline,
+            severity: r.severity,
+            raised_by: r.raisedBy,
+            raised_on: r.raisedOn,
+            closed_on: r.closedOn,
+            fix_method: r.fixMethod,
+            // Always 'unknown' from extraction — no column states cause. See 0026.
+            caused_by: r.causedBy,
+          })),
+        });
+        if (corrErr) typedError = [typedError, corrErr.message].filter(Boolean).join("; ");
+        else typedWritten += Number(n ?? 0);
+      }
+
       /*
         EMBEDDING IS A SEPARATE STEP AND A SEPARATE FAILURE.
 

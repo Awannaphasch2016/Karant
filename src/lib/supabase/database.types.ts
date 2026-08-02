@@ -1798,6 +1798,19 @@ export type Database = {
         }[]
       }
       claim_next_document: { Args: { p_project_id?: string }; Returns: string }
+      correction_summary: {
+        Args: { p_project_id?: string }
+        Returns: {
+          by_client: number
+          by_vendor: number
+          cause_unknown: number
+          closed_items: number
+          documents: number
+          median_days_open: number
+          open_items: number
+          total: number
+        }[]
+      }
       coverage_gate: {
         Args: { p_needs_commercial?: boolean; p_project_id: string }
         Returns: {
@@ -1956,6 +1969,29 @@ export type Database = {
           ledger_id: number
         }[]
       }
+      register_versus_reality: {
+        Args: { p_project_id?: string }
+        Returns: {
+          blockers: number
+          cause_unknown: number
+          corrections_by_client: number
+          corrections_logged: number
+          risks_logged: number
+          risks_materialised: number
+        }[]
+      }
+      risk_summary: {
+        Args: { p_project_id?: string }
+        Returns: {
+          documents: number
+          high_exposure: number
+          materialised: number
+          scored: number
+          total: number
+          with_mitigation: number
+          with_owner: number
+        }[]
+      }
       role_rank: { Args: { r: string }; Returns: number }
       search_chunks: {
         Args: {
@@ -2046,6 +2082,10 @@ export type Database = {
         Args: { p_document_id: string; p_embeddings: Json; p_model?: string }
         Returns: number
       }
+      write_corrections: {
+        Args: { p_document_id: string; p_rows: Json }
+        Returns: number
+      }
       write_document_chunks: {
         Args: {
           p_chunks: Json
@@ -2057,6 +2097,10 @@ export type Database = {
           p_status?: string
           p_thai_glyph_corrupt?: boolean
         }
+        Returns: number
+      }
+      write_risks: {
+        Args: { p_document_id: string; p_rows: Json }
         Returns: number
       }
       write_test_cases: {

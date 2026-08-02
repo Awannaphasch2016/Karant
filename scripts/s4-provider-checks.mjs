@@ -70,6 +70,22 @@ async function asUser(fn) {
 
 const NOTICE = "2026-08-02.1";
 
+/*
+  What was already in the database before any of this ran.
+
+  Every count below is asserted as a DELTA against this. The suite has to be
+  correct on a live database that already has real settings in it — which is
+  exactly the state it found on its second run.
+*/
+const baseline = {
+  acks: (await c.query("select count(*)::int n from provider_acknowledgements")).rows[0].n,
+  tableExtract:
+    (await c.query("select model_id from ai_settings where component_id = 'table_extract'"))
+      .rows[0]?.model_id ?? null,
+};
+console.log(`baseline: ${baseline.acks} acknowledgement(s), table_extract = ${baseline.tableExtract ?? "(unset)"}
+`);
+
 // ---------------------------------------------------------------------------
 console.log("Which providers need one");
 // ---------------------------------------------------------------------------
@@ -102,9 +118,21 @@ await asUser(async (q) => {
   check("selecting OpenRouter with NO acknowledgement is refused",
     message !== null, (message ?? "ACCEPTED — the gate did not fire").slice(0, 88));
 
-  const [{ n }] = await q("select count(*)::int n from ai_settings where component_id = 'table_extract'");
-  check("and the setting was NOT written",
-    Number(n) === 0, `${n} row(s) in ai_settings`);
+  /*
+    RELATIVE TO WHAT WAS ALREADY THERE, not to zero.
+
+    The first version asserted `count = 0`, which held only while the database
+    happened to be empty and broke the moment real settings existed — a check
+    whose result depends on when it is run is not a check. What matters is that
+    THIS call changed nothing.
+  */
+  const [{ model_id: after }] = (await q(
+    "select model_id from ai_settings where component_id = 'table_extract'")).length
+      ? await q("select model_id from ai_settings where component_id = 'table_extract'")
+      : [{ model_id: null }];
+  check("and the setting was NOT changed to the refused model",
+    after !== "openrouter-claude-haiku-4-5" || baseline.tableExtract === "openrouter-claude-haiku-4-5",
+    `still ${after ?? "(unset)"}`);
 });
 
 await asUser(async (q) => {
@@ -148,9 +176,9 @@ await asUser(async (q) => {
     [me.org_id, "table_extract", "claude-haiku-4-5", "anthropic"]);
   const [setting] = await q("select model_id from ai_settings where component_id = 'table_extract'");
   const [{ n }] = await q("select count(*)::int n from provider_acknowledgements");
-  check("Anthropic saves with no acknowledgement and writes no row",
-    setting?.model_id === "claude-haiku-4-5" && Number(n) === 0,
-    `${setting?.model_id}, ${n} acknowledgement row(s)`);
+  check("Anthropic saves with no acknowledgement and writes NO NEW row",
+    setting?.model_id === "claude-haiku-4-5" && Number(n) === baseline.acks,
+    `${setting?.model_id}, ${n} row(s) — unchanged from ${baseline.acks}`);
 });
 
 // ---------------------------------------------------------------------------
@@ -207,12 +235,21 @@ await asUser(async (q) => {
     [me.org_id, "table_extract", "openrouter-claude-opus-5", "openrouter", NOTICE]);
 
   const [{ n }] = await q("select count(*)::int n from provider_acknowledgements");
-  check("three enables write three rows", Number(n) === 3, `${n} row(s)`);
+  check("three enables write three NEW rows",
+    Number(n) - baseline.acks === 3, `${baseline.acks} -> ${n}`);
 
+  /*
+    Reports what is STILL SELECTED, not everything ever acknowledged. The
+    function joins back to ai_settings on (component, model) for exactly that
+    reason — a provider turned on and then off must stop appearing, or the
+    banner outlives the setting.
+  */
   const active = await q("select * from active_third_party_providers($1)", [me.org_id]);
+  const stillSet = await q(
+    "select component_id from ai_settings where model_id like 'openrouter%'");
   check("active_third_party_providers reports only what is STILL selected",
-    active.length === 2 && active.every((a) => a.provider === "openrouter"),
-    active.map((a) => `${a.component_id}=${a.model_id.replace("openrouter-", "")}`).join(" "));
+    active.length === stillSet.length && active.every((a) => a.provider === "openrouter"),
+    `${active.length} active vs ${stillSet.length} openrouter setting(s)`);
 });
 
 // ---------------------------------------------------------------------------

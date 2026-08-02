@@ -902,7 +902,28 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       - the reason **names the stage**, so a document that parsed perfectly and
         died captioning does not send its reader to the wrong half of the
         pipeline
-- [ ] Re-chunking re-pays **neither** extraction **nor** captioning
+- [ ] Re-chunking re-pays **neither** extraction **nor** captioning.
+      **The cache key is fixed; the persistence path is still to build.**
+      `0024_artifacts_per_tenant.sql` — raised and decided 2026-08-02.
+
+      `0001` gave `extraction_artifacts` two rules that disagreed: a GLOBAL
+      primary key `(sha256, extractor_version)` and a PER-TENANT read policy
+      `is_org_member(org_id)`. The way that failed cost money silently — a
+      second org uploading a byte-identical file (published government TORs are
+      reused across bids) could not see the first org's row, correctly paid
+      Azure, then hit a **primary key violation on a row it could not see**.
+      Left with no record of having paid, it would re-pay on every re-ingest,
+      forever.
+
+      Now `(org_id, sha256, extractor_version)`. Proven in a rolled-back
+      transaction: two orgs each hold their own artifact for identical bytes,
+      and a duplicate **within** one org is still refused.
+
+      A shared cache was the cheaper option and was **rejected on purpose** —
+      it serves one client's paid extraction to another, and "is any of our
+      data shared with your other customers" is an expensive question on Thai
+      government procurement documents. It also matches `documents`, which
+      dedupes on `unique (org_id, sha256)`, per org, deliberately.
 - [ ] The filter cascade's real reduction is recorded per stage on the 56-file
       corpus. Only 36.3% exact-repeat is measured; 78% end-to-end is a model.
       **THE CASCADE IS BUILT AND TESTED; THE MEASUREMENT IS NOT POSSIBLE YET,
@@ -930,6 +951,100 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       forbids the obvious substitute: lifting the one-image-per-page XObject
       gives a bbox wrong by more than half a page on the ทุ่นทะเล TOR. The −78%
       remains a model.
+- [ ] **Vision captioning is written and unit-tested; no image has been sent.**
+      `src/lib/ingest/images/caption.ts`; `npm run caption-checks` —
+      **18 passed · 0 failed**, transport stubbed, no credentials.
+
+      **Image SIZE, not image count, is the bill.** Measured, not assumed: a
+      full-page scan at 1646x2331 is **5,116 tokens**; the same page at 1280 on
+      the long edge is 904x1280, or **1,543 tokens — 30%**. Across ~363
+      surviving images that is the difference between the $0.94/project the
+      budget assumes and roughly three times it, for captions of the same
+      picture. So a failed downsample **refuses** rather than falling back to
+      the original — asserted, including that nothing reaches the model.
+
+      The prompt is asserted rather than merely written. Two instructions are
+      load-bearing on a Thai corpus and would be lost silently by a rewrite:
+      **transcribe Thai, never translate it** (a translated button label makes
+      the screenshot unfindable by the words on it), and **describe, never
+      conclude** — an inferred "the project is behind schedule" would enter the
+      index as though a document said it.
+
+      The ledger key is cross-checked against `is_stable_idempotency_key()` in
+      the database rather than a regex copied from it — a key that fails there
+      fails AFTER the vendor has been paid.
+
+- [ ] **Typed extraction covers `risks` as well as `test_cases`.** S4 names
+      `defects`, `test_cases`, `risks` and `corrections` as carrying the demo
+      answers; two of the four are done. `0025_risk_writer.sql`,
+      `src/lib/ingest/typed/risks.ts`; `npm run risk-checks` —
+      **15 passed · 0 failed**, canary-tested by disabling the header skip
+      (6 went red, including `Risk Identify` extracted as a risk).
+
+      Live: **60 risks across 2 registers**, every one carrying an owner, a
+      mitigation and a numeric likelihood x impact. Highest exposure in this
+      corpus is **8**; nothing reaches 9, which is reported rather than
+      asserted — an assertion there would test one client's register, not the
+      code.
+
+      **This matches on HEADERS while `test-cases.ts` matches on VALUES, and
+      that is the documents differing rather than inconsistency.** The test
+      sheets bury their headers under a metadata block, so only the cells are
+      reliable — a column of `Pass`/`Fail` is the result column under any
+      heading. The risk registers are the reverse: headers are explicit and
+      stable, while the values are bare integers. A likelihood of `1` and an
+      impact of `4` are indistinguishable by value; only the heading says which
+      is which.
+
+      Confirmed by the corpus: one register was **re-extracted twice in a single
+      drain** (0019 resuming a document with unembedded chunks) and holds
+      **30 rows, not 60** — delete-then-insert working, asserted.
+
+      `materialised` stays false. 0005 wants it set when a logged risk matches a
+      correction that actually happened; that is a join against `corrections`,
+      and deriving it from the register's own `Done` column would answer "did we
+      mark this closed" while appearing to answer "did this happen".
+
+- [ ] **Typed extraction covers `corrections`, and the register-versus-reality
+      diff exists.** Three of the four demo tables are done — `test_cases`,
+      `risks`, `corrections`; `defects` remains. `0026_correction_writer.sql`,
+      `src/lib/ingest/typed/corrections.ts`;
+      `npm run correction-checks` — **15 passed · 0 failed**, canary-tested two
+      ways (header skip disabled, and `caused_by` inferred from free text —
+      5 went red).
+
+      Live: **60 corrections**, all closed, **median 3 days** raised to closed.
+      One workbook holds three registers and the extractor separates them —
+      57 QA findings on `Issue Case`, **3 formal blockers** on
+      `Correction Register`, and the empty `Issue Customer` placeholder
+      correctly yields nothing.
+
+      The three blockers match `0005`'s description exactly:
+      `.AVI` unsupported by browser (Medium, 1 day) · **cannot reach Production
+      Server** (High, 1 day) · **cannot install Analytics GA4** (Low, 15 days).
+
+      ⚠ **`caused_by` CANNOT BE EXTRACTED, AND THAT CORRECTS `0005`.**
+      `0005` calls it *"the most valuable column in the whole migration"* and
+      says the fact *"is only recoverable if this is recorded at extraction
+      time"*. Measured: the premise holds — the register really does hold 30
+      items, the blockers really are 3, and two really are client dependencies —
+      but **no column anywhere in the workbook states cause.** It is inferable
+      by a human reading Thai free text and by nothing else.
+
+      So extraction writes `'unknown'` for all 60 and stops. Asserted, including
+      that a fix method reading *"ขอข้อมูลการเข้าใช้งานจากลูกค้า"* (requested
+      access from the client) still yields `unknown`. A software house may use
+      this table in a dispute with its client about exactly this question, and
+      an inference rendered as a record is the worst thing to hand them.
+      Filling it needs a human pass or the LLM path with the sentence stored —
+      neither built.
+
+      `register_versus_reality()` returns **counts only**, for the same reason.
+      Matching a risk to a correction is a judgement about meaning, in Thai,
+      across two documents written months apart. A function returning
+      "risk 14 predicted correction 2" would be inventing the most consequential
+      claim in the product.
+
 - [ ] Vision spend is capped per project and the cap is enforced, not logged.
       **THE MECHANISM IS BUILT AND PROVEN; THE BOX STAYS OPEN BECAUSE NOTHING
       CALLS IT YET.** There is no vision spend to cap until the captioning path
