@@ -827,12 +827,52 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
 ### Done when
 - [ ] Only text-layer-absent pages reach Azure. **Reconcile the page count
       against the actual bill** — expect ~81 of 551, not ~500
-- [ ] A document stuck in `extracting` **or** `captioning` past its timeout is
-      failed by the reaper with a distinct reason
+- [x] A document stuck in `extracting` **or** `captioning` past its timeout is
+      failed by the reaper with a distinct reason. `0021_caption_reaper.sql`;
+      `npm run reaper-checks` — **12 passed · 0 failed**, canary-tested by
+      restoring `0015`'s reaper and watching 6 go red.
+
+      `captioning` has been a legal status since `0001` and **nothing had ever
+      released one** — the same shape as the `chunked` strand `0019` fixed,
+      caught before it could bite rather than after. Three things differ from
+      the extraction case, and each is asserted:
+      - a reaped `captioning` row returns to **`extracted`, not `pending`** —
+        `pending` re-parses from R2 and re-pays Azure for pages already
+        analysed
+      - the lease is **30 minutes** against extraction's 10, because captioning
+        is N model calls, not one parse. A 20-minute-old captioning run is
+        proven *not* reaped — reaping a live worker makes two workers caption
+        the same images and both bill
+      - the reason **names the stage**, so a document that parsed perfectly and
+        died captioning does not send its reader to the wrong half of the
+        pipeline
 - [ ] Re-chunking re-pays **neither** extraction **nor** captioning
 - [ ] The filter cascade's real reduction is recorded per stage on the 56-file
       corpus. Only 36.3% exact-repeat is measured; 78% end-to-end is a model
-- [ ] Vision spend is capped per project and the cap is enforced, not logged
+- [ ] Vision spend is capped per project and the cap is enforced, not logged.
+      **THE MECHANISM IS BUILT AND PROVEN; THE BOX STAYS OPEN BECAUSE NOTHING
+      CALLS IT YET.** There is no vision spend to cap until the captioning path
+      exists, and ticking this from a passing unit suite would claim a
+      guarantee the running product does not make.
+
+      `0020_spend_caps.sql`; `npm run spend-checks` — **15 passed · 0 failed**,
+      canary-tested by installing a gate that compares the estimate against the
+      cap instead of the headroom, which turned 2 red.
+      - `spend_gate()` runs **before** the vendor call and refuses.
+        `record_usage()` runs after and **never** refuses — by then the money is
+        spent, and a refusal would destroy the only record of it, leaving every
+        later gate computing false headroom
+      - headroom comes from `usage_ledger`, not from what callers claim they are
+        about to spend, so an under-estimate cannot defeat the cap
+      - an estimate that fits the **cap** but not the **headroom** is refused —
+        the bug that spends a budget several times over, one individually
+        under-cap call at a time
+      - project cap overrides org default; a cap on a misspelled `kind` is
+        rejected rather than silently never firing
+      - a new `can_manage_spend()` predicate, following `0003`'s own argument
+        that "may you read this" / "may you grant access" / **"may you commit
+        the company's money"** are three questions that clients will eventually
+        want to disagree
 - [ ] Every paid call writes `usage_ledger` with
       `idempotency_key = {job_id}:{step_name}`
 - [ ] "How many test cases failed?" is answered by **SQL over `test_cases`**,

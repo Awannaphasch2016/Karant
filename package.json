@@ -31,7 +31,9 @@
     "ingest-checks": "node --no-warnings scripts/s3-ingest-checks.mts",
     "eval": "node --no-warnings scripts/s3-eval.mjs",
     "eval:build": "node --no-warnings scripts/build-eval-set.mjs",
-    "corpus-checks": "node --no-warnings scripts/s3-corpus-checks.mjs"
+    "corpus-checks": "node --no-warnings scripts/s3-corpus-checks.mjs",
+    "spend-checks": "node --no-warnings scripts/s4-spend-checks.mjs",
+    "reaper-checks": "node --no-warnings scripts/s4-reaper-checks.mjs"
   },
   "dependencies": {
     "@next/env": "^15.1.0",
