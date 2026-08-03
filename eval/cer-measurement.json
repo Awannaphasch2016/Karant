@@ -1,0 +1,117 @@
+{
+  "ground_truth": "the PDF's own embedded text layer, extracted deterministically by pdf.js",
+  "degraded": false,
+  "occluded": true,
+  "caveats": [
+    "Digitally-born pages are cleaner than the scans that actually reach the paid OCR route, so this understates difficulty.",
+    "The text layer is stored in internal order, not always reading order, which inflates edit distance without either side being wrong. CER here is an UPPER BOUND; multiset_overlap ignores ordering."
+  ],
+  "totals": [
+    {
+      "model": "anthropic/claude-haiku-4.5",
+      "kind": "clean",
+      "pages": 4,
+      "cer": 1.1188727686286883,
+      "overlap": 3.4543375014601447,
+      "cost": 0.032229
+    },
+    {
+      "model": "anthropic/claude-haiku-4.5",
+      "kind": "glyph_corrupt",
+      "pages": 4,
+      "cer": 1.147845808825537,
+      "overlap": 3.6592152439425267,
+      "cost": 0.020234000000000002
+    }
+  ],
+  "per_page": [
+    {
+      "file": "10.WPChange Request Form-01_GIT Ommi Channel.pdf",
+      "page": 1,
+      "kind": "clean",
+      "model": "anthropic/claude-haiku-4.5",
+      "truth_chars": 3359,
+      "hyp_chars": 3456,
+      "cer": 0.2429,
+      "multiset_overlap": 0.9248,
+      "cost": 0.006366
+    },
+    {
+      "file": "18.WP-SA-SD-01_Software Design_GIT Ommi Channel_GIT.pdf",
+      "page": 4,
+      "kind": "clean",
+      "model": "anthropic/claude-haiku-4.5",
+      "truth_chars": 2814,
+      "hyp_chars": 2484,
+      "cer": 0.2868,
+      "multiset_overlap": 0.8333,
+      "cost": 0.011576
+    },
+    {
+      "file": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
+      "page": 13,
+      "kind": "clean",
+      "model": "anthropic/claude-haiku-4.5",
+      "truth_chars": 2127,
+      "hyp_chars": 2112,
+      "cer": 0.4396,
+      "multiset_overlap": 0.803,
+      "cost": 0.011051
+    },
+    {
+      "file": "29.WP-SI-SUD-01_User Manual_GIT Omni Channel.pdf",
+      "page": 2,
+      "kind": "clean",
+      "model": "anthropic/claude-haiku-4.5",
+      "truth_chars": 2126,
+      "hyp_chars": 1932,
+      "cer": 0.1496,
+      "multiset_overlap": 0.8932,
+      "cost": 0.003236
+    },
+    {
+      "file": "8.WP-PE-MEET-01_Meeting Record Internal _GIT Omni Channel_010268.pdf",
+      "page": 0,
+      "kind": "glyph_corrupt",
+      "model": "anthropic/claude-haiku-4.5",
+      "truth_chars": 885,
+      "hyp_chars": 913,
+      "cer": 0.2701,
+      "multiset_overlap": 0.9211,
+      "cost": 0.005106
+    },
+    {
+      "file": "14.WP-PC-MEET-01_Closure_GIT Omni Channel_130168.pdf",
+      "page": 0,
+      "kind": "glyph_corrupt",
+      "model": "anthropic/claude-haiku-4.5",
+      "truth_chars": 740,
+      "hyp_chars": 744,
+      "cer": 0.3095,
+      "multiset_overlap": 0.9355,
+      "cost": 0.004726
+    },
+    {
+      "file": "6.WP-PS-MEET-01_Kick off Internal _GIT Omni Channel_101067.pdf",
+      "page": 0,
+      "kind": "glyph_corrupt",
+      "model": "anthropic/claude-haiku-4.5",
+      "truth_chars": 939,
+      "hyp_chars": 973,
+      "cer": 0.246,
+      "multiset_overlap": 0.9373,
+      "cost": 0.005336
+    },
+    {
+      "file": "8.WP-PE-MEET-02_Process Internal _GIT Omni Channel_211067.pdf",
+      "page": 0,
+      "kind": "glyph_corrupt",
+      "model": "anthropic/claude-haiku-4.5",
+      "truth_chars": 878,
+      "hyp_chars": 965,
+      "cer": 0.3223,
+      "multiset_overlap": 0.8653,
+      "cost": 0.005066
+    }
+  ]
+}

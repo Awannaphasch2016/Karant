@@ -10,7 +10,7 @@ import {
   modelsFor,
   resolveModel,
 } from "@/lib/ai/catalogue";
-import { HELD_TYPES } from "@/lib/ingest/file-types";
+import { HELD_TYPES, CAVEAT_TYPES } from "@/lib/ingest/file-types";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +76,24 @@ export default async function AdminPage() {
     (aiSaved ?? []).map((r: any) => [r.component_id, r.model_id]),
   );
 
+  /*
+    WHETHER A SCANNED PAGE IS QUOTABLE IS A LIVE QUESTION, NOT A CONSTANT.
+
+    Step 7 can be served by two kinds of model. Azure returns spans and polygons,
+    so a citation can be highlighted on the page and quoted; a vision model
+    returns prose, so its chunks are stored `citable = false`. Printing the
+    file-type table's stock caveat regardless would state the wrong one of those
+    the moment Azure is selected — and it would keep stating it, because nothing
+    else on this screen would contradict it.
+
+    So the caveat for the `ocr` route is resolved from the model actually
+    selected, and the stock wording is used only where the live answer agrees
+    with what that wording assumes.
+  */
+  const ocrResolved = resolveModel("ocr", savedByComponent.get("ocr") ?? null);
+  const ocrQuotable =
+    ocrResolved?.readiness === "ready" && ocrResolved.model.returnsCoordinates === true;
+
   const aiComponents: ComponentView[] = AI_COMPONENTS.map((c) => {
     const savedModelId = savedByComponent.get(c.id) ?? null;
     const resolved = resolveModel(c.id, savedModelId);
@@ -113,7 +131,7 @@ export default async function AdminPage() {
   const missingEnv = aiComponents.filter((c) => !c.providerConfigured);
 
   return (
-    <div className="px-6 md:px-10 py-8 max-w-5xl">
+    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-5xl mx-auto w-full">
       <header className="mb-2">
         <div className="k-mono text-[11px] tracking-wider uppercase" style={{ color: "var(--verify)" }}>
           {me.org_name}
@@ -252,40 +270,105 @@ export default async function AdminPage() {
           </p>
         )}
 
-        <h3 className="text-sm font-bold mt-6 mb-2">File types on hold</h3>
+        {/*
+          Rendered only when something is actually held. This was an
+          unconditional heading over an array that is now empty, so it would
+          have printed "File types on hold" above nothing at all.
+        */}
+        {HELD_TYPES.length > 0 && (
+          <>
+            <h3 className="text-sm font-bold mt-6 mb-2">File types on hold</h3>
+            <div className="k-card overflow-x-auto">
+              <table className="w-full text-sm min-w-[560px]">
+                <thead>
+                  <tr className="k-muted text-[11px] uppercase tracking-wide">
+                    <th className="text-left font-medium px-4 py-2.5">Type</th>
+                    <th className="text-left font-medium px-4 py-2.5">Extensions</th>
+                    <th className="text-left font-medium px-4 py-2.5">Why it is on hold</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {HELD_TYPES.map((t) => (
+                    <tr key={t.id} style={{ borderTop: "1px solid var(--line)" }}>
+                      <td className="px-4 py-2.5 whitespace-nowrap">
+                        <span className="font-medium">{t.label}</span>
+                        <div className="k-muted text-[11px] mt-0.5">{t.costNote}</div>
+                      </td>
+                      <td className="px-4 py-2.5 k-mono text-xs k-muted">
+                        {t.extensions.join(" ") || "—"}
+                      </td>
+                      <td className="px-4 py-2.5 k-muted text-xs max-w-md leading-relaxed">
+                        {t.holdReason}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {/*
+          THIS TABLE REPLACED "File types on hold". IT DID NOT MERELY LOSE ROWS.
+
+          The three paid routes were held pending a vendor decision. That
+          decision was made, they ran, and they were billed — so the hold table
+          emptied. Deleting the section at that point would have taken the paid
+          routes off the screen at the exact moment they began spending money,
+          and taken the `citable = false` limit off with them.
+
+          A hold answers "has this run?". This answers "what may I do with the
+          result?", which is the question that outlives the hold.
+        */}
+        <h3 className="text-sm font-bold mt-6 mb-2">
+          Paid routes, and what may be quoted from them
+        </h3>
         <div className="k-card overflow-x-auto">
           <table className="w-full text-sm min-w-[560px]">
             <thead>
               <tr className="k-muted text-[11px] uppercase tracking-wide">
                 <th className="text-left font-medium px-4 py-2.5">Type</th>
                 <th className="text-left font-medium px-4 py-2.5">Extensions</th>
-                <th className="text-left font-medium px-4 py-2.5">Why it is on hold</th>
+                <th className="text-left font-medium px-4 py-2.5">Limit on the result</th>
               </tr>
             </thead>
             <tbody>
-              {HELD_TYPES.map((t) => (
-                <tr key={t.id} style={{ borderTop: "1px solid var(--line)" }}>
-                  <td className="px-4 py-2.5 whitespace-nowrap">
-                    <span className="font-medium">{t.label}</span>
-                    <div className="k-muted text-[11px] mt-0.5">{t.costNote}</div>
-                  </td>
-                  <td className="px-4 py-2.5 k-mono text-xs k-muted">
-                    {t.extensions.join(" ") || "—"}
-                  </td>
-                  <td className="px-4 py-2.5 k-muted text-xs max-w-md leading-relaxed">
-                    {t.holdReason}
-                  </td>
-                </tr>
-              ))}
+              {CAVEAT_TYPES.map((t) => {
+                // Only the `ocr` route's answer moves with the selection. A
+                // caption is an inference whichever model writes it.
+                const live = t.route === "ocr" && ocrQuotable;
+                return (
+                  <tr key={t.id} style={{ borderTop: "1px solid var(--line)" }}>
+                    <td className="px-4 py-2.5">
+                      <span className="font-medium whitespace-nowrap">{t.label}</span>
+                      <div className="k-muted text-[11px] mt-0.5 max-w-xs leading-relaxed">
+                        {t.costNote}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 k-mono text-xs k-muted">
+                      {t.extensions.join(" ") || "—"}
+                    </td>
+                    <td className="px-4 py-2.5 k-muted text-xs max-w-md leading-relaxed">
+                      <span className={`k-chip ${live ? "k-chip-verify" : "k-chip-stale"} mr-2`}>
+                        {live ? "quotable" : "not quotable"}
+                      </span>
+                      {live
+                        ? `Step 7 is set to ${ocrResolved?.model.label}, which returns coordinates, so pages from this route are stored citable and a citation can highlight the exact spot on the page.`
+                        : t.caveat}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
         <p className="k-muted text-xs mt-2">
-          These types still <b>upload normally</b>, are still classified, and still get a
-          row. They stop at the step that would call a vendor and are marked as awaiting a
-          decision. A corpus that says 81 pages are waiting is an honest corpus; one that
-          indexes 470 pages and presents itself as complete is exactly the failure this
-          product exists to prevent.
+          Every type <b>uploads normally</b>, is classified, and gets a row. These three
+          reach a paid vendor, and their text is recorded either way — what differs is
+          whether it may be quoted back as evidence. A chunk marked{" "}
+          <b>not quotable</b> is still searched and may still inform an answer; it is
+          never shown as a quotation. Reporting a paraphrase as a verbatim clause is
+          exactly the failure this product exists to prevent.
         </p>
       </section>
 

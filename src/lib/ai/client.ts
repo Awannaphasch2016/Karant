@@ -1,0 +1,235 @@
+import { MODELS, PROVIDERS, type Model, type ProviderId } from "./catalogue.ts";
+
+/**
+ * One call shape, two transports.
+ *
+ * PHASE-1 §4.2: *"Write against the Messages shape so the transport stays a
+ * one-line change."* This is that line. Anthropic is called directly;
+ * OpenRouter exposes an Anthropic-compatible `POST /api/v1/messages` that
+ * models `citations:{enabled}` end to end, so the request body is identical and
+ * only the URL and the auth header differ.
+ *
+ * No vendor SDK. Two `fetch` calls against a documented wire format add no
+ * dependency, no bundled transitive tree, and nothing that can change transport
+ * behaviour in a patch release — which matters more than usual here, because
+ * the whole point of this file is knowing exactly who receives the bytes.
+ *
+ * ---------------------------------------------------------------------------
+ * WHAT THIS REFUSES TO DO
+ * ---------------------------------------------------------------------------
+ *
+ * It never posts to `/chat/completions`. On OpenRouter, sending a PDF to that
+ * endpoint without naming an engine runs `mistral-ocr` on OpenRouter's OWN key
+ * regardless of BYOK, billed to the OpenRouter account — one careless code path
+ * sending NDA-bound scans through a vendor nobody chose. The only endpoint this
+ * module knows is `/v1/messages`, and `guards.mjs` fails the build if
+ * `/chat/completions` appears anywhere under `src/`.
+ */
+
+export type TextBlock = { type: "text"; text: string };
+export type ImageBlock = {
+  type: "image";
+  source: { type: "base64"; media_type: string; data: string };
+};
+export type ContentBlock = TextBlock | ImageBlock;
+
+export type Message = { role: "user" | "assistant"; content: string | ContentBlock[] };
+
+export type CallRequest = {
+  /** A catalogue id, never a wire name. `resolveWireName` does that once. */
+  modelId: string;
+  system?: string;
+  messages: Message[];
+  maxTokens: number;
+  temperature?: number;
+  signal?: AbortSignal;
+};
+
+export type CallResult =
+  | {
+      ok: true;
+      text: string;
+      /** Which company actually received the bytes. Recorded on the ledger. */
+      provider: ProviderId;
+      /** The wire name, so a ledger row can be reconciled against an invoice. */
+      model: string;
+      inputTokens: number;
+      outputTokens: number;
+      /**
+       * What the VENDOR says this call cost, in USD.
+       *
+       * Present only where the vendor reports it. OpenRouter does, on the same
+       * `/v1/messages` response, as `usage.cost`; the Anthropic API does not,
+       * so this is `undefined` on that route and the caller falls back to
+       * tokens x a price constant.
+       *
+       * The distinction matters more than it looks. A cost computed from our
+       * own constant can only ever agree with itself — it drifts silently the
+       * day a vendor changes a price, and there is nothing in `usage_ledger` to
+       * reconcile against an invoice. S4's open box asks for exactly that
+       * reconciliation, and this is what makes it possible without Azure.
+       */
+      vendorCostUsd?: number;
+      /** The vendor's own id for this call, so a ledger line can be traced. */
+      requestId?: string;
+      /**
+       * Whether the vendor billed this through a bring-your-own-key route.
+       *
+       * Worth recording because it decides WHOSE invoice the charge lands on:
+       * under BYOK the money is spent on the customer's upstream account and
+       * OpenRouter's own usage total does not include it.
+       */
+      byok?: boolean;
+    }
+  | { ok: false; error: string; retryable: boolean; provider: ProviderId };
+
+const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
+/** OpenRouter's Anthropic-compatible endpoint. NOT `/chat/completions` — see above. */
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+
+export function findModel(modelId: string): Model | null {
+  return MODELS.find((m) => m.id === modelId) ?? null;
+}
+
+/**
+ * Call a model, whoever serves it.
+ *
+ * Returns rather than throws. Every caller here is inside an ingest step that
+ * has already stored something useful, and an exception would turn a partial
+ * success into a failed document.
+ */
+export async function callModel(req: CallRequest): Promise<CallResult> {
+  const model = findModel(req.modelId);
+  if (!model) {
+    return {
+      ok: false, retryable: false, provider: "anthropic",
+      error: `Unknown model id "${req.modelId}". It must appear in src/lib/ai/catalogue.ts.`,
+    };
+  }
+
+  const provider = model.provider;
+
+  if (provider !== "anthropic" && provider !== "openrouter") {
+    return {
+      ok: false, retryable: false, provider,
+      error: `${PROVIDERS[provider].label} is not reachable through the Messages shape. Use its own client.`,
+    };
+  }
+
+  const key = provider === "anthropic"
+    ? process.env.ANTHROPIC_API_KEY?.trim()
+    : process.env.OPENROUTER_API_KEY?.trim();
+
+  if (!key) {
+    return {
+      ok: false, retryable: false, provider,
+      error: `${PROVIDERS[provider].requiredEnv.join(" and ")} must be set to use ${PROVIDERS[provider].label}.`,
+    };
+  }
+
+  /*
+    A KEY FOR THE WRONG PROVIDER IS CAUGHT HERE, NOT BY A 401 LATER.
+
+    Anthropic keys begin `sk-ant-`; OpenRouter keys begin `sk-or-`. Measured on
+    this project: `ANTHROPIC_API_KEY` held an `sk-or-` key, which
+    `api.anthropic.com` rejects with an authentication error that reads like a
+    revoked key rather than a misfiled one. Naming it costs one comparison.
+  */
+  const expectedPrefix = provider === "anthropic" ? "sk-ant-" : "sk-or-";
+  if (!key.startsWith(expectedPrefix)) {
+    return {
+      ok: false, retryable: false, provider,
+      error:
+        `The key in ${PROVIDERS[provider].requiredEnv[0]} does not look like a ${PROVIDERS[provider].label} key ` +
+        `(expected it to begin "${expectedPrefix}", got "${key.slice(0, 6)}…"). ` +
+        `Anthropic keys begin "sk-ant-" and OpenRouter keys begin "sk-or-".`,
+    };
+  }
+
+  const body = JSON.stringify({
+    model: model.apiName,
+    max_tokens: req.maxTokens,
+    ...(req.system ? { system: req.system } : {}),
+    ...(req.temperature != null ? { temperature: req.temperature } : {}),
+    messages: req.messages,
+  });
+
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (provider === "anthropic") {
+    headers["x-api-key"] = key;
+    headers["anthropic-version"] = ANTHROPIC_VERSION;
+  } else {
+    headers.Authorization = `Bearer ${key}`;
+    headers["anthropic-version"] = ANTHROPIC_VERSION;
+    /*
+      Identifies the calling application in OpenRouter's dashboard. Sent so that
+      a spend line can be traced back to Karant rather than appearing as an
+      anonymous BYOK call — which is the difference between reconciling an
+      invoice and guessing at it.
+    */
+    if (process.env.NEXT_PUBLIC_APP_URL) headers["HTTP-Referer"] = process.env.NEXT_PUBLIC_APP_URL;
+    headers["X-Title"] = "Karant";
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(provider === "anthropic" ? ANTHROPIC_URL : OPENROUTER_URL, {
+      method: "POST", headers, body, signal: req.signal, cache: "no-store",
+    });
+  } catch (err) {
+    return {
+      ok: false, provider, retryable: true,
+      error: `Could not reach ${PROVIDERS[provider].label}: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
+
+  if (!res.ok) {
+    const detail = (await res.text()).slice(0, 400);
+    return {
+      ok: false, provider,
+      // 429 and 5xx are worth another drain; 4xx is a defect in the request.
+      retryable: res.status === 429 || res.status >= 500,
+      error: `${PROVIDERS[provider].label} returned ${res.status}: ${detail}`,
+    };
+  }
+
+  const parsed = (await res.json()) as {
+    id?: string;
+    content?: { type: string; text?: string }[];
+    usage?: {
+      input_tokens?: number;
+      output_tokens?: number;
+      /* OpenRouter only. Absent on the Anthropic route. */
+      cost?: number;
+      is_byok?: boolean;
+    };
+  };
+
+  const text = (parsed.content ?? [])
+    .filter((b) => b.type === "text" && typeof b.text === "string")
+    .map((b) => b.text as string)
+    .join("");
+
+  if (!text) {
+    return {
+      ok: false, provider, retryable: false,
+      error: `${PROVIDERS[provider].label} returned no text content.`,
+    };
+  }
+
+  return {
+    ok: true, provider, model: model.apiName, text,
+    inputTokens: parsed.usage?.input_tokens ?? 0,
+    outputTokens: parsed.usage?.output_tokens ?? 0,
+    /*
+      Passed through only when the vendor actually reported a number. A zero is
+      NOT a stand-in for "not reported": a caller that treats missing as free
+      records a paid call at $0.00, which is the ledger-below-invoice failure
+      arriving by a different door.
+    */
+    ...(typeof parsed.usage?.cost === "number" ? { vendorCostUsd: parsed.usage.cost } : {}),
+    ...(typeof parsed.usage?.is_byok === "boolean" ? { byok: parsed.usage.is_byok } : {}),
+    ...(parsed.id ? { requestId: parsed.id } : {}),
+  };
+}

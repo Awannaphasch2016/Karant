@@ -30,6 +30,34 @@ What it **cannot** catch: whether the system answers a question a human would
 actually ask. A passage lifted from a chunk is a query no user would ever type,
 and finding it proves only that the index is self-consistent.
 
+### `golden-candidates.json` — machine-drafted, scored by nothing
+
+```bash
+npm run golden:draft
+```
+
+Writes candidates by pulling REAL passages out of the indexed corpus. It removes
+the clerical half of the job — finding a quotable passage, transcribing Thai
+exactly, recording the file and anchor, checking the quote is actually present
+in an indexed chunk — and none of the judgement.
+
+**Every entry carries `reviewed: false`, and `npm run eval` refuses to score
+anything that is not `reviewed: true`.** A draft cannot become a measurement by
+being left alone. The count is printed on every run so a candidates file sitting
+at 120 while the golden set reads 0 is visible rather than reassuring.
+
+Two families, and they are not equally useful:
+
+| family | what it is | strength |
+|---|---|---|
+| `typed` | answer computed from a typed table — how many tests failed, which ones, what blocked delivery | **Strong.** The answer is checkable against SQL, and the question is one a software house actually asks |
+| `clause` | a verbatim passage with a drafted question | **Weak by construction.** The question was written FROM the passage so it shares its vocabulary; a real user's wording would overlap far less. Each carries `needs_rewrite: true` |
+
+**To promote one:** rewrite the question as a client would ask it, write the
+answer, set `reviewed: true`, move it into `golden.json`.
+
+---
+
 ### `golden.json` — hand-transcribed, the real deliverable
 
 **This is a SPRINT-0 box and it is still open.** It needs 100–150 triples

@@ -274,8 +274,14 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
               {summary.failed > 0 && <span className="k-chip k-chip-quiet k-tabular">{summary.failed} failed</span>}
             </div>
 
-            <div className="k-card overflow-hidden">
-              <table className="w-full text-sm">
+            {/*
+              `overflow-x-auto`, not `overflow-hidden`. Hidden CLIPS: on a phone
+              the Size and State columns were simply gone, with no scrollbar and
+              nothing to suggest they existed. A wide table must scroll inside
+              its own card — never the page, and never silently.
+            */}
+            <div className="k-card overflow-x-auto">
+              <table className="w-full text-sm min-w-[34rem]">
                 <thead>
                   <tr className="k-muted text-[11px] uppercase tracking-wide">
                     <th className="text-left font-medium px-4 py-2.5">File</th>

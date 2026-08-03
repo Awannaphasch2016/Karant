@@ -4,6 +4,8 @@ import { objectKey, presign } from "@/lib/r2/sign";
 import { extractDocument, UnsupportedFile } from "@/lib/ingest/extract";
 import { embedBatch, packByTokens, estimateTokens } from "@/lib/embed/workers-ai";
 import { classifyDocument } from "@/lib/ingest/classify";
+import { captionDocumentImages } from "@/lib/ingest/images/caption-run";
+import type { CandidateImage } from "@/lib/ingest/images/cascade";
 
 /**
  * POST /api/ingest/drain — the extraction worker.
@@ -68,6 +70,14 @@ type Outcome = {
   embedded?: number;
   /** Why embedding stopped short, when it did. */
   embedError?: string;
+  /** Typed rows written alongside the chunks — S4's typed tables. */
+  typedRows?: number;
+  /** Typed extraction failing is reported, never a document failure. */
+  typedError?: string;
+  /** Images described. Absent until Azure supplies figures — see the drain body. */
+  captioned?: number;
+  /** Survivors the project's spend cap refused. */
+  captionSpendRefused?: number;
   /** The doc_type that survived — a human label is never overwritten. */
   docType?: string;
   /** The first signal that fired, so a wrong label is explicable. */
@@ -340,6 +350,142 @@ async function drain(request: NextRequest) {
       if (writeError) throw new Error(writeError.message);
 
       /*
+        TYPED ROWS, AFTER THE CHUNKS AND BEFORE THE EMBEDDING.
+
+        After the chunks, because `write_document_chunks` is what moves the
+        document to `chunked` and a typed row pointing at a document still
+        marked `pending` would be visible before its own source was.
+
+        Before the embedding, because embedding is the step that can fail for
+        reasons outside this document — a rate limit, a provider outage — and
+        typed extraction is pure CPU over a grid already in memory. Putting the
+        free, deterministic work behind the paid, flaky work would strand it for
+        no reason.
+
+        A failure here is NOT a document failure. The text is stored and
+        searchable; typed rows are an additional index over it, and losing them
+        must not turn a good extraction red. It is reported instead.
+      */
+      let typedWritten = 0;
+      let typedError: string | undefined;
+      const testCases = extracted.typed?.testCases ?? [];
+      if (testCases.length) {
+        const { data: n, error: typedErr } = await supabase.rpc("write_test_cases", {
+          p_document_id: documentId,
+          p_rows: testCases.map((t) => ({
+            anchor: t.anchor,
+            source_confidence: t.sourceConfidence,
+            ref: t.ref,
+            title: t.title,
+            steps: t.steps,
+            expected: t.expected,
+            actual: t.actual,
+            result: t.result,
+            run_kind: t.runKind,
+            run_on: t.runOn,
+          })),
+        });
+        if (typedErr) typedError = typedErr.message;
+        else typedWritten = Number(n ?? 0);
+      }
+
+      const risks = extracted.typed?.risks ?? [];
+      if (risks.length) {
+        const { data: n, error: riskErr } = await supabase.rpc("write_risks", {
+          p_document_id: documentId,
+          p_rows: risks.map((r) => ({
+            anchor: r.anchor,
+            source_confidence: r.sourceConfidence,
+            ref: r.ref,
+            category: r.category,
+            description: r.description,
+            likelihood: r.likelihood,
+            impact: r.impact,
+            mitigation: r.mitigation,
+            owner: r.owner,
+          })),
+        });
+        // Reported, never fatal: the text is stored and searchable either way.
+        if (riskErr) typedError = [typedError, riskErr.message].filter(Boolean).join("; ");
+        else typedWritten += Number(n ?? 0);
+      }
+
+      const corrections = extracted.typed?.corrections ?? [];
+      if (corrections.length) {
+        const { data: n, error: corrErr } = await supabase.rpc("write_corrections", {
+          p_document_id: documentId,
+          p_rows: corrections.map((r) => ({
+            anchor: r.anchor,
+            source_confidence: r.sourceConfidence,
+            ref: r.ref,
+            summary: r.summary,
+            module: r.module,
+            discipline: r.discipline,
+            severity: r.severity,
+            raised_by: r.raisedBy,
+            raised_on: r.raisedOn,
+            closed_on: r.closedOn,
+            fix_method: r.fixMethod,
+            // Always 'unknown' from extraction — no column states cause. See 0026.
+            caused_by: r.causedBy,
+          })),
+        });
+        if (corrErr) typedError = [typedError, corrErr.message].filter(Boolean).join("; ");
+        else typedWritten += Number(n ?? 0);
+      }
+
+      const defects = extracted.typed?.defects ?? [];
+      if (defects.length) {
+        const { data: n, error: defErr } = await supabase.rpc("write_defects", {
+          p_document_id: documentId,
+          p_rows: defects.map((r) => ({
+            anchor: r.anchor,
+            source_confidence: r.sourceConfidence,
+            ref: r.ref,
+            summary: r.summary,
+            module: r.module,
+            surface: r.surface,
+            priority: r.priority,
+            status: r.status,
+          })),
+        });
+        if (defErr) typedError = [typedError, defErr.message].filter(Boolean).join("; ");
+        else typedWritten += Number(n ?? 0);
+      }
+
+      /*
+        CAPTIONING — WIRED, AND FED NOTHING UNTIL AZURE IS CONFIGURED.
+
+        `captionDocumentImages` runs the free cascade, gates each survivor
+        against the project's spend cap BEFORE calling the model, and meters
+        what it spent afterwards. All of that is exercised by
+        `npm run caption-run-checks` against the real gate and the real ledger.
+
+        What it has no source for is the IMAGES. PHASE-1 §7 step 9 is explicit
+        that figures come from Azure DI's `output=figures` on the Analyze call,
+        and that lifting the one-image-per-page XObject instead is forbidden —
+        on the ทุ่นทะเล TOR that image sits at y-offset 502.4 under a clip path,
+        so an XObject-derived bbox is wrong by more than half a page.
+
+        So this passes an empty list and no-ops. It is wired anyway rather than
+        left for later, because then the only thing missing is the figure
+        source, and it is missing in ONE named place instead of being
+        rediscovered by whoever picks S4 up.
+      */
+      const figures: CandidateImage[] = [];
+      let captionResult: Awaited<ReturnType<typeof captionDocumentImages>> | null = null;
+      if (figures.length) {
+        captionResult = await captionDocumentImages({
+          supabase,
+          documentId,
+          orgId: me.org_id,
+          projectId,
+          images: figures,
+          modelId: "claude-haiku-4-5",
+        });
+      }
+
+      /*
         EMBEDDING IS A SEPARATE STEP AND A SEPARATE FAILURE.
 
         The text is already stored and already useful — the lexical leg of
@@ -357,6 +503,10 @@ async function drain(request: NextRequest) {
         chunks: Number(written ?? 0),
         embedded: embedded.embedded,
         embedError: embedded.error,
+        typedRows: typedWritten || undefined,
+        captioned: captionResult?.captioned,
+        captionSpendRefused: captionResult?.spendRefused || undefined,
+        typedError,
         docType: (appliedType as string | null) ?? undefined,
         classifiedBy: verdict.signals[0],
       });

@@ -1,0 +1,25 @@
+[
+  {
+    "_this_entry_is_a_template": "Copy it, fill it in, set reviewed: true. Until then it is ignored by npm run eval — see the reviewed flag at the bottom. Delete this key when you copy it.",
+
+    "id": "buoy-drift-limit",
+    "question": "ทุ่นลอยน้ำเคลื่อนที่ได้ไกลแค่ไหนจากตำแหน่งติดตั้ง",
+    "question_en": "How far may a moored buoy drift from its installed position?",
+
+    "answer": "ไม่เกิน 500 เมตร",
+    "answer_note": "Write the answer as a person would give it. If the documents do not state it, the correct answer is that they do not — record that instead, with the file that would have said so.",
+
+    "expected_source": {
+      "filename": "TOR-ทุ่นทะเล.docx",
+      "quote": "ต้องไม่เคลื่อนที่เกิน ๕๐๐ เมตร",
+      "page_index": null,
+      "anchor": null
+    },
+    "_quote_note": "VERBATIM, transcribed from the document — Thai numerals as written, tone marks exact. The harness checks that a retrieved chunk CONTAINS this string, whitespace flattened. That is the leg that catches an answer built on the wrong clause of the right file.",
+
+    "commercial": true,
+    "_commercial_note": "true when answering needs a contract, SOW, TOR or cost sheet. The coverage gate must REFUSE these when the file is absent rather than answer from something adjacent.",
+
+    "reviewed": false
+  }
+]

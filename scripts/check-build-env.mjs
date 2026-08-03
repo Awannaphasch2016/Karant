@@ -21,8 +21,59 @@
  */
 
 import "./load-env.mjs";
+import { createConnection } from "node:net";
 
 const problems = [];
+
+/*
+  ----------------------------------------------------------------------------
+  REFUSE TO BUILD OVER A RUNNING DEV SERVER
+  ----------------------------------------------------------------------------
+
+  `next build` and `next dev` share `.next`. Building while the dev server is
+  running overwrites the chunks it is serving, and the dev server does not
+  notice: every route then fails with
+
+      Cannot find module './vendor-chunks/@supabase.js'
+
+  or, worse, serves HTML whose client bundle 404s — so pages render but nothing
+  hydrates, and every button silently does nothing. That reads exactly like a
+  bug in whatever was last edited, and it cost this project two debugging
+  sessions before the cause was found. It happened twice.
+
+  A restart is the only fix once it has happened, so this refuses beforehand.
+  CI and Vercel never have a dev server on the port; the override exists for a
+  deliberate local build.
+  ----------------------------------------------------------------------------
+*/
+const DEV_PORT = Number(process.env.PORT ?? 3000);
+let devServerProblem = false;
+
+async function devServerListening(port) {
+  return new Promise((resolve) => {
+    const socket = createConnection({ port, host: "127.0.0.1" });
+    const done = (v) => { socket.destroy(); resolve(v); };
+    socket.setTimeout(400);
+    socket.once("connect", () => done(true));
+    socket.once("timeout", () => done(false));
+    socket.once("error", () => done(false));
+  });
+}
+
+if (!process.env.KARANT_ALLOW_BUILD_OVER_DEV && (await devServerListening(DEV_PORT))) {
+  devServerProblem = true;
+  problems.push(
+    `Something is listening on port ${DEV_PORT} — almost certainly \`npm run dev\`.
+` +
+    `      \`next build\` writes to the same .next directory the dev server is serving from,
+` +
+    `      and overwriting it breaks that server until it is restarted. Symptoms are
+` +
+    `      "Cannot find module './vendor-chunks/...'" or pages that render but never hydrate.
+` +
+    `      Stop the dev server first, or run: KARANT_ALLOW_BUILD_OVER_DEV=1 npm run build`,
+  );
+}
 
 const url = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
 const key = (
@@ -54,13 +105,25 @@ if (problems.length === 0) process.exit(0);
 console.error(
   [
     "",
-    "Refusing to build — the public Supabase configuration is missing or wrong.",
+    /*
+      The headline has to match the problem. It used to name the Supabase
+      configuration unconditionally, so a dev-server collision was reported as a
+      missing environment variable — sending whoever hit it to check `.env.local`,
+      where nothing was wrong.
+    */
+    devServerProblem && problems.length === 1
+      ? "Refusing to build — a dev server is running on the same .next directory."
+      : "Refusing to build — the build-time configuration is missing or wrong.",
     "",
     ...problems.map((p) => `  · ${p}`),
     "",
-    "These are inlined into the browser bundle AT BUILD TIME. A build without",
-    "them succeeds, and then every route returns HTTP 500 at runtime — a green",
-    "deployment over a dead site.",
+    ...(devServerProblem && problems.length === 1
+      ? []
+      : [
+          "NEXT_PUBLIC_* values are inlined into the browser bundle AT BUILD TIME. A",
+          "build without them succeeds, and then every route returns HTTP 500 at",
+          "runtime — a green deployment over a dead site.",
+        ]),
     "",
     "Local:   set them in .env.local",
     "Vercel:  Project > Settings > Environment Variables, then REDEPLOY.",

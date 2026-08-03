@@ -72,6 +72,39 @@ const hasThai = (s) => /[฀-๿]/.test(s);
  */
 const flatten = (s) => nfc(s).replace(/\s+/g, " ").trim();
 
+/**
+ * A question above this much overlap with its own supporting passage is quoting
+ * it, not asking about it. 0.5 is deliberately loose: some overlap is
+ * unavoidable and correct — a question about a payment milestone will contain
+ * the word for "payment" — so this is set to catch copying, not vocabulary.
+ */
+const LEAK_LIMIT = 0.5;
+
+/**
+ * Share of the QUESTION's character trigrams that also appear in the passage.
+ *
+ * Character trigrams rather than words, for the same reason the rest of this
+ * repo avoids word boundaries in Thai: Postgres has no Thai tokeniser, and a
+ * space-splitting metric would score every Thai question as a single token.
+ * Denominator is the question, not the union — a short question fully contained
+ * in a long passage must read as 100% leaked, and a Jaccard would dilute that to
+ * near zero.
+ */
+function trigramLeak(question, passage) {
+  const grams = (t) => {
+    const a = Array.from(flatten(t).replace(/\s/g, ""));
+    const out = new Set();
+    for (let i = 0; i + 3 <= a.length; i++) out.add(a.slice(i, i + 3).join(""));
+    return out;
+  };
+  const Q = grams(question);
+  if (!Q.size) return 0;
+  const P = grams(passage);
+  let shared = 0;
+  for (const g of Q) if (P.has(g)) shared++;
+  return shared / Q.size;
+}
+
 const segment = (s) => {
   const t = nfc(s);
   if (!hasThai(t)) return t;
@@ -99,16 +132,35 @@ async function embed(texts) {
   return out;
 }
 
-function load(name) {
+/**
+ * Load a case file, DROPPING anything not marked `reviewed: true`.
+ *
+ * `scripts/build-golden-candidates.mjs` drafts candidates by pulling real
+ * passages out of the corpus. That removes the clerical half of the work and
+ * none of the judgement — a drafted question inherits the passage's vocabulary,
+ * and a drafted answer is empty.
+ *
+ * So a draft must not be able to become a measurement by being left alone. Any
+ * entry without `reviewed: true` is dropped here and REPORTED, rather than
+ * quietly inflating a score that is supposed to mean a human checked it.
+ *
+ * `questions.json` is machine-derived by design and is exempt — it never
+ * claims to measure answer quality, and the harness says so on every run.
+ */
+function load(name, { requireReviewed = false } = {}) {
   const p = join(EVAL_DIR, name);
-  if (!existsSync(p)) return [];
+  if (!existsSync(p)) return { cases: [], unreviewed: 0 };
+  let parsed;
   try {
-    const parsed = JSON.parse(readFileSync(p, "utf8"));
-    return Array.isArray(parsed) ? parsed : [];
+    parsed = JSON.parse(readFileSync(p, "utf8"));
   } catch (e) {
     console.error(`${name} is not valid JSON: ${e.message}`);
     process.exit(1);
   }
+  const all = Array.isArray(parsed) ? parsed : [];
+  if (!requireReviewed) return { cases: all, unreviewed: 0 };
+  const cases = all.filter((c) => c?.reviewed === true);
+  return { cases, unreviewed: all.length - cases.length };
 }
 
 /**
@@ -125,6 +177,9 @@ async function score(client, cases, projectIds, label) {
   let reciprocalTotal = 0;
   let citationChecked = 0;
   let citationValid = 0;
+  let leakChecked = 0;
+  let leakTotal = 0;
+  const leaky = [];
   const misses = [];
 
   for (let i = 0; i < cases.length; i++) {
@@ -168,6 +223,24 @@ async function score(client, cases, projectIds, label) {
       citationChecked++;
       const needle = flatten(quote);
       if (rows.some((r) => flatten(r.text).includes(needle))) citationValid++;
+
+      /*
+        VOCABULARY LEAK — how much of the question is lifted from the passage.
+
+        A question written by reading the answer shares the answer's wording, so
+        retrieval matches on terms a real user would never have typed and recall
+        comes out flattering. It is the failure this whole set is vulnerable to:
+        every candidate was machine-drafted FROM its passage, and the drafting
+        note says so.
+
+        Reported, never subtracted. Quietly adjusting a score to compensate would
+        hide the problem inside the number that is supposed to expose it — the
+        set needs fixing, not the arithmetic.
+      */
+      leakChecked++;
+      const leak = trigramLeak(c.question, quote);
+      leakTotal += leak;
+      if (leak >= LEAK_LIMIT) leaky.push(`${c.id ?? c.question.slice(0, 40)} (${(leak * 100).toFixed(0)}%)`);
     }
   }
 
@@ -178,6 +251,9 @@ async function score(client, cases, projectIds, label) {
     mrr: reciprocalTotal / cases.length,
     citationChecked,
     citationValidity: citationChecked ? citationValid / citationChecked : null,
+    leakChecked,
+    leakMean: leakChecked ? leakTotal / leakChecked : null,
+    leaky: leaky.slice(0, 6),
     dense: Boolean(vectors),
     misses: misses.slice(0, 8),
   };
@@ -200,6 +276,17 @@ function report(now, before) {
     now.citationChecked
       ? `    citation validity   ${pct(now.citationValidity)}${delta("citationValidity")}   (${now.citationChecked} case(s) carry a quote)`
       : `    citation validity     n/a   no case carries a verbatim quote — nothing to check`,
+    /*
+      Printed beside the score it distorts, not in a separate section. A reader
+      who sees 95% recall needs the leak figure in the same glance, because a
+      high one means the questions were written from the passages and the recall
+      is measuring the copy, not the retrieval.
+    */
+    now.leakChecked
+      ? `    vocabulary leak     ${pct(now.leakMean)}   (question wording lifted from its own passage)` +
+        (now.leaky.length ? `
+      [33m${now.leaky.length} case(s) over ${LEAK_LIMIT * 100}%: ${now.leaky.join(", ")}[0m` : "")
+      : "",
   );
   if (now.misses.length) console.log(`    missed: ${now.misses.join(", ")}`);
 }
@@ -238,14 +325,35 @@ if (corpus[0].c === 0) {
 }
 
 const projectIds = projects.map((p) => p.id);
-const machine = await score(client, load("questions.json"), projectIds, "questions.json  (machine-derived — a regression detector)");
-const golden = await score(client, load("golden.json"), projectIds, "golden.json  (hand-transcribed — the real measurement)");
+const machineSet = load("questions.json");
+const goldenSet = load("golden.json", { requireReviewed: true });
+const draftSet = load("golden-candidates.json", { requireReviewed: true });
+
+const machine = await score(client, machineSet.cases, projectIds, "questions.json  (machine-derived — a regression detector)");
+const golden = await score(client, goldenSet.cases, projectIds, "golden.json  (hand-transcribed — the real measurement)");
 await client.end();
 
 const before = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, "utf8")) : null;
 
 if (machine) report(machine, before?.machine);
 if (golden) report(golden, before?.golden);
+
+/*
+  DRAFTS ARE COUNTED AND NAMED, NEVER SCORED.
+
+  A candidate file quietly sitting at 120 entries while the golden set reads 0
+  is exactly the state this reporting exists to make visible — the work looks
+  done from the file listing and is not done at all.
+*/
+if (draftSet.unreviewed) {
+  console.log(`\n  golden-candidates.json  —  \x1b[33m${draftSet.unreviewed} DRAFT(S), NOT SCORED\x1b[0m`);
+  console.log("    Machine-drafted from the corpus: real quotes, real citations, drafted");
+  console.log("    questions. Each needs its question rewritten as a client would ask it and");
+  console.log("    its answer written, then `reviewed: true`, before it counts for anything.");
+}
+if (goldenSet.unreviewed) {
+  console.log(`\n  golden.json  —  \x1b[33m${goldenSet.unreviewed} ENTR(IES) NOT MARKED reviewed: true — IGNORED\x1b[0m`);
+}
 
 /*
   An empty golden set is reported LOUDLY and every run, because a green

@@ -387,8 +387,11 @@ if (env("INTERNAL_API_SECRET") && env("INTERNAL_API_SECRET") === env("CRON_SECRE
 section("Deferred");
 for (const [name, when] of [
   ["ANTHROPIC_API_KEY", "S3/S5"],
-  ["AZURE_DOCINTEL_ENDPOINT", "S4 — and the ocr component is held at not_ready"],
-  ["AZURE_DOCINTEL_KEY", "S4 — and the ocr component is held at not_ready"],
+  ["AZURE_DOCINTEL_ENDPOINT", "S4 — optional. Step 7 now defaults to a vision model through OpenRouter; Azure adds the coordinates that make a scanned citation quotable"],
+  ["AZURE_DOCINTEL_KEY", "S4 — optional. Step 7 now defaults to a vision model through OpenRouter; Azure adds the coordinates that make a scanned citation quotable"],
+  // Blank is the CORRECT state until a customer has agreed in writing that
+  // OpenRouter may process their documents — see 0023 and src/lib/ai/provider-notice.ts.
+  ["OPENROUTER_API_KEY", "only if an admin selects the OpenRouter provider"],
 ]) {
   const v = env(name);
   if (!v) skip(name, `blank — needed in ${when}`);

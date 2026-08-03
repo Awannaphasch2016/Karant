@@ -1,0 +1,435 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { ChunksHelp } from "./ChunksHelp";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * One project: what is in it, what is still working, and what is missing.
+ *
+ * The projects list answers "is this project ready" with a chip. This answers
+ * "why not, and what do I do about it" — which is the question the chip
+ * provokes and, until now, had no page to send anyone to.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY EVERY DOCUMENT IS LISTED, INCLUDING THE ONES THAT WENT WRONG
+ * ---------------------------------------------------------------------------
+ *
+ * A document that failed extraction, or is still pending, or produced zero
+ * chunks, is INVISIBLE to search — and a user who uploaded it has no way to
+ * know that from anywhere else in the product. Showing only the healthy ones
+ * would make the corpus look complete while it is not, which is the same class
+ * of error as reporting absence of a clause as absence of an obligation.
+ */
+
+/**
+ * Documents per page.
+ *
+ * Paged rather than capped: a hard limit silently hides documents, and a
+ * document nobody can see is indistinguishable from one that was never
+ * uploaded — which is the confusion this page exists to remove.
+ */
+const PAGE_SIZE = 30;
+
+const STATUS: Record<string, { label: string; chip: string; note?: string }> = {
+  pending:    { label: "Queued",     chip: "k-chip-quiet", note: "Waiting for the extraction worker." },
+  extracting: { label: "Extracting", chip: "k-chip-ink",   note: "Being parsed now." },
+  extracted:  { label: "Extracted",  chip: "k-chip-ink" },
+  captioning: { label: "Captioning", chip: "k-chip-ink" },
+  chunked:    { label: "Indexed",    chip: "k-chip-ink",   note: "Searchable by keyword; vectors still to come." },
+  embedded:   { label: "Searchable", chip: "k-chip-verify" },
+  failed:     { label: "Failed",     chip: "k-chip-crit" },
+  skipped_duplicate: { label: "Duplicate", chip: "k-chip-quiet", note: "Already held under another name." },
+};
+
+/** In sync with `karant_commercial_doc_types()` in 0017. */
+const COMMERCIAL = new Set(["contract", "sow", "cost_sheet", "tor"]);
+
+const COVERAGE_REASON: Record<string, string> = {
+  no_documents: "No documents yet",
+  no_commercial_documents_uploaded: "No commercial documents uploaded",
+  commercial_documents_not_ready: "Commercial documents still processing",
+  ok: "Ready for commercial questions",
+};
+
+type Coverage = {
+  ready: boolean;
+  reason: string;
+  missing_files: string[];
+  docs_total: number;
+  docs_embedded: number;
+  critical_total: number;
+  critical_embedded: number;
+  fragments: string[];
+};
+
+type DocRow = {
+  id: string;
+  filename: string;
+  doc_type: string | null;
+  status: string;
+  page_count: number | null;
+  size_bytes: number | null;
+  has_text_layer: boolean | null;
+  last_error: string | null;
+  created_at: string;
+};
+
+/**
+ * Contract value, in baht.
+ *
+ * CLAUDE.md: "`฿` stays for `contract_value_thb`, which genuinely is baht — but
+ * never for a `*Usd` field." The sign is U+0E3F, inside the Thai block, so the
+ * `no-thai-in-ui` guard stops on it — correctly, since that guard cannot tell
+ * currency from language.
+ *
+ * Pulled out of the JSX for a practical reason as well as a tidy one: the guard
+ * honours a marker on the line or in a plain comment block above it, and a JSX
+ * `{/* … *\/}` is neither.
+ */
+function formatBaht(value: number | string | null): string {
+  if (!value) return "";
+  // guard-allow:no-thai-in-ui — U+0E3F BAHT SIGN, currency not language
+  return ` · ฿${Number(value).toLocaleString("en-GB")}`;
+}
+
+function formatBytes(n: number | null): string {
+  if (!n) return "—";
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+  return `${(n / 1048576).toFixed(1)} MB`;
+}
+
+export default async function ProjectPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { id } = await params;
+  const { page: pageParam } = await searchParams;
+  const page = Math.max(1, Number(pageParam) || 1);
+  const supabase = await createClient();
+
+  /*
+    RLS decides whether this row is visible. A project outside the caller's
+    assignments returns no row and this 404s — the same answer a project that
+    does not exist gives, which is deliberate: distinguishing them would confirm
+    the existence of another tenant's project to someone who cannot read it.
+  */
+  const { data: project } = await supabase
+    .from("projects")
+    .select("id, name, slug, status, client_id, contract_value_thb, created_at")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!project) notFound();
+
+  const [{ data: client }, { data: docs, count: docCount }, { data: cov }] = await Promise.all([
+    project.client_id
+      ? supabase.from("clients").select("name").eq("id", project.client_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    /*
+      `count: "exact"` so the pager knows how many pages exist. Ordered oldest
+      first so a document's number is STABLE — newest-first would renumber every
+      row each time something is uploaded, and "#7" in a conversation would stop
+      meaning anything an hour later.
+    */
+    supabase
+      .from("documents")
+      .select(
+        "id, filename, doc_type, status, page_count, size_bytes, has_text_layer, last_error, created_at",
+        { count: "exact" },
+      )
+      .eq("project_id", id)
+      .order("created_at", { ascending: true })
+      .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
+    supabase.rpc("check_coverage", { p_project_id: id }),
+  ]);
+
+  const documents = (docs ?? []) as DocRow[];
+  const totalDocuments = docCount ?? documents.length;
+  const pageCount = Math.max(1, Math.ceil(totalDocuments / PAGE_SIZE));
+  const firstNumber = (page - 1) * PAGE_SIZE + 1;
+  const coverage = (cov as Coverage[] | null)?.[0] ?? null;
+
+  /*
+    COUNTED IN SQL, NOT BY FETCHING ROWS.
+
+    The first version selected every chunk and counted in JavaScript. PostgREST
+    caps a response at 1,000 rows, so on this corpus it read 1,000 of 2,030 and
+    reported the rest as ZERO — the page then said "20 documents produced no
+    text", in red, about documents that were indexed perfectly well. A count
+    that silently truncates accuses the pipeline of losing work it did not lose.
+  */
+  const { data: counts } = await supabase.rpc("document_chunk_counts", { p_project_id: id });
+  const chunkCount = new Map<string, number>();
+  const citableCount = new Map<string, number>();
+  for (const c of (counts ?? []) as unknown as { document_id: string; chunks: number; citable_chunks: number }[]) {
+    chunkCount.set(c.document_id, Number(c.chunks));
+    citableCount.set(c.document_id, Number(c.citable_chunks));
+  }
+
+  /*
+    THE DOCUMENTS THE COVERAGE GATE IS WAITING ON.
+
+    "Commercial documents still processing" is true and useless on its own. This
+    is the list behind it: which files, what state, and whether anything is
+    stuck rather than merely slow.
+  */
+  const commercial = documents.filter((d) => d.doc_type && COMMERCIAL.has(d.doc_type));
+  const blocking = commercial.filter((d) => d.status !== "embedded");
+
+  const working = documents.filter((d) =>
+    ["pending", "extracting", "extracted", "captioning", "chunked"].includes(d.status));
+  const failed = documents.filter((d) => d.status === "failed");
+  const silent = documents.filter(
+    (d) => ["chunked", "embedded"].includes(d.status) && (chunkCount.get(d.id) ?? 0) === 0);
+
+  return (
+    <div className="p-4 sm:p-6 lg:p-10 max-w-6xl mx-auto w-full">
+      <Link href="/projects" className="k-muted text-sm hover:underline">
+        ← All projects
+      </Link>
+
+      <div className="flex items-start justify-between gap-4 flex-wrap mt-3 mb-6">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold break-words">{project.name}</h1>
+          <p className="k-muted text-sm mt-1">
+            {client?.name ? `${client.name} · ` : ""}
+            <span className="k-mono">{project.slug}</span>
+            {formatBaht(project.contract_value_thb)}
+          </p>
+        </div>
+        <Link href="/upload" className="k-btn text-sm px-4 py-2 shrink-0">
+          Add documents
+        </Link>
+      </div>
+
+      {/* --- readiness, and what it is waiting for ------------------------- */}
+      {coverage && (
+        <section
+          className="k-card p-4 sm:p-5 mb-6"
+          style={{
+            borderLeft: `3px solid var(${coverage.ready ? "--verify" : coverage.reason === "no_documents" ? "--line" : "--crit"})`,
+          }}
+        >
+          <div className="flex items-baseline gap-3 flex-wrap">
+            <h2 className="font-bold">{COVERAGE_REASON[coverage.reason] ?? coverage.reason}</h2>
+            <span className="k-mono text-[11px] k-muted">{coverage.reason}</span>
+          </div>
+
+          <div className="flex gap-4 sm:gap-6 flex-wrap mt-3 text-sm">
+            <Stat label="Documents searchable" value={`${coverage.docs_embedded} / ${coverage.docs_total}`} />
+            <Stat label="Commercial searchable" value={`${coverage.critical_embedded} / ${coverage.critical_total}`} />
+            <Stat label="Chunks indexed" value={[...chunkCount.values()].reduce((a, b) => a + b, 0).toLocaleString("en-GB")} />
+          </div>
+
+          {/*
+            The list behind "still processing". Without it the message names a
+            state and gives no way to act on it — which is what it did before.
+          */}
+          {blocking.length > 0 && (
+            <div className="mt-4">
+              <p className="text-xs font-bold uppercase tracking-wide k-muted mb-2">
+                Waiting on {blocking.length} commercial document{blocking.length === 1 ? "" : "s"}
+              </p>
+              <ul className="space-y-1.5">
+                {blocking.map((d) => {
+                  const st = STATUS[d.status] ?? { label: d.status, chip: "k-chip-quiet" };
+                  return (
+                    <li key={d.id} className="flex items-baseline gap-2 flex-wrap text-sm">
+                      <span className={`k-chip ${st.chip} shrink-0`}>{st.label}</span>
+                      <span className="break-all">{d.filename}</span>
+                      {d.status === "failed" && d.last_error && (
+                        <span className="text-xs" style={{ color: "var(--crit)" }}>
+                          {d.last_error.slice(0, 120)}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {coverage.missing_files.length > 0 && (
+            <div className="mt-4">
+              <p className="text-xs font-bold uppercase tracking-wide k-muted mb-1">
+                Named as missing
+              </p>
+              <p className="k-mono text-xs break-all">{coverage.missing_files.join(" · ")}</p>
+            </div>
+          )}
+
+          {/*
+            Reporting absence of a clause as absence of an obligation is the
+            worst output this product can produce. So a project that is not
+            ready says what that means for answers, on the page, every time.
+          */}
+          {!coverage.ready && (
+            <p className="k-muted text-xs mt-4">
+              Commercial questions are refused for this project until the documents above are
+              searchable. That refusal is deliberate: an answer drawn from an incomplete corpus
+              would report a missing clause as a missing obligation.
+            </p>
+          )}
+        </section>
+      )}
+
+      {/* --- anything a user needs to act on ------------------------------- */}
+      {(failed.length > 0 || silent.length > 0 || working.length > 0) && (
+        <div className="flex gap-2 flex-wrap mb-4 text-sm">
+          {working.length > 0 && <span className="k-chip k-chip-ink">{working.length} still processing</span>}
+          {failed.length > 0 && <span className="k-chip k-chip-crit">{failed.length} failed</span>}
+          {silent.length > 0 && (
+            <span className="k-chip k-chip-crit" title="Indexed but produced no text — invisible to search">
+              {silent.length} produced no text
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* --- the documents ------------------------------------------------ */}
+      <h2 className="font-bold mb-2">
+        Documents <span className="k-muted font-normal">({documents.length.toLocaleString("en-GB")})</span>
+      </h2>
+
+      {documents.length === 0 ? (
+        <div className="k-card p-6">
+          <p className="font-medium text-sm mb-1">Nothing uploaded yet</p>
+          <p className="k-muted text-sm">
+            Documents added to this project appear here with what the extractor made of them.
+          </p>
+        </div>
+      ) : (
+        <div className="k-card overflow-x-auto">
+          <table className="w-full text-sm min-w-[40rem]">
+            <thead>
+              <tr className="k-muted text-[11px] uppercase tracking-wide">
+                <th className="text-right px-2 sm:px-3 py-3 font-medium w-10">#</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">File</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">Type</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">State</th>
+                <th className="text-right px-3 sm:px-4 py-3 font-medium">Pages</th>
+                <th className="text-right px-3 sm:px-4 py-3 font-medium whitespace-nowrap">
+                  Chunks <ChunksHelp />
+                </th>
+                <th className="text-right px-3 sm:px-4 py-3 font-medium">Size</th>
+              </tr>
+            </thead>
+            <tbody>
+              {documents.map((d, i) => {
+                const st = STATUS[d.status] ?? { label: d.status, chip: "k-chip-quiet" };
+                const total = chunkCount.get(d.id) ?? 0;
+                const citable = citableCount.get(d.id) ?? 0;
+                return (
+                  <tr key={d.id} style={{ borderTop: "1px solid var(--line)" }}>
+                    {/*
+                      Numbered from the page offset, ordered oldest first, so a
+                      row's number does not move when something new is uploaded.
+                      A number that changes under you is worse than none.
+                    */}
+                    <td className="px-2 sm:px-3 py-3 text-right k-tabular k-muted text-xs align-top">
+                      {firstNumber + i}
+                    </td>
+                    <td className="px-3 sm:px-4 py-3">
+                      <div className="break-all">{d.filename}</div>
+                      {d.status === "failed" && d.last_error && (
+                        <div className="text-xs mt-1" style={{ color: "var(--crit)" }}>
+                          {d.last_error.slice(0, 160)}
+                        </div>
+                      )}
+                      {d.has_text_layer === false && (
+                        <div className="k-muted text-xs mt-1">
+                          Scanned — no text layer. Read by transcription, never quotable.
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-3 sm:px-4 py-3">
+                      <span className="k-mono text-xs">{d.doc_type ?? "—"}</span>
+                    </td>
+                    <td className="px-3 sm:px-4 py-3">
+                      <span className={`k-chip ${st.chip}`}>{st.label}</span>
+                      {/*
+                        A chip alone says WHICH state, never whether it is a
+                        resting place or a stop on the way. "Indexed" looks
+                        finished and is not.
+                      */}
+                      {st.note && (
+                        <div className="k-muted text-[11px] mt-1 max-w-[14rem]">{st.note}</div>
+                      )}
+                    </td>
+                    <td className="px-3 sm:px-4 py-3 text-right k-tabular">{d.page_count ?? "—"}</td>
+                    <td className="px-3 sm:px-4 py-3 text-right k-tabular">
+                      {total === 0 ? (
+                        <span style={{ color: "var(--crit)" }} title="No text was extracted — this document cannot be found by search">
+                          0
+                        </span>
+                      ) : (
+                        <>
+                          {total.toLocaleString("en-GB")}
+                          {/*
+                            Non-citable chunks are transcriptions and captions:
+                            they inform an answer and may never be quoted. A
+                            single total would hide that entirely.
+                          */}
+                          {citable < total && (
+                            <span className="k-muted text-xs"> · {total - citable} unquotable</span>
+                          )}
+                        </>
+                      )}
+                    </td>
+                    <td className="px-3 sm:px-4 py-3 text-right k-tabular">{formatBytes(d.size_bytes)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* --- pager -------------------------------------------------------- */}
+      {pageCount > 1 && (
+        <nav className="flex items-center justify-between gap-3 flex-wrap mt-4" aria-label="Documents pagination">
+          <p className="k-muted text-xs k-tabular">
+            {firstNumber.toLocaleString("en-GB")}–
+            {Math.min(page * PAGE_SIZE, totalDocuments).toLocaleString("en-GB")} of{" "}
+            {totalDocuments.toLocaleString("en-GB")}
+          </p>
+          <div className="flex items-center gap-2 flex-wrap">
+            {page > 1 ? (
+              <Link href={`?page=${page - 1}`} className="k-btn-ghost text-xs px-3 py-1.5">
+                ← Previous
+              </Link>
+            ) : (
+              <span className="k-btn-ghost text-xs px-3 py-1.5 opacity-40">← Previous</span>
+            )}
+            <span className="k-muted text-xs k-tabular px-1">
+              Page {page} of {pageCount}
+            </span>
+            {page < pageCount ? (
+              <Link href={`?page=${page + 1}`} className="k-btn-ghost text-xs px-3 py-1.5">
+                Next →
+              </Link>
+            ) : (
+              <span className="k-btn-ghost text-xs px-3 py-1.5 opacity-40">Next →</span>
+            )}
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div className="k-muted text-[11px] uppercase tracking-wide">{label}</div>
+      <div className="k-tabular font-bold">{value}</div>
+    </div>
+  );
+}
+

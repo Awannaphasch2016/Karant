@@ -7,9 +7,12 @@ import {
   MODELS_BY_ID,
   PROVIDERS,
   modelsFor,
+  modelAccepted,
+  acceptedCapabilities,
   type ComponentId,
   type ProviderId,
 } from "@/lib/ai/catalogue";
+import { PROVIDER_NOTICE_VERSION, noticeFor } from "@/lib/ai/provider-notice";
 
 type Result = { ok: boolean; message: string };
 
@@ -35,13 +38,23 @@ function validate(componentId: string, modelId: string): Result | null {
     return { ok: false, message: `Unknown model "${modelId}".` };
   }
 
-  // Capability is the real constraint: an embedding model must never be
-  // selectable for the answer path. The UI filters the options, but the UI is
-  // not the boundary — a hand-crafted POST has to be refused here too.
-  if (!model.capabilities.includes(component.capability)) {
+  /*
+    Capability is the real constraint: an embedding model must never be
+    selectable for the answer path. The UI filters the options, but the UI is not
+    the boundary — a hand-crafted POST has to be refused here too.
+
+    `modelAccepted` rather than a second copy of the rule. This read
+    `model.capabilities.includes(component.capability)`, which was the same test
+    until step 7 gained `accepts: ["ocr", "vision"]`. After that the picker
+    offered every vision model for OCR Reader and this refused all of them —
+    "Claude Haiku 4.5 cannot do ocr" — for a step whose default IS a vision
+    model. The screen argued with itself and nothing could be saved.
+  */
+  if (!modelAccepted(component, model)) {
+    const accepted = acceptedCapabilities(component).join(" or ");
     return {
       ok: false,
-      message: `${model.label} cannot do "${component.capability}", so it cannot run ${component.label}.`,
+      message: `${model.label} cannot do "${accepted}", so it cannot run ${component.label}.`,
     };
   }
 
@@ -51,9 +64,58 @@ function validate(componentId: string, modelId: string): Result | null {
 export async function setComponentModel(
   componentId: string,
   modelId: string,
+  /**
+   * The notice version the administrator was shown, when the chosen provider
+   * adds a sub-processor.
+   *
+   * Optional in the signature and MANDATORY in the database: 0023's
+   * `set_ai_model_acknowledged()` refuses the write when the provider needs one
+   * and this is absent. That ordering is deliberate — a check that lives only
+   * in the server action is bypassed by the next server action somebody writes.
+   */
+  acknowledgedNoticeVersion?: string,
 ): Promise<Result> {
   const invalid = validate(componentId, modelId);
   if (invalid) return invalid;
+
+  const model = MODELS_BY_ID.get(modelId)!;
+  const provider = PROVIDERS[model.provider];
+
+  /*
+    Refused here as well as in the database, so the administrator gets a
+    sentence instead of a constraint violation. The database remains the
+    boundary; this is courtesy.
+  */
+  if (provider.needsAcknowledgement && !acknowledgedNoticeVersion) {
+    return {
+      ok: false,
+      message:
+        `${provider.label} adds a processor to your customers' documents. ` +
+        `Read and acknowledge the disclosure before selecting it.`,
+    };
+  }
+
+  /*
+    A provider with no key configured is refused BEFORE the setting is written.
+
+    Saving it anyway would leave every ingest failing at the vendor call with a
+    message about a missing environment variable, long after the person who
+    changed the setting has gone — and the document would look broken rather
+    than the configuration.
+  */
+  if (provider.needsAcknowledgement) {
+    const notice = noticeFor(model.provider);
+    if (!notice) {
+      return { ok: false, message: `No disclosure text exists for ${provider.label}. Refusing to enable it.` };
+    }
+    if (acknowledgedNoticeVersion !== PROVIDER_NOTICE_VERSION) {
+      return {
+        ok: false,
+        message:
+          "The disclosure has changed since it was shown to you. Reload the page and read it again.",
+      };
+    }
+  }
 
   const supabase = await createClient();
 
@@ -61,44 +123,33 @@ export async function setComponentModel(
   const orgId = whoami?.[0]?.org_id;
   if (!orgId) return { ok: false, message: "Could not find your organisation." };
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  /*
+    ONE WRITE PATH, THROUGH THE FUNCTION THAT CANNOT SEPARATE THE
+    ACKNOWLEDGEMENT FROM THE SETTING.
 
-  const { data, error } = await supabase
-    .from("ai_settings")
-    .upsert(
-      {
-        org_id: orgId,
-        component_id: componentId,
-        model_id: modelId,
-        updated_by: user?.id ?? null,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "org_id,component_id" },
-    )
-    .select("component_id");
+    The previous direct `upsert` on ai_settings is gone rather than kept as a
+    fast path for providers that need no acknowledgement. Two write paths means
+    the safe one is the one nobody uses by accident.
+  */
+  const { error } = await supabase.rpc("set_ai_model_acknowledged", {
+    p_org_id: orgId,
+    p_component_id: componentId,
+    p_model_id: modelId,
+    p_provider: model.provider,
+    p_notice_version: acknowledgedNoticeVersion ?? undefined,
+  });
 
   if (error) {
+    // RLS refuses by writing nothing; 0023 refuses loudly. Both surface here.
+    if (/permission denied|row-level security/i.test(error.message)) {
+      return { ok: false, message: "You do not have permission to change this — admin and owner only." };
+    }
     return { ok: false, message: `Save failed: ${error.message}` };
-  }
-  if (!data?.length) {
-    return {
-      ok: false,
-      message: "You do not have permission to change this — admin and owner only.",
-    };
   }
 
   revalidatePath("/admin");
   return { ok: true, message: "Saved." };
 }
-
-/**
- * Clearing is not the same as saving the default. An absent row follows the
- * catalogue default forever; a stored default freezes today's choice and stops
- * tracking it. Both are legitimate, so both are offered — but they are
- * different facts and the UI must not conflate them.
- */
 export async function clearComponentModel(componentId: string): Promise<Result> {
   if (!COMPONENTS_BY_ID.has(componentId as ComponentId)) {
     return { ok: false, message: `Unknown component "${componentId}".` };

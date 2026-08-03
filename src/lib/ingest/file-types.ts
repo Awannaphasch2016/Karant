@@ -8,16 +8,29 @@
  *
  * READINESS IS PART OF THE MODEL, NOT A FEATURE FLAG BOLTED ON TOP.
  *
- * Three types are held pending a decision: scanned PDF pages, images that
- * contain text, and images that do not. They are held because they are the only
- * types that reach a paid vendor, and the vendor choice is not settled.
+ * NOTHING IS ON HOLD as of 2026-08-02. Three types were — scanned PDF pages,
+ * images containing text, and images without — held because they are the only
+ * types that reach a paid vendor and the vendor choice was unsettled. It is
+ * settled: step 7 and step 10b both run Claude through OpenRouter, and all 92
+ * scan-only pages plus 117 captions in this corpus have been paid for and
+ * stored. The table went on saying "pending a decision" after the decision was
+ * made and the money was spent, which is the failure mode this file exists to
+ * prevent, pointed the other way.
  *
- * Held does not mean unimplemented. A held file still uploads, still gets
- * classified, still gets a row, and still shows in the document list — it stops
- * at the point of spend and says so. That distinction matters: a corpus with 81
- * pages sitting in `awaiting_decision` is honest. A corpus that silently
- * indexed 470 pages and pretended to be complete is the failure this product
- * exists to prevent.
+ * WHAT REPLACED THE HOLD IS NOT NOTHING, AND `caveat` IS WHERE IT IS STATED.
+ * Those three routes produce text carrying no coordinates, so their chunks are
+ * stored `citable = false`: retrievable, never quotable. Smaller than a hold,
+ * and for captions permanent — a caption is an inference and no vendor choice
+ * will ever make it something the document said.
+ *
+ * Do not delete a caveat when a hold lifts. The honest-corpus argument applies
+ * to QUOTABILITY exactly as it applied to coverage: a corpus that indexed 470
+ * pages and presented itself as complete is the failure this product exists to
+ * prevent, and so is one that quotes a paraphrase back at a client.
+ *
+ * Held did not mean unimplemented, and ready does not mean unqualified. A file
+ * on either footing uploads, gets classified, gets a row, and appears in the
+ * document list. What differs is where it stops and what it may be used for.
  */
 
 import { NOT_READY_NOTE, type Readiness } from "@/lib/ai/catalogue";
@@ -28,7 +41,7 @@ export { NOT_READY_NOTE };
 export type ExtractionRoute =
   | "none" // typed directly by a human; nothing to extract
   | "in_process" // parsed by our own code, no vendor, no cost
-  | "ocr" // needs Azure Document Intelligence
+  | "ocr" // a scanned page: a vision model today, Azure DI when configured
   | "vision" // needs a vision model to caption
   | "archive"; // expanded, then each entry re-enters this table
 
@@ -44,6 +57,16 @@ export interface FileTypeSpec {
   costNote: string;
   readiness: Readiness;
   holdReason?: string;
+  /**
+   * A standing limitation on a type that is READY — as distinct from
+   * `holdReason`, which explains why one is not.
+   *
+   * These are not interchangeable and the difference is the point. A hold says
+   * "this has not run". A caveat says "this ran, it cost money, and here is what
+   * you may not do with the result". Collapsing the second into the first is how
+   * a lifted hold quietly takes a real limitation with it.
+   */
+  caveat?: string;
 }
 
 export const FILE_TYPES: readonly FileTypeSpec[] = [
@@ -138,17 +161,30 @@ export const FILE_TYPES: readonly FileTypeSpec[] = [
     readiness: "ready",
   },
 
-  // --- on hold -----------------------------------------------------------
+  /*
+    --- paid routes ---------------------------------------------------------
+
+    These were "on hold". They are not: both now run and both have been billed.
+    What each still carries is a limit on what its output may be USED for, which
+    is `caveat`, not `holdReason`.
+  */
   {
     id: "pdf_scanned",
     label: "Scanned PDF pages",
     extensions: [".pdf"],
     route: "ocr",
     anchorKind: "pdf_ocr",
-    costNote: "About $10 per 1,000 pages. Measured at 81 scan-only pages of 551 — roughly $0.78 per project after dedupe.",
-    readiness: "not_ready",
-    holdReason:
-      "Pending a decision on the OCR vendor. Scanned pages are detected and recorded, and wait rather than being sent anywhere.",
+    costNote:
+      "Measured: 81 scan-only pages of 551. All 92 scan pages in this corpus were transcribed for $0.2585 through OpenRouter (Haiku 4.5). Azure Document Intelligence would be about $10 per 1,000 pages — roughly $0.78 a project after dedupe.",
+    readiness: "ready",
+    /*
+      Phrased against the ROUTE, not against a particular model, because step 7
+      is now a choice. Selecting Azure changes this sentence from true to false,
+      and the admin table resolves the live selection rather than reprinting
+      this string blindly — see `admin/page.tsx`.
+    */
+    caveat:
+      "A vision model returns text without coordinates, so these chunks are stored citable = false: searchable, may inform an answer, may never be quoted. Selecting Azure Document Intelligence on step 7 is what makes a scanned page quotable and lets a citation highlight the exact spot on the page.",
   },
   {
     id: "image_with_text",
@@ -156,10 +192,10 @@ export const FILE_TYPES: readonly FileTypeSpec[] = [
     extensions: [".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"],
     route: "ocr",
     anchorKind: "image",
-    costNote: "Same OCR path and price as a scanned page.",
-    readiness: "not_ready",
-    holdReason:
-      "Held with scanned PDF — same vendor decision. Note the real corpus contains zero standalone image files; images arrive embedded inside documents.",
+    costNote: "Same route and price as a scanned page.",
+    readiness: "ready",
+    caveat:
+      "Same limit as a scanned page, and for the same reason. Worth knowing: the real corpus contains zero standalone image files — images arrive embedded inside documents, which is the captioning route below rather than this one.",
   },
   {
     id: "image_no_text",
@@ -167,10 +203,15 @@ export const FILE_TYPES: readonly FileTypeSpec[] = [
     extensions: [".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"],
     route: "vision",
     anchorKind: "image",
-    costNote: "Roughly $0.003 per image after the free filter cascade removes about 78% of them.",
-    readiness: "not_ready",
-    holdReason:
-      "Held with the OCR decision. A caption is an inference, so chunks from this route are stored with citable = false and can never be quoted verbatim.",
+    costNote:
+      "Measured: $0.1807 for the 117 captions this corpus produced, after the free filter cascade cut 215 embedded images to 126. Roughly $0.003 an image.",
+    readiness: "ready",
+    /*
+      PERMANENT, unlike the one above. No vendor decision reaches this: it is
+      not a limitation of the transcription, it is what a caption IS.
+    */
+    caveat:
+      "A caption is an INFERENCE, not text the document contained, so these chunks are stored citable = false permanently. No vendor choice changes that — quoting a caption would attribute the model's own sentence to your client's contract.",
   },
 ] as const;
 
@@ -179,10 +220,14 @@ export const FILE_TYPES_BY_ID: ReadonlyMap<string, FileTypeSpec> = new Map(
 );
 
 /**
- * Extensions we will accept at the upload control. Held types are INCLUDED on
- * purpose — a user should be able to upload a scanned contract today and see it
- * sitting in `awaiting_decision`, rather than be told the file is invalid and
- * conclude the product cannot read contracts at all.
+ * Extensions we will accept at the upload control.
+ *
+ * Every type is included, and that was the point back when three of them were
+ * held: a user should be able to upload a scanned contract and watch it sit in
+ * `awaiting_decision`, rather than be told the file is invalid and conclude the
+ * product cannot read contracts at all. The three are no longer held, so this
+ * list is now simply the full set — but the reasoning is kept because it is what
+ * decides the answer if a type is ever held again.
  */
 export const ACCEPTED_EXTENSIONS: readonly string[] = Array.from(
   new Set(FILE_TYPES.flatMap((t) => t.extensions)),
@@ -193,9 +238,9 @@ export const ACCEPTED_EXTENSIONS: readonly string[] = Array.from(
  * image with text from one without. Only `classifyDocument()` can, by looking
  * at the bytes — which is exactly why classification runs before any paid call.
  *
- * This returns every type an extension *could* be, so the upload UI can warn
- * "this may contain scanned pages, which are on hold" without pretending to
- * know more than it does.
+ * This returns every type an extension *could* be, so the upload UI can say
+ * "this may contain scanned pages, which are transcribed but not quotable"
+ * without pretending to know more than it does.
  */
 export function candidateTypesForExtension(ext: string): FileTypeSpec[] {
   const e = ext.toLowerCase();
@@ -215,3 +260,14 @@ export function extensionIsFullyHeld(ext: string): boolean {
 export const HELD_TYPES: readonly FileTypeSpec[] = FILE_TYPES.filter(
   (t) => t.readiness === "not_ready",
 );
+
+/**
+ * Types that run, cost money, and carry a standing limit on the result.
+ *
+ * KEPT SEPARATE FROM `HELD_TYPES` DELIBERATELY. `HELD_TYPES` is empty today and
+ * the temptation was to leave the admin section rendering off an empty array and
+ * call the job done — which would have removed the paid routes from the screen
+ * entirely at the moment they started spending. The screen must still say what
+ * they are and what their output may not be used for.
+ */
+export const CAVEAT_TYPES: readonly FileTypeSpec[] = FILE_TYPES.filter((t) => t.caveat);

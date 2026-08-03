@@ -80,11 +80,91 @@ Spec: `PHASE-1.md` §1
       `String.length` is not (`ค่าใช้จ่าย` = 10 codepoints, 7 graphemes).
 - [ ] Azure CER is recorded **separately for seal-occluded regions** — an average
       over clean pages hides the only case that matters.
-      **Blocked:** needs `AZURE_DOCINTEL_*`, and the `ocr` component is
-      deliberately held at `readiness: "not_ready"`.
-- [ ] The ToUnicode repair verdict is recorded as go/no-go with a CER number. If
+      **Blocked, and only on credentials.** Needs `AZURE_DOCINTEL_*`.
+
+      *This previously added "and the `ocr` component is deliberately held at
+      readiness: not_ready". That is no longer true and was the more misleading
+      half: step 7 is `ready` and has read 71 pages through OpenRouter since.
+      What is held is the azure-prebuilt-layout MODEL, for want of an endpoint —
+      nothing about seal-occluded CER is waiting on a decision anyone still has
+      to make.*
+
+      **THE OCCLUSION RISK WAS QUANTIFIED WHILE WAITING.** `npm run cer --
+      --occlude` composites two synthetic ink seals over pages whose ground truth
+      IS known — `multiply` blend, so the strokes darken the text beneath rather
+      than replacing it, which is what a stamp does and is harder to read through
+      than a solid patch.
+
+      | Claude Haiku 4.5, same 4 pages | CER | overlap |
+      |---|---:|---:|
+      | baseline | 24.3% | 87.8% |
+      | degraded (scan-like) | 26.2% | 88.8% |
+      | occluded (two seals) | 28.0% | 86.4% |
+
+      🔴 **NO CLIFF — AND THE SLOPE IS NOT ABOVE NOISE.** Haiku's clean-page CER
+      across four separate runs under UNCHANGED conditions has been 28.5, 24.3,
+      26.2 and 28.0. That is a ~4-point spread from run-to-run variance alone,
+      the same size as the occlusion effect. So the honest statement is not
+      "occlusion costs 3.7 points" — it is **no degradation was detectable above
+      noise at n=4**.
+
+      That variance figure bounds every CER number recorded in this sprint and
+      should be quoted with them. It is the same thing the vision comparison
+      found from the other direction: Haiku agrees with its own prior run at
+      0.711.
+
+      ⚠ **This does not close this box and cannot.** The box asks for AZURE's
+      CER, and Azure is the only route that returns coordinates — which is the
+      property the question is really about. Measuring the vision route's
+      occlusion loss says what is being given up meanwhile; it does not answer
+      whether the one vendor that can make a scanned clause quotable is good
+      enough on the pages where it matters. Note the exit criterion's own escape
+      hatch: it says *"Typhoon paired with a coordinate source"*, not "Azure or
+      nothing". Any replacement must supply coordinates. No vision model does —
+      checked: **0 of 180 image-capable models on OpenRouter.**
+- [x] The ToUnicode repair verdict is recorded as go/no-go with a CER number. If
       no-go, the OCR budget rises to ~$3.46/project and that is written into the
       plan, not discovered in S4.
+      **VERDICT: GO. The OCR budget does NOT rise.** `npm run cer` ·
+      `eval/cer-measurement.json`.
+
+      Measured against **real ground truth**: the PDF's own embedded text layer,
+      extracted deterministically by `pdf.js` with no model involved. Render the
+      page, transcribe the image, compare. No human transcription needed, and the
+      416 text-layer pages in this corpus were sitting there the whole time.
+
+      | page class | model | CER | character overlap |
+      |---|---|---:|---:|
+      | glyph_corrupt | claude-haiku-4.5 | 24.6% | **92.7%** |
+      | glyph_corrupt | qwen3-vl-32b | 18.8% | **91.1%** |
+      | clean | claude-haiku-4.5 | 28.5% | 88.0% |
+      | clean | qwen3-vl-32b | 42.7% | 66.1% |
+
+      **Why this is a GO.** If a ToUnicode CMap were broken across a page, the
+      rendered glyphs would still be correct while the extracted text was
+      garbage — so an independent visual transcription would disagree violently
+      with the text layer. It does not. On 4 of the 6 `glyph_corrupt` chunks in
+      the entire corpus, two different models agree with the extracted text at
+      **91–93% of characters**. There is no wholesale corruption to repair.
+
+      That is consistent with CLAUDE.md's own rule that **glyph corruption is per
+      text RUN, not per file**: the residual 7–9% is the size a corrupt run
+      should be. The existing handling already covers it — the run is flagged and
+      stored `citable = false`, so it can inform an answer and can never be
+      quoted. Six chunks corpus-wide does not justify a repair pipeline, and the
+      OCR budget stays at $0.78/project rather than rising to $3.46.
+
+      ⚠ **Read CER here as an UPPER BOUND, not an error rate.** The text layer is
+      stored in the PDF's internal order, which is not always reading order, and
+      carries headers and footers a transcriber places differently. That inflates
+      edit distance without either side being wrong — which is exactly what the
+      gap between 28% CER and 88% character overlap on clean pages is. The
+      order-insensitive number is the one to trust for "did it read the page".
+
+      ⚠ **And it understates difficulty.** These are digitally-born pages. They
+      are cleaner than a stamped, signed, photocopied scan, and the scans are the
+      population that actually reaches the paid route. A model scoring well here
+      is not thereby proven on the 71 scan-only pages.
 - [x] **`show_trgm` recorded. VERDICT: `decisions_question_trgm` stands as a
       FUZZY index. No PGroonga migration — but the limit is now on the record.**
 
@@ -126,10 +206,352 @@ Spec: `PHASE-1.md` §1
       FORCE** (invariant 1, at runtime, not just in the DDL); all 9 functions the
       app calls exist.
 - [ ] The golden set and its scoring script are **committed** — they become the
+      **SCORING SCRIPT AND SCAFFOLD ARE DONE; THE TRANSCRIPTION IS NOT, AND NO
+      TOOL DOES IT.** `npm run eval` · `npm run golden:draft`.
+
+      `eval/golden-candidates.json` holds **120 machine-drafted candidates** —
+      16 `typed` (answer computed from a typed table, checkable against SQL,
+      question is one a software house actually asks) and 104 `clause` (real
+      verbatim quote, drafted question that **must** be rewritten because it
+      inherits the passage's vocabulary).
+
+      **The safeguard is structural, not a convention.** Every draft carries
+      `reviewed: false`; the harness DROPS anything not `reviewed: true` and
+      prints the count every run. Canary-tested both ways: promoting one entry
+      scored it, restoring it returned the set to EMPTY. A draft cannot become a
+      measurement by being left alone.
+
+      `eval/golden.json` ships one fully-worked exemplar, `reviewed: false`, so
+      the shape is self-documenting and counts for nothing.
+
+      ⚠ **The promotion canary produced a real finding.** Scoring one typed
+      candidate gave recall@8 100%, MRR 16.7%, **citation validity 0%** — the
+      right file came back at rank 6, but no chunk in the top 8 contained the
+      supporting quote. That is the citation leg doing its job: an answer built
+      on that retrieval would cite a chunk that does not support it. Candidate
+      quotes are verbatim and present in the index; whether retrieval surfaces
+      them for a given question is exactly what the golden set exists to
+      measure, and on this sample it does not.
       permanent regression harness, and that harness is the real deliverable.
       Hand transcription; no tool substitutes for it.
-- [ ] The vision comparison is recorded. Phase 1 ships all-Claude unless this
+
+      **`npm run golden:lint` — triage, added 2026-08-02.** It sets nothing to
+      `reviewed: true` and never will; promotion stays a human act, which is the
+      entire point of the flag. What it does is stop a person spending an
+      afternoon on entries that could not have worked, and it says so on every
+      run.
+
+      | verdict | n |
+      |---|---|
+      | ready for review | **3** |
+      | need work | **117** |
+      | unusable | **0** |
+
+      **Every one of the 120 quotes resolves against the live index.** That is
+      the finding, and it took three wrong diagnoses to reach:
+
+      - matching quotes with a literal SQL `LIKE` reported **76 unusable**. The
+        spreadsheet chunks store cells newline-separated and the candidate quotes
+        collapsed those to spaces — text that was in the index the whole time
+      - 60 of those were then blamed on a **truncated filename**. There is no
+        truncation; the candidate names are correct at 58 characters. The
+        truncation was in the diagnostic's own console output, at `.slice(0, 52)`
+      - comparing typed answers against `JSON.stringify(rows)` failed for a third
+        reason: stringifying turns a newline into the two characters `\` and `n`
+
+      Matching is now done in JavaScript with the **same `flatten` as
+      `scripts/s3-eval.mjs`** — `nfc` then whitespace collapse — because a lint
+      that disagrees with the harness about what resolves is worse than no lint.
+      Not in SQL: `regexp_replace(k.text, '\s+', ' ', 'g')` is the obvious form
+      and this repo has been bitten by the eaten backslash three times, leaving
+      `'s+'`, which deletes every letter s and answers confidently.
+
+      ⚠ **The recorded citation-validity 0% finding STANDS.** It was worth
+      checking whether that was this same artifact; it is not. `s3-eval.mjs`
+      already flattens both sides correctly, so the quote genuinely was not in
+      the top 8.
+
+      What the 117 actually need, which is now stated per candidate rather than
+      guessed:
+
+      - **104 `clause` candidates are not draft questions.** Every one has an
+        empty answer, no `question_en`, and a "question" that is the first ~80
+        characters of the passage. The only salvageable content is the
+        `(filename, quote, anchor)` triple, so the honest framing is a PASSAGE
+        POOL that a human writes questions against — not 104 drafts to edit
+      - **13 `typed` candidates point `verifiable_by` at an aggregate.**
+        `test_case_summary()`, `defect_summary()`, `risk_summary()` and
+        `register_versus_reality()` each return one row of counts, while the
+        candidate's answer is a row-level defect, risk or blocker description.
+        Neither answer nor quote can appear in a row of totals. Detected by
+        SHAPE — one row, every value a count — so a new summary function is
+        caught without being listed
+      - the remaining **3 typed candidates verify end to end** against
+        `failed_test_cases()` and are the ones worth a reviewer's attention first
+
+      The lint also had to authenticate: `verifiable_by` calls SECURITY DEFINER
+      functions that refuse a null `auth.uid()`, and the first run reported that
+      as a defect in all 16 typed candidates rather than in itself. It now sets
+      `role authenticated` with real JWT claims and rolls back.
+
+      **THE HARNESS NOW MEASURES VOCABULARY LEAK, and the first thing it caught
+      was the number this repo has been quoting.**
+
+      `s3-eval.mjs` reports, beside every score, what share of a question's
+      character trigrams appear in its own supporting passage. A question written
+      by reading the answer shares the answer's wording, so retrieval matches on
+      terms a user would never type and recall comes out flattering.
+
+      Measured on the machine-drafted set that produces the familiar 84% recall@8:
+
+      | | |
+      |---|---|
+      | cases scored | 94 |
+      | recall@8 | 84.0% |
+      | **vocabulary leak** | **100.0%** |
+
+      Every question in it is a verbatim slice of the passage it retrieves. The
+      script has always SAID so — *"a set generated by the system under test
+      cannot measure that system"* — and this is the first time it is a number
+      rather than a sentence. **84% is index self-consistency. It is not
+      retrieval quality and must never be quoted as though it were.**
+
+      Canary-tested both ways, because a metric that has never fired is not a
+      check. Promoting one clause candidate scored it at **100% leak, flagged**;
+      promoting `failed-tc_calendar_8` — a real question, "why did TC_Calendar_8
+      fail testing?" — scored BELOW the threshold and was not flagged. So it
+      discriminates between a copied question and a written one, which is the
+      only thing it is for. Both were restored; `golden.json` is empty again and
+      `npm run eval` reports 0 triples.
+
+      Reported, never subtracted. Adjusting a score to compensate for leak would
+      hide the problem inside the number meant to expose it — the set needs
+      fixing, not the arithmetic.
+
+      Character trigrams rather than words, and the denominator is the QUESTION
+      rather than the union: Postgres has no Thai tokeniser, so a space-splitting
+      metric scores every Thai question as one token, and a Jaccard would dilute
+      a short question fully contained in a long passage to near zero when the
+      right answer is 100%.
+
+      **THE WRITING LOOP IS NOW BUILT: `golden:worksheet` → fill it in →
+      `golden:import`.**
+
+      Reviewing 120 entries of raw JSON, each carrying a passage prefix
+      masquerading as a question, is a job that invites rubber-stamping — and a
+      rubber-stamped golden set is worse than an empty one, because `npm run
+      eval` would then report a number nobody trusts as if it were the
+      measurement. So the worksheet is one block per passage: the quote, its
+      surrounding text in a collapsible, and three blank lines. Typed candidates
+      come first — they already carry a real question and an answer a SQL query
+      verifies, so they need approval rather than authorship.
+
+      `golden:import` is **the only thing in this repo that sets `reviewed:
+      true`**, and it does so on the strength of a human having typed a question.
+      Its guards are the point:
+
+      - an empty question is skipped
+      - **a question identical to the machine draft is skipped** — leaving the
+        drafted line in place is the absence of review, and it is exactly what an
+        unattended import would otherwise promote wholesale
+      - a question with no answer is skipped; without one the citation leg cannot
+        score, and that is the leg that matters most
+      - high vocabulary leak is reported loudly and imported anyway — the author
+        may have a reason, and `npm run eval` will keep surfacing it
+      - `--apply` is required; the default writes nothing
+
+      Canary-tested: a written question (*"if a subcontractor we depend on goes
+      offline mid-project, what did we tell the client we would do?"*) imported
+      cleanly and triggered no leak warning, while the machine draft pasted back
+      verbatim was refused — *"question is unchanged from the machine draft, that
+      is not review"*. Worksheet regenerated afterwards; `golden.json` is
+      untouched and `npm run eval` still reports 0 triples.
+
+      **What remains is the writing, and only the writing.** 40 passages are in
+      the worksheet (`--limit` raises it; 80 are omitted and it says so rather
+      than truncating silently).
+
+      **`npm run golden:repoint` — the 13 aggregates repaired.** Dry by default,
+      `--apply` to write. **Ready for review went 3 → 12.**
+
+      | | |
+      |---|---|
+      | re-pointed to a row-level query | 12 |
+      | quote cleared (answer is a computed total) | 1 |
+      | `reviewed` flags changed | **0** |
+
+      Rows are located by the QUOTE, never by the candidate's id, because
+      **`ref` is not a key.** Measured: `DEF-001` appears twice — the same
+      register is filed as both a test report and a UAT report — and `risks.ref`
+      is a PER-DOCUMENT ORDINAL, so ref `3` carries two different descriptions in
+      two documents while ref `4` in one holds the same text as ref `3` in the
+      other. Where a quote resolves to more than one ref the query becomes
+      `ref in (...)` and the entry gains a note saying which document a reviewer
+      must choose between. Picking the first match would have buried that.
+
+      `how-many-tests-failed` was the opposite case and is left as an aggregate:
+      its answer is COMPUTED, so it has no verbatim source and its passage quote
+      was removed. A computed answer is now verified by requiring the NUMBERS it
+      cites to appear in the aggregate row.
+
+      ⚠ **Two lint rules were wrong and are fixed.** Both would have sent a
+      reviewer to damage correct data:
+      - it demanded the `answer` appear verbatim in the rows. Answers are written
+        as a person would give them — `golden.json`'s own template says so — and
+        `defect-def-001` answers `...ปฏิทินได้ (TC_Calendar_8)` where the row holds
+        only the summary. That flagged 12 entries whose quotes had just verified
+        against the exact row they came from. **The quote is the verifiable link;
+        the answer is not**
+      - it treated a missing quote as fatal for every family, which condemned the
+        one candidate whose quote had correctly just been removed
+
+      Remaining, and unchanged in nature: 104 `clause` candidates still need a
+      human to write real questions, and 108 lack `question_en`. The box stays
+      unticked — PHASE-1 asks for 100–150 hand-transcribed triples and there are
+      still **0**. `npm run eval` continues to report that on every run.
+- [x] The vision comparison is recorded. Phase 1 ships all-Claude unless this
       says otherwise.
+      **RECORDED, AND IT SAYS OTHERWISE.** `npm run vision:compare` +
+      `npm run cer`; `eval/vision-comparison.json`, `eval/cer-measurement.json`.
+
+      **WINNER: Claude Haiku 4.5. Phase 1 keeps shipping Claude.**
+
+      *An earlier version of this box named `qwen3-vl-235b` the winner, on
+      undegraded pages, and that was premature — the degraded run had not been
+      done. The correction is below, and it is the whole reason the run was
+      worth doing.*
+
+      Qwen3-VL-235B is genuinely more accurate on pages that are already clean,
+      and cheaper by 5x. It is not the winner because the pages this route reads
+      are not clean.
+
+      Accuracy against **real ground truth**: the page's own embedded text layer,
+      extracted deterministically by `pdf.js`. Four clean pages and four
+      glyph-corrupt pages, every model on the identical rendered image.
+
+      | model | clean CER | clean overlap | glyph CER | glyph overlap | cost |
+      |---|---:|---:|---:|---:|---:|
+      | claude-haiku-4.5 | 24.3% | 87.8% | 27.3% | 89.3% | $0.0309 |
+      | qwen3-vl-32b | 41.2% | 67.2% | 19.0% | 91.1% | $0.0022 |
+      | **qwen3-vl-235b** | **22.0%** | 86.8% | **17.3%** | **92.4%** | $0.0066 |
+
+      **The averages are not what decided it — the outliers were.** THREE models
+      were marked `ready` today on a good sample and walked back on a later one.
+      That is a caution about the method as much as about the models: one sample
+      is not a measurement, and an average hid the failure every time.
+      - **8B looped**: a repeat over the same six pages produced 28,513
+        characters at 72% Thai with **1,433 `[illegible]` markers**, against
+        11,557 characters and 5 markers on the first pass
+      - **32B returned a different document on 2 of 7 clean pages** — 83.5% CER /
+        23.1% overlap, then 87.0% / 15.8% — while beating Haiku on the rest
+
+      A silent failure that produces fluent text is worse than an expensive one:
+      nothing downstream can tell it from a good page, and it goes into the index
+      looking like evidence. **235B produced no outlier in 14 measured pages**
+      across two independent runs, plus 6 real scan pages in the cost comparison.
+      That, not its average, is why it wins.
+
+      **THEN THE SAME PAGES WERE DEGRADED TO SCAN CONDITIONS, AND IT REVERSED.**
+      `npm run cer -- --degrade` — greyscale, 0.4deg skew, 45% resolution, blur,
+      JPEG q38. Ground truth is untouched, because the text layer is not part of
+      the image.
+
+      | model | clean CER | clean overlap | glyph CER | glyph overlap |
+      |---|---:|---:|---:|---:|
+      | **claude-haiku-4.5** | 26.2% | **88.8%** | 32.6% | 87.5% |
+      | qwen3-vl-235b | 43.4% | **62.9%** | **16.9%** | **92.7%** |
+
+      **235B collapsed on a degraded page**: 49.2% CER / 53.6% overlap, against
+      22.5% / 81.4% on that identical page undegraded — while Haiku held at
+      15.0% / 90.6% on the same degraded image. Held again, under the same rule
+      its 8B and 32B siblings were held under.
+
+      What makes that decisive rather than unlucky is the population. **Degraded
+      pages ARE the paid OCR route.** A model that loses half a page there fails
+      on exactly the input it would be selected to read, and fails silently —
+      fluent text, and nothing downstream able to tell.
+
+      Haiku is not the winner for being the most accurate. On undegraded pages it
+      is not. It wins for **degrading gracefully**, which is the property this
+      route needs and the one an average over clean pages never shows.
+
+      Worth keeping: 235B beat Haiku on glyph-corrupt pages in BOTH runs
+      (16.9–17.3% CER against 27.3–32.6%). If step 7 is ever pointed at
+      text-layer pages rather than scans, that hold should be revisited on that
+      evidence rather than carried over.
+
+      ⚠ **The degradation is a floor, not a forecast.** A real scan also carries
+      stamps, signatures, bleed-through from the reverse side and a photocopier's
+      streaks, none of it simulated. Surviving this proves less than failing it
+      disproves — which is exactly how it was used: to disqualify, not to
+      certify.
+
+      ⚠ **Two limits on every number above.** CER is an UPPER BOUND — the text
+      layer sits in the PDF's internal order, not always reading order, which is
+      why clean pages show ~24% CER against ~88% character overlap; the
+      order-insensitive column is the one to trust for "did it read the page".
+      And these are digitally-born pages, cleaner than the stamped, photocopied
+      scans that reach OCR, so every score here flatters every model equally.
+
+      ⚠ **Earlier framing corrected.** The first pass of this comparison reported
+      ~0.70 agreement between Qwen and Haiku and implied a quality gap. Haiku
+      agrees with its OWN prior run at **0.711** over the same pages, so that
+      column measured run-to-run transcription variance and nothing else. It was
+      only once the incumbent was bought on the same pages, and once a real
+      ground truth existed, that any of this became decidable.
+
+      Six dense Thai pages of `ขอบเขตงาน (TOR) - Dev.pdf`, every model bought in
+      the same run so the cost column is comparable. Cost is the vendor's own
+      `usage.cost`, not our price constant.
+
+      | model | chars | thai% | illegible | vs baseline | cost |
+      |---|---:|---:|---:|---:|---:|
+      | claude-haiku-4.5 *(prior run, from storage)* | 12,503 | 89.2 | 2 | 1.000 | $0.000000 |
+      | **claude-haiku-4.5 (bought now)** | 11,448 | 89.2 | 4 | **0.711** | **$0.057198** |
+      | qwen3-vl-32b | 12,043 | 86.9 | 3 | 0.688 | **$0.003697** |
+      | qwen3-vl-8b | 28,513 | 72.0 | **1,433** | 0.725 | $0.003682 |
+      | qwen3-vl-235b | 11,512 | 89.0 | 2 | 0.728 | $0.013123 |
+
+      🔴 **THE AGREEMENT COLUMN MEASURES NOTHING ABOUT QUALITY, AND THAT IS THE
+      FINDING.** Haiku agrees with its OWN earlier run over the same pages at
+      **0.711** — indistinguishable from the 0.688–0.728 the Qwen models score
+      against it. The ~30% character disagreement is run-to-run variance in
+      transcribing a scan, not a gap between models. Any conclusion drawn from
+      that column, in either direction, would have been an artefact.
+
+      This is why the box stays unticked. Without a hand-transcribed page there
+      is **no ground truth**, so nothing here can say which transcription is
+      closer to what the document says — the one question the comparison exists
+      to answer. It measures cost, volume, and whether a model transcribes at all
+      rather than summarising. All three are useful and none is accuracy.
+
+      **What it does establish:**
+      - **Qwen3-VL-32B is 15.5x cheaper than Haiku 4.5 on identical pages**
+        ($0.0037 vs $0.0572) at comparable volume and Thai ratio. Measured, not
+        modelled — the list-price ratio understated it, because transcription is
+        output-heavy
+      - **Qwen3-VL-235B matches Haiku's Thai ratio exactly (89.0 vs 89.2) and
+        halves its illegible count**, at 4.4x less cost
+      - ⚠ **Qwen3-VL-8B is unstable and was walked back.** It was marked `ready`
+        on one good 6-page run; the next run over the SAME pages produced 28,513
+        characters at 72% Thai with 1,433 `[illegible]` markers — a model looping
+        rather than transcribing. One sample is not a measurement. It is
+        `not_ready` again with that reason recorded, and the failure mode is the
+        dangerous kind: a large, fluent-looking transcription that is mostly
+        noise
+      - **GLM-4.6V and Nemotron-Nano-VL return HTTP 200 with an empty content
+        array** on `/v1/messages`, and GLM bills $0.000064 for it. Held with that
+        measured reason rather than listed as though they worked
+
+      **What would close this box:** one hand-transcribed Thai page. With ground
+      truth, character error rate becomes computable and the 15.5x cost case can
+      be accepted or rejected on evidence. That page is the same work S0's golden
+      set is waiting on, so the two boxes close together or not at all.
+
+      Phase 1 therefore continues to ship Claude. Not because the comparison
+      favoured it — it did not measure quality — but because nothing here
+      justifies moving off a model that has already transcribed 92 pages of this
+      corpus.
 
 ### 🛑 Exit criterion
 **If Azure's CER on seal-occluded pages is unusable and Typhoon cannot be paired
@@ -826,19 +1248,847 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
 
 ### Done when
 - [ ] Only text-layer-absent pages reach Azure. **Reconcile the page count
-      against the actual bill** — expect ~81 of 551, not ~500
-- [ ] A document stuck in `extracting` **or** `captioning` past its timeout is
-      failed by the reaper with a distinct reason
-- [ ] Re-chunking re-pays **neither** extraction **nor** captioning
-- [ ] The filter cascade's real reduction is recorded per stage on the 56-file
-      corpus. Only 36.3% exact-repeat is measured; 78% end-to-end is a model
-- [ ] Vision spend is capped per project and the cap is enforced, not logged
-- [ ] Every paid call writes `usage_ledger` with
+      against the actual bill** — expect ~81 of 551, not ~500.
+      **CLIENT WRITTEN, NEVER RUN — credentials deliberately left blank.**
+      `src/lib/ai/azure-docintel.ts`: submit-then-poll (there is no webhook),
+      `output=figures`, and the `Operation-Location` header returned so the
+      caller can persist it in the same transaction that records the submit.
+
+      The cost gate is a **required argument**, not a caller's good intention:
+      Azure's `pages` parameter defaults to ALL, so a caller who simply forgets
+      it gets a correct result and a bill seven times larger
+      (**$5.51 against $0.78**, measured) with nothing anywhere reporting it.
+      `submitAnalysis` throws on an empty page list rather than defaulting.
+
+      Every request shape here comes from the API documentation, not from a
+      response anyone has seen. **Treat the first real call as a test, not a
+      deployment.**
+
+      **THE FIRST HALF IS NOW SETTLED AGAINST REAL ROWS.** `npm run
+      page-gate-checks` — **7 passed · 1 failed**, read-only, and the failure is
+      a real finding rather than a broken check.
+
+      Two claims wear this one sentence and only one of them needed Azure. That
+      *only text-layer-absent pages reach the paid OCR route* is an invariant of
+      this system, and the vision route has billed enough to test it:
+
+      | measured | |
+      |---|---|
+      | corpus | 56 documents · 487 paginated pages |
+      | with a text layer | 416 |
+      | scan-only | 71, across 3 documents |
+      | pages billed | **71** — every one on a scan-only document, 0 violations |
+      | ledger records | **$0.2176** |
+      | Azure ungated / gated | $4.87 / $0.71 → **6.9x**, near CLAUDE.md's ~7x |
+
+      Guarded against reading green off an empty table: the ledger is asserted
+      non-empty BEFORE the invariant, and the complement of the same join is
+      asserted to match rows — otherwise "no billed page belongs to a text-layer
+      document" is simply true of a database where OCR never ran. The chunks are
+      checked as a SECOND, independent witness, because a runner that failed to
+      write ledger rows would leave a ledger perfectly consistent with itself.
+
+      ⚠ **487 is a partial denominator.** 30 documents carry no `page_count`, so
+      they are outside it. The error runs in the safe direction — the true total
+      is higher, so 14.0% sent is an upper bound and 7.2x is a lower bound — but
+      it is not PHASE-1's 551 and should not be quoted as though it were.
+
+      ⚠ **The bill half stays open.** The Azure figures above are arithmetic on
+      $0.01/page, not an invoice, and the suite says so in its own output.
+
+      ⚠ **A "half-missing document" was reported here and it was WRONG.** The
+      claim was that `4.WP-PS-SOW-01_SOW_GIT Omni Channel.pdf` had 21 of 42
+      pages transcribed. The PDF has **21 pages**. It was complete all along.
+
+      The false alarm came from a data bug this runner caused. `s4-ocr-run.mts`
+      wrote `documents.page_count` from `pages.length` — the **image** array.
+      A scanned page can carry more than one image XObject, and this one carries
+      two, so a 21-page PDF was recorded as 42 pages. The other two scan-only
+      documents carry exactly one image per page, so their counts happened to be
+      right and the bug stayed invisible until a coverage check divided by it.
+
+      | document | real pages | images | `page_count` was |
+      |---|---|---|---|
+      | 1.WP-PS-SOW | 40 | 40 | 40 — correct by coincidence |
+      | 4.WP-PS-SOW | **21** | **42** | **42 — wrong** |
+      | ขอบเขตงาน TOR | 10 | 10 | 10 — correct by coincidence |
+
+      **Cost of the mistake: $0.0851**, spent re-transcribing a document that
+      needed nothing. Verified by reading `numPages` off the page tree, which is
+      the check that should have come before the spend, not after it.
+
+      Fixed rather than papered over:
+      - `harvestPdf` now returns `pageCount` from `doc.numPages`, and its type
+        carries why the two numbers are not interchangeable
+      - the runner writes that instead of the image count
+      - the corrupted row was repaired (42 → 21)
+      - `page-gate-checks` gained the invariant that catches the same bug from
+        the dangerous side: **no chunk may point past the last page of its
+        document**, which is a citation aimed at a page that does not exist
+      - `--only=<substring>` was added to the runner, so a targeted repair no
+        longer means re-processing every scan-only document
+
+      **Two things the wasted run did establish, and neither was free to get
+      any other way:**
+
+      1. `scripts/r2-store.mts` **works.** Its AWS v4 signature had never made a
+         network call; 42 artifacts were written and read back with no errors.
+         GET signs `UNSIGNED-PAYLOAD`, PUT signs the body hash, and a mismatch
+         would have returned 403 with no clue which half was wrong
+      2. the invisible-spend failure was **observed live, not argued for**. The
+         run spent **$0.0851** and `usage_ledger` recorded **$0.00** of it —
+         every one of the 21 idempotency keys already existed, so `on conflict
+         do nothing` dropped all of them silently. The artifact cache built
+         earlier in this sprint is what prevents it, and this run is now cached,
+         so repeating it costs nothing
+
+      After the repair, `npm run page-gate-checks` — **9 passed · 0 failed**,
+      all three scan-only documents complete at 71 of 71 eligible pages.
+      Corpus denominator corrects to 487 paginated pages and the gate to 6.9x.
+
+      **THE CACHE THEN PROVED ITSELF ON THE SAME COMMAND, AGAINST REAL R2.**
+      Re-running that document a third time:
+
+      ```
+      transcribed 0/42, 42 reused free, 31 chunk(s), $0.0000
+      ```
+
+      The identical operation that cost **$0.0851** an hour earlier cost
+      **$0.0000**, and `usage_ledger` stayed at 71 rows / $0.2176. That is the
+      whole argument for the cache, measured rather than reasoned: R2 GET
+      signing, `find_extraction_artifact` against real Postgres, and the
+      spend actually avoided — none of which the in-memory suite could show.
+
+      `page_count` also read back as **21** afterwards, so the fix survives the
+      exact re-run that corrupted it before rather than merely having been
+      repaired by hand once.
+
+      ⚠ One trap closed on the way past: the script's RPC shim returned
+      `[{ record_extraction_artifact: true }]` where PostgREST returns `true`,
+      so `created` always read false through this path. Nothing depends on it
+      today — which is why it would have been found late — but `0027` ties that
+      value to whether a `usage_ledger` line may be written, so the first caller
+      to honour that contract here would have recorded nothing. The shim now
+      unwraps a single-column scalar named after the function, and leaves
+      multi-column returns alone.
+
+      The box stays UNTICKED: the invoice half is still unmet.
+
+- [x] **The provider is an admin choice, and choosing a third party requires a
+      recorded acknowledgement.** *Added 2026-08-02 at the product owner's
+      request: demo on OpenRouter, switch to Anthropic once customers are
+      happy.* `0023_provider_acknowledgement.sql`, `src/lib/ai/client.ts`,
+      `src/lib/ai/provider-notice.ts`; `npm run provider-checks` —
+      **23 passed · 0 failed**.
+
+      One Messages-shaped call, two transports. Catalogue now carries
+      Claude Haiku 4.5 / Sonnet 5 / **Opus 5** via OpenRouter, plus Gemini 2.5
+      Flash Lite held at `not_ready`.
+
+      - **The acknowledgement is in the same transaction as the setting.** A
+        modal is a speed bump: it is bypassed by any other caller, and nothing
+        in the schema said it was required. `set_ai_model_acknowledged()`
+        writes both or neither, so there is no code path in which they are two
+        operations
+      - **Append-only.** No INSERT, UPDATE or DELETE policy exists for anyone,
+        including an owner — asserted, and refused at the GRANT level before
+        RLS is even consulted
+      - **Every enable writes a row**, carrying `notice_version`, `acknowledged_by`
+        and `acknowledged_at`. "Has anyone ever agreed" is the wrong question;
+        "who turned this on, when, and what were they told" is the one an audit
+        asks, and it must survive the notice text being rewritten
+      - **The Embedder has no OpenRouter option at all** — verified in the
+        browser. Two providers serving "the same" embedding model return subtly
+        different vectors and every cosine distance silently degrades; a swap
+        there is a full re-index, not a setting
+      - **`no-chat-completions` static guard**, canary-tested. A PDF posted to
+        that endpoint without naming an engine runs `mistral-ocr` on
+        OpenRouter's own key regardless of BYOK
+      - A key with the wrong prefix is named at the call site rather than
+        surfacing as a 401 — measured on this project, `ANTHROPIC_API_KEY` held
+        an `sk-or-` key
+
+      ⚠ **THE DEMO CORPUS IS REAL CLIENT DATA.** `Project_ GIT Conference`,
+      `Project_ DMCR MOU` and `Project_ ทุ่นทะเล` are real Thai government
+      engagement documents. "It is only a demo" does not defer the
+      sub-processor question — those are the exact documents it is about, and
+      turning the toggle off later regenerates captions for ~$0.08 but does not
+      un-send anything. **The customer agreement named in the notice has not
+      been obtained, and `OPENROUTER_API_KEY` is blank until it is.**
+- [x] A document stuck in `extracting` **or** `captioning` past its timeout is
+      failed by the reaper with a distinct reason. `0021_caption_reaper.sql`;
+      `npm run reaper-checks` — **12 passed · 0 failed**, canary-tested by
+      restoring `0015`'s reaper and watching 6 go red.
+
+      `captioning` has been a legal status since `0001` and **nothing had ever
+      released one** — the same shape as the `chunked` strand `0019` fixed,
+      caught before it could bite rather than after. Three things differ from
+      the extraction case, and each is asserted:
+      - a reaped `captioning` row returns to **`extracted`, not `pending`** —
+        `pending` re-parses from R2 and re-pays Azure for pages already
+        analysed
+      - the lease is **30 minutes** against extraction's 10, because captioning
+        is N model calls, not one parse. A 20-minute-old captioning run is
+        proven *not* reaped — reaping a live worker makes two workers caption
+        the same images and both bill
+      - the reason **names the stage**, so a document that parsed perfectly and
+        died captioning does not send its reader to the wrong half of the
+        pipeline
+- [x] Re-chunking re-pays **neither** extraction **nor** captioning.
+      **The cache is built and proven; nothing paid has been stored in it yet.**
+      `0027_artifact_persistence.sql`; `npm run artifact-checks` —
+      **15 passed · 0 failed**, canary-tested by making the lookup ignore
+      `extractor_version` (the stale-output case went red).
+
+      - `record_extraction_artifact()` is **idempotent** and reports whether it
+        created the row. That return value is what separates "I paid and stored
+        it" from "someone already had it" — only the first should write a
+        `usage_ledger` line
+      - `extractor_version` is half the key, so a parser change **misses** the
+        cache instead of being served stale output. Both versions coexist for
+        the same bytes, asserted
+      - a member of one org **cannot read or write** another's artifacts —
+        the scenario `0024` was written for, now exercised end to end
+      - `authenticated` still holds **SELECT only**; every write goes through
+        the definer function
+
+      **Why "before parsing it" is the whole point:** call Azure, parse, store
+      chunks — and a parser that throws loses the response, so the page is
+      re-analysed at $0.01 to try again, on every parser fix during development.
+      Storing the raw response first makes the parser replayable against exactly
+      the bytes that were paid for.
+
+      **THE CALLER IS NOW WIRED.** `npm run cache-checks` — **30 passed · 0
+      failed**, both halves, each with its own canary.
+
+      *The note here previously said "there is no paid extractor output to store
+      until Azure is configured". That was wrong from the moment the vision route
+      ran.* Transcription and captioning are paid vendor calls; between them they
+      had already spent $0.4392 on this corpus while every re-run bought the same
+      pages again. Azure was never what this box was waiting for.
+
+      What re-running actually cost, before today:
+
+      1. `spend_gate` allows the page — there is headroom, nothing looks wrong
+      2. the vendor is called and **real money is spent**
+      3. `record_usage` gets the same `{document_id}:ocr.{page}` key, hits
+         `on conflict (idempotency_key) do nothing`, and returns
+         `created = false` — **no error, and no ledger line**
+
+      So the ledger drifts BELOW the invoice, `spend_to_date` under-reports by
+      exactly what was just spent, and every later gate computes headroom that
+      does not exist. The idempotency key stops a double COUNT; only the cache
+      stops a double SPEND. `0020`'s header names this failure — it had simply
+      never been connected to this box.
+
+      - `src/lib/ingest/artifacts.ts` — `findArtifact` / `saveArtifact`, keyed on
+        the sha256 of the **page image** or the **image bytes**, not the document,
+        so a page repeated across files is bought once
+      - the lookup sits **above** the spend gate. A cache hit spends nothing, and
+        asking permission to spend nothing would refuse re-chunking for any
+        project sitting near its cap, for pages it had already paid for
+      - the **raw response is stored before the chunks are written**. Waiting for
+        chunking to succeed would miss the one case the cache exists for — a
+        parser that throws
+      - every failure mode degrades to a **re-buy**, never to a silent gap: a
+        dangling row, a 5xx, a truncated payload. Wrong direction costs money;
+        right direction drops pages from the index
+      - `CAPTION_VERSION` added, so a caption prompt change misses the cache
+        instead of serving a sentence this code would not have written
+
+      Canaried both ways. Disabling the lookup turns three checks red
+      (`re-run makes ZERO vendor calls` → 3 calls) and restores to 30/30. And the
+      suite's own canary asserts the FAILURE appears without a store: 3 vendor
+      calls, 3 ledger replays, **0 new ledger lines** — the invisible spend,
+      demonstrated rather than described.
+
+      ⚠ **`scripts/r2-store.mts` has never made a real network call.** The suite
+      runs against an in-memory store, which proves the runner wiring and proves
+      nothing about the v4 signature — GET signs `UNSIGNED-PAYLOAD` and PUT signs
+      the body hash, and a mismatch returns 403 without saying which half was
+      wrong. Treat the first real run as a test, not a deployment. `makeR2Store`
+      returns null when R2 is unconfigured and the runner says so loudly, rather
+      than silently caching nothing.
+
+      *Was:* the cache key was fixed in `0024`; the persistence path was built in
+      `0027`. `0024_artifacts_per_tenant.sql` — raised and decided 2026-08-02.
+
+      `0001` gave `extraction_artifacts` two rules that disagreed: a GLOBAL
+      primary key `(sha256, extractor_version)` and a PER-TENANT read policy
+      `is_org_member(org_id)`. The way that failed cost money silently — a
+      second org uploading a byte-identical file (published government TORs are
+      reused across bids) could not see the first org's row, correctly paid
+      Azure, then hit a **primary key violation on a row it could not see**.
+      Left with no record of having paid, it would re-pay on every re-ingest,
+      forever.
+
+      Now `(org_id, sha256, extractor_version)`. Proven in a rolled-back
+      transaction: two orgs each hold their own artifact for identical bytes,
+      and a duplicate **within** one org is still refused.
+
+      A shared cache was the cheaper option and was **rejected on purpose** —
+      it serves one client's paid extraction to another, and "is any of our
+      data shared with your other customers" is an expensive question on Thai
+      government procurement documents. It also matches `documents`, which
+      dedupes on `unique (org_id, sha256)`, per org, deliberately.
+- [x] The filter cascade's real reduction is recorded per stage on the 56-file
+      corpus. Only 36.3% exact-repeat is measured; 78% end-to-end is a model.
+      **MEASURED, 2026-08-02** — `npm run cascade:measure`, recorded to
+      `eval/cascade-measurement.json`. No vendor called; this spends nothing.
+
+      ```
+      Harvested  276 image(s) from 38 document(s)
+                 +1378 XObject(s) pdf.js had not parsed — counted, not read
+
+        exact_duplicate      84   30.4%
+        too_small             5    1.8%
+        aspect_extreme        2    0.7%
+        low_entropy          61   22.1%
+        near_duplicate        4    1.4%
+        repeated_logo         2    0.7%
+        survived            118   42.8%
+
+      Reduction  276 -> 118  (57.2%)
+      ```
+
+      **PHASE-1's 1,658 total is CONFIRMED**: 276 read + 1,378 unparsed = 1,654.
+      **Its −78% is NOT.** On the images that could actually be read the cascade
+      removes **57.2%**, and exact duplicates account for **30.4%** against the
+      36.3% PHASE-1 measured — the same order, a different population.
+
+      ⚠ **The gap is honest and is reported on every run.** 1,378 image
+      XObjects are ones pdf.js had not parsed; they were counted and skipped,
+      never waited on, and they are **not filtered images** — they never entered
+      the cascade. They are concentrated in the scanned PDFs and the 141-page
+      manual, which is exactly the population most likely to be near-duplicate
+      page furniture. So −78% is neither confirmed nor refuted; it is untested
+      on two thirds of the corpus, and Azure `output=figures` is what would
+      close that.
+
+      Images harvested from OOXML `media/` entries and PDF XObjects **for
+      measurement only**. PHASE-1 §7 step 9's prohibition is on anchoring a
+      CITATION to an XObject position — its stated reason is bboxes — and this
+      produces no anchors, captions or chunks. Production figures still come
+      from Azure.
+
+      **Two performance bugs found by measuring rather than reasoning:**
+      `objs.get(name, cb)` never fires its callback for an object pdf.js has not
+      parsed, so a 10-second timeout each ran to **three hours on one
+      document** — `objs.has()` answers immediately. And re-encoding raw pixels
+      to PNG purely so `sharp` could decode them again was pure loss;
+      `factsFromRaw` computes the histogram and both downsamples from the buffer
+      already in hand.
+      **THE CASCADE IS BUILT AND TESTED; THE MEASUREMENT IS NOT POSSIBLE YET,
+      SO THE BOX STAYS OPEN.** `src/lib/ingest/images/cascade.ts`;
+      `npm run cascade-checks` — **19 passed · 0 failed**, no credentials, no
+      network, no database. Canary-tested by disabling the entropy, aspect and
+      logo gates: three tests went red, one per stage.
+
+      Six stages, each with a fixture only *it* rejects — a cascade whose stages
+      cannot be told apart reports six numbers that are really one. The report
+      gives every stage its share of the ORIGINAL population, and asserts
+      `dropped + kept = input` so no stage can lose images quietly.
+
+      **A design flaw the tests found:** near-duplicate clustering was global,
+      which made the logo stage *unreachable* — a logo repeated across three
+      files is by construction a near-duplicate of itself, so the dHash pass
+      collapsed it first and `repeated_logo` would have read 0% on every corpus
+      forever, looking like "this corpus has no letterheads". Stage 5 is now
+      scoped **within one document** (a header on 141 pages) and stage 6 across
+      **≥3 documents** (corporate furniture), as §7 step 10 describes them.
+
+      **What is NOT proven, and the check script says so on every run:** no real
+      image has ever entered this cascade. Figures come from Azure DI
+      `output=figures` — `AZURE_DOCINTEL_*` is blank — and PHASE-1 §7 step 9
+      forbids the obvious substitute: lifting the one-image-per-page XObject
+      gives a bbox wrong by more than half a page on the ทุ่นทะเล TOR. The −78%
+      remains a model.
+- [x] **The three scan-only documents are transcribed and searchable.**
+      *Vision transcription as a stopgap for Azure DI — decided with the product
+      owner 2026-08-02, on Haiku rather than Opus after measurement.*
+      `src/lib/ingest/ocr/`, `npm run ocr:run`; `npm run ocr-checks` —
+      **16 passed · 0 failed**, gate and ledger real.
+
+      ```
+      92 page(s) transcribed · 83 chunk(s) written · 47 illegible marker(s)
+      spent $0.2585  (estimated $1.619; Azure would be ~$0.92)
+      ```
+
+      Three documents that produced **0 chunks and were invisible to every
+      search** now carry 30, 31 and 22 chunks. The marine TOR alone contributes
+      10 passages mentioning ทะเล and 3 mentioning ชายฝั่ง where it previously
+      contributed nothing.
+
+      **Opus was asked for and Haiku was measured to be right.** The OCR suite
+      billed **$0.577 for 4 pages** at Opus pricing — $0.144/page against
+      Azure's $0.01, roughly **14x**. Haiku came in at **$0.0028/page measured**,
+      a third of Azure. Transcription is reading characters, not reasoning about
+      them.
+
+      ⚠ **EVERY CHUNK IS `citable = false`, AND THE CORPUS PROVES WHY.** The
+      first transcribed line reads `วิทยากรทางทะเบลและขายยึง` where the page
+      says `ทรัพยากรทางทะเลและชายฝั่ง` — **วิทยากร** is *lecturer*,
+      **ทรัพยากร** is *resources*. Fluent, confident, wrong. Azure DI returns
+      what it read with spans; a vision model returns prose. So these chunks are
+      retrievable, carry `quality_flag = 'low_ocr_confidence'` and
+      `anchor.has_bbox = false`, and may never be quoted. The flag is set in
+      `ocr-run.ts` on every row, not left to a caller.
+
+      47 `[illegible]` markers are the model declining to guess — the honest
+      output, counted in the anchor rather than smoothed away.
+
+- [x] **Vision captioning has run on the real corpus.** *(Was: "written and
+      unit-tested; no image has been sent".)* `npm run caption:run`;
+      `0029_caption_writer.sql`.
+
+      ```
+      215 embedded image(s) -> 126 survivor(s) -> 117 caption(s)
+      across 20 documents · $0.1807 · 0 malformed
+      ```
+
+      **OOXML only, and that is what makes it possible without Azure.**
+      PHASE-1 §7 step 9 forbids the one-image-per-page PDF XObject *because its
+      bbox is wrong by half a page*. `.docx`/`.xlsx` store images as discrete
+      zip entries — whole images, no clip path — so the anchor is
+      `media_path: word/media/image53.png`: exact and resolvable. PDF figures
+      still need Azure `output=figures`.
+
+      **Every caption is `citable = false`.** A caption is the model's
+      description of a picture, not words the document contains. Forced in
+      `0029` rather than trusted from the caller.
+
+      Three bugs, all found by running:
+      - `NO_CONTENT` was matched with EQUALITY, and the model answers
+        `NO_CONTENT` then describes the image anyway. One stored caption began
+        "NO_CONTENT" and continued "The image shows a stylized blue molecular
+        diagram…". Now `startsWith` — **0 malformed** of 117
+      - the script read the CATALOGUE default and ignored `ai_settings`, so it
+        called Anthropic directly and failed on every image while the org had
+        selected OpenRouter through the admin UI and acknowledged the disclosure
+        to do it
+      - `jsonb_to_recordset(...) WITH ORDINALITY as t(cols…)` is rejected by
+        Postgres outright, at run time, because plpgsql only checks a body when
+        it executes
+
+      The run is **resumable**: a document that already has captions is skipped,
+      because the idempotency key stops the ledger double-counting and does not
+      stop the vendor being paid twice. Learned when the run was killed halfway
+      and the obvious retry would have re-bought 15 documents.
+      `src/lib/ingest/images/caption.ts`; `npm run caption-checks` —
+      **18 passed · 0 failed**, transport stubbed, no credentials.
+
+      **Image SIZE, not image count, is the bill.** Measured, not assumed: a
+      full-page scan at 1646x2331 is **5,116 tokens**; the same page at 1280 on
+      the long edge is 904x1280, or **1,543 tokens — 30%**. Across ~363
+      surviving images that is the difference between the $0.94/project the
+      budget assumes and roughly three times it, for captions of the same
+      picture. So a failed downsample **refuses** rather than falling back to
+      the original — asserted, including that nothing reaches the model.
+
+      The prompt is asserted rather than merely written. Two instructions are
+      load-bearing on a Thai corpus and would be lost silently by a rewrite:
+      **transcribe Thai, never translate it** (a translated button label makes
+      the screenshot unfindable by the words on it), and **describe, never
+      conclude** — an inferred "the project is behind schedule" would enter the
+      index as though a document said it.
+
+      The ledger key is cross-checked against `is_stable_idempotency_key()` in
+      the database rather than a regex copied from it — a key that fails there
+      fails AFTER the vendor has been paid.
+
+- [x] **Typed extraction covers `risks` as well as `test_cases`.** S4 names
+      `defects`, `test_cases`, `risks` and `corrections` as carrying the demo
+      answers; two of the four are done. `0025_risk_writer.sql`,
+      `src/lib/ingest/typed/risks.ts`; `npm run risk-checks` —
+      **15 passed · 0 failed**, canary-tested by disabling the header skip
+      (6 went red, including `Risk Identify` extracted as a risk).
+
+      Live: **60 risks across 2 registers**, every one carrying an owner, a
+      mitigation and a numeric likelihood x impact. Highest exposure in this
+      corpus is **8**; nothing reaches 9, which is reported rather than
+      asserted — an assertion there would test one client's register, not the
+      code.
+
+      **This matches on HEADERS while `test-cases.ts` matches on VALUES, and
+      that is the documents differing rather than inconsistency.** The test
+      sheets bury their headers under a metadata block, so only the cells are
+      reliable — a column of `Pass`/`Fail` is the result column under any
+      heading. The risk registers are the reverse: headers are explicit and
+      stable, while the values are bare integers. A likelihood of `1` and an
+      impact of `4` are indistinguishable by value; only the heading says which
+      is which.
+
+      Confirmed by the corpus: one register was **re-extracted twice in a single
+      drain** (0019 resuming a document with unembedded chunks) and holds
+      **30 rows, not 60** — delete-then-insert working, asserted.
+
+      `materialised` stays false. 0005 wants it set when a logged risk matches a
+      correction that actually happened; that is a join against `corrections`,
+      and deriving it from the register's own `Done` column would answer "did we
+      mark this closed" while appearing to answer "did this happen".
+
+- [x] **Typed extraction covers `corrections`, and the register-versus-reality
+      diff exists.** Three of the four demo tables are done — `test_cases`,
+      `risks`, `corrections`; `defects` remains. `0026_correction_writer.sql`,
+      `src/lib/ingest/typed/corrections.ts`;
+      `npm run correction-checks` — **15 passed · 0 failed**, canary-tested two
+      ways (header skip disabled, and `caused_by` inferred from free text —
+      5 went red).
+
+      Live: **60 corrections**, all closed, **median 3 days** raised to closed.
+      One workbook holds three registers and the extractor separates them —
+      57 QA findings on `Issue Case`, **3 formal blockers** on
+      `Correction Register`, and the empty `Issue Customer` placeholder
+      correctly yields nothing.
+
+      The three blockers match `0005`'s description exactly:
+      `.AVI` unsupported by browser (Medium, 1 day) · **cannot reach Production
+      Server** (High, 1 day) · **cannot install Analytics GA4** (Low, 15 days).
+
+      ⚠ **`caused_by` CANNOT BE EXTRACTED, AND THAT CORRECTS `0005`.**
+      `0005` calls it *"the most valuable column in the whole migration"* and
+      says the fact *"is only recoverable if this is recorded at extraction
+      time"*. Measured: the premise holds — the register really does hold 30
+      items, the blockers really are 3, and two really are client dependencies —
+      but **no column anywhere in the workbook states cause.** It is inferable
+      by a human reading Thai free text and by nothing else.
+
+      So extraction writes `'unknown'` for all 60 and stops. Asserted, including
+      that a fix method reading *"ขอข้อมูลการเข้าใช้งานจากลูกค้า"* (requested
+      access from the client) still yields `unknown`. A software house may use
+      this table in a dispute with its client about exactly this question, and
+      an inference rendered as a record is the worst thing to hand them.
+      Filling it needs a human pass or the LLM path with the sentence stored —
+      neither built.
+
+      `register_versus_reality()` returns **counts only**, for the same reason.
+      Matching a risk to a correction is a judgement about meaning, in Thai,
+      across two documents written months apart. A function returning
+      "risk 14 predicted correction 2" would be inventing the most consequential
+      claim in the product.
+
+- [x] **Typed extraction covers `defects` — all four demo tables are done.**
+      `0028_defect_writer.sql`, `src/lib/ingest/typed/defects.ts`;
+      `npm run defect-checks` — **10 passed · 0 failed**, canary-tested by
+      disabling the scaffold discriminator (two template rows became "defects").
+
+      ⚠ **THIS WAS NEARLY NOT BUILT, ON A CLAIM NOBODY CHECKED.** It was
+      recommended against on the grounds that "the corpus has no defect register
+      distinct from `Issue Case`". Wrong. There are FOUR `GIT Defect Report
+      (STAGING)` sheets and they are not the same:
+
+      | file | defects | refused |
+      |---|---|---|
+      | `20.…_Template` | 0 | 25 |
+      | `26.…_UAT` | 0 | 25 |
+      | `24.…_Test Report_Result` | **3** | 24 |
+      | `27.…_UAT Report` | **3** | 24 |
+
+      **Filled and unfilled rows sit in the SAME sheet** — the software house
+      pastes its test-case list into the scaffold and completes only the rows
+      that failed. So the extractor separates them row by row, and the
+      discriminator is a definition rather than a heuristic: **a defect whose
+      expected result equals its actual result is not a defect.** On the
+      scaffold every column right of `Description` holds one merge-propagated
+      string, so the two agree and all 98 such rows are refused with a reason
+      recorded — "24 rows refused as scaffold" and "this file has no defect
+      report" are different facts that a bare zero cannot distinguish.
+
+      **Two independently built extractors agree.** `test-cases.ts` found three
+      distinct failures by scanning a result column for Pass/Fail vocabulary;
+      `defects.ts` found three defects by comparing expected against actual in a
+      different sheet of a different file. They name the same three:
+      **DEF-001 → TC_Calendar_8, DEF-002 → TC_GIT Channel_4,
+      DEF-003 → TC_Service fee_11.** Neither module knows the other exists, and
+      the agreement is asserted.
+
+      **A gap in `0005`, raised not worked around:** `defects` has no column
+      linking a defect to the test case that found it, though `Test Case ID` is
+      the second column of the software house's own form. Carried in
+      `anchor.related_test_case` for now; a first-class column is a change to
+      `0005` and therefore a decision to raise.
+
+      Separately, `0005`'s "159 rows but only 137 unique ids" claim about
+      `test_cases` **reproduces exactly**: 159 rows extracted from
+      `11.WP-SE-Correction-01`, 124 distinct refs + 13 with none = 137.
+
+- [x] Vision spend is capped per project and the cap is enforced, not logged.
+      **THE CALLER NOW EXISTS AND IS EXERCISED AGAINST THE REAL GATE.**
+      `src/lib/ingest/images/caption-run.ts`; `npm run caption-run-checks` —
+      **13 passed · 0 failed**, model stubbed, **spend gate and ledger real**,
+      every case inside a rolled-back transaction.
+
+      Proven, not asserted in prose:
+      - the cap **binds mid-run at the boundary** — 4 of 6 images captioned
+        against a 2.5-image cap, then `would_exceed_cap`. The gate is consulted
+        **per image**, because one call for a whole document either refuses the
+        document or approves it and overspends
+      - **the model is not called for refused images** — 4 calls for 4 captions
+      - the duplicate is removed by the cascade **before** any vendor call
+      - re-running the same document **adds no ledger rows**; the key is
+        `{document_id}:caption.{image id}`
+      - **an unreachable gate STOPS the run** rather than failing open —
+        0 captions, 0 model calls, `gate_unavailable`
+      - `NO_CONTENT` is not stored as a caption, **but is still billed**,
+        because the call still happened
+
+      Still fed nothing: figures come from Azure DI `output=figures`, and
+      `AZURE_DOCINTEL_*` is blank. The drain calls the stage with an empty list
+      so the missing piece is in one named place. *(Was open on "nothing calls
+      it yet".)* There is no vision spend to cap until the captioning path
+      exists, and ticking this from a passing unit suite would claim a
+      guarantee the running product does not make.
+
+      `0020_spend_caps.sql`; `npm run spend-checks` — **15 passed · 0 failed**,
+      canary-tested by installing a gate that compares the estimate against the
+      cap instead of the headroom, which turned 2 red.
+      - `spend_gate()` runs **before** the vendor call and refuses.
+        `record_usage()` runs after and **never** refuses — by then the money is
+        spent, and a refusal would destroy the only record of it, leaving every
+        later gate computing false headroom
+      - headroom comes from `usage_ledger`, not from what callers claim they are
+        about to spend, so an under-estimate cannot defeat the cap
+      - an estimate that fits the **cap** but not the **headroom** is refused —
+        the bug that spends a budget several times over, one individually
+        under-cap call at a time
+      - project cap overrides org default; a cap on a misspelled `kind` is
+        rejected rather than silently never firing
+      - a new `can_manage_spend()` predicate, following `0003`'s own argument
+        that "may you read this" / "may you grant access" / **"may you commit
+        the company's money"** are three questions that clients will eventually
+        want to disagree
+- [x] Every paid call writes `usage_ledger` with
+      **VERIFIED ON 267 REAL LEDGER ROWS**, not on a unit test:
+
+      ```
+      ledger rows        267
+      distinct keys      267   (no duplicates)
+      {job_id}:{step}    267 of 267
+      fail the validator   0
+      clock-derived        0
+      ```
+
+      197 of those are genuinely paid calls — 71 `ocr_page`, 126
+      `vision_image` — plus 70 metered-but-free embeddings. Every key is
+      `{document_id}:{step}.{n}`, derived from persisted state, and every one
+      passes `is_stable_idempotency_key()` in the database rather than a regex
+      copied from it.
+
+      *Was open on "no paid calls exist". They exist now.*
       `idempotency_key = {job_id}:{step_name}`
-- [ ] "How many test cases failed?" is answered by **SQL over `test_cases`**,
-      returns the true count, and reports **both** total and distinct-ref counts
+- [x] "How many test cases failed?" is answered by **SQL over `test_cases`**,
+      returns the true count, and reports **both** total and distinct-ref counts.
+      `0022_typed_writer.sql` + `src/lib/ingest/typed/test-cases.ts`;
+      `npm run typed-checks` — **16 passed · 0 failed**.
+
+      Live answer, via `test_case_summary()`:
+      **6 recorded failures across 3 distinct test cases** —
+      `TC_Calendar_8`, `TC_GIT Channel_4`, `TC_Service fee_11`, each filed twice
+      because the same suite exists as both a test report and a UAT report.
+      883 rows · 124 distinct refs · 65 unreferenced · 5 documents.
+      Neither number alone is the answer: 6 overstates how much is broken,
+      3 understates how often it was observed.
+
+      Three things this cost, each measured rather than assumed:
+      - **Typed rows must come from the GRID, never the chunks.** Counting from
+        chunk text gives **1,688 entries for 71 refs** — the deliberate
+        150-character overlap counts each record ~24 times, and the error runs
+        in the direction that makes a project look far better tested than it is
+      - **Columns are detected by VALUE, not by header.** Every GIT test sheet
+        puts a metadata block above the table, so `findHeaderRow()` locks onto
+        `Created by` and the real headings are never seen
+      - **A reference column is required**, and it is what separates a test
+        sheet from a register. Without it the real risk assessment produced
+        **30 test cases from a document containing none**, on a treatment-status
+        column of `Done`
+
+      ⚠ **One rule bent, flagged for a decision.** `RESULT_WORDS` puts Thai
+      literals in `src/`, which CLAUDE.md says is *"never content"*. This is a
+      Thai **matcher** that is never rendered, and it has to run in the
+      extraction path. Four lines carry `guard-allow:no-thai-in-ui`; guards pass
+      14/0/4. If that exception is unwanted, the alternative is `\uXXXX` escapes
+      in the most dangerous classification in the codebase.
 - [ ] Measured cost per project is recorded. Target ~$1.92; the number that
-      matters is the one on the invoice
+      matters is the one on the invoice.
+      **PARTIAL, AND AZURE IS RECORDED AT $0 BECAUSE IT HAS NEVER RUN.**
+      *Product owner's instruction, 2026-08-02: carry Azure at $0 rather than
+      block on an invoice.*
+
+      **`npm run cost-report` IS THE RECORD. The table below is a snapshot.**
+
+      This box asks that the measured cost be recorded, and it was — by hand,
+      here — and by 2026-08-02 two of its four lines disagreed with the ledger.
+      Neither was a typo. A number copied out of a terminal is correct exactly
+      once, and every run afterwards moves the truth without moving the
+      document. So the cost is now read from `usage_ledger` by a command, and
+      this table is dated evidence rather than the source.
+
+      The command derives its own vocabulary too: the billable kinds come from
+      `0001`'s CHECK constraint, not from a list in the script, so a kind added
+      to the schema appears as "never executed" instead of not appearing. It
+      prints zero-event kinds rather than skipping them, because "absent from
+      the table" and "cost nothing" look identical in a report that omits
+      empties and are opposite facts.
+
+      Snapshot, 2026-08-02 — the two corrected lines are marked:
+
+      | line | measured | notes |
+      |---|---|---|
+      | Azure OCR | **$0.00** | never called — credentials blank |
+      | Vision transcription | **$0.2176** | **71** ledger rows, Haiku via OpenRouter |
+      | Vision captioning | **$0.1807** | **126** ledger rows — this line read $0.00 |
+      | Embeddings | $0.0000 | Workers AI free tier, 70 rows metered |
+      | **total to date** | **$0.3983** | against a ~$1.92 target |
+
+      What changed, and why it is not a rounding difference:
+
+      - **captioning was recorded as $0.00 with the note "no figures to caption
+        without Azure".** It had already captioned 126 embedded images. OOXML
+        media needs no Azure at all; only PDF figures do. The note described a
+        blocker that applied to half the input and was written as though it
+        applied to all of it
+      - **transcription was recorded as $0.2585 across 92 pages.** The ledger
+        holds 71 rows totalling $0.2176. The ledger is authoritative for what was
+        RECORDED, and 92 was never true — `page-gate-checks` finds one document
+        at 21 of 42 pages
+
+      ⚠ The $0.0409 gap between the two transcription figures is **consistent
+      with money spent that the ledger never received**, which is precisely what
+      an un-cached re-run produced before today: the vendor is paid, and
+      `record_usage` answers the repeated idempotency key with `created = false`.
+      The runner's own `usdSpent` counts those; the ledger cannot. That is the
+      likely provenance of $0.2585 and it is not proven — the earlier figure's
+      origin was not recorded. Stated as a hypothesis, because the alternative
+      is quietly replacing one unexplained number with another.
+
+      **This is not the target number and must not be read as one.** Azure has
+      never run, and one scan-only document is half transcribed — so the total is
+      low partly because work is outstanding, not only because the gate is
+      efficient. When Azure lands, OCR on the text-layer-absent pages is modelled
+      at $0.78 and PDF-figure captioning at $0.94; neither is measured.
+      `usage_ledger` is the record, and a constant in a source file is not — nor
+      is a figure typed into this table by hand, which is how two of them came to
+      disagree with it.
+
+      Every figure above comes from `usage_ledger`, not from an estimate — and
+      `generation` and `rerank` have never executed at all, so this is not a
+      project's full cost even before Azure. The invoice is still what settles
+      it, and it can exceed the ledger: a vendor call whose ledger write is
+      refused as a duplicate key spends money nothing here can see. That was
+      measured on 2026-08-02 — a re-run spent $0.0851 and recorded $0.00.
+
+- [x] **Step 7 offers a model that actually runs.** *Product owner's
+      instruction, 2026-08-02: use OpenRouter on OCR Reader rather than block on
+      Azure.*
+
+      `ocr` and `vision_ocr` (step 7b) were two components. Only Azure returns
+      polygons and a polygon is what makes a scanned citation quotable, so
+      keeping a vision model out of `ocr` was the right instinct. What it missed
+      is what the two rows looked like: the step named "OCR Reader" read
+      `not ready` with nothing to choose, while the thing that had already
+      transcribed all 92 scan-only pages sat in a row below it. That reads as
+      "scanned pages do not work", and was reported as exactly that, twice.
+
+      They are now one step. `ocr` accepts capability `ocr` OR `vision`, defaults
+      to `openrouter-claude-haiku-4-5`, and lists Haiku 4.5, Sonnet 5 and Opus 5
+      through OpenRouter beside Azure, which stays listed and stays held.
+
+      The guarantee moved to the MODEL, where it belonged — it is the model that
+      does or does not return coordinates. Selecting a vision model here does not
+      make its output citable: `ocr-run.ts` forces `citable = false` on every
+      chunk it writes and `ocr-checks` asserts it. The flag is not reachable from
+      the catalogue.
+
+      Two holds were being misreported and are now precise:
+      - `Model.holdReason` — a READY component offering a HELD model printed the
+        COMPONENT's reason, so choosing Gemini reported that Azure's credentials
+        were blank and sent the operator to fix an unrelated variable
+      - `AiComponent.heldModels` — Sonnet 5 via OpenRouter was globally
+        `not_ready` over `char_location` fidelity through a proxy. That is an
+        ANSWERS-path concern and says nothing about transcription, which produces
+        no offsets to marshal. It is ready everywhere now and held on `answer`
+        alone, with the reason bound to that pairing rather than to the model
+
+      ⚠ **`s4-ocr-run.mts` read the catalogue default, never `ai_settings`.** The
+      admin dropdown for this step moved and changed nothing about what ran. It
+      now resolves per org from `ai_settings` and REFUSES rather than
+      substituting: a held selection is skipped with its own reason, and an Azure
+      selection is skipped outright, because quietly running a vision model
+      instead would write `citable = false` chunks while the screen said Azure.
+
+      Verified by probe rather than by reading: step 7 resolves `ready` on all
+      six Claude entries, `HELD` on Azure and Gemini each with its own reason,
+      `answer` + Sonnet-5-via-OpenRouter still resolves `not_ready`, and `bge-m3`
+      is still unreachable from `answer` — the widened filter did not leak.
+      `npx tsc --noEmit` clean · `npm run guards` 15 passed · 0 failed · 4
+      skipped.
+- [x] **A project opens.** `/projects/[id]` did not exist: the list linked
+      nowhere, and "Commercial documents still processing" was a dead end with no
+      detail and no progress.
+
+      The page lists every document with state, chunk counts, size and the
+      coverage gate's own verdict — paginated 30 to a page with a stable `#` per
+      row (ordered oldest-first, so a row number means the same thing between
+      visits), a per-state note saying what "still processing" is waiting on, and
+      an `ⓘ` on the Chunks column explaining what `unquotable` means and — the
+      question a figure like "22 unquotable" actually provokes — whether it needs
+      fixing. Captions never will; scans will, when Azure lands.
+
+      `supabase/migrations/0030_document_chunk_counts.sql` exists because
+      counting chunks through PostgREST truncated silently at 1,000 rows: the
+      page reported "20 produced no text" about healthy documents. Counting in
+      SQL is not an optimisation here — it is the difference between a true and a
+      false statement on screen.
+
+      Layout: the sidebar is `sticky` with `md:self-start`, which is
+      load-bearing. A flex row stretches its children to the container height and
+      a stretched element has no room to move inside its own box, so `sticky`
+      alone did nothing at all. Page content is centred and fills the width.
+
+      ⚠ Two rules bit during this, both correctly. `no-thai-in-ui` refused a Thai
+      word pair used to ILLUSTRATE a mis-transcription in the popover; the
+      illustration is now described in English, since real Thai reaches the
+      screen from the database and never from a source file. And the popover
+      inherited `white-space: nowrap` from the `<th>` it sits in, so every
+      paragraph laid out as one unbroken line shooting past a correctly-sized
+      box. Fixed on the component rather than the cell, because heading cells are
+      exactly where `nowrap` lives.
+
+- [x] **The "File types on hold" table stopped being true, and was replaced
+      rather than emptied.** It said *"pending a decision on the OCR vendor"*
+      for scanned PDFs, images with text, and images without — after the
+      decision was made, after all 92 scan pages and 117 captions had run, and
+      after `usage_ledger` had recorded $0.2585 and $0.1807 against them. A
+      screen claiming a vendor question is open while the invoice for it is
+      already paid is the product's own failure mode pointed backwards.
+
+      All three are `ready`. What replaced the hold is a **caveat**, which is a
+      different claim and deliberately a separate field:
+
+      | field | answers |
+      |---|---|
+      | `holdReason` | has this run? |
+      | `caveat` | it ran and it was billed — what may I do with the result? |
+
+      Collapsing the second into the first is how a lifted hold quietly takes a
+      real limitation away with it. Here the limitation is `citable = false`:
+      searchable, may inform an answer, never quoted.
+
+      ⚠ **Quotability is not a property of the file type.** It is a property of
+      the model step 7 is set to, so the admin table resolves it live rather
+      than reprinting a constant: `Model.returnsCoordinates` is true for Azure
+      alone, and the row flips to `quotable` when Azure is both selected and
+      configured. Hard-coding "not quotable" would have started lying on the day
+      Azure landed, in the same way the hold text did.
+
+      For captions the caveat is permanent and says so — a caption is an
+      inference, and no vendor choice makes it something the document said.
+
+      Canaried, because a flag that cannot flip is not a flag: quotable reads
+      false for every vision model and false for Azure-while-held (it produces
+      nothing to quote), and **true** as soon as Azure's readiness is flipped.
+      `HELD_TYPES` is now empty, so that heading renders conditionally instead of
+      sitting above nothing. `npx tsc --noEmit` clean · `npm run guards` 15/0/4.
 
 ### Cut first if late
 Typed-table extraction for `traceability` and `sla_terms`. `defects`,

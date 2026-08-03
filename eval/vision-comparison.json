@@ -1,0 +1,246 @@
+{
+  "recorded_at_corpus": "ขอบเขตงาน (TOR) - Dev.pdf, first 6 page(s)",
+  "baseline": "anthropic/claude-haiku-4.5",
+  "caveat": "No ground truth exists for these pages. Cost is vendor-reported; similarity is character 3-gram overlap against the cached Claude baseline, which is not a correctness measure. A screen, not a verdict.",
+  "totals": [
+    {
+      "model": "anthropic/claude-haiku-4.5 [stored chunks (free)]",
+      "pages": 6,
+      "chars": 12503,
+      "thai": 5.351163685749215,
+      "illegible": 2,
+      "cost": 0,
+      "sim": 6
+    },
+    {
+      "model": "anthropic/claude-haiku-4.5",
+      "pages": 6,
+      "chars": 11448,
+      "thai": 5.353581565044312,
+      "illegible": 4,
+      "cost": 0.057198,
+      "sim": 4.265973666708821
+    },
+    {
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "pages": 6,
+      "chars": 12043,
+      "thai": 5.215645758742879,
+      "illegible": 3,
+      "cost": 0.003696576,
+      "sim": 4.126634660721107
+    },
+    {
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "pages": 6,
+      "chars": 28513,
+      "thai": 4.322562763661012,
+      "illegible": 1433,
+      "cost": 0.0036816,
+      "sim": 4.3515634175922
+    },
+    {
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "pages": 6,
+      "chars": 11512,
+      "thai": 5.34027456908818,
+      "illegible": 2,
+      "cost": 0.013123060000000002,
+      "sim": 4.368678581724848
+    }
+  ],
+  "per_page": [
+    {
+      "page": 0,
+      "model": "anthropic/claude-haiku-4.5",
+      "chars": 516,
+      "thai": 0.959,
+      "cost": 0.003828,
+      "sim": 0.588
+    },
+    {
+      "page": 0,
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "chars": 508,
+      "thai": 0.94,
+      "cost": 0.000300352,
+      "sim": 0.657
+    },
+    {
+      "page": 0,
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "chars": 17267,
+      "thai": 0.029,
+      "cost": 0,
+      "sim": 0.657
+    },
+    {
+      "page": 0,
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "chars": 495,
+      "thai": 0.96,
+      "cost": 0.0007488,
+      "sim": 0.657
+    },
+    {
+      "page": 1,
+      "model": "anthropic/claude-haiku-4.5",
+      "chars": 2648,
+      "thai": 0.968,
+      "cost": 0.013328,
+      "sim": 0.706
+    },
+    {
+      "page": 1,
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "chars": 2754,
+      "thai": 0.956,
+      "cost": 0.000785824,
+      "sim": 0.645
+    },
+    {
+      "page": 1,
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "chars": 2673,
+      "thai": 0.967,
+      "cost": 0.0008528,
+      "sim": 0.692
+    },
+    {
+      "page": 1,
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "chars": 2710,
+      "thai": 0.968,
+      "cost": 0.00291484,
+      "sim": 0.683
+    },
+    {
+      "page": 2,
+      "model": "anthropic/claude-haiku-4.5",
+      "chars": 2723,
+      "thai": 0.874,
+      "cost": 0.012768,
+      "sim": 0.653
+    },
+    {
+      "page": 2,
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "chars": 2757,
+      "thai": 0.863,
+      "cost": 0.0007488,
+      "sim": 0.685
+    },
+    {
+      "page": 2,
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "chars": 3024,
+      "thai": 0.781,
+      "cost": 0.00088374,
+      "sim": 0.69
+    },
+    {
+      "page": 2,
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "chars": 2695,
+      "thai": 0.88,
+      "cost": 0.00292984,
+      "sim": 0.702
+    },
+    {
+      "page": 3,
+      "model": "anthropic/claude-haiku-4.5",
+      "chars": 1992,
+      "thai": 0.873,
+      "cost": 0.009848,
+      "sim": 0.738
+    },
+    {
+      "page": 3,
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "chars": 2096,
+      "thai": 0.857,
+      "cost": 0.00065312,
+      "sim": 0.681
+    },
+    {
+      "page": 3,
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "chars": 1986,
+      "thai": 0.881,
+      "cost": 0.00069901,
+      "sim": 0.727
+    },
+    {
+      "page": 3,
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "chars": 2027,
+      "thai": 0.866,
+      "cost": 0.00231804,
+      "sim": 0.732
+    },
+    {
+      "page": 4,
+      "model": "anthropic/claude-haiku-4.5",
+      "chars": 2036,
+      "thai": 0.799,
+      "cost": 0.009428,
+      "sim": 0.807
+    },
+    {
+      "page": 4,
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "chars": 2203,
+      "thai": 0.754,
+      "cost": 0.00064896,
+      "sim": 0.719
+    },
+    {
+      "page": 4,
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "chars": 1938,
+      "thai": 0.801,
+      "cost": 0.00064623,
+      "sim": 0.826
+    },
+    {
+      "page": 4,
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "chars": 1986,
+      "thai": 0.799,
+      "cost": 0.00222304,
+      "sim": 0.816
+    },
+    {
+      "page": 5,
+      "model": "anthropic/claude-haiku-4.5",
+      "chars": 1533,
+      "thai": 0.88,
+      "cost": 0.007998,
+      "sim": 0.775
+    },
+    {
+      "page": 5,
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "chars": 1725,
+      "thai": 0.845,
+      "cost": 0.00055952,
+      "sim": 0.741
+    },
+    {
+      "page": 5,
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "chars": 1625,
+      "thai": 0.864,
+      "cost": 0.00059982,
+      "sim": 0.76
+    },
+    {
+      "page": 5,
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "chars": 1599,
+      "thai": 0.867,
+      "cost": 0.0019885,
+      "sim": 0.779
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { canCreateProject, seesWholeOrg } from "@/lib/auth/clearance";
 import { NewProjectForm, type ClientOption } from "./NewProjectForm";
@@ -130,14 +131,14 @@ export default async function ProjectsPage() {
         </div>
       ) : (
         <div className="k-card overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm min-w-[44rem]">
             <thead>
               <tr className="k-muted text-[11px] uppercase tracking-wide">
-                <th className="text-left px-4 py-3 font-medium">Project</th>
-                <th className="text-left px-4 py-3 font-medium">Client</th>
-                <th className="text-left px-4 py-3 font-medium">Status</th>
-                <th className="text-right px-4 py-3 font-medium">Documents</th>
-                <th className="text-left px-4 py-3 font-medium">Corpus readiness</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">Project</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">Client</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">Status</th>
+                <th className="text-right px-3 sm:px-4 py-3 font-medium">Documents</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">Corpus readiness</th>
               </tr>
             </thead>
             <tbody>
@@ -146,18 +147,25 @@ export default async function ProjectsPage() {
                 const status = STATUS[p.status] ?? { label: p.status, chip: "k-chip-quiet" };
                 return (
                   <tr key={p.id} style={{ borderTop: "1px solid var(--line)" }}>
-                    <td className="px-4 py-3">
-                      <div className="font-medium">{p.name}</div>
+                    <td className="px-3 sm:px-4 py-3">
+                      {/*
+                        The way into a project. Until now the list was a dead
+                        end: it told you a project was not ready and gave you
+                        nowhere to find out why.
+                      */}
+                      <Link href={`/projects/${p.id}`} className="font-medium hover:underline break-words">
+                        {p.name}
+                      </Link>
                       <div className="k-mono text-[11px] k-muted">{p.slug}</div>
                     </td>
-                    <td className="px-4 py-3">{clientName.get(p.client_id) ?? "—"}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 sm:px-4 py-3">{clientName.get(p.client_id) ?? "—"}</td>
+                    <td className="px-3 sm:px-4 py-3">
                       <span className={`k-chip ${status.chip}`}>{status.label}</span>
                     </td>
-                    <td className="px-4 py-3 text-right k-tabular">
+                    <td className="px-3 sm:px-4 py-3 text-right k-tabular">
                       {cov ? `${cov.docs_embedded} / ${cov.docs_total}` : "—"}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 sm:px-4 py-3">
                       {cov ? <CoverageCell cov={cov} /> : <span className="k-muted">—</span>}
                     </td>
                   </tr>
@@ -206,5 +214,5 @@ function CoverageCell({ cov }: { cov: Coverage }) {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="p-6 md:p-10 max-w-6xl">{children}</div>;
+  return <div className="p-4 sm:p-6 lg:p-10 max-w-6xl mx-auto w-full">{children}</div>;
 }
