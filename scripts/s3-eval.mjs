@@ -72,6 +72,39 @@ const hasThai = (s) => /[฀-๿]/.test(s);
  */
 const flatten = (s) => nfc(s).replace(/\s+/g, " ").trim();
 
+/**
+ * A question above this much overlap with its own supporting passage is quoting
+ * it, not asking about it. 0.5 is deliberately loose: some overlap is
+ * unavoidable and correct — a question about a payment milestone will contain
+ * the word for "payment" — so this is set to catch copying, not vocabulary.
+ */
+const LEAK_LIMIT = 0.5;
+
+/**
+ * Share of the QUESTION's character trigrams that also appear in the passage.
+ *
+ * Character trigrams rather than words, for the same reason the rest of this
+ * repo avoids word boundaries in Thai: Postgres has no Thai tokeniser, and a
+ * space-splitting metric would score every Thai question as a single token.
+ * Denominator is the question, not the union — a short question fully contained
+ * in a long passage must read as 100% leaked, and a Jaccard would dilute that to
+ * near zero.
+ */
+function trigramLeak(question, passage) {
+  const grams = (t) => {
+    const a = Array.from(flatten(t).replace(/\s/g, ""));
+    const out = new Set();
+    for (let i = 0; i + 3 <= a.length; i++) out.add(a.slice(i, i + 3).join(""));
+    return out;
+  };
+  const Q = grams(question);
+  if (!Q.size) return 0;
+  const P = grams(passage);
+  let shared = 0;
+  for (const g of Q) if (P.has(g)) shared++;
+  return shared / Q.size;
+}
+
 const segment = (s) => {
   const t = nfc(s);
   if (!hasThai(t)) return t;
@@ -144,6 +177,9 @@ async function score(client, cases, projectIds, label) {
   let reciprocalTotal = 0;
   let citationChecked = 0;
   let citationValid = 0;
+  let leakChecked = 0;
+  let leakTotal = 0;
+  const leaky = [];
   const misses = [];
 
   for (let i = 0; i < cases.length; i++) {
@@ -187,6 +223,24 @@ async function score(client, cases, projectIds, label) {
       citationChecked++;
       const needle = flatten(quote);
       if (rows.some((r) => flatten(r.text).includes(needle))) citationValid++;
+
+      /*
+        VOCABULARY LEAK — how much of the question is lifted from the passage.
+
+        A question written by reading the answer shares the answer's wording, so
+        retrieval matches on terms a real user would never have typed and recall
+        comes out flattering. It is the failure this whole set is vulnerable to:
+        every candidate was machine-drafted FROM its passage, and the drafting
+        note says so.
+
+        Reported, never subtracted. Quietly adjusting a score to compensate would
+        hide the problem inside the number that is supposed to expose it — the
+        set needs fixing, not the arithmetic.
+      */
+      leakChecked++;
+      const leak = trigramLeak(c.question, quote);
+      leakTotal += leak;
+      if (leak >= LEAK_LIMIT) leaky.push(`${c.id ?? c.question.slice(0, 40)} (${(leak * 100).toFixed(0)}%)`);
     }
   }
 
@@ -197,6 +251,9 @@ async function score(client, cases, projectIds, label) {
     mrr: reciprocalTotal / cases.length,
     citationChecked,
     citationValidity: citationChecked ? citationValid / citationChecked : null,
+    leakChecked,
+    leakMean: leakChecked ? leakTotal / leakChecked : null,
+    leaky: leaky.slice(0, 6),
     dense: Boolean(vectors),
     misses: misses.slice(0, 8),
   };
@@ -219,6 +276,17 @@ function report(now, before) {
     now.citationChecked
       ? `    citation validity   ${pct(now.citationValidity)}${delta("citationValidity")}   (${now.citationChecked} case(s) carry a quote)`
       : `    citation validity     n/a   no case carries a verbatim quote — nothing to check`,
+    /*
+      Printed beside the score it distorts, not in a separate section. A reader
+      who sees 95% recall needs the leak figure in the same glance, because a
+      high one means the questions were written from the passages and the recall
+      is measuring the copy, not the retrieval.
+    */
+    now.leakChecked
+      ? `    vocabulary leak     ${pct(now.leakMean)}   (question wording lifted from its own passage)` +
+        (now.leaky.length ? `
+      [33m${now.leaky.length} case(s) over ${LEAK_LIMIT * 100}%: ${now.leaky.join(", ")}[0m` : "")
+      : "",
   );
   if (now.misses.length) console.log(`    missed: ${now.misses.join(", ")}`);
 }
