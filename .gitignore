@@ -10,6 +10,11 @@ node_modules/
 # for one verification run, not source.
 .playwright-mcp/
 
+# Copied from node_modules by `npm run pdfjs:assets`, which `prebuild` runs. The
+# worker and jbig2.wasm must match the installed pdfjs-dist exactly; committing
+# them invites a stale worker that loads, runs, and disagrees with the library.
+public/pdfjs/
+
 # artifacts/s0-*.json is deliberately NOT ignored — it is the raw evidence
 # behind the 81/551 and $0.78 figures in PHASE-1.md. A number in a spec with no
 # artifact behind it is a claim, not a measurement.

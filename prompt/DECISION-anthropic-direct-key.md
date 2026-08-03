@@ -15,10 +15,16 @@ each sentence, which document it came from *and the exact character range*.
 We built the answer path on it.
 
 **Measured on 2026-08-03: that feature does not come back through OpenRouter.**
-We now have a fallback that recovers most of the value. What it cannot recover
-is the exact character position, and that position is what a future feature —
-clicking a citation and seeing the sentence highlighted on the page — depends
-on.
+We now have a fallback that recovers the value, and — after a second round of
+measurement the same day — rather more of it than this note first claimed. The
+answers cite real files, fabricated quotes are still dropped, and exact span
+highlighting on text-layer PDFs turns out to be reachable from data we already
+store.
+
+What a direct key would still buy is offsets **attested by the API** rather than
+recovered by us. That is an auditability argument, not a capability one, and it
+is a smaller thing than this note originally described. Read the two correction
+sections below before deciding.
 
 ---
 
@@ -96,8 +102,9 @@ Anthropic's own feature, documented and stable — but *expected* is not
 | Names the source document | yes | yes |
 | Verifies the quote is really in it | yes | **yes** |
 | Refuses to quote non-quotable text | yes | **yes** |
-| Exact character offsets | **yes** | **no** |
-| Highlight the exact span on a page | yes | no — chunk only |
+| Exact character offsets, from the API | **yes** | no |
+| Exact span on a **text-layer PDF** | yes | **yes — recovered, see below** |
+| Exact span on a **scanned** page | no | no |
 
 The fallback asks the model to wrap every quoted span in guillemets `« »`, then
 checks each span against the retrieved passages. A quote that is not in the
@@ -119,8 +126,12 @@ both), while a span under twelve characters appearing in several documents is
 refused because it identifies none.
 
 So the safety property is intact: **a fabricated citation still cannot reach the
-screen.** What is lost is precision — we can say "this came from page 12 of this
-file" but not "these 40 characters on page 12".
+screen.**
+
+What the API no longer tells us is the character position. We recover it
+ourselves for text-layer PDFs — see the correction below, measured 24 of 24 —
+so "these 40 characters on page 12" is available there. On a scanned page it is
+not, and no key changes that.
 
 The guillemets were chosen by measurement, not taste: they appear in **zero**
 of our 2,027 corpus chunks, while ordinary quote marks appear in 514 and Thai
@@ -128,17 +139,30 @@ quotation marks in 136. Either of those would have split real passages.
 
 ---
 
-## Why this matters beyond precision
+## Correction: span highlighting turned out to be reachable
 
-One S5 acceptance criterion says: *"Clicking a citation on a text-layer PDF
-highlights the exact span."* Without character offsets that is not directly
-achievable — we would have to re-locate the quote inside the page ourselves,
-which is more code and a new class of bug (the same sentence appearing twice on
-a page).
+This section previously said that without the API's character offsets, *"Clicking
+a citation on a text-layer PDF highlights the exact span"* was not directly
+achievable. **That was wrong, and it was the strongest argument for the key.**
 
-It also compounds with something already known: **scanned pages have no
-coordinates either**, because Azure Document Intelligence is not configured. So
-on the current setup, a scanned page has neither coordinates nor offsets.
+Our own chunks already carry the offset. A `pdf_text` chunk stores `char_start`
+as a position in the PAGE's extracted text; the model is instructed to quote
+verbatim; and the validator has already refused any span that is not present in
+the chunk. So the span's position is `char_start` plus its index within the
+chunk — arithmetic, not a new class of bug. The "same sentence twice" worry does
+not arise, because the search is scoped to the one chunk the citation resolved
+to, not to the whole page.
+
+It rests on one assumption, which is now measured rather than argued: page text
+rebuilt with pdf.js exactly as ingest builds it, sliced by the stored offsets,
+must equal the stored chunk. Tested against the real corpus — **24 of 24 exact**
+(`npm run anchor-checks`).
+
+**What remains genuinely out of reach is the scanned page**, and not because of
+this transport. All 82 OCR chunks carry `has_bbox: false`: no OpenRouter vision
+model returns coordinates, and Azure Document Intelligence is not configured. An
+Anthropic key would not change that — it is a different gap with a different
+price.
 
 ---
 
@@ -184,10 +208,12 @@ carries `claude-sonnet-5` and `claude-opus-5` on the direct route.
 
 ## Recommendation
 
-**Option 3, defaulting to the fallback.** It is the honest default: it works on
-the transport you already pay for, and it never overstates what it knows. Add a
-direct key when span highlighting becomes something a client asks for, rather
-than before.
+**Option 3, defaulting to the fallback** — and the case for it got stronger
+after this note was first written. Span highlighting on text-layer PDFs, which
+was the concrete thing a direct key was going to buy, turned out to be reachable
+from data we already store. What the key still buys is offsets attested by the
+API rather than recovered by us, which matters for auditability more than for
+the feature.
 
 The thing worth deciding *now* is not the key — it is whether "clicking a
 citation highlights the exact span" is a promise you want to make in Phase 1.

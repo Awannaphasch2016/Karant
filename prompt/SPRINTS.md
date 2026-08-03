@@ -154,6 +154,39 @@ Spec: `PHASE-1.md` §1
       quoted. Six chunks corpus-wide does not justify a repair pipeline, and the
       OCR budget stays at $0.78/project rather than rising to $3.46.
 
+      ⚠ **CORRECTION, 2026-08-03. "Six chunks corpus-wide" was wrong, and the
+      detector is why.** `runLooksCorrupt` caught marks with no base
+      (`marks > consonants`), PUA and U+FFFD. It could not see the OPPOSITE
+      failure: a mark REPLACED by a digit, symbol or lone Latin letter —
+      `หน้า` stored as `หน*า`, `ค่าใช้จ่าย` as `ค7าใช:จ7าย`,
+      `คอมพิวเตอร์แม่ข่าย` as `คอมพิวเตอรNแมiขiาย`. That text has FEWER marks
+      than well-formed Thai, so the ratio rule never fires.
+
+      Re-measured with the substitution rule: **368 further chunks (18.2% of
+      2,027) across 13 documents, 7,303 substitutions — every one of them stored
+      `quality_flag = 'clean'` and `citable = true`.** So the real figure was
+      374, not 6, and 368 of them were quotable.
+
+      Found by clicking a citation on `/sources` and reading the page — not by
+      any suite. Every static check was green throughout.
+
+      **Two things this correction does NOT settle:**
+
+      - **the GO verdict above is no longer supported by its own evidence.** It
+        rested on there being nothing to repair. There is: 13 documents. The
+        decision taken for now is to FLAG rather than repair
+        (`npm run reflag-glyph --apply`, 368 chunks re-flagged, verified 0
+        remaining both citable and corrupt), which costs nothing and quotes
+        nothing wrong. Re-OCR to RECOVER the text is a live option at roughly a
+        few dollars, deliberately not taken yet
+      - **the CER table above is contaminated.** Its "clean" class was selected
+        by the blind detector, so it contained corrupt pages. An OCR model
+        transcribing what is genuinely on the page would disagree with corrupt
+        extracted text and be scored as ERROR — which is the likeliest reason
+        `clean` CER (28.5%) came out WORSE than `glyph_corrupt` CER (24.6%), an
+        inversion that never made sense. **Those numbers need re-running before
+        they are quoted again.**
+
       ⚠ **Read CER here as an UPPER BOUND, not an error rate.** The text layer is
       stored in the PDF's internal order, which is not always reading order, and
       carries headers and footers a transcriber places differently. That inflates
@@ -2256,11 +2289,63 @@ Spec: `PHASE-1.md` §8, §12E
       differing only in a trailing number cleared each other, so the sentence
       with the wrong number was the one being marked supported. Now matches the
       full quoted span.
-- [ ] Clicking a citation on a **text-layer PDF** highlights the exact span
+- [x] Clicking a citation on a **text-layer PDF** highlights the exact span
+      **Verified in a browser, 2026-08-03, by loading the page and looking at
+      it.** `src/app/(app)/sources/[documentId]/` + `src/lib/answer/anchor.ts` ·
+      `npm run anchor-checks` — 19 passed · 0 failed.
+
+      Two observations, in this order, because the second means nothing without
+      the first:
+
+      1. `/sources/561ab43b…?chunk=1527` — the page RENDERED. That cleared the
+         genuine risk: pdf.js starting its worker from `/pdfjs/`, fetching wasm
+         over HTTP, and painting a page. None of it is exercised by `tsc`, and
+         `npm run render-canary` only proves rendering in NODE, where wasm comes
+         off the filesystem
+      2. `/sources/afad77da…?chunk=1563&q=Project%20Name%20:%20…` — **one line
+         highlighted**, not the page
+
+      The first URL highlighted the WHOLE Table of Contents, which is correct and
+      worth recording so nobody reads it as a bug: with no `q=`, the whole cited
+      passage is highlighted, and on a contents page the chunk is the page.
+      Chunk-level and span-level highlighting are different claims and the page
+      makes both, deliberately.
+
+      The offsets underneath this are ours, not the API's — recovered as
+      `char_start + index within the chunk`, because OpenRouter returns no
+      citation offsets. See `prompt/DECISION-anthropic-direct-key.md`.
+
+      The decision note assumed this was out of reach without Anthropic-direct
+      character offsets. It is not, and the reason is measured: `pdf_text` chunks
+      store `char_start` as an offset into the PAGE's extracted text, the model
+      quotes verbatim, and the validator has already refused any span not present
+      in the chunk. So a span's position is `char_start + its index within the
+      chunk` — `locateSpan()`.
+
+      That rests on one assumption, now tested against the real corpus rather
+      than asserted: page text rebuilt with pdf.js exactly as ingest builds it
+      (NFC per run, newline on `hasEOL`), sliced by the stored offsets, must
+      equal the stored chunk. **24 of 24 exact.**
 - [ ] Clicking one on a **scanned page** draws a bbox on the rendered image with
       OCR confidence
+      ⚠ **BLOCKED BY DATA, NOT CODE.** All 82 `pdf_ocr` chunks carry
+      `has_bbox: false` — measured, not assumed. No OpenRouter vision model
+      returns coordinates (`returnsCoordinates: false` across the catalogue), and
+      Azure Document Intelligence is not configured. `resolveAnchor()` therefore
+      reports `hasCoordinates: false` and `highlightCapability()` returns `page`,
+      so a viewer is told it may name the page and nothing more. Drawing a box
+      here would be the confident-highlight-in-the-wrong-place failure.
 - [ ] Clicking one on an **`.xlsx`** shows a resolved record — requirement id,
       module, header path, result — not a cell reference
+      **Built, typechecked, NOT VERIFIED IN A BROWSER.** `resolveAnchor()` returns
+      sheet, header path, record label and LABELLED FIELDS, with the cell range
+      kept as provenance rather than as the headline.
+
+      Two behaviours came from the real workbooks: a merged title cell repeats
+      the project name across a row, producing eleven identical `X: X` lines in
+      one chunk, which are dropped along with duplicate pairs; and only the FIRST
+      colon splits a field, because values in this corpus contain colons (times,
+      ratios, quoted headings).
 - [x] A fabricated `document_index` is **dropped**, not rendered
       `npm run cite-checks` — 18 passed · 0 failed ·
       `npm run answer-checks` — 26 passed · 0 failed.
@@ -2277,11 +2362,62 @@ Spec: `PHASE-1.md` §8, §12E
       the requested count — otherwise an id the caller cannot see is silently
       dropped and the call succeeds on a narrower scope than it asked for.
       `npm run search-isolation-checks` — 12 passed · 0 failed.
-- [ ] The CI canary renders page 1 of each JBIG2 SOW headlessly and asserts
+- [x] The CI canary renders page 1 of each JBIG2 SOW headlessly and asserts
       non-blank pixel variance. **A confident highlight over a blank white page
       is the worst bug this product can ship**
-- [ ] The CropBox fixture passes: MediaBox and `page.view` both stored, any file
-      where they differ flagged
+
+      `npm run render-canary` — **5 passed · 0 failed**
+
+      ```
+      rendered  1.WP-PS-SOW-01_SOW_GIT Omni Channel.pdf   1132×1600  ink 1.49%  sd 16.4
+      rendered  30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2      1132×1600  ink 0.76%  sd  5.5
+      ```
+
+      Two statistics, not one: INK FRACTION and LUMINANCE SD. Either alone has a
+      blind spot — a page of flat grey has ink and no variance, a page with one
+      speck has variance and no ink. Both canaried: a white canvas is detected as
+      blank, and a single 6×6 speck is still blank.
+
+      JBIG2 files are found by scanning the BYTES for `/JBIG2Decode`, not by
+      filename and not from a stored flag, so a rename cannot quietly drop a file
+      out of coverage. A vacuity guard fails the suite if no JBIG2 document is
+      found at all — otherwise a broken fetch would look identical to a clean
+      corpus. Two of 26 PDFs match; the corpus folder holds three, and the third
+      is a byte-identical duplicate deduplicated at ingest by `sha256`.
+- [x] The CropBox fixture passes — **but not as written, and the difference is
+      the finding.** `npm run cropbox-checks` — **7 passed · 0 failed**,
+      487 pages across 26 PDFs.
+
+      **MediaBox is not reachable from `pdfjs-dist`.** Measured by dumping every
+      own property of a `PDFPageProxy`: the API exposes `page.view` and nothing
+      else, and `page.view` is ALREADY the CropBox intersected with the MediaBox
+      — the two are resolved inside the worker and only the result crosses the
+      transport. Storing "both" would mean parsing raw bytes for `/MediaBox`,
+      which fails on any file using cross-reference or object streams, i.e. most
+      of this corpus. **The original wording named a mechanism that does not
+      exist**; it is recorded here rather than quietly reworded.
+
+      So the fixture tests what that mechanism was protecting against — a page
+      whose geometry the stored coordinates do not account for:
+
+      | condition | corpus | consequence if unnoticed |
+      |---|---|---|
+      | `view` origin ≠ [0,0] | **0 pages** | every highlight displaced by the crop offset |
+      | page rotated | **64 pages** | overlay lands nowhere near the text |
+      | `userUnit` ≠ 1 | 0 pages | points are not points |
+      | stored size ≠ pdf.js viewport | **0 of 407** | layout scales wrongly |
+
+      **All 64 rotated pages are 270°, and all belong to `1.WP-PS-SOW-01_SOW`** —
+      the scan-only JBIG2 SOW the acceptance criteria quote from. It has **zero**
+      `pdf_text` chunks: its content came through OCR, which carries no
+      coordinates, so nothing is displaced today. The hazard is real but latent,
+      and the two are tracked separately on purpose — failing the suite over a
+      condition that harms nothing teaches people to ignore it, and ignoring it
+      means the first rotated page WITH a text layer breaks silently.
+
+      The live invariant asserted is therefore *"no page carrying stored text
+      geometry is rotated"*. Canaried both ways: a synthetic cropped view is
+      flagged, and a disagreeing stored size is caught.
 
 ### What landed, and what it cost to learn
 
@@ -2296,6 +2432,17 @@ Spec: `PHASE-1.md` §8, §12E
 | `0032` | `karant_search` — single-client assertion, server-side |
 | `0033` | `search_chunks` lexical leg ORs its terms |
 | `0035` | the grant `0034` forgot |
+| `anchor.ts` | what a citation resolves to, and what a viewer may draw |
+| `render-canary` | page 1 of every JBIG2 file renders non-blank |
+| `cropbox-checks` | page geometry cannot silently displace an overlay |
+| `/sources/[documentId]` | where a citation lands — page, record or page-number |
+| `api/documents/[id]/url` | RLS decides, then a 5-minute presigned GET |
+| `pdfjs:assets` | worker + **jbig2.wasm** + cmaps into `public/`, run by `prebuild` |
+| `reflag-glyph` | the 368 corrupt-but-quotable chunks, made unquotable |
+| `transcription-guard.ts` | OCR output that is the model describing a page it could not read |
+| `0036` | `search_chunks` excludes quarantined chunks |
+| `0037` | a fourth `quality_flag` — widens a CHECK from 0001, raised first |
+| `quarantine-ocr` | the 55 non-transcriptions, removed from retrieval |
 
 Five findings worth not re-learning:
 
@@ -2328,11 +2475,99 @@ Five findings worth not re-learning:
   check would catch that drift. No such check existed — check 7 tests grants.
   Corrected in `0034`, and `router-checks` now actually compares the two sets.
 
+**THE OCR ON BOTH SOW FILES IS WORTHLESS, AND WAS INDEXED AS CONTENT.**
+Found on 2026-08-03 by opening `/sources/6ec1ec2d…?chunk=8882` and READING THE
+SCREEN. The page displayed, as the content of a Statement of Work:
+
+> "I can see this image contains a logo or watermark in the lower right portion
+> of the page, but the rest of the page appears to be blank…"
+>
+> "Without being able to read the Thai text clearly, I cannot provide an accurate
+> transcription as requested. If you could provide a higher resolution or clear…"
+
+That is the OCR model describing its own difficulty, stored as document text,
+embedded and retrievable. Measured across the corpus:
+
+| | |
+|---|---:|
+| `pdf_ocr` chunks | 82 |
+| reading as model commentary | 57 |
+| containing **no Thai at all** | 56 |
+| **both**, across 2 documents | **55** |
+
+| document | Thai characters recovered | pages |
+|---|---:|---:|
+| `4.WP-PS-SOW-01_SOW` | **16** | 28 |
+| `1.WP-PS-SOW-01_SOW` | **97** | 27 |
+| `ขอบเขตงาน (TOR) - Dev.pdf` | 16,255 | — |
+
+The TOR transcribed properly. Both SOWs — the JBIG2 scans — produced nothing,
+and we paid for it.
+
+**`citable = false` was already set and was not enough.** That forbids QUOTING;
+it explicitly permits INFORMING an answer. This text must not inform anything —
+it is one model's guesswork about a page it could not read, and an answer shaped
+by it would attribute that guesswork to the client's SOW.
+
+Quarantined: `quality_flag = 'ocr_no_transcription'` (0037), excluded by
+`search_chunks` (0036). Verified through the retrieval function itself rather
+than by re-reading the column just written — **0 quarantined chunks returned**,
+with **27 genuine OCR chunks still retrievable** so the fix cannot have swept
+everything. The predicate lives in `transcription-guard.ts` and is now consulted
+by the OCR writer, so a future run flags at write time; the backfill IMPORTS it
+rather than restating it, because two copies of a rule are two rules.
+
+**Not deleted, deliberately.** The rows are the record that OCR ran, was paid
+for, and failed on those pages — which is the fact that should drive any decision
+to re-run it.
+
+**⚠ THE RENDER CANARY DID NOT AND COULD NOT CATCH THIS.** `render-canary`
+measures `page.render()` onto a canvas. The OCR pipeline never renders: it
+harvests embedded image XObjects via `harvestPdf` and sends those. Two different
+code paths, and the canary guards the one the pipeline does not use. Measured:
+the harvested images come back **mean luminance 252 — near-white**, with correct
+3-channel buffers, so the model was describing blank paper accurately.
+
+**Still unexplained, and the next thing to settle:** WHY they are near-white.
+Both SOWs carry `DCTDecode` **and** `JBIG2Decode`, which is the mixed-raster
+pattern — a pale JPEG background plus a JBIG2 mask carrying the text. If harvest
+takes only the background, this is exactly the result. Unproven: the comparison
+probe died with `DataCloneError` rendering pages past page 1, which is itself a
+signal that JBIG2 pages do not render in Node beyond the first — and another
+reason a page-1-only canary was never going to see this.
+
 Suites: `gate-checks` 31 · `cite-checks` 18 · `answer-checks` 26 ·
-`router-checks` 12 · `search-isolation-checks` 12 · `drain-resume-checks` 13 —
-**112 passed · 0 failed**. `npm run guards` 15 · 0 · 4 skipped. `tsc` clean.
+`router-checks` 12 · `anchor-checks` 19 · `search-isolation-checks` 12 ·
+`drain-resume-checks` 13 · `ingest-checks` 81 · `ocr-checks` 20 ·
+`render-canary` 5 · `cropbox-checks` 7 — **all green**. `npm run guards` 15 · 0 · 4 skipped. `tsc` clean.
 `npm run build` NOT run in this session: the dev server holds `.next` and
 `check-build-env.mjs` refuses rather than breaking it.
+
+### The viewer, and what has NOT been proved about it
+
+`/sources/[documentId]` is written and typechecks. **No browser has opened it.**
+`npm run build` could not run either — the dev server holds `.next` and
+`check-build-env.mjs` refuses rather than breaking it. So the following are
+claims, not measurements:
+
+- that pdf.js starts its worker from `/pdfjs/pdf.worker.min.mjs` under Turbopack
+- that `wasmUrl` resolves and a JBIG2 page renders **in the browser**.
+  `npm run render-canary` proves those pages render in NODE, through the legacy
+  build, which loads its wasm from the filesystem. The browser fetches the same
+  file over HTTP from a path this repo now provides — that is the whole reason
+  `pdfjs:assets` exists, and it is exactly the step that has not been exercised
+- that the overlay lands on the right glyphs. The arithmetic is tested; the
+  mapping from `item.transform` to a CSS box is not
+
+Three design choices are deliberate and worth keeping if the page is reworked:
+
+- **every failure degrades to no highlight plus a sentence saying why.** A
+  missing highlight is a nuisance; a confident highlight over the wrong text, or
+  over a page that failed to decode, is the worst bug this product can ship
+- **the page states what precision the SOURCE supports** — span, record, or page
+  number — rather than rendering all citations as though they were equal
+- **a `citable = false` passage says so on screen.** It may inform an answer and
+  may never be quoted, and a reader would otherwise assume the text is verbatim
 
 ### Cut first if late
 Shortcut chips on `/ask`. The box works without them.

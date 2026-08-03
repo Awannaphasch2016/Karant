@@ -752,6 +752,67 @@ record(
   `PUA -> ${runLooksCorrupt(PUA_RUN)} · U+FFFD -> ${runLooksCorrupt(REPLACEMENT_RUN)}`,
 );
 
+/*
+  MARK SUBSTITUTION — a mark REPLACED rather than duplicated.
+
+  Measured on the corpus 2026-08-03: 368 of 2,027 chunks (18.2%) across 13
+  documents carried this, all stored `quality_flag = 'clean'` and all quotable.
+  The mark-ratio rule cannot see it because substituted text has FEWER marks
+  than well-formed Thai, not more.
+*/
+// guard-allow:no-thai-in-ui — corrupt corpus text, verbatim, as a fixture
+const SUBSTITUTED = [
+  "สารบัญเรื่อง หน*าหลักการและเหตุผล",        // หน้า
+  "ค7าใช:จ7ายในการพัฒนาโครงการ",              // ค่าใช้จ่าย
+  "เครื่องคอมพิวเตอรNแมiขiาย STAGING",        // คอมพิวเตอร์แม่ข่าย
+  "การพัฒนาระบบต+นแบบ (Prototype model)",     // ต้นแบบ
+  "ปรับปรุงเว็บไซต>สถาบันวิจัย",               // เว็บไซต์
+];
+record(
+  "pdf: a mark REPLACED by a digit, symbol or lone letter IS flagged",
+  SUBSTITUTED.every((t) => runLooksCorrupt(t)),
+  `${SUBSTITUTED.filter((t) => runLooksCorrupt(t)).length} of ${SUBSTITUTED.length} detected`,
+);
+
+/*
+  THE FALSE POSITIVES THAT BROKE TWO EARLIER ATTEMPTS.
+
+  Thai puts . , / - ( ) _ next to letters constantly. A first pattern flagged
+  all of these, which would have made most of the corpus unquotable — a
+  worse outcome than the bug, and one that would have looked like caution.
+*/
+// guard-allow:no-thai-in-ui — legitimate Thai punctuation, as a fixture
+const LEGITIMATE = [
+  "เวลา 13.30 น.วาระที่ 1 เรื่องที่แจ้งให้ทราบ",   // น.ว — abbreviation
+  "ต้องสอดคล้องตามพ.ร.บ. ว่าด้วยการกระทำความผิด", // พ.ร.บ.
+  "สามารถ แก้ไข / ลบ / ปิด/เนื้อหาได้",           // ปิด/เ
+  "การรับ-ส่งข้อมูลสามารถดำเนินการได้",           // รับ-ส่ง
+  "(องค์การมหาชน)ชื่อเว็บไซต์",                   // )ช
+  "ชื่อโครงการ_หัวข้อการประชุม_เวอร์ชั่น",         // filename template
+  "ระบบ GIT Omni Channel รองรับผู้ใช้",           // embedded English
+  "งบประมาณปี ๒๕๖๗ จำนวน ๕๐๐ บาท",              // Thai numerals
+];
+record(
+  "pdf: legitimate Thai punctuation and embedded English are NOT flagged",
+  LEGITIMATE.every((t) => !runLooksCorrupt(t)),
+  LEGITIMATE.filter((t) => runLooksCorrupt(t)).map((t) => t.slice(0, 24)).join(" · ") || "none flagged",
+);
+
+/*
+  CANARY: the rule must be able to say NO for the right reason.
+
+  A lone Latin letter between two Thai characters is corruption; a WORD of them
+  is an English term the document really contains. If the second were flagged,
+  every Thai sentence mentioning a system name would become unquotable.
+*/
+record(
+  "pdf: CANARY — one letter between Thai is corrupt, a whole word is not",
+  // guard-allow:no-thai-in-ui — minimal pair
+  runLooksCorrupt("แมiขiาย") === true && runLooksCorrupt("ระบบGITพร้อม") === false,
+  // guard-allow:no-thai-in-ui — minimal pair
+  `lone letter -> ${runLooksCorrupt("แมiขiาย")} · word -> ${runLooksCorrupt("ระบบGITพร้อม")}`,
+);
+
 record(
   "pdf: plain English and numbers are never flagged",
   !runLooksCorrupt("Section 4.3.1 Payment milestones 1,250,000 THB") &&

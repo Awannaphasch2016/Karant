@@ -258,7 +258,7 @@ export async function extractDocument(blob: Blob, filename: string): Promise<Ext
     }
 
     case "pdf": {
-      const { extractPdf } = await import("./pdf.ts");
+      const { extractPdf, runLooksCorrupt } = await import("./pdf.ts");
       const pdf = await extractPdf(new Uint8Array(await blob.arrayBuffer()));
 
       /*
@@ -293,7 +293,22 @@ export async function extractDocument(blob: Blob, filename: string): Promise<Ext
           const overlapping = page.runs.filter(
             (r) => r.charStart < c.endChar && r.charEnd > c.startChar,
           );
-          const corrupt = overlapping.some((r) => r.corrupt);
+          /*
+            ALSO JUDGED ON THE RUNS JOINED, not only run by run.
+
+            Mark substitution is a three-character pattern — Thai, intruder,
+            Thai — and pdf.js splits a text layer wherever the font, size or
+            position changes, which in these files is often mid-word. `หน*า`
+            can arrive as `หน`, `*`, `า`, and no single run then contains the
+            pattern while their concatenation plainly does.
+
+            Joined from the RAW run text, deliberately, not from
+            `prepared.text`: `prepareChunkText` folds Thai numerals to ASCII,
+            and `ปี๒นี้` folded to `ปี2นี้` matches a rule that is supposed to
+            mean "a Latin digit where a Thai mark belongs".
+          */
+          const joined = overlapping.map((r) => r.text).join("");
+          const corrupt = overlapping.some((r) => r.corrupt) || runLooksCorrupt(joined);
 
           // The tightest box enclosing the runs this chunk covers, for the
           // viewer's highlight. Empty when the runs carried no geometry.

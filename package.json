@@ -25,7 +25,7 @@
     "mcp:inspect": "npm --prefix mcp run inspect",
     "db:types": "node scripts/gen-types.mjs",
     "env-check": "node scripts/env-check.mjs",
-    "prebuild": "node scripts/check-build-env.mjs",
+    "prebuild": "node scripts/copy-pdfjs-assets.mjs && node scripts/check-build-env.mjs",
     "admin:sync": "node scripts/admin-sync.mjs",
     "zip-checks": "node --no-warnings scripts/s2-zip-checks.mts",
     "ingest-checks": "node --no-warnings scripts/s3-ingest-checks.mts",
@@ -63,7 +63,13 @@
     "answer-live": "node --no-warnings --env-file=.env.local scripts/s5-answer-live.mts",
     "ocr:run": "node --no-warnings scripts/s4-ocr-run.mts",
     "caption:run": "node --no-warnings scripts/s4-caption-corpus.mts",
-    "router-checks": "node --no-warnings --env-file=.env.local scripts/s5-router-checks.mts"
+    "router-checks": "node --no-warnings --env-file=.env.local scripts/s5-router-checks.mts",
+    "render-canary": "node --no-warnings --env-file=.env.local scripts/s5-render-canary.mts",
+    "cropbox-checks": "node --no-warnings --env-file=.env.local scripts/s5-cropbox-checks.mts",
+    "anchor-checks": "node --no-warnings --env-file=.env.local scripts/s5-anchor-checks.mts",
+    "pdfjs:assets": "node scripts/copy-pdfjs-assets.mjs",
+    "reflag-glyph": "node --no-warnings --env-file=.env.local scripts/s5-reflag-glyph.mts",
+    "quarantine-ocr": "node --no-warnings --env-file=.env.local scripts/s5-quarantine-ocr.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

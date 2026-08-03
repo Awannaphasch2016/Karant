@@ -415,7 +415,15 @@ export default async function ProjectPage({
                       {firstNumber + i}
                     </td>
                     <td className="px-3 sm:px-4 py-3">
-                      <div className="break-all">{d.filename}</div>
+                      {/*
+                        The filename is the link, because "where did this come
+                        from" is the question a citation provokes and the answer
+                        is this document's own page. Thai carries lang="th": the
+                        interface is English, the corpus is not.
+                      */}
+                      <Link href={`/sources/${d.id}`} className="break-all underline" lang="th">
+                        {d.filename}
+                      </Link>
                       {d.status === "failed" && d.last_error && (
                         <div className="text-xs mt-1" style={{ color: "var(--crit)" }}>
                           {d.last_error.slice(0, 160)}

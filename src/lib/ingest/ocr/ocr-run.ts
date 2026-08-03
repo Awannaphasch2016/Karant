@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ocrPage, ocrIdempotencyKey, estimateOcrUsd, ILLEGIBLE, VISION_OCR_VERSION,
   type OcrPageResult } from "./vision-ocr.ts";
 import { sha256Hex, findArtifact, saveArtifact, type ArtifactStore } from "../artifacts.ts";
+import { looksLikeNonTranscription, NO_TRANSCRIPTION } from "./transcription-guard.ts";
 import { chunkText } from "../chunk.ts";
 import { prepareChunkText, hasThai } from "../normalise.ts";
 import type { ChunkRow } from "../extract.ts";
@@ -263,7 +264,29 @@ export async function ocrDocument(args: {
           how many illegible passages — goes in the anchor, where a citation
           renderer can see it.
         */
-        quality_flag: "low_ocr_confidence",
+        /*
+          UNLESS THE MODEL DID NOT TRANSCRIBE AT ALL.
+
+          Asked to transcribe a near-blank scan, a vision model does not return
+          an empty string — it writes prose about the page ("I can see this
+          image contains a logo… no visible text to transcribe"). Stored as
+          `low_ocr_confidence`, that becomes retrievable document content, and
+          `citable = false` does not stop it: that only forbids QUOTING, while
+          this text must not inform an answer either. It is guesswork about a
+          page the model could not read, and an answer shaped by it would
+          attribute that guesswork to the client's document.
+
+          Measured 2026-08-03: 55 of 82 `pdf_ocr` chunks in this corpus, across
+          the two SOW files, which between them recovered 16 and 97 Thai
+          characters against 16,255 for a TOR that transcribed properly.
+
+          `search_chunks` excludes this flag (0036); the row survives as the
+          record that OCR ran and failed on that page, which is the fact that
+          should drive any decision to re-run it.
+        */
+        quality_flag: looksLikeNonTranscription(prepared.text)
+          ? NO_TRANSCRIPTION
+          : "low_ocr_confidence",
       });
     }
   }
