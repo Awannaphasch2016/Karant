@@ -74,6 +74,27 @@ const CLEAN_PAGES = Number(process.argv.find((a) => a.startsWith("--clean="))?.s
 */
 const DEGRADE = process.argv.includes("--degrade");
 
+/*
+  --occlude: STAMP THE PAGE, KEEPING THE GROUND TRUTH.
+
+  S0's open Azure box reads: "Azure CER is recorded SEPARATELY for seal-occluded
+  regions — an average over clean pages hides the only case that matters." Thai
+  government documents carry round official seals printed OVER the text, and a
+  contract dispute turns on exactly the clause a stamp sits on.
+
+  That box cannot be closed here: it asks for AZURE's number, and Azure is the
+  only route that returns coordinates, which is the property the whole question
+  is really about. What this measures instead is how far the VISION route falls
+  under occlusion — how much is being lost while Azure is unconfigured.
+
+  The seal is ink, so it is composited with `multiply`: strokes darken the text
+  beneath rather than replacing it, which is what a stamp does and is harder to
+  read through than a solid patch would be. No Thai glyphs in the emblem — the
+  occlusion comes from the ink covering characters, not from what the seal says,
+  and a Thai literal here would need a guard marker for no measurement value.
+*/
+const OCCLUDE = process.argv.includes("--occlude");
+
 const key = process.env.OPENROUTER_API_KEY;
 if (!key) { console.error("OPENROUTER_API_KEY is not set."); process.exit(1); }
 
@@ -200,6 +221,7 @@ const targets = [
 console.log(`\nKarant — character error rate against the embedded text layer\n`);
 console.log(`  ${cleanPages.length} clean page(s) · ${badPages.length} glyph-corrupt page(s)`);
 if (DEGRADE) console.log(`  DEGRADED: greyscale · 0.4deg skew · 45% resolution · blur · JPEG q38`);
+if (OCCLUDE) console.log(`  OCCLUDED: two synthetic ink seals, multiply blend, ~62% opacity`);
 console.log(`  models: ${MODELS.join(", ")}\n`);
 if (!targets.length) { console.error("No pages matched."); process.exit(1); }
 
@@ -226,12 +248,36 @@ async function pageImage(storageKey: string, docId: string, pageIndex: number) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   await page.render({ canvas: canvas as never, canvasContext: ctx as never, viewport }).promise;
 
-  const png = canvas.toBuffer("image/png");
+  let png = canvas.toBuffer("image/png");
+  const w = Math.ceil(viewport.width), h = Math.ceil(viewport.height);
+
+  if (OCCLUDE) {
+    /*
+      Two seals, because one is a spot and two is a pattern: a large one over the
+      body text where a signature block usually lands, and a smaller one lower
+      down. Radii are a fraction of the page so this scales with the render.
+    */
+    const r1 = Math.round(Math.min(w, h) * 0.17);
+    const r2 = Math.round(Math.min(w, h) * 0.11);
+    const ring = (cx: number, cy: number, r: number, sw: number) =>
+      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1b3a93" stroke-width="${sw}"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${Math.round(r * 0.8)}" fill="none" stroke="#1b3a93" stroke-width="${Math.max(2, Math.round(sw * 0.6))}"/>` +
+      `<path d="M ${cx - r * 0.5} ${cy} L ${cx + r * 0.5} ${cy} M ${cx} ${cy - r * 0.5} L ${cx} ${cy + r * 0.5}" stroke="#1b3a93" stroke-width="${Math.max(2, Math.round(sw * 0.5))}"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${Math.round(r * 0.28)}" fill="none" stroke="#1b3a93" stroke-width="${Math.max(2, Math.round(sw * 0.7))}"/>`;
+    const svg = Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">` +
+      `<g opacity="0.62">${ring(Math.round(w * 0.66), Math.round(h * 0.52), r1, Math.max(4, Math.round(r1 * 0.06)))}` +
+      `${ring(Math.round(w * 0.3), Math.round(h * 0.78), r2, Math.max(3, Math.round(r2 * 0.07)))}</g></svg>`);
+    png = await sharp(png)
+      .composite([{ input: svg, blend: "multiply" }])
+      .png()
+      .toBuffer();
+  }
+
   if (!DEGRADE) {
     return (await sharp(png).jpeg({ quality: 85 }).toBuffer()).toString("base64");
   }
 
-  const w = Math.ceil(viewport.width), h = Math.ceil(viewport.height);
   const degraded = await sharp(png)
     .greyscale()
     // Skew. A page laid on a platen is never quite square, and a fraction of a
@@ -294,6 +340,7 @@ for (const a of acc.values()) {
 writeFileSync("eval/cer-measurement.json", JSON.stringify({
   ground_truth: "the PDF's own embedded text layer, extracted deterministically by pdf.js",
   degraded: DEGRADE,
+  occluded: OCCLUDE,
   caveats: [
     "Digitally-born pages are cleaner than the scans that actually reach the paid OCR route, so this understates difficulty.",
     "The text layer is stored in internal order, not always reading order, which inflates edit distance without either side being wrong. CER here is an UPPER BOUND; multiset_overlap ignores ordering.",

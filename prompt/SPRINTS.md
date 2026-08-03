@@ -88,6 +88,40 @@ Spec: `PHASE-1.md` §1
       What is held is the azure-prebuilt-layout MODEL, for want of an endpoint —
       nothing about seal-occluded CER is waiting on a decision anyone still has
       to make.*
+
+      **THE OCCLUSION RISK WAS QUANTIFIED WHILE WAITING.** `npm run cer --
+      --occlude` composites two synthetic ink seals over pages whose ground truth
+      IS known — `multiply` blend, so the strokes darken the text beneath rather
+      than replacing it, which is what a stamp does and is harder to read through
+      than a solid patch.
+
+      | Claude Haiku 4.5, same 4 pages | CER | overlap |
+      |---|---:|---:|
+      | baseline | 24.3% | 87.8% |
+      | degraded (scan-like) | 26.2% | 88.8% |
+      | occluded (two seals) | 28.0% | 86.4% |
+
+      🔴 **NO CLIFF — AND THE SLOPE IS NOT ABOVE NOISE.** Haiku's clean-page CER
+      across four separate runs under UNCHANGED conditions has been 28.5, 24.3,
+      26.2 and 28.0. That is a ~4-point spread from run-to-run variance alone,
+      the same size as the occlusion effect. So the honest statement is not
+      "occlusion costs 3.7 points" — it is **no degradation was detectable above
+      noise at n=4**.
+
+      That variance figure bounds every CER number recorded in this sprint and
+      should be quoted with them. It is the same thing the vision comparison
+      found from the other direction: Haiku agrees with its own prior run at
+      0.711.
+
+      ⚠ **This does not close this box and cannot.** The box asks for AZURE's
+      CER, and Azure is the only route that returns coordinates — which is the
+      property the question is really about. Measuring the vision route's
+      occlusion loss says what is being given up meanwhile; it does not answer
+      whether the one vendor that can make a scanned clause quotable is good
+      enough on the pages where it matters. Note the exit criterion's own escape
+      hatch: it says *"Typhoon paired with a coordinate source"*, not "Azure or
+      nothing". Any replacement must supply coordinates. No vision model does —
+      checked: **0 of 180 image-capable models on OpenRouter.**
 - [x] The ToUnicode repair verdict is recorded as go/no-go with a CER number. If
       no-go, the OCR budget rises to ~$3.46/project and that is written into the
       plan, not discovered in S4.
@@ -299,6 +333,43 @@ Spec: `PHASE-1.md` §1
       metric scores every Thai question as one token, and a Jaccard would dilute
       a short question fully contained in a long passage to near zero when the
       right answer is 100%.
+
+      **THE WRITING LOOP IS NOW BUILT: `golden:worksheet` → fill it in →
+      `golden:import`.**
+
+      Reviewing 120 entries of raw JSON, each carrying a passage prefix
+      masquerading as a question, is a job that invites rubber-stamping — and a
+      rubber-stamped golden set is worse than an empty one, because `npm run
+      eval` would then report a number nobody trusts as if it were the
+      measurement. So the worksheet is one block per passage: the quote, its
+      surrounding text in a collapsible, and three blank lines. Typed candidates
+      come first — they already carry a real question and an answer a SQL query
+      verifies, so they need approval rather than authorship.
+
+      `golden:import` is **the only thing in this repo that sets `reviewed:
+      true`**, and it does so on the strength of a human having typed a question.
+      Its guards are the point:
+
+      - an empty question is skipped
+      - **a question identical to the machine draft is skipped** — leaving the
+        drafted line in place is the absence of review, and it is exactly what an
+        unattended import would otherwise promote wholesale
+      - a question with no answer is skipped; without one the citation leg cannot
+        score, and that is the leg that matters most
+      - high vocabulary leak is reported loudly and imported anyway — the author
+        may have a reason, and `npm run eval` will keep surfacing it
+      - `--apply` is required; the default writes nothing
+
+      Canary-tested: a written question (*"if a subcontractor we depend on goes
+      offline mid-project, what did we tell the client we would do?"*) imported
+      cleanly and triggered no leak warning, while the machine draft pasted back
+      verbatim was refused — *"question is unchanged from the machine draft, that
+      is not review"*. Worksheet regenerated afterwards; `golden.json` is
+      untouched and `npm run eval` still reports 0 triples.
+
+      **What remains is the writing, and only the writing.** 40 passages are in
+      the worksheet (`--limit` raises it; 80 are omitted and it says so rather
+      than truncating silently).
 
       **`npm run golden:repoint` — the 13 aggregates repaired.** Dry by default,
       `--apply` to write. **Ready for review went 3 → 12.**

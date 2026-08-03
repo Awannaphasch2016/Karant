@@ -1,6 +1,7 @@
 {
   "ground_truth": "the PDF's own embedded text layer, extracted deterministically by pdf.js",
-  "degraded": true,
+  "degraded": false,
+  "occluded": true,
   "caveats": [
     "Digitally-born pages are cleaner than the scans that actually reach the paid OCR route, so this understates difficulty.",
     "The text layer is stored in internal order, not always reading order, which inflates edit distance without either side being wrong. CER here is an UPPER BOUND; multiset_overlap ignores ordering."
@@ -10,33 +11,17 @@
       "model": "anthropic/claude-haiku-4.5",
       "kind": "clean",
       "pages": 4,
-      "cer": 1.04602009045142,
-      "overlap": 3.552611347755227,
-      "cost": 0.031183999999999996
-    },
-    {
-      "model": "qwen/qwen3-vl-235b-a22b-instruct",
-      "kind": "clean",
-      "pages": 4,
-      "cer": 1.7374812805708428,
-      "overlap": 2.5159494936054383,
-      "cost": 0.006666040000000001
+      "cer": 1.1188727686286883,
+      "overlap": 3.4543375014601447,
+      "cost": 0.032229
     },
     {
       "model": "anthropic/claude-haiku-4.5",
       "kind": "glyph_corrupt",
       "pages": 4,
-      "cer": 1.3020440670785132,
-      "overlap": 3.500894112602407,
-      "cost": 0.020264
-    },
-    {
-      "model": "qwen/qwen3-vl-235b-a22b-instruct",
-      "kind": "glyph_corrupt",
-      "pages": 4,
-      "cer": 0.6749242489076939,
-      "overlap": 3.709854835160208,
-      "cost": 0.00516566
+      "cer": 1.147845808825537,
+      "overlap": 3.6592152439425267,
+      "cost": 0.020234000000000002
     }
   ],
   "per_page": [
@@ -46,21 +31,10 @@
       "kind": "clean",
       "model": "anthropic/claude-haiku-4.5",
       "truth_chars": 3359,
-      "hyp_chars": 3332,
-      "cer": 0.2239,
-      "multiset_overlap": 0.9494,
-      "cost": 0.005841
-    },
-    {
-      "file": "10.WPChange Request Form-01_GIT Ommi Channel.pdf",
-      "page": 1,
-      "kind": "clean",
-      "model": "qwen/qwen3-vl-235b-a22b-instruct",
-      "truth_chars": 3359,
-      "hyp_chars": 1856,
-      "cer": 0.8202,
-      "multiset_overlap": 0.2325,
-      "cost": 0.0015357
+      "hyp_chars": 3456,
+      "cer": 0.2429,
+      "multiset_overlap": 0.9248,
+      "cost": 0.006366
     },
     {
       "file": "18.WP-SA-SD-01_Software Design_GIT Ommi Channel_GIT.pdf",
@@ -68,21 +42,10 @@
       "kind": "clean",
       "model": "anthropic/claude-haiku-4.5",
       "truth_chars": 2814,
-      "hyp_chars": 2544,
-      "cer": 0.2758,
-      "multiset_overlap": 0.8401,
-      "cost": 0.011861
-    },
-    {
-      "file": "18.WP-SA-SD-01_Software Design_GIT Ommi Channel_GIT.pdf",
-      "page": 4,
-      "kind": "clean",
-      "model": "qwen/qwen3-vl-235b-a22b-instruct",
-      "truth_chars": 2814,
-      "hyp_chars": 2508,
-      "cer": 0.2029,
-      "multiset_overlap": 0.8433,
-      "cost": 0.00173056
+      "hyp_chars": 2484,
+      "cer": 0.2868,
+      "multiset_overlap": 0.8333,
+      "cost": 0.011576
     },
     {
       "file": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
@@ -90,21 +53,10 @@
       "kind": "clean",
       "model": "anthropic/claude-haiku-4.5",
       "truth_chars": 2127,
-      "hyp_chars": 2136,
-      "cer": 0.3963,
-      "multiset_overlap": 0.8572,
-      "cost": 0.010201
-    },
-    {
-      "file": "1.WP-PP-COST-01_Cost sheet_GIT Omni Channel.pdf",
-      "page": 13,
-      "kind": "clean",
-      "model": "qwen/qwen3-vl-235b-a22b-instruct",
-      "truth_chars": 2127,
-      "hyp_chars": 2155,
-      "cer": 0.2224,
-      "multiset_overlap": 0.9044,
-      "cost": 0.00250264
+      "hyp_chars": 2112,
+      "cer": 0.4396,
+      "multiset_overlap": 0.803,
+      "cost": 0.011051
     },
     {
       "file": "29.WP-SI-SUD-01_User Manual_GIT Omni Channel.pdf",
@@ -112,21 +64,10 @@
       "kind": "clean",
       "model": "anthropic/claude-haiku-4.5",
       "truth_chars": 2126,
-      "hyp_chars": 1953,
-      "cer": 0.15,
-      "multiset_overlap": 0.9059,
-      "cost": 0.003281
-    },
-    {
-      "file": "29.WP-SI-SUD-01_User Manual_GIT Omni Channel.pdf",
-      "page": 2,
-      "kind": "clean",
-      "model": "qwen/qwen3-vl-235b-a22b-instruct",
-      "truth_chars": 2126,
-      "hyp_chars": 1180,
-      "cer": 0.492,
-      "multiset_overlap": 0.5357,
-      "cost": 0.00089714
+      "hyp_chars": 1932,
+      "cer": 0.1496,
+      "multiset_overlap": 0.8932,
+      "cost": 0.003236
     },
     {
       "file": "8.WP-PE-MEET-01_Meeting Record Internal _GIT Omni Channel_010268.pdf",
@@ -134,21 +75,10 @@
       "kind": "glyph_corrupt",
       "model": "anthropic/claude-haiku-4.5",
       "truth_chars": 885,
-      "hyp_chars": 864,
-      "cer": 0.2847,
-      "multiset_overlap": 0.9119,
-      "cost": 0.004976
-    },
-    {
-      "file": "8.WP-PE-MEET-01_Meeting Record Internal _GIT Omni Channel_010268.pdf",
-      "page": 0,
-      "kind": "glyph_corrupt",
-      "model": "qwen/qwen3-vl-235b-a22b-instruct",
-      "truth_chars": 885,
-      "hyp_chars": 945,
-      "cer": 0.1627,
-      "multiset_overlap": 0.9333,
-      "cost": 0.00129444
+      "hyp_chars": 913,
+      "cer": 0.2701,
+      "multiset_overlap": 0.9211,
+      "cost": 0.005106
     },
     {
       "file": "14.WP-PC-MEET-01_Closure_GIT Omni Channel_130168.pdf",
@@ -156,21 +86,10 @@
       "kind": "glyph_corrupt",
       "model": "anthropic/claude-haiku-4.5",
       "truth_chars": 740,
-      "hyp_chars": 856,
-      "cer": 0.4811,
-      "multiset_overlap": 0.8143,
-      "cost": 0.004896
-    },
-    {
-      "file": "14.WP-PC-MEET-01_Closure_GIT Omni Channel_130168.pdf",
-      "page": 0,
-      "kind": "glyph_corrupt",
-      "model": "qwen/qwen3-vl-235b-a22b-instruct",
-      "truth_chars": 740,
-      "hyp_chars": 790,
-      "cer": 0.1878,
-      "multiset_overlap": 0.9253,
-      "cost": 0.00120444
+      "hyp_chars": 744,
+      "cer": 0.3095,
+      "multiset_overlap": 0.9355,
+      "cost": 0.004726
     },
     {
       "file": "6.WP-PS-MEET-01_Kick off Internal _GIT Omni Channel_101067.pdf",
@@ -178,21 +97,10 @@
       "kind": "glyph_corrupt",
       "model": "anthropic/claude-haiku-4.5",
       "truth_chars": 939,
-      "hyp_chars": 988,
-      "cer": 0.2492,
-      "multiset_overlap": 0.913,
-      "cost": 0.005406
-    },
-    {
-      "file": "6.WP-PS-MEET-01_Kick off Internal _GIT Omni Channel_101067.pdf",
-      "page": 0,
-      "kind": "glyph_corrupt",
-      "model": "qwen/qwen3-vl-235b-a22b-instruct",
-      "truth_chars": 939,
-      "hyp_chars": 1017,
-      "cer": 0.1672,
-      "multiset_overlap": 0.9204,
-      "cost": 0.00137044
+      "hyp_chars": 973,
+      "cer": 0.246,
+      "multiset_overlap": 0.9373,
+      "cost": 0.005336
     },
     {
       "file": "8.WP-PE-MEET-02_Process Internal _GIT Omni Channel_211067.pdf",
@@ -200,21 +108,10 @@
       "kind": "glyph_corrupt",
       "model": "anthropic/claude-haiku-4.5",
       "truth_chars": 878,
-      "hyp_chars": 977,
-      "cer": 0.287,
-      "multiset_overlap": 0.8618,
-      "cost": 0.004986
-    },
-    {
-      "file": "8.WP-PE-MEET-02_Process Internal _GIT Omni Channel_211067.pdf",
-      "page": 0,
-      "kind": "glyph_corrupt",
-      "model": "qwen/qwen3-vl-235b-a22b-instruct",
-      "truth_chars": 878,
-      "hyp_chars": 940,
-      "cer": 0.1572,
-      "multiset_overlap": 0.9309,
-      "cost": 0.00129634
+      "hyp_chars": 965,
+      "cer": 0.3223,
+      "multiset_overlap": 0.8653,
+      "cost": 0.005066
     }
   ]
 }
