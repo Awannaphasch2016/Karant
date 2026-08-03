@@ -254,6 +254,61 @@ Spec: `PHASE-1.md` §1
       still **0**. `npm run eval` continues to report that on every run.
 - [ ] The vision comparison is recorded. Phase 1 ships all-Claude unless this
       says otherwise.
+      **RUN AND RECORDED — `npm run vision:compare`, `eval/vision-comparison.json`.
+      Left UNTICKED: it cannot decide what it was meant to decide.**
+
+      Six dense Thai pages of `ขอบเขตงาน (TOR) - Dev.pdf`, every model bought in
+      the same run so the cost column is comparable. Cost is the vendor's own
+      `usage.cost`, not our price constant.
+
+      | model | chars | thai% | illegible | vs baseline | cost |
+      |---|---:|---:|---:|---:|---:|
+      | claude-haiku-4.5 *(prior run, from storage)* | 12,503 | 89.2 | 2 | 1.000 | $0.000000 |
+      | **claude-haiku-4.5 (bought now)** | 11,448 | 89.2 | 4 | **0.711** | **$0.057198** |
+      | qwen3-vl-32b | 12,043 | 86.9 | 3 | 0.688 | **$0.003697** |
+      | qwen3-vl-8b | 28,513 | 72.0 | **1,433** | 0.725 | $0.003682 |
+      | qwen3-vl-235b | 11,512 | 89.0 | 2 | 0.728 | $0.013123 |
+
+      🔴 **THE AGREEMENT COLUMN MEASURES NOTHING ABOUT QUALITY, AND THAT IS THE
+      FINDING.** Haiku agrees with its OWN earlier run over the same pages at
+      **0.711** — indistinguishable from the 0.688–0.728 the Qwen models score
+      against it. The ~30% character disagreement is run-to-run variance in
+      transcribing a scan, not a gap between models. Any conclusion drawn from
+      that column, in either direction, would have been an artefact.
+
+      This is why the box stays unticked. Without a hand-transcribed page there
+      is **no ground truth**, so nothing here can say which transcription is
+      closer to what the document says — the one question the comparison exists
+      to answer. It measures cost, volume, and whether a model transcribes at all
+      rather than summarising. All three are useful and none is accuracy.
+
+      **What it does establish:**
+      - **Qwen3-VL-32B is 15.5x cheaper than Haiku 4.5 on identical pages**
+        ($0.0037 vs $0.0572) at comparable volume and Thai ratio. Measured, not
+        modelled — the list-price ratio understated it, because transcription is
+        output-heavy
+      - **Qwen3-VL-235B matches Haiku's Thai ratio exactly (89.0 vs 89.2) and
+        halves its illegible count**, at 4.4x less cost
+      - ⚠ **Qwen3-VL-8B is unstable and was walked back.** It was marked `ready`
+        on one good 6-page run; the next run over the SAME pages produced 28,513
+        characters at 72% Thai with 1,433 `[illegible]` markers — a model looping
+        rather than transcribing. One sample is not a measurement. It is
+        `not_ready` again with that reason recorded, and the failure mode is the
+        dangerous kind: a large, fluent-looking transcription that is mostly
+        noise
+      - **GLM-4.6V and Nemotron-Nano-VL return HTTP 200 with an empty content
+        array** on `/v1/messages`, and GLM bills $0.000064 for it. Held with that
+        measured reason rather than listed as though they worked
+
+      **What would close this box:** one hand-transcribed Thai page. With ground
+      truth, character error rate becomes computable and the 15.5x cost case can
+      be accepted or rejected on evidence. That page is the same work S0's golden
+      set is waiting on, so the two boxes close together or not at all.
+
+      Phase 1 therefore continues to ship Claude. Not because the comparison
+      favoured it — it did not measure quality — but because nothing here
+      justifies moving off a model that has already transcribed 92 pages of this
+      corpus.
 
 ### 🛑 Exit criterion
 **If Azure's CER on seal-occluded pages is unusable and Typhoon cannot be paired

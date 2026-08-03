@@ -279,7 +279,7 @@ export const MODELS: readonly Model[] = [
     apiName: "qwen/qwen3-vl-32b-instruct",
     capabilities: ["text", "vision"],
     note:
-      "Purpose-built vision-language model, and the cheapest option here that is proven to work. MEASURED on 6 dense Thai pages of this corpus: 11,887 characters at 87.5% Thai script against Claude Haiku 4.5's 12,503 at 89.2%, so it transcribes rather than summarises. Character 3-gram agreement with Haiku is 0.70 — they disagree on roughly a third of the text and there is no ground truth to say which is right.",
+      "The cheapest option here that is proven to work, and the recommended alternative to Haiku. MEASURED on 6 dense Thai pages, against Haiku 4.5 bought on the SAME pages in the same run: 12,043 characters at 86.9% Thai script versus Haiku's 11,448 at 89.2%, for $0.0037 against Haiku's $0.0572 — 15.5x cheaper. Agreement with Haiku is 0.688, but see the readiness note: Haiku agrees with its own earlier run at only 0.711, so that figure measures transcription variance rather than a quality gap.",
     readiness: "ready",
   },
   {
@@ -290,8 +290,20 @@ export const MODELS: readonly Model[] = [
     apiName: "qwen/qwen3-vl-8b-instruct",
     capabilities: ["text", "vision"],
     note:
-      "The small Qwen3-VL. MEASURED on the same 6 Thai pages: 11,557 characters at 89.4% Thai script — the highest Thai ratio of the three — but the most [illegible] markers. Cost more than the 32B on this sample despite a lower list price, because transcription is output-heavy.",
-    readiness: "ready",
+      "MEASURED UNSTABLE on Thai. One 6-page run produced 11,557 characters at 89.4% Thai script with 5 [illegible] markers; a second run over the SAME six pages produced 28,513 characters at 72.0% Thai with 1,433 [illegible] markers — two and a half times the text anything else produced, which is a model looping rather than transcribing.",
+    readiness: "not_ready",
+    /*
+      THIS WAS MARKED READY AND IS BEING WALKED BACK.
+
+      It was promoted on a single 6-page sample that looked good. The very next
+      run over the same pages degenerated. One sample is not a measurement, and
+      the failure mode matters here more than the average: a model that loops
+      produces a large, fluent-looking transcription that is mostly noise, which
+      is exactly the output this product must never index as though it were the
+      document.
+    */
+    holdReason:
+      "Degenerated on a repeat run over the same six Thai pages: 28,513 characters at 72% Thai script with 1,433 [illegible] markers, against 11,557 characters and 5 markers on the first pass. The 32B variant is stable across both runs, costs the same, and should be used instead.",
   },
   {
     id: "openrouter-qwen3-vl-30b-a3b",
@@ -312,7 +324,7 @@ export const MODELS: readonly Model[] = [
     apiName: "qwen/qwen3-vl-235b-a22b-instruct",
     capabilities: ["text", "vision"],
     note:
-      "The largest Qwen3-VL. MEASURED on the same 6 Thai pages: 11,540 characters at 88.3% Thai script and the FEWEST [illegible] markers of any model tried, including Haiku. It is also 3.7x the cost of the 32B for near-identical volume, so the case for it is confidence on hard pages, not economy.",
+      "The largest Qwen3-VL. MEASURED on 6 dense Thai pages: 11,512 characters at 89.0% Thai script with 2 [illegible] markers — matching Haiku's Thai ratio exactly and halving its illegible count, at $0.0131 against Haiku's $0.0572. Still 3.5x the cost of the 32B for near-identical output, so the case for it is confidence on a hard page, not economy.",
     readiness: "ready",
   },
   {
