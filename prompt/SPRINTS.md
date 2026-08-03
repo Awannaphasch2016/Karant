@@ -2120,6 +2120,13 @@ Spec: `PHASE-1.md` §8, §12E
 ### Done when
 - [ ] Asking about **penalty terms** on the ทุ่นทะเล project **refuses** and names
       `สัญญาจ้างทำของ` as missing — refusal sentence in English, filename verbatim
+      ⚠ **THE PROJECT THIS BOX NAMES DOES NOT EXIST.** The database holds exactly
+      one project, `Disney Cruise`, and the whole 56-document corpus was ingested
+      into it. There is no ทุ่นทะเล project to ask about, so this box cannot be
+      demonstrated as written until the corpus is split by project — which is a
+      data decision, not a code one, and worth making deliberately rather than
+      discovering during a demo. The refusal MACHINERY is built and tested
+      (`gate.ts`, `npm run gate-checks`); what is missing is the project.
 - [ ] A topic the documents genuinely do not cover returns **"silent"**, distinct
       from "absent"
 - [ ] **`ready` ALONE IS NOT THE GATE.** `ready` is
@@ -2143,6 +2150,49 @@ Spec: `PHASE-1.md` §8, §12E
       `/projects` already does: `CoverageCell` tests
       `cov.ready && cov.reason === "ok"` and renders "No documents yet" rather
       than "Ready".
+
+      **THE GATE MODULE IS BUILT AND TESTED.** `src/lib/answer/gate.ts` ·
+      `npm run gate-checks` — **14 passed · 0 failed**.
+
+      `classify()` is pure and exhaustive over `reason`, so the trap is settled
+      in code rather than in a convention:
+
+      | reason | allowed | verdict |
+      |---|---|---|
+      | `ok` | true | **proceed** |
+      | `no_documents` | **true** | absent — refuse, name the file |
+      | `no_commercial_documents_uploaded` | **true** | absent — refuse, name the file |
+      | `commercial_documents_not_ready` | false | pending — refuse, nothing is missing |
+      | anything unrecognised | — | **refuse** |
+
+      Three deliberate choices worth naming:
+
+      - **`absent` and `pending` are different refusals.** "The contract was
+        never uploaded" and "the contract is here and still indexing" call for
+        opposite actions from the user. Collapsing them sends someone hunting
+        for a file they already gave us, so the pending sentence says *"nothing
+        is missing"* outright
+      - **an unrecognised reason FAILS CLOSED.** A reason added to the SQL later
+        is a reason nobody has decided about, and the safe default for "we do not
+        know whether we hold the answer" is to say so
+      - **a gate that cannot be reached refuses.** Failing open there means
+        answering a commercial question with no idea whether the contract is in
+        the corpus
+
+      Refusal prose is English; the filename inside it stays verbatim Thai and is
+      asserted to. A translated filename is useless — the user has to match it
+      against what is on their own disk.
+
+      **Canaried.** Changing one line to branch on `allowed` — the exact mistake
+      this box exists to prevent — turns **7 of 14 checks red**, and the canary
+      itself drops to *"0 of 3 refusing states a boolean branch would have
+      answered"*, which is the vacuity condition it was written to detect.
+      Restored: 14/14. A live contract test asserts the real `coverage_gate` still
+      returns the shape the pure code expects, so the tests cannot pass while the
+      SQL drifts underneath them.
+
+      *Box left unticked: this is the module the answer path will consult, and
+      there is no answer path yet. It ticks when `/ask` uses it.*
 - [ ] Every factual sentence carries a citation marker
 - [ ] Clicking a citation on a **text-layer PDF** highlights the exact span
 - [ ] Clicking one on a **scanned page** draws a bbox on the rendered image with
