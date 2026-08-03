@@ -58,13 +58,14 @@
     "answer_note": "BOTH numbers are the answer. The same suite was filed as a test report and a UAT report, so each failure is recorded twice — one number overstates how much is broken, the other understates how often it was observed.",
     "expected_source": {
       "filename": "24.WP-SI-TCTP-01_Test Report_Result_GIT Ommi Channel.xlsx",
-      "quote": "กรณีจัดลำดับข้อมูล"
+      "quote": ""
     },
     "commercial": false,
     "verifiable_by": "select * from test_case_summary()",
     "reviewed": false,
     "drafted_by": "machine",
-    "drafted_at_corpus": "56 documents, 1830 chunks"
+    "drafted_at_corpus": "56 documents, 1830 chunks",
+    "repoint_note": "Quote removed 2026-08-02: this answer is COMPUTED from a summary, not quoted from a passage. Carrying a verbatim quote asked the citation leg to prove a claim the answer never made. verifiable_by is correct as an aggregate."
   },
   {
     "id": "defect-def-001",
@@ -77,7 +78,7 @@
       "quote": "ระบบไม่สามารถจัดลำดับข้อมูลปฏิทินได้"
     },
     "commercial": false,
-    "verifiable_by": "select * from defect_summary()",
+    "verifiable_by": "select * from defects where ref = 'DEF-001'",
     "reviewed": false,
     "drafted_by": "machine",
     "drafted_at_corpus": "56 documents, 1830 chunks"
@@ -93,7 +94,7 @@
       "quote": "ระบบแจ้งเตือนแต่ยังสามารถบันทึกข้อมูลได้"
     },
     "commercial": false,
-    "verifiable_by": "select * from defect_summary()",
+    "verifiable_by": "select * from defects where ref = 'DEF-002'",
     "reviewed": false,
     "drafted_by": "machine",
     "drafted_at_corpus": "56 documents, 1830 chunks"
@@ -109,7 +110,7 @@
       "quote": "ระบบไม่สามารถแสดงข้อมูลตามที่ค้นหาจาก Keyword ได้"
     },
     "commercial": false,
-    "verifiable_by": "select * from defect_summary()",
+    "verifiable_by": "select * from defects where ref = 'DEF-003'",
     "reviewed": false,
     "drafted_by": "machine",
     "drafted_at_corpus": "56 documents, 1830 chunks"
@@ -125,7 +126,7 @@
       "quote": "นามสกุลไฟล์วิดีโอ .AVI บราวเซอร์ไม่รองรับการแสดงผลแล้ว ยืนยันการตัดฟังก์ชันออก"
     },
     "commercial": false,
-    "verifiable_by": "select * from register_versus_reality()",
+    "verifiable_by": "select * from corrections where ref = '1'",
     "reviewed": false,
     "drafted_by": "machine",
     "drafted_at_corpus": "56 documents, 1830 chunks"
@@ -141,7 +142,7 @@
       "quote": "ไม่สามารถเข้าสู่ Server Production ได้ เนื่องจากยังไม่มีข้อมูล VPN ในการเข้าถึง"
     },
     "commercial": false,
-    "verifiable_by": "select * from register_versus_reality()",
+    "verifiable_by": "select * from corrections where ref = '2'",
     "reviewed": false,
     "drafted_by": "machine",
     "drafted_at_corpus": "56 documents, 1830 chunks"
@@ -157,7 +158,7 @@
       "quote": "ไม่สามารถติดตั้ง Analytics GA4 เนื่องจากขาดข้อมูล Tag ในการติดตั้ง"
     },
     "commercial": false,
-    "verifiable_by": "select * from register_versus_reality()",
+    "verifiable_by": "select * from corrections where ref = '3'",
     "reviewed": false,
     "drafted_by": "machine",
     "drafted_at_corpus": "56 documents, 1830 chunks"
@@ -173,10 +174,11 @@
       "quote": "ภาวะเศรษฐกิจถดถอยที่ส่งผลกระทบต่อการจัดหาเงินทุนสำหรับโครงการ"
     },
     "commercial": false,
-    "verifiable_by": "select * from risk_summary()",
+    "verifiable_by": "select * from risks where ref in ('3', '4')",
     "reviewed": false,
     "drafted_by": "machine",
-    "drafted_at_corpus": "56 documents, 1830 chunks"
+    "drafted_at_corpus": "56 documents, 1830 chunks",
+    "repoint_note": "This text appears under risks.ref 3 and 4. Those refs are per-document ordinals, not keys — the same register is filed in two documents — so the query returns every row that could support the answer. A reviewer should decide which document the question is really about."
   },
   {
     "id": "risk-12-incomplete-requireme",
@@ -189,7 +191,7 @@
       "quote": "ข้อกำหนดโครงการที่คลุมเครือหรือไม่สมบูรณ์ทำให้เกิดการเปลี่ยนแปลงขอบเขต"
     },
     "commercial": false,
-    "verifiable_by": "select * from risk_summary()",
+    "verifiable_by": "select * from risks where ref = '12'",
     "reviewed": false,
     "drafted_by": "machine",
     "drafted_at_corpus": "56 documents, 1830 chunks"
@@ -205,7 +207,7 @@
       "quote": "การประมาณการต้นทุนและการวางแผนงบประมาณที่ไม่ถูกต้อง"
     },
     "commercial": false,
-    "verifiable_by": "select * from risk_summary()",
+    "verifiable_by": "select * from risks where ref = '6'",
     "reviewed": false,
     "drafted_by": "machine",
     "drafted_at_corpus": "56 documents, 1830 chunks"
@@ -221,7 +223,7 @@
       "quote": "การแข่งขันที่เพิ่มขึ้นจากผู้เข้าใหม่หรือคู่แข่งที่มีอยู่"
     },
     "commercial": false,
-    "verifiable_by": "select * from risk_summary()",
+    "verifiable_by": "select * from risks where ref = '11'",
     "reviewed": false,
     "drafted_by": "machine",
     "drafted_at_corpus": "56 documents, 1830 chunks"
@@ -237,7 +239,7 @@
       "quote": "การพึ่งพาบริการหรือเครื่องมือของบุคคลที่สามที่อาจไม่พร้อมใช้งานหรือไม่น่าเชื่อถือ"
     },
     "commercial": false,
-    "verifiable_by": "select * from risk_summary()",
+    "verifiable_by": "select * from risks where ref = '10'",
     "reviewed": false,
     "drafted_by": "machine",
     "drafted_at_corpus": "56 documents, 1830 chunks"
@@ -253,10 +255,11 @@
       "quote": "ภาวะเศรษฐกิจถดถอยที่ส่งผลกระทบต่อการจัดหาเงินทุนสำหรับโครงการ"
     },
     "commercial": false,
-    "verifiable_by": "select * from risk_summary()",
+    "verifiable_by": "select * from risks where ref in ('3', '4')",
     "reviewed": false,
     "drafted_by": "machine",
-    "drafted_at_corpus": "56 documents, 1830 chunks"
+    "drafted_at_corpus": "56 documents, 1830 chunks",
+    "repoint_note": "This text appears under risks.ref 3 and 4. Those refs are per-document ordinals, not keys — the same register is filed in two documents — so the query returns every row that could support the answer. A reviewer should decide which document the question is really about."
   },
   {
     "id": "clause-1563",

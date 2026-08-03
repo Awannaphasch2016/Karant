@@ -154,6 +154,104 @@ Spec: `PHASE-1.md` §1
       measure, and on this sample it does not.
       permanent regression harness, and that harness is the real deliverable.
       Hand transcription; no tool substitutes for it.
+
+      **`npm run golden:lint` — triage, added 2026-08-02.** It sets nothing to
+      `reviewed: true` and never will; promotion stays a human act, which is the
+      entire point of the flag. What it does is stop a person spending an
+      afternoon on entries that could not have worked, and it says so on every
+      run.
+
+      | verdict | n |
+      |---|---|
+      | ready for review | **3** |
+      | need work | **117** |
+      | unusable | **0** |
+
+      **Every one of the 120 quotes resolves against the live index.** That is
+      the finding, and it took three wrong diagnoses to reach:
+
+      - matching quotes with a literal SQL `LIKE` reported **76 unusable**. The
+        spreadsheet chunks store cells newline-separated and the candidate quotes
+        collapsed those to spaces — text that was in the index the whole time
+      - 60 of those were then blamed on a **truncated filename**. There is no
+        truncation; the candidate names are correct at 58 characters. The
+        truncation was in the diagnostic's own console output, at `.slice(0, 52)`
+      - comparing typed answers against `JSON.stringify(rows)` failed for a third
+        reason: stringifying turns a newline into the two characters `\` and `n`
+
+      Matching is now done in JavaScript with the **same `flatten` as
+      `scripts/s3-eval.mjs`** — `nfc` then whitespace collapse — because a lint
+      that disagrees with the harness about what resolves is worse than no lint.
+      Not in SQL: `regexp_replace(k.text, '\s+', ' ', 'g')` is the obvious form
+      and this repo has been bitten by the eaten backslash three times, leaving
+      `'s+'`, which deletes every letter s and answers confidently.
+
+      ⚠ **The recorded citation-validity 0% finding STANDS.** It was worth
+      checking whether that was this same artifact; it is not. `s3-eval.mjs`
+      already flattens both sides correctly, so the quote genuinely was not in
+      the top 8.
+
+      What the 117 actually need, which is now stated per candidate rather than
+      guessed:
+
+      - **104 `clause` candidates are not draft questions.** Every one has an
+        empty answer, no `question_en`, and a "question" that is the first ~80
+        characters of the passage. The only salvageable content is the
+        `(filename, quote, anchor)` triple, so the honest framing is a PASSAGE
+        POOL that a human writes questions against — not 104 drafts to edit
+      - **13 `typed` candidates point `verifiable_by` at an aggregate.**
+        `test_case_summary()`, `defect_summary()`, `risk_summary()` and
+        `register_versus_reality()` each return one row of counts, while the
+        candidate's answer is a row-level defect, risk or blocker description.
+        Neither answer nor quote can appear in a row of totals. Detected by
+        SHAPE — one row, every value a count — so a new summary function is
+        caught without being listed
+      - the remaining **3 typed candidates verify end to end** against
+        `failed_test_cases()` and are the ones worth a reviewer's attention first
+
+      The lint also had to authenticate: `verifiable_by` calls SECURITY DEFINER
+      functions that refuse a null `auth.uid()`, and the first run reported that
+      as a defect in all 16 typed candidates rather than in itself. It now sets
+      `role authenticated` with real JWT claims and rolls back.
+
+      **`npm run golden:repoint` — the 13 aggregates repaired.** Dry by default,
+      `--apply` to write. **Ready for review went 3 → 12.**
+
+      | | |
+      |---|---|
+      | re-pointed to a row-level query | 12 |
+      | quote cleared (answer is a computed total) | 1 |
+      | `reviewed` flags changed | **0** |
+
+      Rows are located by the QUOTE, never by the candidate's id, because
+      **`ref` is not a key.** Measured: `DEF-001` appears twice — the same
+      register is filed as both a test report and a UAT report — and `risks.ref`
+      is a PER-DOCUMENT ORDINAL, so ref `3` carries two different descriptions in
+      two documents while ref `4` in one holds the same text as ref `3` in the
+      other. Where a quote resolves to more than one ref the query becomes
+      `ref in (...)` and the entry gains a note saying which document a reviewer
+      must choose between. Picking the first match would have buried that.
+
+      `how-many-tests-failed` was the opposite case and is left as an aggregate:
+      its answer is COMPUTED, so it has no verbatim source and its passage quote
+      was removed. A computed answer is now verified by requiring the NUMBERS it
+      cites to appear in the aggregate row.
+
+      ⚠ **Two lint rules were wrong and are fixed.** Both would have sent a
+      reviewer to damage correct data:
+      - it demanded the `answer` appear verbatim in the rows. Answers are written
+        as a person would give them — `golden.json`'s own template says so — and
+        `defect-def-001` answers `...ปฏิทินได้ (TC_Calendar_8)` where the row holds
+        only the summary. That flagged 12 entries whose quotes had just verified
+        against the exact row they came from. **The quote is the verifiable link;
+        the answer is not**
+      - it treated a missing quote as fatal for every family, which condemned the
+        one candidate whose quote had correctly just been removed
+
+      Remaining, and unchanged in nature: 104 `clause` candidates still need a
+      human to write real questions, and 108 lack `question_en`. The box stays
+      unticked — PHASE-1 asks for 100–150 hand-transcribed triples and there are
+      still **0**. `npm run eval` continues to report that on every run.
 - [ ] The vision comparison is recorded. Phase 1 ships all-Claude unless this
       says otherwise.
 
