@@ -5,6 +5,7 @@ import { ChunksHelp, WaitingHelp } from "./ChunksHelp";
 import { DeleteDocumentButton } from "./DeleteDocumentButton";
 import { ProcessPendingButton } from "./ProcessPendingButton";
 import { ProjectActions } from "../ProjectActions";
+import { EditProjectName } from "../EditProjectName";
 import { DocumentSearch } from "./DocumentSearch";
 
 export const dynamic = "force-dynamic";
@@ -236,7 +237,7 @@ export default async function ProjectPage({
 
       <div className="flex items-start justify-between gap-4 flex-wrap mt-3 mb-6">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold break-words">{project.name}</h1>
+          <EditProjectName projectId={id} name={project.name} slug={project.slug} />
           <p className="k-muted text-sm mt-1">
             {client?.name ? `${client.name} · ` : ""}
             <span className="k-mono">{project.slug}</span>

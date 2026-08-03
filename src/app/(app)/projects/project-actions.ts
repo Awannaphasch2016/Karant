@@ -38,6 +38,59 @@ import { createClient } from "@/lib/supabase/server";
 
 export type ProjectResult = { ok: true } | { ok: false; message: string };
 
+/**
+ * Rename a project.
+ *
+ * ---------------------------------------------------------------------------
+ * THE NAME CHANGES. THE SLUG DOES NOT.
+ * ---------------------------------------------------------------------------
+ *
+ * `slug` is unique per `(org_id, client_id)` and was derived from the name at
+ * creation — but `slugify()` produces nothing usable from Thai, so it falls back
+ * to a prefix plus a random suffix. Regenerating on every rename would turn a
+ * meaningful slug into `project-x7f2k` the first time someone renames a project
+ * into Thai, which is the direction most renames here will go.
+ *
+ * It is also the stable identifier: the name is a label people change, the slug
+ * is what other things refer to. Routes use the id, so nothing breaks either
+ * way — but a slug that moves is a slug that cannot be relied on, and the point
+ * of having both is that one of them holds still.
+ */
+export async function renameProject(
+  projectId: string,
+  name: string,
+): Promise<ProjectResult> {
+  const trimmed = name.trim();
+
+  /*
+    Validated here as well as in the input, because a server action is a public
+    endpoint. `name` is NOT NULL, and an empty one would pass the constraint as
+    a single space while making the project unnameable in every list.
+  */
+  if (trimmed.length < 2) {
+    return { ok: false, message: "A project name needs at least two characters." };
+  }
+  if (trimmed.length > 200) {
+    return { ok: false, message: "That name is too long — 200 characters at most." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("projects")
+    .update({ name: trimmed })
+    .eq("id", projectId)
+    .select("id");
+
+  if (error) return { ok: false, message: error.message };
+  if (!data?.length) {
+    return { ok: false, message: "You do not have clearance to rename this project." };
+  }
+
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/projects");
+  return { ok: true };
+}
+
 export async function archiveProject(projectId: string): Promise<ProjectResult> {
   const supabase = await createClient();
 
