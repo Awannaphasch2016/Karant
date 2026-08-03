@@ -7,6 +7,8 @@ import {
   MODELS_BY_ID,
   PROVIDERS,
   modelsFor,
+  modelAccepted,
+  acceptedCapabilities,
   type ComponentId,
   type ProviderId,
 } from "@/lib/ai/catalogue";
@@ -36,13 +38,23 @@ function validate(componentId: string, modelId: string): Result | null {
     return { ok: false, message: `Unknown model "${modelId}".` };
   }
 
-  // Capability is the real constraint: an embedding model must never be
-  // selectable for the answer path. The UI filters the options, but the UI is
-  // not the boundary — a hand-crafted POST has to be refused here too.
-  if (!model.capabilities.includes(component.capability)) {
+  /*
+    Capability is the real constraint: an embedding model must never be
+    selectable for the answer path. The UI filters the options, but the UI is not
+    the boundary — a hand-crafted POST has to be refused here too.
+
+    `modelAccepted` rather than a second copy of the rule. This read
+    `model.capabilities.includes(component.capability)`, which was the same test
+    until step 7 gained `accepts: ["ocr", "vision"]`. After that the picker
+    offered every vision model for OCR Reader and this refused all of them —
+    "Claude Haiku 4.5 cannot do ocr" — for a step whose default IS a vision
+    model. The screen argued with itself and nothing could be saved.
+  */
+  if (!modelAccepted(component, model)) {
+    const accepted = acceptedCapabilities(component).join(" or ");
     return {
       ok: false,
-      message: `${model.label} cannot do "${component.capability}", so it cannot run ${component.label}.`,
+      message: `${model.label} cannot do "${accepted}", so it cannot run ${component.label}.`,
     };
   }
 

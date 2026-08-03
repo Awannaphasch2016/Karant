@@ -118,6 +118,18 @@ export interface Model {
    */
   returnsCoordinates?: boolean;
   /**
+   * List price in USD per MILLION tokens, as published by the provider.
+   *
+   * Used for the SPEND GATE's before-the-call estimate, never for the ledger —
+   * `usage.cost` from the vendor is what gets recorded. The distinction matters
+   * because the runners used to carry a single hard-coded Haiku price constant:
+   * apply that to Qwen3-VL, which is ten times cheaper, and every page is
+   * estimated at 10x its real cost, so the gate refuses work a project could
+   * easily afford. An estimate that is wrong in the expensive direction looks
+   * conservative and quietly stops the pipeline.
+   */
+  pricing?: { inPerMTok: number; outPerMTok: number };
+  /**
    * Why THIS model is held, when `readiness` is "not_ready".
    *
    * The component's `holdReason` used to answer for everything on hold. That
@@ -133,6 +145,7 @@ export const MODELS: readonly Model[] = [
   {
     id: "claude-sonnet-5",
     provider: "anthropic",
+    pricing: { inPerMTok: 2.0, outPerMTok: 10.0 },
     label: "Claude Sonnet 5",
     apiName: "claude-sonnet-5",
     capabilities: ["text", "vision"],
@@ -142,6 +155,7 @@ export const MODELS: readonly Model[] = [
   {
     id: "claude-opus-5",
     provider: "anthropic",
+    pricing: { inPerMTok: 5.0, outPerMTok: 25.0 },
     label: "Claude Opus 5",
     apiName: "claude-opus-5",
     capabilities: ["text", "vision"],
@@ -151,6 +165,7 @@ export const MODELS: readonly Model[] = [
   {
     id: "claude-haiku-4-5",
     provider: "anthropic",
+    pricing: { inPerMTok: 1.0, outPerMTok: 5.0 },
     label: "Claude Haiku 4.5",
     apiName: "claude-haiku-4-5",
     capabilities: ["text", "vision"],
@@ -182,6 +197,7 @@ export const MODELS: readonly Model[] = [
   {
     id: "openrouter-claude-haiku-4-5",
     provider: "openrouter",
+    pricing: { inPerMTok: 1.0, outPerMTok: 5.0 },
     label: "Claude Haiku 4.5 · via OpenRouter",
     apiName: "anthropic/claude-haiku-4-5",
     capabilities: ["text", "vision"],
@@ -191,6 +207,7 @@ export const MODELS: readonly Model[] = [
   {
     id: "openrouter-claude-sonnet-5",
     provider: "openrouter",
+    pricing: { inPerMTok: 2.0, outPerMTok: 10.0 },
     label: "Claude Sonnet 5 · via OpenRouter",
     apiName: "anthropic/claude-sonnet-5",
     capabilities: ["text", "vision"],
@@ -216,6 +233,7 @@ export const MODELS: readonly Model[] = [
   {
     id: "openrouter-claude-opus-5",
     provider: "openrouter",
+    pricing: { inPerMTok: 5.0, outPerMTok: 25.0 },
     label: "Claude Opus 5 · via OpenRouter",
     apiName: "anthropic/claude-opus-5",
     capabilities: ["text", "vision"],
@@ -232,6 +250,105 @@ export const MODELS: readonly Model[] = [
     readiness: "not_ready",
     holdReason:
       "Gemini 2.5 Flash Lite is a DIFFERENT model, not a different route to the same one, and its Thai quality here is unmeasured — the §13 comparison has not been run. Google's unpaid-tier terms also permit human review of API input, which a router failover can reach without returning an error. The ~$0.86/project saving and that exposure are the same choice; they are not available separately.",
+  },
+
+
+  /*
+    --- OPEN-WEIGHT VISION MODELS, FOR READING SCANNED PAGES -----------------
+
+    Added 2026-08-02 at the product owner's request, so step 7 can be pointed at
+    something other than Claude without touching code.
+
+    Every entry below was PROBED through `https://openrouter.ai/api/v1/messages`
+    — the Anthropic-shaped endpoint this client actually posts to — with a real
+    base64 image block, because routing a non-Anthropic model through an
+    Anthropic-shaped shim is not something to assume. Two of them answer 200 and
+    return no text at all; they are held for that measured reason rather than
+    listed as though they worked.
+
+    None of them returns coordinates. That is not a gap to close by picking a
+    better one: only a document-intelligence service returns spans and polygons,
+    so output from any of these is stored `citable = false`. They compete with
+    Claude on COST and on transcription quality, never on quotability.
+  */
+  {
+    id: "openrouter-qwen3-vl-32b",
+    provider: "openrouter",
+    pricing: { inPerMTok: 0.1, outPerMTok: 0.42 },
+    label: "Qwen3-VL 32B Instruct · via OpenRouter",
+    apiName: "qwen/qwen3-vl-32b-instruct",
+    capabilities: ["text", "vision"],
+    note:
+      "Purpose-built vision-language model, and the cheapest option here that is proven to work. MEASURED on 6 dense Thai pages of this corpus: 11,887 characters at 87.5% Thai script against Claude Haiku 4.5's 12,503 at 89.2%, so it transcribes rather than summarises. Character 3-gram agreement with Haiku is 0.70 — they disagree on roughly a third of the text and there is no ground truth to say which is right.",
+    readiness: "ready",
+  },
+  {
+    id: "openrouter-qwen3-vl-8b",
+    provider: "openrouter",
+    pricing: { inPerMTok: 0.12, outPerMTok: 0.45 },
+    label: "Qwen3-VL 8B Instruct · via OpenRouter",
+    apiName: "qwen/qwen3-vl-8b-instruct",
+    capabilities: ["text", "vision"],
+    note:
+      "The small Qwen3-VL. MEASURED on the same 6 Thai pages: 11,557 characters at 89.4% Thai script — the highest Thai ratio of the three — but the most [illegible] markers. Cost more than the 32B on this sample despite a lower list price, because transcription is output-heavy.",
+    readiness: "ready",
+  },
+  {
+    id: "openrouter-qwen3-vl-30b-a3b",
+    provider: "openrouter",
+    pricing: { inPerMTok: 0.13, outPerMTok: 0.52 },
+    label: "Qwen3-VL 30B A3B Instruct · via OpenRouter",
+    apiName: "qwen/qwen3-vl-30b-a3b-instruct",
+    capabilities: ["text", "vision"],
+    note: "Mixture-of-experts variant: 30B total, ~3B active per token, so it prices near the 8B while carrying more capacity.",
+    readiness: "not_ready",
+    holdReason: "Held until the Thai comparison in S0 has run. No page in this corpus has been scored against it.",
+  },
+  {
+    id: "openrouter-qwen3-vl-235b",
+    provider: "openrouter",
+    pricing: { inPerMTok: 0.21, outPerMTok: 1.9 },
+    label: "Qwen3-VL 235B A22B Instruct · via OpenRouter",
+    apiName: "qwen/qwen3-vl-235b-a22b-instruct",
+    capabilities: ["text", "vision"],
+    note:
+      "The largest Qwen3-VL. MEASURED on the same 6 Thai pages: 11,540 characters at 88.3% Thai script and the FEWEST [illegible] markers of any model tried, including Haiku. It is also 3.7x the cost of the 32B for near-identical volume, so the case for it is confidence on hard pages, not economy.",
+    readiness: "ready",
+  },
+  {
+    id: "openrouter-qwen2-5-vl-72b",
+    provider: "openrouter",
+    pricing: { inPerMTok: 0.8, outPerMTok: 1.0 },
+    label: "Qwen2.5-VL 72B Instruct · via OpenRouter",
+    apiName: "qwen/qwen2.5-vl-72b-instruct",
+    capabilities: ["text", "vision"],
+    note: "The previous Qwen generation. Listed because it is widely reported on for document OCR; the 3-series above supersedes it and costs less.",
+    readiness: "not_ready",
+    holdReason: "Held until the Thai comparison in S0 has run. No page in this corpus has been scored against it.",
+  },
+  {
+    id: "openrouter-glm-4-6v",
+    provider: "openrouter",
+    pricing: { inPerMTok: 0.3, outPerMTok: 0.9 },
+    label: "GLM-4.6V · via OpenRouter",
+    apiName: "z-ai/glm-4.6v",
+    capabilities: ["text", "vision"],
+    note: "MEASURED NOT TO WORK on this transport: answers 200 and returns an empty content array for an image block, so the call bills and yields nothing.",
+    readiness: "not_ready",
+    holdReason:
+      "Probed 2026-08-02 through the same Anthropic-shaped endpoint this client posts to: it returned HTTP 200 with NO text content for an image that Claude and Qwen both read correctly, and still charged $0.000064. A model that bills and returns nothing is worse than one that errors, because the run records a failure with a cost attached. There is no second transport to try it on: Karant speaks only /v1/messages, deliberately, so this stays held until the model works there.",
+  },
+  {
+    id: "openrouter-nemotron-nano-vl-free",
+    provider: "openrouter",
+    pricing: { inPerMTok: 0, outPerMTok: 0 },
+    label: "Nemotron Nano 12B VL (free) · via OpenRouter",
+    apiName: "nvidia/nemotron-nano-12b-v2-vl:free",
+    capabilities: ["text", "vision"],
+    note: "MEASURED NOT TO WORK on this transport: 200 with an empty content array, same as GLM-4.6V. Free, and free of output.",
+    readiness: "not_ready",
+    holdReason:
+      "Probed 2026-08-02: HTTP 200 with no text content for an image block, on the endpoint this client uses. Costs nothing, which is the only reason it is less harmful than GLM-4.6V rather than more. Free-tier routing also carries no availability guarantee, so it could not be a default even once it works.",
   },
 
   // --- Azure -------------------------------------------------------------
@@ -454,16 +571,35 @@ export interface ResolvedModel {
  * Which models an operator may pick for a component. Capability must match, so
  * an embedding model can never be selected for the answer path.
  */
+/** What a component will accept: `accepts` if set, else its native capability. */
+export function acceptedCapabilities(component: AiComponent): readonly Capability[] {
+  return component.accepts ?? [component.capability];
+}
+
+/**
+ * Whether a model may serve a component. THE ONE DEFINITION.
+ *
+ * This rule lived in two places — `modelsFor` filtering the admin picker, and
+ * `admin/ai-actions.ts` refusing a hand-crafted POST — and the copies drifted
+ * the moment `accepts` widened step 7. The picker offered Claude Haiku 4.5 for
+ * OCR Reader while the server action refused the very same choice with
+ * `Claude Haiku 4.5 cannot do "ocr"`, so the screen contradicted itself and the
+ * selection could not be saved.
+ *
+ * The server action is right to re-check: the UI is presentation and the action
+ * is the boundary. It just has to check the SAME rule, so both now call this.
+ */
+export function modelAccepted(component: AiComponent, model: Model): boolean {
+  const accepted = acceptedCapabilities(component);
+  return model.capabilities.some((c) => accepted.includes(c));
+}
+
 export function modelsFor(componentId: ComponentId): Model[] {
   const component = COMPONENTS_BY_ID.get(componentId);
   if (!component) return [];
-  /*
-    `accepts` where a step is genuinely served by more than one kind of model,
-    otherwise the single native capability. Widened, not abandoned: an embedding
-    model still can never be selected for the answer path.
-  */
-  const accepted = component.accepts ?? [component.capability];
-  return MODELS.filter((m) => m.capabilities.some((c) => accepted.includes(c)));
+  // Widened, not abandoned: an embedding model still can never be selected for
+  // the answer path.
+  return MODELS.filter((m) => modelAccepted(component, m));
 }
 
 /**

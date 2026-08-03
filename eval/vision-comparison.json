@@ -1,0 +1,189 @@
+{
+  "recorded_at_corpus": "ขอบเขตงาน (TOR) - Dev.pdf, first 6 page(s)",
+  "baseline": "anthropic/claude-haiku-4.5",
+  "caveat": "No ground truth exists for these pages. Cost is vendor-reported; similarity is character 3-gram overlap against the cached Claude baseline, which is not a correctness measure. A screen, not a verdict.",
+  "totals": [
+    {
+      "model": "anthropic/claude-haiku-4.5 [stored chunks (free)]",
+      "pages": 6,
+      "chars": 12503,
+      "thai": 5.351163685749215,
+      "illegible": 2,
+      "cost": 0,
+      "sim": 6
+    },
+    {
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "pages": 6,
+      "chars": 11887,
+      "thai": 5.247894716945414,
+      "illegible": 4,
+      "cost": 0.0036657919999999997,
+      "sim": 4.172895368129725
+    },
+    {
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "pages": 6,
+      "chars": 11557,
+      "thai": 5.361534915863101,
+      "illegible": 5,
+      "cost": 0.00453302,
+      "sim": 4.3045552035823444
+    },
+    {
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "pages": 6,
+      "chars": 11540,
+      "thai": 5.299491323189146,
+      "illegible": 1,
+      "cost": 0.0134685,
+      "sim": 4.328286437593542
+    }
+  ],
+  "per_page": [
+    {
+      "page": 0,
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "chars": 507,
+      "thai": 0.94,
+      "cost": 0.000300352,
+      "sim": 0.657
+    },
+    {
+      "page": 0,
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "chars": 481,
+      "thai": 0.978,
+      "cost": 0.00033046,
+      "sim": 0.643
+    },
+    {
+      "page": 0,
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "chars": 538,
+      "thai": 0.928,
+      "cost": 0.00092914,
+      "sim": 0.63
+    },
+    {
+      "page": 1,
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "chars": 2699,
+      "thai": 0.965,
+      "cost": 0.000771264,
+      "sim": 0.673
+    },
+    {
+      "page": 1,
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "chars": 2703,
+      "thai": 0.971,
+      "cost": 0.000865995,
+      "sim": 0.678
+    },
+    {
+      "page": 1,
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "chars": 2684,
+      "thai": 0.968,
+      "cost": 0.00307804,
+      "sim": 0.689
+    },
+    {
+      "page": 2,
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "chars": 2757,
+      "thai": 0.861,
+      "cost": 0.000748384,
+      "sim": 0.687
+    },
+    {
+      "page": 2,
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "chars": 2745,
+      "thai": 0.88,
+      "cost": 0.000833235,
+      "sim": 0.696
+    },
+    {
+      "page": 2,
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "chars": 2693,
+      "thai": 0.879,
+      "cost": 0.0029366,
+      "sim": 0.7
+    },
+    {
+      "page": 3,
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "chars": 2085,
+      "thai": 0.861,
+      "cost": 0.000651872,
+      "sim": 0.684
+    },
+    {
+      "page": 3,
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "chars": 1986,
+      "thai": 0.881,
+      "cost": 0.00069901,
+      "sim": 0.727
+    },
+    {
+      "page": 3,
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "chars": 2014,
+      "thai": 0.867,
+      "cost": 0.00230284,
+      "sim": 0.742
+    },
+    {
+      "page": 4,
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "chars": 2136,
+      "thai": 0.771,
+      "cost": 0.000639392,
+      "sim": 0.727
+    },
+    {
+      "page": 4,
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "chars": 2017,
+      "thai": 0.788,
+      "cost": 0.0012045,
+      "sim": 0.8
+    },
+    {
+      "page": 4,
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "chars": 2013,
+      "thai": 0.79,
+      "cost": 0.00224584,
+      "sim": 0.788
+    },
+    {
+      "page": 5,
+      "model": "qwen/qwen3-vl-32b-instruct",
+      "chars": 1703,
+      "thai": 0.849,
+      "cost": 0.000554528,
+      "sim": 0.745
+    },
+    {
+      "page": 5,
+      "model": "qwen/qwen3-vl-8b-instruct",
+      "chars": 1625,
+      "thai": 0.864,
+      "cost": 0.00059982,
+      "sim": 0.76
+    },
+    {
+      "page": 5,
+      "model": "qwen/qwen3-vl-235b-a22b-instruct",
+      "chars": 1598,
+      "thai": 0.867,
+      "cost": 0.00197604,
+      "sim": 0.779
+    }
+  ]
+}

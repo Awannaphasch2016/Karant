@@ -55,6 +55,31 @@ export type CallResult =
       model: string;
       inputTokens: number;
       outputTokens: number;
+      /**
+       * What the VENDOR says this call cost, in USD.
+       *
+       * Present only where the vendor reports it. OpenRouter does, on the same
+       * `/v1/messages` response, as `usage.cost`; the Anthropic API does not,
+       * so this is `undefined` on that route and the caller falls back to
+       * tokens x a price constant.
+       *
+       * The distinction matters more than it looks. A cost computed from our
+       * own constant can only ever agree with itself — it drifts silently the
+       * day a vendor changes a price, and there is nothing in `usage_ledger` to
+       * reconcile against an invoice. S4's open box asks for exactly that
+       * reconciliation, and this is what makes it possible without Azure.
+       */
+      vendorCostUsd?: number;
+      /** The vendor's own id for this call, so a ledger line can be traced. */
+      requestId?: string;
+      /**
+       * Whether the vendor billed this through a bring-your-own-key route.
+       *
+       * Worth recording because it decides WHOSE invoice the charge lands on:
+       * under BYOK the money is spent on the customer's upstream account and
+       * OpenRouter's own usage total does not include it.
+       */
+      byok?: boolean;
     }
   | { ok: false; error: string; retryable: boolean; provider: ProviderId };
 
@@ -170,8 +195,15 @@ export async function callModel(req: CallRequest): Promise<CallResult> {
   }
 
   const parsed = (await res.json()) as {
+    id?: string;
     content?: { type: string; text?: string }[];
-    usage?: { input_tokens?: number; output_tokens?: number };
+    usage?: {
+      input_tokens?: number;
+      output_tokens?: number;
+      /* OpenRouter only. Absent on the Anthropic route. */
+      cost?: number;
+      is_byok?: boolean;
+    };
   };
 
   const text = (parsed.content ?? [])
@@ -190,5 +222,14 @@ export async function callModel(req: CallRequest): Promise<CallResult> {
     ok: true, provider, model: model.apiName, text,
     inputTokens: parsed.usage?.input_tokens ?? 0,
     outputTokens: parsed.usage?.output_tokens ?? 0,
+    /*
+      Passed through only when the vendor actually reported a number. A zero is
+      NOT a stand-in for "not reported": a caller that treats missing as free
+      records a paid call at $0.00, which is the ledger-below-invoice failure
+      arriving by a different door.
+    */
+    ...(typeof parsed.usage?.cost === "number" ? { vendorCostUsd: parsed.usage.cost } : {}),
+    ...(typeof parsed.usage?.is_byok === "boolean" ? { byok: parsed.usage.is_byok } : {}),
+    ...(parsed.id ? { requestId: parsed.id } : {}),
   };
 }
