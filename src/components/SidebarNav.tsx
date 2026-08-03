@@ -60,7 +60,24 @@ const NAV: NavItem[] = [
  *
  * `sprint` stays on each item, but only as the badge shown on unbuilt entries.
  */
-const BUILT = new Set(["/projects", "/upload", "/agents", "/admin/members", "/admin"]);
+const BUILT = new Set([
+  "/projects",
+  "/upload",
+  "/agents",
+  "/admin/members",
+  "/admin",
+  /*
+    `/ask` landed 2026-08-03. `/asks` deliberately did NOT — it is the queue of
+    questions routed to a person, a different page that does not exist on disk,
+    and the comment above predicted this exact moment: a sprint is not a
+    deployment unit, so the two entries light up separately.
+
+    Adding a route here without the page is worse than leaving it dark. A dead
+    link that looks alive hands the user a 404 to interpret; a link that says
+    "not built yet — lands in sprint S5" tells them the truth.
+  */
+  "/ask",
+]);
 
 /**
  * Exact match, or a real path segment below it.

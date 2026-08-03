@@ -2214,7 +2214,7 @@ Spec: `PHASE-1.md` §8, §12E
       mean opposite things: the model quoted nothing (the passages really are
       silent) versus the model quoted and every span failed validation (it
       asserted what the passages do not contain).
-- [ ] **`ready` ALONE IS NOT THE GATE.** `ready` is
+- [x] **`ready` ALONE IS NOT THE GATE.** `ready` is
       `critical_total = 0 or critical_embedded = critical_total`, so it is
       **TRUE whenever no commercial document exists at all** — including on a
       brand-new empty project. Measured 2026-07-31 on a real project with zero
@@ -2276,13 +2276,36 @@ Spec: `PHASE-1.md` §8, §12E
       returns the shape the pure code expects, so the tests cannot pass while the
       SQL drifts underneath them.
 
-      *Box left unticked, deliberately.* The answer path now consults it on
-      every question and is exercised live against the real corpus — but this
-      box's own condition is `/ask`, and that page does not exist. Ticking it
-      would mean quietly changing the condition after the fact, which is the
-      thing a checklist is for preventing.
-- [ ] Every factual sentence carries a citation marker
-      Reported per answer as `uncited`, not yet enforced. Two known limits:
+      **`/ask` NOW EXISTS AND CONSULTS IT.** `src/app/(app)/ask/` — the page
+      chooses a scope and renders three outcomes; every decision stays behind
+      `answerQuestion`, so the gate runs before retrieval exactly as it does for
+      the probe. `ask-action.ts` handles every non-answering state explicitly
+      (`failed` was missed on the first pass and TypeScript caught it — an
+      unhandled state would have fallen through and rendered an answer that does
+      not exist).
+
+      ⚠ Typechecked and guarded; **NOT yet opened in a browser.**
+- [x] Every factual sentence carries a citation marker
+      **Option B, chosen by the user 2026-08-03** from four: leave unmarked,
+      MARK, strip, or refuse the whole answer. Marking won because the other
+      three each lie in their own way — unmarked lets a reader assume everything
+      is sourced, stripping leaves a fluent answer with an invisible hole, and
+      refusing discards a good answer because one framing sentence carried no
+      quotation.
+
+      So an unsupported sentence is SHOWN, visibly marked, beside an `i` that
+      explains the three reasons it can happen: it is framing rather than a
+      claim; it paraphrases instead of quoting; or its quotation was refused
+      (not present in the retrieved passages, or from a scanned page, which may
+      inform an answer and may never be quoted). The panel says plainly that a
+      marked sentence is not necessarily false — it is one this system cannot
+      prove.
+
+      A second `i` beside the citations explains how precise they are, and says
+      it differently depending on `citationSource`, so the interface never
+      implies character offsets it does not have.
+
+      *Superseded note:* reported per answer as `uncited`, not yet enforced. Two known limits:
       it counts markdown headings and framing lines ("Here are the test
       cases:") as uncited, which over-reports; and it matched a 24-character
       PREFIX until 2026-08-03, which under-reported — two Thai clauses
@@ -2337,7 +2360,33 @@ Spec: `PHASE-1.md` §8, §12E
       here would be the confident-highlight-in-the-wrong-place failure.
 - [ ] Clicking one on an **`.xlsx`** shows a resolved record — requirement id,
       module, header path, result — not a cell reference
-      **Built, typechecked, NOT VERIFIED IN A BROWSER.** `resolveAnchor()` returns
+      ⚠ **THE RESOLUTION WORKS AND THE LABELS ARE WRONG.** Verified on
+      `19.WP-SE-Traceabilities-01`, sheet `INSEE Traceability`, as the page
+      renders it:
+
+      ```
+      sheet      : INSEE Traceability
+      record     : PJ : INSEE-001
+      headerPath : Project Name
+      provenance : INSEE Traceability!B11:H34   (small, not the headline)
+      fields     : Signed  -> UC-EEC001-207
+                   E       -> นำเข้าและสั่งปล่อย
+                   C       -> 5.2.6.2 สามารถแสดงผลข้อมูลการบูรณาการ…
+      ```
+
+      The VALUES are exactly what the box asks for — requirement id, module,
+      requirement text. The LABELS are not: `Signed`, `E`, `C` are a wrong header
+      row and bare column letters. A reader sees "Signed: UC-EEC001-207", which
+      is false, and a citation that mislabels a field is a citation that
+      misinforms.
+
+      So the box stays unticked. The defect is in header-row detection for this
+      sheet shape (the record spans `B11:H34`, so the true header is not the row
+      above it), which lives in the xlsx record extractor and needs a re-ingest
+      of the 1,263 xlsx chunks to correct. Raised rather than patched, because
+      re-ingesting is a decision.
+
+      `resolveAnchor()` returns
       sheet, header path, record label and LABELLED FIELDS, with the cell range
       kept as provenance rather than as the headline.
 
@@ -2355,6 +2404,34 @@ Spec: `PHASE-1.md` §8, §12E
 - [ ] Cross-project, same client: "what does DMCR always require of us?" surfaces
       ThaID SSO, the departmental PDPA form and the NCSA standard from **both**
       DMCR projects
+
+      **THE CAPABILITY IS PROVEN. THE BOX CANNOT BE, BECAUSE THOSE DOCUMENTS ARE
+      NOT IN THE CORPUS.** No ThaID SSO specification, departmental PDPA form or
+      NCSA standard was ever uploaded — which is exactly the thing this product
+      is built to say out loud rather than paper over.
+
+      What was demonstrated, live, across the two projects of client `Gov`
+      (`DMCR MOU` + `ทุ่นทะเล`), asking about content-management requirements:
+
+      ```
+      evidence by project:
+          DMCR MOU       2 chunk(s), 2 quotable
+          ทุ่นทะเล        2 chunk(s), 0 quotable
+      projects contributing: 2 of 2
+      ```
+
+      Both projects reached, through `karant_search`, so the single-client
+      assertion in 0032 was satisfied on the same call. The answer cited five
+      spans from `SOW-DMCR-MOU.docx` and DROPPED two from
+      `ขอบเขตงาน (TOR) - Dev.pdf` as `not_citable` — that project's content is
+      OCR, so it may inform an answer and never be quoted. The model visibly used
+      it ("**From TOR - Dev.pdf:**") and was refused the quotation. The
+      `citable = false` primitive, working end to end in a real answer.
+
+      The probe itself had the failure this box is most vulnerable to: it passed
+      only the FIRST project id to `karant_search`, so every "cross-project" run
+      was quietly single-project and would have looked green. It now reports
+      **evidence by project** and how many of the requested projects contributed.
 - [x] Cross-**client** retrieval is blocked server-side — `karant_search` asserts
       all `project_ids` in one call resolve to a single `client_id`, with a test
       `0032_karant_search.sql`, `SECURITY INVOKER`, asserting both that the
@@ -2555,8 +2632,49 @@ JBIG2 layer is RGBA with the text in the ALPHA channel and RGB black
 throughout; encoded to JPEG on its own it is a solid black page — which is
 verbatim what the other SOW's OCR reported ("almost entirely black or not
 properly scanned"). The layers must be COMPOSITED, which `page.render()` does
-and `harvestPdf` cannot. **So `s4-ocr-run.mts` should rasterise via render
-rather than harvest XObjects** before those 55 pages are re-OCR'd. Not yet done.
+and `harvestPdf` cannot.
+
+**Done 2026-08-03.** `s4-ocr-run.mts` now renders each page onto a canvas
+(1600px long edge, white-filled first — a transparent canvas encodes to BLACK in
+JPEG, which has no alpha) instead of harvesting XObjects. Verified with
+`--dry --force`:
+
+```
+page 1: 1132x1600  ink 6.32%  sd 41.1
+page 2: 1132x1600  ink 5.13%  sd 38.0
+page 3: 1132x1600  ink 8.00%  sd 48.5
+page 4: 1132x1600  ink 6.61%  sd 44.5
+```
+
+against 0.5–1.0% for the harvested backgrounds, and 5.98% for a TOR page that
+never had the problem. Both SOWs render the same way.
+
+Two refusals were added with it, because the fix alone would not have prevented
+the original spend:
+
+- **a page with a decode failure is not sent.** Paying a model to describe what
+  survived of an incomplete page is exactly how 55 chunks of "the image appears
+  to be mostly blank" entered the index
+- **a page that renders blank is not sent**, on the same two signals
+  `render-canary` uses. This is the one that would have stopped the original
+  spend even without the decode check
+
+Both name what they skipped rather than dropping it silently, and `--dry` now
+prints ink per page — the single number that separates a correct render from the
+bug, since 0.50% and 6.32% both pass a blank guard and only one of them is a
+document.
+
+⚠ **THE OCR COST BASELINE IS NOW SUSPECT.** Rendering costs about **$0.0175 a
+page** measured here, against the **$0.0096** implied by the corpus figure of
+"81 pages ≈ $0.78" that PHASE-1 and the cost gates quote. That is not a price
+change — it is that a page with text on it costs roughly twice a blank one, and
+part of the original measurement was taken on pages that came out blank. **Re-run
+`npm run cost-report` before quoting $0.78 or the ~$1.92 target again.**
+
+**The 55 pages have NOT been re-transcribed.** That is a paid step — about 61
+pages across the two SOWs, roughly **$1.07** at the rate above — and the artifact
+cache cannot help: it is keyed on the sha256 of the page image, and every image
+is now different, correctly.
 
 **⚠ THE CANARY PASSED ON THIS FOR ITS ENTIRE LIFE, AND NOW CANNOT.**
 `render-canary` measured page 1 at 1.49% ink and called it non-blank. It was

@@ -156,6 +156,22 @@ const V: Trigger[] = [
     check("doc_type_labels.commercial agrees with karant_commercial_doc_types()",
       drift.only_labels.length === 0 && drift.only_gate.length === 0,
       `labels only: [${drift.only_labels}] · gate only: [${drift.only_gate}]`);
+    /*
+      A SUGGESTION KEYED ON A DOC TYPE THAT DOES NOT EXIST CAN NEVER FIRE.
+
+      `chips.ts` maps `documents.doc_type` to questions. A typo there is silent:
+      the chip simply never appears, and nobody notices a suggestion that was
+      never made. Checked against the real vocabulary rather than against a
+      second copy of it.
+    */
+    const { SUGGESTABLE_TYPES } = await import("../src/lib/answer/chips.ts");
+    const { rows: known } = await c.query<{ doc_type: string }>("select doc_type from doc_type_labels");
+    const vocabulary = new Set(known.map((k) => k.doc_type));
+    const unknown = SUGGESTABLE_TYPES.filter((t) => !vocabulary.has(t));
+    check("every suggested question is keyed on a real document type",
+      unknown.length === 0,
+      unknown.length ? `not in doc_type_labels: ${unknown.join(", ")}` : `${SUGGESTABLE_TYPES.length} types`);
+
   } finally {
     await c.end();
   }

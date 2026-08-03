@@ -69,7 +69,8 @@
     "anchor-checks": "node --no-warnings --env-file=.env.local scripts/s5-anchor-checks.mts",
     "pdfjs:assets": "node scripts/copy-pdfjs-assets.mjs",
     "reflag-glyph": "node --no-warnings --env-file=.env.local scripts/s5-reflag-glyph.mts",
-    "quarantine-ocr": "node --no-warnings --env-file=.env.local scripts/s5-quarantine-ocr.mts"
+    "quarantine-ocr": "node --no-warnings --env-file=.env.local scripts/s5-quarantine-ocr.mts",
+    "reextract-xlsx": "node --no-warnings --env-file=.env.local scripts/s5-reextract-xlsx.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

@@ -150,7 +150,25 @@ export const MODELS: readonly Model[] = [
     apiName: "claude-sonnet-5",
     capabilities: ["text", "vision"],
     note: "Default for answers. Native document citations returning char_location and page_location.",
-    readiness: "ready",
+    readiness: "not_ready",
+    /*
+      NO ANTHROPIC API KEY IS CONFIGURED, so this route cannot be called.
+
+      Held 2026-08-03 at the user's request, for the same reason the non-Claude
+      OpenRouter models are held: a picker that offers a model which fails at
+      call time is a trap. The failure would arrive per document, after the
+      setting looked applied.
+
+      This is TRIVIALLY REVERSIBLE and deliberately so — it is a missing
+      credential, not a judgement about the model. `prompt/DECISION-anthropic-
+      direct-key.md` is the open question for the business; the day a key exists,
+      delete this hold and these three become the best answer route available,
+      because native citations return character offsets that the OpenRouter
+      shim strips.
+    */
+    holdReason:
+      "No ANTHROPIC_API_KEY is configured, so the direct Anthropic route cannot be called. " +
+      "Use the OpenRouter equivalent, or see prompt/DECISION-anthropic-direct-key.md.",
   },
   {
     id: "claude-opus-5",
@@ -160,7 +178,25 @@ export const MODELS: readonly Model[] = [
     apiName: "claude-opus-5",
     capabilities: ["text", "vision"],
     note: "Escalate here only if the eval harness shows a citation-quality gap. Costs more per token.",
-    readiness: "ready",
+    readiness: "not_ready",
+    /*
+      NO ANTHROPIC API KEY IS CONFIGURED, so this route cannot be called.
+
+      Held 2026-08-03 at the user's request, for the same reason the non-Claude
+      OpenRouter models are held: a picker that offers a model which fails at
+      call time is a trap. The failure would arrive per document, after the
+      setting looked applied.
+
+      This is TRIVIALLY REVERSIBLE and deliberately so — it is a missing
+      credential, not a judgement about the model. `prompt/DECISION-anthropic-
+      direct-key.md` is the open question for the business; the day a key exists,
+      delete this hold and these three become the best answer route available,
+      because native citations return character offsets that the OpenRouter
+      shim strips.
+    */
+    holdReason:
+      "No ANTHROPIC_API_KEY is configured, so the direct Anthropic route cannot be called. " +
+      "Use the OpenRouter equivalent, or see prompt/DECISION-anthropic-direct-key.md.",
   },
   {
     id: "claude-haiku-4-5",
@@ -170,7 +206,25 @@ export const MODELS: readonly Model[] = [
     apiName: "claude-haiku-4-5",
     capabilities: ["text", "vision"],
     note: "Default for captioning and structured extraction. Images bill at roughly (w x h) / 750 tokens — downsample first.",
-    readiness: "ready",
+    readiness: "not_ready",
+    /*
+      NO ANTHROPIC API KEY IS CONFIGURED, so this route cannot be called.
+
+      Held 2026-08-03 at the user's request, for the same reason the non-Claude
+      OpenRouter models are held: a picker that offers a model which fails at
+      call time is a trap. The failure would arrive per document, after the
+      setting looked applied.
+
+      This is TRIVIALLY REVERSIBLE and deliberately so — it is a missing
+      credential, not a judgement about the model. `prompt/DECISION-anthropic-
+      direct-key.md` is the open question for the business; the day a key exists,
+      delete this hold and these three become the best answer route available,
+      because native citations return character offsets that the OpenRouter
+      shim strips.
+    */
+    holdReason:
+      "No ANTHROPIC_API_KEY is configured, so the direct Anthropic route cannot be called. " +
+      "Use the OpenRouter equivalent, or see prompt/DECISION-anthropic-direct-key.md.",
   },
 
   // --- OpenRouter --------------------------------------------------------

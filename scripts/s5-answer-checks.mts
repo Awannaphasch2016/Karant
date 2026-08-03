@@ -254,6 +254,47 @@ console.log("\nKarant — the answer contract\n");
     r.state === "answered", r.state === "absent" ? r.sentence.slice(-50) : r.state);
 }
 
+/*
+  --- 6b. CORPUS-DERIVED SUGGESTIONS ----------------------------------------
+
+  `PHASE-1.md` cut the intake form — "a form in front of a question box kills
+  adoption" — and left shortcut chips. A HARD-CODED chip list reintroduces the
+  same failure in miniature: it invites a click that earns a refusal naming a
+  document nobody uploaded. So a suggestion may only exist where the scope holds
+  a type that could answer it.
+*/
+{
+  const { chipsFor } = await import("../src/lib/answer/chips.ts");
+
+  check("chips: no documents, no suggestions", chipsFor([]).length === 0);
+
+  check("chips: a contract project is offered contract questions",
+    chipsFor(["contract"]).every((c) => c.docType === "contract") && chipsFor(["contract"]).length > 0,
+    chipsFor(["contract"]).map((c) => c.question.slice(0, 28)).join(" · "));
+
+  /*
+    `unclassified` is the second-largest type in this corpus and deliberately
+    suggests nothing: the name means the classifier could not tell what the
+    document is, so any promise made on its behalf is a guess.
+  */
+  check("chips: `unclassified` suggests nothing, on purpose",
+    chipsFor(["unclassified"]).length === 0);
+
+  check("chips: a type with no suggestions does not throw",
+    chipsFor(["a_type_that_does_not_exist"]).length === 0);
+
+  const many = chipsFor(["contract", "sow", "tor", "test_case", "uat", "srs", "risk_register"], 4);
+  check("chips: capped, so this stays a nudge and not a form", many.length === 4, `${many.length}`);
+
+  /*
+    CANARY: the derivation must be able to produce NOTHING. If chips appeared
+    for a scope holding nothing suggestable, the whole point — never invite a
+    question the corpus cannot answer — would be decoration.
+  */
+  check("chips: CANARY — a scope of only unsuggestable types yields no chips",
+    chipsFor(["unclassified", "a_type_that_does_not_exist"]).length === 0);
+}
+
 // --- 7. an unreachable gate refuses ----------------------------------------
 {
   const supabase = { rpc: async () => ({ data: null, error: { message: "connection lost" } }) } as unknown as SupabaseClient;

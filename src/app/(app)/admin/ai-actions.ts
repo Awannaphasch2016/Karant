@@ -58,6 +58,34 @@ function validate(componentId: string, modelId: string): Result | null {
     };
   }
 
+  /*
+    A HELD MODEL CANNOT BE SAVED.
+
+    Capability was the only constraint here, so a model marked
+    `readiness: "not_ready"` could be selected and stored, and only the RUNNER
+    would refuse it — after the fact, per document, with "step 7 is set to X,
+    which is on hold — skipped". The setting looked applied and quietly did
+    nothing.
+
+    Found 2026-08-03 while trying to switch OCR to `openrouter-qwen3-vl-32b`,
+    which the catalogue had ALREADY disqualified on measurement: it collapsed on
+    two of seven pages, producing fluent text that is a different document, and
+    "the failure is silent and nothing downstream can tell it apart from a good
+    page". A picker that offers a model with that written against it is a trap.
+
+    Reported with the model's OWN reason, following `resolveModel`: a
+    component/model pairing hold is more specific than the model's own, so it
+    wins where both exist.
+  */
+  const pairHold = component.heldModels?.[model.id];
+  if (model.readiness === "not_ready" || pairHold) {
+    const why = (pairHold ?? model.holdReason ?? "").trim();
+    return {
+      ok: false,
+      message: `${model.label} is on hold and cannot be selected.` + (why ? ` ${why.slice(0, 240)}` : ""),
+    };
+  }
+
   return null;
 }
 

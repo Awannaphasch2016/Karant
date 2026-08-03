@@ -479,6 +479,86 @@ record(
   `records=${recs.length} labels=${recs.map((r) => r.recordLabel).join(", ")}`,
 );
 
+/*
+  A METADATA BLOCK IS NOT A HEADER ROW.
+
+  Every workbook in this corpus opens with two or three cells of
+  `Created by | Areeya`, `ชื่อโครงการ | URL`, `Project Name | …`. That is two
+  DISTINCT values, so the old "first row with two distinct values" rule took it
+  as the header and the real table five rows below was never considered. Every
+  column then fell back to its spreadsheet letter and a citation read
+  "Signed: UC-EEC001-207" — a true value under a false label.
+
+  Measured across the corpus: 360 of 936 records (38.5%) across 13 sheets.
+  After the fix: 4 of 2,084 (0.2%).
+*/
+{
+  // guard-allow:no-thai-in-ui — corpus fixtures, not UI strings.
+  const META = [
+    "Created by", "Areeya", "Created date", "xx/xx/xx",
+    "รหัสความต้องการ", "โมดูล", "ผลการทดสอบ", "ผู้ทดสอบ",
+    "REQ-100", "ระบบบัญชี", "ผ่าน", "สมชาย",
+    "REQ-101", "ระบบรายงาน", "ไม่ผ่าน", "สมหญิง",
+  ];
+  const m = (i: number) => `<v>${i}</v>`;
+  const metaSheet = makeZip([
+    ["xl/workbook.xml",
+      `<workbook xmlns:r="x"><sheets><sheet name="TC" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels",
+      `<Relationships><Relationship Id="rId1" Target="worksheets/s.xml"/></Relationships>`],
+    ["xl/sharedStrings.xml", `<sst>${META.map((x) => `<si><t>${x}</t></si>`).join("")}</sst>`],
+    ["xl/styles.xml", `<styleSheet><cellXfs><xf numFmtId="0"/></cellXfs></styleSheet>`],
+    ["xl/worksheets/s.xml",
+      `<worksheet><sheetData>` +
+      // rows 1-2: the metadata block — two distinct values each, and NOT a header
+      `<row r="1"><c r="A1" t="s">${m(0)}</c><c r="B1" t="s">${m(1)}</c></row>` +
+      `<row r="2"><c r="A2" t="s">${m(2)}</c><c r="B2" t="s">${m(3)}</c></row>` +
+      // row 5: the real header — four columns, filled by the rows beneath it
+      `<row r="5"><c r="A5" t="s">${m(4)}</c><c r="B5" t="s">${m(5)}</c>` +
+      `<c r="C5" t="s">${m(6)}</c><c r="D5" t="s">${m(7)}</c></row>` +
+      `<row r="6"><c r="A6" t="s">${m(8)}</c><c r="B6" t="s">${m(9)}</c>` +
+      `<c r="C6" t="s">${m(10)}</c><c r="D6" t="s">${m(11)}</c></row>` +
+      `<row r="7"><c r="A7" t="s">${m(12)}</c><c r="B7" t="s">${m(13)}</c>` +
+      `<c r="C7" t="s">${m(14)}</c><c r="D7" t="s">${m(15)}</c></row>` +
+      `</sheetData></worksheet>`],
+  ]);
+
+  const metaSheets = await extractXlsx(new Blob([metaSheet]));
+  const { findHeaderRow: fhr } = await import("../src/lib/ingest/xlsx-records.ts");
+  const chosen = fhr(metaSheets[0]);
+  record(
+    "xlsx records: a two-cell metadata block is NOT taken for the header row",
+    chosen === 4,
+    `chose row ${chosen + 1} (expected row 5, the four-column header with data beneath it)`,
+  );
+
+  const metaRecs = recordsFromSheet(metaSheets[0]);
+  const labels = (metaRecs[0]?.text ?? "").split(String.fromCharCode(10))
+    .map((l) => l.slice(0, l.indexOf(":")).trim()).filter(Boolean);
+  record(
+    "xlsx records: its fields are labelled by the header, never by column letters",
+    labels.length > 0 && !labels.some((l) => /^[A-Z]{1,2}$/.test(l)),
+    `labels: ${labels.slice(0, 4).join(", ") || "(none)"}`,
+  );
+
+  /*
+    CANARY: the old rule must be seen to fail this fixture. Otherwise the two
+    checks above pass for any implementation and prove nothing.
+  */
+  const oldRule = (() => {
+    const sh = metaSheets[0];
+    for (let r = 0; r <= sh.maxRow; r++) {
+      if (new Set((sh.grid.get(r) ?? new Map()).values()).size >= 2) return r;
+    }
+    return -1;
+  })();
+  record(
+    "xlsx records: CANARY — the old first-two-distinct rule DOES pick the metadata block",
+    oldRule === 0,
+    `old rule chose row ${oldRule + 1}; the fix chose row ${chosen + 1}`,
+  );
+}
+
 record(
   "xlsx records: the title row is not mistaken for the header row",
   recs[0]?.headerPath.at(-1) === TRACE[1],

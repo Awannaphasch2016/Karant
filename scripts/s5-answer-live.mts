@@ -54,6 +54,14 @@ const PROJECT_LIKE = process.argv.find((a) => a.startsWith("--project="))?.split
 */
 const PROJECT_ID = process.argv.find((a) => a.startsWith("--project-id="))?.split("=")[1] ?? "";
 
+/*
+  COMMA-SEPARATED IDS, for the cross-project box. S5 requires that a question
+  asked across two projects of the SAME CLIENT draws on both — and that the same
+  call across two clients is refused server-side by `karant_search`. One id
+  cannot exercise either.
+*/
+const PROJECT_IDS = PROJECT_ID ? PROJECT_ID.split(",").map((x) => x.trim()).filter(Boolean) : [];
+
 const c = new pg.Client({ connectionString: process.env.DIRECT_URL });
 await c.connect();
 const { rows: [me] } = await c.query(
@@ -66,12 +74,14 @@ await c.query("select set_config($1,$2,true)",
 const { rows: projects } = await c.query(
   `select p.id, p.name from projects p
     where ($1 = '' or p.name like '%' || $1 || '%')
-      and ($2 = '' or p.id = $2::uuid)
-      and ($2 <> '' or exists (select 1 from chunks k where k.project_id = p.id))
-    order by p.name`, [PROJECT_LIKE, PROJECT_ID]);
+      and (cardinality($2::uuid[]) = 0 or p.id = any($2::uuid[]))
+      and (cardinality($2::uuid[]) > 0 or exists (select 1 from chunks k where k.project_id = p.id))
+    order by p.name`, [PROJECT_LIKE, PROJECT_IDS]);
 
 if (!projects.length) { console.error("No project with chunks matched."); process.exit(1); }
 const project = projects[0];
+/* Every matched project, so a cross-project question really spans them. */
+const projectIds: string[] = projects.map((p) => p.id);
 
 /*
   A Supabase-shaped shim over the same connection. The FUNCTIONS are the real
@@ -116,7 +126,7 @@ const modelId = process.argv.find((a) => a.startsWith("--model="))?.split("=")[1
 void resolveModel;
 
 console.log(`\nKarant — the answer path, live\n`);
-console.log(`  project : ${project.name}`);
+console.log(`  project : ${projects.map((p) => p.name).join("  +  ")}`);
 console.log(`  question: ${QUESTION}`);
 console.log(`  model   : ${modelId}\n`);
 
@@ -134,19 +144,42 @@ async function retrieve(question: string): Promise<{ chunks: RetrievedChunk[] }>
   */
   const querySeg = foldThaiDigits(segmentThai(nfc(question)));
   const { rows } = await c.query(
-    `select chunk_id::text as id, document_id, filename, text, citable, anchor_kind, page_index
+    `select chunk_id::text as id, document_id, filename, text, citable, anchor_kind, page_index, project_id
        from karant_search($1::uuid[], $2, null, 8, 50, 2)`,
-    [[project.id], querySeg]);
+    [projectIds, querySeg]);
   return { chunks: rows as RetrievedChunk[] };
 }
 
 const result = await answerQuestion({
   supabase,
-  projectIds: [project.id],
+  projectIds,
   question: QUESTION,
   modelId,
   retrieve,
 });
+
+/*
+  WHERE THE EVIDENCE CAME FROM, per project.
+
+  The cross-project box is not satisfied by an answer that merely succeeds while
+  two ids were passed. It requires the answer to REST on both, so this counts the
+  chunks actually retrieved per project. An earlier version of this probe passed
+  only `project.id` — every "cross-project" run was quietly single-project and
+  would have proved nothing while looking green.
+*/
+if ("evidence" in result && Array.isArray(result.evidence) && projects.length > 1) {
+  const byProject = new Map<string, number>();
+  for (const e of result.evidence as { project_id?: string }[]) {
+    const nm = projects.find((p) => p.id === e.project_id)?.name ?? "(unknown)";
+    byProject.set(nm, (byProject.get(nm) ?? 0) + 1);
+  }
+  console.log("  evidence by project:");
+  for (const p of projects) {
+    const n = byProject.get(p.name) ?? 0;
+    console.log(`    ${n ? "->" : "  "} ${p.name}: ${n} chunk(s)`);
+  }
+  console.log(`    projects contributing: ${[...byProject.values()].filter((n) => n > 0).length} of ${projects.length}`);
+}
 
 console.log(`  STATE: ${result.state}\n`);
 
