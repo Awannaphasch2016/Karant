@@ -32,7 +32,12 @@ import { nfc } from "../ingest/normalise.ts";
  *      is a reading that may be nearly right, the second is a sentence the
  *      model wrote about a picture. Quoting either attributes words to a
  *      client's contract that the contract does not contain
- *   4. **quote not found** — the quoted span is not in the chunk it cites.
+ *   4. **ambiguous** — the span appears in SEVERAL retrieved passages, so it
+ *      does not identify one. Measured on a live answer: a model quoted the
+ *      single word for "save", which occurs throughout a test-case workbook. It
+ *      resolved to whichever chunk matched first, which is a citation pointing
+ *      somewhere plausible for no reason
+ *   5. **quote not found** — the quoted span is not in the chunk it cites.
  *      This is the fabrication case, and containment catches it without a model
  *      and without being able to hallucinate on its own account
  *
@@ -72,7 +77,7 @@ export type ValidCitation = {
 
 export type DroppedCitation = {
   citation: RawCitation;
-  reason: "out_of_range" | "unretrieved" | "not_citable" | "quote_not_found";
+  reason: "out_of_range" | "unretrieved" | "not_citable" | "quote_not_found" | "ambiguous";
   detail: string;
 };
 

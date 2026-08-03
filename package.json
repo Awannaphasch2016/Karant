@@ -60,8 +60,10 @@
     "cite-checks": "node --no-warnings --env-file=.env.local scripts/s5-cite-checks.mts",
     "search-isolation-checks": "node --no-warnings --env-file=.env.local scripts/s5-search-isolation-checks.mts",
     "answer-checks": "node --no-warnings scripts/s5-answer-checks.mts",
+    "answer-live": "node --no-warnings --env-file=.env.local scripts/s5-answer-live.mts",
     "ocr:run": "node --no-warnings scripts/s4-ocr-run.mts",
-    "caption:run": "node --no-warnings scripts/s4-caption-corpus.mts"
+    "caption:run": "node --no-warnings scripts/s4-caption-corpus.mts",
+    "router-checks": "node --no-warnings --env-file=.env.local scripts/s5-router-checks.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

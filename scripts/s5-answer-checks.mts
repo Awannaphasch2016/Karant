@@ -126,21 +126,65 @@ console.log("\nKarant — the answer contract\n");
         text: "A moored buoy may not move more than 900 metres from its installed position.",
         blocks: [{
           type: "text", text: "…",
-          // A quote that is NOT in the evidence, and an index that does not exist.
+          /*
+            A quote that is NOT in the evidence, an index that does not exist —
+            and one good citation alongside them.
+
+            The good one is not padding. Without it every citation would be
+            dropped, and an answer with no surviving citation is now refused
+            outright rather than rendered, so this case would have tested the
+            wholesale refusal instead of the thing it names. The MIXED response
+            is also the realistic one: models get some spans right and some
+            wrong in the same reply.
+          */
           citations: [
             { document_index: 0, cited_text: "ไม่เกิน ๙๐๐ เมตร" },
             { document_index: 5, cited_text: THAI_CLAUSE },
+            { document_index: 0, cited_text: THAI_CLAUSE },
           ],
         }],
       })) as never,
     },
   });
   check("a fabricated quote and a bad index are both dropped",
-    r.state === "answered" && r.citations.length === 0 && r.dropped.length === 2,
+    r.state === "answered" && r.citations.length === 1 && r.dropped.length === 2,
     r.state === "answered" ? r.dropped.map((d) => d.reason).join(", ") : r.state);
   check("the now-unsupported sentence is reported as uncited",
     r.state === "answered" && r.uncited.length > 0,
     r.state === "answered" ? `${r.uncited.length} uncited sentence(s)` : "");
+}
+
+// --- 4b. when EVERY citation fails, it is not an answer ---------------------
+{
+  const r = await answerQuestion({
+    supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
+    modelId: "m", retrieve: async () => ({ chunks: [chunk()] }),
+    deps: {
+      call: (async () => ({
+        ok: true, provider: "openrouter", model: "haiku", inputTokens: 1, outputTokens: 1,
+        text: "A moored buoy may not move more than 900 metres from its installed position.",
+        blocks: [{
+          type: "text", text: "…",
+          citations: [{ document_index: 0, cited_text: "ไม่เกิน ๙๐๐ เมตร" }],
+        }],
+      })) as never,
+    },
+  });
+  /*
+    Measured on the real corpus 2026-08-03: a question the documents do not
+    cover still retrieved eight loosely-matching chunks, so `silent` was never
+    reached, and a zero-citation reply came back as `answered`. The product
+    promises every answer resolves to a real clause; this is where that is
+    enforced.
+  */
+  check("an answer whose every citation was dropped is NOT answered",
+    r.state === "silent", r.state);
+  check("and the refusal says the quotes were not in the passages",
+    r.state === "silent" && /do not contain the text/.test(r.sentence),
+    r.state === "silent" ? r.sentence.slice(0, 48) : "");
+  check("and what was refused is still reported",
+    r.state === "silent" && (r.dropped?.length ?? 0) === 1,
+    r.state === "silent" ? `${r.dropped?.length ?? 0} dropped` : "");
 }
 
 // --- 5. a non-citable passage may inform but not be quoted ------------------
@@ -148,12 +192,23 @@ console.log("\nKarant — the answer contract\n");
   const r = await answerQuestion({
     supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
     modelId: "m",
-    retrieve: async () => ({ chunks: [chunk({ citable: false, anchor_kind: "pdf_ocr" })] }),
+    /*
+      An OCR transcription and a clean text-layer passage, both quoted. The
+      second is what keeps this a test of `not_citable` rather than of the
+      zero-surviving-citation refusal.
+    */
+    retrieve: async () => ({ chunks: [chunk({ citable: false, anchor_kind: "pdf_ocr" }), chunk()] }),
     deps: {
       call: (async () => ({
         ok: true, provider: "openrouter", model: "haiku", inputTokens: 1, outputTokens: 1,
         text: "A moored buoy may not move more than 500 metres.",
-        blocks: [{ type: "text", text: "…", citations: [{ document_index: 0, cited_text: THAI_CLAUSE }] }],
+        blocks: [{
+          type: "text", text: "…",
+          citations: [
+            { document_index: 0, cited_text: THAI_CLAUSE },
+            { document_index: 1, cited_text: THAI_CLAUSE },
+          ],
+        }],
       })) as never,
     },
   });
@@ -204,10 +259,141 @@ console.log("\nKarant — the answer contract\n");
   const supabase = { rpc: async () => ({ data: null, error: { message: "connection lost" } }) } as unknown as SupabaseClient;
   const r = await answerQuestion({
     supabase, projectIds: ["p1"], question: "anything", modelId: "m",
+    /*
+      Explicitly none, so this test still fails where it says it does. Since the
+      router landed, OMITTING this asks the answer path to derive it, which
+      needs `question_triggers` — and this stub has no `from`, so the run would
+      refuse one step earlier and this check would pass without ever reaching
+      the gate. The next case covers that path deliberately.
+    */
+    requiredDocTypes: [],
     retrieve: async () => ({ chunks: [chunk()] }),
   });
   check("a gate that cannot be reached refuses rather than guessing",
     r.state === "pending" && /Refusing rather than guessing/.test(r.sentence), r.state);
+}
+
+// --- 7b. an unreachable question vocabulary refuses too ---------------------
+{
+  const supabase = {
+    rpc: async () => ({ data: [{ allowed: true, reason: "ok", message: "", missing_files: [], absent_doc_types: [] }], error: null }),
+  } as unknown as SupabaseClient;
+  const r = await answerQuestion({
+    supabase, projectIds: ["p1"], question: "What are the penalty terms?", modelId: "m",
+    deps: { loadTriggers: async () => { throw new Error("connection lost"); } },
+    retrieve: async () => ({ chunks: [chunk()] }),
+  });
+  /*
+    Falling back to "no required types" here would answer a commercial question
+    while unable to tell whether it was one — the failure this whole step exists
+    to close, restored quietly at the one point nobody would look.
+  */
+  check("a question router that cannot be reached refuses rather than assuming non-commercial",
+    r.state === "pending" && /Refusing rather than guessing/.test(r.sentence), r.state);
+}
+
+/*
+  --- 8. THE QUOTE FALLBACK -------------------------------------------------
+
+  Measured 2026-08-03: OpenRouter's Anthropic-shaped endpoint returns NO
+  `citations` array. On that route the quoted spans in the prose are the only
+  remaining evidence of provenance, so they are extracted and judged by the same
+  validator.
+*/
+{
+  const evidence = [chunk()];
+  const say = (text: string) => (async () => ({
+    ok: true, provider: "openrouter", model: "haiku", inputTokens: 1, outputTokens: 1,
+    text,
+    // No citations array at all — exactly what the shim returns.
+    blocks: [{ type: "text", text }],
+  })) as never;
+
+  const good = await answerQuestion({
+    supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
+    modelId: "m", retrieve: async () => ({ chunks: evidence }),
+    deps: { call: say(`The limit is 500 metres, per «${THAI_CLAUSE}».`) },
+  });
+
+  check("with no native citations, quoted spans are recovered",
+    good.state === "answered" && good.citations.length === 1,
+    good.state === "answered" ? `${good.citations.length} recovered` : good.state);
+  check("and the result says the provenance is weaker",
+    good.state === "answered" && good.citationSource === "quoted-spans",
+    good.state === "answered" ? good.citationSource : "");
+  check("the guillemets are stripped from what a reader sees",
+    good.state === "answered" && !good.prose.includes("«") && !good.prose.includes("»"),
+    good.state === "answered" ? good.prose.slice(0, 46) : "");
+
+  // A quote nobody wrote.
+  const bad = await answerQuestion({
+    supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
+    modelId: "m", retrieve: async () => ({ chunks: evidence }),
+    /*
+      One invented span and one real one. The real one keeps this a test of the
+      DROP; with only the invented span every citation would fail and the reply
+      would be refused as a whole, which case 4b covers.
+    */
+    deps: { call: say(`The limit is 900 metres, per «ทุ่นต้องไม่เคลื่อนที่เกิน ๙๐๐ เมตร». Section 4.2 says «${THAI_CLAUSE}».`) },
+  });
+  check("a quoted span that is NOT in the evidence is dropped",
+    bad.state === "answered" && bad.citations.length === 1 && bad.dropped.length === 1,
+    bad.state === "answered" ? bad.dropped[0]?.reason : bad.state);
+  check("and its sentence is reported as uncited",
+    bad.state === "answered" && bad.uncited.length > 0,
+    bad.state === "answered" ? `${bad.uncited.length} uncited` : "");
+
+  // The same clause quoted twice is one citation, not two.
+  const twice = await answerQuestion({
+    supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
+    modelId: "m", retrieve: async () => ({ chunks: evidence }),
+    deps: { call: say(`«${THAI_CLAUSE}» applies. To repeat: «${THAI_CLAUSE}».`) },
+  });
+  check("the same span quoted twice counts once",
+    twice.state === "answered" && twice.citations.length === 1,
+    twice.state === "answered" ? `${twice.citations.length} citation(s)` : "");
+
+  // The citable rule applies identically on this path.
+  const ocr = await answerQuestion({
+    supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
+    modelId: "m",
+    /*
+      The same clause in two files — an OCR transcription and a clean text
+      layer. This corpus really does that: the test suite is filed twice, as a
+      test report and again as a UAT report. The distinctiveness rule cites both
+      documents, so the transcription can be refused while the answer stands.
+    */
+    retrieve: async () => ({
+      chunks: [
+        chunk({ citable: false, anchor_kind: "pdf_ocr" }),
+        chunk({ id: "c2", document_id: "d2", filename: "SOW.pdf" }),
+      ],
+    }),
+    deps: { call: say(`The limit is 500 metres, per «${THAI_CLAUSE}».`) },
+  });
+  check("a transcription is refused on the fallback path too",
+    ocr.state === "answered" && ocr.dropped[0]?.reason === "not_citable",
+    ocr.state === "answered" ? ocr.dropped[0]?.reason : ocr.state);
+
+  /*
+    CANARY: when the transport DOES return native citations, the fallback must
+    not fire. Otherwise the better signal would be silently replaced by the
+    weaker one wherever a model also happened to use guillemets.
+  */
+  const nativeRun = await answerQuestion({
+    supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
+    modelId: "m", retrieve: async () => ({ chunks: evidence }),
+    deps: {
+      call: (async () => ({
+        ok: true, provider: "anthropic", model: "sonnet", inputTokens: 1, outputTokens: 1,
+        text: `The limit is 500 metres, per «${THAI_CLAUSE}».`,
+        blocks: [{ type: "text", text: "…", citations: [{ document_index: 0, cited_text: THAI_CLAUSE }] }],
+      })) as never,
+    },
+  });
+  check("CANARY: native citations are preferred when present",
+    nativeRun.state === "answered" && nativeRun.citationSource === "native",
+    nativeRun.state === "answered" ? nativeRun.citationSource : "");
 }
 
 console.log(`\n${passed} passed · ${failed} failed`);

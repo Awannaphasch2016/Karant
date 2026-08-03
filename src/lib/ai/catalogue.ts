@@ -201,7 +201,20 @@ export const MODELS: readonly Model[] = [
     label: "Claude Haiku 4.5 · via OpenRouter",
     apiName: "anthropic/claude-haiku-4-5",
     capabilities: ["text", "vision"],
-    note: "Identical model to the direct Anthropic route — same weights, same output. What changes is that OpenRouter sits in the path. No cost saving under BYOK; this exists for operators who already centralise billing there.",
+    /*
+      MEASURED 2026-08-03: NATIVE CITATIONS DO NOT SURVIVE THIS TRANSPORT.
+
+      A `document` block with `citations: { enabled: true }` is forwarded — the
+      model demonstrably reads it and answers from it — but the response carries
+      NO `citations` array. Probed in isolation from retrieval: one short
+      document, one question it plainly answers, the model replying "According to
+      Clause 7.3…" and returning 0 citations.
+
+      That is not a fidelity problem, it is an absence. The answers path cannot
+      rely on native citations on this route; it needs either the Anthropic
+      direct route or a quote-containment fallback.
+    */
+    note: "Identical model to the direct Anthropic route — same weights, same output. What changes is that OpenRouter sits in the path. NATIVE CITATIONS ARE NOT RETURNED through it (measured 2026-08-03), so the answers path needs the direct route or a quote-matching fallback. No cost saving under BYOK; this exists for operators who already centralise billing there.",
     readiness: "ready",
   },
   {

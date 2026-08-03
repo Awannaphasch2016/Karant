@@ -2104,6 +2104,9 @@ Spec: `PHASE-1.md` §8, §12E
 ### Do
 1. **Coverage gate first**, before retrieval. Four reasons, not two.
 2. Question router: counting → SQL, semantic → retrieval.
+   **Built as `src/lib/answer/router.ts` + `question_triggers` (0034).** The
+   part that decides WHICH DOCUMENT TYPE a question rests on is done and
+   measured; the counting-vs-semantic split is not.
 3. Query preparation: same segmenter as ingest, static bilingual glossary.
 4. Hybrid retrieval: dense + lexical, RRF, 2-per-document cap.
 5. Answer generation with Anthropic **native citations**.
@@ -2118,17 +2121,66 @@ Spec: `PHASE-1.md` §8, §12E
    either language.
 
 ### Done when
-- [ ] Asking about **penalty terms** on the ทุ่นทะเล project **refuses** and names
+- [x] Asking about **penalty terms** on the ทุ่นทะเล project **refuses** and names
       `สัญญาจ้างทำของ` as missing — refusal sentence in English, filename verbatim
-      ⚠ **THE PROJECT THIS BOX NAMES DOES NOT EXIST.** The database holds exactly
-      one project, `Disney Cruise`, and the whole 56-document corpus was ingested
-      into it. There is no ทุ่นทะเล project to ask about, so this box cannot be
-      demonstrated as written until the corpus is split by project — which is a
-      data decision, not a code one, and worth making deliberately rather than
-      discovering during a demo. The refusal MACHINERY is built and tested
-      (`gate.ts`, `npm run gate-checks`); what is missing is the project.
-- [ ] A topic the documents genuinely do not cover returns **"silent"**, distinct
+
+      ```
+      npm run answer-live -- --project-id=8f5dcbb5-…         --q="What are the penalty terms for late delivery?"
+
+        project : ทุ่นทะเล
+        STATE: absent
+        I cannot answer this from the documents in this project, and the reason
+        is not that they are silent on it. Answering it would need Contract
+        (สัญญาจ้างทำของ), which has not been uploaded.
+      ```
+
+      The corpus was split 52/2/1/1 and the project now holds one TOR and no
+      contract. **The first run of this box still answered wrongly**, and the
+      reason is worth keeping:
+
+      ```
+      STATE: silent
+      "...Nothing is missing — they are silent on it."
+      ```
+
+      Every component was already correct. `coverage_gate` reported
+      `absent_doc_types = {contract, cost_sheet, sow}` in that very call, and
+      `gate.ts` already overrides `ok` when a required type is absent. But
+      `answerQuestion` took `requiredDocTypes` as a PARAMETER and **nothing in
+      the system computed one**, so every caller got the empty default and every
+      commercial question was treated as non-commercial.
+
+      Four correct components and no wire between two of them produced the
+      sentence this product exists to prevent: *reporting absence of a clause as
+      absence of an obligation*. A component test could not have caught it —
+      each piece passes on its own. Only the live end-to-end run does.
+
+      Fixed by the question router (0034 + `router.ts`), which is now DERIVED by
+      default rather than supplied: omitting `requiredDocTypes` asks the answer
+      path to decide, and only an explicit `[]` means "decided: none".
+- [x] A topic the documents genuinely do not cover returns **"silent"**, distinct
       from "absent"
+
+      ```
+      npm run answer-live -- --project="GIT Conf" --q="ค่าไฟฟ้าต่อเดือนของศูนย์ข้อมูลเท่าไหร่"
+        STATE: silent
+        The documents in scope are indexed and do not address this.
+        Nothing is missing — they are silent on it.
+      ```
+
+      **`silent` used to fire only on an EMPTY retrieval**, which is the easy
+      case and not the common one. That same question first came back
+      `state = "answered"` with **zero citations** — retrieval matched eight
+      chunks on a shared word, so the empty-result branch was never reached, and
+      the model wrote a reasonable "the documents do not contain information
+      about electricity costs" which the system returned as an ANSWER.
+
+      An answer with no surviving citation cannot resolve to a page, clause or
+      cell in a real file — it fails the product's one promise by construction.
+      The check moved to after validation, and now distinguishes two cases that
+      mean opposite things: the model quoted nothing (the passages really are
+      silent) versus the model quoted and every span failed validation (it
+      asserted what the passages do not contain).
 - [ ] **`ready` ALONE IS NOT THE GATE.** `ready` is
       `critical_total = 0 or critical_embedded = critical_total`, so it is
       **TRUE whenever no commercial document exists at all** — including on a
@@ -2191,25 +2243,96 @@ Spec: `PHASE-1.md` §8, §12E
       returns the shape the pure code expects, so the tests cannot pass while the
       SQL drifts underneath them.
 
-      *Box left unticked: this is the module the answer path will consult, and
-      there is no answer path yet. It ticks when `/ask` uses it.*
+      *Box left unticked, deliberately.* The answer path now consults it on
+      every question and is exercised live against the real corpus — but this
+      box's own condition is `/ask`, and that page does not exist. Ticking it
+      would mean quietly changing the condition after the fact, which is the
+      thing a checklist is for preventing.
 - [ ] Every factual sentence carries a citation marker
+      Reported per answer as `uncited`, not yet enforced. Two known limits:
+      it counts markdown headings and framing lines ("Here are the test
+      cases:") as uncited, which over-reports; and it matched a 24-character
+      PREFIX until 2026-08-03, which under-reported — two Thai clauses
+      differing only in a trailing number cleared each other, so the sentence
+      with the wrong number was the one being marked supported. Now matches the
+      full quoted span.
 - [ ] Clicking a citation on a **text-layer PDF** highlights the exact span
 - [ ] Clicking one on a **scanned page** draws a bbox on the rendered image with
       OCR confidence
 - [ ] Clicking one on an **`.xlsx`** shows a resolved record — requirement id,
       module, header path, result — not a cell reference
-- [ ] A fabricated `document_index` is **dropped**, not rendered
+- [x] A fabricated `document_index` is **dropped**, not rendered
+      `npm run cite-checks` — 18 passed · 0 failed ·
+      `npm run answer-checks` — 26 passed · 0 failed.
+      Five drop reasons, each with a test: `out_of_range`, `unretrieved`,
+      `not_citable`, `ambiguous`, `quote_not_found`. Live, on the real corpus,
+      a fabricated span is dropped and its sentence reported as unsupported.
 - [ ] Cross-project, same client: "what does DMCR always require of us?" surfaces
       ThaID SSO, the departmental PDPA form and the NCSA standard from **both**
       DMCR projects
-- [ ] Cross-**client** retrieval is blocked server-side — `karant_search` asserts
+- [x] Cross-**client** retrieval is blocked server-side — `karant_search` asserts
       all `project_ids` in one call resolve to a single `client_id`, with a test
+      `0032_karant_search.sql`, `SECURITY INVOKER`, asserting both that the
+      resolved projects share one `client_id` AND that the resolved COUNT equals
+      the requested count — otherwise an id the caller cannot see is silently
+      dropped and the call succeeds on a narrower scope than it asked for.
+      `npm run search-isolation-checks` — 12 passed · 0 failed.
 - [ ] The CI canary renders page 1 of each JBIG2 SOW headlessly and asserts
       non-blank pixel variance. **A confident highlight over a blank white page
       is the worst bug this product can ship**
 - [ ] The CropBox fixture passes: MediaBox and `page.view` both stored, any file
       where they differ flagged
+
+### What landed, and what it cost to learn
+
+| | |
+|---|---|
+| `gate.ts` | three states, exhaustive over `reason`, unknown reason fails closed |
+| `retrieve.ts` | hybrid, RRF k=60, per-document cap |
+| `router.ts` + `0034` | which document type a question rests on — bilingual, in the database |
+| `cite.ts` | one validator, five drop reasons, both transports |
+| `quote-fallback.ts` | citations recovered from prose where the transport strips them |
+| `answer.ts` | gate → retrieve → generate → validate, in that order |
+| `0032` | `karant_search` — single-client assertion, server-side |
+| `0033` | `search_chunks` lexical leg ORs its terms |
+| `0035` | the grant `0034` forgot |
+
+Five findings worth not re-learning:
+
+- **`search_chunks` ANDed its terms.** `websearch_to_tsquery` ANDs, so a
+  ten-token segmented Thai question needed all ten lexemes in ONE chunk.
+  Measured: individual tokens matched 2–7 chunks each, the full query matched
+  **0**, ORed it matched **14 of 21**. The eval set could not see this — it has
+  **100% vocabulary leak**, so its 84% recall was measuring index
+  self-consistency. `0033` redefines the function (raised, and approved, because
+  `0002` is frozen).
+- **`document` blocks do not survive OpenRouter.** Not merely the citation
+  metadata: the text arrives as ordinary message content, so with eight real
+  extracts attached the model replied *"it is part of your question, not part of
+  my source material"* and refused. Route-aware evidence attachment fixed it.
+  Re-probed in isolation and reproduced: `HTTP 200`, `citations=0`, model
+  answered from the document. See `prompt/DECISION-anthropic-direct-key.md`.
+- **The ambiguity rule was wrong twice**, and the corpus is why. Refusing a span
+  found in more than one PASSAGE dropped 4 of 6 — the test-case workbooks repeat
+  expected results down many rows. Refusing one found in more than one DOCUMENT
+  dropped all of them — this corpus files the same suite twice, as a test report
+  and a UAT report. The rule is distinctiveness: a substantial span cites every
+  document containing it.
+- **A missing GRANT is invisible to every static check.** `0034` shipped a
+  correct RLS policy and no `grant select`, and nothing but the live run could
+  see it. It failed safely — the answer path refused rather than assuming the
+  question was non-commercial — but `guards`, `tsc` and every stubbed test were
+  green.
+- **`doc_type_labels.commercial` disagreed with `karant_commercial_doc_types()`**
+  (`sla` in one, not the other), and `0031`'s comment claimed a `db-checks`
+  check would catch that drift. No such check existed — check 7 tests grants.
+  Corrected in `0034`, and `router-checks` now actually compares the two sets.
+
+Suites: `gate-checks` 31 · `cite-checks` 18 · `answer-checks` 26 ·
+`router-checks` 12 · `search-isolation-checks` 12 · `drain-resume-checks` 13 —
+**112 passed · 0 failed**. `npm run guards` 15 · 0 · 4 skipped. `tsc` clean.
+`npm run build` NOT run in this session: the dev server holds `.next` and
+`check-build-env.mjs` refuses rather than breaking it.
 
 ### Cut first if late
 Shortcut chips on `/ask`. The box works without them.
