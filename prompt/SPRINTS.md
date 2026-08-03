@@ -950,6 +950,32 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       all three scan-only documents complete at 71 of 71 eligible pages.
       Corpus denominator corrects to 487 paginated pages and the gate to 6.9x.
 
+      **THE CACHE THEN PROVED ITSELF ON THE SAME COMMAND, AGAINST REAL R2.**
+      Re-running that document a third time:
+
+      ```
+      transcribed 0/42, 42 reused free, 31 chunk(s), $0.0000
+      ```
+
+      The identical operation that cost **$0.0851** an hour earlier cost
+      **$0.0000**, and `usage_ledger` stayed at 71 rows / $0.2176. That is the
+      whole argument for the cache, measured rather than reasoned: R2 GET
+      signing, `find_extraction_artifact` against real Postgres, and the
+      spend actually avoided — none of which the in-memory suite could show.
+
+      `page_count` also read back as **21** afterwards, so the fix survives the
+      exact re-run that corrupted it before rather than merely having been
+      repaired by hand once.
+
+      ⚠ One trap closed on the way past: the script's RPC shim returned
+      `[{ record_extraction_artifact: true }]` where PostgREST returns `true`,
+      so `created` always read false through this path. Nothing depends on it
+      today — which is why it would have been found late — but `0027` ties that
+      value to whether a `usage_ledger` line may be written, so the first caller
+      to honour that contract here would have recorded nothing. The shim now
+      unwraps a single-column scalar named after the function, and leaves
+      multi-column returns alone.
+
       The box stays UNTICKED: the invoice half is still unmet.
 
 - [x] **The provider is an admin choice, and choosing a third party requires a
@@ -1492,7 +1518,23 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       *Product owner's instruction, 2026-08-02: carry Azure at $0 rather than
       block on an invoice.*
 
-      **Re-read from `usage_ledger` on 2026-08-02. Two lines below were wrong.**
+      **`npm run cost-report` IS THE RECORD. The table below is a snapshot.**
+
+      This box asks that the measured cost be recorded, and it was — by hand,
+      here — and by 2026-08-02 two of its four lines disagreed with the ledger.
+      Neither was a typo. A number copied out of a terminal is correct exactly
+      once, and every run afterwards moves the truth without moving the
+      document. So the cost is now read from `usage_ledger` by a command, and
+      this table is dated evidence rather than the source.
+
+      The command derives its own vocabulary too: the billable kinds come from
+      `0001`'s CHECK constraint, not from a list in the script, so a kind added
+      to the schema appears as "never executed" instead of not appearing. It
+      prints zero-event kinds rather than skipping them, because "absent from
+      the table" and "cost nothing" look identical in a report that omits
+      empties and are opposite facts.
+
+      Snapshot, 2026-08-02 — the two corrected lines are marked:
 
       | line | measured | notes |
       |---|---|---|
@@ -1532,8 +1574,12 @@ Spec: `PHASE-1.md` §7 steps 7–10, §11
       is a figure typed into this table by hand, which is how two of them came to
       disagree with it.
 
-      Every figure above comes from `usage_ledger`, not from an estimate. The
-      invoice is still what settles it.
+      Every figure above comes from `usage_ledger`, not from an estimate — and
+      `generation` and `rerank` have never executed at all, so this is not a
+      project's full cost even before Azure. The invoice is still what settles
+      it, and it can exceed the ledger: a vendor call whose ledger write is
+      refused as a duplicate key spends money nothing here can see. That was
+      measured on 2026-08-02 — a re-run spent $0.0851 and recorded $0.00.
 
 - [x] **Step 7 offers a model that actually runs.** *Product owner's
       instruction, 2026-08-02: use OpenRouter on OCR Reader rather than block on

@@ -165,7 +165,28 @@ function rpcShim() {
       const args = keys.map((k, i) => `${k} => $${i + 1}`).join(", ");
       try {
         const r = await c.query(`select * from ${name}(${args})`, keys.map((k) => params[k]));
-        return { data: r.rows, error: null };
+        /*
+          A SCALAR-RETURNING FUNCTION MUST ARRIVE AS A SCALAR.
+
+          PostgREST hands `rpc("record_extraction_artifact")` back as `true`,
+          because the function returns boolean. Through this shim it arrived as
+          `[{ record_extraction_artifact: true }]`, so `data === true` in
+          `saveArtifact` was always false and `created` always read as "someone
+          already had it".
+
+          Nothing depends on it today — the caller only checks `error` — which is
+          exactly why it would have been found late. `0027` ties that return
+          value to whether a `usage_ledger` line may be written, so the first
+          caller to honour that contract through this script would have silently
+          recorded nothing.
+
+          Unwrapped only when the result is one row of one column named after the
+          function. `spend_gate`, `record_usage` and `find_extraction_artifact`
+          all return multi-column rows and are untouched.
+        */
+        const cols = r.fields?.length === 1 ? r.fields[0].name : null;
+        const scalar = r.rows.length === 1 && cols === name;
+        return { data: scalar ? (r.rows[0] as Record<string, unknown>)[name] : r.rows, error: null };
       } catch (e) { return { data: null, error: { message: (e as Error).message } }; }
     },
   } as never;

@@ -48,6 +48,7 @@
     "ocr-checks": "node --no-warnings scripts/s4-ocr-checks.mts",
     "cache-checks": "node --no-warnings scripts/s4-cache-checks.mts",
     "page-gate-checks": "node --no-warnings --env-file=.env.local scripts/s4-page-gate-checks.mts",
+    "cost-report": "node --no-warnings --env-file=.env.local scripts/s4-cost-report.mts",
     "ocr:run": "node --no-warnings scripts/s4-ocr-run.mts",
     "caption:run": "node --no-warnings scripts/s4-caption-corpus.mts"
   },
