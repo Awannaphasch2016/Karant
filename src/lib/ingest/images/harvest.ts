@@ -1,5 +1,6 @@
 import { readZipEntries, extractZipEntry } from "../zip.ts";
 import type { CandidateImage } from "./cascade.ts";
+import { loadPdfjs } from "../pdfjs-runtime.ts";
 
 /**
  * Read every embedded image out of a document — FOR MEASUREMENT ONLY.
@@ -138,8 +139,15 @@ export async function harvestPdf(
    */
   pageCount: number;
 }> {
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const task = pdfjs.getDocument({ data: bytes, useSystemFonts: false, verbosity: 0 });
+  /*
+    Loaded through `pdfjs-runtime`, which supplies `wasmUrl` and teaches `fetch`
+    the `file:` scheme. Without both, pdf.js cannot initialise its JBIG2 decoder
+    and every JBIG2 image on a page fails to resolve — measured on this corpus
+    as 40 of 80 XObjects silently dropped from a scanned SOW, which is how OCR
+    came to be sent 40 blank pages. See that module's header.
+  */
+  const { pdfjs, docParams } = await loadPdfjs();
+  const task = pdfjs.getDocument({ data: bytes, useSystemFonts: false, ...docParams });
   const doc = await task.promise;
 
   const images: HarvestedImage[] = [];

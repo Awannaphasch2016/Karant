@@ -2528,7 +2528,64 @@ code paths, and the canary guards the one the pipeline does not use. Measured:
 the harvested images come back **mean luminance 252 — near-white**, with correct
 3-channel buffers, so the model was describing blank paper accurately.
 
-**Still unexplained, and the next thing to settle:** WHY they are near-white.
+**ANSWERED 2026-08-03, and fixed.** Each SOW page paints **two** image
+XObjects: a pale JPEG background and a JBIG2 layer carrying the text. pdf.js
+could not initialise its JBIG2 decoder, so the second never resolved —
+`harvestPdf` counted **40 of 80 as "unresolved"** and returned backgrounds only.
+pdf.js had been saying so all along, and `verbosity: 0` was hiding it:
+
+```
+#instantiateWasm: Ensure that the `wasmUrl` API parameter is provided.
+#getJsModule: Cannot find package 'nulljbig2_nowasm_fallback.js'
+Unable to decode image "img_p5_2": "Jbig2Error: JBig2 failed to initialize"
+```
+
+Note `null` concatenated with the filename: with no `wasmUrl`, the wasm AND its
+JavaScript fallback are both unreachable. **`wasmUrl` alone was not enough** —
+pdf.js loads the binary with `fetch()`, and Node's fetch refuses the `file:`
+scheme. Both together fix it. `src/lib/ingest/pdfjs-runtime.ts` now owns that,
+and `harvestPdf` goes through it.
+
+Measured after the fix, same document: **80 painted, 80 returned, 0
+unresolved** (was 40/40), and page 1 renders at **6.32% ink against 1.49%
+before** — a TOR page that never had the problem sits at 5.98%.
+
+**The rendering fix does not by itself make the SOWs OCR-able.** The recovered
+JBIG2 layer is RGBA with the text in the ALPHA channel and RGB black
+throughout; encoded to JPEG on its own it is a solid black page — which is
+verbatim what the other SOW's OCR reported ("almost entirely black or not
+properly scanned"). The layers must be COMPOSITED, which `page.render()` does
+and `harvestPdf` cannot. **So `s4-ocr-run.mts` should rasterise via render
+rather than harvest XObjects** before those 55 pages are re-OCR'd. Not yet done.
+
+**⚠ THE CANARY PASSED ON THIS FOR ITS ENTIRE LIFE, AND NOW CANNOT.**
+`render-canary` measured page 1 at 1.49% ink and called it non-blank. It was
+not blank — it was the logo in the background layer, on a page whose text layer
+had failed to decode. A pixel threshold cannot tell "sparse page" from "a layer
+is missing". The suite now asserts the thing that matters — *did anything fail
+to decode* — and proves that assertion can fail by re-creating the bug **in a
+child process**, which took two wrong attempts worth recording:
+
+- run the negative case AFTER a good render and it reports nothing wrong, because
+  pdf.js caches its decoder module process-wide once initialised
+- run it BEFORE, in the same process, and it poisons the cache the other way:
+  every later render silently loses its text layer too, and the suite's own ink
+  figures fall back to the broken 1.49%
+
+The cache is global and sticky in both directions, so only a fresh process can
+honestly answer "would this be caught". `npm run render-canary` — **7 passed ·
+0 failed**, the last of them being *"without wasmUrl the SAME file DOES report a
+decode failure — 2 raised on purpose"*.
+
+**Two downstream consequences, neither settled:**
+
+- **every rendered-page measurement taken before this is suspect.** `npm run cer`
+  renders pages to compare OCR against the text layer, and on these files it was
+  rendering an incomplete page
+- the 55 quarantined chunks stay quarantined until a re-OCR runs on correctly
+  composited images
+
+**Superseded note:** WHY they are near-white.
 Both SOWs carry `DCTDecode` **and** `JBIG2Decode`, which is the mixed-raster
 pattern — a pale JPEG background plus a JBIG2 mask carrying the text. If harvest
 takes only the background, this is exactly the result. Unproven: the comparison

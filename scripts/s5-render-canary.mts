@@ -1,5 +1,10 @@
 import pg from "pg";
 import { createHash, createHmac } from "node:crypto";
+import { loadPdfjs } from "../src/lib/ingest/pdfjs-runtime.ts";
+import { execFileSync } from "node:child_process";
+import { writeFileSync, unlinkSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 
 /**
  * Does page 1 of a JBIG2 scan actually RENDER?
@@ -81,7 +86,54 @@ await c.end();
 
 console.log(`  ${docs.length} PDF(s) in the corpus\n`);
 
-const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+/*
+  Loaded through `pdfjs-runtime`, NOT with a bare import — which is the whole
+  point of the fix this canary failed to catch. Without `wasmUrl` and a `file:`
+  fetch shim, pdf.js cannot initialise its JBIG2 decoder, and this suite would
+  keep measuring a page whose text layer never decoded.
+*/
+const { pdfjs, docParams } = await loadPdfjs();
+
+/*
+  WHAT THIS SUITE MISSED, AND WHY IT NOW LISTENS.
+
+  Measured 2026-08-03: `1.WP-PS-SOW-01_SOW` page 1 rendered at **1.49% ink** and
+  this canary called it non-blank. It was not blank — it was the LOGO in a pale
+  JPEG background, on a page whose JBIG2 text layer had silently failed to
+  decode. A pixel statistic cannot tell "sparse page" from "one of two layers is
+  missing", so the page passed the very check written to catch it.
+
+  pdf.js knew all along and `verbosity: 0` was hiding it:
+
+      Unable to decode image "img_p5_2": "Jbig2Error: JBig2 failed to initialize"
+
+  So the decisive assertion is no longer a threshold. It is: DID ANYTHING FAIL
+  TO DECODE. Thresholds stay as a second opinion.
+*/
+const decodeFailures: string[] = [];
+{
+  const orig = { log: console.log, warn: console.warn, error: console.error };
+  for (const k of ["log", "warn", "error"] as const) {
+    console[k] = (...a: unknown[]) => {
+      const line = a.map(String).join(" ");
+      /*
+        NARROW ON PURPOSE. The first version matched /wasm/ too and went red on
+
+            #instantiateWasm: Unable to load wasm data at: file:///…
+
+        which is NOT a failure: streaming instantiation does not work under Node,
+        pdf.js falls back to its JavaScript decoder, and the image decodes. The
+        proof is the pixels — page 1 of the SOW went from 1.49% ink to 6.32%
+        with that warning still present.
+
+        So this matches only the messages that mean an image was LOST. A canary
+        that cries at recoverable chatter gets muted, and then it is not a canary.
+      */
+      if (/unable to decode image|Jbig2Error|JpxError/i.test(line)) decodeFailures.push(line);
+      else orig[k](...a);
+    };
+  }
+}
 const { createCanvas } = await import("@napi-rs/canvas");
 
 type Stats = { ink: number; sd: number; w: number; h: number };
@@ -99,7 +151,7 @@ function stats(data: Uint8ClampedArray, w: number, h: number): Stats {
 }
 
 async function renderPage1(bytes: Uint8Array): Promise<Stats> {
-  const doc = await pdfjs.getDocument({ data: bytes, useSystemFonts: true, verbosity: 0 }).promise;
+  const doc = await pdfjs.getDocument({ data: bytes, useSystemFonts: true, ...docParams }).promise;
   const page = await doc.getPage(1);
   const base = page.getViewport({ scale: 1 });
   const viewport = page.getViewport({ scale: 1600 / Math.max(base.width, base.height) });
@@ -126,6 +178,78 @@ const SD_MIN = 2;
 const blank = (s: Stats) => s.ink < INK_MIN || s.sd < SD_MIN;
 
 const jbig2: { filename: string; s: Stats }[] = [];
+/** Kept so the decode detector can be proven to fire. See the canary below. */
+/**
+ * Re-create the bug in a CHILD PROCESS and report whether it is detectable.
+ *
+ * It cannot be re-created in this process, and finding that out took two wrong
+ * attempts worth recording:
+ *
+ *   - running it AFTER a good render reported no failure, because pdf.js caches
+ *     its decoder module process-wide once initialised
+ *   - running it BEFORE, in-process, poisoned the cache the other way: every
+ *     later render silently lost its text layer too, and the suite's own ink
+ *     figures fell back to the broken values (1.49% instead of 6.32%)
+ *
+ * The cache is global and sticky in both directions, so the only honest way to
+ * ask "would this be caught" is a fresh process.
+ */
+function probeWithoutWasm(bytes: Buffer): number {
+  const file = join(tmpdir(), `karant-jbig2-canary-${process.pid}.pdf`);
+  writeFileSync(file, bytes);
+  try {
+    const child = `
+      const fs = await import('node:fs');
+      const run = async () => {
+        const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+        let failures = 0;
+        const orig = console.warn;
+        console.warn = (...a) => {
+          if (/unable to decode image|Jbig2Error|JpxError/i.test(a.map(String).join(' '))) failures++;
+        };
+        try {
+          const doc = await pdfjs.getDocument({
+            data: new Uint8Array(fs.readFileSync(process.argv[1])),
+            useSystemFonts: true, verbosity: 1,
+          }).promise;
+          const page = await doc.getPage(1);
+          const ops = await page.getOperatorList();
+          for (let i = 0; i < ops.fnArray.length; i++) {
+            if (ops.fnArray[i] !== pdfjs.OPS.paintImageXObject) continue;
+            const n = String(ops.argsArray[i][0]);
+            for (let a = 0; a < 25 && !page.objs.has(n); a++) await new Promise(r => setTimeout(r, 60));
+            if (!page.objs.has(n) || !page.objs.get(n)?.data) failures++;
+          }
+        } catch { failures++; }
+        console.warn = orig;
+        process.stdout.write(String(failures));
+      };
+      await run();
+    `;
+    const out = execFileSync(process.execPath,
+      ["--no-warnings", "--input-type=module", "-e", child, file],
+      { cwd: process.cwd(), encoding: "utf8", timeout: 120000 });
+    return Number(out.trim()) || 0;
+  } catch (e) {
+    /*
+      A probe that cannot RUN is not a probe that found nothing. Reported as -2
+      so the check says "could not be measured" rather than quietly claiming the
+      detector is decoration — which is what an earlier `return 0` here did,
+      hiding a `require is not defined` in the child for two runs.
+    */
+    console.log(`    (negative probe failed to run: ${(e as Error).message.slice(0, 100)})`);
+    return -2;
+  } finally {
+    try { unlinkSync(file); } catch { /* best effort */ }
+  }
+}
+
+/**
+ * How many decode failures the SAME file raises with `wasmUrl` omitted.
+ *
+ * -1 until measured, in a child process — see `probeWithoutWasm`.
+ */
+let negativeRaised = -1;
 const skipped: string[] = [];
 let scanned = 0;
 
@@ -145,6 +269,12 @@ for (const d of docs) {
     would stop covering a file the moment someone renamed it.
   */
   if (!buf.toString("latin1").includes("/JBIG2Decode")) continue;
+
+  /*
+    The negative case cannot run here — see `negativeRaised`. It needs a process
+    that has never decoded a JBIG2 image successfully, and this one is about to.
+  */
+  if (negativeRaised < 0) negativeRaised = probeWithoutWasm(buf);
 
   const s = await renderPage1(new Uint8Array(buf));
   jbig2.push({ filename: d.filename, s });
@@ -169,6 +299,17 @@ if (skipped.length) {
 */
 check("VACUITY GUARD: JBIG2 documents were actually found and rendered",
   jbig2.length > 0, `${jbig2.length} of ${scanned} scanned`);
+
+/*
+  THE CHECK THIS SUITE SHOULD HAVE HAD FROM THE START. A page that renders
+  without one of its layers looks fine to every pixel statistic and is exactly
+  the "confident highlight over a blank page" this box exists to prevent.
+*/
+check("no image failed to decode",
+  decodeFailures.length === 0,
+  decodeFailures.length
+    ? `${decodeFailures.length} failure(s) — first: ${decodeFailures[0].slice(0, 90)}`
+    : "every image on every rendered page decoded");
 
 for (const { filename, s } of jbig2) {
   check(`page 1 renders non-blank — ${filename.slice(0, 44)}`,
@@ -199,6 +340,23 @@ for (const { filename, s } of jbig2) {
   check("CANARY: a single speck is still blank",
     blank(speck), `ink ${(speck.ink * 100).toFixed(3)}%`);
 }
+
+/*
+  CANARY FOR THE DECODE DETECTOR ITSELF.
+
+  "No image failed to decode" passes on a healthy corpus — which is also exactly
+  what a broken detector does. Measured above by re-creating the bug on the same
+  file, before it was rendered properly.
+*/
+check("CANARY: without wasmUrl the SAME file DOES report a decode failure",
+  negativeRaised > 0,
+  negativeRaised > 0
+    ? `${negativeRaised} failure(s) raised on purpose — the detector fires`
+    : negativeRaised === 0
+      ? "NONE raised — the decode check above cannot fail and is decoration"
+      : negativeRaised === -2
+        ? "the probe could not run — see the message above"
+        : "not measured — no JBIG2 document was reached")
 
 console.log(`\n${pass} passed · ${fail} failed\n`);
 process.exit(fail ? 1 : 0);
