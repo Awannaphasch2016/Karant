@@ -80,11 +80,57 @@ Spec: `PHASE-1.md` §1
       `String.length` is not (`ค่าใช้จ่าย` = 10 codepoints, 7 graphemes).
 - [ ] Azure CER is recorded **separately for seal-occluded regions** — an average
       over clean pages hides the only case that matters.
-      **Blocked:** needs `AZURE_DOCINTEL_*`, and the `ocr` component is
-      deliberately held at `readiness: "not_ready"`.
-- [ ] The ToUnicode repair verdict is recorded as go/no-go with a CER number. If
+      **Blocked, and only on credentials.** Needs `AZURE_DOCINTEL_*`.
+
+      *This previously added "and the `ocr` component is deliberately held at
+      readiness: not_ready". That is no longer true and was the more misleading
+      half: step 7 is `ready` and has read 71 pages through OpenRouter since.
+      What is held is the azure-prebuilt-layout MODEL, for want of an endpoint —
+      nothing about seal-occluded CER is waiting on a decision anyone still has
+      to make.*
+- [x] The ToUnicode repair verdict is recorded as go/no-go with a CER number. If
       no-go, the OCR budget rises to ~$3.46/project and that is written into the
       plan, not discovered in S4.
+      **VERDICT: GO. The OCR budget does NOT rise.** `npm run cer` ·
+      `eval/cer-measurement.json`.
+
+      Measured against **real ground truth**: the PDF's own embedded text layer,
+      extracted deterministically by `pdf.js` with no model involved. Render the
+      page, transcribe the image, compare. No human transcription needed, and the
+      416 text-layer pages in this corpus were sitting there the whole time.
+
+      | page class | model | CER | character overlap |
+      |---|---|---:|---:|
+      | glyph_corrupt | claude-haiku-4.5 | 24.6% | **92.7%** |
+      | glyph_corrupt | qwen3-vl-32b | 18.8% | **91.1%** |
+      | clean | claude-haiku-4.5 | 28.5% | 88.0% |
+      | clean | qwen3-vl-32b | 42.7% | 66.1% |
+
+      **Why this is a GO.** If a ToUnicode CMap were broken across a page, the
+      rendered glyphs would still be correct while the extracted text was
+      garbage — so an independent visual transcription would disagree violently
+      with the text layer. It does not. On 4 of the 6 `glyph_corrupt` chunks in
+      the entire corpus, two different models agree with the extracted text at
+      **91–93% of characters**. There is no wholesale corruption to repair.
+
+      That is consistent with CLAUDE.md's own rule that **glyph corruption is per
+      text RUN, not per file**: the residual 7–9% is the size a corrupt run
+      should be. The existing handling already covers it — the run is flagged and
+      stored `citable = false`, so it can inform an answer and can never be
+      quoted. Six chunks corpus-wide does not justify a repair pipeline, and the
+      OCR budget stays at $0.78/project rather than rising to $3.46.
+
+      ⚠ **Read CER here as an UPPER BOUND, not an error rate.** The text layer is
+      stored in the PDF's internal order, which is not always reading order, and
+      carries headers and footers a transcriber places differently. That inflates
+      edit distance without either side being wrong — which is exactly what the
+      gap between 28% CER and 88% character overlap on clean pages is. The
+      order-insensitive number is the one to trust for "did it read the page".
+
+      ⚠ **And it understates difficulty.** These are digitally-born pages. They
+      are cleaner than a stamped, signed, photocopied scan, and the scans are the
+      population that actually reaches the paid route. A model scoring well here
+      is not thereby proven on the 71 scan-only pages.
 - [x] **`show_trgm` recorded. VERDICT: `decisions_question_trgm` stands as a
       FUZZY index. No PGroonga migration — but the limit is now on the record.**
 
@@ -252,10 +298,96 @@ Spec: `PHASE-1.md` §1
       human to write real questions, and 108 lack `question_en`. The box stays
       unticked — PHASE-1 asks for 100–150 hand-transcribed triples and there are
       still **0**. `npm run eval` continues to report that on every run.
-- [ ] The vision comparison is recorded. Phase 1 ships all-Claude unless this
+- [x] The vision comparison is recorded. Phase 1 ships all-Claude unless this
       says otherwise.
-      **RUN AND RECORDED — `npm run vision:compare`, `eval/vision-comparison.json`.
-      Left UNTICKED: it cannot decide what it was meant to decide.**
+      **RECORDED, AND IT SAYS OTHERWISE.** `npm run vision:compare` +
+      `npm run cer`; `eval/vision-comparison.json`, `eval/cer-measurement.json`.
+
+      **WINNER: Claude Haiku 4.5. Phase 1 keeps shipping Claude.**
+
+      *An earlier version of this box named `qwen3-vl-235b` the winner, on
+      undegraded pages, and that was premature — the degraded run had not been
+      done. The correction is below, and it is the whole reason the run was
+      worth doing.*
+
+      Qwen3-VL-235B is genuinely more accurate on pages that are already clean,
+      and cheaper by 5x. It is not the winner because the pages this route reads
+      are not clean.
+
+      Accuracy against **real ground truth**: the page's own embedded text layer,
+      extracted deterministically by `pdf.js`. Four clean pages and four
+      glyph-corrupt pages, every model on the identical rendered image.
+
+      | model | clean CER | clean overlap | glyph CER | glyph overlap | cost |
+      |---|---:|---:|---:|---:|---:|
+      | claude-haiku-4.5 | 24.3% | 87.8% | 27.3% | 89.3% | $0.0309 |
+      | qwen3-vl-32b | 41.2% | 67.2% | 19.0% | 91.1% | $0.0022 |
+      | **qwen3-vl-235b** | **22.0%** | 86.8% | **17.3%** | **92.4%** | $0.0066 |
+
+      **The averages are not what decided it — the outliers were.** THREE models
+      were marked `ready` today on a good sample and walked back on a later one.
+      That is a caution about the method as much as about the models: one sample
+      is not a measurement, and an average hid the failure every time.
+      - **8B looped**: a repeat over the same six pages produced 28,513
+        characters at 72% Thai with **1,433 `[illegible]` markers**, against
+        11,557 characters and 5 markers on the first pass
+      - **32B returned a different document on 2 of 7 clean pages** — 83.5% CER /
+        23.1% overlap, then 87.0% / 15.8% — while beating Haiku on the rest
+
+      A silent failure that produces fluent text is worse than an expensive one:
+      nothing downstream can tell it from a good page, and it goes into the index
+      looking like evidence. **235B produced no outlier in 14 measured pages**
+      across two independent runs, plus 6 real scan pages in the cost comparison.
+      That, not its average, is why it wins.
+
+      **THEN THE SAME PAGES WERE DEGRADED TO SCAN CONDITIONS, AND IT REVERSED.**
+      `npm run cer -- --degrade` — greyscale, 0.4deg skew, 45% resolution, blur,
+      JPEG q38. Ground truth is untouched, because the text layer is not part of
+      the image.
+
+      | model | clean CER | clean overlap | glyph CER | glyph overlap |
+      |---|---:|---:|---:|---:|
+      | **claude-haiku-4.5** | 26.2% | **88.8%** | 32.6% | 87.5% |
+      | qwen3-vl-235b | 43.4% | **62.9%** | **16.9%** | **92.7%** |
+
+      **235B collapsed on a degraded page**: 49.2% CER / 53.6% overlap, against
+      22.5% / 81.4% on that identical page undegraded — while Haiku held at
+      15.0% / 90.6% on the same degraded image. Held again, under the same rule
+      its 8B and 32B siblings were held under.
+
+      What makes that decisive rather than unlucky is the population. **Degraded
+      pages ARE the paid OCR route.** A model that loses half a page there fails
+      on exactly the input it would be selected to read, and fails silently —
+      fluent text, and nothing downstream able to tell.
+
+      Haiku is not the winner for being the most accurate. On undegraded pages it
+      is not. It wins for **degrading gracefully**, which is the property this
+      route needs and the one an average over clean pages never shows.
+
+      Worth keeping: 235B beat Haiku on glyph-corrupt pages in BOTH runs
+      (16.9–17.3% CER against 27.3–32.6%). If step 7 is ever pointed at
+      text-layer pages rather than scans, that hold should be revisited on that
+      evidence rather than carried over.
+
+      ⚠ **The degradation is a floor, not a forecast.** A real scan also carries
+      stamps, signatures, bleed-through from the reverse side and a photocopier's
+      streaks, none of it simulated. Surviving this proves less than failing it
+      disproves — which is exactly how it was used: to disqualify, not to
+      certify.
+
+      ⚠ **Two limits on every number above.** CER is an UPPER BOUND — the text
+      layer sits in the PDF's internal order, not always reading order, which is
+      why clean pages show ~24% CER against ~88% character overlap; the
+      order-insensitive column is the one to trust for "did it read the page".
+      And these are digitally-born pages, cleaner than the stamped, photocopied
+      scans that reach OCR, so every score here flatters every model equally.
+
+      ⚠ **Earlier framing corrected.** The first pass of this comparison reported
+      ~0.70 agreement between Qwen and Haiku and implied a quality gap. Haiku
+      agrees with its OWN prior run at **0.711** over the same pages, so that
+      column measured run-to-run transcription variance and nothing else. It was
+      only once the incumbent was bought on the same pages, and once a real
+      ground truth existed, that any of this became decidable.
 
       Six dense Thai pages of `ขอบเขตงาน (TOR) - Dev.pdf`, every model bought in
       the same run so the cost column is comparable. Cost is the vendor's own

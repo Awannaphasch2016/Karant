@@ -52,6 +52,7 @@
     "golden:lint": "node --no-warnings --env-file=.env.local scripts/s0-golden-lint.mts",
     "golden:repoint": "node --no-warnings --env-file=.env.local scripts/s0-golden-repoint.mts",
     "vision:compare": "node --no-warnings --env-file=.env.local scripts/s0-vision-compare.mts",
+    "cer": "node --no-warnings --env-file=.env.local scripts/s0-cer.mts",
     "ocr:run": "node --no-warnings scripts/s4-ocr-run.mts",
     "caption:run": "node --no-warnings scripts/s4-caption-corpus.mts"
   },

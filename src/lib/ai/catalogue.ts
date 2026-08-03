@@ -279,8 +279,20 @@ export const MODELS: readonly Model[] = [
     apiName: "qwen/qwen3-vl-32b-instruct",
     capabilities: ["text", "vision"],
     note:
-      "The cheapest option here that is proven to work, and the recommended alternative to Haiku. MEASURED on 6 dense Thai pages, against Haiku 4.5 bought on the SAME pages in the same run: 12,043 characters at 86.9% Thai script versus Haiku's 11,448 at 89.2%, for $0.0037 against Haiku's $0.0572 — 15.5x cheaper. Agreement with Haiku is 0.688, but see the readiness note: Haiku agrees with its own earlier run at only 0.711, so that figure measures transcription variance rather than a quality gap.",
-    readiness: "ready",
+      "MEASURED UNSTABLE. Cheapest option that transcribes Thai at all, and on its good pages it beats Haiku — but it collapsed on 1 of 3 clean pages scored against ground truth. MEASURED on 6 dense Thai pages, against Haiku 4.5 bought on the SAME pages in the same run: 12,043 characters at 86.9% Thai script versus Haiku's 11,448 at 89.2%, for $0.0037 against Haiku's $0.0572 — 15.5x cheaper. Agreement with Haiku is 0.688, but see the readiness note: Haiku agrees with its own earlier run at only 0.711, so that figure measures transcription variance rather than a quality gap.",
+    readiness: "not_ready",
+    /*
+      HELD AFTER A SECOND MEASUREMENT, having been cleared on the first.
+
+      Against the embedded text layer as ground truth it beat Haiku on two of
+      three clean pages — and collapsed on the third, at 83.5% CER and 23.1%
+      character overlap where Haiku scored 25.5% and 93.2% on the same rendered
+      image. That is not a worse transcription, it is a different document. A second run over a different clean page did it again — 87.0% CER, 15.8% overlap — so it is two catastrophic pages in seven, not one unlucky render.
+
+      One catastrophic page in three is disqualifying for a route whose output
+      is written into the index: the failure is silent, produces fluent text,
+      and nothing downstream can tell it apart from a good page.
+    */
   },
   {
     id: "openrouter-qwen3-vl-8b",
@@ -324,8 +336,30 @@ export const MODELS: readonly Model[] = [
     apiName: "qwen/qwen3-vl-235b-a22b-instruct",
     capabilities: ["text", "vision"],
     note:
-      "The largest Qwen3-VL. MEASURED on 6 dense Thai pages: 11,512 characters at 89.0% Thai script with 2 [illegible] markers — matching Haiku's Thai ratio exactly and halving its illegible count, at $0.0131 against Haiku's $0.0572. Still 3.5x the cost of the 32B for near-identical output, so the case for it is confidence on a hard page, not economy.",
-    readiness: "ready",
+      "The best of the Qwen family and the most accurate model tried on UNDEGRADED pages — 22.0% CER / 86.8% overlap on clean pages against Haiku 4.5's 24.3% / 87.8%, and 17.3% / 92.4% on glyph-corrupt pages against Haiku's 27.3% / 89.3%, at a fifth the cost. It stays the strongest choice for text-layer pages, and it is measurably better than Haiku on damaged fonts.",
+    /*
+      HELD AFTER THE DEGRADED-SCAN RUN, having been cleared on undegraded pages.
+
+      Promoted here earlier today on the strength of producing no outlier in 14
+      measured pages. Then the same four clean pages were degraded to scan-like
+      conditions — greyscale, 0.4deg skew, 45% resolution, blur, JPEG q38 — and it
+      collapsed on one: 49.2% CER and 53.6% character overlap, against 22.5% and
+      81.4% on the identical page undegraded, while Haiku 4.5 held at 15.0% and
+      90.6% on that same degraded image.
+
+      This is the SAME RULE its 8B and 32B siblings were held under, applied to
+      the same evidence. What makes it decisive rather than unlucky is the
+      population: degraded pages ARE the paid OCR route. A model that loses half
+      a page there fails on exactly the input it would be selected to read, and
+      it fails silently — fluent text, nothing downstream able to tell.
+
+      Undegraded, it remains the most accurate model measured. If step 7 is ever
+      pointed at text-layer pages rather than scans, this hold should be revisited
+      on that evidence rather than carried over.
+    */
+    readiness: "not_ready",
+    holdReason:
+      "Collapsed under scan-like degradation: 53.6% character overlap on a page where it scored 81.4% undegraded and where Claude Haiku 4.5 scored 90.6% on the identical degraded image. Degraded pages are precisely what the OCR route reads, so this is a failure on the target population, not a lab curiosity. It beats Haiku on undegraded and on glyph-corrupt pages, and is worth revisiting if the route ever serves those.",
   },
   {
     id: "openrouter-qwen2-5-vl-72b",
