@@ -57,6 +57,7 @@
     "golden:import": "node --no-warnings scripts/s0-golden-import.mts",
     "gate-checks": "node --no-warnings --env-file=.env.local scripts/s5-gate-checks.mts",
     "drain-resume-checks": "node --no-warnings --env-file=.env.local scripts/s5-drain-resume-checks.mts",
+    "cite-checks": "node --no-warnings --env-file=.env.local scripts/s5-cite-checks.mts",
     "ocr:run": "node --no-warnings scripts/s4-ocr-run.mts",
     "caption:run": "node --no-warnings scripts/s4-caption-corpus.mts"
   },
