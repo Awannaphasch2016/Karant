@@ -11,6 +11,49 @@ import type { Database } from "@/lib/supabase/database.types";
 type CookiesToSet = { name: string; value: string; options: CookieOptions }[];
 
 export async function middleware(request: NextRequest) {
+  /*
+    A RECOVERY CODE THAT LANDED ON THE WRONG PATH IS RESCUED HERE.
+
+    ---------------------------------------------------------------------------
+    WHY THIS IS NEEDED WHEN `/auth/callback` ALREADY EXISTS
+    ---------------------------------------------------------------------------
+
+    Supabase does not fail a `redirect_to` it dislikes — it SUBSTITUTES the
+    project's Site URL and sends the mail anyway. Two ordinary mistakes trigger
+    that: a relative redirect URL, and a callback path that is not on the
+    project's Redirect URLs allow-list.
+
+    Measured 2026-08-04 in production. The emailed link carried
+    `redirect_to=https://karant-ai.vercel.app` — the bare origin — so the code
+    arrived at `/`, this middleware sent an unauthenticated `/` to `/login`, and
+    the code was never exchanged. The person saw a sign-in page, no error, and no
+    way to set a password.
+
+    So a `code` on any path other than the callback is forwarded to the callback
+    with its `next` preserved. This does not excuse the misconfiguration — the
+    allow-list still wants fixing, and `requestPasswordReset` now derives an
+    absolute origin from the request — but it means one dashboard field cannot
+    silently break password reset for everyone.
+
+    Checked BEFORE `getUser()` on purpose: the whole point is that there is no
+    session yet, and the redirect below would otherwise eat the code first.
+  */
+  const incomingCode = request.nextUrl.searchParams.get("code");
+  if (incomingCode && request.nextUrl.pathname !== "/auth/callback") {
+    const url = request.nextUrl.clone();
+    const next = url.searchParams.get("next");
+    url.pathname = "/auth/callback";
+    url.search = "";
+    url.searchParams.set("code", incomingCode);
+    /*
+      A recovery code has no other destination, and guessing "/projects" would
+      drop someone into the app without ever letting them set the password they
+      asked to set.
+    */
+    url.searchParams.set("next", next && next.startsWith("/") ? next : "/reset-password");
+    return NextResponse.redirect(url);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(
