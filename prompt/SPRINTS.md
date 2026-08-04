@@ -3478,6 +3478,33 @@ false.
   earlier. Corrected in both dictionaries
 - **`admin.roles.{junior,senior,manager,admin}` duplicated `roles.*`** — two
   keys for one word drift the moment somebody edits only one. Dropped
+- **`s1-http-checks.mjs` went 8-for-8 red on CI, against a guard that was
+  working.** Worth reading in full, because the check hid its own defect for
+  months and the interface dictionary only exposed it.
+
+  `resolvedNext()` tried a double-escaped regex first and fell back to
+  `html.indexOf("signin")` — the bare WORD — plus a 400-character window.
+
+  Both halves were wrong. The flight payload is escaped ONCE, not twice: zero
+  double-escaped `mode` markers exist, in either locale, so the "primary" regex
+  had **never matched in the life of this check**. Every green run had come from
+  the fallback. Then the dictionary moved into the payload carrying
+  `auth.signUp.alreadyRegistered` = *"Try sign**ing** in instead."* — six
+  letters that land ~11,000 characters before the real prop. The window scanned
+  the wrong region, returned null, and eight cases went red.
+
+  **The open-redirect guard was never broken.** Verified by hand first: every
+  hostile input still resolved to `/projects`. A disproof run in Thai was
+  supposed to clear the collision and did not — which is how the second fact
+  surfaced, that `I18nProvider` ships the English dictionary as the per-key
+  `fallback` in EVERY locale, not only English.
+
+  Now anchored on `\"mode\":\"signin\"` — a prop-shaped marker that cannot occur
+  inside a translated sentence. Re-canaried: `safeNext` reverted to a
+  pass-through still turns 5 of 8 red, and the failure now names the leaked
+  value (`https://evil.example/steal`) instead of "could not read". A check that
+  can only report its own confusion is worth less than one that reports the
+  breach.
 
 ### Not done — each a decision, not an oversight
 
