@@ -151,3 +151,111 @@ function readableAuthError(message: string): string {
     return "Cannot reach the server — check that NEXT_PUBLIC_SUPABASE_URL is set correctly.";
   return message;
 }
+
+/* =========================================================================
+   PASSWORD RESET
+   ========================================================================= */
+
+/**
+ * Send a reset link.
+ *
+ * ---------------------------------------------------------------------------
+ * THIS ANSWERS THE SAME WAY WHETHER OR NOT THE ACCOUNT EXISTS
+ * ---------------------------------------------------------------------------
+ *
+ * A form that says "no account with that email" is an account-enumeration
+ * oracle: an attacker feeds it a list and learns which of your clients' staff
+ * are registered. For a product whose customers are named Thai government
+ * contractors, that list has value on its own, separately from any password.
+ *
+ * So there is ONE return value on the success path and it is not conditional on
+ * anything Supabase said. `resetPasswordForEmail` is documented not to reveal
+ * the difference either, but the guarantee has to be OURS — a vendor changing
+ * that behaviour must not turn our form into a directory.
+ *
+ * The consequence is deliberate: someone who mistypes their address gets a
+ * confirmation and no email. That is the correct trade, and the copy on the
+ * page says "if an account exists" so the confirmation does not lie.
+ */
+export async function requestPasswordReset(formData: FormData): Promise<AuthResult> {
+  const captchaToken = requireToken(formData.get(TURNSTILE_FIELD));
+  if (!captchaToken) {
+    return { ok: false, message: "Complete the verification challenge, then submit." };
+  }
+
+  const email = String(formData.get("email") ?? "").trim();
+  const emailCheck = checkEmail(email);
+  if (!emailCheck.ok) return { ok: false, message: emailCheck.problem };
+
+  /*
+    The link Supabase mails points at OUR callback, which exchanges the code for
+    a session and then forwards to /reset-password. Without an absolute URL here
+    Supabase falls back to the project's Site URL, which on a preview deploy is
+    the wrong origin — the mail arrives and the link lands somewhere else.
+  */
+  const origin = (process.env.NEXT_PUBLIC_APP_URL ?? "").trim().replace(/\/$/, "");
+  const redirectTo = `${origin}/auth/callback?next=%2Freset-password`;
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo,
+    captchaToken,
+  });
+
+  /*
+    A vendor error is swallowed on purpose — but only the KIND that would leak
+    whether the address is registered. A captcha rejection is about the person
+    at the keyboard, not the account, so it is reported: silently doing nothing
+    there leaves someone pressing a button that never works.
+  */
+  if (error && /captcha/i.test(error.message)) {
+    return { ok: false, message: readableAuthError(error.message) };
+  }
+
+  return { ok: true, needsEmailConfirmation: false };
+}
+
+/**
+ * Set a new password, for someone who arrived through a recovery link.
+ *
+ * There is no "current password" field and there does not need to be: reaching
+ * this action at all requires the recovery session that `/auth/callback` minted
+ * from a single-use code that was mailed to the address on the account. The
+ * session IS the proof. `updateUser` refuses without one, so the check below is
+ * a clear message rather than the security boundary.
+ */
+export async function updatePassword(formData: FormData): Promise<AuthResult> {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+
+  if (password !== confirm) {
+    return { ok: false, message: "The two passwords do not match." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return {
+      ok: false,
+      message:
+        "This reset link has expired or was already used. Request a new one and open it from the same browser.",
+    };
+  }
+
+  /* The same policy sign-up enforces. A reset must not be a way around it. */
+  const passwordCheck = checkPassword(password, user.email ?? "");
+  if (!passwordCheck.ok) {
+    return {
+      ok: false,
+      message: "That password does not meet the requirements.",
+      problems: passwordCheck.problems,
+    };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { ok: false, message: readableAuthError(error.message) };
+
+  return { ok: true, needsEmailConfirmation: false };
+}

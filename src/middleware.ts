@@ -73,7 +73,15 @@ export async function middleware(request: NextRequest) {
  * adding a public page is a deliberate edit rather than a prefix that
  * accidentally widens.
  */
-const PUBLIC_PATHS = ["/login", "/signup", "/auth"] as const;
+/*
+  `/forgot-password` must be public for the obvious reason. `/reset-password`
+  must be public for a less obvious one: a link that has expired or was opened
+  in the wrong browser arrives with NO session, and a private page would bounce
+  it to `/login` with nothing said. Public, it explains itself. The page still
+  refuses to render the form without a user, and `updateUser` refuses without a
+  session — neither of which is this list's job.
+*/
+const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/forgot-password", "/reset-password"] as const;
 
 export const config = {
   matcher: [

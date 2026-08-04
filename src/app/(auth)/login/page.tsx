@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/auth/safe-next";
 import { AuthForm } from "../AuthForm";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,10 @@ export default async function LoginPage({
       turnstileSiteKey={process.env.TURNSTILE_SITE_KEY?.trim() || null}
       footer={
         <>
+          <Link href="/forgot-password" style={{ color: "var(--verify)" }}>
+            Forgot your password?
+          </Link>
+          <br />
           No account yet?{" "}
           <Link href="/signup" style={{ color: "var(--verify)" }}>
             Create one
@@ -41,15 +46,4 @@ export default async function LoginPage({
       }
     />
   );
-}
-
-/**
- * Only same-site absolute paths are honoured. `next=https://evil.example` or
- * `next=//evil.example` would otherwise turn sign-in into an open redirect that
- * looks like it came from us.
- */
-function safeNext(next: string | undefined): string {
-  if (!next) return "/projects";
-  if (!next.startsWith("/") || next.startsWith("//")) return "/projects";
-  return next;
 }

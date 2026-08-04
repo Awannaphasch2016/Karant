@@ -2842,6 +2842,50 @@ Spec: `PHASE-1.md` §10, §11, §12G, §12H
 ### Done when
 - [ ] All 7 MCP tools respond correctly through the Inspector
 - [ ] The server works in Claude Code **and** one non-Anthropic client
+
+      ⚠ **THESE WERE NOT BLOCKED ON A HUMAN. NOTHING HAD EVER RUN.** Recorded for
+      several sessions as "needs your machine". Measured 2026-08-04, both causes
+      are configuration and both are fixed or named:
+
+      1. **The MCP SDK was never installed.** `mcp/` had no `node_modules` and
+         nothing was hoisted to the root, so `node mcp/index.mjs` died with
+         `Cannot find package '@modelcontextprotocol/sdk'`. The server could not
+         start, which means neither the Inspector nor any client had ever reached
+         it. `cd mcp && npm install` — 102 packages — and it now prints
+         `karant mcp server ready (stdio)`.
+
+      2. **`SUPABASE_ACCESS_TOKEN` is overloaded, and the two meanings conflict.**
+         The Supabase CLI uses that name for a MANAGEMENT API token (`sbp_…`) —
+         which is what `db:types` and `db:push` need and what `.env.local` holds.
+         `mcp/README.md` §3 requires the same variable to be a signed-in USER's
+         `access_token`, because that is what makes RLS apply to this server.
+         One file cannot satisfy both. Every tool therefore fails identically:
+         `Expected 3 parts in JWT; got 1` — PostgREST rejecting a token that is
+         not a JWT.
+
+      `npm run mcp-checks` (new) drives the server over the wire with a
+      hand-rolled JSON-RPC client — deliberately NOT the MCP SDK, because a
+      client built from the same library as the server only proves the two halves
+      of one library agree. Current state, with the management token in place:
+
+      ```
+      PASS  the server completes an MCP handshake with a client that is not the SDK
+      PASS  tools/list returns exactly the seven tools
+      PASS  every tool S6 names is present, by name
+      PASS  all six read-only tools were REACHED over the wire
+      FAIL  x6  … answers without reporting an error  —  Expected 3 parts in JWT
+      4 passed · 6 failed
+      ```
+
+      **The transport and the tool surface are proven. The tools have never once
+      answered as a real user.** This does not tick either box — a hand-rolled
+      client is not "a non-Anthropic client" in the sense a buyer means, and it is
+      certainly not the Inspector — but it removes every reason those runs would
+      fail, so what is left is a person pressing buttons.
+
+      The check itself was wrong first: it graded `karant_whoami` on one standard
+      and four other tools on a weaker one, so the same JWT failure showed as four
+      passes. Now `REACHED` and `CORRECT` are separate, named, and counted apart.
 - [ ] A junior's token returns strictly fewer results than a manager's for an
       identical `karant_search` call — **with no change to server code**
 - [x] `karant_search` attaches a coverage warning on **any** reason other than

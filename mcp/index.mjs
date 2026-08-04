@@ -65,20 +65,128 @@ const ANON =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim()
 
-const TOKEN = process.env.SUPABASE_ACCESS_TOKEN?.trim()
+/*
+ * KARANT_MCP_ACCESS_TOKEN, and NOT `SUPABASE_ACCESS_TOKEN`.
+ *
+ * ---------------------------------------------------------------------------
+ * THE COLLISION, MEASURED 2026-08-04
+ * ---------------------------------------------------------------------------
+ *
+ * This server read `SUPABASE_ACCESS_TOKEN`, and so does the Supabase CLI — but
+ * they mean different things by it:
+ *
+ *   CLI          a MANAGEMENT API personal access token, `sbp_…`.
+ *                `npm run db:types` and `db:push` need it. CLAUDE.md documents
+ *                type generation as going through exactly this variable.
+ *   this server  a signed-in USER's `access_token`, a JWT. It is the reason
+ *                every RLS policy applies here.
+ *
+ * One `.env.local` cannot hold both, and the one in this repo holds the CLI's.
+ * So every tool failed identically — `Expected 3 parts in JWT; got 1`, PostgREST
+ * refusing a token that is not a JWT — and the failure looked like a broken
+ * server rather than a name clash. Three S6 acceptance boxes sat unticked for
+ * weeks with "needs a human at a keyboard" written against them.
+ *
+ * A distinct name is the fix. There is still NO FALLBACK: if the new variable is
+ * unset, this refuses to start rather than quietly reaching for the CLI's token
+ * and failing six times downstream. The check below detects that exact mistake
+ * and says what to do, because a config error that names itself costs minutes
+ * and one that does not costs weeks.
+ */
+const TOKEN = process.env.KARANT_MCP_ACCESS_TOKEN?.trim()
+const CLI_TOKEN = process.env.SUPABASE_ACCESS_TOKEN?.trim()
 
 if (!SUPABASE_URL || !TOKEN || !ANON) {
   const missing = [
     !SUPABASE_URL && 'NEXT_PUBLIC_SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL)',
     !ANON && 'NEXT_PUBLIC_SUPABASE_ANON_KEY (or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)',
-    !TOKEN && 'SUPABASE_ACCESS_TOKEN — a signed-in user access token, no fallback exists',
+    !TOKEN && 'KARANT_MCP_ACCESS_TOKEN — a signed-in user access token, no fallback exists',
   ].filter(Boolean)
 
+  const hint = !TOKEN && CLI_TOKEN
+    ? `\n\nSUPABASE_ACCESS_TOKEN is set${CLI_TOKEN.startsWith('sbp_') ? ' to an sbp_… MANAGEMENT token' : ''}.` +
+      `\nThat variable belongs to the Supabase CLI and is NOT a user token — PostgREST` +
+      `\nrejects it with "Expected 3 parts in JWT". Set KARANT_MCP_ACCESS_TOKEN to a` +
+      `\nsigned-in user's access_token instead. mcp/README.md section 3.`
+    : ''
+
   console.error(
-    `Missing config:\n  ${missing.join('\n  ')}\nSee mcp/README.md.`,
+    `Missing config:\n  ${missing.join('\n  ')}\nSee mcp/README.md.${hint}`,
   )
   process.exit(1)
 }
+
+/*
+ * THE COOKIE FORM IS ACCEPTED, because it is what people actually copy.
+ *
+ * `@supabase/ssr` stores the session as `base64-<json>` in
+ * `sb-<ref>-auth-token`, and the obvious thing to paste is that whole value
+ * rather than the `access_token` field buried inside it. Measured 2026-08-04:
+ * that is exactly what happened on the first attempt. Rejecting it would be
+ * correct and unhelpful; decoding it is unambiguous and cannot be confused with
+ * accepting a weaker credential, because the JWT below is still the only thing
+ * that reaches PostgREST.
+ *
+ * A truncated paste is caught here too. The value is long and DevTools clips it
+ * in the cookie table, so a half-copied blob is a likely mistake and produces a
+ * JSON parse error rather than a confusing 401 later.
+ */
+function extractUserJwt(raw) {
+  if (raw.split('.').length === 3 && !raw.startsWith('base64-')) return { jwt: raw }
+
+  const body = raw.startsWith('base64-') ? raw.slice(7) : raw
+  let json
+  try {
+    json = raw.trimStart().startsWith('{')
+      ? raw
+      : Buffer.from(decodeURIComponent(body), 'base64').toString('utf8')
+  } catch {
+    return { error: 'the value is not valid base64' }
+  }
+
+  let parsed
+  try {
+    parsed = JSON.parse(json)
+  } catch (err) {
+    return {
+      error:
+        `the value decodes to JSON that does not parse (${err.message}).\n` +
+        `  This is what a TRUNCATED copy looks like — the cookie is long and\n` +
+        `  DevTools clips it in the table. Copy the whole value, or better, take\n` +
+        `  just the access_token (see below).`,
+    }
+  }
+
+  const jwt = parsed?.access_token
+  if (typeof jwt !== 'string') return { error: 'the decoded session has no access_token field' }
+  return { jwt }
+}
+
+const extracted = extractUserJwt(TOKEN)
+
+if (extracted.error || !extracted.jwt || extracted.jwt.startsWith('sbp_') || extracted.jwt.split('.').length !== 3) {
+  const why = extracted.error
+    ? extracted.error
+    : extracted.jwt.startsWith('sbp_')
+      ? 'sbp_… — a Supabase MANAGEMENT API token'
+      : `${extracted.jwt.split('.').length} dot-separated part(s), a JWT has 3`
+
+  console.error(
+    `KARANT_MCP_ACCESS_TOKEN is not a user access token.\n` +
+    `  ${why}\n\n` +
+    `A signed-in user's access_token is required: RLS is the boundary, and a\n` +
+    `token that is not a user grants no rows.\n\n` +
+    `In the browser console on the running app:\n` +
+    `  JSON.parse(atob(decodeURIComponent(\n` +
+    `    document.cookie.match(/sb-[a-z]+-auth-token=([^;]+)/)[1]\n` +
+    `  ).replace(/^base64-/, ''))).access_token\n\n` +
+    `See mcp/README.md section 3.`,
+  )
+  process.exit(1)
+}
+
+/** The user JWT, however it was supplied. Everything downstream sees only this. */
+const USER_JWT = extracted.jwt
 
 /*
  * This block REFUSES a secret key; it does not use one. The `no-service-role`
@@ -115,7 +223,8 @@ function decodeRole(key) {
 }
 
 const db = createClient(SUPABASE_URL, ANON, {
-  global: { headers: { Authorization: `Bearer ${TOKEN}` } },
+  /* USER_JWT, not TOKEN: the raw variable may have been the cookie blob. */
+  global: { headers: { Authorization: `Bearer ${USER_JWT}` } },
   auth: { persistSession: false, autoRefreshToken: false },
 })
 
