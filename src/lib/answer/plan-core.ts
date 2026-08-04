@@ -1,8 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { retrieve } from "./retrieve";
-import { nfc } from "../ingest/normalise";
-import type { BlueprintRequirement } from "./blueprint";
 
 /**
  * The evidence sweep and the requirement extraction, shared by every planning
@@ -176,94 +174,14 @@ export function sourceBlock(sent: Sweep["sent"]): string {
 
 /* -------------------------------------------------------------- validation */
 
-/**
- * Containment on flattened text — the same rule the citation fallback uses, so a
- * difference in whitespace does not silently discard a good quote, and a quote
- * that is simply not there is dropped.
- */
-export const flattenQuote = (s: string) => nfc(s).replace(/\s+/g, " ").trim();
-
-export type ValidatedRequirements = {
-  requirements: BlueprintRequirement[];
-  /** Model index → assigned ref, for mapping `covers` arrays afterwards. */
-  keptIndex: Map<number, string>;
-  dropped: number;
-};
-
-/**
- * Keep only the requirements whose quote is present in what the model was shown.
- *
- * Validated against what was SENT, not what was retrieved: a quote can only be
- * honest about a passage the model actually saw.
- */
-export function validateRequirements(args: {
-  proposed: { title?: string; quote?: string; area?: string }[];
-  sent: Sweep["sent"];
-}): ValidatedRequirements {
-  const flatChunks = args.sent.map((c) => flattenQuote(c.text));
-  const requirements: BlueprintRequirement[] = [];
-  const keptIndex = new Map<number, string>();
-  let dropped = 0;
-
-  args.proposed.forEach((r, i) => {
-    const quote = (r.quote ?? "").trim();
-    if (!quote) {
-      dropped++;
-      return;
-    }
-    const at = flatChunks.findIndex((t) => t.includes(flattenQuote(quote)));
-    if (at < 0) {
-      dropped++;
-      return;
-    }
-    const c = args.sent[at];
-    const ref = `R-${String(requirements.length + 1).padStart(2, "0")}`;
-    keptIndex.set(i, ref);
-    requirements.push({
-      ref,
-      title: (r.title ?? "Requirement").slice(0, 160),
-      quote,
-      area: (r.area ?? "General").slice(0, 60),
-      filename: c.filename,
-      documentId: c.document_id,
-      chunkId: String(c.id),
-      page: c.page_index ?? null,
-      citable: c.citable !== false,
-    });
-  });
-
-  return { requirements, keptIndex, dropped };
-}
-
-/**
- * Pull the first balanced JSON object out of a reply.
- *
- * A greedy `/\{[\s\S]*\}/` matches from the first brace to the LAST one in the
- * whole reply, which on a truncated response is a brace belonging to some inner
- * object — producing invalid JSON that reads like a model failure rather than
- * the token limit it actually is. Counting braces stops at the right place, and
- * returning null lets the caller distinguish truncation from malformed output.
- */
-export function extractJsonObject(text: string): string | null {
-  const start = text.indexOf("{");
-  if (start < 0) return null;
-  let depth = 0;
-  let inString = false;
-  let escaped = false;
-  for (let i = start; i < text.length; i++) {
-    const ch = text[i];
-    if (inString) {
-      if (escaped) escaped = false;
-      else if (ch === "\\") escaped = true;
-      else if (ch === '"') inString = false;
-      continue;
-    }
-    if (ch === '"') inString = true;
-    else if (ch === "{") depth++;
-    else if (ch === "}") {
-      depth--;
-      if (depth === 0) return text.slice(start, i + 1);
-    }
-  }
-  return null;
-}
+/*
+  Re-exported so callers have ONE door, while the implementations live in a
+  module without `server-only` — see `plan-validate.ts`. They decide whether a
+  client sees a quotation, so a plain `node` test has to be able to run them.
+*/
+export {
+  flattenQuote,
+  validateRequirements,
+  extractJsonObject,
+  type ValidatedRequirements,
+} from "./plan-validate";

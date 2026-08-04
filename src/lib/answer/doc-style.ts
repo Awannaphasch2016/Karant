@@ -113,6 +113,9 @@ td code{font-family:var(--mono);font-size:.85em}
 /* A sprint card. Wider than a stage because it carries two lists and a footer. */
 .sp{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.2rem 1.3rem;margin:1rem 0;border-left:3px solid var(--accent)}
 .sp.gate{border-left-color:var(--amber)}
+/* A sprint standing behind an unanswered question. The chip and the note say so;
+   the card's own edge has to as well, or it reads as ready at a glance. */
+.sp.bad{border-left-color:var(--red)}
 .sp-head{display:flex;align-items:baseline;gap:.7rem;flex-wrap:wrap;margin-bottom:.5rem}
 .sp-id{font-family:var(--mono);font-size:.8rem;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:.05rem .4rem}
 .sp-name{font-weight:700;font-size:1.05rem}

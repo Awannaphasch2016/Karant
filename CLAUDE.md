@@ -206,7 +206,8 @@ npm run env-check      # validate .env.local — shape, then live read-only prob
 npm run db:push        # supabase db push — applies 0001 → 0011
 npm run db:types       # regenerate src/lib/supabase/database.types.ts
 npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY
-npm run db-checks      # 6 read-only checks against the live schema
+npm run db-checks      # 9 read-only checks against the live schema
+npm run plan-checks    # 49 checks on the generated build and sprint plans
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`
 npm run rls-test       # 16 isolation invariants — DESTRUCTIVE, four interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client

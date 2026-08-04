@@ -3031,6 +3031,62 @@ empty result.
       filenames its covered requirements were quoted from — the model has no say
       in it, so the list cannot drift from the coverage table.
 
+- [x] **`npm run plan-checks` — 50 passed · 0 failed.** Both documents had been
+      verified only by generating one and reading it in a browser, which proves a
+      happy path and nothing else: a good run never produces an uncovered
+      requirement, an unverifiable quote, or a missing renderer, so none of those
+      claims was tested. Every promise the documents make to a client is now
+      asserted against a fixture built to violate it.
+
+      Canaried, and the suite was canaried too: renaming the `proposed — no
+      clause states this` marker turns it red (**49 · 1**) and restoring it green
+      (**50 · 0**).
+
+      It found a real defect on its first extension. The renderer emitted
+      `class="sp bad"` for a blocked sprint and the stylesheet defined `.sp` and
+      `.sp.gate` and **nothing else** — so a blocked card kept the ordinary accent
+      edge. The chip and the red note still showed, but the card read as ready at
+      a glance, which is the reading that matters when somebody is scanning six of
+      them. `.sp.bad` added; measured after the fix, the card's computed
+      `border-left-color` is `rgb(158, 54, 43)`. A class the stylesheet does not
+      define is a marker nobody sees.
+
+      Among the checks: an invented clause is dropped rather than rendered · a
+      truncated model reply returns null so the caller says *cut off* instead of
+      *malformed* — **and the greedy regex it replaced is run on the same input to
+      prove the bug existed** · a requirement no sprint covers turns red · a
+      criterion with no quote is marked proposed · a colon in a sprint name is
+      stripped from the gantt label, which mermaid would otherwise truncate ·
+      changing an open decision or an estimate changes the digest payload, while
+      an unchanged plan produces an identical one (no clock leaks in) · both
+      documents render from one stylesheet.
+
+      **`plan-validate.ts` was split out of `plan-core.ts` to make this possible.**
+      The sweep is rightly `server-only`; quote validation and JSON extraction
+      are not, and `server-only` throws the moment a plain `node` script imports
+      the module. The rule the split encodes: *a function that decides whether a
+      client sees a quotation must be runnable by a test.*
+
+### A Thai finding, from writing the tests
+
+The first fixture asserted that "a quote differing only in whitespace still
+matches" by inserting a space into the middle of a Thai clause. **It failed, and
+the code was right.**
+
+`flattenQuote` collapses whitespace runs so a clause the source wrapped across
+lines still matches the model's one-line copy. It does not make whitespace free —
+and in Thai the distinction is sharper than in English, because **Thai does not
+separate words with spaces**. A space inserted where the document has none
+produces a string the document does not contain, and refusing it is correct: a
+quotation the reader cannot find in their own file is exactly what these
+documents must never print.
+
+Both cases are now checks: the wrapped-source case passes, the inserted-space
+case is a canary.
+
+`CLAUDE.md` said `db-checks` ran **6** checks. It runs **9** — counted, not
+read. Corrected there.
+
 - [x] **Attachments on a question** — reference material, explicitly not corpus.
 
       A file attached to a question is read by the same extractors the ingest
