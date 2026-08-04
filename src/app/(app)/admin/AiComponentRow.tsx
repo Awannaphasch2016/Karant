@@ -225,7 +225,12 @@ export function AiComponentRow({
               component.defaultModelId}
           </option>
           {component.options.map((o) => (
-            <option key={o.id} value={o.id}>
+            /*
+              A held model is shown but NOT selectable. Listing it matters —
+              an operator should see that Azure exists and why it is unavailable
+              — but offering it as a choice that silently does nothing does not.
+            */
+            <option key={o.id} value={o.id} disabled={o.readiness === "not_ready"}>
               {o.label}
               {o.readiness === "not_ready" ? " (not ready)" : ""}
             </option>

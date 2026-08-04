@@ -90,7 +90,7 @@ npm run inspect
 > project's values — so the only populated copy was the wrong one.
 > `npm run env-check` fails on exactly that shape now.
 >
-> **`SUPABASE_ACCESS_TOKEN` has no fallback and must not get one.** It is a signed-in
+> **`KARANT_MCP_ACCESS_TOKEN` has no fallback and must not get one.** It is a signed-in
 > user's `access_token`, and it is the reason every RLS policy applies to this
 > server. There is no app-wide equivalent because there is no app-wide user.
 
@@ -102,7 +102,7 @@ npm run inspect
 claude mcp add karant \
   --env NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co \
   --env NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ... \
-  --env SUPABASE_ACCESS_TOKEN=eyJ... \
+  --env KARANT_MCP_ACCESS_TOKEN=eyJ... \
   -- node D:/github/karant/mcp/index.mjs
 ```
 
@@ -121,7 +121,7 @@ claude mcp add karant \
       "env": {
         "NEXT_PUBLIC_SUPABASE_URL": "https://<ref>.supabase.co",
         "NEXT_PUBLIC_SUPABASE_ANON_KEY": "eyJ...",
-        "SUPABASE_ACCESS_TOKEN": "eyJ..."
+        "KARANT_MCP_ACCESS_TOKEN": "eyJ..."
       }
     }
   }

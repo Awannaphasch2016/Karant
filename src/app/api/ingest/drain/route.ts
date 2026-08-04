@@ -2,7 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { objectKey, presign } from "@/lib/r2/sign";
 import { extractDocument, UnsupportedFile } from "@/lib/ingest/extract";
+import { scanDocument } from "@/lib/ingest/scan";
 import { embedBatch, packByTokens, estimateTokens } from "@/lib/embed/workers-ai";
+import { shouldResumeAtEmbedding } from "@/lib/ingest/resume";
 import { classifyDocument } from "@/lib/ingest/classify";
 import { captionDocumentImages } from "@/lib/ingest/images/caption-run";
 import type { CandidateImage } from "@/lib/ingest/images/cascade";
@@ -63,7 +65,15 @@ const MAX_EXTRACT_BYTES = 80 * 1024 * 1024;
 type Outcome = {
   documentId: string;
   filename: string;
-  status: "chunked" | "failed" | "skipped";
+  /*
+    `resumed` is its own outcome, not "chunked" reused.
+
+    A caller needs to tell "this document was extracted just now" from "this
+    document was already chunked and only needed vectors" — the second does no
+    extraction, spends nothing, and is the path a scan-only document takes.
+    Reporting both as "chunked" would hide the fix that made resuming work.
+  */
+  status: "chunked" | "failed" | "skipped" | "resumed";
   chunks?: number;
   error?: string;
   /** How many chunks got a vector. Fewer than `chunks` is not a failure. */
@@ -263,11 +273,62 @@ async function drain(request: NextRequest) {
     // this gets the filename and key without holding anything open.
     const { data: doc } = await supabase
       .from("documents")
-      .select("filename, sha256, storage_key, size_bytes")
+      .select("filename, sha256, storage_key, size_bytes, status, project_id")
       .eq("id", documentId)
       .maybeSingle();
 
     const filename = doc?.filename ?? "(unknown)";
+
+    /*
+      RESUME AT EMBEDDING. DO NOT RE-EXTRACT A DOCUMENT THAT IS ALREADY CHUNKED.
+
+      `0019` taught `claim_next_document` to claim `chunked` documents whose
+      chunks are not yet embedded, so a run interrupted after chunking could be
+      finished. This loop never honoured the other half: it read the row without
+      `status` and sent everything through extraction.
+
+      For a text-layer file that is wasteful. For a SCAN-ONLY file it destroys
+      data, and this is the sequence:
+
+        1. the document is claimed — it is `chunked`, with OCR chunks bought
+           from a vision model
+        2. it is re-extracted. There is no text layer, so extraction returns
+           ZERO chunks — correctly, that is what "scan-only" means
+        3. the zero-chunk branch calls `write_document_chunks(p_chunks => [])`
+        4. that function opens with an unconditional
+           `delete from chunks where document_id = ...`
+
+      So pressing "process pending" on a project holding a scan-only document
+      deletes the transcription it was paid to produce, reports `skipped`, and
+      leaves the document exactly as claimable as before — ready to do it again.
+      Measured on this corpus: 83 OCR chunks across three documents, $0.2176.
+
+      The fix is to branch before extraction, not to defend inside
+      `write_document_chunks`: an empty result is LEGITIMATE for a blank
+      template on its first pass, and a guard there would break that case while
+      leaving the pointless re-extraction in place.
+    */
+    /*
+      Count the chunks the document ALREADY has. `status` cannot answer this:
+      `claim_next_document` sets it to 'extracting' as the lock, so it reads
+      'extracting' here every time and a status-based guard is inert.
+    */
+    const { count: existingChunks } = await supabase
+      .from("chunks")
+      .select("id", { count: "exact", head: true })
+      .eq("document_id", documentId);
+
+    if (shouldResumeAtEmbedding(existingChunks ?? 0)) {
+      const { embedded, error: embedError } = await embedDocument(
+        supabase, documentId, me.org_id, projectId,
+      );
+      outcomes.push({
+        documentId, filename,
+        status: embedError ? "failed" : "resumed",
+        chunks: existingChunks ?? 0, embedded, embedError,
+      });
+      continue;
+    }
 
     try {
       if (!doc?.sha256 || !doc.storage_key) {
@@ -292,6 +353,46 @@ async function drain(request: NextRequest) {
 
       const blob = await res.blob();
       const extracted = await extractDocument(blob, filename);
+
+      /*
+        THE PRE-UPLOAD GATES, RUN AS SOON AS THERE IS TEXT TO RUN THEM ON.
+
+        S6 asks for cross-client contamination and infrastructure secrets to be
+        caught before a document joins the corpus. This is the earliest point
+        where that is possible for the file that matters: the leak this sprint
+        names lives inside an .xlsx, whose text is zipped XML — a browser can
+        hash it before upload, and cannot read it.
+
+        So the bytes are already stored and nothing is searchable yet, which is
+        the guarantee actually on offer. Findings are recorded BEFORE the chunks
+        are written, so a document can never become searchable while its
+        findings are still in flight.
+
+        A failure here does NOT stop ingestion. A scanner that can take a
+        document down is a scanner someone will disable; this one flags, and the
+        flag is the product.
+      */
+      try {
+        const { data: siblings } = await supabase
+          .from("documents")
+          .select("filename")
+          .eq("project_id", doc.project_id);
+
+        const findings = scanDocument({
+          text: extracted.chunks.map((c) => c.text).join(String.fromCharCode(10)),
+          filenames: (siblings ?? []).map((r) => (r as { filename: string }).filename),
+        });
+
+        const { error: findingError } = await supabase.rpc("record_document_findings", {
+          p_document_id: documentId,
+          p_findings: findings,
+        });
+        if (findingError) {
+          console.warn(`[drain] findings not recorded for ${documentId}: ${findingError.message}`);
+        }
+      } catch (e) {
+        console.warn(`[drain] pre-upload scan failed for ${documentId}: ${(e as Error).message}`);
+      }
 
       /*
         CLASSIFY BEFORE WRITING CHUNKS.

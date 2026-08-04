@@ -41,6 +41,21 @@ const nextConfig: NextConfig = {
     external leaves it in node_modules where its own path arithmetic holds.
   */
   serverExternalPackages: ["pdfjs-dist"],
+
+  /*
+    `tools/mermaid.min.js` is read at RUNTIME, not imported.
+
+    The build plan inlines the mermaid renderer so a downloaded document draws
+    its diagrams from `file://` with no network — the same decision
+    `tools/build-flow-doc.mjs` made for the hand-written documents. Because it is
+    read by path rather than imported, Next.js's dependency tracing cannot see
+    it, and it would simply be absent from the deployment: the plan would still
+    generate, diagrams would quietly degrade to source, and nothing would say why
+    it worked locally.
+  */
+  outputFileTracingIncludes: {
+    "/ask": ["./tools/mermaid.min.js"],
+  },
 };
 
 export default nextConfig;

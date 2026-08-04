@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { AutoRefresh } from "./AutoRefresh";
+import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
 
 export const dynamic = "force-dynamic";
 
@@ -221,9 +222,18 @@ function RunCard({ run }: { run: any }) {
 
       {/* The one thing this page must never let a reader assume. */}
       {run.status === "done" && (
-        <p className="k-muted text-xs mt-3" style={{ borderTop: "1px solid var(--line)", paddingTop: "0.6rem" }}>
-          ⚠ AI draft · not run · not tested · not reviewed — Karant reads documents
-          and proposes approaches. It cannot execute code.
+        <p
+          className="k-muted text-xs mt-3 whitespace-pre-line"
+          style={{ borderTop: "1px solid var(--line)", paddingTop: "0.6rem" }}
+        >
+          {/*
+            FROM THE CONSTANT, never retyped. This used to be the same words
+            joined with an em dash where CLAUDE.md uses a line break — so the
+            banner on screen and the banner in the spec were two different
+            strings, which is the drift S6 says was already fixed and was not.
+            `whitespace-pre-line` renders the newline the spec actually has.
+          */}
+          {AI_DRAFT_BANNER}
         </p>
       )}
     </article>

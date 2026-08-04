@@ -123,10 +123,55 @@ const THAI_CONSONANT = /[\u0E01-\u0E2E]/g;
  */
 const THAI_COMBINING = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g;
 
+/**
+ * A single non-Thai character standing WHERE A MARK BELONGS \u2014 between two Thai
+ * characters, with no space.
+ *
+ * ---------------------------------------------------------------------------
+ * THE BLIND SPOT THIS CLOSES, MEASURED
+ * ---------------------------------------------------------------------------
+ *
+ * The mark-ratio rule below catches marks with no base \u2014 a CMap that emits
+ * ORPHANED marks. The opposite failure is just as common and was invisible: a
+ * CMap that maps the mark's glyph to the wrong codepoint entirely, so the mark
+ * is REPLACED rather than duplicated. `\u0E2B\u0E19\u0E49\u0E32` arrives as `\u0E2B\u0E19*\u0E32`, `\u0E04\u0E48\u0E32\u0E43\u0E0A\u0E49\u0E08\u0E48\u0E32\u0E22` as
+ * `\u0E047\u0E32\u0E43\u0E0A:\u0E087\u0E32\u0E22`, `\u0E04\u0E2D\u0E21\u0E1E\u0E34\u0E27\u0E40\u0E15\u0E2D\u0E23\u0E4C\u0E41\u0E21\u0E48\u0E02\u0E48\u0E32\u0E22` as `\u0E04\u0E2D\u0E21\u0E1E\u0E34\u0E27\u0E40\u0E15\u0E2D\u0E23N\u0E41\u0E21i\u0E02i\u0E32\u0E22`.
+ *
+ * That text has FEWER marks than well-formed Thai, not more, so `marks >
+ * consonants` never fires; there is no PUA and no U+FFFD. It was stored
+ * `quality_flag = 'clean'`, `citable = true`.
+ *
+ * Measured on the corpus 2026-08-03, before this rule existed: **368 of 2,027
+ * chunks (18.2%) across 13 documents, 7,303 substitutions, every one of them
+ * quotable.** A product whose promise is a verbatim quote from a government
+ * document was able to quote `\u0E047\u0E32\u0E43\u0E0A:\u0E087\u0E32\u0E22`.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY THIS CHARACTER CLASS
+ * ---------------------------------------------------------------------------
+ *
+ * Latin letters are INCLUDED, and safely, precisely because both neighbours
+ * must be Thai. A genuine English word inside Thai prose \u2014 `\u0E23\u0E30\u0E1A\u0E1A GIT Omni
+ * Channel` \u2014 has its letters adjacent to other letters, so no position within
+ * it can match. Only a lone letter standing where a tone mark belongs does.
+ *
+ * `. , / - ( ) % ' ! ? _` are EXCLUDED, because Thai uses every one of them
+ * next to letters legitimately: `\u0E1E.\u0E23.\u0E1A.`, `\u0E23\u0E31\u0E1A-\u0E2A\u0E48\u0E07`, `\u0E1B\u0E34\u0E14/\u0E40\u0E19\u0E37\u0E49\u0E2D\u0E2B\u0E32`,
+ * `\u0E0A\u0E37\u0E48\u0E2D\u0E42\u0E04\u0E23\u0E07\u0E01\u0E32\u0E23_\u0E2B\u0E31\u0E27\u0E02\u0E49\u0E2D`. Including them flagged those as corrupt in a first
+ * attempt, which would have condemned most of the corpus.
+ *
+ * Thai numerals are excluded by the range: `\u0E01-\u0E4F` stops before
+ * `\u0E50` (\u0E50), so `\u0E1B\u0E35\u0E52\u0E55\u0E56\u0E57` cannot match. This must be run on the RAW text for
+ * that to hold \u2014 `prepareChunkText` folds Thai numerals to ASCII, and `\u0E1B\u0E35\u0E52\u0E19\u0E35\u0E49`
+ * folded to `\u0E1B\u0E352\u0E19\u0E35\u0E49` WOULD match.
+ */
+const MARK_SUBSTITUTION = /[\u0E01-\u0E4F][0-9A-Za-z*<>=~|@#$^&+{}[\]\\`";:][\u0E01-\u0E4F]/;
+
 export function runLooksCorrupt(text: string): boolean {
   if (!text.trim()) return false;
   if (PUA.test(text)) return true;
   if (REPLACEMENT.test(text)) return true;
+  if (MARK_SUBSTITUTION.test(text)) return true;
 
   const marks = (text.match(THAI_COMBINING) ?? []).length;
   if (marks === 0) return false;                    // no Thai marks, nothing to judge

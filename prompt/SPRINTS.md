@@ -154,6 +154,39 @@ Spec: `PHASE-1.md` §1
       quoted. Six chunks corpus-wide does not justify a repair pipeline, and the
       OCR budget stays at $0.78/project rather than rising to $3.46.
 
+      ⚠ **CORRECTION, 2026-08-03. "Six chunks corpus-wide" was wrong, and the
+      detector is why.** `runLooksCorrupt` caught marks with no base
+      (`marks > consonants`), PUA and U+FFFD. It could not see the OPPOSITE
+      failure: a mark REPLACED by a digit, symbol or lone Latin letter —
+      `หน้า` stored as `หน*า`, `ค่าใช้จ่าย` as `ค7าใช:จ7าย`,
+      `คอมพิวเตอร์แม่ข่าย` as `คอมพิวเตอรNแมiขiาย`. That text has FEWER marks
+      than well-formed Thai, so the ratio rule never fires.
+
+      Re-measured with the substitution rule: **368 further chunks (18.2% of
+      2,027) across 13 documents, 7,303 substitutions — every one of them stored
+      `quality_flag = 'clean'` and `citable = true`.** So the real figure was
+      374, not 6, and 368 of them were quotable.
+
+      Found by clicking a citation on `/sources` and reading the page — not by
+      any suite. Every static check was green throughout.
+
+      **Two things this correction does NOT settle:**
+
+      - **the GO verdict above is no longer supported by its own evidence.** It
+        rested on there being nothing to repair. There is: 13 documents. The
+        decision taken for now is to FLAG rather than repair
+        (`npm run reflag-glyph --apply`, 368 chunks re-flagged, verified 0
+        remaining both citable and corrupt), which costs nothing and quotes
+        nothing wrong. Re-OCR to RECOVER the text is a live option at roughly a
+        few dollars, deliberately not taken yet
+      - **the CER table above is contaminated.** Its "clean" class was selected
+        by the blind detector, so it contained corrupt pages. An OCR model
+        transcribing what is genuinely on the page would disagree with corrupt
+        extracted text and be scored as ERROR — which is the likeliest reason
+        `clean` CER (28.5%) came out WORSE than `glyph_corrupt` CER (24.6%), an
+        inversion that never made sense. **Those numbers need re-running before
+        they are quoted again.**
+
       ⚠ **Read CER here as an UPPER BOUND, not an error rate.** The text layer is
       stored in the PDF's internal order, which is not always reading order, and
       carries headers and footers a transcriber places differently. That inflates
@@ -2104,6 +2137,9 @@ Spec: `PHASE-1.md` §8, §12E
 ### Do
 1. **Coverage gate first**, before retrieval. Four reasons, not two.
 2. Question router: counting → SQL, semantic → retrieval.
+   **Built as `src/lib/answer/router.ts` + `question_triggers` (0034).** The
+   part that decides WHICH DOCUMENT TYPE a question rests on is done and
+   measured; the counting-vs-semantic split is not.
 3. Query preparation: same segmenter as ingest, static bilingual glossary.
 4. Hybrid retrieval: dense + lexical, RRF, 2-per-document cap.
 5. Answer generation with Anthropic **native citations**.
@@ -2118,11 +2154,67 @@ Spec: `PHASE-1.md` §8, §12E
    either language.
 
 ### Done when
-- [ ] Asking about **penalty terms** on the ทุ่นทะเล project **refuses** and names
+- [x] Asking about **penalty terms** on the ทุ่นทะเล project **refuses** and names
       `สัญญาจ้างทำของ` as missing — refusal sentence in English, filename verbatim
-- [ ] A topic the documents genuinely do not cover returns **"silent"**, distinct
+
+      ```
+      npm run answer-live -- --project-id=8f5dcbb5-…         --q="What are the penalty terms for late delivery?"
+
+        project : ทุ่นทะเล
+        STATE: absent
+        I cannot answer this from the documents in this project, and the reason
+        is not that they are silent on it. Answering it would need Contract
+        (สัญญาจ้างทำของ), which has not been uploaded.
+      ```
+
+      The corpus was split 52/2/1/1 and the project now holds one TOR and no
+      contract. **The first run of this box still answered wrongly**, and the
+      reason is worth keeping:
+
+      ```
+      STATE: silent
+      "...Nothing is missing — they are silent on it."
+      ```
+
+      Every component was already correct. `coverage_gate` reported
+      `absent_doc_types = {contract, cost_sheet, sow}` in that very call, and
+      `gate.ts` already overrides `ok` when a required type is absent. But
+      `answerQuestion` took `requiredDocTypes` as a PARAMETER and **nothing in
+      the system computed one**, so every caller got the empty default and every
+      commercial question was treated as non-commercial.
+
+      Four correct components and no wire between two of them produced the
+      sentence this product exists to prevent: *reporting absence of a clause as
+      absence of an obligation*. A component test could not have caught it —
+      each piece passes on its own. Only the live end-to-end run does.
+
+      Fixed by the question router (0034 + `router.ts`), which is now DERIVED by
+      default rather than supplied: omitting `requiredDocTypes` asks the answer
+      path to decide, and only an explicit `[]` means "decided: none".
+- [x] A topic the documents genuinely do not cover returns **"silent"**, distinct
       from "absent"
-- [ ] **`ready` ALONE IS NOT THE GATE.** `ready` is
+
+      ```
+      npm run answer-live -- --project="GIT Conf" --q="ค่าไฟฟ้าต่อเดือนของศูนย์ข้อมูลเท่าไหร่"
+        STATE: silent
+        The documents in scope are indexed and do not address this.
+        Nothing is missing — they are silent on it.
+      ```
+
+      **`silent` used to fire only on an EMPTY retrieval**, which is the easy
+      case and not the common one. That same question first came back
+      `state = "answered"` with **zero citations** — retrieval matched eight
+      chunks on a shared word, so the empty-result branch was never reached, and
+      the model wrote a reasonable "the documents do not contain information
+      about electricity costs" which the system returned as an ANSWER.
+
+      An answer with no surviving citation cannot resolve to a page, clause or
+      cell in a real file — it fails the product's one promise by construction.
+      The check moved to after validation, and now distinguishes two cases that
+      mean opposite things: the model quoted nothing (the passages really are
+      silent) versus the model quoted and every span failed validation (it
+      asserted what the passages do not contain).
+- [x] **`ready` ALONE IS NOT THE GATE.** `ready` is
       `critical_total = 0 or critical_embedded = critical_total`, so it is
       **TRUE whenever no commercial document exists at all** — including on a
       brand-new empty project. Measured 2026-07-31 on a real project with zero
@@ -2143,23 +2235,588 @@ Spec: `PHASE-1.md` §8, §12E
       `/projects` already does: `CoverageCell` tests
       `cov.ready && cov.reason === "ok"` and renders "No documents yet" rather
       than "Ready".
-- [ ] Every factual sentence carries a citation marker
-- [ ] Clicking a citation on a **text-layer PDF** highlights the exact span
+
+      **THE GATE MODULE IS BUILT AND TESTED.** `src/lib/answer/gate.ts` ·
+      `npm run gate-checks` — **14 passed · 0 failed**.
+
+      `classify()` is pure and exhaustive over `reason`, so the trap is settled
+      in code rather than in a convention:
+
+      | reason | allowed | verdict |
+      |---|---|---|
+      | `ok` | true | **proceed** |
+      | `no_documents` | **true** | absent — refuse, name the file |
+      | `no_commercial_documents_uploaded` | **true** | absent — refuse, name the file |
+      | `commercial_documents_not_ready` | false | pending — refuse, nothing is missing |
+      | anything unrecognised | — | **refuse** |
+
+      Three deliberate choices worth naming:
+
+      - **`absent` and `pending` are different refusals.** "The contract was
+        never uploaded" and "the contract is here and still indexing" call for
+        opposite actions from the user. Collapsing them sends someone hunting
+        for a file they already gave us, so the pending sentence says *"nothing
+        is missing"* outright
+      - **an unrecognised reason FAILS CLOSED.** A reason added to the SQL later
+        is a reason nobody has decided about, and the safe default for "we do not
+        know whether we hold the answer" is to say so
+      - **a gate that cannot be reached refuses.** Failing open there means
+        answering a commercial question with no idea whether the contract is in
+        the corpus
+
+      Refusal prose is English; the filename inside it stays verbatim Thai and is
+      asserted to. A translated filename is useless — the user has to match it
+      against what is on their own disk.
+
+      **Canaried.** Changing one line to branch on `allowed` — the exact mistake
+      this box exists to prevent — turns **7 of 14 checks red**, and the canary
+      itself drops to *"0 of 3 refusing states a boolean branch would have
+      answered"*, which is the vacuity condition it was written to detect.
+      Restored: 14/14. A live contract test asserts the real `coverage_gate` still
+      returns the shape the pure code expects, so the tests cannot pass while the
+      SQL drifts underneath them.
+
+      **`/ask` NOW EXISTS AND CONSULTS IT.** `src/app/(app)/ask/` — the page
+      chooses a scope and renders three outcomes; every decision stays behind
+      `answerQuestion`, so the gate runs before retrieval exactly as it does for
+      the probe. `ask-action.ts` handles every non-answering state explicitly
+      (`failed` was missed on the first pass and TypeScript caught it — an
+      unhandled state would have fallen through and rendered an answer that does
+      not exist).
+
+      ⚠ Typechecked and guarded; **NOT yet opened in a browser.**
+- [x] Every factual sentence carries a citation marker
+      **Option B, chosen by the user 2026-08-03** from four: leave unmarked,
+      MARK, strip, or refuse the whole answer. Marking won because the other
+      three each lie in their own way — unmarked lets a reader assume everything
+      is sourced, stripping leaves a fluent answer with an invisible hole, and
+      refusing discards a good answer because one framing sentence carried no
+      quotation.
+
+      So an unsupported sentence is SHOWN, visibly marked, beside an `i` that
+      explains the three reasons it can happen: it is framing rather than a
+      claim; it paraphrases instead of quoting; or its quotation was refused
+      (not present in the retrieved passages, or from a scanned page, which may
+      inform an answer and may never be quoted). The panel says plainly that a
+      marked sentence is not necessarily false — it is one this system cannot
+      prove.
+
+      A second `i` beside the citations explains how precise they are, and says
+      it differently depending on `citationSource`, so the interface never
+      implies character offsets it does not have.
+
+      *Superseded note:* reported per answer as `uncited`, not yet enforced. Two known limits:
+      it counts markdown headings and framing lines ("Here are the test
+      cases:") as uncited, which over-reports; and it matched a 24-character
+      PREFIX until 2026-08-03, which under-reported — two Thai clauses
+      differing only in a trailing number cleared each other, so the sentence
+      with the wrong number was the one being marked supported. Now matches the
+      full quoted span.
+- [x] Clicking a citation on a **text-layer PDF** highlights the exact span
+      **Verified in a browser, 2026-08-03, by loading the page and looking at
+      it.** `src/app/(app)/sources/[documentId]/` + `src/lib/answer/anchor.ts` ·
+      `npm run anchor-checks` — 19 passed · 0 failed.
+
+      Two observations, in this order, because the second means nothing without
+      the first:
+
+      1. `/sources/561ab43b…?chunk=1527` — the page RENDERED. That cleared the
+         genuine risk: pdf.js starting its worker from `/pdfjs/`, fetching wasm
+         over HTTP, and painting a page. None of it is exercised by `tsc`, and
+         `npm run render-canary` only proves rendering in NODE, where wasm comes
+         off the filesystem
+      2. `/sources/afad77da…?chunk=1563&q=Project%20Name%20:%20…` — **one line
+         highlighted**, not the page
+
+      The first URL highlighted the WHOLE Table of Contents, which is correct and
+      worth recording so nobody reads it as a bug: with no `q=`, the whole cited
+      passage is highlighted, and on a contents page the chunk is the page.
+      Chunk-level and span-level highlighting are different claims and the page
+      makes both, deliberately.
+
+      The offsets underneath this are ours, not the API's — recovered as
+      `char_start + index within the chunk`, because OpenRouter returns no
+      citation offsets. See `prompt/DECISION-anthropic-direct-key.md`.
+
+      The decision note assumed this was out of reach without Anthropic-direct
+      character offsets. It is not, and the reason is measured: `pdf_text` chunks
+      store `char_start` as an offset into the PAGE's extracted text, the model
+      quotes verbatim, and the validator has already refused any span not present
+      in the chunk. So a span's position is `char_start + its index within the
+      chunk` — `locateSpan()`.
+
+      That rests on one assumption, now tested against the real corpus rather
+      than asserted: page text rebuilt with pdf.js exactly as ingest builds it
+      (NFC per run, newline on `hasEOL`), sliced by the stored offsets, must
+      equal the stored chunk. **24 of 24 exact.**
 - [ ] Clicking one on a **scanned page** draws a bbox on the rendered image with
       OCR confidence
-- [ ] Clicking one on an **`.xlsx`** shows a resolved record — requirement id,
+      ⚠ **BLOCKED BY DATA, NOT CODE.** All 82 `pdf_ocr` chunks carry
+      `has_bbox: false` — measured, not assumed. No OpenRouter vision model
+      returns coordinates (`returnsCoordinates: false` across the catalogue), and
+      Azure Document Intelligence is not configured. `resolveAnchor()` therefore
+      reports `hasCoordinates: false` and `highlightCapability()` returns `page`,
+      so a viewer is told it may name the page and nothing more. Drawing a box
+      here would be the confident-highlight-in-the-wrong-place failure.
+- [x] Clicking one on an **`.xlsx`** shows a resolved record — requirement id,
       module, header path, result — not a cell reference
-- [ ] A fabricated `document_index` is **dropped**, not rendered
+
+      **Fixed 2026-08-04.** `19.WP-SE-Traceabilities-01`, sheet
+      `INSEE Traceability`, as the extractor now reads it:
+
+      ```
+      record     : PJ : INSEE-001
+      provenance : INSEE Traceability!B11:H34
+      fields     : System Implementation Process > Design Specification (Module Name) -> Payment Gateway
+                   System Implementation Process > Coding Ref./Rev. (Module/Program)  -> pmg
+                   Customer Requirement (Refer to TOR/SOW) -> 5.2.1.11 ออกแบบและพัฒนาระบบ…
+      ```
+
+      Requirement id, module and header path — the box, as written.
+
+      Corpus-wide, 9 workbooks · 47 sheets: **bare column-letter fields 743 → 122
+      (−84%)**, records mostly labelled by letters **21 → 4 (0.9% → 0.2%)**, and
+      **1,567 records gained a section** (the module heading) they had none of.
+
+      **THREE DEFECTS, EACH FOUND BY READING THE REAL WORKBOOK.**
+
+      1. **A two-row header was read as one.** `findHeaderRow` scores WIDTH and
+         breaks ties toward the earlier row; the group row and the column row are
+         both eight columns wide, so it chose the group row. The column row then
+         became a DATA RECORD whose every value is a column name, and five
+         grouped columns all took the label `System Implementation Process` — so
+         a record read `System Implementation Process: Payment Gateway` and
+         `System Implementation Process: pmg`, two different columns under one
+         name, with the module label the citation is FOR simply gone.
+
+      2. **A three-row header exists in this corpus.** The first fix extended the
+         band by one row and I wrote, in the comment, that three-level headers
+         "exist in principle and not in this corpus". `11.WP-SE-Correction-01`,
+         sheet `GIT  Test Case`, falsified it the same afternoon. The signal that
+         works on both is the KEY COLUMN MERGED DOWN THE BAND: a column header
+         spanning group rows is one vertically merged cell, so Excel propagates
+         the identical value down every header row and it changes at the first
+         data row. That sheet now resolves `WWP > Test result for attemp 1 on
+         date 26/11/24 > Test Status -> Pass`.
+
+      3. **Merged bands are carried, not dropped.** A row whose every cell holds
+         the same value looked like a title to discard. Diffing the corpus before
+         and after showed that deleted 120 records including
+         `- Vote & Poll`, `กระดานข้อคิดเห็น` and
+         `ระบบการขอใช้สิทธิเจ้าของข้อมูลส่วนบุคคล` — MODULE HEADINGS, each naming
+         the subsystem its test cases belong to, and nothing else in the sheet
+         carries the name. No shape distinguishes a module heading from a project
+         title, so neither is dropped: the band becomes the SECTION of the records
+         beneath it.
+
+      **AND THE FIX ITSELF LOST CONTENT, TWICE, BEFORE THE DIFF CAUGHT IT.**
+      Comparing every distinct value before and after: 15 strings vanished
+      entirely — `October`, `week 1`, `Remarks` (headers of columns no record
+      fills, which existed only because the header row used to be a record) and
+      `ระดับชั้นความลับ : ภายใน`, **a confidentiality marking**. A section band
+      with nothing under it also disappeared: `การจัดระดับความเสี่ยง (Risk Level)`
+      went 50 occurrences → 0.
+
+      Both are repaired — an unused section is emitted as its own record, and the
+      swallowed header rows come back as one `Column headings` preamble — and the
+      rule is the one already written in this file: *losing content is worse than
+      labelling it awkwardly.* Re-measured: **0 values lost**.
+
+      `npm run ingest-checks` — **91/91**, seven of them new, four canaries:
+      the column-header row must not become a record · two grouped columns must
+      not share one label · a band must not be emitted as a record · a header
+      whose column holds no data must still appear in the text.
+
+      **NOT YET IN THE DATABASE.** This is extraction; the 1,263 stored xlsx
+      chunks were written by the old code and still carry the old labels.
+      Re-extracting `.xlsx` costs **nothing** — no OCR, no vision, no model — and
+      `scripts/s5-reextract-xlsx.mts` exists for it. Raised rather than run,
+      because re-ingesting is the owner's decision, not mine.
+
+      The old note, kept because it was the starting point:
+      ⚠ **THE RESOLUTION WORKED AND THE LABELS WERE WRONG.** Verified on
+      `19.WP-SE-Traceabilities-01`, sheet `INSEE Traceability`, as the page
+      renders it:
+
+      ```
+      sheet      : INSEE Traceability
+      record     : PJ : INSEE-001
+      headerPath : Project Name
+      provenance : INSEE Traceability!B11:H34   (small, not the headline)
+      fields     : Signed  -> UC-EEC001-207
+                   E       -> นำเข้าและสั่งปล่อย
+                   C       -> 5.2.6.2 สามารถแสดงผลข้อมูลการบูรณาการ…
+      ```
+
+      The VALUES are exactly what the box asks for — requirement id, module,
+      requirement text. The LABELS are not: `Signed`, `E`, `C` are a wrong header
+      row and bare column letters. A reader sees "Signed: UC-EEC001-207", which
+      is false, and a citation that mislabels a field is a citation that
+      misinforms.
+
+      So the box stays unticked. The defect is in header-row detection for this
+      sheet shape (the record spans `B11:H34`, so the true header is not the row
+      above it), which lives in the xlsx record extractor and needs a re-ingest
+      of the 1,263 xlsx chunks to correct. Raised rather than patched, because
+      re-ingesting is a decision.
+
+      `resolveAnchor()` returns
+      sheet, header path, record label and LABELLED FIELDS, with the cell range
+      kept as provenance rather than as the headline.
+
+      Two behaviours came from the real workbooks: a merged title cell repeats
+      the project name across a row, producing eleven identical `X: X` lines in
+      one chunk, which are dropped along with duplicate pairs; and only the FIRST
+      colon splits a field, because values in this corpus contain colons (times,
+      ratios, quoted headings).
+- [x] A fabricated `document_index` is **dropped**, not rendered
+      `npm run cite-checks` — 18 passed · 0 failed ·
+      `npm run answer-checks` — 26 passed · 0 failed.
+      Five drop reasons, each with a test: `out_of_range`, `unretrieved`,
+      `not_citable`, `ambiguous`, `quote_not_found`. Live, on the real corpus,
+      a fabricated span is dropped and its sentence reported as unsupported.
 - [ ] Cross-project, same client: "what does DMCR always require of us?" surfaces
       ThaID SSO, the departmental PDPA form and the NCSA standard from **both**
       DMCR projects
-- [ ] Cross-**client** retrieval is blocked server-side — `karant_search` asserts
+
+      **THE CAPABILITY IS PROVEN. THE BOX CANNOT BE, BECAUSE THOSE DOCUMENTS ARE
+      NOT IN THE CORPUS.** No ThaID SSO specification, departmental PDPA form or
+      NCSA standard was ever uploaded — which is exactly the thing this product
+      is built to say out loud rather than paper over.
+
+      What was demonstrated, live, across the two projects of client `Gov`
+      (`DMCR MOU` + `ทุ่นทะเล`), asking about content-management requirements:
+
+      ```
+      evidence by project:
+          DMCR MOU       2 chunk(s), 2 quotable
+          ทุ่นทะเล        2 chunk(s), 0 quotable
+      projects contributing: 2 of 2
+      ```
+
+      Both projects reached, through `karant_search`, so the single-client
+      assertion in 0032 was satisfied on the same call. The answer cited five
+      spans from `SOW-DMCR-MOU.docx` and DROPPED two from
+      `ขอบเขตงาน (TOR) - Dev.pdf` as `not_citable` — that project's content is
+      OCR, so it may inform an answer and never be quoted. The model visibly used
+      it ("**From TOR - Dev.pdf:**") and was refused the quotation. The
+      `citable = false` primitive, working end to end in a real answer.
+
+      The probe itself had the failure this box is most vulnerable to: it passed
+      only the FIRST project id to `karant_search`, so every "cross-project" run
+      was quietly single-project and would have looked green. It now reports
+      **evidence by project** and how many of the requested projects contributed.
+- [x] Cross-**client** retrieval is blocked server-side — `karant_search` asserts
       all `project_ids` in one call resolve to a single `client_id`, with a test
-- [ ] The CI canary renders page 1 of each JBIG2 SOW headlessly and asserts
+      `0032_karant_search.sql`, `SECURITY INVOKER`, asserting both that the
+      resolved projects share one `client_id` AND that the resolved COUNT equals
+      the requested count — otherwise an id the caller cannot see is silently
+      dropped and the call succeeds on a narrower scope than it asked for.
+      `npm run search-isolation-checks` — 12 passed · 0 failed.
+- [x] The CI canary renders page 1 of each JBIG2 SOW headlessly and asserts
       non-blank pixel variance. **A confident highlight over a blank white page
       is the worst bug this product can ship**
-- [ ] The CropBox fixture passes: MediaBox and `page.view` both stored, any file
-      where they differ flagged
+
+      `npm run render-canary` — **5 passed · 0 failed**
+
+      ```
+      rendered  1.WP-PS-SOW-01_SOW_GIT Omni Channel.pdf   1132×1600  ink 1.49%  sd 16.4
+      rendered  30.WP-PD-PR-01_เอกสารส่งมอบงานงวดที่ 2      1132×1600  ink 0.76%  sd  5.5
+      ```
+
+      Two statistics, not one: INK FRACTION and LUMINANCE SD. Either alone has a
+      blind spot — a page of flat grey has ink and no variance, a page with one
+      speck has variance and no ink. Both canaried: a white canvas is detected as
+      blank, and a single 6×6 speck is still blank.
+
+      JBIG2 files are found by scanning the BYTES for `/JBIG2Decode`, not by
+      filename and not from a stored flag, so a rename cannot quietly drop a file
+      out of coverage. A vacuity guard fails the suite if no JBIG2 document is
+      found at all — otherwise a broken fetch would look identical to a clean
+      corpus. Two of 26 PDFs match; the corpus folder holds three, and the third
+      is a byte-identical duplicate deduplicated at ingest by `sha256`.
+- [x] The CropBox fixture passes — **but not as written, and the difference is
+      the finding.** `npm run cropbox-checks` — **7 passed · 0 failed**,
+      487 pages across 26 PDFs.
+
+      **MediaBox is not reachable from `pdfjs-dist`.** Measured by dumping every
+      own property of a `PDFPageProxy`: the API exposes `page.view` and nothing
+      else, and `page.view` is ALREADY the CropBox intersected with the MediaBox
+      — the two are resolved inside the worker and only the result crosses the
+      transport. Storing "both" would mean parsing raw bytes for `/MediaBox`,
+      which fails on any file using cross-reference or object streams, i.e. most
+      of this corpus. **The original wording named a mechanism that does not
+      exist**; it is recorded here rather than quietly reworded.
+
+      So the fixture tests what that mechanism was protecting against — a page
+      whose geometry the stored coordinates do not account for:
+
+      | condition | corpus | consequence if unnoticed |
+      |---|---|---|
+      | `view` origin ≠ [0,0] | **0 pages** | every highlight displaced by the crop offset |
+      | page rotated | **64 pages** | overlay lands nowhere near the text |
+      | `userUnit` ≠ 1 | 0 pages | points are not points |
+      | stored size ≠ pdf.js viewport | **0 of 407** | layout scales wrongly |
+
+      **All 64 rotated pages are 270°, and all belong to `1.WP-PS-SOW-01_SOW`** —
+      the scan-only JBIG2 SOW the acceptance criteria quote from. It has **zero**
+      `pdf_text` chunks: its content came through OCR, which carries no
+      coordinates, so nothing is displaced today. The hazard is real but latent,
+      and the two are tracked separately on purpose — failing the suite over a
+      condition that harms nothing teaches people to ignore it, and ignoring it
+      means the first rotated page WITH a text layer breaks silently.
+
+      The live invariant asserted is therefore *"no page carrying stored text
+      geometry is rotated"*. Canaried both ways: a synthetic cropped view is
+      flagged, and a disagreeing stored size is caught.
+
+### What landed, and what it cost to learn
+
+| | |
+|---|---|
+| `gate.ts` | three states, exhaustive over `reason`, unknown reason fails closed |
+| `retrieve.ts` | hybrid, RRF k=60, per-document cap |
+| `router.ts` + `0034` | which document type a question rests on — bilingual, in the database |
+| `cite.ts` | one validator, five drop reasons, both transports |
+| `quote-fallback.ts` | citations recovered from prose where the transport strips them |
+| `answer.ts` | gate → retrieve → generate → validate, in that order |
+| `0032` | `karant_search` — single-client assertion, server-side |
+| `0033` | `search_chunks` lexical leg ORs its terms |
+| `0035` | the grant `0034` forgot |
+| `anchor.ts` | what a citation resolves to, and what a viewer may draw |
+| `render-canary` | page 1 of every JBIG2 file renders non-blank |
+| `cropbox-checks` | page geometry cannot silently displace an overlay |
+| `/sources/[documentId]` | where a citation lands — page, record or page-number |
+| `api/documents/[id]/url` | RLS decides, then a 5-minute presigned GET |
+| `pdfjs:assets` | worker + **jbig2.wasm** + cmaps into `public/`, run by `prebuild` |
+| `reflag-glyph` | the 368 corrupt-but-quotable chunks, made unquotable |
+| `transcription-guard.ts` | OCR output that is the model describing a page it could not read |
+| `0036` | `search_chunks` excludes quarantined chunks |
+| `0037` | a fourth `quality_flag` — widens a CHECK from 0001, raised first |
+| `quarantine-ocr` | the 55 non-transcriptions, removed from retrieval |
+
+Five findings worth not re-learning:
+
+- **`search_chunks` ANDed its terms.** `websearch_to_tsquery` ANDs, so a
+  ten-token segmented Thai question needed all ten lexemes in ONE chunk.
+  Measured: individual tokens matched 2–7 chunks each, the full query matched
+  **0**, ORed it matched **14 of 21**. The eval set could not see this — it has
+  **100% vocabulary leak**, so its 84% recall was measuring index
+  self-consistency. `0033` redefines the function (raised, and approved, because
+  `0002` is frozen).
+- **`document` blocks do not survive OpenRouter.** Not merely the citation
+  metadata: the text arrives as ordinary message content, so with eight real
+  extracts attached the model replied *"it is part of your question, not part of
+  my source material"* and refused. Route-aware evidence attachment fixed it.
+  Re-probed in isolation and reproduced: `HTTP 200`, `citations=0`, model
+  answered from the document. See `prompt/DECISION-anthropic-direct-key.md`.
+- **The ambiguity rule was wrong twice**, and the corpus is why. Refusing a span
+  found in more than one PASSAGE dropped 4 of 6 — the test-case workbooks repeat
+  expected results down many rows. Refusing one found in more than one DOCUMENT
+  dropped all of them — this corpus files the same suite twice, as a test report
+  and a UAT report. The rule is distinctiveness: a substantial span cites every
+  document containing it.
+- **A missing GRANT is invisible to every static check.** `0034` shipped a
+  correct RLS policy and no `grant select`, and nothing but the live run could
+  see it. It failed safely — the answer path refused rather than assuming the
+  question was non-commercial — but `guards`, `tsc` and every stubbed test were
+  green.
+- **`doc_type_labels.commercial` disagreed with `karant_commercial_doc_types()`**
+  (`sla` in one, not the other), and `0031`'s comment claimed a `db-checks`
+  check would catch that drift. No such check existed — check 7 tests grants.
+  Corrected in `0034`, and `router-checks` now actually compares the two sets.
+
+**THE OCR ON BOTH SOW FILES IS WORTHLESS, AND WAS INDEXED AS CONTENT.**
+Found on 2026-08-03 by opening `/sources/6ec1ec2d…?chunk=8882` and READING THE
+SCREEN. The page displayed, as the content of a Statement of Work:
+
+> "I can see this image contains a logo or watermark in the lower right portion
+> of the page, but the rest of the page appears to be blank…"
+>
+> "Without being able to read the Thai text clearly, I cannot provide an accurate
+> transcription as requested. If you could provide a higher resolution or clear…"
+
+That is the OCR model describing its own difficulty, stored as document text,
+embedded and retrievable. Measured across the corpus:
+
+| | |
+|---|---:|
+| `pdf_ocr` chunks | 82 |
+| reading as model commentary | 57 |
+| containing **no Thai at all** | 56 |
+| **both**, across 2 documents | **55** |
+
+| document | Thai characters recovered | pages |
+|---|---:|---:|
+| `4.WP-PS-SOW-01_SOW` | **16** | 28 |
+| `1.WP-PS-SOW-01_SOW` | **97** | 27 |
+| `ขอบเขตงาน (TOR) - Dev.pdf` | 16,255 | — |
+
+The TOR transcribed properly. Both SOWs — the JBIG2 scans — produced nothing,
+and we paid for it.
+
+**`citable = false` was already set and was not enough.** That forbids QUOTING;
+it explicitly permits INFORMING an answer. This text must not inform anything —
+it is one model's guesswork about a page it could not read, and an answer shaped
+by it would attribute that guesswork to the client's SOW.
+
+Quarantined: `quality_flag = 'ocr_no_transcription'` (0037), excluded by
+`search_chunks` (0036). Verified through the retrieval function itself rather
+than by re-reading the column just written — **0 quarantined chunks returned**,
+with **27 genuine OCR chunks still retrievable** so the fix cannot have swept
+everything. The predicate lives in `transcription-guard.ts` and is now consulted
+by the OCR writer, so a future run flags at write time; the backfill IMPORTS it
+rather than restating it, because two copies of a rule are two rules.
+
+**Not deleted, deliberately.** The rows are the record that OCR ran, was paid
+for, and failed on those pages — which is the fact that should drive any decision
+to re-run it.
+
+**⚠ THE RENDER CANARY DID NOT AND COULD NOT CATCH THIS.** `render-canary`
+measures `page.render()` onto a canvas. The OCR pipeline never renders: it
+harvests embedded image XObjects via `harvestPdf` and sends those. Two different
+code paths, and the canary guards the one the pipeline does not use. Measured:
+the harvested images come back **mean luminance 252 — near-white**, with correct
+3-channel buffers, so the model was describing blank paper accurately.
+
+**ANSWERED 2026-08-03, and fixed.** Each SOW page paints **two** image
+XObjects: a pale JPEG background and a JBIG2 layer carrying the text. pdf.js
+could not initialise its JBIG2 decoder, so the second never resolved —
+`harvestPdf` counted **40 of 80 as "unresolved"** and returned backgrounds only.
+pdf.js had been saying so all along, and `verbosity: 0` was hiding it:
+
+```
+#instantiateWasm: Ensure that the `wasmUrl` API parameter is provided.
+#getJsModule: Cannot find package 'nulljbig2_nowasm_fallback.js'
+Unable to decode image "img_p5_2": "Jbig2Error: JBig2 failed to initialize"
+```
+
+Note `null` concatenated with the filename: with no `wasmUrl`, the wasm AND its
+JavaScript fallback are both unreachable. **`wasmUrl` alone was not enough** —
+pdf.js loads the binary with `fetch()`, and Node's fetch refuses the `file:`
+scheme. Both together fix it. `src/lib/ingest/pdfjs-runtime.ts` now owns that,
+and `harvestPdf` goes through it.
+
+Measured after the fix, same document: **80 painted, 80 returned, 0
+unresolved** (was 40/40), and page 1 renders at **6.32% ink against 1.49%
+before** — a TOR page that never had the problem sits at 5.98%.
+
+**The rendering fix does not by itself make the SOWs OCR-able.** The recovered
+JBIG2 layer is RGBA with the text in the ALPHA channel and RGB black
+throughout; encoded to JPEG on its own it is a solid black page — which is
+verbatim what the other SOW's OCR reported ("almost entirely black or not
+properly scanned"). The layers must be COMPOSITED, which `page.render()` does
+and `harvestPdf` cannot.
+
+**Done 2026-08-03.** `s4-ocr-run.mts` now renders each page onto a canvas
+(1600px long edge, white-filled first — a transparent canvas encodes to BLACK in
+JPEG, which has no alpha) instead of harvesting XObjects. Verified with
+`--dry --force`:
+
+```
+page 1: 1132x1600  ink 6.32%  sd 41.1
+page 2: 1132x1600  ink 5.13%  sd 38.0
+page 3: 1132x1600  ink 8.00%  sd 48.5
+page 4: 1132x1600  ink 6.61%  sd 44.5
+```
+
+against 0.5–1.0% for the harvested backgrounds, and 5.98% for a TOR page that
+never had the problem. Both SOWs render the same way.
+
+Two refusals were added with it, because the fix alone would not have prevented
+the original spend:
+
+- **a page with a decode failure is not sent.** Paying a model to describe what
+  survived of an incomplete page is exactly how 55 chunks of "the image appears
+  to be mostly blank" entered the index
+- **a page that renders blank is not sent**, on the same two signals
+  `render-canary` uses. This is the one that would have stopped the original
+  spend even without the decode check
+
+Both name what they skipped rather than dropping it silently, and `--dry` now
+prints ink per page — the single number that separates a correct render from the
+bug, since 0.50% and 6.32% both pass a blank guard and only one of them is a
+document.
+
+⚠ **THE OCR COST BASELINE IS NOW SUSPECT.** Rendering costs about **$0.0175 a
+page** measured here, against the **$0.0096** implied by the corpus figure of
+"81 pages ≈ $0.78" that PHASE-1 and the cost gates quote. That is not a price
+change — it is that a page with text on it costs roughly twice a blank one, and
+part of the original measurement was taken on pages that came out blank. **Re-run
+`npm run cost-report` before quoting $0.78 or the ~$1.92 target again.**
+
+**The 55 pages have NOT been re-transcribed.** That is a paid step — about 61
+pages across the two SOWs, roughly **$1.07** at the rate above — and the artifact
+cache cannot help: it is keyed on the sha256 of the page image, and every image
+is now different, correctly.
+
+**⚠ THE CANARY PASSED ON THIS FOR ITS ENTIRE LIFE, AND NOW CANNOT.**
+`render-canary` measured page 1 at 1.49% ink and called it non-blank. It was
+not blank — it was the logo in the background layer, on a page whose text layer
+had failed to decode. A pixel threshold cannot tell "sparse page" from "a layer
+is missing". The suite now asserts the thing that matters — *did anything fail
+to decode* — and proves that assertion can fail by re-creating the bug **in a
+child process**, which took two wrong attempts worth recording:
+
+- run the negative case AFTER a good render and it reports nothing wrong, because
+  pdf.js caches its decoder module process-wide once initialised
+- run it BEFORE, in the same process, and it poisons the cache the other way:
+  every later render silently loses its text layer too, and the suite's own ink
+  figures fall back to the broken 1.49%
+
+The cache is global and sticky in both directions, so only a fresh process can
+honestly answer "would this be caught". `npm run render-canary` — **7 passed ·
+0 failed**, the last of them being *"without wasmUrl the SAME file DOES report a
+decode failure — 2 raised on purpose"*.
+
+**Two downstream consequences, neither settled:**
+
+- **every rendered-page measurement taken before this is suspect.** `npm run cer`
+  renders pages to compare OCR against the text layer, and on these files it was
+  rendering an incomplete page
+- the 55 quarantined chunks stay quarantined until a re-OCR runs on correctly
+  composited images
+
+**Superseded note:** WHY they are near-white.
+Both SOWs carry `DCTDecode` **and** `JBIG2Decode`, which is the mixed-raster
+pattern — a pale JPEG background plus a JBIG2 mask carrying the text. If harvest
+takes only the background, this is exactly the result. Unproven: the comparison
+probe died with `DataCloneError` rendering pages past page 1, which is itself a
+signal that JBIG2 pages do not render in Node beyond the first — and another
+reason a page-1-only canary was never going to see this.
+
+Suites: `gate-checks` 31 · `cite-checks` 18 · `answer-checks` 26 ·
+`router-checks` 12 · `anchor-checks` 19 · `search-isolation-checks` 12 ·
+`drain-resume-checks` 13 · `ingest-checks` 81 · `ocr-checks` 20 ·
+`render-canary` 5 · `cropbox-checks` 7 — **all green**. `npm run guards` 15 · 0 · 4 skipped. `tsc` clean.
+`npm run build` NOT run in this session: the dev server holds `.next` and
+`check-build-env.mjs` refuses rather than breaking it.
+
+### The viewer, and what has NOT been proved about it
+
+`/sources/[documentId]` is written and typechecks. **No browser has opened it.**
+`npm run build` could not run either — the dev server holds `.next` and
+`check-build-env.mjs` refuses rather than breaking it. So the following are
+claims, not measurements:
+
+- that pdf.js starts its worker from `/pdfjs/pdf.worker.min.mjs` under Turbopack
+- that `wasmUrl` resolves and a JBIG2 page renders **in the browser**.
+  `npm run render-canary` proves those pages render in NODE, through the legacy
+  build, which loads its wasm from the filesystem. The browser fetches the same
+  file over HTTP from a path this repo now provides — that is the whole reason
+  `pdfjs:assets` exists, and it is exactly the step that has not been exercised
+- that the overlay lands on the right glyphs. The arithmetic is tested; the
+  mapping from `item.transform` to a CSS box is not
+
+Three design choices are deliberate and worth keeping if the page is reworked:
+
+- **every failure degrades to no highlight plus a sentence saying why.** A
+  missing highlight is a nuisance; a confident highlight over the wrong text, or
+  over a page that failed to decode, is the worst bug this product can ship
+- **the page states what precision the SOURCE supports** — span, record, or page
+  number — rather than rendering all citations as though they were equal
+- **a `citable = false` passage says so on screen.** It may inform an answer and
+  may never be quoted, and a reader would otherwise assume the text is verbatim
 
 ### Cut first if late
 Shortcut chips on `/ask`. The box works without them.
@@ -2185,25 +2842,401 @@ Spec: `PHASE-1.md` §10, §11, §12G, §12H
 ### Done when
 - [ ] All 7 MCP tools respond correctly through the Inspector
 - [ ] The server works in Claude Code **and** one non-Anthropic client
+
+      ⚠ **THESE WERE NOT BLOCKED ON A HUMAN. NOTHING HAD EVER RUN.** Recorded for
+      several sessions as "needs your machine". Measured 2026-08-04, both causes
+      are configuration and both are fixed or named:
+
+      1. **The MCP SDK was never installed.** `mcp/` had no `node_modules` and
+         nothing was hoisted to the root, so `node mcp/index.mjs` died with
+         `Cannot find package '@modelcontextprotocol/sdk'`. The server could not
+         start, which means neither the Inspector nor any client had ever reached
+         it. `cd mcp && npm install` — 102 packages — and it now prints
+         `karant mcp server ready (stdio)`.
+
+      2. **`SUPABASE_ACCESS_TOKEN` is overloaded, and the two meanings conflict.**
+         The Supabase CLI uses that name for a MANAGEMENT API token (`sbp_…`) —
+         which is what `db:types` and `db:push` need and what `.env.local` holds.
+         `mcp/README.md` §3 requires the same variable to be a signed-in USER's
+         `access_token`, because that is what makes RLS apply to this server.
+         One file cannot satisfy both. Every tool therefore fails identically:
+         `Expected 3 parts in JWT; got 1` — PostgREST rejecting a token that is
+         not a JWT.
+
+      `npm run mcp-checks` (new) drives the server over the wire with a
+      hand-rolled JSON-RPC client — deliberately NOT the MCP SDK, because a
+      client built from the same library as the server only proves the two halves
+      of one library agree. Current state, with the management token in place:
+
+      ```
+      PASS  the server completes an MCP handshake with a client that is not the SDK
+      PASS  tools/list returns exactly the seven tools
+      PASS  every tool S6 names is present, by name
+      PASS  all six read-only tools were REACHED over the wire
+      FAIL  x6  … answers without reporting an error  —  Expected 3 parts in JWT
+      4 passed · 6 failed
+      ```
+
+      **The transport and the tool surface are proven. The tools have never once
+      answered as a real user.** This does not tick either box — a hand-rolled
+      client is not "a non-Anthropic client" in the sense a buyer means, and it is
+      certainly not the Inspector — but it removes every reason those runs would
+      fail, so what is left is a person pressing buttons.
+
+      The check itself was wrong first: it graded `karant_whoami` on one standard
+      and four other tools on a weaker one, so the same JWT failure showed as four
+      passes. Now `REACHED` and `CORRECT` are separate, named, and counted apart.
 - [ ] A junior's token returns strictly fewer results than a manager's for an
       identical `karant_search` call — **with no change to server code**
-- [ ] `karant_search` attaches a coverage warning on **any** reason other than
+- [x] `karant_search` attaches a coverage warning on **any** reason other than
       `ok`, not only when `ready` is false
-- [ ] No generated artifact or UI string claims a build, a test run, or
+      Already implemented in `mcp/index.mjs`, with the reasoning written out:
+      `check_coverage()` returns `ready = TRUE` when `critical_total = 0`, so
+      testing `!ready` alone sails past the exact case the gate exists for.
+
+      **Checking it found a different hole.** The MCP tool called
+      `search_chunks` DIRECTLY, not `karant_search` — so it skipped 0032's
+      assertion that every project id in one call resolves to a single client
+      AND that the resolved count equals the requested count. RLS still scoped
+      results, so nothing leaked; but a token seeing two clients could search
+      across them, and an id it could not see was silently DROPPED rather than
+      refused, returning a narrower answer with no way to know. The web app went
+      through `karant_search` from the day it was written; this server did not —
+      which is what a second code path costs. Now routed through it, verified:
+      the cross-client call is refused.
+- [x] No generated artifact or UI string claims a build, a test run, or
       production readiness
-- [ ] Every completed run card and every generated `.md` carries the AI-draft
+      `npm run guards` — rule `no-overclaim`, over `src/` and `mcp/` (112 files).
+      Scoped there deliberately: the same words are legitimate in `scripts/`,
+      where a suite really does run.
+
+      **Canaried.** A file containing "All tests pass and the build succeeded.
+      Ready for production." turns it red and names the line. The first canary
+      attempt did NOT fail — the file was named `.canary-overclaim.ts` and
+      `walk()` skips dotfiles, so nothing was scanned. The guard was fine; the
+      test was wrong, which is its own reminder that a canary needs checking.
+- [x] Every completed run card and every generated `.md` carries the AI-draft
       header — **the same English string as `CLAUDE.md`, verbatim.** The agents
       dashboard used to carry a Thai paraphrase, so the banner on screen and the
       banner in the spec were two different texts; they are now one
-- [ ] Exports embed the provenance appendix and it cannot be removed
-- [ ] A document whose internal client name disagrees with its project is
+
+      WARNING — **THEY WERE STILL TWO.** The dashboard carried the right WORDS
+      joined by an em dash where `CLAUDE.md` uses a line break, so a comparison
+      against the spec would have failed, and nothing compared them. Now one
+      constant, `src/lib/ai/draft-banner.ts`, rendered with
+      `whitespace-pre-line`, plus a guard (`ai-draft-banner-verbatim`) that
+      compares it to the fenced block in `CLAUDE.md` character for character,
+      refuses a second retyped copy in `src/` or `mcp/`, and fails if nothing
+      renders it. Canaried: changing "not reviewed" to "not reviewed yet" turns
+      it red and prints both strings.
+
+      **Both halves now hold.** The run card carries it, and the export built
+      for the provenance box above is the generated `.md` this box was waiting
+      for — it imports the same constant and `export-checks` asserts the banner
+      is present, with a canary proving a file missing it fails verification.
+- [x] Exports embed the provenance appendix and it cannot be removed
+      `src/lib/answer/export.ts` · `npm run export-checks` — **15 passed · 0
+      failed**, five of them canaries.
+
+      **What "cannot be removed" can honestly mean.** Nothing stops someone
+      opening a downloaded file and deleting a paragraph, and claiming otherwise
+      would be the exact overclaim this sprint's other boxes exist to prevent.
+      Two things are achievable and together they are the requirement:
+
+      - **the product cannot produce an export without it** — no flag, no
+        option, no code path renders the answer alone, and a test asserts the
+        renderer exposes no such toggle, so adding one has to break it on purpose
+      - **removing it is detectable** — the appendix carries a sha256 over the
+        answer body AND over its own claims, so deleting the appendix, deleting
+        the banner, deleting the digest, editing the answer, or rewriting which
+        file a quotation came from all stop it verifying. One canary each.
+
+      The digest is computed in a server action rather than the browser: a
+      checksum anyone can recompute over edited content is decoration.
+
+      The appendix names the model and its exact API name, every quotation and
+      its source, which passages were discarded and why, and states citation
+      precision honestly — "no character offsets" on this transport.
+- [x] A document whose internal client name disagrees with its project is
       **flagged as a conflict**, never silently resolved
-- [ ] Infrastructure secrets are detected **before** upload — production IPs,
+      `src/lib/ingest/contamination.ts` + `0038_document_findings.sql`. Flagged
+      in red on the project page under the filename, with the reason spelled
+      out. Nothing is resolved for the user — being wrong toward a false flag
+      costs ten seconds; being wrong the other way sends one client's
+      requirements to another.
+- [~] Infrastructure secrets are detected **before** upload — production IPs,
       DB host:port, credential paths, live share links
-- [ ] The INSEE/EEC sheet inside GIT's own workbook is caught by the
+      `src/lib/ingest/secrets.ts`, run by the drain at EXTRACTION — after the
+      bytes are stored, before anything is indexed. **Not literally before
+      upload**, and the reason is the corpus itself: the leak this sprint names
+      is inside an `.xlsx`, whose text is zipped XML. A browser can hash that
+      file before upload (the panel already does) and cannot read it without
+      shipping a spreadsheet parser to every browser. So the guarantee on offer
+      is *nothing reaches the searchable corpus unflagged* — not that the bytes
+      never land.
+
+      **The obvious rule was the worst one.** A standard IPv4 regex returned 122
+      distinct "addresses", the most frequent being `6.3.3.2`, `6.3.3.1`,
+      `6.3.3.7` — SECTION NUMBERS in Thai requirement documents. A check firing
+      122 times, almost all wrongly, teaches people to click through. The rule
+      now requires two octets >= 10, and a canary proves a plain regex DOES flag
+      those clause numbers.
+
+      Found in the real corpus: `49.0.69.109` and `203.188.34.188` (public
+      production addresses in a project plan), `10.10.1.58`, `10.10.1.254`, and
+      **90 OneDrive links carrying live access tokens**. Findings truncate at 38
+      characters — a share link IS the secret.
+- [x] The INSEE/EEC sheet inside GIT's own workbook is caught by the
       cross-client check. **Bulk-uploading that project is a confidentiality
       event on day one if it is not**
-- [ ] `/usage` shows real numbers from `usage_ledger`
+      `npm run contamination-checks` — **19 passed · 0 failed**, and the case
+      itself: `EEC:21` inside `19.WP-SE-Traceabilities-01_GIT Ommi Channel.xlsx`,
+      **1 of 56 documents flagged**.
+
+      A check against the `clients` table could never have caught it: neither
+      INSEE nor EEC is a client on file — they are someone else's customers, and
+      that is the whole risk. The discriminator is the project's own filenames:
+      `MEET`, `COST`, `PLAN` appear in them (document codes); `EEC` and `INSEE`
+      appear only in content. Canaried — without the filename filter, 6
+      documents flag instead of 1.
+- [x] `/usage` shows real numbers from `usage_ledger`
+      Live: **$0.3984 across 272 entries**, by step, project and vendor·model.
+
+      WARNING — **the page says, beside the total, that it is not your total
+      spend.** Answer generation is not metered: `usageKey()` REFUSES a key built
+      from a timestamp or random value, because such a key bills twice on a
+      retry, so a metered step needs a persisted row to key on — and a question
+      typed into a box has none. Metering it properly means persisting asks,
+      which is the `/asks` work this sprint lists as first to cut. A spend page
+      that quietly under-reports is worse than none; someone budgets from it.
+
+- [x] **The build plan is a document, not a summary** — `prompt/karant-flow.html`
+      is the standard it is measured against, and it now shares the design
+      system: masthead, numbered sections, staged rails, callouts that carry
+      meaning, dark mode, and **diagrams that render**.
+
+      Measured on GIT Conf: **17 requirements traced to a quoted clause · 8 open
+      decisions · 7 unverifiable quotes discarded · 45 passages read**, and the
+      saved file is **3,599,093 bytes** against `karant-flow.html`'s 3,638,409 —
+      the mermaid renderer travels with it, so a file opened from `file://` on
+      another machine draws its diagrams instead of showing source. Verified in a
+      browser: **3 mermaid blocks → 3 rendered SVGs**.
+
+      Every model-written sentence — the orientation paragraph, a phase's exit
+      condition, a suggested default — is rendered in a visually distinct block
+      that says it is model-written. Prose that reads like the rest of the
+      document but rests on nothing is how a suggestion becomes a requirement
+      between one meeting and the next.
+
+- [x] **`Re-calibrate`, per project and per document.** The drain reported
+      success it had not earned: five documents at `chunked`, every chunk
+      unembedded, `attempts 0`, no error, while `claim_next_document` returned
+      them on demand and the embedder answered HTTP 200. Four presses of the
+      project button embedded **1,825 chunks the drain had called done**, and the
+      corpus went to **3,217 chunks · 0 unembedded**.
+
+      Two reporting bugs were found by using it and are fixed:
+      it printed `600 chunk(s) embedded` with no "press again" while 1,225 were
+      still waiting, because `left` was `needed - embedded` and `needed` is
+      capped at the batch size — a bounded read reported as a total, which is the
+      silent truncation the button exists to replace. It now COUNTS the backlog
+      after the writes. And a single-document run that scanned nothing (no
+      extracted text) said "re-scanned"; it now says which.
+
+      The per-row button exists because the project-wide one is bounded and works
+      in id order: the file someone just re-uploaded can sit behind hundreds of
+      chunks they never touched.
+
+- [x] **Demo Mode**, available only when `NEXT_PUBLIC_APP_ENV != 'prod'` — and
+      the **server** decides from its own environment, so the toggle cannot grant
+      it. It relaxes exactly two refusals (the coverage gate, and zero surviving
+      citations) and nothing else: retrieval still runs, quotations are still
+      checked, an invented quote is still discarded. Answers produced this way
+      are marked in red. Canaried: `CANARY: without demo mode the same question
+      is still refused — absent`.
+
+### Retrieval was returning one passage, and nothing said so
+
+Found while asking why a build plan came back with **zero** requirements.
+
+`search_chunks` and `karant_search` both name their first output column
+`chunk_id`. `retrieve.ts` handed the rows back as `as RetrievedChunk[]`, and that
+type declares `id: string`. **A cast is a promise, not a check** — so `id` was
+`undefined` on every row ever retrieved, and neither TypeScript, nor a test, nor
+an error ever said so.
+
+Two things were broken by it:
+
+- the build plan de-duplicated four retrieval probes with `String(c.id)`, so all
+  four collapsed onto the key `"undefined"` and the model was handed **one**
+  passage out of a 3,190-chunk project
+- `cite.ts` rejects a citation whose chunk was not among the retrieved evidence
+  with `retrievedIds.has(chunk.id)`. Every id being `undefined`, the set was
+  `{undefined}` and **the test could never fail** — the exact thing CLAUDE.md
+  calls worse than no check at all
+
+The unit suites could not have caught either: their fixtures build chunks by hand
+with a real `id`, so the code under test saw a shape production never produced.
+`retrieve.ts` now declares the DB shape as its own type and maps `chunk_id → id`
+explicitly, and **`npm run db-checks` check 8** compares the deployed functions'
+`proargnames` against what the file reads. Canaried both ways: a bogus expected
+column turns it red, removing it turns it green. **9/9 passing.**
+
+After the fix, the same plan on the same corpus: **0 → 19 requirements traced**.
+
+`retrieve()` also used to report an RPC failure through `embedError`, which means
+"we searched with one leg" — the opposite of "nothing was searched". Now
+`searchError`, and the build plan refuses rather than blaming the corpus for an
+empty result.
+
+- [x] **The sprint plan, as a second generated document** — `karant-sprints.html`
+      is its standard, and it shares the design system with the build plan
+      through one `doc-style.ts` rather than a copied stylesheet.
+
+      Measured on GIT Conf: **6 sprints over 19 traced requirements · 0 covered
+      by no sprint · 5 of 35 criteria quote a clause · 8 unverifiable quotes
+      discarded**. Rendered and checked in a browser: gantt drew **6 tasks**, 6
+      sprint cards, **32 `proposed` chips against 5 quoted criteria**, 3,604,235
+      bytes self-contained.
+
+      **The second model call cannot see the corpus.** Call one extracts and
+      validates requirements — the same extraction the build plan uses, so the
+      two documents cannot disagree about what the client asked for. Call two is
+      given only the surviving refs and titles, so it has no passages, therefore
+      cannot quote, therefore cannot introduce an obligation no document states.
+      The worst it can do is sequence real requirements badly, which a person can
+      see. A criterion that attaches a quote anyway is re-validated and stripped
+      to `proposed` if the quote is not there, and the attempt is counted where a
+      reader can see it.
+
+      The gantt is BUILT from the sprint order and estimates, not asked for: a
+      model emitting gantt source gets the date arithmetic wrong often enough
+      that the chart would disagree with the table beside it, and mermaid fails a
+      malformed gantt by drawing nothing — which reads as "no schedule" rather
+      than "broken syntax".
+
+      **A sprint plan over zero traced requirements is refused, not rendered.** It
+      would be a schedule for work nobody asked for: the most confident-looking
+      wrong document this product could produce.
+
+- [x] **The two documents close the loop: an open decision now names the sprint
+      it blocks.** The build plan already listed what the documents never settle
+      — stack, hosting, auth, retention. Left there it is a page read once. The
+      thing that actually costs a delivery is starting a sprint that cannot
+      finish because one of those is still open: the work looks like progress
+      right up to the point where it has to be redone.
+
+      Measured on GIT Conf: **6 sprints over 22 traced requirements · 18 of 25
+      criteria quote a clause · 0 uncovered · 2 of 6 sprints blocked by 7 open
+      decisions · 7 unverifiable quotes discarded**, 3,614,542 bytes.
+
+      The finding it produced is a real one. `S2 — Security Foundation & User
+      Management` is marked **Cannot start cleanly** because *"Which
+      authentication mechanism will be used for user login?"* is answered by no
+      document in the corpus: the SRS requires strong password policy and
+      role-based access with Admin and User levels, and never says how a login
+      authenticates. A plan that scheduled that sprint as ready would have been
+      wrong in the direction that costs money.
+
+      **Two of six, not six of six.** The prompt says so explicitly — "do not
+      link every decision to sprint 0; marking everything blocked is the same as
+      marking nothing" — and a decision no sprint waits on renders as `no sprint
+      waits on this` rather than being hidden. Both indices are validated against
+      arrays that exist and an unresolvable link is dropped: a plan reporting a
+      phantom blocker teaches people to ignore the real ones.
+
+      Each sprint also lists **the files it must read**, derived from the
+      filenames its covered requirements were quoted from — the model has no say
+      in it, so the list cannot drift from the coverage table.
+
+- [x] **`npm run plan-checks` — 50 passed · 0 failed.** Both documents had been
+      verified only by generating one and reading it in a browser, which proves a
+      happy path and nothing else: a good run never produces an uncovered
+      requirement, an unverifiable quote, or a missing renderer, so none of those
+      claims was tested. Every promise the documents make to a client is now
+      asserted against a fixture built to violate it.
+
+      Canaried, and the suite was canaried too: renaming the `proposed — no
+      clause states this` marker turns it red (**49 · 1**) and restoring it green
+      (**50 · 0**).
+
+      It found a real defect on its first extension. The renderer emitted
+      `class="sp bad"` for a blocked sprint and the stylesheet defined `.sp` and
+      `.sp.gate` and **nothing else** — so a blocked card kept the ordinary accent
+      edge. The chip and the red note still showed, but the card read as ready at
+      a glance, which is the reading that matters when somebody is scanning six of
+      them. `.sp.bad` added; measured after the fix, the card's computed
+      `border-left-color` is `rgb(158, 54, 43)`. A class the stylesheet does not
+      define is a marker nobody sees.
+
+      Among the checks: an invented clause is dropped rather than rendered · a
+      truncated model reply returns null so the caller says *cut off* instead of
+      *malformed* — **and the greedy regex it replaced is run on the same input to
+      prove the bug existed** · a requirement no sprint covers turns red · a
+      criterion with no quote is marked proposed · a colon in a sprint name is
+      stripped from the gantt label, which mermaid would otherwise truncate ·
+      changing an open decision or an estimate changes the digest payload, while
+      an unchanged plan produces an identical one (no clock leaks in) · both
+      documents render from one stylesheet.
+
+      **`plan-validate.ts` was split out of `plan-core.ts` to make this possible.**
+      The sweep is rightly `server-only`; quote validation and JSON extraction
+      are not, and `server-only` throws the moment a plain `node` script imports
+      the module. The rule the split encodes: *a function that decides whether a
+      client sees a quotation must be runnable by a test.*
+
+### A Thai finding, from writing the tests
+
+The first fixture asserted that "a quote differing only in whitespace still
+matches" by inserting a space into the middle of a Thai clause. **It failed, and
+the code was right.**
+
+`flattenQuote` collapses whitespace runs so a clause the source wrapped across
+lines still matches the model's one-line copy. It does not make whitespace free —
+and in Thai the distinction is sharper than in English, because **Thai does not
+separate words with spaces**. A space inserted where the document has none
+produces a string the document does not contain, and refusing it is correct: a
+quotation the reader cannot find in their own file is exactly what these
+documents must never print.
+
+Both cases are now checks: the wrapped-source case passes, the inserted-space
+case is a canary.
+
+`CLAUDE.md` said `db-checks` ran **6** checks. It runs **9** — counted, not
+read. Corrected there.
+
+- [x] **Attachments on a question** — reference material, explicitly not corpus.
+
+      A file attached to a question is read by the same extractors the ingest
+      worker uses, joins the evidence, and may be quoted. It is **not** an upload:
+      nothing is written to `documents`, `chunks` or storage, no colleague can see
+      it, and **it does not satisfy the coverage gate** — attaching a contract to
+      one question does not put that contract in the project, so the next person
+      to ask would still be told it is missing.
+
+      Verified live. Asked a question only the attachment could answer, against
+      GIT Conf: **9 passages (8 corpus + 1 attachment)**, and the answer said, in
+      its own words, that the project's documents do not contain CR-4471, that
+      the claim rests on the attached file, that *"this attachment is not part of
+      the project's own documents, and your colleagues cannot see it"*, and that
+      it could not verify the claim against the indexed files. Citations from an
+      attachment render with an `attached by you` chip and **no link**, because
+      there is no indexed document to open.
+
+- [x] **Output language** — English (default), Thai, or the question's language.
+      Changes the PROSE only. A quotation and a filename are reproduced verbatim
+      in the document's own language in every branch, and the rule is restated in
+      each rather than shared: a translated quote would destroy the reader's
+      ability to match it against their own disk, and `cite.ts` would drop the
+      citation anyway because a translation is not present in the passage it
+      claims to come from.
+
+- [x] The `i` popover **flips**. It always opened downward, which was invisible
+      until `/ask` pinned its composer to the bottom of the viewport — then the
+      model picker's explanation opened straight off the screen with no scrollbar
+      to reach it. Placement is decided from the BUTTON's rectangle at click
+      time, not the panel's after render, because measuring the panel means
+      opening it wrong and moving it.
 
 ### Cut first if late
 `/asks/[id]`. Nothing raises an ask until Phase 2 — but build the read-only view

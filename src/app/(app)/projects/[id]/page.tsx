@@ -1,7 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { ChunksHelp } from "./ChunksHelp";
+import { ChunksHelp, WaitingHelp } from "./ChunksHelp";
+import { DeleteDocumentButton } from "./DeleteDocumentButton";
+import { ProcessPendingButton } from "./ProcessPendingButton";
+import { RecalibrateButton } from "./RecalibrateButton";
+import { RecalibrateDocumentButton } from "./RecalibrateDocumentButton";
+import { ProjectActions } from "../ProjectActions";
+import { EditProjectName } from "../EditProjectName";
+import { DocumentSearch } from "./DocumentSearch";
 
 export const dynamic = "force-dynamic";
 
@@ -106,10 +113,15 @@ export default async function ProjectPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }) {
   const { id } = await params;
-  const { page: pageParam } = await searchParams;
+  const { page: pageParam, q: qParam } = await searchParams;
+  /*
+    Trimmed and bounded. The value goes into a LIKE pattern, and an unbounded
+    filter string is a query nobody asked for.
+  */
+  const query = (qParam ?? "").trim().slice(0, 120);
   const page = Math.max(1, Number(pageParam) || 1);
   const supabase = await createClient();
 
@@ -137,19 +149,62 @@ export default async function ProjectPage({
       row each time something is uploaded, and "#7" in a conversation would stop
       meaning anything an hour later.
     */
-    supabase
-      .from("documents")
-      .select(
-        "id, filename, doc_type, status, page_count, size_bytes, has_text_layer, last_error, created_at",
-        { count: "exact" },
-      )
-      .eq("project_id", id)
+    /*
+      The filter is applied in SQL, over the WHOLE project — not to the thirty
+      rows this page happens to hold. Filtering client-side would search page one
+      and report nothing for a file on page two, which is worse than no search
+      because it answers confidently.
+
+      `%` and `_` are escaped: they are LIKE wildcards, and a user typing an
+      underscore — which every filename in this corpus contains — would
+      otherwise get a pattern matching any character.
+    */
+    (query
+      ? supabase
+          .from("documents")
+          .select(
+            "id, filename, doc_type, status, page_count, size_bytes, has_text_layer, last_error, created_at",
+            { count: "exact" },
+          )
+          .eq("project_id", id)
+          .ilike("filename", `%${query.replace(/[\\%_]/g, (m) => `\\${m}`)}%`)
+      : supabase
+          .from("documents")
+          .select(
+            "id, filename, doc_type, status, page_count, size_bytes, has_text_layer, last_error, created_at",
+            { count: "exact" },
+          )
+          .eq("project_id", id)
+    )
       .order("created_at", { ascending: true })
       .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
     supabase.rpc("check_coverage", { p_project_id: id }),
   ]);
 
   const documents = (docs ?? []) as DocRow[];
+
+  /*
+    WHAT THE PRE-UPLOAD GATES FOUND, fetched for the documents on this page.
+
+    S6 requires a cross-client conflict to be "flagged as a conflict, never
+    silently resolved". A row in `document_findings` that nothing renders is not
+    a flag — it is a log entry with better storage. This is where a person
+    actually looks at their documents, so it is where the flag belongs.
+
+    Scoped to the ids already on screen rather than the whole project: a
+    thousand-document project should not pay for findings it will not show.
+  */
+  const { data: findingRows } = documents.length
+    ? await supabase
+        .from("document_findings")
+        .select("document_id, kind, sample, occurrences, advice")
+        .in("document_id", documents.map((d) => d.id))
+    : { data: [] };
+
+  const findingsByDoc = new Map<string, { kind: string; sample: string; occurrences: number; advice: string | null }[]>();
+  for (const f of (findingRows ?? []) as { document_id: string; kind: string; sample: string; occurrences: number; advice: string | null }[]) {
+    findingsByDoc.set(f.document_id, [...(findingsByDoc.get(f.document_id) ?? []), f]);
+  }
   const totalDocuments = docCount ?? documents.length;
   const pageCount = Math.max(1, Math.ceil(totalDocuments / PAGE_SIZE));
   const firstNumber = (page - 1) * PAGE_SIZE + 1;
@@ -171,6 +226,17 @@ export default async function ProjectPage({
     chunkCount.set(c.document_id, Number(c.chunks));
     citableCount.set(c.document_id, Number(c.citable_chunks));
   }
+
+  /*
+    Summed from the SAME source the table uses, so the number in the delete
+    dialog is the number on the page. Counting it separately would let the two
+    disagree, and a confirmation that overstates or understates what it destroys
+    is worse than one that gives no number at all.
+
+    Note this is the whole project, not the filtered page: deleting a project
+    does not respect a filename filter.
+  */
+  const totalChunks = [...chunkCount.values()].reduce((a, b) => a + b, 0);
 
   /*
     THE DOCUMENTS THE COVERAGE GATE IS WAITING ON.
@@ -196,16 +262,33 @@ export default async function ProjectPage({
 
       <div className="flex items-start justify-between gap-4 flex-wrap mt-3 mb-6">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold break-words">{project.name}</h1>
+          <EditProjectName projectId={id} name={project.name} slug={project.slug} />
           <p className="k-muted text-sm mt-1">
             {client?.name ? `${client.name} · ` : ""}
             <span className="k-mono">{project.slug}</span>
             {formatBaht(project.contract_value_thb)}
           </p>
+          {/*
+            Archived is stated, not implied. A project that quietly still
+            answers questions while being "archived" is the kind of thing
+            someone discovers in front of a client.
+          */}
+          {project.status === "archived" && (
+            <span className="k-chip k-chip-stale mt-2 inline-block">Archived</span>
+          )}
         </div>
-        <Link href="/upload" className="k-btn text-sm px-4 py-2 shrink-0">
-          Add documents
-        </Link>
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          <ProjectActions
+            projectId={id}
+            projectName={project.name}
+            status={project.status}
+            documentCount={totalDocuments}
+            chunkCount={totalChunks}
+          />
+          <Link href="/upload" className="k-btn text-sm px-4 py-2">
+            Add documents
+          </Link>
+        </div>
       </div>
 
       {/* --- readiness, and what it is waiting for ------------------------- */}
@@ -234,7 +317,8 @@ export default async function ProjectPage({
           {blocking.length > 0 && (
             <div className="mt-4">
               <p className="text-xs font-bold uppercase tracking-wide k-muted mb-2">
-                Waiting on {blocking.length} commercial document{blocking.length === 1 ? "" : "s"}
+                Waiting on {blocking.length} commercial document{blocking.length === 1 ? "" : "s"}{" "}
+                <WaitingHelp />
               </p>
               <ul className="space-y-1.5">
                 {blocking.map((d) => {
@@ -254,6 +338,15 @@ export default async function ProjectPage({
               </ul>
             </div>
           )}
+
+          {/*
+            OUTSIDE the `blocking.length > 0` block on purpose. Inside it, a
+            successful run removed the backlog, unmounted the section, and took
+            the confirmation with it — so the work vanished with no evidence it
+            had happened.
+          */}
+          <ProcessPendingButton projectId={id} pending={blocking.length} />
+          <RecalibrateButton projectId={id} />
 
           {coverage.missing_files.length > 0 && (
             <div className="mt-4">
@@ -293,9 +386,13 @@ export default async function ProjectPage({
       )}
 
       {/* --- the documents ------------------------------------------------ */}
-      <h2 className="font-bold mb-2">
-        Documents <span className="k-muted font-normal">({documents.length.toLocaleString("en-GB")})</span>
-      </h2>
+      <div className="flex items-end justify-between gap-3 flex-wrap mb-2">
+        <h2 className="font-bold">
+          Documents{" "}
+          <span className="k-muted font-normal">({totalDocuments.toLocaleString("en-GB")})</span>
+        </h2>
+        <DocumentSearch total={totalDocuments} />
+      </div>
 
       {documents.length === 0 ? (
         <div className="k-card p-6">
@@ -318,6 +415,14 @@ export default async function ProjectPage({
                   Chunks <ChunksHelp />
                 </th>
                 <th className="text-right px-3 sm:px-4 py-3 font-medium">Size</th>
+                {/*
+                  No header text. The column holds one verb per row and a label
+                  above it would read as though the whole table were about
+                  deleting.
+                */}
+                <th className="px-2 sm:px-3 py-3 font-medium w-16">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -336,7 +441,46 @@ export default async function ProjectPage({
                       {firstNumber + i}
                     </td>
                     <td className="px-3 sm:px-4 py-3">
-                      <div className="break-all">{d.filename}</div>
+                      {/*
+                        The filename is the link, because "where did this come
+                        from" is the question a citation provokes and the answer
+                        is this document's own page. Thai carries lang="th": the
+                        interface is English, the corpus is not.
+                      */}
+                      <Link href={`/sources/${d.id}`} className="break-all underline" lang="th">
+                        {d.filename}
+                      </Link>
+                      {/*
+                        A CONFLICT IS NAMED, NEVER RESOLVED FOR THE USER.
+
+                        `foreign_client` is another client's material inside this
+                        project — the case S6 calls a confidentiality event if it
+                        goes unnoticed. It is styled apart from the secret
+                        findings because the decision is different: one is "should
+                        this document be here at all", the other is "this needs
+                        redacting before anyone sees it".
+                      */}
+                      {(findingsByDoc.get(d.id) ?? []).length > 0 && (
+                        <div className="mt-1.5 space-y-1">
+                          {(findingsByDoc.get(d.id) ?? []).map((f, i) => (
+                            <div key={i} className="text-xs flex items-start gap-1.5 flex-wrap">
+                              <span
+                                className="k-chip"
+                                style={
+                                  f.kind === "foreign_client"
+                                    ? { background: "var(--crit)", color: "white" }
+                                    : { background: "var(--stale, #c9a227)", color: "black" }
+                                }
+                              >
+                                {f.kind === "foreign_client" ? "another client" : f.kind.replace("secret_", "")}
+                              </span>
+                              <span className="k-mono break-all">{f.sample}</span>
+                              <span className="k-muted">×{f.occurrences}</span>
+                              {f.advice && <span className="k-muted basis-full">{f.advice}</span>}
+                            </div>
+                          ))}
+                        </div>
+                      )}
                       {d.status === "failed" && d.last_error && (
                         <div className="text-xs mt-1" style={{ color: "var(--crit)" }}>
                           {d.last_error.slice(0, 160)}
@@ -383,6 +527,22 @@ export default async function ProjectPage({
                       )}
                     </td>
                     <td className="px-3 sm:px-4 py-3 text-right k-tabular">{formatBytes(d.size_bytes)}</td>
+                    <td className="px-2 sm:px-3 py-3 text-right align-top">
+                      <div className="flex flex-col items-end gap-1">
+                        <DeleteDocumentButton
+                          documentId={d.id}
+                          projectId={id}
+                          filename={d.filename}
+                          chunkCount={total}
+                        />
+                        {/*
+                          Per-row, because the project button is bounded and works
+                          in id order: the file someone just re-uploaded can sit
+                          behind hundreds of chunks they did not touch.
+                        */}
+                        <RecalibrateDocumentButton documentId={d.id} filename={d.filename} />
+                      </div>
+                    </td>
                   </tr>
                 );
               })}

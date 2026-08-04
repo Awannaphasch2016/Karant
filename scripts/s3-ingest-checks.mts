@@ -479,6 +479,86 @@ record(
   `records=${recs.length} labels=${recs.map((r) => r.recordLabel).join(", ")}`,
 );
 
+/*
+  A METADATA BLOCK IS NOT A HEADER ROW.
+
+  Every workbook in this corpus opens with two or three cells of
+  `Created by | Areeya`, `ชื่อโครงการ | URL`, `Project Name | …`. That is two
+  DISTINCT values, so the old "first row with two distinct values" rule took it
+  as the header and the real table five rows below was never considered. Every
+  column then fell back to its spreadsheet letter and a citation read
+  "Signed: UC-EEC001-207" — a true value under a false label.
+
+  Measured across the corpus: 360 of 936 records (38.5%) across 13 sheets.
+  After the fix: 4 of 2,084 (0.2%).
+*/
+{
+  // guard-allow:no-thai-in-ui — corpus fixtures, not UI strings.
+  const META = [
+    "Created by", "Areeya", "Created date", "xx/xx/xx",
+    "รหัสความต้องการ", "โมดูล", "ผลการทดสอบ", "ผู้ทดสอบ",
+    "REQ-100", "ระบบบัญชี", "ผ่าน", "สมชาย",
+    "REQ-101", "ระบบรายงาน", "ไม่ผ่าน", "สมหญิง",
+  ];
+  const m = (i: number) => `<v>${i}</v>`;
+  const metaSheet = makeZip([
+    ["xl/workbook.xml",
+      `<workbook xmlns:r="x"><sheets><sheet name="TC" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels",
+      `<Relationships><Relationship Id="rId1" Target="worksheets/s.xml"/></Relationships>`],
+    ["xl/sharedStrings.xml", `<sst>${META.map((x) => `<si><t>${x}</t></si>`).join("")}</sst>`],
+    ["xl/styles.xml", `<styleSheet><cellXfs><xf numFmtId="0"/></cellXfs></styleSheet>`],
+    ["xl/worksheets/s.xml",
+      `<worksheet><sheetData>` +
+      // rows 1-2: the metadata block — two distinct values each, and NOT a header
+      `<row r="1"><c r="A1" t="s">${m(0)}</c><c r="B1" t="s">${m(1)}</c></row>` +
+      `<row r="2"><c r="A2" t="s">${m(2)}</c><c r="B2" t="s">${m(3)}</c></row>` +
+      // row 5: the real header — four columns, filled by the rows beneath it
+      `<row r="5"><c r="A5" t="s">${m(4)}</c><c r="B5" t="s">${m(5)}</c>` +
+      `<c r="C5" t="s">${m(6)}</c><c r="D5" t="s">${m(7)}</c></row>` +
+      `<row r="6"><c r="A6" t="s">${m(8)}</c><c r="B6" t="s">${m(9)}</c>` +
+      `<c r="C6" t="s">${m(10)}</c><c r="D6" t="s">${m(11)}</c></row>` +
+      `<row r="7"><c r="A7" t="s">${m(12)}</c><c r="B7" t="s">${m(13)}</c>` +
+      `<c r="C7" t="s">${m(14)}</c><c r="D7" t="s">${m(15)}</c></row>` +
+      `</sheetData></worksheet>`],
+  ]);
+
+  const metaSheets = await extractXlsx(new Blob([metaSheet]));
+  const { findHeaderRow: fhr } = await import("../src/lib/ingest/xlsx-records.ts");
+  const chosen = fhr(metaSheets[0]);
+  record(
+    "xlsx records: a two-cell metadata block is NOT taken for the header row",
+    chosen === 4,
+    `chose row ${chosen + 1} (expected row 5, the four-column header with data beneath it)`,
+  );
+
+  const metaRecs = recordsFromSheet(metaSheets[0]);
+  const labels = (metaRecs[0]?.text ?? "").split(String.fromCharCode(10))
+    .map((l) => l.slice(0, l.indexOf(":")).trim()).filter(Boolean);
+  record(
+    "xlsx records: its fields are labelled by the header, never by column letters",
+    labels.length > 0 && !labels.some((l) => /^[A-Z]{1,2}$/.test(l)),
+    `labels: ${labels.slice(0, 4).join(", ") || "(none)"}`,
+  );
+
+  /*
+    CANARY: the old rule must be seen to fail this fixture. Otherwise the two
+    checks above pass for any implementation and prove nothing.
+  */
+  const oldRule = (() => {
+    const sh = metaSheets[0];
+    for (let r = 0; r <= sh.maxRow; r++) {
+      if (new Set((sh.grid.get(r) ?? new Map()).values()).size >= 2) return r;
+    }
+    return -1;
+  })();
+  record(
+    "xlsx records: CANARY — the old first-two-distinct rule DOES pick the metadata block",
+    oldRule === 0,
+    `old rule chose row ${oldRule + 1}; the fix chose row ${chosen + 1}`,
+  );
+}
+
 record(
   "xlsx records: the title row is not mistaken for the header row",
   recs[0]?.headerPath.at(-1) === TRACE[1],
@@ -752,6 +832,67 @@ record(
   `PUA -> ${runLooksCorrupt(PUA_RUN)} · U+FFFD -> ${runLooksCorrupt(REPLACEMENT_RUN)}`,
 );
 
+/*
+  MARK SUBSTITUTION — a mark REPLACED rather than duplicated.
+
+  Measured on the corpus 2026-08-03: 368 of 2,027 chunks (18.2%) across 13
+  documents carried this, all stored `quality_flag = 'clean'` and all quotable.
+  The mark-ratio rule cannot see it because substituted text has FEWER marks
+  than well-formed Thai, not more.
+*/
+// guard-allow:no-thai-in-ui — corrupt corpus text, verbatim, as a fixture
+const SUBSTITUTED = [
+  "สารบัญเรื่อง หน*าหลักการและเหตุผล",        // หน้า
+  "ค7าใช:จ7ายในการพัฒนาโครงการ",              // ค่าใช้จ่าย
+  "เครื่องคอมพิวเตอรNแมiขiาย STAGING",        // คอมพิวเตอร์แม่ข่าย
+  "การพัฒนาระบบต+นแบบ (Prototype model)",     // ต้นแบบ
+  "ปรับปรุงเว็บไซต>สถาบันวิจัย",               // เว็บไซต์
+];
+record(
+  "pdf: a mark REPLACED by a digit, symbol or lone letter IS flagged",
+  SUBSTITUTED.every((t) => runLooksCorrupt(t)),
+  `${SUBSTITUTED.filter((t) => runLooksCorrupt(t)).length} of ${SUBSTITUTED.length} detected`,
+);
+
+/*
+  THE FALSE POSITIVES THAT BROKE TWO EARLIER ATTEMPTS.
+
+  Thai puts . , / - ( ) _ next to letters constantly. A first pattern flagged
+  all of these, which would have made most of the corpus unquotable — a
+  worse outcome than the bug, and one that would have looked like caution.
+*/
+// guard-allow:no-thai-in-ui — legitimate Thai punctuation, as a fixture
+const LEGITIMATE = [
+  "เวลา 13.30 น.วาระที่ 1 เรื่องที่แจ้งให้ทราบ",   // น.ว — abbreviation
+  "ต้องสอดคล้องตามพ.ร.บ. ว่าด้วยการกระทำความผิด", // พ.ร.บ.
+  "สามารถ แก้ไข / ลบ / ปิด/เนื้อหาได้",           // ปิด/เ
+  "การรับ-ส่งข้อมูลสามารถดำเนินการได้",           // รับ-ส่ง
+  "(องค์การมหาชน)ชื่อเว็บไซต์",                   // )ช
+  "ชื่อโครงการ_หัวข้อการประชุม_เวอร์ชั่น",         // filename template
+  "ระบบ GIT Omni Channel รองรับผู้ใช้",           // embedded English
+  "งบประมาณปี ๒๕๖๗ จำนวน ๕๐๐ บาท",              // Thai numerals
+];
+record(
+  "pdf: legitimate Thai punctuation and embedded English are NOT flagged",
+  LEGITIMATE.every((t) => !runLooksCorrupt(t)),
+  LEGITIMATE.filter((t) => runLooksCorrupt(t)).map((t) => t.slice(0, 24)).join(" · ") || "none flagged",
+);
+
+/*
+  CANARY: the rule must be able to say NO for the right reason.
+
+  A lone Latin letter between two Thai characters is corruption; a WORD of them
+  is an English term the document really contains. If the second were flagged,
+  every Thai sentence mentioning a system name would become unquotable.
+*/
+record(
+  "pdf: CANARY — one letter between Thai is corrupt, a whole word is not",
+  // guard-allow:no-thai-in-ui — minimal pair
+  runLooksCorrupt("แมiขiาย") === true && runLooksCorrupt("ระบบGITพร้อม") === false,
+  // guard-allow:no-thai-in-ui — minimal pair
+  `lone letter -> ${runLooksCorrupt("แมiขiาย")} · word -> ${runLooksCorrupt("ระบบGITพร้อม")}`,
+);
+
 record(
   "pdf: plain English and numbers are never flagged",
   !runLooksCorrupt("Section 4.3.1 Payment milestones 1,250,000 THB") &&
@@ -892,6 +1033,104 @@ record(
   cls("TOR_final_v3.pdf").isFragment === false,
   "version suffixes and dates must not read as page ranges",
 );
+
+
+// ===========================================================================
+// XLSX RECORDS: a MULTI-ROW header band, a section band, and what must not be
+// lost. Every case here was found by reading the real corpus, not imagined.
+// ===========================================================================
+{
+  const { findHeaderBand } = await import("../src/lib/ingest/xlsx-records.ts");
+
+  // guard-allow:no-thai-in-ui — corpus fixtures, not UI strings.
+  const B = [
+    "No.",                 // 0  key column header, merged down the whole band
+    "System Implementation Process", // 1 group header, merged across 2 columns
+    "Design Specification",// 2  sub-header, left column of the group
+    "Test Case ID",        // 3  sub-header, right column of the group
+    "โครงการ Insee",        // 4  a title band across the table
+    "PJ : INSEE-001",      // 5  the record's id
+    "Payment Gateway",     // 6  a value under Design Specification
+    "EEC001-TC001",        // 7  a value under Test Case ID
+    "Remarks",             // 8  a header whose column holds NO data
+  ];
+  const v = (i: number) => `<v>${i}</v>`;
+  const zip = makeZip([
+    ["xl/workbook.xml",
+      `<workbook xmlns:r="x"><sheets><sheet name="Trace" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels",
+      `<Relationships><Relationship Id="rId1" Target="worksheets/s.xml"/></Relationships>`],
+    ["xl/sharedStrings.xml", `<sst>${B.map((x) => `<si><t>${x}</t></si>`).join("")}</sst>`],
+    ["xl/styles.xml", `<styleSheet><cellXfs><xf numFmtId="0"/></cellXfs></styleSheet>`],
+    ["xl/worksheets/s.xml",
+      `<worksheet><sheetData>` +
+      // row 1: group header — merged across C1:D1, and "No." merged down A1:A2
+      `<row r="1"><c r="A1" t="s">${v(0)}</c><c r="C1" t="s">${v(1)}</c><c r="E1" t="s">${v(8)}</c></row>` +
+      // row 2: the column headers
+      `<row r="2"><c r="C2" t="s">${v(2)}</c><c r="D2" t="s">${v(3)}</c></row>` +
+      // row 3: a title band across every column — a module heading
+      `<row r="3"><c r="A3" t="s">${v(4)}</c><c r="B3" t="s">${v(4)}</c><c r="C3" t="s">${v(4)}</c><c r="D3" t="s">${v(4)}</c></row>` +
+      // rows 4-5: one record
+      `<row r="4"><c r="A4" t="s">${v(5)}</c><c r="C4" t="s">${v(6)}</c></row>` +
+      `<row r="5"><c r="D5" t="s">${v(7)}</c></row>` +
+      `</sheetData><mergeCells count="2"><mergeCell ref="C1:D1"/><mergeCell ref="A1:A2"/></mergeCells></worksheet>`],
+  ]);
+
+  const [sheet] = await extractXlsx(zip);
+  const band = findHeaderBand(sheet);
+  const recs = recordsFromSheet(sheet);
+  const data = recs.filter((r) => r.recordLabel === "PJ : INSEE-001");
+
+  record(
+    "xlsx band: a two-row header is read as ONE band, not a header plus a record",
+    band.bottom === band.top + 1,
+    `band rows ${band.top + 1}-${band.bottom + 1} (0-based ${band.top}..${band.bottom})`,
+  );
+
+  record(
+    "xlsx band: CANARY: the column-header row does not become a record",
+    !recs.some((r) => r.recordLabel === "Design Specification" || r.recordLabel === "Test Case ID"),
+    "its values are column names; as a record they would read as data",
+  );
+
+  const paths = data[0]?.fields.map((f) => f.headerPath.join(" > ")) ?? [];
+  record(
+    "xlsx band: a grouped column carries group AND column, not the group alone",
+    paths.includes("System Implementation Process > Design Specification") &&
+      paths.includes("System Implementation Process > Test Case ID"),
+    paths.join(" | ") || "(no fields)",
+  );
+
+  record(
+    "xlsx band: CANARY: two grouped columns do not share one label",
+    new Set(paths).size === paths.length,
+    "identical labels on different columns is the defect this fixes",
+  );
+
+  record(
+    "xlsx section: a merged band becomes the SECTION of what follows it",
+    data[0]?.section === "โครงการ Insee",
+    `section=${data[0]?.section ?? "(none)"}`,
+  );
+
+  record(
+    "xlsx section: CANARY: and is not emitted as a record of its own",
+    !recs.some((r) => r.recordLabel === "โครงการ Insee" && r.fields.length > 0),
+    "eight identical fields is a citation that says nothing",
+  );
+
+  /*
+    The band swallowed row 2, and `Remarks` labels a column no record fills — so
+    without the preamble record the string would vanish from the corpus. Fifteen
+    real strings did, measured, including a confidentiality marking.
+  */
+  const allText = recs.map((r) => r.text).join("\n");
+  record(
+    "xlsx band: CANARY: a header whose column holds no data is still in the text",
+    allText.includes("Remarks"),
+    "losing content is worse than labelling it awkwardly",
+  );
+}
 
 // ---------------------------------------------------------------------------
 const failed = results.filter((r) => !r.pass);

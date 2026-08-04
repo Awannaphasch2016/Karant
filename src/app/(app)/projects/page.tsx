@@ -2,6 +2,8 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { canCreateProject, seesWholeOrg } from "@/lib/auth/clearance";
 import { NewProjectForm, type ClientOption } from "./NewProjectForm";
+import { ProjectSearch } from "./ProjectSearch";
+import { ProjectActions } from "./ProjectActions";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +45,30 @@ type Coverage = {
   fragments: string[];
 };
 
-export default async function ProjectsPage() {
+/**
+ * Sanitise a filter value before it reaches PostgREST's `or=` DSL.
+ *
+ * That parameter is parsed, not bound: a comma separates conditions and
+ * parentheses group them, so a project called "Acme (Phase 2), Ltd" typed into
+ * the box would be read as filter SYNTAX rather than as text. The result is not
+ * a leak — RLS still decides every row — but it is a 400 or a silently wrong
+ * result set, and a search that fails on the punctuation real project names
+ * contain is a search nobody trusts.
+ *
+ * `%` and `_` go too: they are LIKE wildcards, and every slug here has a
+ * hyphen-free underscore-heavy sibling in the document list where that matters.
+ */
+function safeFilter(raw: string): string {
+  return raw.replace(/[,()%_\\*]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+}
+
+export default async function ProjectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q: qParam } = await searchParams;
+  const query = safeFilter(qParam ?? "");
   const supabase = await createClient();
 
   const { data: whoami } = await supabase.rpc("karant_whoami");
@@ -63,9 +88,21 @@ export default async function ProjectsPage() {
   const canCreate = canCreateProject(me.clearance);
 
   const [{ data: projects, error: projectsError }, { data: clients }] = await Promise.all([
-    supabase
-      .from("projects")
-      .select("id, name, slug, status, client_id, contract_value_thb, created_at")
+    /*
+      Filtered in SQL, over every project this user can see — not over the slice
+      the page renders. Matching the SLUG as well as the name matters here: the
+      names are Thai and the slugs are Latin, so someone without a Thai keyboard
+      can still find a project by typing part of its slug.
+    */
+    (query
+      ? supabase
+          .from("projects")
+          .select("id, name, slug, status, client_id, contract_value_thb, created_at")
+          .or(`name.ilike.%${query}%,slug.ilike.%${query}%`)
+      : supabase
+          .from("projects")
+          .select("id, name, slug, status, client_id, contract_value_thb, created_at")
+    )
       .order("created_at", { ascending: false })
       .limit(PROJECT_LIMIT + 1),
     supabase.from("clients").select("id, name").order("name"),
@@ -117,12 +154,17 @@ export default async function ProjectsPage() {
               : " (only what you are assigned to)"}
           </p>
         </div>
-        {canCreate && <NewProjectForm clients={clientOptions} />}
+        <div className="flex items-center gap-3 flex-wrap">
+          <ProjectSearch total={visible.length} />
+          {canCreate && <NewProjectForm clients={clientOptions} />}
+        </div>
       </div>
 
       {visible.length === 0 ? (
         <div className="k-card p-6">
-          <p className="font-medium text-sm mb-1">No projects yet</p>
+          <p className="font-medium text-sm mb-1">
+            {query ? `No project matches “${query}”` : "No projects yet"}
+          </p>
           <p className="k-muted text-sm">
             {canCreate
               ? "Create the first project, then upload documents into it."
@@ -139,6 +181,13 @@ export default async function ProjectsPage() {
                 <th className="text-left px-3 sm:px-4 py-3 font-medium">Status</th>
                 <th className="text-right px-3 sm:px-4 py-3 font-medium">Documents</th>
                 <th className="text-left px-3 sm:px-4 py-3 font-medium">Corpus readiness</th>
+                {/*
+                  No header text — the column holds verbs, and a label above it
+                  would read as though the table were about deleting.
+                */}
+                <th className="px-2 sm:px-3 py-3 font-medium">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -167,6 +216,22 @@ export default async function ProjectsPage() {
                     </td>
                     <td className="px-3 sm:px-4 py-3">
                       {cov ? <CoverageCell cov={cov} /> : <span className="k-muted">—</span>}
+                    </td>
+                    <td className="px-2 sm:px-3 py-3 text-right whitespace-nowrap">
+                      {/*
+                        `chunkCount` is omitted rather than guessed. This page
+                        knows how many DOCUMENTS a project holds — the coverage
+                        row says so — and nothing about its chunks. A delete
+                        confirmation that invents a number is worse than one
+                        that names only what it can stand behind.
+                      */}
+                      <ProjectActions
+                        compact
+                        projectId={p.id}
+                        projectName={p.name}
+                        status={p.status}
+                        documentCount={cov ? Number(cov.docs_total) : 0}
+                      />
                     </td>
                   </tr>
                 );

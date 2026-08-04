@@ -19,13 +19,13 @@
  * THIS SPENDS REAL MONEY. `--dry` FIRST.
  * ---------------------------------------------------------------------------
  *
- * `--dry` harvests the page images, prices the run and stops. Nothing is sent
+ * `--dry` RENDERS the page images, prices the run and stops. Nothing is sent
  * and nothing is written. Run it, read the number, then run without the flag.
  */
 import { createHash, createHmac } from "node:crypto";
 import pg from "pg";
 import "./load-env.mjs";
-import { harvestPdf } from "../src/lib/ingest/images/harvest.ts";
+import { loadPdfjs } from "../src/lib/ingest/pdfjs-runtime.ts";
 import { ocrDocument } from "../src/lib/ingest/ocr/ocr-run.ts";
 import { estimateOcrUsd } from "../src/lib/ingest/ocr/vision-ocr.ts";
 import { resolveModel } from "../src/lib/ai/catalogue.ts";
@@ -33,6 +33,31 @@ import { makeR2Store } from "./r2-store.mts";
 
 const DRY = process.argv.includes("--dry");
 const LIMIT = Number(process.argv.find((a) => a.startsWith("--pages="))?.split("=")[1] ?? Infinity);
+
+/**
+ * Long edge in pixels for the rendered page.
+ *
+ * 2400, not the 1600 the old encoder targeted, and the reason is measured
+ * rather than assumed. The JBIG2 text layer in these scans is natively
+ * 2305x1620; rendering to 1600 on the long edge produced 1132 pixels of width,
+ * roughly HALF the horizontal detail, which is not enough to keep Thai tone
+ * marks apart.
+ *
+ * Compared on the same page, same model, 2026-08-03:
+ *
+ *     1600 -> 1132x1600   1721 input tokens   "ผูรับจัง"  "จอีดนโมองาน"
+ *     2400 -> 1698x2400   1721 input tokens   "ผู้รับจ้าง" "การจ้างข้าง"
+ *
+ * **Identical input tokens.** The provider normalises an image to its own tile
+ * budget, so the larger render bills the same and simply gives it a sharper
+ * source to downsample. The old assumption that "the model bills on pixels"
+ * held for the harvested images and does not hold here.
+ */
+const LONG_EDGE = 2400;
+
+/** A page below BOTH of these is blank and is not worth paying to transcribe. */
+const INK_MIN = 0.0025;
+const SD_MIN = 3;
 /*
   `--force` re-does documents that already carry vision-OCR chunks.
 
@@ -228,52 +253,157 @@ for (const d of docs) {
   const bytes = new Uint8Array(await (await fetch(req.url, { headers: req.headers })).arrayBuffer());
 
   /*
-    For a scan-only PDF the page IS a single full-page image, so harvesting the
-    XObjects gives the page images directly — no renderer, no canvas.
-  */
-  const { images, unresolved, pageCount } = await harvestPdf(bytes, d.id);
-  /*
-    ENCODE THE RAW PIXELS. This is not optional and it was missed once.
+    RENDER THE PAGE. DO NOT HARVEST ITS IMAGES.
 
-    `harvestPdf` returns pdf.js's RAW pixel buffers — the cascade measurement
-    computes its facts straight from them, which is why the encode was removed.
-    A vision model cannot: it needs an actual PNG or JPEG, and sending raw bytes
-    labelled `image/png` produced a 400 from the provider on every page.
+    ---------------------------------------------------------------------------
+    WHY THIS CHANGED, MEASURED
+    ---------------------------------------------------------------------------
 
-    JPEG at quality 85, downscaled to 1600 on the long edge. Full-resolution
-    PNG is several times the bytes for no legibility gain on a scanned page, and
-    the model bills on pixels either way.
+    This used to say "for a scan-only PDF the page IS a single full-page image,
+    so harvesting the XObjects gives the page images directly — no renderer, no
+    canvas." That is true of a plain scan and false of every mixed-raster one,
+    which is what a "compress to PDF" tool produces.
+
+    Measured 2026-08-03 on `1.WP-PS-SOW-01_SOW`: each page paints TWO image
+    XObjects — a pale JPEG background and a JBIG2 layer carrying the text. The
+    consequences were, in order:
+
+      - pdf.js could not initialise its JBIG2 decoder, so the text layer never
+        resolved. `harvestPdf` reported 40 of 80 images "unresolved" and returned
+        backgrounds only. Fixed in `pdfjs-runtime.ts` — 0 unresolved now
+      - even decoded, that layer is RGBA with the text in the ALPHA channel and
+        RGB black throughout. Encoded to JPEG on its own it is a SOLID BLACK
+        PAGE, which is verbatim what the other SOW's transcription reported:
+        "almost entirely black or not properly scanned"
+
+    Harvesting cannot fix the second problem, because the page is only correct
+    when its layers are COMPOSITED — which is what rendering does and what a
+    list of XObjects cannot express. Rendered, the same page goes from 0.50% ink
+    to 7.90%.
+
+    The cost is a canvas and some CPU. The benefit is 55 pages of this corpus
+    that were transcribed as blank paper, and paid for.
   */
+  const { pdfjs, docParams } = await loadPdfjs();
+  const { createCanvas } = await import("@napi-rs/canvas");
   const sharp = (await import("sharp")).default;
-  const raws = images
-    .filter((i) => i.raw)
-    .sort((a, b) => a.pageIndex - b.pageIndex)
-    .slice(0, LIMIT);
+
+  /*
+    LISTEN FOR DECODE FAILURES rather than silencing them. `verbosity: 0` is what
+    let the original bug run for a whole corpus: a page whose every image failed
+    to decode renders white and looks exactly like a page with nothing on it.
+  */
+  const decodeFailed = new Set<number>();
+  let renderingPage = 0;
+  const realWarn = console.warn;
+  let saidWasmNote = false;
+  console.warn = (...a: unknown[]) => {
+    const line = a.map(String).join(" ");
+    if (/unable to decode image|Jbig2Error|JpxError/i.test(line)) { decodeFailed.add(renderingPage); return; }
+    /*
+      "Unable to load wasm data" reads like a failure and is not one: streaming
+      instantiation does not work under Node, pdf.js falls back to its
+      JavaScript decoder, and the image decodes correctly. Measured — the page
+      renders at 6.32% ink either way. Said once, in words an operator can act
+      on, rather than repeated per document in words that suggest breakage.
+    */
+    if (/instantiateWasm|Unable to load wasm data/i.test(line)) {
+      if (!saidWasmNote) {
+        saidWasmNote = true;
+        realWarn("   (pdf.js is using its JavaScript JBIG2 decoder — the wasm build does not stream under Node. Output is identical, decoding is slower.)");
+      }
+      return;
+    }
+    realWarn(...a);
+  };
 
   const pages: { pageIndex: number; bytes: Uint8Array; width: number; height: number }[] = [];
-  for (const i of raws) {
-    try {
-      const encoded = await sharp(Buffer.from(i.bytes), {
-        raw: { width: i.raw!.width, height: i.raw!.height, channels: i.raw!.channels },
-      }).resize(1600, 1600, { fit: "inside", withoutEnlargement: true })
-        .jpeg({ quality: 85 }).toBuffer();
-      const meta = await sharp(encoded).metadata();
-      pages.push({
-        pageIndex: i.pageIndex,
-        bytes: new Uint8Array(encoded),
-        width: meta.width ?? i.raw!.width,
-        height: meta.height ?? i.raw!.height,
-      });
-    } catch (e) {
-      console.log(`   ! page ${i.pageIndex + 1} could not be encoded: ${(e as Error).message.slice(0, 60)}`);
+  const skipped: string[] = [];
+  let pageCount = 0;
+
+  try {
+    const doc = await pdfjs.getDocument({ data: bytes, useSystemFonts: true, ...docParams }).promise;
+    pageCount = doc.numPages;
+
+    for (let n = 1; n <= Math.min(pageCount, LIMIT); n++) {
+      renderingPage = n;
+      try {
+        const page = await doc.getPage(n);
+        const base = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: LONG_EDGE / Math.max(base.width, base.height) });
+        const w = Math.ceil(viewport.width), h = Math.ceil(viewport.height);
+
+        const canvas = createCanvas(w, h);
+        const ctx = canvas.getContext("2d");
+        /*
+          White first. A transparent canvas encodes to BLACK in JPEG, which has
+          no alpha — and a black page is what the model described last time.
+        */
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, w, h);
+        await page.render({ canvas: canvas as never, canvasContext: ctx as never, viewport }).promise;
+
+        /*
+          REFUSE TO BUY A PAGE WE KNOW IS INCOMPLETE. A decode failure means part
+          of this page is missing, and paying a vision model to describe what
+          survived is exactly how 55 chunks of "the image appears to be mostly
+          blank" entered the index.
+        */
+        if (decodeFailed.has(n)) {
+          skipped.push(`page ${n}: an image failed to decode — not sent`);
+          continue;
+        }
+
+        /*
+          AND REFUSE TO BUY A BLANK ONE. Two signals, as in `render-canary`:
+          either alone has a blind spot. This is the guard that would have
+          stopped the original spend even without the decode check.
+        */
+        const px = ctx.getImageData(0, 0, w, h).data;
+        let ink = 0, tot = 0, sum = 0, sumSq = 0;
+        for (let q = 0; q < px.length; q += 16) {
+          const l = 0.2126 * px[q] + 0.7152 * px[q + 1] + 0.0722 * px[q + 2];
+          sum += l; sumSq += l * l; tot++;
+          if (l < 250) ink++;
+        }
+        const mean = sum / tot;
+        const sd = Math.sqrt(Math.max(0, sumSq / tot - mean * mean));
+        if (ink / tot < INK_MIN || sd < SD_MIN) {
+          skipped.push(`page ${n}: renders blank (ink ${(ink / tot * 100).toFixed(2)}%, sd ${sd.toFixed(1)}) — not sent`);
+          continue;
+        }
+
+        const encoded = await sharp(canvas.toBuffer("image/png")).jpeg({ quality: 85 }).toBuffer();
+        pages.push({ pageIndex: n - 1, bytes: new Uint8Array(encoded), width: w, height: h });
+
+        /*
+          Ink is reported on a dry run because it is the one number that
+          distinguishes a correct render from the bug this replaced. Both pass
+          the blank guard: the broken harvest produced 0.50%, a properly
+          composited page produces about 6%. A price with no ink figure beside it
+          would have looked completely healthy on the day 55 pages were wasted.
+        */
+        if (DRY) console.log(`     page ${n}: ${w}x${h}  ink ${(ink / tot * 100).toFixed(2)}%  sd ${sd.toFixed(1)}`);
+      } catch (e) {
+        skipped.push(`page ${n}: ${(e as Error).message.slice(0, 60)}`);
+      }
     }
+  } finally {
+    console.warn = realWarn;
   }
+
+  /*
+    Named, never silent. A page this script declined to buy is a page with no
+    transcription, and "we skipped it" must not look like "there was nothing
+    there".
+  */
+  for (const line of skipped) console.log(`   ! ${line}`);
 
   const estimate = pages.reduce((n, p) => n + estimateOcrUsd(p.width, p.height, PRICE), 0);
   grandPages += pages.length;
   grandEstimate += estimate;
 
-  console.log(`   ${pages.length} page image(s)${unresolved ? `, ${unresolved} XObject(s) pdf.js had not parsed` : ""}  ~$${estimate.toFixed(3)}`);
+  console.log(`   ${pages.length} page image(s) rendered${skipped.length ? `, ${skipped.length} not sent` : ""}  ~$${estimate.toFixed(3)}`);
 
   if (DRY || !pages.length) continue;
 

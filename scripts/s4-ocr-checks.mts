@@ -311,6 +311,56 @@ check("nothing this suite spent survived — every case rolled back",
   Number(leftover) === LEDGER_BASELINE,
   `${leftover} ocr_page row(s), unchanged from ${LEDGER_BASELINE} at start`);
 
+
+/*
+  --- THE TRANSCRIPTION GUARD ------------------------------------------------
+
+  A vision model asked to transcribe a near-blank scan writes prose ABOUT the
+  page instead of returning nothing. Measured 2026-08-03: 55 of 82 pdf_ocr
+  chunks in this corpus, across the two SOW files, which between them recovered
+  16 and 97 Thai characters against 16,255 for a TOR that transcribed properly.
+*/
+{
+  const { looksLikeNonTranscription } = await import("../src/lib/ingest/ocr/transcription-guard.ts");
+
+  const REFUSALS = [
+    "I can see this image contains a logo or watermark in the lower right portion of the page, " +
+      "but the rest of the page appears to be blank or contains no visible text to transcribe.",
+    "Without being able to read the Thai text clearly, I cannot provide an accurate transcription " +
+      "as requested. If you could provide a higher resolution or clearer scan.",
+    "[The image appears to be mostly blank with minimal text visible. I can see:] GITT [illegible] GIT",
+    "The image appears to be almost entirely black or not properly scanned.",
+  ];
+  check("ocr: a model describing the page is not a transcription",
+    REFUSALS.every((t) => looksLikeNonTranscription(t)),
+    `${REFUSALS.filter((t) => looksLikeNonTranscription(t)).length} of ${REFUSALS.length} detected`);
+
+  /*
+    BOTH SIGNALS ARE REQUIRED, and each fixture below proves one of them earns
+    its place. Dropping either would quarantine a whole class of real page.
+  */
+  const KEEP = [
+    // guard-allow:no-thai-in-ui — a real Thai transcription, as a fixture
+    "ขอบเขตงาน 30 วัน",
+    // Meta-sounding, but it HAS Thai — a real page describing a screenshot.
+    // guard-allow:no-thai-in-ui — a real Thai transcription, as a fixture
+    "the image shows หน้าจอเข้าสู่ระบบ",
+    // English, but a genuine transcription — this corpus has English annexes.
+    "Annex B — Service Level Agreement. Availability shall not fall below 99.5% per calendar month.",
+    "SELECT id, name FROM users WHERE active = true ORDER BY created_at DESC;",
+  ];
+  check("ocr: real transcriptions survive the guard, Thai or English",
+    KEEP.every((t) => !looksLikeNonTranscription(t)),
+    KEEP.filter((t) => looksLikeNonTranscription(t)).map((t) => t.slice(0, 30)).join(" · ") || "all 4 kept");
+
+  check("ocr: CANARY — the same sentence is refused without Thai and kept with it",
+    looksLikeNonTranscription("I can see this page appears to be blank") === true &&
+    looksLikeNonTranscription("I can see this page appears to be blank แต่มีข้อความ") === false,
+    "both halves of the pair behave");
+
+  check("ocr: empty text is not a refusal", !looksLikeNonTranscription("   "));
+}
+
 await c.end();
 console.log(`\n${"=".repeat(72)}`);
 console.log(`${passed} passed · ${failed} failed`);

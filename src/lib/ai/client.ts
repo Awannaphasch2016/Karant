@@ -33,6 +33,29 @@ export type ImageBlock = {
 };
 export type ContentBlock = TextBlock | ImageBlock;
 
+/**
+ * A content block as the Messages API RETURNS one.
+ *
+ * Distinct from `TextBlock`, which is what we SEND: the response carries a
+ * `citations` array that a request never does, and conflating the two would
+ * make the send type quietly optional-heavy for the sake of the receive type.
+ *
+ * Each citation points at its source by INDEX into the documents we sent, which
+ * is why that array's order is load-bearing all the way to `validateCitations`.
+ */
+export type ResponseBlock = {
+  type: string;
+  text?: string;
+  citations?: {
+    type?: string;
+    document_index?: number;
+    document_title?: string | null;
+    cited_text?: string;
+    start_char_index?: number;
+    end_char_index?: number;
+  }[];
+};
+
 export type Message = { role: "user" | "assistant"; content: string | ContentBlock[] };
 
 export type CallRequest = {
@@ -72,6 +95,16 @@ export type CallResult =
       vendorCostUsd?: number;
       /** The vendor's own id for this call, so a ledger line can be traced. */
       requestId?: string;
+      /**
+       * The response's content blocks, unflattened.
+       *
+       * `text` flattens them, which is all any existing caller wants — but
+       * flattening discards the `citations` array attached to each block, and
+       * that array is the only thing tying a sentence to the passage it came
+       * from. Reconstructing that link from the prose afterwards means guessing,
+       * which is precisely what native citations exist to avoid.
+       */
+      blocks: ResponseBlock[];
       /**
        * Whether the vendor billed this through a bring-your-own-key route.
        *
@@ -196,7 +229,7 @@ export async function callModel(req: CallRequest): Promise<CallResult> {
 
   const parsed = (await res.json()) as {
     id?: string;
-    content?: { type: string; text?: string }[];
+    content?: ResponseBlock[];
     usage?: {
       input_tokens?: number;
       output_tokens?: number;
@@ -231,5 +264,10 @@ export async function callModel(req: CallRequest): Promise<CallResult> {
     ...(typeof parsed.usage?.cost === "number" ? { vendorCostUsd: parsed.usage.cost } : {}),
     ...(typeof parsed.usage?.is_byok === "boolean" ? { byok: parsed.usage.is_byok } : {}),
     ...(parsed.id ? { requestId: parsed.id } : {}),
+    /*
+      Returned rather than interpreted here: what a citation MEANS is the answer
+      path's business, and this module should stay a transport.
+    */
+    blocks: parsed.content ?? [],
   };
 }
