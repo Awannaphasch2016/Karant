@@ -4,6 +4,7 @@ import { extractDocx } from "@/lib/ingest/docx";
 import { extractXlsx } from "@/lib/ingest/xlsx";
 import { extractPdf } from "@/lib/ingest/pdf";
 import { nfc } from "@/lib/ingest/normalise";
+import { getT } from "@/lib/i18n/dictionary";
 
 /**
  * Read a file the reader attached to a question.
@@ -64,12 +65,16 @@ export type AttachResult =
   | { ok: false; message: string };
 
 export async function readAttachment(form: FormData): Promise<AttachResult> {
+  const t = await getT();
   const file = form.get("file");
-  if (!(file instanceof File)) return { ok: false, message: "No file was received." };
+  if (!(file instanceof File)) return { ok: false, message: t("act.attach.noFile") };
   if (file.size > MAX_BYTES) {
     return {
       ok: false,
-      message: `${file.name} is ${(file.size / 1024 / 1024).toFixed(1)} MB. Attachments are capped at 8 MB — upload it to the project instead, where there is no limit.`,
+      message: t("act.attach.tooBig", {
+        name: file.name,
+        size: (file.size / 1024 / 1024).toFixed(1),
+      }),
     };
   }
 
@@ -109,7 +114,7 @@ export async function readAttachment(form: FormData): Promise<AttachResult> {
       if (!text.trim()) {
         return {
           ok: false,
-          message: `${name} has no text layer — it is a scan. Reading it needs OCR, which costs money and is metered, so it has to be uploaded to the project rather than attached to a question.`,
+          message: t("act.attach.scan", { name }),
         };
       }
     } else if (
@@ -120,7 +125,7 @@ export async function readAttachment(form: FormData): Promise<AttachResult> {
     } else {
       return {
         ok: false,
-        message: `${name} is a type this cannot read here. Attach .docx, .xlsx, a text-layer .pdf, or a plain text file — or upload it to the project, where more formats are handled.`,
+        message: t("act.attach.badType", { name }),
       };
     }
 
@@ -131,7 +136,7 @@ export async function readAttachment(form: FormData): Promise<AttachResult> {
       match.
     */
     text = nfc(text).trim();
-    if (!text) return { ok: false, message: `${name} produced no readable text.` };
+    if (!text) return { ok: false, message: t("act.attach.noText", { name }) };
 
     const chars = [...text].length;
     const truncated = chars > MAX_CHARS;
@@ -149,7 +154,10 @@ export async function readAttachment(form: FormData): Promise<AttachResult> {
   } catch (err) {
     return {
       ok: false,
-      message: `${name} could not be read: ${err instanceof Error ? err.message : String(err)}`,
+      message: t("act.attach.unreadable", {
+        name,
+        error: err instanceof Error ? err.message : String(err),
+      }),
     };
   }
 }

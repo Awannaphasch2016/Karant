@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { prepareChunkText } from "@/lib/ingest/normalise";
+import { getT } from "@/lib/i18n/dictionary";
 
 /**
  * POST /api/uploads/manual — knowledge that lives in no file.
@@ -58,11 +59,12 @@ type ManualBody = {
 };
 
 export async function POST(request: NextRequest) {
+  const t = await getT();
   let input: ManualBody;
   try {
     input = await request.json();
   } catch {
-    return bad("Body must be JSON.");
+    return bad(t("api.notJson"));
   }
 
   const projectId = typeof input.projectId === "string" ? input.projectId.trim() : "";
@@ -78,9 +80,9 @@ export async function POST(request: NextRequest) {
     : [];
 
   if (!projectId) return bad("projectId is required.");
-  if (title.length < 2) return bad("Give the entry a subject of at least 2 characters.");
+  if (title.length < 2) return bad(t("api.subjectTooShort"));
   if (title.length > MAX_TITLE) return bad(`That subject is longer than ${MAX_TITLE} characters.`);
-  if (!rawBody.trim()) return bad("An entry needs a body.");
+  if (!rawBody.trim()) return bad(t("api.bodyRequired"));
   if (rawBody.length > MAX_BODY) return bad(`That body is longer than ${MAX_BODY} characters.`);
 
   /*

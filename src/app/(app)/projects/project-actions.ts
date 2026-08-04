@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/dictionary";
 
 /**
  * Archive or delete a whole project.
@@ -60,6 +61,7 @@ export async function renameProject(
   projectId: string,
   name: string,
 ): Promise<ProjectResult> {
+  const t = await getT();
   const trimmed = name.trim();
 
   /*
@@ -68,10 +70,10 @@ export async function renameProject(
     a single space while making the project unnameable in every list.
   */
   if (trimmed.length < 2) {
-    return { ok: false, message: "A project name needs at least two characters." };
+    return { ok: false, message: t("act.project.renameTooShort") };
   }
   if (trimmed.length > 200) {
-    return { ok: false, message: "That name is too long — 200 characters at most." };
+    return { ok: false, message: t("act.project.renameTooLong") };
   }
 
   const supabase = await createClient();
@@ -83,7 +85,7 @@ export async function renameProject(
 
   if (error) return { ok: false, message: error.message };
   if (!data?.length) {
-    return { ok: false, message: "You do not have clearance to rename this project." };
+    return { ok: false, message: t("act.project.noRename") };
   }
 
   revalidatePath(`/projects/${projectId}`);
@@ -92,6 +94,7 @@ export async function renameProject(
 }
 
 export async function archiveProject(projectId: string): Promise<ProjectResult> {
+  const t = await getT();
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -102,7 +105,7 @@ export async function archiveProject(projectId: string): Promise<ProjectResult> 
 
   if (error) return { ok: false, message: error.message };
   if (!data?.length) {
-    return { ok: false, message: "You do not have clearance to archive this project." };
+    return { ok: false, message: t("act.project.noArchive") };
   }
 
   revalidatePath(`/projects/${projectId}`);
@@ -111,6 +114,7 @@ export async function archiveProject(projectId: string): Promise<ProjectResult> 
 }
 
 export async function unarchiveProject(projectId: string): Promise<ProjectResult> {
+  const t = await getT();
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -121,7 +125,7 @@ export async function unarchiveProject(projectId: string): Promise<ProjectResult
 
   if (error) return { ok: false, message: error.message };
   if (!data?.length) {
-    return { ok: false, message: "You do not have clearance to change this project." };
+    return { ok: false, message: t("act.project.noChange") };
   }
 
   revalidatePath(`/projects/${projectId}`);
@@ -142,6 +146,7 @@ export async function deleteProject(
   projectId: string,
   expectedName: string,
 ): Promise<ProjectResult> {
+  const t = await getT();
   const supabase = await createClient();
 
   const { data: project } = await supabase
@@ -150,9 +155,9 @@ export async function deleteProject(
     .eq("id", projectId)
     .maybeSingle();
 
-  if (!project) return { ok: false, message: "That project no longer exists." };
+  if (!project) return { ok: false, message: t("act.project.gone") };
   if (project.name !== expectedName) {
-    return { ok: false, message: "The name did not match. Nothing was deleted." };
+    return { ok: false, message: t("act.project.nameMismatch") };
   }
 
   const { data, error } = await supabase
@@ -165,7 +170,7 @@ export async function deleteProject(
   if (!data?.length) {
     return {
       ok: false,
-      message: "You do not have clearance to delete projects. Archiving needs a lower clearance and destroys nothing.",
+      message: t("act.project.noDelete"),
     };
   }
 

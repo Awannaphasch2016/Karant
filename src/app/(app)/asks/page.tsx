@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
 
@@ -29,15 +30,17 @@ export const dynamic = "force-dynamic";
  * — the decision is the artefact, and it would be recorded without its reasons.
  */
 
-const STATE: Record<string, { label: string; chip: string }> = {
-  open: { label: "Waiting", chip: "k-chip-stale" },
-  answered: { label: "Answered", chip: "k-chip-verify" },
-  expired: { label: "Expired", chip: "k-chip-crit" },
-  withdrawn: { label: "Withdrawn", chip: "k-chip-quiet" },
+/* `asks.state` values, each with the chip it wears and the key it reads as. */
+const STATE: Record<string, { labelKey: string; chip: string }> = {
+  open: { labelKey: "asks.state.open", chip: "k-chip-stale" },
+  answered: { labelKey: "asks.state.answered", chip: "k-chip-verify" },
+  expired: { labelKey: "asks.state.expired", chip: "k-chip-crit" },
+  withdrawn: { labelKey: "asks.state.withdrawn", chip: "k-chip-quiet" },
 };
 
 export default async function AsksPage() {
   const supabase = await createClient();
+  const t = await getT();
 
   /*
     RLS decides what comes back. A junior sees the asks their clearance allows;
@@ -55,47 +58,42 @@ export default async function AsksPage() {
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-8">
-      <h1 className="text-xl sm:text-2xl font-bold">Waiting on you</h1>
-      <p className="text-sm k-muted mt-1 mb-6">
-        Where an agent stopped because the decision was not its to make.
-      </p>
+      <h1 className="text-xl sm:text-2xl font-bold">{t("asks.title")}</h1>
+      <p className="text-sm k-muted mt-1 mb-6">{t("asks.lede")}</p>
 
       {asks.length === 0 ? (
         <section className="k-card p-4">
-          <p className="text-sm">Nothing is waiting.</p>
-          <p className="text-sm k-muted mt-2">
-            An agent raises one of these when a question it was given cannot be settled from the
-            documents — a contradiction between two files, a clause that could be read two ways, or
-            a decision with a cost attached. It stops and asks rather than choosing for you.
-          </p>
-          <p className="text-sm k-muted mt-2">
-            Nothing raises one yet. This page exists now so the behaviour is familiar before it
-            first happens on a client&apos;s corpus.
-          </p>
+          <p className="text-sm">{t("asks.nothing")}</p>
+          <p className="text-sm k-muted mt-2">{t("asks.emptyP1")}</p>
+          <p className="text-sm k-muted mt-2">{t("asks.emptyP2")}</p>
         </section>
       ) : (
         <>
           <p className="text-sm k-muted mb-3">
-            {open.length} waiting · {asks.length - open.length} settled
+            {t("asks.summary", { open: open.length, settled: asks.length - open.length })}
           </p>
           <ul className="space-y-3">
             {asks.map((a) => {
-              const s = STATE[a.state as string] ?? { label: a.state as string, chip: "k-chip-quiet" };
+              const s = STATE[a.state as string];
               return (
                 <li key={a.id as string} className="k-card p-3">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`k-chip ${s.chip}`}>{s.label}</span>
+                    <span className={`k-chip ${s?.chip ?? "k-chip-quiet"}`}>
+                      {s ? t(s.labelKey) : (a.state as string)}
+                    </span>
                     {a.deadline && (
                       <span className="text-xs k-muted">
-                        by {new Date(a.deadline as string).toLocaleString("en-GB")}
+                        {t("asks.by", {
+                          when: new Date(a.deadline as string).toLocaleString("en-GB"),
+                        })}
                       </span>
                     )}
                     <Link href={`/asks/${a.id}`} className="ml-auto underline text-sm">
-                      Open
+                      {t("asks.open")}
                     </Link>
                   </div>
                   <p className="mt-1.5 font-semibold" lang="th">
-                    {(a.headline as string) ?? "Untitled escalation"}
+                    {(a.headline as string) ?? t("asks.untitled")}
                   </p>
                   {a.decision_point && (
                     <p className="text-sm k-muted mt-0.5" lang="th">{a.decision_point as string}</p>

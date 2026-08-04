@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/dictionary";
 
 export type BootstrapResult = { ok: true; orgId: string } | { ok: false; message: string };
 
@@ -39,19 +40,20 @@ function withSuffix(base: string, attempt: number): string {
 }
 
 export async function bootstrapOrg(name: string): Promise<BootstrapResult> {
+  const t = await getT();
   const trimmed = name.trim();
   if (trimmed.length < 2) {
-    return { ok: false, message: "That organisation name is too short." };
+    return { ok: false, message: t("onboardingError.nameTooShort") };
   }
   if (trimmed.length > 120) {
-    return { ok: false, message: "That organisation name is longer than 120 characters." };
+    return { ok: false, message: t("onboardingError.nameTooLong") };
   }
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, message: "Not signed in." };
+  if (!user) return { ok: false, message: t("onboardingError.notSignedIn") };
 
   const base = slugify(trimmed);
 
@@ -70,16 +72,16 @@ export async function bootstrapOrg(name: string): Promise<BootstrapResult> {
     if (error.code === UNIQUE_VIOLATION) continue;
 
     if (/not authenticated/i.test(error.message)) {
-      return { ok: false, message: "Your session expired — sign in again." };
+      return { ok: false, message: t("onboardingError.sessionExpired") };
     }
     if (/agent principal/i.test(error.message)) {
-      return { ok: false, message: "This token belongs to an agent. Agents cannot create organisations." };
+      return { ok: false, message: t("onboardingError.agentPrincipal") };
     }
-    return { ok: false, message: `Could not create the organisation: ${error.message}` };
+    return { ok: false, message: t("onboardingError.createFailed", { error: error.message }) };
   }
 
   return {
     ok: false,
-    message: `That name collided with an existing organisation ${SLUG_ATTEMPTS} times — try a different one.`,
+    message: t("onboardingError.slugCollision", { attempts: SLUG_ATTEMPTS }),
   };
 }

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { MemberRow } from "../MemberRow";
-import { ROLE_LADDER, CLEARANCE } from "@/lib/auth/clearance";
+import { ROLE_LADDER, CLEARANCE, roleEntry } from "@/lib/auth/clearance";
+import { getT } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function MembersPage() {
   const supabase = await createClient();
+  const t = await getT();
 
   const { data: whoami } = await supabase.rpc("karant_whoami");
   const me = whoami?.[0];
@@ -48,6 +50,13 @@ export default async function MembersPage() {
   const grantable = ROLE_LADDER.filter((r) => r.rank <= myRank);
   const isOwner = myRank >= CLEARANCE.OWNER;
 
+  /* A stored role that is not on the ladder prints its raw value rather than a
+     guessed translation — an unknown role is a schema change, not a wording one. */
+  const roleLabel = (value: string) => {
+    const entry = roleEntry(value);
+    return entry ? t(entry.labelKey) : value;
+  };
+
   const counts = ROLE_LADDER.map((r) => ({
     ...r,
     n: rows.filter((m: { role: string }) => m.role === r.value).length,
@@ -63,21 +72,23 @@ export default async function MembersPage() {
           {me.org_name}
         </div>
         <div className="flex items-baseline justify-between gap-4 flex-wrap mt-1">
-          <h1 className="text-2xl font-bold">Members &amp; roles</h1>
+          <h1 className="text-2xl font-bold">{t("members.title")}</h1>
           <Link href="/admin" className="k-btn-ghost text-xs px-3 py-1.5">
-            AI settings &amp; audit →
+            {t("members.aiLink")}
           </Link>
         </div>
       </header>
 
       <p className="k-muted text-sm max-w-2xl mb-6">
-        You are <b>{me.role}</b> (clearance {myRank}), so you can grant{" "}
-        {grantable.map((r) => r.label).join(", ")}
-        {isOwner ? " — including owner." : "."}{" "}
+        {t("members.youAre")} <b>{roleLabel(me.role)}</b>{" "}
+        {t(isOwner ? "members.canGrantOwner" : "members.canGrant", {
+          rank: myRank,
+          list: grantable.map((r) => t(r.labelKey)).join(", "),
+        })}{" "}
         {!isOwner && (
           <>
-            Only an owner can grant <b>owner</b>; the database refuses it, not
-            this page.
+            {t("members.onlyOwnerLead")} <b>{t("members.onlyOwnerStrong")}</b>
+            {t("members.onlyOwnerRest")}
           </>
         )}
       </p>
@@ -86,7 +97,7 @@ export default async function MembersPage() {
       <div className="flex gap-2 flex-wrap mb-4">
         {counts.map((r) => (
           <span key={r.value} className="k-chip k-chip-quiet k-tabular">
-            {r.label} · {r.n}
+            {t(r.labelKey)} · {r.n}
           </span>
         ))}
       </div>
@@ -95,9 +106,9 @@ export default async function MembersPage() {
         <table className="w-full text-sm">
           <thead>
             <tr className="k-muted text-[11px] uppercase tracking-wide">
-              <th className="text-left font-medium px-4 py-2.5">Email</th>
-              <th className="text-left font-medium px-4 py-2.5">Role</th>
-              <th className="text-left font-medium px-4 py-2.5">Projects</th>
+              <th className="text-left font-medium px-4 py-2.5">{t("members.col.email")}</th>
+              <th className="text-left font-medium px-4 py-2.5">{t("members.col.role")}</th>
+              <th className="text-left font-medium px-4 py-2.5">{t("members.col.projects")}</th>
               <th className="px-4 py-2.5"></th>
             </tr>
           </thead>
@@ -105,7 +116,7 @@ export default async function MembersPage() {
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-4 py-6 k-muted text-sm">
-                  No members yet. You are the only person in this organisation.
+                  {t("members.none")}
                 </td>
               </tr>
             ) : (
@@ -137,46 +148,38 @@ export default async function MembersPage() {
             borderLeft: "3px solid var(--stale)",
           }}
         >
-          <b>You are the only member.</b> This list is complete — nobody is
-          hidden from it.
-          <div className="k-muted text-xs mt-1.5 leading-relaxed">
-            There is no invite flow yet; it lands with the rest of the
-            multi-user surface. To add someone today: invite them from the
-            Supabase dashboard (Authentication &rarr; Users &rarr; Invite), have
-            them confirm the email, then add them to this org and set their role
-            here.
-          </div>
+          <b>{t("members.onlyStrong")}</b> {t("members.onlyRest")}
+          <div className="k-muted text-xs mt-1.5 leading-relaxed">{t("members.onlyNote")}</div>
         </div>
       )}
 
       <div className="k-muted text-xs mt-3 space-y-1">
         <p>
-          You cannot change your own role — the policy excludes{" "}
-          <code className="k-mono">user_id = auth.uid()</code>. If yours needs
-          changing, another owner has to do it.
+          {t("members.noteSelfLead")}{" "}
+          <code className="k-mono">user_id = auth.uid()</code>
+          {t("members.noteSelfRest")}
         </p>
+        <p>{t("members.noteManager")}</p>
         <p>
-          Manager and above see every project in the organisation regardless of
-          assignment, so the project picker only appears for senior and junior.
-        </p>
-        <p>
-          Every change here is written to <code className="k-mono">permission_audit</code>{" "}
-          by a database trigger, not by this page, and cannot be edited or
-          deleted. <Link href="/admin" style={{ color: "var(--verify)" }}>See the log</Link>.
+          {t("members.noteAuditLead")} <code className="k-mono">permission_audit</code>{" "}
+          {t("members.noteAuditRest")}{" "}
+          <Link href="/admin" style={{ color: "var(--verify)" }}>
+            {t("members.seeLog")}
+          </Link>
         </p>
       </div>
 
       {/* --- the ladder, so the numbers are not folklore ------------------- */}
       <section className="mt-10">
-        <h2 className="text-sm font-bold mb-3">The ladder</h2>
+        <h2 className="text-sm font-bold mb-3">{t("members.ladder.heading")}</h2>
         <div className="k-card overflow-x-auto">
           <table className="w-full text-sm min-w-[520px]">
             <thead>
               <tr className="k-muted text-[11px] uppercase tracking-wide">
-                <th className="text-left font-medium px-4 py-2.5">Role</th>
-                <th className="text-right font-medium px-4 py-2.5">Rank</th>
-                <th className="text-left font-medium px-4 py-2.5">Can grant</th>
-                <th className="text-left font-medium px-4 py-2.5">Notable</th>
+                <th className="text-left font-medium px-4 py-2.5">{t("members.ladder.role")}</th>
+                <th className="text-right font-medium px-4 py-2.5">{t("members.ladder.rank")}</th>
+                <th className="text-left font-medium px-4 py-2.5">{t("members.ladder.canGrant")}</th>
+                <th className="text-left font-medium px-4 py-2.5">{t("members.ladder.notable")}</th>
               </tr>
             </thead>
             <tbody>
@@ -185,17 +188,17 @@ export default async function MembersPage() {
                 const manages = r.rank >= CLEARANCE.ADMIN;
                 return (
                   <tr key={r.value} style={{ borderTop: "1px solid var(--line)" }}>
-                    <td className="px-4 py-2.5 font-medium">{r.label}</td>
+                    <td className="px-4 py-2.5 font-medium">{t(r.labelKey)}</td>
                     <td className="px-4 py-2.5 text-right k-tabular k-mono">{r.rank}</td>
                     <td className="px-4 py-2.5 k-muted">
-                      {manages ? grants.map((g) => g.label).join(", ") : "—"}
+                      {manages ? grants.map((g) => t(g.labelKey)).join(", ") : "—"}
                     </td>
                     <td className="px-4 py-2.5 k-muted text-xs">
-                      {r.rank === CLEARANCE.OWNER && "Only role that can grant owner. The last one cannot be removed."}
-                      {r.rank === CLEARANCE.ADMIN && "Grants permissions. Cannot reach owner."}
-                      {r.rank === CLEARANCE.MANAGER && "Sees every project, contracts and costs. Grants nothing."}
-                      {r.rank === CLEARANCE.SENIOR && "Assigned projects only. Answers agent questions."}
-                      {r.rank === CLEARANCE.JUNIOR && "Assigned projects only. No commercial documents."}
+                      {r.rank === CLEARANCE.OWNER && t("members.ladder.owner")}
+                      {r.rank === CLEARANCE.ADMIN && t("members.ladder.admin")}
+                      {r.rank === CLEARANCE.MANAGER && t("members.ladder.manager")}
+                      {r.rank === CLEARANCE.SENIOR && t("members.ladder.senior")}
+                      {r.rank === CLEARANCE.JUNIOR && t("members.ladder.junior")}
                     </td>
                   </tr>
                 );
@@ -204,11 +207,9 @@ export default async function MembersPage() {
           </table>
         </div>
         <p className="k-muted text-xs mt-2">
-          Ranks are spaced by 10 so a role can be inserted between two existing
-          ones without renumbering. They are defined once, in{" "}
-          <code className="k-mono">role_rank()</code> —{" "}
-          <code className="k-mono">src/lib/auth/clearance.ts</code> mirrors them
-          for rendering and the database decides.
+          {t("members.ladder.noteLead")} <code className="k-mono">role_rank()</code> —{" "}
+          <code className="k-mono">src/lib/auth/clearance.ts</code>{" "}
+          {t("members.ladder.noteRest")}
         </p>
       </section>
     </div>

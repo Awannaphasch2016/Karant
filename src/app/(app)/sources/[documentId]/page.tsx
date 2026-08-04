@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { resolveAnchor, highlightCapability, type ResolvedAnchor } from "@/lib/answer/anchor";
 import { PageView } from "./PageView";
+import { getT, type Translate } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
 
@@ -45,14 +46,10 @@ export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const KIND_LABEL: Record<string, string> = {
-  pdf_text: "PDF text layer",
-  pdf_ocr: "Scanned page (OCR)",
-  xlsx: "Spreadsheet record",
-  ooxml_docx: "Word document",
-  image: "Image caption",
-  plain: "Plain text",
-};
+/* Anchor kinds. An unlisted one prints raw — a new kind is a pipeline change. */
+const KINDS = new Set(["pdf_text", "pdf_ocr", "xlsx", "ooxml_docx", "image", "plain"]);
+const kindLabel = (t: Translate, kind: string) =>
+  KINDS.has(kind) ? t(`source.kind.${kind}`) : kind;
 
 /**
  * What the page tells the reader it has drawn.
@@ -74,35 +71,32 @@ const KIND_LABEL: Record<string, string> = {
  * class of error as reporting absence of a clause as absence of an obligation:
  * the output is confident, plausible, and wrong about how much it knows.
  */
-function capabilityNote(capability: string, hasQuote: boolean): string {
+function capabilityNote(t: Translate, capability: string, hasQuote: boolean): string {
   switch (capability) {
     case "span":
-      return hasQuote
-        ? "The exact quoted span is highlighted on the rendered page."
-        : "The whole cited passage is highlighted. No single quotation was named, " +
-          "so nothing narrower is claimed — a citation from an answer names one and highlights only that.";
+      return t(hasQuote ? "source.capability.spanQuoted" : "source.capability.spanWhole");
     case "box":
-      return "The cited passage is located on the page, but not to the character.";
+      return t("source.capability.box");
     case "record":
-      return "Resolved to a record — its sheet, heading and fields.";
+      return t("source.capability.record");
     case "page":
-      return "Resolved to a page. No coordinates exist for this source, so nothing is drawn on it.";
+      return t("source.capability.page");
     default:
-      return "This source cannot be located more precisely than the document itself.";
+      return t("source.capability.document");
   }
 }
 
-function ChunkSummary({ r, text }: { r: ResolvedAnchor; text: string }) {
+function ChunkSummary({ r, text, t }: { r: ResolvedAnchor; text: string; t: Translate }) {
   if (r.kind === "xlsx") {
     return (
       <div>
         <p className="text-sm">
-          <span className="k-muted">Sheet</span>{" "}
+          <span className="k-muted">{t("source.sheet")}</span>{" "}
           <span lang="th">{r.sheet || "—"}</span>
           {r.record && (
             <>
               {" · "}
-              <span className="k-muted">Record</span> <span lang="th">{r.record}</span>
+              <span className="k-muted">{t("source.record")}</span> <span lang="th">{r.record}</span>
             </>
           )}
         </p>
@@ -129,7 +123,11 @@ function ChunkSummary({ r, text }: { r: ResolvedAnchor; text: string }) {
   if (r.kind === "image") {
     return (
       <p className="text-sm">
-        {r.caption ? <span lang="th">{r.caption}</span> : <span className="k-muted">No caption was produced.</span>}
+        {r.caption ? (
+          <span lang="th">{r.caption}</span>
+        ) : (
+          <span className="k-muted">{t("source.noCaption")}</span>
+        )}
       </p>
     );
   }
@@ -154,6 +152,7 @@ export default async function SourcePage({
   if (!UUID.test(documentId)) notFound();
 
   const supabase = await createClient();
+  const t = await getT();
 
   const { data: doc } = await supabase
     .from("documents")
@@ -182,46 +181,47 @@ export default async function SourcePage({
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-8">
       <p className="text-sm k-muted mb-2">
-        <Link href={`/projects/${doc.project_id}`} className="underline">← Back to the project</Link>
+        <Link href={`/projects/${doc.project_id}`} className="underline">
+          {t("source.back")}
+        </Link>
       </p>
 
       <h1 className="text-xl sm:text-2xl font-bold break-words" lang="th">{doc.filename}</h1>
 
       <p className="text-sm k-muted mt-1">
-        {doc.doc_type ?? "Unclassified"} · {doc.page_count ?? 0} page(s) · {chunks.length} indexed passage(s)
-        {doc.has_text_layer === false && " · no text layer"}
+        {t("source.meta", {
+          docType: doc.doc_type ?? t("source.unclassified"),
+          pages: doc.page_count ?? 0,
+          chunks: chunks.length,
+        })}
+        {doc.has_text_layer === false && t("source.noTextLayer")}
       </p>
 
       {doc.thai_glyph_corrupt && (
-        <p className="k-chip k-chip-stale mt-3 inline-block">
-          Some text in this file is glyph-corrupt and cannot be quoted.
-        </p>
+        <p className="k-chip k-chip-stale mt-3 inline-block">{t("source.glyphCorrupt")}</p>
       )}
 
       {!doc.storage_key && (
-        <p className="k-muted text-sm mt-3">
-          This document was entered manually and has no stored file to display.
-        </p>
+        <p className="k-muted text-sm mt-3">{t("source.manualEntry")}</p>
       )}
 
       {selected && (
         <section className="k-card mt-6 p-4">
           <h2 className="font-semibold">
-            The cited passage
+            {t("source.citedPassage")}
             <span className="k-muted font-normal">
-              {" "}— {KIND_LABEL[selected.resolved.kind] ?? selected.resolved.kind}
-              {selected.page_index !== null && `, page ${(selected.page_index ?? 0) + 1}`}
+              {" "}— {kindLabel(t, selected.resolved.kind)}
+              {selected.page_index !== null &&
+                t("source.page", { page: (selected.page_index ?? 0) + 1 })}
             </span>
           </h2>
 
           <p className="text-sm k-muted mt-1">
-            {capabilityNote(highlightCapability(selected.resolved), Boolean(q))}
+            {capabilityNote(t, highlightCapability(selected.resolved), Boolean(q))}
           </p>
 
           {selected.citable === false && (
-            <p className="k-chip k-chip-stale mt-3 inline-block">
-              This passage may inform an answer but is never quoted verbatim.
-            </p>
+            <p className="k-chip k-chip-stale mt-3 inline-block">{t("source.neverQuoted")}</p>
           )}
 
           {q && (
@@ -238,42 +238,42 @@ export default async function SourcePage({
                 quote={q ?? null}
               />
             ) : (
-              <ChunkSummary r={selected.resolved} text={selected.text ?? ""} />
+              <ChunkSummary r={selected.resolved} text={selected.text ?? ""} t={t} />
             )}
           </div>
         </section>
       )}
 
       <h2 className="font-semibold mt-8 mb-2">
-        {selected ? "Every indexed passage" : "Indexed passages"}
+        {selected ? t("source.everyPassage") : t("source.indexedPassages")}
       </h2>
 
       {chunks.length === 0 ? (
-        <p className="k-muted text-sm">
-          Nothing is indexed for this document yet, so no answer can cite it.
-        </p>
+        <p className="k-muted text-sm">{t("source.nothingIndexed")}</p>
       ) : (
         <ul className="space-y-3">
           {chunks.map((c) => (
             <li key={c.id} className="k-card p-3">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="k-chip k-chip-quiet">
-                  {KIND_LABEL[c.resolved.kind] ?? c.resolved.kind}
-                </span>
+                <span className="k-chip k-chip-quiet">{kindLabel(t, c.resolved.kind)}</span>
                 {c.page_index !== null && (
-                  <span className="k-muted">page {(c.page_index ?? 0) + 1}</span>
+                  <span className="k-muted">
+                    {t("source.pageLabel", { page: (c.page_index ?? 0) + 1 })}
+                  </span>
                 )}
-                {c.citable === false && <span className="k-chip k-chip-stale">not quotable</span>}
+                {c.citable === false && (
+                  <span className="k-chip k-chip-stale">{t("source.notQuotable")}</span>
+                )}
                 {c.quality_flag && <span className="k-chip k-chip-stale">{c.quality_flag}</span>}
                 <Link
                   href={`/sources/${doc.id}?chunk=${c.id}`}
                   className="ml-auto underline"
                 >
-                  Show it
+                  {t("source.showIt")}
                 </Link>
               </div>
               <div className="mt-2">
-                <ChunkSummary r={c.resolved} text={c.text ?? ""} />
+                <ChunkSummary r={c.resolved} text={c.text ?? ""} t={t} />
               </div>
             </li>
           ))}

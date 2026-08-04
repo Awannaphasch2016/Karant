@@ -7,6 +7,7 @@ import {
   presign,
   signedRequest,
 } from "@/lib/r2/sign";
+import { getT } from "@/lib/i18n/dictionary";
 
 /**
  * POST /api/uploads/init — decide what an upload costs before it costs it.
@@ -61,11 +62,12 @@ function bad(message: string, status = 400) {
 }
 
 export async function POST(request: NextRequest) {
+  const t = await getT();
   let body: InitBody;
   try {
     body = await request.json();
   } catch {
-    return bad("Body must be JSON.");
+    return bad(t("api.notJson"));
   }
 
   const projectId = typeof body.projectId === "string" ? body.projectId.trim() : "";
@@ -91,7 +93,7 @@ export async function POST(request: NextRequest) {
   }
   const me = whoami?.[0];
   if (!me) {
-    return bad("This account does not belong to an organisation yet.", 403);
+    return bad(t("api.noOrg"), 403);
   }
   const orgId: string = me.org_id;
 
@@ -115,7 +117,7 @@ export async function POST(request: NextRequest) {
     return bad(`Could not read the project: ${projectError.message}`);
   }
   if (!project) {
-    return bad("That project is not available to you.", 403);
+    return bad(t("api.projectUnavailable"), 403);
   }
 
   /*

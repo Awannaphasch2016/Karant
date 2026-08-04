@@ -6,7 +6,8 @@ import { changeRole, setProjectAssignment } from "./actions";
 // ranks, which is precisely what 0003_roles.sql warns against — it exists so
 // "you change ONE number in role_rank() and not a single policy breaks", and a
 // second copy in a component is how that stops being true.
-import { ROLE_LADDER, CLEARANCE } from "@/lib/auth/clearance";
+import { ROLE_LADDER, CLEARANCE, roleEntry } from "@/lib/auth/clearance";
+import { useT } from "@/lib/i18n/provider";
 
 const CHIP: Record<string, string> = {
   owner: "k-chip-crit",     // rarest and most powerful — should stand out
@@ -25,6 +26,7 @@ export function MemberRow({
   projects: Array<{ id: string; name: string }>;
   myClearance: number;
 }) {
+  const t = useT();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [open, setOpen] = useState(false);
@@ -75,11 +77,13 @@ export function MemberRow({
       <tr style={{ borderTop: "1px solid var(--line)" }}>
         <td className="px-4 py-2.5">
           {member.email}
-          {member.is_self && <span className="k-chip k-chip-quiet ml-2">you</span>}
+          {member.is_self && <span className="k-chip k-chip-quiet ml-2">{t("members.row.you")}</span>}
         </td>
         <td className="px-4 py-2.5">
           {locked ? (
-            <span className={`k-chip ${CHIP[member.role]}`}>{member.role}</span>
+            <span className={`k-chip ${CHIP[member.role]}`}>
+              {roleEntry(member.role) ? t(`roles.${member.role}`) : member.role}
+            </span>
           ) : (
             <select
               className="k-select text-sm px-2 py-1"
@@ -89,19 +93,23 @@ export function MemberRow({
             >
               {ROLE_LADDER.filter((r) => r.rank <= myClearance).map((r) => (
                 <option key={r.value} value={r.value}>
-                  {r.label}
+                  {t(r.labelKey)}
                 </option>
               ))}
             </select>
           )}
         </td>
         <td className="px-4 py-2.5 k-muted">
-          {showProjects ? `${member.project_count} project${member.project_count === 1 ? "" : "s"}` : "all"}
+          {showProjects
+            ? member.project_count === 1
+              ? t("members.row.projectsOne")
+              : t("members.row.projectsMany", { count: member.project_count })
+            : t("members.row.all")}
         </td>
         <td className="px-4 py-2.5 text-right">
           {showProjects && (
             <button className="k-btn-ghost text-xs px-2.5 py-1" onClick={toggleProjects}>
-              {open ? "Close" : "Assign"}
+              {open ? t("members.row.close") : t("members.row.assign")}
             </button>
           )}
         </td>

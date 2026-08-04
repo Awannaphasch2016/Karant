@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { AuthCard, AuthCardMark } from "../AuthCard";
 import { updatePassword } from "../actions";
 import { checkPassword, passwordStrength, PASSWORD_MIN_LENGTH } from "../form-constants";
+import type { PasswordProblem } from "@/lib/auth/password-policy";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Set a new password, having arrived through a recovery link.
@@ -23,9 +25,10 @@ export function ResetPasswordForm({ email }: { email: string }) {
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [problems, setProblems] = useState<string[]>([]);
+  const [problems, setProblems] = useState<PasswordProblem[]>([]);
   const [done, setDone] = useState(false);
   const router = useRouter();
+  const t = useT();
 
   const localCheck = checkPassword(password, email);
   const strength = passwordStrength(password);
@@ -63,18 +66,16 @@ export function ResetPasswordForm({ email }: { email: string }) {
     return (
       <AuthCard>
         <AuthCardMark />
-        <h1 className="text-xl font-bold mb-1">Password changed</h1>
+        <h1 className="text-xl font-bold mb-1">{t("auth.reset.doneTitle")}</h1>
         <p className="k-muted text-sm">
-          Your password for <span className="k-mono">{email}</span> has been updated, and you are
-          signed in on this device.
+          {t("auth.reset.doneBody", { email })}
         </p>
         <p className="k-muted text-sm mt-3">
-          Other devices keep their existing sessions. If you are resetting because someone else may
-          have had access, sign out everywhere from your account settings.
+          {t("auth.reset.doneOtherDevices")}
         </p>
         <p className="text-sm mt-5">
           <Link href="/projects" style={{ color: "var(--verify)" }}>
-            Go to your projects
+            {t("auth.reset.goToProjects")}
           </Link>
         </p>
       </AuthCard>
@@ -84,15 +85,14 @@ export function ResetPasswordForm({ email }: { email: string }) {
   return (
     <AuthCard>
       <AuthCardMark />
-      <h1 className="text-xl font-bold mb-1">Choose a new password</h1>
+      <h1 className="text-xl font-bold mb-1">{t("auth.reset.title")}</h1>
       <p className="k-muted text-sm mb-5">
-        For <span className="k-mono">{email}</span>. If that is not your account, close this page —
-        the link was meant for someone else.
+        {t("auth.reset.ledeFor", { email })}
       </p>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-xs k-muted">New password</span>
+          <span className="text-xs k-muted">{t("auth.fields.newPassword")}</span>
           <input
             type="password"
             name="password"
@@ -105,7 +105,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
             disabled={busy}
           />
           <span className="k-muted text-[11px]">
-            At least {PASSWORD_MIN_LENGTH} characters. A passphrase beats a short complicated one.
+            {t("auth.passwordHint", { min: PASSWORD_MIN_LENGTH })}
           </span>
         </label>
 
@@ -113,13 +113,13 @@ export function ResetPasswordForm({ email }: { email: string }) {
         {password.length > 0 && !localCheck.ok && (
           <ul className="text-[11px] k-muted list-disc pl-4 space-y-0.5">
             {localCheck.problems.map((p) => (
-              <li key={p}>{p}</li>
+              <li key={p.key}>{t(p.key, p.vars)}</li>
             ))}
           </ul>
         )}
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs k-muted">Repeat new password</span>
+          <span className="text-xs k-muted">{t("auth.fields.repeatPassword")}</span>
           <input
             type="password"
             name="confirm"
@@ -132,7 +132,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
           />
           {confirm.length > 0 && confirm !== password && (
             <span className="text-[11px]" style={{ color: "var(--crit)" }}>
-              The two passwords do not match.
+              {t("auth.passwordsDiffer")}
             </span>
           )}
         </label>
@@ -147,7 +147,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
             {problems.length > 0 && (
               <ul className="mt-1 list-disc pl-4 space-y-0.5">
                 {problems.map((p) => (
-                  <li key={p}>{p}</li>
+                  <li key={p.key}>{t(p.key, p.vars)}</li>
                 ))}
               </ul>
             )}
@@ -159,9 +159,9 @@ export function ResetPasswordForm({ email }: { email: string }) {
           className="k-btn px-4 py-2 text-sm mt-1"
           disabled={busy || password.length === 0 || password !== confirm}
         >
-          {busy ? "Saving…" : "Set new password"}
+          {busy ? t("auth.reset.submitting") : t("auth.reset.submit")}
         </button>
-        <span className="k-muted text-[11px]">Strength: {strength}/4</span>
+        <span className="k-muted text-[11px]">{t("auth.reset.strength", { score: strength })}</span>
       </form>
     </AuthCard>
   );

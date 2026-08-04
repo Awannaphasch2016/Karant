@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/dictionary";
 import { safeNext } from "@/lib/auth/safe-next";
 import { AuthForm } from "../AuthForm";
 
@@ -12,6 +13,7 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   const { next, error } = await searchParams;
+  const t = await getT();
 
   // The middleware already redirects a signed-in user away from here, but the
   // page must hold on its own: middleware can be bypassed by a direct render
@@ -35,12 +37,12 @@ export default async function LoginPage({
       footer={
         <>
           <Link href="/forgot-password" style={{ color: "var(--verify)" }}>
-            Forgot your password?
+            {t("auth.signIn.forgot")}
           </Link>
           <br />
-          No account yet?{" "}
+          {t("auth.signIn.noAccount")}{" "}
           <Link href="/signup" style={{ color: "var(--verify)" }}>
-            Create one
+            {t("auth.signIn.createOne")}
           </Link>
         </>
       }

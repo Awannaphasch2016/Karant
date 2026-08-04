@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/dictionary";
 
 /**
  * Server actions for the permission dashboard.
@@ -22,8 +23,9 @@ import { createClient } from "@/lib/supabase/server";
 type Result = { ok: boolean; message: string };
 
 export async function changeRole(userId: string, role: string): Promise<Result> {
+  const t = await getT();
   if (!["owner", "manager", "senior", "junior"].includes(role)) {
-    return { ok: false, message: "That is not a valid role." };
+    return { ok: false, message: t("act.admin.badRole") };
   }
 
   const supabase = await createClient();
@@ -38,23 +40,21 @@ export async function changeRole(userId: string, role: string): Promise<Result> 
     if (error.code === "23514" || /no owner/i.test(error.message)) {
       return {
         ok: false,
-        message: "An organisation must keep at least one owner — promote someone else first.",
+        message: t("act.admin.lastOwner"),
       };
     }
-    return { ok: false, message: `Change failed: ${error.message}` };
+    return { ok: false, message: t("act.admin.changeFailed", { error: error.message }) };
   }
 
   if (!data?.length) {
     return {
       ok: false,
-      message:
-        "You cannot make that change — you cannot edit your own role, " +
-        "and you cannot grant a role above your own.",
+      message: t("act.admin.refused"),
     };
   }
 
   revalidatePath("/admin");
-  return { ok: true, message: "Role changed." };
+  return { ok: true, message: t("act.admin.roleChanged") };
 }
 
 export async function setProjectAssignment(
@@ -62,6 +62,7 @@ export async function setProjectAssignment(
   projectId: string,
   assigned: boolean,
 ): Promise<Result> {
+  const t = await getT();
   const supabase = await createClient();
 
   if (assigned) {
@@ -70,13 +71,13 @@ export async function setProjectAssignment(
       .select("org_id")
       .eq("id", projectId)
       .single();
-    if (!proj) return { ok: false, message: "That project does not exist." };
+    if (!proj) return { ok: false, message: t("act.admin.projectGone") };
 
     const { error } = await supabase
       .from("project_members")
       .insert({ org_id: proj.org_id, project_id: projectId, user_id: userId });
     if (error && error.code !== "23505") {
-      return { ok: false, message: `Assignment failed: ${error.message}` };
+      return { ok: false, message: t("act.admin.assignFailed", { error: error.message }) };
     }
   } else {
     const { error } = await supabase
@@ -84,7 +85,7 @@ export async function setProjectAssignment(
       .delete()
       .eq("project_id", projectId)
       .eq("user_id", userId);
-    if (error) return { ok: false, message: `Unassignment failed: ${error.message}` };
+    if (error) return { ok: false, message: t("act.admin.unassignFailed", { error: error.message }) };
   }
 
   revalidatePath("/admin");

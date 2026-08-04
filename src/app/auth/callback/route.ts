@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/auth/safe-next";
+import { getT, type Translate } from "@/lib/i18n/dictionary";
 
 /**
  * Where an emailed Supabase link lands.
@@ -34,6 +35,7 @@ import { safeNext } from "@/lib/auth/safe-next";
  */
 
 export async function GET(request: NextRequest) {
+  const t = await getT();
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const next = safeNext(url.searchParams.get("next"));
@@ -48,13 +50,13 @@ export async function GET(request: NextRequest) {
   const error = url.searchParams.get("error_description") ?? url.searchParams.get("error");
   if (error) {
     const back = new URL("/login", url.origin);
-    back.searchParams.set("error", readable(error));
+    back.searchParams.set("error", readable(t, error));
     return NextResponse.redirect(back);
   }
 
   if (!code) {
     const back = new URL("/login", url.origin);
-    back.searchParams.set("error", "That link is incomplete. Request a new one.");
+    back.searchParams.set("error", t("link.incomplete"));
     return NextResponse.redirect(back);
   }
 
@@ -71,7 +73,7 @@ export async function GET(request: NextRequest) {
     */
     back.searchParams.set(
       "error",
-      "That link could not be used. It may have expired, been used already, or been opened in a different browser than the one that requested it.",
+      t("link.unusable"),
     );
     return NextResponse.redirect(back);
   }
@@ -80,11 +82,11 @@ export async function GET(request: NextRequest) {
 }
 
 /** Supabase's machine phrasing, in words someone can act on. */
-function readable(raw: string): string {
+function readable(t: Translate, raw: string): string {
   const m = raw.toLowerCase();
-  if (m.includes("expired")) return "That link has expired. Request a new one.";
+  if (m.includes("expired")) return t("link.expired");
   if (m.includes("access_denied") || m.includes("denied")) {
-    return "That link is no longer valid. Request a new one.";
+    return t("link.invalid");
   }
-  return "That link could not be used. Request a new one.";
+  return t("link.generic");
 }

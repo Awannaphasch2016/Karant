@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { uploadFiles, type FileProgress, type FileState } from "@/lib/ingest/upload";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * The upload surface — SPRINTS.md S2 items 5 and 6.
@@ -19,26 +20,32 @@ import { uploadFiles, type FileProgress, type FileState } from "@/lib/ingest/upl
 
 type Project = { id: string; name: string };
 
-const STATE_LABEL: Record<FileState, string> = {
-  queued: "Queued",
-  hashing: "Hashing",
-  expanding: "Expanding archive",
-  // Deliberately not "Stored". The container is read and discarded; only its
-  // entries become documents. See the note in uploadFiles().
-  expanded: "Expanded — entries below",
-  uploading: "Uploading",
-  recording: "Recording",
-  // Stored, but not yet answerable. Distinct from "Indexed" on purpose — a user
-  // told a file is ready will ask questions of it, and a stored-but-unindexed
-  // document answers none of them while looking present.
-  done: "Stored",
-  extracting: "Extracting",
-  indexed: "Indexed — searchable",
-  needs_ocr: "No text layer — needs OCR",
-  deduped: "Skipped, duplicate",
-  blank_template: "Blank template — no content",
-  fragment: "Fragment — partial document",
-  failed: "Failed",
+/*
+  KEYS. `FileState` is a union the pipeline emits and never changes; the words
+  shown for it are interface. The distinctions the comments below defend are
+  carried in the dictionary values, in both languages:
+
+  · `expanded` is deliberately not "Stored" — the container is read and
+    discarded, and only its entries become documents (see `uploadFiles()`).
+  · `done` is "Stored", NOT "Indexed" — a user told a file is ready will ask
+    questions of it, and a stored-but-unindexed document answers none of them
+    while looking present.
+*/
+const STATE_KEY: Record<FileState, string> = {
+  queued: "upload.state.queued",
+  hashing: "upload.state.hashing",
+  expanding: "upload.state.expanding",
+  expanded: "upload.state.expanded",
+  uploading: "upload.state.uploading",
+  recording: "upload.state.recording",
+  done: "upload.state.done",
+  extracting: "upload.state.extracting",
+  indexed: "upload.state.indexed",
+  needs_ocr: "upload.state.needs_ocr",
+  deduped: "upload.state.deduped",
+  blank_template: "upload.state.blank_template",
+  fragment: "upload.state.fragment",
+  failed: "upload.state.failed",
 };
 
 /** Maps to the palette already used across the app. */
@@ -76,6 +83,7 @@ function formatBytes(n: number): string {
 }
 
 export function UploadPanel({ projects }: { projects: Project[] }) {
+  const t = useT();
   const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
   const [rows, setRows] = useState<FileProgress[]>([]);
   const [running, setRunning] = useState(false);
@@ -146,11 +154,16 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setManualMsg({ ok: false, text: String(data.error ?? `Failed (${res.status})`) });
+        setManualMsg({
+          ok: false,
+          text: String(data.error ?? t("upload.manual.failed", { status: res.status })),
+        });
       } else {
         setManualMsg({
           ok: true,
-          text: `Saved and indexed — ${data.charLength} characters${data.segmented ? ", Thai segmented for search" : ""}.`,
+          text: t(data.segmented ? "upload.manual.savedSegmented" : "upload.manual.saved", {
+            chars: data.charLength,
+          }),
         });
         setTitle("");
         setBody("");
@@ -161,7 +174,7 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
     } finally {
       setManualBusy(false);
     }
-  }, [projectId, title, body, tags]);
+  }, [projectId, title, body, tags, t]);
 
   const summary = useMemo(() => {
     const by = (s: FileState) => rows.filter((r) => r.state === s).length;
@@ -186,11 +199,8 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
   if (!projects.length) {
     return (
       <div className="k-card p-4 text-sm">
-        <b>No projects yet.</b>
-        <div className="k-muted mt-1">
-          Create a project first — documents belong to one, and the database refuses an upload
-          that does not name a project you can reach.
-        </div>
+        <b>{t("upload.noProjectsTitle")}</b>
+        <div className="k-muted mt-1">{t("upload.noProjectsBody")}</div>
       </div>
     );
   }
@@ -199,7 +209,7 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
     <div className="space-y-8">
       {/* --- where ------------------------------------------------------- */}
       <div className="flex items-center gap-3 flex-wrap">
-        <label htmlFor="project" className="text-sm font-medium">Project</label>
+        <label htmlFor="project" className="text-sm font-medium">{t("upload.project")}</label>
         <select
           id="project"
           className="k-select px-3 py-2 text-sm"
@@ -227,11 +237,9 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
             transition: "border-color .12s",
           }}
         >
-          <div className="text-sm font-medium">Drop files or a .zip here</div>
+          <div className="text-sm font-medium">{t("upload.drop")}</div>
           <div className="k-muted text-xs mt-1.5 max-w-lg mx-auto leading-relaxed">
-            Files go straight to storage from your browser — nothing passes through the server.
-            An archive is expanded here and each file inside is hashed on its own, so a duplicate
-            folder inside it is skipped rather than stored twice.
+            {t("upload.dropNote")}
           </div>
           <input
             ref={inputRef}
@@ -249,7 +257,7 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
             onClick={() => inputRef.current?.click()}
             disabled={running}
           >
-            Choose files
+            {t("upload.choose")}
           </button>
           {running && (
             <button
@@ -257,7 +265,7 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
               className="k-btn-ghost text-xs px-3 py-1.5 mt-4 ml-2"
               onClick={() => abortRef.current?.abort()}
             >
-              Stop
+              {t("upload.stop")}
             </button>
           )}
         </div>
@@ -265,13 +273,37 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
         {rows.length > 0 && (
           <>
             <div className="flex gap-2 flex-wrap mt-4 mb-2">
-              <span className="k-chip k-chip-quiet k-tabular">{summary.total} total</span>
-              {summary.busy > 0 && <span className="k-chip k-chip-quiet k-tabular">{summary.busy} in progress</span>}
-              <span className="k-chip k-chip-quiet k-tabular">{summary.stored} stored</span>
-              {summary.indexed > 0 && <span className="k-chip k-chip-quiet k-tabular">{summary.indexed} indexed</span>}
-              {summary.needsOcr > 0 && <span className="k-chip k-chip-quiet k-tabular">{summary.needsOcr} need OCR</span>}
-              {summary.deduped > 0 && <span className="k-chip k-chip-quiet k-tabular">{summary.deduped} deduped</span>}
-              {summary.failed > 0 && <span className="k-chip k-chip-quiet k-tabular">{summary.failed} failed</span>}
+              <span className="k-chip k-chip-quiet k-tabular">
+                {t("upload.chip.total", { count: summary.total })}
+              </span>
+              {summary.busy > 0 && (
+                <span className="k-chip k-chip-quiet k-tabular">
+                  {t("upload.chip.busy", { count: summary.busy })}
+                </span>
+              )}
+              <span className="k-chip k-chip-quiet k-tabular">
+                {t("upload.chip.stored", { count: summary.stored })}
+              </span>
+              {summary.indexed > 0 && (
+                <span className="k-chip k-chip-quiet k-tabular">
+                  {t("upload.chip.indexed", { count: summary.indexed })}
+                </span>
+              )}
+              {summary.needsOcr > 0 && (
+                <span className="k-chip k-chip-quiet k-tabular">
+                  {t("upload.chip.needsOcr", { count: summary.needsOcr })}
+                </span>
+              )}
+              {summary.deduped > 0 && (
+                <span className="k-chip k-chip-quiet k-tabular">
+                  {t("upload.chip.deduped", { count: summary.deduped })}
+                </span>
+              )}
+              {summary.failed > 0 && (
+                <span className="k-chip k-chip-quiet k-tabular">
+                  {t("upload.chip.failed", { count: summary.failed })}
+                </span>
+              )}
             </div>
 
             {/*
@@ -284,9 +316,9 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
               <table className="w-full text-sm min-w-[34rem]">
                 <thead>
                   <tr className="k-muted text-[11px] uppercase tracking-wide">
-                    <th className="text-left font-medium px-4 py-2.5">File</th>
-                    <th className="text-right font-medium px-4 py-2.5">Size</th>
-                    <th className="text-left font-medium px-4 py-2.5">State</th>
+                    <th className="text-left font-medium px-4 py-2.5">{t("upload.col.file")}</th>
+                    <th className="text-right font-medium px-4 py-2.5">{t("upload.col.size")}</th>
+                    <th className="text-left font-medium px-4 py-2.5">{t("upload.col.state")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -302,20 +334,19 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
                         <span lang="th">{r.archivePath ?? r.name}</span>
                         {r.nameInferred && (
                           <span className="k-muted text-[11px] ml-2">
-                            name decoded as {r.nameEncoding} (the archive did not say)
+                            {t("upload.nameDecoded", { encoding: r.nameEncoding ?? "" })}
                           </span>
                         )}
                         {r.state === "deduped" && r.duplicateOf && (
                           <div className="k-muted text-xs mt-0.5">
-                            duplicate of <span lang="th">{r.duplicateOf}</span> — nothing was uploaded
+                            {t("upload.duplicateOfLead")} <span lang="th">{r.duplicateOf}</span>{" "}
+                            {t("upload.duplicateOfRest")}
                           </div>
                         )}
                         {r.state === "failed" && (
                           <div className="text-xs mt-0.5" style={{ color: "var(--danger, #d33)" }}>
                             {r.error}
-                            {r.retryable
-                              ? " — this one is worth retrying."
-                              : " — retrying will not change this."}
+                            {r.retryable ? t("upload.retryable") : t("upload.notRetryable")}
                           </div>
                         )}
                       </td>
@@ -324,7 +355,7 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
                       </td>
                       <td className="px-4 py-2.5" style={{ minWidth: 190 }}>
                         <span className="text-xs" style={{ color: stateColour(r.state) }}>
-                          {STATE_LABEL[r.state]}
+                          {t(STATE_KEY[r.state])}
                         </span>
                         {isBusy(r.state) && (
                           <div
@@ -356,24 +387,20 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
 
       {/* --- manual entry ------------------------------------------------ */}
       <section>
-        <h2 className="text-sm font-bold mb-1">Write it down instead</h2>
-        <p className="k-muted text-sm max-w-2xl mb-3 leading-relaxed">
-          For knowledge that lives in no file — a decision taken on a call, a constraint someone
-          remembers. It is stored and indexed immediately, with no extraction step, and is
-          searchable straight away.
-        </p>
+        <h2 className="text-sm font-bold mb-1">{t("upload.manual.heading")}</h2>
+        <p className="k-muted text-sm max-w-2xl mb-3 leading-relaxed">{t("upload.manual.lede")}</p>
 
         <div className="k-card p-4 space-y-3">
           <input
             className="k-select px-3 py-2 text-sm w-full"
-            placeholder="Subject"
+            placeholder={t("upload.manual.subject")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={200}
           />
           <textarea
             className="k-select px-3 py-2 text-sm w-full"
-            placeholder="Body — Thai or English"
+            placeholder={t("upload.manual.body")}
             rows={6}
             value={body}
             onChange={(e) => setBody(e.target.value)}
@@ -381,7 +408,7 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
           />
           <input
             className="k-select px-3 py-2 text-sm w-full"
-            placeholder="Tags, comma separated (optional)"
+            placeholder={t("upload.manual.tags")}
             value={tags}
             onChange={(e) => setTags(e.target.value)}
           />
@@ -392,7 +419,7 @@ export function UploadPanel({ projects }: { projects: Project[] }) {
               onClick={() => void submitManual()}
               disabled={manualBusy || title.trim().length < 2 || !body.trim()}
             >
-              {manualBusy ? "Saving…" : "Save entry"}
+              {manualBusy ? t("upload.manual.saving") : t("upload.manual.save")}
             </button>
             {manualMsg && (
               <span

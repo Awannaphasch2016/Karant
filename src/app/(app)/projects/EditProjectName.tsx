@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { renameProject } from "./project-actions";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Rename a project in place.
@@ -25,6 +26,7 @@ export function EditProjectName({
   name: string;
   slug: string;
 }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
   const [error, setError] = useState<string | null>(null);
@@ -63,9 +65,9 @@ export function EditProjectName({
             type="button"
             onClick={() => setEditing(true)}
             className="k-btn-ghost text-[11px] px-2 py-0.5 shrink-0"
-            aria-label="Rename this project"
+            aria-label={t("projects.rename.aria")}
           >
-            Edit
+            {t("projects.rename.edit")}
           </button>
         </div>
       </div>
@@ -84,7 +86,7 @@ export function EditProjectName({
         }}
         disabled={pending}
         className="k-select px-3 py-2 text-lg font-bold w-full"
-        aria-label="Project name"
+        aria-label={t("projects.rename.nameAria")}
         spellCheck={false}
         /*
           The corpus is Thai, so a Thai project name is the normal case even
@@ -94,13 +96,14 @@ export function EditProjectName({
       />
       <div className="flex items-center gap-2 mt-2 flex-wrap">
         <button type="button" onClick={save} disabled={pending} className="k-btn text-xs px-3 py-1.5">
-          {pending ? "Saving…" : "Save"}
+          {pending ? t("common.saving") : t("common.save")}
         </button>
         <button type="button" onClick={cancel} disabled={pending} className="k-btn-ghost text-xs px-3 py-1.5">
-          Cancel
+          {t("common.cancel")}
         </button>
         <span className="k-muted text-[11px]">
-          The slug stays <span className="k-mono">{slug}</span> — it is what other records refer to.
+          {t("projects.rename.slugLead")} <span className="k-mono">{slug}</span>{" "}
+          {t("projects.rename.slugRest")}
         </span>
       </div>
       {error && <p className="text-sm mt-2" style={{ color: "var(--crit)" }}>{error}</p>}

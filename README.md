@@ -184,12 +184,32 @@ Each of these was measured against the real corpus, not assumed:
    (0.2 against the stripped form). So the trigram index is a **fuzzy candidate
    generator only**, never exact Thai matching.
 
-### The interface is English; the corpus is Thai
+### The interface has two languages; the corpus has one
 
-Two different things. Every user-facing string under `src/` is English and
-`npm run guards` fails the build on a Thai character there. Thai still has to
-*render* — every quoted clause and filename on screen comes out of a Thai
-government document, so `layout.tsx` keeps Sarabun's `thai` subset.
+Three different things, and conflating any two breaks the third.
+
+**The interface is EN or TH, the reader's choice.** Every user-facing string
+lives in `src/messages/en.json` and `src/messages/th.json` and is reached
+through `t()` — `await getT()` on the server, `useT()` in the browser. Nothing
+is typed into a component: `npm run guards` fails the build on a sentence in
+JSX and on a literal `placeholder` / `title` / `aria-label` / `label`, and
+`no-thai-in-ui` still fails on a Thai character anywhere under `src/` except
+`src/messages/`. The choice is a cookie (`karant-locale`), not a URL segment,
+because middleware already decides auth on `pathname` and none of that should
+move to add a language menu.
+
+**`npm run messages-checks`** compares the two files — key parity in BOTH
+directions, no empty Thai value, and every `{placeholder}` surviving
+translation. The reverse direction is the one that matters: a typo'd Thai key
+falls back to English silently, forever, and reads as a pending translation
+rather than a bug.
+
+**The corpus is Thai, and that is separate.** Every quoted clause and filename
+on screen comes out of a Thai government document, so `layout.tsx` keeps
+Sarabun's `thai` subset in both interface languages, and a rendered passage
+carries its own `lang="th"`. A quotation is never translated in either
+direction — the answer-language picker on `/ask` changes an answer's prose and
+nothing it rests on.
 
 ### Cost is gated, and never estimated from file size
 

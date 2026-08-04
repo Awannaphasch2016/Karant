@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { resolveModel, modelsFor, COMPONENTS_BY_ID } from "@/lib/ai/catalogue";
 import { AskForm } from "./AskForm";
 import { demoModeAllowed } from "./ask-action";
+import { getT } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function AskPage() {
   const supabase = await createClient();
+  const t = await getT();
 
   const { data: rows } = await supabase
     .from("projects")
@@ -121,10 +123,8 @@ export default async function AskPage() {
       */}
       {projects.length === 0 ? (
         <>
-          <h1 className="text-xl sm:text-2xl font-bold">Ask KarantAI</h1>
-          <p className="k-card p-4 text-sm k-muted mt-6">
-            There are no projects you can search yet.
-          </p>
+          <h1 className="text-xl sm:text-2xl font-bold">{t("ask.title")}</h1>
+          <p className="k-card p-4 text-sm k-muted mt-6">{t("ask.noProjects")}</p>
         </>
       ) : (
         <AskForm projects={projects} models={models} demoAllowed={await demoModeAllowed()} />

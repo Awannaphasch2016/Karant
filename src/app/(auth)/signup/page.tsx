@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/dictionary";
 import { AuthForm } from "../AuthForm";
 
 export const dynamic = "force-dynamic";
 
 export default async function SignupPage() {
+  const t = await getT();
   const supabase = await createClient();
   const {
     data: { user },
@@ -22,9 +24,9 @@ export default async function SignupPage() {
       turnstileSiteKey={process.env.TURNSTILE_SITE_KEY?.trim() || null}
       footer={
         <>
-          Already have an account?{" "}
+          {t("auth.signUp.haveAccount")}{" "}
           <Link href="/login" style={{ color: "var(--verify)" }}>
-            Sign in
+            {t("auth.signUp.signInInstead")}
           </Link>
         </>
       }

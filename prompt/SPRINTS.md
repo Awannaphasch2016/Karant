@@ -831,6 +831,12 @@ target's ref instead of merely being non-empty.
       ways. Found and fixed one real defect on the way: the AI cost column
       rendered a USD field as `฿0`
 
+      **Superseded 2026-08-04 — see S7 below.** The interface now ships EN and
+      TH. What survived intact is the reason this box existed: a language
+      string typed into a component is wrong, and it is now wrong in two
+      languages instead of one. `no-thai-in-ui` was aimed at `src/messages/`
+      rather than switched off, and still fails on a Thai literal in a `.tsx`.
+
 **The agent-token route and the ledger — DONE, 2026-07-31.**
 
 - [x] **S1 item 5 — the agent-token route is decided, implemented and written
@@ -3372,6 +3378,145 @@ read. Corrected there.
 ### Cut first if late
 `/asks/[id]`. Nothing raises an ask until Phase 2 — but build the read-only view
 so the escalation path is not a surprise later.
+
+---
+
+## S7 — Two interface languages
+
+**Requested 2026-08-04.** An EN/TH switch for the whole interface — text,
+headings, buttons, explanations. Not the corpus, and not the answers: those are
+already governed by the answer-language picker S5 built, and a quoted clause is
+never translated in any of it.
+
+### Why this is not "just add a dictionary"
+
+`CLAUDE.md` said, as a non-negotiable, that **every user-facing string in `src/`
+is English**, enforced by a guard that fails on any Thai character under `src/`.
+Shipping Thai in the interface means Thai in the tree, which the guard refuses —
+correctly, for the reason it was written: a Thai literal in a component is a
+hard-coded label that slipped in, not content.
+
+The rule was **aimed rather than relaxed.** `no-thai-in-ui` now excludes
+`src/messages/` and nothing else, so a Thai string in a `.tsx` still fails.
+Canaried both ways on 2026-08-04: Thai added to a component turns it red, Thai in
+`th.json` does not. `CLAUDE.md` §"The interface has two languages" records the
+amendment out loud rather than leaving the old sentence to be discovered as
+false.
+
+### Exit criteria
+
+- [x] **`src/lib/i18n/`** — `config.ts` (locales, cookie, `asLocale`),
+      `dictionary.ts` (`server-only`; `getT`, `translateWith`, `messagesFor`),
+      `provider.tsx` (client; `I18nProvider`, `useT`, `useLocale`). Both JSON
+      files are **statically imported**, so a missing or malformed translation is
+      a BUILD error rather than a blank on somebody's screen. Fallback is
+      per-KEY, not per-file — a part-translated screen reads awkwardly, a screen
+      printing `nav.spend` is broken
+- [x] **A cookie, not a URL segment.** `karant-locale`, 1 year, not `httpOnly`
+      because it carries no authority and `asLocale()` narrows anything else to
+      `en`. A `/[locale]/…` segment would mean rewriting middleware, which
+      already decides auth on `pathname`, holds `PUBLIC_PATHS`, preserves
+      `?next=` and rescues the recovery `code` — four things that must not move
+      to add a language menu
+- [x] **`LanguageSwitcher`** — two buttons, not a `<select>`: at two options a
+      select costs a click to discover what the choice is. Each is labelled with
+      the language's OWN name (`English`, `ไทย`), never translated — a reader
+      stranded in a language they cannot read needs to recognise their own.
+      `aria-pressed`, because this is a toggle over a set, not navigation
+- [x] **Rendered in both places the sidebar exists.** The desktop footer, and a
+      second copy inside the mobile strip — the `hidden md:block` footer is not
+      rendered below `md`, which left a phone user no way to change language at
+      all. One control twice beats a reader who cannot reach the thing that
+      fixes what they cannot read
+- [x] **Every user-facing string migrated** — 26 components and pages, 10 server
+      actions, 1 API route, and the shared password policy. ~640 keys. Server
+      components take `await getT()`; client components `useT()`; server actions
+      call `getT()` in the request scope
+- [x] **Data values are not labels.** `status`, `doc_type`, `asks.reason`,
+      `FileState`, the role ladder — each carries a `labelKey` beside the value
+      Postgres stores. An unknown value prints RAW: an unlisted status is a
+      schema change, and inventing wording for it would hide that
+- [x] **The shared password policy returns keys, not sentences.**
+      `PasswordProblem = { key, vars }`. That module runs on both sides and
+      neither may hold the wording — the server has `getT()`, the browser has
+      `useT()`, and they are different functions. Same for
+      `stale-deployment.ts`, which is imported by client components
+- [x] **`npm run messages-checks` — 8 passed · 0 failed.** Key parity in BOTH
+      directions, no empty Thai value, every `{placeholder}` surviving
+      translation, and the config sanity checks. The reverse direction is the
+      dangerous one: a typo'd Thai key falls back to English silently, forever,
+      and reads as a pending translation rather than a bug
+- [x] **Two new guards, canaried.** `no-hardcoded-ui-string` (a sentence in JSX)
+      and `no-hardcoded-ui-attribute` (a literal `placeholder` / `title` /
+      `aria-label` / `label`). Both deliberately narrow — a rule wide enough to
+      catch every string would fail on `className`, `href`, a Postgres error
+      code and a model id, get muted, and then catch nothing. Broken on purpose
+      2026-08-04, watched go red, restored. `npm run guards`: **19 passed · 0
+      failed · 4 skipped**
+- [x] **Verified live, both directions.** `curl` with and without
+      `Cookie: karant-locale=th` on `/login`, `/signup`, `/forgot-password` and
+      `/reset-password`: `<html lang>` follows the cookie and the rendered `<h1>`
+      changes (`Sign in` → `เข้าสู่ระบบ`, `Reset your password` → `ตั้งรหัสผ่านใหม่`,
+      `This link cannot be used` → `ลิงก์นี้ใช้ไม่ได้`). That covers both halves
+      of the mechanism — the server path and the client provider.
+
+      **An earlier grep for this was misleading and is recorded so nobody
+      repeats it:** searching the response for Thai matched the serialized RSC
+      dictionary payload, which is present in EVERY response regardless of
+      locale. Match the rendered `<h1>`, not the page source
+- [x] `npm run verify` — thai · zip · ingest · guards · typecheck · build ·
+      bundle, all green. `gate` 31 · `cite` 18 · `answer` 37 · `plan` 50 ·
+      `export` 15 · `messages` 8, all 0 failed
+
+### Fixed on the way
+
+- **The document pager dropped the filename filter.** `?page=2` carried no `q`,
+  so paging through a filtered list silently widened it back to every document —
+  the second page answered a different question from the first. Now
+  `pageHref()`, which keeps `q`
+- **`/usage` still said "Ask the corpus"**, renamed to "Ask KarantAI" a day
+  earlier. Corrected in both dictionaries
+- **`admin.roles.{junior,senior,manager,admin}` duplicated `roles.*`** — two
+  keys for one word drift the moment somebody edits only one. Dropped
+
+### Not done — each a decision, not an oversight
+
+Every one of these was found by a scanner that was itself canaried. The first
+version of that scanner reported **0 remaining** and was wrong: its character
+class was `[^"\\]` written in a non-raw Python string, so the `\]` escaped the
+bracket and the class never closed. It matched nothing, including a sentence
+planted on purpose. **A scan that finds nothing has not proved the tree is
+clean until you plant something and watch it find that.**
+
+- **The MCP server's 26 output strings stay English.** They are read by an AI
+  client, not by a person, and the locale cookie does not exist over stdio
+- **Model prompts stay English** — `plan-core.ts`, `sprint-action.ts`,
+  `answer.ts`, `images/caption.ts`, `ocr/vision-ocr.ts`. They instruct a model,
+  not a reader, and two of them instruct it specifically about how to handle
+  Thai. Translating a prompt changes behaviour, not presentation
+- **`AI_DRAFT_BANNER` stays English and verbatim.** `CLAUDE.md` is its
+  authority and `guards.mjs` compares the two byte for byte
+- **`provider-notice.ts` stays English.** The acknowledgement is recorded
+  against `PROVIDER_NOTICE_VERSION`; two texts under one version would mean the
+  audit row cannot say which one the administrator actually read
+- **49 prose fields in `catalogue.ts` and `file-types.ts` stay English** —
+  `note`, `holdReason`, `purpose`, `costNote`, `caveat`. ~9,200 characters of
+  measurement records ("22.0% CER / 86.8% overlap on clean pages", "$0.2585
+  through OpenRouter") and data-processor statements ("OpenRouter receives the
+  document text and routes it to the model provider — that is TWO processors
+  for one call"). A loose Thai rendering of either is a compliance or
+  procurement error rather than a wording one, and they render on `/admin`,
+  which is admin and owner only. **Mechanically this is one pass** — the
+  extraction script generated the keys and the English side already; only
+  faithful Thai is missing. Raised rather than rushed
+- **Strings STORED in the database are unchanged, and this one needs a
+  decision.** `document_findings.advice`, the sniff `note`, the cascade
+  `reason` — these are written at ingest and read back later. Translating them
+  at write time bakes in whichever locale the person who uploaded the file
+  happened to have, which is worse than English: the reader cannot change it.
+  The fix is to store a KEY and translate at render, which rewrites rows that
+  already exist. `CLAUDE.md`: *if a task appears to require changing existing
+  data, stop and raise it.*
 
 ---
 

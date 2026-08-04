@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Filter the document table by filename.
@@ -26,6 +27,7 @@ import { useEffect, useState } from "react";
  * of a one-page result and read as "no matches". Every keystroke drops `page`.
  */
 export function DocumentSearch({ total }: { total: number }) {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const current = params.get("q") ?? "";
@@ -41,14 +43,14 @@ export function DocumentSearch({ total }: { total: number }) {
   */
   useEffect(() => {
     if (value === current) return;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       const next = new URLSearchParams(params.toString());
       if (value.trim()) next.set("q", value.trim());
       else next.delete("q");
       next.delete("page");
       router.replace(`?${next.toString()}`, { scroll: false });
     }, 250);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [value, current, params, router]);
 
   return (
@@ -57,8 +59,8 @@ export function DocumentSearch({ total }: { total: number }) {
         type="search"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Filter by filename…"
-        aria-label="Filter documents by filename"
+        placeholder={t("search.documentPlaceholder")}
+        aria-label={t("search.documentAria")}
         className="k-select px-3 py-2 text-sm"
         style={{ minWidth: "16rem" }}
         spellCheck={false}
@@ -70,7 +72,9 @@ export function DocumentSearch({ total }: { total: number }) {
       />
       {current && (
         <span className="k-muted text-xs">
-          {total} match{total === 1 ? "" : "es"} for “{current}”
+          {total === 1
+            ? t("search.matchesOne", { query: current })
+            : t("search.matchesMany", { count: total, query: current })}
         </span>
       )}
     </div>

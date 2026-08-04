@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * One page of a PDF, with the cited span drawn on it.
@@ -37,6 +38,7 @@ type Rect = { left: number; top: number; width: number; height: number };
 const nfc = (s: string) => s.normalize("NFC");
 
 export function PageView({ documentId, pageIndex, charStart, charEnd, quote }: Props) {
+  const t = useT();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [rects, setRects] = useState<Rect[]>([]);
@@ -108,7 +110,7 @@ export function PageView({ documentId, pageIndex, charStart, charEnd, quote }: P
         canvas.style.height = `${Math.ceil(viewport.height)}px`;
 
         const ctx = canvas.getContext("2d");
-        if (!ctx) throw new Error("This browser did not provide a 2D canvas context.");
+        if (!ctx) throw new Error(t("source.noCanvas"));
         /*
           White first. A transparent canvas and a page that failed to decode look
           identical once composited onto a white card — which is exactly the
@@ -125,7 +127,7 @@ export function PageView({ documentId, pageIndex, charStart, charEnd, quote }: P
 
         // --- the overlay ----------------------------------------------------
         if (charStart === null || charEnd === null) {
-          setNote("No character range was stored for this citation, so the page is shown without a highlight.");
+          setNote(t("source.noRange"));
           setStatus("ready");
           return;
         }
@@ -162,7 +164,7 @@ export function PageView({ documentId, pageIndex, charStart, charEnd, quote }: P
             from = charStart + before;
             to = from + Array.from(nfc(quote).trim()).length;
           } else {
-            setNote("The quoted span was not found on this page, so the whole cited passage is highlighted instead.");
+            setNote(t("source.spanNotFound"));
           }
         }
 
@@ -194,7 +196,7 @@ export function PageView({ documentId, pageIndex, charStart, charEnd, quote }: P
         }
 
         if (!found.length) {
-          setNote("The stored character range did not match any text on this page, so nothing is highlighted.");
+          setNote(t("source.rangeMismatch"));
         }
         setRects(found);
         setStatus("ready");

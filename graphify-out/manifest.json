@@ -1,0 +1,890 @@
+{
+  "D:\\github\\karant\\next-env.d.ts": {
+    "mtime": 1785425125.9286156,
+    "hash": "90426577ad8f38459f3e566411c85589"
+  },
+  "D:\\github\\karant\\next.config.ts": {
+    "mtime": 1785808888.7027054,
+    "hash": "20d1c19dac3b882e0dade49bfd6135f9"
+  },
+  "D:\\github\\karant\\postcss.config.mjs": {
+    "mtime": 1785302006.7546513,
+    "hash": "d8a6485a6791c4d899bdc758210705f0"
+  },
+  "D:\\github\\karant\\mcp\\index.mjs": {
+    "mtime": 1785828727.665539,
+    "hash": "734d07b5f40066e4cfe07b6aa65c9134"
+  },
+  "D:\\github\\karant\\public\\pdfjs\\pdf.worker.min.mjs": {
+    "mtime": 1785618120.210974,
+    "hash": "c3faf3e68c0aefb6afb1a95a26634d2a"
+  },
+  "D:\\github\\karant\\public\\pdfjs\\wasm\\jbig2_nowasm_fallback.js": {
+    "mtime": 1785618119.7688272,
+    "hash": "92d6c383b5e54b7984f0700ed6cf36df"
+  },
+  "D:\\github\\karant\\public\\pdfjs\\wasm\\openjpeg_nowasm_fallback.js": {
+    "mtime": 1785618119.7748194,
+    "hash": "8c7a444c26f78fd124b334cf393c4e2b"
+  },
+  "D:\\github\\karant\\public\\pdfjs\\wasm\\quickjs-eval.js": {
+    "mtime": 1785618119.7748194,
+    "hash": "09b2ab789dafda562b60dca31b2f3711"
+  },
+  "D:\\github\\karant\\scripts\\admin-sync.mjs": {
+    "mtime": 1785479516.7177672,
+    "hash": "0d16d289525fce18a2d23cbfa9d899ff"
+  },
+  "D:\\github\\karant\\scripts\\build-eval-set.mjs": {
+    "mtime": 1785623482.3818479,
+    "hash": "1b8afbbbfcb01940e2a41fb18b1f229e"
+  },
+  "D:\\github\\karant\\scripts\\build-golden-candidates.mjs": {
+    "mtime": 1785677074.0256238,
+    "hash": "ec37468c1e58bdc84b9d66db74c35ade"
+  },
+  "D:\\github\\karant\\scripts\\check-build-env.mjs": {
+    "mtime": 1785699570.6535463,
+    "hash": "c74566ef3ebe658fa34dc88487a205b4"
+  },
+  "D:\\github\\karant\\scripts\\copy-pdfjs-assets.mjs": {
+    "mtime": 1785743915.162412,
+    "hash": "9b0100201411b11c299710b3f23914c0"
+  },
+  "D:\\github\\karant\\scripts\\db-push.mjs": {
+    "mtime": 1785472516.100843,
+    "hash": "7499c314393284629d892549255fcc2b"
+  },
+  "D:\\github\\karant\\scripts\\env-check.mjs": {
+    "mtime": 1785831020.9823256,
+    "hash": "92b28a9e50bb6cad3e010da7d559c6a5"
+  },
+  "D:\\github\\karant\\scripts\\gen-types.mjs": {
+    "mtime": 1785472432.348066,
+    "hash": "7fbb12c6ed61cbf424c7edfbd59ff1fb"
+  },
+  "D:\\github\\karant\\scripts\\guards.mjs": {
+    "mtime": 1785868356.3445182,
+    "hash": "32a84ed3273f5af754d8b780a455383d"
+  },
+  "D:\\github\\karant\\scripts\\load-env.mjs": {
+    "mtime": 1785470010.3748326,
+    "hash": "723c904cdbc2da6e10633cace4b49105"
+  },
+  "D:\\github\\karant\\scripts\\rls-test.mjs": {
+    "mtime": 1785621237.4647572,
+    "hash": "1a27bcb90eb6b5b9641ec08203d354e7"
+  },
+  "D:\\github\\karant\\scripts\\s0-db-checks.mjs": {
+    "mtime": 1785809420.7539716,
+    "hash": "de6f441d597898ff22dc4de42f2cc2c5"
+  },
+  "D:\\github\\karant\\scripts\\s0-inventory.py": {
+    "mtime": 1785423279.2034268,
+    "hash": "5ea81f4bb979f2f6d3e8544c3d13a215"
+  },
+  "D:\\github\\karant\\scripts\\s0-text-layer.py": {
+    "mtime": 1785423214.8898525,
+    "hash": "011650459de9b802b8dd7a1d84c53fae"
+  },
+  "D:\\github\\karant\\scripts\\s0-thai-checks.mjs": {
+    "mtime": 1785572551.5224357,
+    "hash": "cfa758cfed2c826e3101bac45bdd6344"
+  },
+  "D:\\github\\karant\\scripts\\s1-http-checks.mjs": {
+    "mtime": 1785425615.0419261,
+    "hash": "faa29359e0d643670895e689f68558ed"
+  },
+  "D:\\github\\karant\\scripts\\s3-corpus-checks.mjs": {
+    "mtime": 1785633010.194352,
+    "hash": "e06f182e4ce0ea4941d7bbbf88112805"
+  },
+  "D:\\github\\karant\\scripts\\s3-eval.mjs": {
+    "mtime": 1785727201.01483,
+    "hash": "26e3efdb07b78e2dcd8c8f15eb3d72c2"
+  },
+  "D:\\github\\karant\\scripts\\s3-ingest-corpus.mjs": {
+    "mtime": 1785621942.0998845,
+    "hash": "756b2fa8d0b4b9d9be0d9946d6024d56"
+  },
+  "D:\\github\\karant\\scripts\\s4-artifact-checks.mjs": {
+    "mtime": 1785672451.517986,
+    "hash": "1dc090296a5a902fed87b6fc3388c0b0"
+  },
+  "D:\\github\\karant\\scripts\\s4-provider-checks.mjs": {
+    "mtime": 1785668961.4789336,
+    "hash": "a74c3dec038c7d38d9cda0392f36d90c"
+  },
+  "D:\\github\\karant\\scripts\\s4-reaper-checks.mjs": {
+    "mtime": 1785635962.0656025,
+    "hash": "274dfb9d63fc3b280108134c5e3d0780"
+  },
+  "D:\\github\\karant\\scripts\\s4-spend-checks.mjs": {
+    "mtime": 1785635702.8441548,
+    "hash": "e2e5eeee54b58a487d12cb1b230bd7d5"
+  },
+  "D:\\github\\karant\\scripts\\vercel-ignore.mjs": {
+    "mtime": 1785515403.5400171,
+    "hash": "4eda8266673a06d6a0dd1e0ab21088d8"
+  },
+  "D:\\github\\karant\\src\\middleware.ts": {
+    "mtime": 1785821487.277196,
+    "hash": "4bcb580393fcb468b838dff82be379e6"
+  },
+  "D:\\github\\karant\\src\\app\\layout.tsx": {
+    "mtime": 1785872318.0478103,
+    "hash": "1450185eabaadf859f5b031f598322f1"
+  },
+  "D:\\github\\karant\\src\\app\\locale-action.ts": {
+    "mtime": 1785862849.10047,
+    "hash": "c7a734c7c50c1fd762f13b4ffc87c059"
+  },
+  "D:\\github\\karant\\src\\app\\page.tsx": {
+    "mtime": 1785424407.5814931,
+    "hash": "1beddff2fb22a3e1b1618d4ac2dc3ea4"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\layout.tsx": {
+    "mtime": 1785477504.841547,
+    "hash": "7be915c7ca2a9d13a6c02cdc556e984f"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\admin\\actions.ts": {
+    "mtime": 1785868084.6322062,
+    "hash": "88ae988a33177186fe517b83756044a4"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\admin\\ai-actions.ts": {
+    "mtime": 1785868208.9610372,
+    "hash": "a006497228b651956b329be607354ae1"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\admin\\AiComponentRow.tsx": {
+    "mtime": 1785867492.1206193,
+    "hash": "509cf31eb427d3df21a2b29e013512f9"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\admin\\MemberRow.tsx": {
+    "mtime": 1785866767.6385658,
+    "hash": "692cca552ef1f85a980adc883ef9ad43"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\admin\\page.tsx": {
+    "mtime": 1785866767.6375532,
+    "hash": "b25962ee4c5886aa26e56b501abed703"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\admin\\members\\page.tsx": {
+    "mtime": 1785866767.6375532,
+    "hash": "a2d5b3fca54da31906e692b2f699e892"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\agents\\AutoRefresh.tsx": {
+    "mtime": 1785301976.0786395,
+    "hash": "ea1bb99681925b7262c682ba9cb01c9c"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\agents\\page.tsx": {
+    "mtime": 1785867349.5048332,
+    "hash": "ca4d22bc22510c210813b752e3dac2c9"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\ask\\ask-action.ts": {
+    "mtime": 1785868084.6342106,
+    "hash": "a94b187a2a7c7b8904e76db63f9cd487"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\ask\\AskForm.tsx": {
+    "mtime": 1785868979.4063396,
+    "hash": "1a9808c9d8cda33767734f265a81874f"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\ask\\attach-action.ts": {
+    "mtime": 1785868084.6342106,
+    "hash": "7eea55f3f912f73f706d5f1cafa24f6d"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\ask\\blueprint-action.ts": {
+    "mtime": 1785868084.6342106,
+    "hash": "0d5acf6195cc21a740e956f7bb080d0c"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\ask\\page.tsx": {
+    "mtime": 1785867150.905679,
+    "hash": "57a19944bab438e01bdb0a5fb94551d2"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\ask\\sprint-action.ts": {
+    "mtime": 1785868084.6342106,
+    "hash": "239f90f3c513121194dac10a656901b9"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\asks\\page.tsx": {
+    "mtime": 1785867150.9117925,
+    "hash": "8f7533e4b2ec67e5d91816e6cde325c2"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\asks\\[id]\\page.tsx": {
+    "mtime": 1785867349.5053155,
+    "hash": "6af2cb5ed90d63603aef9150cc25644b"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\actions.ts": {
+    "mtime": 1785868084.635957,
+    "hash": "b7612caadf508eb41b81eb8f48c65065"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\EditProjectName.tsx": {
+    "mtime": 1785867492.1200492,
+    "hash": "4722c2fd09c75ad1bb24d1068dee767f"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\NewProjectForm.tsx": {
+    "mtime": 1785868051.038361,
+    "hash": "f9a8beb9aa1c8ab4c4953ad712175cc3"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\page.tsx": {
+    "mtime": 1785863743.5728555,
+    "hash": "39771d58754d719e3b453ebe8bb43998"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\project-actions.ts": {
+    "mtime": 1785868084.635957,
+    "hash": "e26927de370969f2a196dc9dd6d2449e"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\ProjectActions.tsx": {
+    "mtime": 1785867492.1145878,
+    "hash": "931d888107ed1dede93ce9cf5330ea36"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\ProjectSearch.tsx": {
+    "mtime": 1785867150.9117925,
+    "hash": "68634a5c9bdc721780a4dbe2a5a56d9a"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\[id]\\ChunksHelp.tsx": {
+    "mtime": 1785866914.916781,
+    "hash": "e258cdb16d1c3f9b8bb3040f08d9639a"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\[id]\\DeleteDocumentButton.tsx": {
+    "mtime": 1785867349.5053155,
+    "hash": "7e5a8d0e5329dadf7966cb09bf7bc002"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\[id]\\document-actions.ts": {
+    "mtime": 1785868644.7446191,
+    "hash": "908e4fe087d26ec383f44bed20faba7c"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\[id]\\DocumentSearch.tsx": {
+    "mtime": 1785867150.905679,
+    "hash": "1cc1c6f263101deb17e79b4596ff8acb"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\[id]\\page.tsx": {
+    "mtime": 1785866617.73421,
+    "hash": "d9c339ed9e60338ed4a67493c98bf8dc"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\[id]\\ProcessPendingButton.tsx": {
+    "mtime": 1785867349.5053155,
+    "hash": "d37452d660745d18834b4aab297c5ffa"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\[id]\\recalibrate-action.ts": {
+    "mtime": 1785868798.1434138,
+    "hash": "09f58829f5126a775866abf7219b9d7f"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\[id]\\RecalibrateButton.tsx": {
+    "mtime": 1785867349.5053155,
+    "hash": "b1f166c4286e93936fa55bd0dc0e2599"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\projects\\[id]\\RecalibrateDocumentButton.tsx": {
+    "mtime": 1785867150.9117925,
+    "hash": "b9df5667550fc7e72f0ac73d6a11b046"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\sources\\[documentId]\\page.tsx": {
+    "mtime": 1785867349.5053155,
+    "hash": "62debeb30176305a68e563c6dbfe1a27"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\sources\\[documentId]\\PageView.tsx": {
+    "mtime": 1785868835.5982306,
+    "hash": "b19750bc35d3c352fb53cf830dccb983"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\upload\\page.tsx": {
+    "mtime": 1785867150.905679,
+    "hash": "e73917039de4a8c654e8e34a880f07ea"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\upload\\UploadPanel.tsx": {
+    "mtime": 1785867016.900413,
+    "hash": "5b4dac4bc97c91ab6c63994a7c6420dd"
+  },
+  "D:\\github\\karant\\src\\app\\(app)\\usage\\page.tsx": {
+    "mtime": 1785868356.2909453,
+    "hash": "f3a02a04126f81bfc0192e9ed4b9db07"
+  },
+  "D:\\github\\karant\\src\\app\\(auth)\\actions.ts": {
+    "mtime": 1785867761.3099074,
+    "hash": "da598531f89a27b044e7ca48371562b6"
+  },
+  "D:\\github\\karant\\src\\app\\(auth)\\AuthCard.tsx": {
+    "mtime": 1785820821.4048116,
+    "hash": "5c9dff56bd6c943a832f0e13ef7ff0f3"
+  },
+  "D:\\github\\karant\\src\\app\\(auth)\\AuthForm.tsx": {
+    "mtime": 1785868051.038361,
+    "hash": "3d0e065585e6859a54562afb92dded82"
+  },
+  "D:\\github\\karant\\src\\app\\(auth)\\form-constants.ts": {
+    "mtime": 1785516998.1129897,
+    "hash": "dea1328fd744c76a0ed8a01007ecb271"
+  },
+  "D:\\github\\karant\\src\\app\\(auth)\\forgot-password\\page.tsx": {
+    "mtime": 1785820121.6635334,
+    "hash": "86f3048dc04b3b73341f5d5fa41b777a"
+  },
+  "D:\\github\\karant\\src\\app\\(auth)\\login\\page.tsx": {
+    "mtime": 1785863351.5135176,
+    "hash": "9577fc2925de7ec183dc692341ed613b"
+  },
+  "D:\\github\\karant\\src\\app\\(auth)\\onboarding\\actions.ts": {
+    "mtime": 1785867761.3099074,
+    "hash": "f75aef62250d1357d18690fd00ba6bd9"
+  },
+  "D:\\github\\karant\\src\\app\\(auth)\\onboarding\\OnboardingForm.tsx": {
+    "mtime": 1785868051.038361,
+    "hash": "83645ae7aa8dcb6a4e5652d3c9b65e25"
+  },
+  "D:\\github\\karant\\src\\app\\(auth)\\onboarding\\page.tsx": {
+    "mtime": 1785867150.9117925,
+    "hash": "ef0791b4d6e378384bd0c3e0c02c0a55"
+  },
+  "D:\\github\\karant\\src\\app\\(auth)\\onboarding\\SignOutButton.tsx": {
+    "mtime": 1785479476.1797888,
+    "hash": "64ef1f220164613b9b8fe34adbed6278"
+  },
+  "D:\\github\\karant\\src\\app\\(auth)\\reset-password\\page.tsx": {
+    "mtime": 1785863428.7633145,
+    "hash": "737cf542901d6738a0439e6c37fa4031"
+  },
+  "D:\\github\\karant\\src\\app\\(auth)\\signup\\page.tsx": {
+    "mtime": 1785863367.6846645,
+    "hash": "5d288cad2b4eb59fb266215462a5c832"
+  },
+  "D:\\github\\karant\\src\\app\\api\\admin\\assignments\\route.ts": {
+    "mtime": 1785301981.7965035,
+    "hash": "0ece1845e7c87ac4206a60f7aea37e72"
+  },
+  "D:\\github\\karant\\src\\app\\api\\documents\\[id]\\url\\route.ts": {
+    "mtime": 1785868835.5999765,
+    "hash": "9f73334e221ad7b28fb570070ca9261a"
+  },
+  "D:\\github\\karant\\src\\app\\api\\ingest\\drain\\route.ts": {
+    "mtime": 1785788328.2481148,
+    "hash": "588a5c6ac10fb8c87d3e9ba18bd30279"
+  },
+  "D:\\github\\karant\\src\\app\\api\\uploads\\complete\\route.ts": {
+    "mtime": 1785868835.5982306,
+    "hash": "ee06500abc416b4fd183f5ae11792b78"
+  },
+  "D:\\github\\karant\\src\\app\\api\\uploads\\init\\route.ts": {
+    "mtime": 1785868835.5982306,
+    "hash": "ecfd6761d13425f4353c0e168eea9843"
+  },
+  "D:\\github\\karant\\src\\app\\api\\uploads\\manual\\route.ts": {
+    "mtime": 1785868835.5982306,
+    "hash": "7358c30853bff52423e038e1e64f81ea"
+  },
+  "D:\\github\\karant\\src\\app\\auth\\callback\\route.ts": {
+    "mtime": 1785868835.5982306,
+    "hash": "8248b620c6ca0003ff37f166914addbf"
+  },
+  "D:\\github\\karant\\src\\components\\InfoPopover.tsx": {
+    "mtime": 1785810108.0909064,
+    "hash": "0c9903f5de9a199e422610f38e204e6e"
+  },
+  "D:\\github\\karant\\src\\components\\LanguageSwitcher.tsx": {
+    "mtime": 1785863053.0193968,
+    "hash": "0b7d3bf81dce9de18cbd23a10bda509c"
+  },
+  "D:\\github\\karant\\src\\components\\SidebarNav.tsx": {
+    "mtime": 1785872561.302601,
+    "hash": "f80919f78c643cd21f590e4f2cedc325"
+  },
+  "D:\\github\\karant\\src\\components\\TurnstileWidget.tsx": {
+    "mtime": 1785479360.3167393,
+    "hash": "ca9f338d0642eefa10c1dd1050956897"
+  },
+  "D:\\github\\karant\\src\\lib\\stale-deployment.ts": {
+    "mtime": 1785868051.038361,
+    "hash": "e83310b6741675a3b9ea3d4059c97e74"
+  },
+  "D:\\github\\karant\\src\\lib\\turnstile.ts": {
+    "mtime": 1785868979.4063396,
+    "hash": "b13428e711ee42b285c0602f36f89c51"
+  },
+  "D:\\github\\karant\\src\\lib\\agent\\session.ts": {
+    "mtime": 1785543604.0773237,
+    "hash": "9fd55a994fe41ebff91de1a4c3a43081"
+  },
+  "D:\\github\\karant\\src\\lib\\ai\\azure-docintel.ts": {
+    "mtime": 1785666898.3246748,
+    "hash": "971bcdaeed1de70af9b7ade67931d18c"
+  },
+  "D:\\github\\karant\\src\\lib\\ai\\catalogue.ts": {
+    "mtime": 1785781620.0248368,
+    "hash": "72b11e8b614b51f1948a36716f528ded"
+  },
+  "D:\\github\\karant\\src\\lib\\ai\\client.ts": {
+    "mtime": 1785737422.6942222,
+    "hash": "213143eb6624b10444f9a6b5d0903e4a"
+  },
+  "D:\\github\\karant\\src\\lib\\ai\\draft-banner.ts": {
+    "mtime": 1785789236.6980278,
+    "hash": "f98fd57fc36d97d4c289be0c9709ee15"
+  },
+  "D:\\github\\karant\\src\\lib\\ai\\provider-notice.ts": {
+    "mtime": 1785666707.2896414,
+    "hash": "50565c5c8cb23a004ccef545563938c1"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\anchor.ts": {
+    "mtime": 1785743442.9742372,
+    "hash": "15f25ebeb18651d9ab655d2291af912b"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\answer.ts": {
+    "mtime": 1785811631.2278054,
+    "hash": "da0bc7c1ae3062ba3d0e144559829018"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\blueprint.ts": {
+    "mtime": 1785809776.7076836,
+    "hash": "cb63ce984c2f325bd1ed3a8e1f5a598e"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\chips.ts": {
+    "mtime": 1785868979.4063396,
+    "hash": "06941422f57b502129f831f8dfb3b9cc"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\cite.ts": {
+    "mtime": 1785740758.9059458,
+    "hash": "05035fc6515d83ca7e3a8b2b4544c154"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\doc-style.ts": {
+    "mtime": 1785813323.7308402,
+    "hash": "ffe223d2e182f7b618a0c58149058be2"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\export.ts": {
+    "mtime": 1785791478.2620165,
+    "hash": "187bc91e0833aa9c98bff07feb2bd01a"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\gate.ts": {
+    "mtime": 1785734463.2278025,
+    "hash": "5adc86664908cd540df22d078ad35a4c"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\mermaid-asset.ts": {
+    "mtime": 1785809966.5374463,
+    "hash": "66e2cdecfca65172eb8e8db372016bdb"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\plan-core.ts": {
+    "mtime": 1785812885.635832,
+    "hash": "2769cc2764f95722989e4ca2fb6b30c1"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\plan-validate.ts": {
+    "mtime": 1785813074.0871413,
+    "hash": "2dc6b603f008c0dda161704c8a7dce5e"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\quote-fallback.ts": {
+    "mtime": 1785740946.3018477,
+    "hash": "619f4b872756d40f67904b6d36c5b9fa"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\retrieve.ts": {
+    "mtime": 1785808071.6231532,
+    "hash": "131dd7291c5143ebd41bd845f0b8183c"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\router.ts": {
+    "mtime": 1785741939.418403,
+    "hash": "f1f631dd8872f82a88a27991f3c4271d"
+  },
+  "D:\\github\\karant\\src\\lib\\answer\\sprint-plan.ts": {
+    "mtime": 1785812995.9026382,
+    "hash": "c9a4b335bb0c3baa1f5b4d2616b7b4b1"
+  },
+  "D:\\github\\karant\\src\\lib\\auth\\clearance.ts": {
+    "mtime": 1785866767.637002,
+    "hash": "238f3ae7669e125bcd4474ee90432e6d"
+  },
+  "D:\\github\\karant\\src\\lib\\auth\\safe-next.ts": {
+    "mtime": 1785820336.1055422,
+    "hash": "dab34ca7e311d5258b0f87d2a128084b"
+  },
+  "D:\\github\\karant\\src\\lib\\embed\\workers-ai.ts": {
+    "mtime": 1785623351.578463,
+    "hash": "7b1aebe8a2e2082f8f5d43619bf98524"
+  },
+  "D:\\github\\karant\\src\\lib\\i18n\\config.ts": {
+    "mtime": 1785862665.3634212,
+    "hash": "ae657cdef9ef93556ddf5c66f557cf94"
+  },
+  "D:\\github\\karant\\src\\lib\\i18n\\dictionary.ts": {
+    "mtime": 1785862709.2816553,
+    "hash": "57b153c5aec1fb3ac78dc8d06908ff84"
+  },
+  "D:\\github\\karant\\src\\lib\\i18n\\provider.tsx": {
+    "mtime": 1785862741.7969408,
+    "hash": "4deb96296e0f4d175f4994dd122f0a63"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\artifacts.ts": {
+    "mtime": 1785704761.4723547,
+    "hash": "8b0e340712a2abe1813c0cc8648f70f9"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\chunk.ts": {
+    "mtime": 1785603369.0883884,
+    "hash": "fd43ddcc2bb7bf025b9c9935c0df3dee"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\classify.ts": {
+    "mtime": 1785621081.0788531,
+    "hash": "018f226393dc5bbc78cb12d4dd04b855"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\contamination.ts": {
+    "mtime": 1785786469.0328407,
+    "hash": "55549a23b105983b503c2fc404d0dc7f"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\docx.ts": {
+    "mtime": 1785600486.2764878,
+    "hash": "f8f4a86038288fd95fd925ac3e676bc1"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\extract.ts": {
+    "mtime": 1785745359.4068713,
+    "hash": "2015629c1199edf00506d4069aff7573"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\file-types.ts": {
+    "mtime": 1785703887.9808836,
+    "hash": "b2ecff32037676c6ba9a9345b627f3af"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\hash.ts": {
+    "mtime": 1785572318.652643,
+    "hash": "a3a94b46895f14f4e64e94905a2cb0c2"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\normalise.ts": {
+    "mtime": 1785593076.0163684,
+    "hash": "734ab65c181bcdae06031ab41e15aef0"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\pdf.ts": {
+    "mtime": 1785745314.993375,
+    "hash": "5fb2c1078becad37dffd5ca19075861b"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\pdfjs-runtime.ts": {
+    "mtime": 1785771530.253314,
+    "hash": "6bc18e879a9417aacf3dbc341ca9109e"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\resume.ts": {
+    "mtime": 1785733039.9960854,
+    "hash": "d6d7e0035b29818a0350b08b98b21bed"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\scan.ts": {
+    "mtime": 1785788264.7323916,
+    "hash": "47a62a3240691a45a80b5c3c28878b5a"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\sniff.ts": {
+    "mtime": 1785600217.080889,
+    "hash": "c61c4b86b8aa6f99bc6e7c75f0b12cf9"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\upload.ts": {
+    "mtime": 1785624460.6988015,
+    "hash": "82b8c35328c1a2663ab2746fc82d034b"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\xlsx-records.ts": {
+    "mtime": 1785815964.235111,
+    "hash": "0e7c01a5a9f608b478eac5417c3af9cb"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\xlsx.ts": {
+    "mtime": 1785602448.4778318,
+    "hash": "03727025d0c7a432616f64bb31f30c2f"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\xml.ts": {
+    "mtime": 1785600267.5069911,
+    "hash": "b7f4dc08283119ccaa0d454f7bb92ec2"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\zip.ts": {
+    "mtime": 1785594633.411502,
+    "hash": "a0485a6874c486960b010d3ba69e72e5"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\images\\caption-run.ts": {
+    "mtime": 1785704555.5811977,
+    "hash": "9dd4a46b05efbb4ccb2923de1cce3ff8"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\images\\caption.ts": {
+    "mtime": 1785704480.7297747,
+    "hash": "ba811244b0cea56931bfb4d64b5c2306"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\images\\cascade.ts": {
+    "mtime": 1785679380.4853048,
+    "hash": "037b4159d80aa823c261434218bab9f6"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\images\\harvest.ts": {
+    "mtime": 1785771552.146372,
+    "hash": "2ae32bd4d15aee691d784958d57692ad"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\ocr\\ocr-run.ts": {
+    "mtime": 1785767403.2814102,
+    "hash": "c0bad5b919777bbb84da9689713914bb"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\ocr\\transcription-guard.ts": {
+    "mtime": 1785767682.5926523,
+    "hash": "33f7c15ae0fb89d33db3d02100943980"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\ocr\\vision-ocr.ts": {
+    "mtime": 1785698533.5925014,
+    "hash": "247da8a551a79fd925579d5d4e77fcbf"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\typed\\corrections.ts": {
+    "mtime": 1785671490.3591626,
+    "hash": "8eb01e932e164dddec6351ede1e4bdfb"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\typed\\defects.ts": {
+    "mtime": 1785675641.4814627,
+    "hash": "e97cb203786b0ffa60a4e16f0965a4cb"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\typed\\risks.ts": {
+    "mtime": 1785670317.985077,
+    "hash": "e0cf79159b400750bf87ca92ce82300a"
+  },
+  "D:\\github\\karant\\src\\lib\\ingest\\typed\\test-cases.ts": {
+    "mtime": 1785662606.372689,
+    "hash": "7e9a1438edaa7b5584c077f476c926f1"
+  },
+  "D:\\github\\karant\\src\\lib\\r2\\sign.ts": {
+    "mtime": 1785565690.3283136,
+    "hash": "8b938373a5cd444d507d7aa0b259b150"
+  },
+  "D:\\github\\karant\\src\\lib\\supabase\\client.ts": {
+    "mtime": 1785468560.070935,
+    "hash": "0c220d06d440223af4bba5d87ee44407"
+  },
+  "D:\\github\\karant\\src\\lib\\supabase\\database.types.ts": {
+    "mtime": 1785788355.0223048,
+    "hash": "9d88c8f30b829aee9dcf63ec7d7f1954"
+  },
+  "D:\\github\\karant\\src\\lib\\supabase\\public-env.ts": {
+    "mtime": 1785433779.7333024,
+    "hash": "c70a153cb7809b1e9c69f6a05a7fe42b"
+  },
+  "D:\\github\\karant\\src\\lib\\supabase\\server.ts": {
+    "mtime": 1785468569.0946712,
+    "hash": "69a2332752f16b1defda40275ecfee52"
+  },
+  "D:\\github\\karant\\src\\lib\\usage\\ledger.ts": {
+    "mtime": 1785543632.8754067,
+    "hash": "535b49dda1dc1ca86ee0a95af7ce305b"
+  },
+  "D:\\github\\karant\\supabase\\seed.sql": {
+    "mtime": 1785470010.3682542,
+    "hash": "00e47751bc03d86e44c1817759ef0bb7"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0001_init.sql": {
+    "mtime": 1785471527.858157,
+    "hash": "600696fca298069847d775fdc0bd0a81"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0002_search.sql": {
+    "mtime": 1785299910.4902399,
+    "hash": "2ac325ce73eed18fd01a72f01d4ba923"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0003_roles.sql": {
+    "mtime": 1785301839.2860665,
+    "hash": "18d39fe5a7ab4ec8c4aeda7e88e79033"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0004_admin.sql": {
+    "mtime": 1785301865.3903832,
+    "hash": "ccac0947b0fd60f90325620db726cbb4"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0005_typed_tables.sql": {
+    "mtime": 1785339774.2838917,
+    "hash": "20d6c7aeb288ef566afc792b91b67c55"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0006_ai_settings.sql": {
+    "mtime": 1785423515.3865557,
+    "hash": "a6766c739f50f9e36452b493cf4e5a50"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0007_profiles.sql": {
+    "mtime": 1785479186.8415818,
+    "hash": "69b1b5f7793b2f2fff667182610d3786"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0008_least_privilege.sql": {
+    "mtime": 1785532186.403226,
+    "hash": "03fef5e682646585355857e768afad7e"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0009_function_grants.sql": {
+    "mtime": 1785543512.8420105,
+    "hash": "a80263071f926f7e5a149d979acd1d0d"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0010_agent_claims.sql": {
+    "mtime": 1785542828.0436347,
+    "hash": "6922bf824c54024148864d56e5867d18"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0011_routine_lockdown.sql": {
+    "mtime": 1785543483.8782518,
+    "hash": "a580ad31b511c00f7627089b59e74b5b"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0012_write_grants.sql": {
+    "mtime": 1785592786.4007616,
+    "hash": "02c2739cdb8294df4d8e41f027ca9533"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0013_manual_entry.sql": {
+    "mtime": 1785592615.7804687,
+    "hash": "6dba9ec19b92dc50c842fa29a6a249ff"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0014_chunk_writer.sql": {
+    "mtime": 1785603788.9475913,
+    "hash": "29b681d074ab3d43bc6cd363de5e3250"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0015_claim_and_reap.sql": {
+    "mtime": 1785606122.9911458,
+    "hash": "3cb2f504b7850d18d06285f68972c822"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0016_embedding_writer.sql": {
+    "mtime": 1785618667.4023073,
+    "hash": "c308fa5310add3dc07c2cb9e040b413c"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0017_coverage_gate.sql": {
+    "mtime": 1785619936.315511,
+    "hash": "92d9245310731de27741663038227dcc"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0018_apply_classification.sql": {
+    "mtime": 1785621193.8724024,
+    "hash": "30e46b48ca752f2c472db3d4f996306f"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0019_resume_embedding.sql": {
+    "mtime": 1785623156.6391315,
+    "hash": "1cf84b8e0887773981fc02ca80f97839"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0020_spend_caps.sql": {
+    "mtime": 1785635740.6944604,
+    "hash": "ec51e88d790ce2427976ba9328d5a328"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0021_caption_reaper.sql": {
+    "mtime": 1785635916.709105,
+    "hash": "bf8ac13f5d9327585e1eb7d7255b63cc"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0022_typed_writer.sql": {
+    "mtime": 1785661386.3037667,
+    "hash": "2dba1f9652110e8d700427a3c4d697a3"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0023_provider_acknowledgement.sql": {
+    "mtime": 1785667928.0443895,
+    "hash": "2a14846972a209563619b402bd35d367"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0024_artifacts_per_tenant.sql": {
+    "mtime": 1785669434.70255,
+    "hash": "9e85697b623a4435b58ea20ee08e5327"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0025_risk_writer.sql": {
+    "mtime": 1785669985.1912258,
+    "hash": "ca2e13ba5b49ac3375fa8c658d6c9d83"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0026_correction_writer.sql": {
+    "mtime": 1785671341.3966215,
+    "hash": "aed8e9167c94c03ad4121f0704c1f4c1"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0027_artifact_persistence.sql": {
+    "mtime": 1785672327.2676034,
+    "hash": "40459c92822e4d70fab699e4d5875ede"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0028_defect_writer.sql": {
+    "mtime": 1785674852.2277734,
+    "hash": "9bd8692f8fe1f3d5215ad51404392beb"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0029_caption_writer.sql": {
+    "mtime": 1785696987.534034,
+    "hash": "94dae88475b66623f98d17277e76cd29"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0030_document_chunk_counts.sql": {
+    "mtime": 1785700209.9511895,
+    "hash": "10ccdbc61c5355ba08a452e01c5ce8d8"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0031_doc_type_labels.sql": {
+    "mtime": 1785734399.2041233,
+    "hash": "9a9ad80ced0a3b13817a70fb0e2b0ddc"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0032_karant_search.sql": {
+    "mtime": 1785736870.398376,
+    "hash": "1d2d6cf455d6867c3e9a452f3e676bb8"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0033_search_or_semantics.sql": {
+    "mtime": 1785739996.5105753,
+    "hash": "5893237a6aafd7bce85777a9a3d5ccb4"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0034_question_triggers.sql": {
+    "mtime": 1785741659.8803313,
+    "hash": "78bd81c5beab56a27a609ed503db84f5"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0035_question_triggers_grant.sql": {
+    "mtime": 1785742051.0976086,
+    "hash": "172e367ed37a202b29883262d9c11cc7"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0036_quarantine_no_transcription.sql": {
+    "mtime": 1785767166.532934,
+    "hash": "d9208511eb5459e4dea86b4fe9d81326"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0037_quality_flag_vocabulary.sql": {
+    "mtime": 1785767283.8882065,
+    "hash": "351557921b84521d6a2a9970266c3185"
+  },
+  "D:\\github\\karant\\supabase\\migrations\\0038_document_findings.sql": {
+    "mtime": 1785788213.778803,
+    "hash": "51df8f4e7f27c45a84bb517dcc77c969"
+  },
+  "D:\\github\\karant\\tools\\build-flow-doc.mjs": {
+    "mtime": 1785392019.669658,
+    "hash": "dd2fb7f19f60e725bc84aeb038771eab"
+  },
+  "D:\\github\\karant\\tools\\mermaid.min.js": {
+    "mtime": 1785312725.2903805,
+    "hash": "1dd12fadbfa258c3ac600e9e7f1d6a3d"
+  },
+  "D:\\github\\karant\\AGENT.md": {
+    "mtime": 1782071028.936272,
+    "hash": "82c51cd1454d1c4356fb2d9f14f72c56"
+  },
+  "D:\\github\\karant\\CLAUDE.md": {
+    "mtime": 1785868586.3298562,
+    "hash": "34978df2a9cad9c5de5b6e351ca0f92e"
+  },
+  "D:\\github\\karant\\karant-requirement.txt": {
+    "mtime": 1785258841.4562929,
+    "hash": "a55165da56382986c80417f6ac699c0f"
+  },
+  "D:\\github\\karant\\README.md": {
+    "mtime": 1785868511.1426818,
+    "hash": "5b6e58d74a5fdca1c1a5de7ee89a7740"
+  },
+  "D:\\github\\karant\\eval\\golden-worksheet.md": {
+    "mtime": 1785728317.2575195,
+    "hash": "07f14e28c4c5cbb6e9dfb571227d8724"
+  },
+  "D:\\github\\karant\\eval\\README.md": {
+    "mtime": 1785677424.019317,
+    "hash": "2b49a47d1068dcf13df0ff8e2dd4ab03"
+  },
+  "D:\\github\\karant\\eval\\fixtures\\buoy-drift-fixture.md": {
+    "mtime": 1785624613.8090458,
+    "hash": "5b1ee47ecf8857aef76279e194f9758c"
+  },
+  "D:\\github\\karant\\mcp\\README.md": {
+    "mtime": 1785835116.7084498,
+    "hash": "c22efc633b00defb7cc590b6a9bccef2"
+  },
+  "D:\\github\\karant\\prompt\\DECISION-anthropic-direct-key.md": {
+    "mtime": 1785743674.6319647,
+    "hash": "a0acb5cca6a116490b7aff9092bd03e7"
+  },
+  "D:\\github\\karant\\prompt\\karant-agents.html": {
+    "mtime": 1785425402.6398647,
+    "hash": "a57842343a4e6a33b63dba52dc46be5a"
+  },
+  "D:\\github\\karant\\prompt\\karant-flow.html": {
+    "mtime": 1785392019.7395296,
+    "hash": "f9508a1585b93a30f31fafff1020323a"
+  },
+  "D:\\github\\karant\\prompt\\karant-flow.src.html": {
+    "mtime": 1785391413.240698,
+    "hash": "b71f3211f8a96d0d9d543877f5eac46d"
+  },
+  "D:\\github\\karant\\prompt\\karant-sprints.html": {
+    "mtime": 1785392305.6994424,
+    "hash": "237be6edfa7858cf5b0100951c7183b1"
+  },
+  "D:\\github\\karant\\prompt\\karant-sprints.src.html": {
+    "mtime": 1785392292.2746563,
+    "hash": "97458a647cb2d136921c19442c6d827e"
+  },
+  "D:\\github\\karant\\prompt\\PHASE-1.md": {
+    "mtime": 1785633083.0266538,
+    "hash": "f611995b75d09b2ac1f6980b1d27fef5"
+  },
+  "D:\\github\\karant\\prompt\\SPRINTS.md": {
+    "mtime": 1785869142.9571433,
+    "hash": "729482bd71b599f8ddd21f1f0d77caee"
+  },
+  "D:\\github\\karant\\skills\\karant-review\\SKILL.md": {
+    "mtime": 1785300326.0245614,
+    "hash": "9f28ee04a5c2970d73793125b5e384a9"
+  },
+  "D:\\github\\karant\\skills\\karant-sprint\\SKILL.md": {
+    "mtime": 1785391848.1803763,
+    "hash": "d7fdd11190ee90259be6e6e49ad183d1"
+  },
+  "D:\\github\\karant\\src\\app\\icon.svg": {
+    "mtime": 1785425770.5680583,
+    "hash": "5534a9d9eb358bb563a1c387a62a8dca"
+  }
+}

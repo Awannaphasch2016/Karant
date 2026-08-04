@@ -13,6 +13,7 @@ import {
   type ProviderId,
 } from "@/lib/ai/catalogue";
 import { PROVIDER_NOTICE_VERSION, noticeFor } from "@/lib/ai/provider-notice";
+import { getT, type Translate } from "@/lib/i18n/dictionary";
 
 type Result = { ok: boolean; message: string };
 
@@ -27,15 +28,15 @@ type Result = { ok: boolean; message: string };
  * RLS refuses by returning no rows, which on its own tells the user nothing.
  */
 
-function validate(componentId: string, modelId: string): Result | null {
+function validate(t: Translate, componentId: string, modelId: string): Result | null {
   const component = COMPONENTS_BY_ID.get(componentId as ComponentId);
   if (!component) {
-    return { ok: false, message: `Unknown component "${componentId}".` };
+    return { ok: false, message: t("act.ai.unknownComponent", { id: componentId }) };
   }
 
   const model = MODELS_BY_ID.get(modelId);
   if (!model) {
-    return { ok: false, message: `Unknown model "${modelId}".` };
+    return { ok: false, message: t("act.ai.unknownModel", { id: modelId }) };
   }
 
   /*
@@ -54,7 +55,11 @@ function validate(componentId: string, modelId: string): Result | null {
     const accepted = acceptedCapabilities(component).join(" or ");
     return {
       ok: false,
-      message: `${model.label} cannot do "${accepted}", so it cannot run ${component.label}.`,
+      message: t("act.ai.cannotDo", {
+        model: model.label,
+        capability: accepted,
+        component: component.label,
+      }),
     };
   }
 
@@ -82,7 +87,7 @@ function validate(componentId: string, modelId: string): Result | null {
     const why = (pairHold ?? model.holdReason ?? "").trim();
     return {
       ok: false,
-      message: `${model.label} is on hold and cannot be selected.` + (why ? ` ${why.slice(0, 240)}` : ""),
+      message: t("act.ai.onHold", { model: model.label }) + (why ? ` ${why.slice(0, 240)}` : ""),
     };
   }
 
@@ -103,7 +108,8 @@ export async function setComponentModel(
    */
   acknowledgedNoticeVersion?: string,
 ): Promise<Result> {
-  const invalid = validate(componentId, modelId);
+  const t = await getT();
+  const invalid = validate(t, componentId, modelId);
   if (invalid) return invalid;
 
   const model = MODELS_BY_ID.get(modelId)!;
@@ -117,9 +123,7 @@ export async function setComponentModel(
   if (provider.needsAcknowledgement && !acknowledgedNoticeVersion) {
     return {
       ok: false,
-      message:
-        `${provider.label} adds a processor to your customers' documents. ` +
-        `Read and acknowledge the disclosure before selecting it.`,
+      message: t("act.ai.needsAck", { provider: provider.label }),
     };
   }
 
@@ -134,13 +138,12 @@ export async function setComponentModel(
   if (provider.needsAcknowledgement) {
     const notice = noticeFor(model.provider);
     if (!notice) {
-      return { ok: false, message: `No disclosure text exists for ${provider.label}. Refusing to enable it.` };
+      return { ok: false, message: t("act.ai.noNotice", { provider: provider.label }) };
     }
     if (acknowledgedNoticeVersion !== PROVIDER_NOTICE_VERSION) {
       return {
         ok: false,
-        message:
-          "The disclosure has changed since it was shown to you. Reload the page and read it again.",
+        message: t("act.ai.noticeChanged"),
       };
     }
   }
@@ -149,7 +152,7 @@ export async function setComponentModel(
 
   const { data: whoami } = await supabase.rpc("karant_whoami");
   const orgId = whoami?.[0]?.org_id;
-  if (!orgId) return { ok: false, message: "Could not find your organisation." };
+  if (!orgId) return { ok: false, message: t("act.ai.noOrg") };
 
   /*
     ONE WRITE PATH, THROUGH THE FUNCTION THAT CANNOT SEPARATE THE
@@ -170,23 +173,24 @@ export async function setComponentModel(
   if (error) {
     // RLS refuses by writing nothing; 0023 refuses loudly. Both surface here.
     if (/permission denied|row-level security/i.test(error.message)) {
-      return { ok: false, message: "You do not have permission to change this — admin and owner only." };
+      return { ok: false, message: t("act.ai.noPermission") };
     }
-    return { ok: false, message: `Save failed: ${error.message}` };
+    return { ok: false, message: t("act.ai.saveFailed", { error: error.message }) };
   }
 
   revalidatePath("/admin");
-  return { ok: true, message: "Saved." };
+  return { ok: true, message: t("act.ai.saved") };
 }
 export async function clearComponentModel(componentId: string): Promise<Result> {
+  const t = await getT();
   if (!COMPONENTS_BY_ID.has(componentId as ComponentId)) {
-    return { ok: false, message: `Unknown component "${componentId}".` };
+    return { ok: false, message: t("act.ai.unknownComponent", { id: componentId }) };
   }
 
   const supabase = await createClient();
   const { data: whoami } = await supabase.rpc("karant_whoami");
   const orgId = whoami?.[0]?.org_id;
-  if (!orgId) return { ok: false, message: "Could not find your organisation." };
+  if (!orgId) return { ok: false, message: t("act.ai.noOrg") };
 
   const { error } = await supabase
     .from("ai_settings")
@@ -194,10 +198,10 @@ export async function clearComponentModel(componentId: string): Promise<Result> 
     .eq("org_id", orgId)
     .eq("component_id", componentId);
 
-  if (error) return { ok: false, message: `Reset failed: ${error.message}` };
+  if (error) return { ok: false, message: t("act.ai.resetFailed", { error: error.message }) };
 
   revalidatePath("/admin");
-  return { ok: true, message: "Reverted to the system default." };
+  return { ok: true, message: t("act.ai.reverted") };
 }
 
 /**

@@ -9,6 +9,7 @@ import { RecalibrateDocumentButton } from "./RecalibrateDocumentButton";
 import { ProjectActions } from "../ProjectActions";
 import { EditProjectName } from "../EditProjectName";
 import { DocumentSearch } from "./DocumentSearch";
+import { getT } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
 
@@ -39,26 +40,34 @@ export const dynamic = "force-dynamic";
  */
 const PAGE_SIZE = 30;
 
-const STATUS: Record<string, { label: string; chip: string; note?: string }> = {
-  pending:    { label: "Queued",     chip: "k-chip-quiet", note: "Waiting for the extraction worker." },
-  extracting: { label: "Extracting", chip: "k-chip-ink",   note: "Being parsed now." },
-  extracted:  { label: "Extracted",  chip: "k-chip-ink" },
-  captioning: { label: "Captioning", chip: "k-chip-ink" },
-  chunked:    { label: "Indexed",    chip: "k-chip-ink",   note: "Searchable by keyword; vectors still to come." },
-  embedded:   { label: "Searchable", chip: "k-chip-verify" },
-  failed:     { label: "Failed",     chip: "k-chip-crit" },
-  skipped_duplicate: { label: "Duplicate", chip: "k-chip-quiet", note: "Already held under another name." },
+/*
+  KEYS, NOT LABELS. A `status` column value is data and stays English; the word
+  a person reads for it is interface, and the two part company the moment the
+  reader picks Thai. An unknown status still prints its raw value — that is a
+  pipeline state nobody has named yet, and inventing a translation for it would
+  hide the fact.
+*/
+const STATUS: Record<string, { labelKey: string; chip: string; noteKey?: string }> = {
+  pending:    { labelKey: "project.status.pending",    chip: "k-chip-quiet", noteKey: "project.status.pendingNote" },
+  extracting: { labelKey: "project.status.extracting", chip: "k-chip-ink",   noteKey: "project.status.extractingNote" },
+  extracted:  { labelKey: "project.status.extracted",  chip: "k-chip-ink" },
+  captioning: { labelKey: "project.status.captioning", chip: "k-chip-ink" },
+  chunked:    { labelKey: "project.status.chunked",    chip: "k-chip-ink",   noteKey: "project.status.chunkedNote" },
+  embedded:   { labelKey: "project.status.embedded",   chip: "k-chip-verify" },
+  failed:     { labelKey: "project.status.failed",     chip: "k-chip-crit" },
+  skipped_duplicate: { labelKey: "project.status.skippedDuplicate", chip: "k-chip-quiet", noteKey: "project.status.skippedDuplicateNote" },
 };
 
 /** In sync with `karant_commercial_doc_types()` in 0017. */
 const COMMERCIAL = new Set(["contract", "sow", "cost_sheet", "tor"]);
 
-const COVERAGE_REASON: Record<string, string> = {
-  no_documents: "No documents yet",
-  no_commercial_documents_uploaded: "No commercial documents uploaded",
-  commercial_documents_not_ready: "Commercial documents still processing",
-  ok: "Ready for commercial questions",
-};
+/* `check_coverage`'s reason codes, each mapped to a sentence a person reads. */
+const COVERAGE_REASON_KEYS = new Set([
+  "no_documents",
+  "no_commercial_documents_uploaded",
+  "commercial_documents_not_ready",
+  "ok",
+]);
 
 type Coverage = {
   ready: boolean;
@@ -124,6 +133,15 @@ export default async function ProjectPage({
   const query = (qParam ?? "").trim().slice(0, 120);
   const page = Math.max(1, Number(pageParam) || 1);
   const supabase = await createClient();
+  const t = await getT();
+
+  /*
+    THE PAGER MUST CARRY THE FILTER. `?page=2` alone dropped `q`, so paging
+    through a filtered list silently widened it back to every document — the
+    second page answered a different question from the first.
+  */
+  const pageHref = (n: number) =>
+    query ? `?q=${encodeURIComponent(query)}&page=${n}` : `?page=${n}`;
 
   /*
     RLS decides whether this row is visible. A project outside the caller's
@@ -257,7 +275,7 @@ export default async function ProjectPage({
   return (
     <div className="p-4 sm:p-6 lg:p-10 max-w-6xl mx-auto w-full">
       <Link href="/projects" className="k-muted text-sm hover:underline">
-        ← All projects
+        {t("project.back")}
       </Link>
 
       <div className="flex items-start justify-between gap-4 flex-wrap mt-3 mb-6">
@@ -274,7 +292,7 @@ export default async function ProjectPage({
             someone discovers in front of a client.
           */}
           {project.status === "archived" && (
-            <span className="k-chip k-chip-stale mt-2 inline-block">Archived</span>
+            <span className="k-chip k-chip-stale mt-2 inline-block">{t("project.archived")}</span>
           )}
         </div>
         <div className="flex items-center gap-2 flex-wrap shrink-0">
@@ -286,7 +304,7 @@ export default async function ProjectPage({
             chunkCount={totalChunks}
           />
           <Link href="/upload" className="k-btn text-sm px-4 py-2">
-            Add documents
+            {t("project.addDocuments")}
           </Link>
         </div>
       </div>
@@ -300,14 +318,18 @@ export default async function ProjectPage({
           }}
         >
           <div className="flex items-baseline gap-3 flex-wrap">
-            <h2 className="font-bold">{COVERAGE_REASON[coverage.reason] ?? coverage.reason}</h2>
+            <h2 className="font-bold">
+              {COVERAGE_REASON_KEYS.has(coverage.reason)
+                ? t(`project.coverage.${coverage.reason}`)
+                : coverage.reason}
+            </h2>
             <span className="k-mono text-[11px] k-muted">{coverage.reason}</span>
           </div>
 
           <div className="flex gap-4 sm:gap-6 flex-wrap mt-3 text-sm">
-            <Stat label="Documents searchable" value={`${coverage.docs_embedded} / ${coverage.docs_total}`} />
-            <Stat label="Commercial searchable" value={`${coverage.critical_embedded} / ${coverage.critical_total}`} />
-            <Stat label="Chunks indexed" value={[...chunkCount.values()].reduce((a, b) => a + b, 0).toLocaleString("en-GB")} />
+            <Stat label={t("project.stat.docsSearchable")} value={`${coverage.docs_embedded} / ${coverage.docs_total}`} />
+            <Stat label={t("project.stat.commercialSearchable")} value={`${coverage.critical_embedded} / ${coverage.critical_total}`} />
+            <Stat label={t("project.stat.chunksIndexed")} value={[...chunkCount.values()].reduce((a, b) => a + b, 0).toLocaleString("en-GB")} />
           </div>
 
           {/*
@@ -317,15 +339,19 @@ export default async function ProjectPage({
           {blocking.length > 0 && (
             <div className="mt-4">
               <p className="text-xs font-bold uppercase tracking-wide k-muted mb-2">
-                Waiting on {blocking.length} commercial document{blocking.length === 1 ? "" : "s"}{" "}
+                {blocking.length === 1
+                  ? t("project.waitingOne")
+                  : t("project.waitingMany", { count: blocking.length })}{" "}
                 <WaitingHelp />
               </p>
               <ul className="space-y-1.5">
                 {blocking.map((d) => {
-                  const st = STATUS[d.status] ?? { label: d.status, chip: "k-chip-quiet" };
+                  const st = STATUS[d.status];
                   return (
                     <li key={d.id} className="flex items-baseline gap-2 flex-wrap text-sm">
-                      <span className={`k-chip ${st.chip} shrink-0`}>{st.label}</span>
+                      <span className={`k-chip ${st?.chip ?? "k-chip-quiet"} shrink-0`}>
+                        {st ? t(st.labelKey) : d.status}
+                      </span>
                       <span className="break-all">{d.filename}</span>
                       {d.status === "failed" && d.last_error && (
                         <span className="text-xs" style={{ color: "var(--crit)" }}>
@@ -351,7 +377,7 @@ export default async function ProjectPage({
           {coverage.missing_files.length > 0 && (
             <div className="mt-4">
               <p className="text-xs font-bold uppercase tracking-wide k-muted mb-1">
-                Named as missing
+                {t("project.namedMissing")}
               </p>
               <p className="k-mono text-xs break-all">{coverage.missing_files.join(" · ")}</p>
             </div>
@@ -363,11 +389,7 @@ export default async function ProjectPage({
             ready says what that means for answers, on the page, every time.
           */}
           {!coverage.ready && (
-            <p className="k-muted text-xs mt-4">
-              Commercial questions are refused for this project until the documents above are
-              searchable. That refusal is deliberate: an answer drawn from an incomplete corpus
-              would report a missing clause as a missing obligation.
-            </p>
+            <p className="k-muted text-xs mt-4">{t("project.notReadyNote")}</p>
           )}
         </section>
       )}
@@ -375,11 +397,19 @@ export default async function ProjectPage({
       {/* --- anything a user needs to act on ------------------------------- */}
       {(failed.length > 0 || silent.length > 0 || working.length > 0) && (
         <div className="flex gap-2 flex-wrap mb-4 text-sm">
-          {working.length > 0 && <span className="k-chip k-chip-ink">{working.length} still processing</span>}
-          {failed.length > 0 && <span className="k-chip k-chip-crit">{failed.length} failed</span>}
+          {working.length > 0 && (
+            <span className="k-chip k-chip-ink">
+              {t("project.chip.processing", { count: working.length })}
+            </span>
+          )}
+          {failed.length > 0 && (
+            <span className="k-chip k-chip-crit">
+              {t("project.chip.failed", { count: failed.length })}
+            </span>
+          )}
           {silent.length > 0 && (
-            <span className="k-chip k-chip-crit" title="Indexed but produced no text — invisible to search">
-              {silent.length} produced no text
+            <span className="k-chip k-chip-crit" title={t("project.chip.noTextTitle")}>
+              {t("project.chip.noText", { count: silent.length })}
             </span>
           )}
         </div>
@@ -388,7 +418,7 @@ export default async function ProjectPage({
       {/* --- the documents ------------------------------------------------ */}
       <div className="flex items-end justify-between gap-3 flex-wrap mb-2">
         <h2 className="font-bold">
-          Documents{" "}
+          {t("project.documents")}{" "}
           <span className="k-muted font-normal">({totalDocuments.toLocaleString("en-GB")})</span>
         </h2>
         <DocumentSearch total={totalDocuments} />
@@ -396,10 +426,8 @@ export default async function ProjectPage({
 
       {documents.length === 0 ? (
         <div className="k-card p-6">
-          <p className="font-medium text-sm mb-1">Nothing uploaded yet</p>
-          <p className="k-muted text-sm">
-            Documents added to this project appear here with what the extractor made of them.
-          </p>
+          <p className="font-medium text-sm mb-1">{t("project.emptyTitle")}</p>
+          <p className="k-muted text-sm">{t("project.emptyBody")}</p>
         </div>
       ) : (
         <div className="k-card overflow-x-auto">
@@ -407,27 +435,27 @@ export default async function ProjectPage({
             <thead>
               <tr className="k-muted text-[11px] uppercase tracking-wide">
                 <th className="text-right px-2 sm:px-3 py-3 font-medium w-10">#</th>
-                <th className="text-left px-3 sm:px-4 py-3 font-medium">File</th>
-                <th className="text-left px-3 sm:px-4 py-3 font-medium">Type</th>
-                <th className="text-left px-3 sm:px-4 py-3 font-medium">State</th>
-                <th className="text-right px-3 sm:px-4 py-3 font-medium">Pages</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">{t("project.col.file")}</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">{t("project.col.type")}</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">{t("project.col.state")}</th>
+                <th className="text-right px-3 sm:px-4 py-3 font-medium">{t("project.col.pages")}</th>
                 <th className="text-right px-3 sm:px-4 py-3 font-medium whitespace-nowrap">
-                  Chunks <ChunksHelp />
+                  {t("project.col.chunks")} <ChunksHelp />
                 </th>
-                <th className="text-right px-3 sm:px-4 py-3 font-medium">Size</th>
+                <th className="text-right px-3 sm:px-4 py-3 font-medium">{t("project.col.size")}</th>
                 {/*
                   No header text. The column holds one verb per row and a label
                   above it would read as though the whole table were about
                   deleting.
                 */}
                 <th className="px-2 sm:px-3 py-3 font-medium w-16">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t("project.col.actions")}</span>
                 </th>
               </tr>
             </thead>
             <tbody>
               {documents.map((d, i) => {
-                const st = STATUS[d.status] ?? { label: d.status, chip: "k-chip-quiet" };
+                const st = STATUS[d.status];
                 const total = chunkCount.get(d.id) ?? 0;
                 const citable = citableCount.get(d.id) ?? 0;
                 return (
@@ -472,7 +500,9 @@ export default async function ProjectPage({
                                     : { background: "var(--stale, #c9a227)", color: "black" }
                                 }
                               >
-                                {f.kind === "foreign_client" ? "another client" : f.kind.replace("secret_", "")}
+                                {f.kind === "foreign_client"
+                                  ? t("project.foreignClient")
+                                  : f.kind.replace("secret_", "")}
                               </span>
                               <span className="k-mono break-all">{f.sample}</span>
                               <span className="k-muted">×{f.occurrences}</span>
@@ -487,29 +517,29 @@ export default async function ProjectPage({
                         </div>
                       )}
                       {d.has_text_layer === false && (
-                        <div className="k-muted text-xs mt-1">
-                          Scanned — no text layer. Read by transcription, never quotable.
-                        </div>
+                        <div className="k-muted text-xs mt-1">{t("project.scanned")}</div>
                       )}
                     </td>
                     <td className="px-3 sm:px-4 py-3">
                       <span className="k-mono text-xs">{d.doc_type ?? "—"}</span>
                     </td>
                     <td className="px-3 sm:px-4 py-3">
-                      <span className={`k-chip ${st.chip}`}>{st.label}</span>
+                      <span className={`k-chip ${st?.chip ?? "k-chip-quiet"}`}>
+                        {st ? t(st.labelKey) : d.status}
+                      </span>
                       {/*
                         A chip alone says WHICH state, never whether it is a
                         resting place or a stop on the way. "Indexed" looks
                         finished and is not.
                       */}
-                      {st.note && (
-                        <div className="k-muted text-[11px] mt-1 max-w-[14rem]">{st.note}</div>
+                      {st?.noteKey && (
+                        <div className="k-muted text-[11px] mt-1 max-w-[14rem]">{t(st.noteKey)}</div>
                       )}
                     </td>
                     <td className="px-3 sm:px-4 py-3 text-right k-tabular">{d.page_count ?? "—"}</td>
                     <td className="px-3 sm:px-4 py-3 text-right k-tabular">
                       {total === 0 ? (
-                        <span style={{ color: "var(--crit)" }} title="No text was extracted — this document cannot be found by search">
+                        <span style={{ color: "var(--crit)" }} title={t("project.zeroChunksTitle")}>
                           0
                         </span>
                       ) : (
@@ -521,7 +551,9 @@ export default async function ProjectPage({
                             single total would hide that entirely.
                           */}
                           {citable < total && (
-                            <span className="k-muted text-xs"> · {total - citable} unquotable</span>
+                            <span className="k-muted text-xs">
+                              {t("project.unquotable", { count: total - citable })}
+                            </span>
                           )}
                         </>
                       )}
@@ -553,29 +585,38 @@ export default async function ProjectPage({
 
       {/* --- pager -------------------------------------------------------- */}
       {pageCount > 1 && (
-        <nav className="flex items-center justify-between gap-3 flex-wrap mt-4" aria-label="Documents pagination">
+        <nav
+          className="flex items-center justify-between gap-3 flex-wrap mt-4"
+          aria-label={t("project.pager.aria")}
+        >
           <p className="k-muted text-xs k-tabular">
-            {firstNumber.toLocaleString("en-GB")}–
-            {Math.min(page * PAGE_SIZE, totalDocuments).toLocaleString("en-GB")} of{" "}
-            {totalDocuments.toLocaleString("en-GB")}
+            {t("project.pager.range", {
+              from: firstNumber.toLocaleString("en-GB"),
+              to: Math.min(page * PAGE_SIZE, totalDocuments).toLocaleString("en-GB"),
+              total: totalDocuments.toLocaleString("en-GB"),
+            })}
           </p>
           <div className="flex items-center gap-2 flex-wrap">
             {page > 1 ? (
-              <Link href={`?page=${page - 1}`} className="k-btn-ghost text-xs px-3 py-1.5">
-                ← Previous
+              <Link href={pageHref(page - 1)} className="k-btn-ghost text-xs px-3 py-1.5">
+                {t("project.pager.previous")}
               </Link>
             ) : (
-              <span className="k-btn-ghost text-xs px-3 py-1.5 opacity-40">← Previous</span>
+              <span className="k-btn-ghost text-xs px-3 py-1.5 opacity-40">
+                {t("project.pager.previous")}
+              </span>
             )}
             <span className="k-muted text-xs k-tabular px-1">
-              Page {page} of {pageCount}
+              {t("project.pager.page", { page, total: pageCount })}
             </span>
             {page < pageCount ? (
-              <Link href={`?page=${page + 1}`} className="k-btn-ghost text-xs px-3 py-1.5">
-                Next →
+              <Link href={pageHref(page + 1)} className="k-btn-ghost text-xs px-3 py-1.5">
+                {t("project.pager.next")}
               </Link>
             ) : (
-              <span className="k-btn-ghost text-xs px-3 py-1.5 opacity-40">Next →</span>
+              <span className="k-btn-ghost text-xs px-3 py-1.5 opacity-40">
+                {t("project.pager.next")}
+              </span>
             )}
           </div>
         </nav>

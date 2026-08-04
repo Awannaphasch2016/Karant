@@ -6,6 +6,7 @@ import { embedBatch, packByTokens } from "@/lib/embed/workers-ai";
 import { scanDocument } from "@/lib/ingest/scan";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { getT, type Translate } from "@/lib/i18n/dictionary";
 
 /**
  * Bring a project — or one document in it — back into a known-good state, on
@@ -78,6 +79,7 @@ async function embedPending(
   supabase: Db,
   scope: { projectId: string; documentId?: string },
 ): Promise<EmbedOutcome> {
+  const t = await getT();
   let q = supabase
     .from("chunks")
     .select("id, document_id, ordinal, text")
@@ -86,7 +88,13 @@ async function embedPending(
   if (scope.documentId) q = q.eq("document_id", scope.documentId);
 
   const { data: pending, error } = await q.order("id", { ascending: true }).limit(MAX_CHUNKS);
-  if (error) return { ok: false, needed: 0, embedded: 0, message: `Could not read chunks: ${error.message}` };
+  if (error)
+    return {
+      ok: false,
+      needed: 0,
+      embedded: 0,
+      message: t("act.recal.chunksUnreadable", { error: error.message }),
+    };
 
   const needed = pending?.length ?? 0;
   let embedded = 0;
@@ -112,7 +120,12 @@ async function embedPending(
           reporting a total — is how a partially embedded project comes to look
           finished.
         */
-        return { ok: false, needed, embedded, message: `Embedding stopped after ${embedded} chunk(s): ${result.error}` };
+        return {
+          ok: false,
+          needed,
+          embedded,
+          message: t("act.recal.embedStopped", { count: embedded, error: result.error }),
+        };
       }
 
       const { error: writeErr } = await supabase.rpc("write_chunk_embeddings", {
@@ -121,7 +134,12 @@ async function embedPending(
         p_model: result.model,
       });
       if (writeErr) {
-        return { ok: false, needed, embedded, message: `Embeddings could not be written after ${embedded} chunk(s): ${writeErr.message}` };
+        return {
+          ok: false,
+          needed,
+          embedded,
+          message: t("act.recal.writeFailed", { count: embedded, error: writeErr.message }),
+        };
       }
       embedded += batch.length;
     }
@@ -142,6 +160,7 @@ async function embedPending(
   project code in the corpus reads as foreign.
 */
 async function rescan(
+  t: Translate,
   supabase: Db,
   docs: { id: string; filename: string }[],
   filenames: string[],
@@ -162,7 +181,13 @@ async function rescan(
       p_document_id: d.id,
       p_findings: found,
     });
-    if (error) return { ok: false, scanned, findings, message: `Re-scan stopped at ${d.filename}: ${error.message}` };
+    if (error)
+      return {
+        ok: false,
+        scanned,
+        findings,
+        message: t("act.recal.rescanStopped", { filename: d.filename, error: error.message }),
+      };
     scanned++;
     findings += found.length;
   }
@@ -192,12 +217,16 @@ async function countUnembedded(
   return error ? null : (count ?? 0);
 }
 
-function describe(r: Omit<RecalibrateResult, "message" | "ok">, oneDocument: boolean): string {
+function describe(
+  t: Translate,
+  r: Omit<RecalibrateResult, "message" | "ok">,
+  oneDocument: boolean,
+): string {
   const left =
     r.remaining === null
-      ? ", remaining unknown — could not re-count"
+      ? t("act.recal.remainingUnknown")
       : r.remaining > 0
-        ? `, ${r.remaining} still waiting — press again`
+        ? t("act.recal.remaining", { count: r.remaining })
         : "";
   /*
     `rescan` skips a document with no extracted text, so a single-document run
@@ -206,18 +235,23 @@ function describe(r: Omit<RecalibrateResult, "message" | "ok">, oneDocument: boo
   */
   const scanned = oneDocument
     ? r.documentsScanned > 0
-      ? " · re-scanned"
-      : " · not re-scanned: no extracted text"
-    : ` · ${r.documentsScanned} document(s) re-scanned`;
+      ? t("act.recal.rescanned")
+      : t("act.recal.notRescanned")
+    : t("act.recal.documentsRescanned", { count: r.documentsScanned });
   return (
-    `${r.embedded} chunk(s) embedded${left}${scanned} · ${r.findings} finding(s)` +
-    (r.needed === 0 && r.remaining === 0 ? " · everything was already embedded" : "")
+    t("act.recal.summary", {
+      embedded: r.embedded,
+      left,
+      scanned,
+      findings: r.findings,
+    }) + (r.needed === 0 && r.remaining === 0 ? t("act.recal.alreadyEmbedded") : "")
   );
 }
 
 /* ------------------------------------------------------------- whole project */
 
 export async function recalibrate(projectId: string): Promise<RecalibrateResult> {
+  const t = await getT();
   const supabase = await createClient();
 
   const fail = (message: string): RecalibrateResult => ({
@@ -233,9 +267,17 @@ export async function recalibrate(projectId: string): Promise<RecalibrateResult>
     .from("documents")
     .select("id, filename")
     .eq("project_id", projectId);
-  if (docErr) return fail(`Could not read this project: ${docErr.message}`);
+  if (docErr) return fail(t("act.recal.projectUnreadable", { error: docErr.message }));
   if (!docs?.length) {
-    return { ok: true, needed: 0, embedded: 0, remaining: 0, documentsScanned: 0, findings: 0, message: "Nothing to re-calibrate." };
+    return {
+      ok: true,
+      needed: 0,
+      embedded: 0,
+      remaining: 0,
+      documentsScanned: 0,
+      findings: 0,
+      message: t("act.recal.nothing"),
+    };
   }
 
   const rows = docs.map((d) => ({ id: d.id as string, filename: d.filename as string }));
@@ -246,7 +288,7 @@ export async function recalibrate(projectId: string): Promise<RecalibrateResult>
     return { ok: false, needed: emb.needed, embedded: emb.embedded, remaining: null, documentsScanned: 0, findings: 0, message: emb.message };
   }
 
-  const scan = await rescan(supabase, rows, filenames);
+  const scan = await rescan(t, supabase, rows, filenames);
   if (!scan.ok) {
     return { ok: false, needed: emb.needed, embedded: emb.embedded, remaining: null, documentsScanned: scan.scanned, findings: scan.findings, message: scan.message! };
   }
@@ -255,12 +297,13 @@ export async function recalibrate(projectId: string): Promise<RecalibrateResult>
 
   const remaining = await countUnembedded(supabase, { projectId });
   const body = { needed: emb.needed, embedded: emb.embedded, remaining, documentsScanned: scan.scanned, findings: scan.findings };
-  return { ok: true, ...body, message: describe(body, false) };
+  return { ok: true, ...body, message: describe(t, body, false) };
 }
 
 /* ------------------------------------------------------------- one document */
 
 export async function recalibrateDocument(documentId: string): Promise<RecalibrateResult> {
+  const t = await getT();
   const supabase = await createClient();
 
   const fail = (message: string): RecalibrateResult => ({
@@ -272,12 +315,12 @@ export async function recalibrateDocument(documentId: string): Promise<Recalibra
     .select("id, filename, project_id")
     .eq("id", documentId)
     .maybeSingle();
-  if (docErr) return fail(`Could not read this document: ${docErr.message}`);
+  if (docErr) return fail(t("act.recal.documentUnreadable", { error: docErr.message }));
   /*
     Not "not found" — RLS refuses by returning zero rows, so this sentence has to
     be true whether the document is absent or merely invisible to the caller.
   */
-  if (!doc) return fail("This document is not available to you.");
+  if (!doc) return fail(t("act.recal.documentUnavailable"));
 
   const projectId = doc.project_id as string;
 
@@ -286,7 +329,7 @@ export async function recalibrateDocument(documentId: string): Promise<Recalibra
     .from("documents")
     .select("filename")
     .eq("project_id", projectId);
-  if (sibErr) return fail(`Could not read the project's filenames: ${sibErr.message}`);
+  if (sibErr) return fail(t("act.recal.siblingsUnreadable", { error: sibErr.message }));
   const filenames = (siblings ?? []).map((d) => d.filename as string);
 
   const emb = await embedPending(supabase, { projectId, documentId });
@@ -294,7 +337,7 @@ export async function recalibrateDocument(documentId: string): Promise<Recalibra
     return { ok: false, needed: emb.needed, embedded: emb.embedded, remaining: null, documentsScanned: 0, findings: 0, message: emb.message };
   }
 
-  const scan = await rescan(supabase, [{ id: documentId, filename: doc.filename as string }], filenames);
+  const scan = await rescan(t, supabase, [{ id: documentId, filename: doc.filename as string }], filenames);
   if (!scan.ok) {
     return { ok: false, needed: emb.needed, embedded: emb.embedded, remaining: null, documentsScanned: scan.scanned, findings: scan.findings, message: scan.message! };
   }
@@ -303,5 +346,5 @@ export async function recalibrateDocument(documentId: string): Promise<Recalibra
 
   const remaining = await countUnembedded(supabase, { projectId, documentId });
   const body = { needed: emb.needed, embedded: emb.embedded, remaining, documentsScanned: scan.scanned, findings: scan.findings };
-  return { ok: true, ...body, message: describe(body, true) };
+  return { ok: true, ...body, message: describe(t, body, true) };
 }

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { InfoPopover } from "@/components/InfoPopover";
 import { recalibrate } from "./recalibrate-action";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Re-run the work that goes stale without failing.
@@ -15,6 +16,7 @@ import { recalibrate } from "./recalibrate-action";
  * appearing next to it.
  */
 export function RecalibrateButton({ projectId }: { projectId: string }) {
+  const t = useT();
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
@@ -34,32 +36,23 @@ export function RecalibrateButton({ projectId }: { projectId: string }) {
           })
         }
       >
-        {pending ? "Re-calibrating…" : "Re-calibrate"}
+        {pending ? t("recalibrate.busy") : t("recalibrate.label")}
       </button>
 
-      <InfoPopover title="What re-calibrate does" ariaLabel="What re-calibrate does">
-        <p>Re-runs the work that quietly goes out of date, for this project only:</p>
+      <InfoPopover title={t("recalibrate.title")} ariaLabel={t("recalibrate.title")}>
+        <p>{t("recalibrate.lede")}</p>
         <ul className="mt-1 list-disc pl-4 space-y-1">
           <li>
-            <strong>Embeds anything unembedded.</strong> A chunk without a vector is findable by
-            keyword and invisible to meaning — so an answer can miss it without anything looking
-            broken.
+            <strong>{t("recalibrate.embedLead")}</strong> {t("recalibrate.embedRest")}
           </li>
           <li>
-            <strong>Re-runs the pre-upload checks</strong> — another client&apos;s material,
-            infrastructure secrets, live share links. A re-uploaded file can introduce these, and
-            findings are replaced rather than added to, so a problem you have fixed stops being
-            reported.
+            <strong>{t("recalibrate.checksLead")}</strong> {t("recalibrate.checksRest")}
           </li>
         </ul>
+        <p className="mt-2">{t("recalibrate.whenLead")}</p>
         <p className="mt-2">
-          Press it after re-uploading a document, or after an administrator changes a model. It is
-          bounded per press and tells you what is left, so a second press is a decision rather than
-          a guess.
-        </p>
-        <p className="mt-2">
-          It does <strong>not</strong> re-extract or re-transcribe. Those cost money and re-running
-          them silently is not something a button should do.
+          {t("recalibrate.notLead")} <strong>{t("recalibrate.notStrong")}</strong>{" "}
+          {t("recalibrate.notRest")}
         </p>
       </InfoPopover>
 

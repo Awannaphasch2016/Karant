@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/dictionary";
 
 /**
  * Remove a document from a project.
@@ -75,15 +76,14 @@ export async function deleteDocument(
   if (error) return { ok: false, message: error.message };
 
   if (!data || data.length === 0) {
+    const t = await getT();
     return {
       ok: false,
-      message: before
-        ? "You do not have clearance to delete documents in this project."
-        : "That document no longer exists.",
+      message: before ? t("act.doc.noDeleteClearance") : t("act.doc.gone"),
     };
   }
 
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/projects");
-  return { ok: true, filename: before?.filename ?? "the document" };
+  return { ok: true, filename: before?.filename ?? (await getT())("act.doc.theDocument") };
 }

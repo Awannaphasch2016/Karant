@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/dictionary";
 import { canCreateProject, seesWholeOrg } from "@/lib/auth/clearance";
 import { NewProjectForm, type ClientOption } from "./NewProjectForm";
 import { ProjectSearch } from "./ProjectSearch";
@@ -69,6 +70,7 @@ export default async function ProjectsPage({
 }) {
   const { q: qParam } = await searchParams;
   const query = safeFilter(qParam ?? "");
+  const t = await getT();
   const supabase = await createClient();
 
   const { data: whoami } = await supabase.rpc("karant_whoami");
@@ -80,7 +82,7 @@ export default async function ProjectsPage({
   if (!me) {
     return (
       <Shell>
-        <p className="k-muted text-sm">This account does not belong to an organisation yet.</p>
+        <p className="k-muted text-sm">{t("projects.noOrg")}</p>
       </Shell>
     );
   }
@@ -146,12 +148,15 @@ export default async function ProjectsPage({
     <Shell>
       <div className="flex items-start justify-between gap-4 flex-wrap mb-6">
         <div>
-          <h1 className="text-2xl font-bold">Projects</h1>
+          <h1 className="text-2xl font-bold">{t("projects.title")}</h1>
           <p className="k-muted text-sm mt-1">
-            {me.org_name} · {visible.length.toLocaleString("en-GB")} visible
+            {t("projects.visible", {
+              org: me.org_name,
+              count: visible.length.toLocaleString("en-GB"),
+            })}
             {seesWholeOrg(me.clearance)
-              ? " (the whole organisation)"
-              : " (only what you are assigned to)"}
+              ? t("projects.wholeOrg")
+              : t("projects.assignedOnly")}
           </p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
@@ -163,12 +168,12 @@ export default async function ProjectsPage({
       {visible.length === 0 ? (
         <div className="k-card p-6">
           <p className="font-medium text-sm mb-1">
-            {query ? `No project matches “${query}”` : "No projects yet"}
+            {query ? t("projects.noMatch", { query }) : t("projects.noneTitle")}
           </p>
           <p className="k-muted text-sm">
             {canCreate
-              ? "Create the first project, then upload documents into it."
-              : "You are not assigned to any project yet. Ask an organisation admin."}
+              ? t("projects.noneCanCreate")
+              : t("projects.noneCannotCreate")}
           </p>
         </div>
       ) : (
@@ -176,17 +181,17 @@ export default async function ProjectsPage({
           <table className="w-full text-sm min-w-[44rem]">
             <thead>
               <tr className="k-muted text-[11px] uppercase tracking-wide">
-                <th className="text-left px-3 sm:px-4 py-3 font-medium">Project</th>
-                <th className="text-left px-3 sm:px-4 py-3 font-medium">Client</th>
-                <th className="text-left px-3 sm:px-4 py-3 font-medium">Status</th>
-                <th className="text-right px-3 sm:px-4 py-3 font-medium">Documents</th>
-                <th className="text-left px-3 sm:px-4 py-3 font-medium">Corpus readiness</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">{t("projects.columns.project")}</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">{t("projects.columns.client")}</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">{t("projects.columns.status")}</th>
+                <th className="text-right px-3 sm:px-4 py-3 font-medium">{t("projects.columns.documents")}</th>
+                <th className="text-left px-3 sm:px-4 py-3 font-medium">{t("projects.columns.readiness")}</th>
                 {/*
                   No header text — the column holds verbs, and a label above it
                   would read as though the table were about deleting.
                 */}
                 <th className="px-2 sm:px-3 py-3 font-medium">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t("projects.columns.actions")}</span>
                 </th>
               </tr>
             </thead>

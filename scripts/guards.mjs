@@ -71,8 +71,9 @@ const ALL_FILES = walk(ROOT);
 const EXEMPT_FILES = new Set(["scripts/guards.mjs"]);
 const isVendored = (p) => /\.min\.(js|mjs|css)$/.test(p) || p.includes("/vendor/");
 
-function inScope(path, scope) {
+function inScope(path, scope, exclude = []) {
   if (EXEMPT_FILES.has(path) || isVendored(path)) return false;
+  if (exclude.some((s) => (s.endsWith("/") ? path.startsWith(s) : path === s))) return false;
   return scope.some((s) =>
     s.endsWith("/") ? path.startsWith(s) : path === s || path.endsWith(s),
   );
@@ -134,8 +135,8 @@ function isExempt(rawLines, i, id) {
  *          strip?: boolean}} rule
  */
 function grepRule(rule) {
-  const { id, why, scope, pattern, strip = true } = rule;
-  const files = ALL_FILES.filter((f) => inScope(f, scope));
+  const { id, why, scope, pattern, strip = true, exclude = [] } = rule;
+  const files = ALL_FILES.filter((f) => inScope(f, scope, exclude));
   if (files.length === 0) {
     report(id, "SKIP", `${why}\n      no files matched scope: ${scope.join(", ")}`);
     return;
@@ -246,24 +247,85 @@ grepRule({
 });
 
 /*
-  The INTERFACE is English. The CORPUS is Thai.
+  A Thai string in `src/` is a HARD-CODED LABEL unless it lives in `src/messages/`.
 
-  Those are not in tension, and the distinction is the whole point of this rule:
-  a Thai string in `src/` is almost always a hard-coded UI label that slipped
-  back in, because real Thai content arrives at runtime from the database and
-  never appears in source. The exceptions are genuine and few — the `hasThai`
-  detector's own character class, the U+0E33 explanation, a Thai fixture in a
-  measurement script — and each carries a `guard-allow:no-thai-in-ui` marker
-  saying which it is.
+  ---------------------------------------------------------------------------
+  AMENDED 2026-08-04, WHEN THE INTERFACE GAINED A THAI TRANSLATION
+  ---------------------------------------------------------------------------
 
-  Scoped to `src/` only. `scripts/` holds the Thai corpus fixtures that prove
-  segmentation works, and `mcp/` keeps the U+0E33 comment.
+  This rule used to read "the interface is English, full stop", and the reason it
+  gave was precise and still holds: a Thai literal in a component is a label
+  somebody typed inline, because real Thai CONTENT arrives from the database at
+  runtime and never appears in source.
+
+  The product now ships an EN/TH switcher, so there is a third category the old
+  wording had no room for: Thai that is neither a slipped-in label nor corpus
+  content, but a deliberate translation of the interface. Those live in exactly
+  one place — `src/messages/th.json` — and nowhere else.
+
+  So the rule is not relaxed, it is aimed. Everything under `src/` still fails on
+  a Thai character; `src/messages/` is excluded because that directory's entire
+  purpose is to hold them. A Thai literal in a `.tsx` is still the bug it always
+  was, and now it is also a translation that would never switch back to English.
+
+  `scripts/` and `mcp/` remain out of scope: the first holds the corpus fixtures
+  that prove segmentation works, the second the U+0E33 explanation.
 */
 grepRule({
   id: "no-thai-in-ui",
-  why: "The interface is English; Thai in src/ is a hard-coded label, not content. Real Thai arrives from the database at runtime.",
+  why: "Thai in src/ is a hard-coded label. Translations belong in src/messages/, which is excluded; everywhere else still fails.",
   scope: ["src/"],
+  exclude: ["src/messages/"],
   pattern: /[฀-๿]/,
+});
+
+/*
+  A SENTENCE IN A COMPONENT IS A STRING NOBODY CAN TRANSLATE.
+
+  The interface has two languages as of 2026-08-04, and every user-facing string
+  moved to `src/messages/`. What makes that stay true is not the migration — it
+  is this. A literal typed into JSX next month renders English to a Thai reader
+  with nothing failing, nothing logging, and no way to notice short of opening
+  the page in Thai and reading it.
+
+  DELIBERATELY NARROW. It matches two shapes only, both of which are prose by
+  construction:
+
+    <p>Two or more English words</p>     a JSX text node
+    placeholder="Two or more words"      the four attributes a reader SEES:
+                                          placeholder, title, aria-label, label
+
+  It does NOT try to catch every string in `src/`. `className`, `href`, a
+  Postgres error code, a `doc_type`, a mermaid fragment and a model id are all
+  string literals and none of them are interface copy; a rule wide enough to
+  reach the last few sentences would fail on hundreds of those, get muted, and
+  then catch nothing. A guard that cries wolf is worse than no guard.
+
+  Attribute values are checked in the RAW line rather than the comment-stripped
+  one, because `title="…"` inside a JSX comment is not code — but `strip` would
+  also remove `//` inside a URL, so the pattern requires two words and a letter
+  start, which no URL has.
+
+  The exemption is `guard-allow:no-hardcoded-ui-string`, and nothing in the tree
+  needs it today. The wordmark `Karant` and the env-var name `TURNSTILE_SITE_KEY`
+  survive on their own, because both are single words and the pattern demands
+  two — a proper noun is not prose, and neither is translated in any language.
+*/
+grepRule({
+  id: "no-hardcoded-ui-string",
+  why: "A user-facing sentence in a component cannot be translated. It belongs in src/messages/, reached through t().",
+  scope: ["src/app/", "src/components/"],
+  exclude: ["src/app/api/"],
+  pattern:
+    />\s*[A-Z][A-Za-z']*(?:\s+[A-Za-z'][A-Za-z']*){1,}[.?!]?\s*</,
+});
+
+grepRule({
+  id: "no-hardcoded-ui-attribute",
+  why: "placeholder / title / aria-label / label are read by a person. A literal there is untranslatable; use t().",
+  scope: ["src/app/", "src/components/"],
+  exclude: ["src/app/api/"],
+  pattern: /\b(?:placeholder|title|aria-label|label)="[A-Za-z][^"]*\s[^"]*"/,
 });
 
 /*

@@ -2,14 +2,17 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { AutoRefresh } from "./AutoRefresh";
 import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
+import { getT, type Translate } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
 
 // The eleven universal cognitive functions. current_function is a LABEL derived
 // from what a segment produced — it drives this ribbon and authorises nothing.
-const FUNCTIONS = [
-  "Trigger", "Perceive", "Interpret", "Reconstruct Context", "Evaluate",
-  "Decide", "Plan", "Execute", "Verify", "Confirm", "Continue",
+const FUNCTION_KEYS = [
+  "agents.function.trigger", "agents.function.perceive", "agents.function.interpret",
+  "agents.function.reconstruct", "agents.function.evaluate", "agents.function.decide",
+  "agents.function.plan", "agents.function.execute", "agents.function.verify",
+  "agents.function.confirm", "agents.function.continue",
 ];
 
 /**
@@ -28,36 +31,48 @@ const FINISHED_SHOWN = 15;
 /** Run states, from the CHECK constraint on `runs.status` in 0001_init.sql. */
 const LIVE_STATES = ["blocked_ask", "running", "queued"] as const;
 
-const STATUS: Record<string, { label: string; chip: string }> = {
-  queued:      { label: "Queued",       chip: "k-chip-quiet" },
-  running:     { label: "Running",      chip: "k-chip-verify" },
-  blocked_ask: { label: "Waiting on you", chip: "k-chip-stale" },
-  done:        { label: "Finished",     chip: "k-chip-ink" },
-  failed:      { label: "Failed",       chip: "k-chip-crit" },
-  abandoned:   { label: "Abandoned",    chip: "k-chip-crit" },
+const STATUS: Record<string, { labelKey: string; chip: string }> = {
+  queued:      { labelKey: "agents.status.queued",      chip: "k-chip-quiet" },
+  running:     { labelKey: "agents.status.running",     chip: "k-chip-verify" },
+  blocked_ask: { labelKey: "agents.status.blocked_ask", chip: "k-chip-stale" },
+  done:        { labelKey: "agents.status.done",        chip: "k-chip-ink" },
+  failed:      { labelKey: "agents.status.failed",      chip: "k-chip-crit" },
+  abandoned:   { labelKey: "agents.status.abandoned",   chip: "k-chip-crit" },
 };
 
-const ASK_REASON: Record<string, string> = {
-  missing_document: "A required document is not in the corpus",
-  ambiguous_scope:  "The scope is ambiguous",
-  document_conflict:"Two documents contradict each other",
-  budget:           "Budget ceiling reached",
-  loop:             "Going in circles",
-  agent_requested:  "The agent asked for clarification",
-  risk:             "The proposed action is risky",
-};
+/* `asks.reason` codes. An unlisted one prints raw — a new code is a schema
+   change, and inventing wording for it would hide that. */
+const ASK_REASONS = new Set([
+  "missing_document", "ambiguous_scope", "document_conflict",
+  "budget", "loop", "agent_requested", "risk",
+]);
 
-function Ribbon({ current, status }: { current: number | null; status: string }) {
+function Ribbon({
+  current,
+  status,
+  t,
+}: {
+  current: number | null;
+  status: string;
+  t: Translate;
+}) {
   return (
-    <div className="flex items-center gap-1" role="img"
-         aria-label={current ? `At step ${current}: ${FUNCTIONS[current - 1]}` : "Not started"}>
-      {FUNCTIONS.map((label, i) => {
+    <div
+      className="flex items-center gap-1"
+      role="img"
+      aria-label={
+        current
+          ? t("agents.atStep", { step: current, label: t(FUNCTION_KEYS[current - 1]) })
+          : t("agents.notStarted")
+      }
+    >
+      {FUNCTION_KEYS.map((key, i) => {
         const n = i + 1;
         const cls =
           current == null || n > current ? "k-dot-off"
           : n === current && status === "running" ? "k-dot-current"
           : "k-dot-done";
-        return <span key={label} className={`k-dot ${cls}`} title={`${n}. ${label}`} />;
+        return <span key={key} className={`k-dot ${cls}`} title={`${n}. ${t(key)}`} />;
       })}
     </div>
   );
@@ -65,6 +80,7 @@ function Ribbon({ current, status }: { current: number | null; status: string })
 
 export default async function AgentsPage() {
   const supabase = await createClient();
+  const t = await getT();
 
   const { data: runs } = await supabase
     .from("runs")
@@ -90,9 +106,9 @@ export default async function AgentsPage() {
 
       <header className="mb-6 flex items-baseline justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold">Running agents</h1>
+          <h1 className="text-2xl font-bold">{t("agents.title")}</h1>
           <p className="k-muted text-sm mt-1">
-            Refreshes every 3 seconds · {working.length} running · {needsYou.length} waiting on you
+            {t("agents.refresh", { running: working.length, waiting: needsYou.length })}
           </p>
         </div>
       </header>
@@ -101,32 +117,30 @@ export default async function AgentsPage() {
       {needsYou.length > 0 && (
         <section className="mb-8">
           <h2 className="text-sm font-bold mb-3" style={{ color: "var(--stale)" }}>
-            Waiting on you · {needsYou.length}
+            {t("agents.waitingOn", { count: needsYou.length })}
           </h2>
           <div className="space-y-3">
-            {needsYou.map((r: any) => <RunCard key={r.id} run={r} />)}
+            {needsYou.map((r: any) => <RunCard key={r.id} run={r} t={t} />)}
           </div>
         </section>
       )}
 
       <section className="mb-8">
-        <h2 className="text-sm font-bold mb-3">Running · {working.length}</h2>
+        <h2 className="text-sm font-bold mb-3">{t("agents.running", { count: working.length })}</h2>
         {working.length === 0 ? (
-          <div className="k-card p-6 text-center k-muted text-sm">
-            No agent is running right now.
-          </div>
+          <div className="k-card p-6 text-center k-muted text-sm">{t("agents.noneRunning")}</div>
         ) : (
           <div className="space-y-3">
-            {working.map((r: any) => <RunCard key={r.id} run={r} />)}
+            {working.map((r: any) => <RunCard key={r.id} run={r} t={t} />)}
           </div>
         )}
       </section>
 
       {finished.length > 0 && (
         <section>
-          <h2 className="text-sm font-bold mb-3">Finished · {finished.length}</h2>
+          <h2 className="text-sm font-bold mb-3">{t("agents.finished", { count: finished.length })}</h2>
           <div className="space-y-3">
-            {finished.slice(0, FINISHED_SHOWN).map((r: any) => <RunCard key={r.id} run={r} />)}
+            {finished.slice(0, FINISHED_SHOWN).map((r: any) => <RunCard key={r.id} run={r} t={t} />)}
           </div>
         </section>
       )}
@@ -134,7 +148,7 @@ export default async function AgentsPage() {
   );
 }
 
-function RunCard({ run }: { run: any }) {
+function RunCard({ run, t }: { run: any; t: Translate }) {
   const s = STATUS[run.status] ?? STATUS.queued;
   const openAsk = (run.asks ?? []).find((a: any) => a.state === "open");
   const spent = Number(run.spend_usd ?? 0);
@@ -147,8 +161,10 @@ function RunCard({ run }: { run: any }) {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap mb-1.5">
-            <span className={`k-chip ${s.chip}`}>{s.label}</span>
-            <span className="k-chip k-chip-quiet">{run.mode === "ask" ? "ask" : "run"}</span>
+            <span className={`k-chip ${s.chip}`}>{t(s.labelKey)}</span>
+            <span className="k-chip k-chip-quiet">
+              {run.mode === "ask" ? t("agents.mode.ask") : t("agents.mode.run")}
+            </span>
             {run.workflow_row && (
               <span className="k-chip k-chip-quiet">{run.workflow_row.replace(/_/g, " ")}</span>
             )}
@@ -171,7 +187,7 @@ function RunCard({ run }: { run: any }) {
             aria-valuenow={Math.round(pct)}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="budget used"
+            aria-label={t("agents.budgetUsed")}
           >
             <div
               className="h-full"
@@ -185,12 +201,15 @@ function RunCard({ run }: { run: any }) {
       </div>
 
       <div className="flex items-center gap-4 mt-3 flex-wrap">
-        <Ribbon current={run.current_function} status={run.status} />
+        <Ribbon current={run.current_function} status={run.status} t={t} />
         <span className="k-muted text-xs">
           {run.current_function
-            ? `${run.current_function}. ${FUNCTIONS[run.current_function - 1]}`
-            : "Not started"}
-          {openItems > 0 && ` · ${openItems} open item${openItems === 1 ? "" : "s"}`}
+            ? `${run.current_function}. ${t(FUNCTION_KEYS[run.current_function - 1])}`
+            : t("agents.notStarted")}
+          {openItems > 0 &&
+            (openItems === 1
+              ? t("agents.openItemsOne")
+              : t("agents.openItemsMany", { count: openItems }))}
         </span>
       </div>
 
@@ -201,19 +220,24 @@ function RunCard({ run }: { run: any }) {
         >
           <div className="k-mono text-[10px] uppercase tracking-wide mb-1"
                style={{ color: "var(--stale)" }}>
-            {ASK_REASON[openAsk.reason] ?? openAsk.reason}
+            {ASK_REASONS.has(openAsk.reason)
+              ? t(`agents.reason.${openAsk.reason}`)
+              : openAsk.reason}
           </div>
           <p className="text-sm mb-2">{openAsk.headline}</p>
           <div className="flex items-center gap-3 flex-wrap">
             <Link href={`/asks/${openAsk.id}`} className="k-btn text-xs px-3 py-1.5 inline-block">
-              Answer
+              {t("agents.answer")}
             </Link>
             {openAsk.deadline && (
               <span className="k-muted text-xs">
-                Due {new Date(openAsk.deadline).toLocaleString("en-GB", {
-                  dateStyle: "short", timeStyle: "short",
+                {t("agents.due", {
+                  when: new Date(openAsk.deadline).toLocaleString("en-GB", {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  }),
                 })}
-                {" — past that the run is abandoned. Nothing answers on your behalf."}
+                {t("agents.dueNote")}
               </span>
             )}
           </div>

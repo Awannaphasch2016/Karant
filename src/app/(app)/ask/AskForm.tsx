@@ -3,6 +3,7 @@
 import { useState, useTransition, useRef, useEffect } from "react";
 import Link from "next/link";
 import { InfoPopover } from "@/components/InfoPopover";
+import { useT, useLocale } from "@/lib/i18n/provider";
 import { chipsFor } from "@/lib/answer/chips";
 import { ask, exportAnswer, type AskResult } from "./ask-action";
 import { buildBlueprint } from "./blueprint-action";
@@ -70,31 +71,26 @@ function sentences(prose: string): string[] {
 }
 
 function UnsupportedInfo() {
+  const t = useT();
   return (
-    <InfoPopover title="What “unsupported” means" ariaLabel="Why a sentence is marked unsupported">
-      <p>
-        Every factual sentence should rest on a passage quoted verbatim from one of your files. A
-        sentence is marked when no such quotation survived checking.
-      </p>
-      <p className="mt-2">That happens for three quite different reasons:</p>
+    <InfoPopover title={t("ask.unsupported.title")} ariaLabel={t("ask.unsupported.aria")}>
+      <p>{t("ask.unsupported.p1")}</p>
+      <p className="mt-2">{t("ask.unsupported.reasonsLede")}</p>
       <ul className="mt-1 list-disc pl-4 space-y-1">
         <li>
-          <strong>It is framing, not a claim</strong> — a heading, or “Here are the results:”.
-          Nothing to support.
+          <strong>{t("ask.unsupported.framingLead")}</strong>
+          {t("ask.unsupported.framingRest")}
         </li>
         <li>
-          <strong>It paraphrases</strong> rather than quoting. The underlying passage may be
-          perfectly good; the sentence simply is not a quotation of it.
+          <strong>{t("ask.unsupported.paraphraseLead")}</strong>
+          {t("ask.unsupported.paraphraseRest")}
         </li>
         <li>
-          <strong>Its quotation was refused</strong> — the span was not in the retrieved passages,
-          or it came from a scanned page, which may inform an answer and may never be quoted.
+          <strong>{t("ask.unsupported.refusedLead")}</strong>
+          {t("ask.unsupported.refusedRest")}
         </li>
       </ul>
-      <p className="mt-2">
-        A marked sentence is not necessarily false. It is one this system cannot prove, and it is
-        shown as such rather than removed.
-      </p>
+      <p className="mt-2">{t("ask.unsupported.p2")}</p>
     </InfoPopover>
   );
 }
@@ -121,6 +117,7 @@ function Answer({
   selected: string[];
 }) {
   const r = turn.result;
+  const t = useT();
 
   if (r.kind === "error") {
     return <p className="text-sm" style={{ color: "var(--crit)" }}>{r.message}</p>;
@@ -129,7 +126,7 @@ function Answer({
   if (r.kind === "pending") {
     return (
       <>
-        <p className="font-semibold text-sm">Still indexing</p>
+        <p className="font-semibold text-sm">{t("ask.pending.title")}</p>
         <p className="text-sm mt-1">{r.sentence}</p>
       </>
     );
@@ -139,23 +136,20 @@ function Answer({
     return (
       <div style={{ borderLeft: "4px solid var(--crit)", paddingLeft: "0.75rem" }}>
         <p className="font-bold text-sm" style={{ color: "var(--crit)" }}>
-          A document you need has not been uploaded
+          {t("ask.absent.title")}
         </p>
         <p className="text-sm mt-1">{r.sentence}</p>
         {r.missingFiles.length > 0 && (
           <ul className="mt-2 space-y-1">
             {r.missingFiles.map((f) => (
               <li key={f} className="text-sm flex items-center gap-2">
-                <span className="k-chip k-chip-crit">missing</span>
+                <span className="k-chip k-chip-crit">{t("ask.absent.chip")}</span>
                 <span lang="th" className="font-semibold">{f}</span>
               </li>
             ))}
           </ul>
         )}
-        <p className="text-xs k-muted mt-2">
-          This is not a failure to find an answer. Reporting the absence of a clause as the absence
-          of an obligation is the worst thing this product could do.
-        </p>
+        <p className="text-xs k-muted mt-2">{t("ask.absent.note")}</p>
       </div>
     );
   }
@@ -163,16 +157,16 @@ function Answer({
   if (r.kind === "silent") {
     return (
       <>
-        <p className="font-semibold text-sm">The documents are silent on this</p>
+        <p className="font-semibold text-sm">{t("ask.silent.title")}</p>
         <p className="text-sm mt-1">{r.sentence}</p>
         <p className="text-xs k-muted mt-1">
-          {r.evidenceCount} passage(s) were searched
-          {r.attachmentsUsed > 0 && `, including ${r.attachmentsUsed} file(s) you attached`}.
+          {t("ask.silent.searched", { count: r.evidenceCount })}
+          {r.attachmentsUsed > 0 && t("ask.silent.including", { count: r.attachmentsUsed })}
         </p>
         {r.dropped.length > 0 && (
           <details className="text-xs k-muted mt-2">
             <summary className="cursor-pointer">
-              {r.dropped.length} quotation(s) were checked and discarded — see why
+              {t("ask.silent.droppedSummary", { count: r.dropped.length })}
             </summary>
             <ul className="mt-1 space-y-0.5">
               {r.dropped.map((d, i) => (
@@ -202,18 +196,20 @@ function Answer({
           className="text-xs"
           style={{ border: "1px solid var(--crit)", color: "var(--crit)", borderRadius: 6, padding: "0.5rem 0.6rem" }}
         >
-          <strong>Demo mode — this is not a grounded answer.</strong>
+          <strong>{t("ask.demo.banner")}</strong>
           <ul className="list-disc pl-4 mt-1">
-            {r.demoRelaxed!.map((d, i) => <li key={i}>Overridden: {d}</li>)}
+            {r.demoRelaxed!.map((d, i) => <li key={i}>{t("ask.demo.overridden", { reason: d })}</li>)}
           </ul>
         </div>
       )}
       {uncited.size > 0 && (
         <p className="text-sm k-muted flex items-center gap-1.5 flex-wrap">
-          <span className="k-chip k-chip-stale">unsupported</span>
+          <span className="k-chip k-chip-stale">{t("ask.unsupported.chip")}</span>
           <span>
-            {uncited.size === 1 ? "1 sentence is" : `${uncited.size} sentences are`} not backed by a
-            quotation.
+            {uncited.size === 1
+              ? t("ask.unsupported.one")
+              : t("ask.unsupported.many", { count: uncited.size })}{" "}
+            {t("ask.unsupported.rest")}
           </span>
           <UnsupportedInfo />
         </p>
@@ -227,7 +223,7 @@ function Answer({
               lang="th"
               className="text-sm k-muted"
               style={{ borderLeft: "3px solid var(--stale, #c9a227)", paddingLeft: "0.6rem" }}
-              title="Not backed by a quotation from your documents"
+              title={t("ask.unsupported.sentenceTitle")}
             >
               {s}
             </p>
@@ -239,12 +235,12 @@ function Answer({
 
       <div>
         <h3 className="font-semibold text-sm flex items-center gap-1.5">
-          Where this comes from
-          <InfoPopover title="How precise these citations are" ariaLabel="Citation precision">
+          {t("ask.citations.heading")}
+          <InfoPopover title={t("ask.citations.title")} ariaLabel={t("ask.citations.aria")}>
             <p>
               {r.citationSource === "native"
-                ? "The model returned character positions, so a citation can be highlighted exactly on the page."
-                : "This route does not return character positions, so a citation resolves to a passage rather than to exact characters. The quoted text is still checked against your documents word for word — an invented quotation is discarded."}
+                ? t("ask.citations.native")
+                : t("ask.citations.textual")}
             </p>
           </InfoPopover>
         </h3>
@@ -261,7 +257,7 @@ function Answer({
               {c.attached ? (
                 <>
                   <span lang="th" className="font-semibold">{c.filename}</span>
-                  <span className="k-chip k-chip-quiet ml-1.5">attached by you</span>
+                  <span className="k-chip k-chip-quiet ml-1.5">{t("ask.citations.attachedByYou")}</span>
                 </>
               ) : (
                 <Link
@@ -272,19 +268,23 @@ function Answer({
                   {c.filename}
                 </Link>
               )}
-              {c.page !== null && <span className="k-muted"> · page {c.page + 1}</span>}
+              {c.page !== null && (
+                <span className="k-muted">{t("ask.citations.page", { page: c.page + 1 })}</span>
+              )}
               <blockquote className="mt-0.5 border-l-2 pl-2" lang="th">{c.quote}</blockquote>
             </li>
           ))}
           {r.citations.length === 0 && (
-            <li className="text-sm k-muted">No quotation survived checking.</li>
+            <li className="text-sm k-muted">{t("ask.citations.none")}</li>
           )}
         </ul>
       </div>
 
       {r.dropped.length > 0 && (
         <details className="text-xs k-muted">
-          <summary className="cursor-pointer">{r.dropped.length} citation(s) were discarded</summary>
+          <summary className="cursor-pointer">
+            {t("ask.citations.discarded", { count: r.dropped.length })}
+          </summary>
           <ul className="mt-1 space-y-0.5">
             {r.dropped.map((d, i) => (
               <li key={i}><span className="k-mono">{d.reason}</span> — {d.detail}</li>
@@ -320,10 +320,10 @@ function Answer({
             URL.revokeObjectURL(url);
           }}
         >
-          Download with provenance
+          {t("ask.download")}
         </button>
         <span className="text-xs k-muted">
-          {r.evidenceCount} passage(s) · {r.modelLabel}
+          {t("ask.evidenceMeta", { count: r.evidenceCount, model: r.modelLabel })}
           {r.modelApiName ? ` (${r.modelApiName})` : ""}
           {r.usd != null && ` · $${r.usd.toFixed(4)}`}
         </span>
@@ -342,6 +342,8 @@ export function AskForm({
   /** Decided by the SERVER. The toggle is not drawn at all when false. */
   demoAllowed: boolean;
 }) {
+  const t = useT();
+  const uiLocale = useLocale();
   const [demo, setDemo] = useState(false);
   const [selected, setSelected] = useState<string[]>(projects.length ? [projects[0].id] : []);
   const [question, setQuestion] = useState("");
@@ -469,10 +471,20 @@ export function AskForm({
       */}
       <div className="flex items-baseline gap-3 flex-wrap mb-1">
         <h1 className="text-xl sm:text-2xl font-bold">
-          Ask KarantAI{" "}
-          <span lang="th" className="k-muted font-normal text-base align-middle">
-            {WORDMARK_TH}
-          </span>
+          {t("ask.title")}
+          {/*
+            The Thai heading IS the wordmark — `ask.title` reads "ถาม การันต์" there.
+            Rendering both would print the product name twice, so the English
+            heading alone carries it as a subtitle.
+          */}
+          {uiLocale === "en" && (
+            <>
+              {" "}
+              <span lang="th" className="k-muted font-normal text-base align-middle">
+                {WORDMARK_TH}
+              </span>
+            </>
+          )}
         </h1>
 
         {demoAllowed && (
@@ -481,35 +493,22 @@ export function AskForm({
             style={demo ? { color: "var(--crit)", fontWeight: 600 } : undefined}
           >
             <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
-            Demo Mode
-            <InfoPopover title="What Demo Mode does" ariaLabel="What Demo Mode does">
-              <p>
-                Normally this product refuses in two situations, and both refusals are the point:
-                when a document that would answer was never uploaded, and when no quotation in the
-                answer could be verified against your files.
+            {t("ask.demoMode")}
+            <InfoPopover title={t("ask.demo.title")} ariaLabel={t("ask.demo.title")}>
+              <p>{t("ask.demo.p1")}</p>
+              <p className="mt-2">
+                {t("ask.demo.p2Lead")} <strong>{t("ask.demo.p2Strong")}</strong>
+                {t("ask.demo.p2Rest")}
               </p>
               <p className="mt-2">
-                Demo Mode switches off <strong>those two refusals only</strong>. Retrieval still
-                runs, quotations are still checked, and an invented quote is still discarded — you
-                lose the refusal, not the checking.
+                {t("ask.demo.p3Lead")} <strong>{t("ask.demo.p3Strong")}</strong>
               </p>
-              <p className="mt-2">
-                It exists because a product whose best output is “that document was never uploaded”
-                is hard to demonstrate. Any answer produced this way is marked in red and is{" "}
-                <strong>not evidence of anything</strong>.
-              </p>
-              <p className="mt-2">
-                It is unavailable in production — and the server checks its own environment, so the
-                toggle cannot grant it.
-              </p>
+              <p className="mt-2">{t("ask.demo.p4")}</p>
             </InfoPopover>
           </label>
         )}
       </div>
-      <p className="text-sm k-muted mb-6">
-        Answers quote your documents and link to the page they came from — or name the file that is
-        missing.
-      </p>
+      <p className="text-sm k-muted mb-6">{t("ask.lede")}</p>
 
       {/* ---- scope, collapsible so it stops competing with the thread ------ */}
       <div className="mb-3">
@@ -526,12 +525,16 @@ export function AskForm({
             count cannot tell you that.
           */}
           <span>
-            Searching{" "}
-            <span lang="th">{selectedNames[0] ?? "nothing"}</span>
+            {t("ask.scope.searching")}{" "}
+            <span lang="th">{selectedNames[0] ?? t("ask.scope.nothing")}</span>
             {selectedNames.length > 1 && ` +${selectedNames.length - 1}`}
-            <span className="k-muted font-normal"> of {projects.length}</span>
+            <span className="k-muted font-normal">
+              {t("ask.scope.ofTotal", { total: projects.length })}
+            </span>
           </span>
-          <span className="k-muted text-xs font-normal">{showScope ? "hide" : "change"}</span>
+          <span className="k-muted text-xs font-normal">
+            {showScope ? t("ask.scope.hide") : t("ask.scope.change")}
+          </span>
         </button>
 
         {showScope && (
@@ -546,8 +549,8 @@ export function AskForm({
                 type="search"
                 value={scopeFilter}
                 onChange={(e) => setScopeFilter(e.target.value)}
-                placeholder="Filter projects…"
-                aria-label="Filter projects by name or client"
+                placeholder={t("ask.scope.filter")}
+                aria-label={t("ask.scope.filterAria")}
                 className="k-select px-3 py-1.5 text-sm mb-2"
                 style={{ minWidth: "14rem" }}
                 spellCheck={false}
@@ -587,13 +590,11 @@ export function AskForm({
                           )
                         }
                       >
-                        {allOn ? "clear" : `all ${group.length}`}
+                        {allOn ? t("ask.scope.clear") : t("ask.scope.selectAll", { count: group.length })}
                       </button>
                     )}
                     {locked && (
-                      <span className="text-[11px] k-muted">
-                        another client is selected
-                      </span>
+                      <span className="text-[11px] k-muted">{t("ask.scope.otherClient")}</span>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -604,7 +605,7 @@ export function AskForm({
                           key={p.id}
                           type="button"
                           disabled={locked}
-                          title={locked ? "Clear the other client's selection first" : undefined}
+                          title={locked ? t("ask.scope.clearOtherFirst") : undefined}
                           onClick={() =>
                             setSelected((s) => (on ? s.filter((x) => x !== p.id) : [...s, p.id]))
                           }
@@ -621,13 +622,10 @@ export function AskForm({
             })}
 
             {groupedProjects.length === 0 && (
-              <p className="text-xs k-muted">No project matches that filter.</p>
+              <p className="text-xs k-muted">{t("ask.scope.noMatch")}</p>
             )}
 
-            <p className="text-xs k-muted mt-1">
-              Several projects at once, provided they belong to the same client. The database
-              refuses a mixed-client search rather than returning half of it.
-            </p>
+            <p className="text-xs k-muted mt-1">{t("ask.scope.sameClientNote")}</p>
           </div>
         )}
       </div>
@@ -642,10 +640,7 @@ export function AskForm({
           uploaded the file that would say".
         */}
         {turns.length === 0 && !pending && (
-          <p className="text-sm k-muted">
-            Ask in Thai or English. You will get one of three replies: what the documents state, that
-            they are silent on it, or the name of the file that was never uploaded.
-          </p>
+          <p className="text-sm k-muted">{t("ask.emptyThread")}</p>
         )}
 
         {turns.map((t, i) => (
@@ -661,7 +656,7 @@ export function AskForm({
           </div>
         ))}
 
-        {pending && <p className="text-sm k-muted">Reading the documents…</p>}
+        {pending && <p className="text-sm k-muted">{t("ask.reading")}</p>}
         <div ref={endRef} />
       </div>
 
@@ -673,23 +668,24 @@ export function AskForm({
           )}
           {attachments.length > 0 && (
             <div className="flex gap-1.5 flex-wrap items-center">
-              <span className="text-xs k-muted">Attached to your next question:</span>
+              <span className="text-xs k-muted">{t("ask.attach.attached")}</span>
               {attachments.map((a, i) => (
                 <span key={i} className="k-chip k-chip-quiet flex items-center gap-1.5">
                   <span lang="th">{a.name}</span>
                   <span className="k-muted">
-                    {a.kept.toLocaleString("en-GB")} chars
+                    {t("ask.attach.chars", { count: a.kept.toLocaleString("en-GB") })}
                     {/*
                       A truncated file is SAID to be truncated. Reading three
                       quarters of a document and answering as though it were the
                       whole one is the quiet version of the bug this product
                       exists to prevent.
                     */}
-                    {a.truncated && ` of ${a.chars.toLocaleString("en-GB")} — truncated`}
+                    {a.truncated &&
+                      t("ask.attach.truncated", { total: a.chars.toLocaleString("en-GB") })}
                   </span>
                   <button
                     type="button"
-                    aria-label={`Remove ${a.name}`}
+                    aria-label={t("ask.attach.remove", { name: a.name })}
                     onClick={() => setAttachments((list) => list.filter((_, n) => n !== i))}
                     style={{ color: "var(--crit)" }}
                   >
@@ -706,7 +702,9 @@ export function AskForm({
       {missingFiles.length > 0 && (
         <div className="k-card p-3 mb-2" style={{ borderLeft: "4px solid var(--crit)" }} role="status">
           <p className="text-sm font-bold" style={{ color: "var(--crit)" }}>
-            Waiting on {missingFiles.length === 1 ? "a document" : `${missingFiles.length} documents`}
+            {missingFiles.length === 1
+              ? t("ask.waiting.one")
+              : t("ask.waiting.many", { count: missingFiles.length })}
           </p>
           <div className="flex gap-1.5 flex-wrap mt-1">
             {missingFiles.map((f) => (
@@ -714,9 +712,10 @@ export function AskForm({
             ))}
           </div>
           <p className="text-xs k-muted mt-1.5">
-            Questions resting on {missingFiles.length === 1 ? "it" : "these"} will keep being refused
-            until {missingFiles.length === 1 ? "it is" : "they are"} uploaded — which is the point,
-            not a fault. <Link href="/upload" className="underline">Upload now</Link>
+            {missingFiles.length === 1 ? t("ask.waiting.noteOne") : t("ask.waiting.noteMany")}{" "}
+            <Link href="/upload" className="underline">
+              {t("ask.waiting.upload")}
+            </Link>
           </p>
         </div>
       )}
@@ -727,7 +726,7 @@ export function AskForm({
 
       {models.held && (
         <p className="text-xs mb-2" style={{ color: "var(--crit)" }}>
-          The configured model is on hold and cannot answer. {models.holdReason}
+          {t("ask.modelHeld", { reason: models.holdReason ?? "" })}
         </p>
       )}
 
@@ -738,7 +737,7 @@ export function AskForm({
           style={{ background: "transparent", border: "none", outline: "none", resize: "none" }}
           rows={2}
           lang="th"
-          placeholder="Ask about these documents…"
+          placeholder={t("ask.placeholder")}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => {
@@ -764,12 +763,8 @@ export function AskForm({
                 <option key={o.id} value={o.id}>{o.label} — {o.apiName}</option>
               ))}
           </select>
-          <InfoPopover title="Why the model is named" ariaLabel="Why the model is named">
-            <p>
-              An answer&apos;s provenance is not only which documents it quoted — it is also which
-              model read them. Choosing a different one here applies to this question only and
-              changes nothing for anyone else.
-            </p>
+          <InfoPopover title={t("ask.model.title")} ariaLabel={t("ask.model.title")}>
+            <p>{t("ask.model.body")}</p>
           </InfoPopover>
 
           {/*
@@ -781,29 +776,25 @@ export function AskForm({
             className="k-select text-xs px-2 py-1"
             value={language}
             onChange={(e) => setLanguage(e.target.value as "en" | "th" | "auto")}
-            aria-label="Language of the answer"
+            aria-label={t("ask.answerLanguage.aria")}
           >
-            <option value="en">Answer in English</option>
-            <option value="th">Answer in Thai</option>
-            <option value="auto">Answer in the question&apos;s language</option>
+            <option value="en">{t("ask.answerLanguage.en")}</option>
+            <option value="th">{t("ask.answerLanguage.th")}</option>
+            <option value="auto">{t("ask.answerLanguage.auto")}</option>
           </select>
-          <InfoPopover title="Which language you get back" ariaLabel="How the answer language works">
+          <InfoPopover
+            title={t("ask.answerLanguage.title")}
+            ariaLabel={t("ask.answerLanguage.ariaHelp")}
+          >
             <p>
-              This changes the <strong>prose</strong> of an answer — the explanation written for
-              you. It does not change what the answer rests on.
+              {t("ask.answerLanguage.p1Lead")} <strong>{t("ask.answerLanguage.p1Strong")}</strong>{" "}
+              {t("ask.answerLanguage.p1Rest")}
             </p>
             <p className="mt-2">
-              <strong>Quotations never move.</strong> A quoted clause and a filename are reproduced
-              exactly as they appear in your document, in the document&apos;s own language, whichever
-              option is chosen here. That is not a limitation — it is the point. A translated quote
-              could not be matched against the file on your disk, and the citation checker would
-              discard it anyway, because a translation is not present in the passage it claims to
-              come from.
+              <strong>{t("ask.answerLanguage.p2Strong")}</strong>{" "}
+              {t("ask.answerLanguage.p2Rest")}
             </p>
-            <p className="mt-2">
-              English is the default because the rest of this interface is English. Pick the third
-              option and a Thai question gets a Thai answer.
-            </p>
+            <p className="mt-2">{t("ask.answerLanguage.p3")}</p>
           </InfoPopover>
 
           {/*
@@ -829,7 +820,7 @@ export function AskForm({
               try {
                 for (const f of files) {
                   if (attachments.length >= 5) {
-                    setAttachError("Five attachments is the limit for one question.");
+                    setAttachError(t("ask.attach.limit"));
                     break;
                   }
                   const fd = new FormData();
@@ -849,29 +840,26 @@ export function AskForm({
             disabled={attaching}
             onClick={() => fileRef.current?.click()}
           >
-            {attaching ? "Reading…" : "Attach a file"}
+            {attaching ? t("ask.attach.reading") : t("ask.attach.button")}
           </button>
-          <InfoPopover title="What attaching does" ariaLabel="How attached files are used">
+          <InfoPopover title={t("ask.attach.title")} ariaLabel={t("ask.attach.aria")}>
             <p>
-              An attached file is <strong>reference material for this one question</strong>. It is
-              read, it can be quoted, and quotations from it are labelled{" "}
-              <em>attached by you</em> so nobody mistakes them for the project&apos;s own documents.
+              {t("ask.attach.p1Lead")} <strong>{t("ask.attach.p1Strong")}</strong>
+              {t("ask.attach.p1Mid")} <em>{t("ask.attach.p1Em")}</em> {t("ask.attach.p1Rest")}
             </p>
             <p className="mt-2">
-              <strong>It is not an upload.</strong> Nothing is stored, indexed or shared: your
-              colleagues cannot see it, it will not appear in anyone else&apos;s answers, and it is
-              gone when you close the tab. It also does not satisfy the missing-document check —
-              attaching a contract to one question does not put that contract in the project, and
-              the next person to ask would still be told it is missing.
+              <strong>{t("ask.attach.p2Strong")}</strong> {t("ask.attach.p2Rest")}
             </p>
             <p className="mt-2">
-              If the file belongs to the project, <Link href="/upload" className="underline">upload
-              it</Link> instead. Then it is extracted properly, checked for another client&apos;s
-              material and for secrets, and everyone with clearance can rely on it.
+              {t("ask.attach.p3Lead")}{" "}
+              <Link href="/upload" className="underline">
+                {t("ask.attach.p3Link")}
+              </Link>{" "}
+              {t("ask.attach.p3Rest")}
             </p>
             <p className="mt-2">
-              Reads <code>.docx</code>, <code>.xlsx</code>, text-layer <code>.pdf</code> and plain
-              text. A scanned PDF needs OCR, which costs money — that has to go through upload.
+              {t("ask.attach.p4Lead")} <code>.docx</code>, <code>.xlsx</code>,{" "}
+              <code>.pdf</code> {t("ask.attach.p4Rest")}
             </p>
           </InfoPopover>
 
@@ -881,7 +869,7 @@ export function AskForm({
               className="k-btn-ghost text-xs px-2 py-1"
               onClick={() => setShowChips((v) => !v)}
             >
-              {showChips ? "Hide suggestions" : "Not sure what to ask?"}
+              {showChips ? t("ask.suggestions.hide") : t("ask.suggestions.show")}
             </button>
           )}
 
@@ -919,20 +907,25 @@ export function AskForm({
                   clauses — the failure this action exists to catch.
                 */
                 setPlanNote(
-                  `${r.requirements} requirement(s) traced to a quoted clause · ` +
-                  `${r.openDecisions} open decision(s) · ${r.dropped} unverifiable quote(s) dropped · ` +
-                  `read ${r.evidence} of ${r.retrieved} passage(s), model proposed ${r.proposed}` +
-                  (r.denseProbes < r.probes
-                    ? ` · MEANING SEARCH RAN ON ${r.denseProbes}/${r.probes} PROBES` +
-                      (r.embedError ? ` — ${r.embedError}` : "")
-                    : ""),
+                  t("ask.plan.buildNote", {
+                    requirements: r.requirements,
+                    openDecisions: r.openDecisions,
+                    dropped: r.dropped,
+                    evidence: r.evidence,
+                    retrieved: r.retrieved,
+                    proposed: r.proposed,
+                  }) +
+                    (r.denseProbes < r.probes
+                      ? t("ask.plan.denseWarn", { dense: r.denseProbes, probes: r.probes }) +
+                        (r.embedError ? t("ask.plan.embedError", { error: r.embedError }) : "")
+                      : ""),
                 );
               } finally {
                 setPlanning(false);
               }
             }}
           >
-            {planning ? "Reading the whole scope…" : "Build plan (0→100)"}
+            {planning ? t("ask.plan.buildBusy") : t("ask.plan.build")}
           </button>
 
           {/*
@@ -962,21 +955,26 @@ export function AskForm({
                 a.click();
                 URL.revokeObjectURL(url);
                 setPlanNote(
-                  `${r.sprints} sprint(s) over ${r.requirements} traced requirement(s) · ` +
-                  `${r.tracedCriteria} of ${r.criteria} criteria quote a clause · ` +
-                  `${r.uncovered} requirement(s) covered by no sprint · ` +
-                  `${r.blockedSprints} sprint(s) blocked by ${r.openDecisions} open decision(s) · ` +
-                  `${r.dropped} unverifiable quote(s) dropped`,
+                  t("ask.plan.sprintNote", {
+                    sprints: r.sprints,
+                    requirements: r.requirements,
+                    traced: r.tracedCriteria,
+                    criteria: r.criteria,
+                    uncovered: r.uncovered,
+                    blocked: r.blockedSprints,
+                    openDecisions: r.openDecisions,
+                    dropped: r.dropped,
+                  }),
                 );
               } finally {
                 setSprinting(false);
               }
             }}
           >
-            {sprinting ? "Sequencing…" : "Sprint plan"}
+            {sprinting ? t("ask.plan.sprintBusy") : t("ask.plan.sprint")}
           </button>
 
-          <span className="text-xs k-muted">Enter to send · Shift+Enter for a new line</span>
+          <span className="text-xs k-muted">{t("ask.enterHint")}</span>
 
           <button
             type="button"
@@ -984,29 +982,28 @@ export function AskForm({
             disabled={pending || !question.trim()}
             onClick={submit}
           >
-            {pending ? "Reading…" : "Ask"}
+            {pending ? t("ask.sending") : t("ask.send")}
           </button>
         </div>
 
         {showChips && chips.length > 0 && (
           <div className="px-1 pb-2">
-            <p className="text-xs k-muted mb-1.5">
-              Drawn from the document types these projects actually hold — nothing here should
-              return “that document was never uploaded”.
-            </p>
+            <p className="text-xs k-muted mb-1.5">{t("ask.suggestions.lede")}</p>
             <div className="flex flex-wrap gap-2">
               {chips.map((c) => (
                 <button
-                  key={c.question}
+                  key={c.questionKey}
                   type="button"
                   className="k-chip k-chip-quiet text-left"
                   onClick={() => {
-                    setQuestion(c.question);
+                    setQuestion(t(c.questionKey));
                     setShowChips(false);
                   }}
-                  title={`Suggested because this scope holds a ${c.docType.replace(/_/g, " ")}`}
+                  title={t("ask.suggestions.chipTitle", {
+                    type: c.docType.replace(/_/g, " "),
+                  })}
                 >
-                  {c.question}
+                  {t(c.questionKey)}
                 </button>
               ))}
             </div>

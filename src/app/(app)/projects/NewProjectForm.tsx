@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useT } from "@/lib/i18n/provider";
 import { createProject } from "./actions";
 import { actionErrorMessage } from "@/lib/stale-deployment";
 
@@ -10,6 +11,7 @@ export type ClientOption = { id: string; name: string };
 const NEW_CLIENT = "__new__";
 
 export function NewProjectForm({ clients }: { clients: ClientOption[] }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(clients.length === 0);
   const [clientId, setClientId] = useState(clients[0]?.id ?? NEW_CLIENT);
@@ -35,7 +37,7 @@ export function NewProjectForm({ clients }: { clients: ClientOption[] }) {
         projectName,
       });
     } catch (err) {
-      setError(actionErrorMessage(err));
+      setError(actionErrorMessage(t, err));
       setBusy(false);
       return;
     }
@@ -56,17 +58,17 @@ export function NewProjectForm({ clients }: { clients: ClientOption[] }) {
   if (!open) {
     return (
       <button className="k-btn px-4 py-2 text-sm" onClick={() => setOpen(true)}>
-        + New project
+        {t("projects.new.open")}
       </button>
     );
   }
 
   return (
     <form onSubmit={onSubmit} className="k-card p-5 flex flex-col gap-3 max-w-lg">
-      <h2 className="font-bold text-sm">New project</h2>
+      <h2 className="font-bold text-sm">{t("projects.new.heading")}</h2>
 
       <label className="flex flex-col gap-1">
-        <span className="text-xs k-muted">Client</span>
+        <span className="text-xs k-muted">{t("projects.new.client")}</span>
         <select
           className="k-select px-3 py-2 text-sm"
           value={clientId}
@@ -78,20 +80,20 @@ export function NewProjectForm({ clients }: { clients: ClientOption[] }) {
               {c.name}
             </option>
           ))}
-          <option value={NEW_CLIENT}>+ New client…</option>
+          <option value={NEW_CLIENT}>{t("projects.new.newClient")}</option>
         </select>
       </label>
 
       {creatingClient && (
         <label className="flex flex-col gap-1">
-          <span className="text-xs k-muted">New client name</span>
+          <span className="text-xs k-muted">{t("projects.new.newClientName")}</span>
           <input
             type="text"
             required
             minLength={2}
             maxLength={160}
             className="k-select px-3 py-2 text-sm"
-            placeholder="e.g. Department of Marine and Coastal Resources"
+            placeholder={t("projects.new.clientPlaceholder")}
             value={newClientName}
             onChange={(e) => setNewClientName(e.target.value)}
             disabled={busy}
@@ -100,14 +102,14 @@ export function NewProjectForm({ clients }: { clients: ClientOption[] }) {
       )}
 
       <label className="flex flex-col gap-1">
-        <span className="text-xs k-muted">Project name</span>
+        <span className="text-xs k-muted">{t("projects.new.projectName")}</span>
         <input
           type="text"
           required
           minLength={2}
           maxLength={160}
           className="k-select px-3 py-2 text-sm"
-          placeholder="e.g. Marine Buoy Tracking System"
+          placeholder={t("projects.new.namePlaceholder")}
           value={projectName}
           onChange={(e) => setProjectName(e.target.value)}
           disabled={busy}
@@ -130,7 +132,7 @@ export function NewProjectForm({ clients }: { clients: ClientOption[] }) {
 
       <div className="flex gap-2">
         <button type="submit" className="k-btn px-4 py-2 text-sm" disabled={busy}>
-          {busy ? "Creating…" : "Create"}
+          {busy ? t("projects.new.creating") : t("projects.new.create")}
         </button>
         {clients.length > 0 && (
           <button
@@ -139,7 +141,7 @@ export function NewProjectForm({ clients }: { clients: ClientOption[] }) {
             onClick={() => setOpen(false)}
             disabled={busy}
           >
-            Cancel
+            {t("common.cancel")}
           </button>
         )}
       </div>

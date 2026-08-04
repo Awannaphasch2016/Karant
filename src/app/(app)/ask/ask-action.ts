@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { answerQuestion, type OutputLanguage } from "@/lib/answer/answer";
 import { retrieve } from "@/lib/answer/retrieve";
 import { resolveModel, MODELS_BY_ID, COMPONENTS_BY_ID, modelAccepted } from "@/lib/ai/catalogue";
+import { getT } from "@/lib/i18n/dictionary";
 
 /**
  * Ask a question of a client's documents.
@@ -83,9 +84,10 @@ export async function ask(
    */
   attachments?: { name: string; text: string }[],
 ): Promise<AskResult> {
+  const t = await getT();
   const q = (question ?? "").trim();
-  if (!q) return { kind: "error", message: "Ask a question first." };
-  if (!projectIds.length) return { kind: "error", message: "Choose at least one project to search." };
+  if (!q) return { kind: "error", message: t("act.ask.noQuestion") };
+  if (!projectIds.length) return { kind: "error", message: t("act.ask.noProject") };
 
   /*
     DEMO MODE IS DECIDED HERE, FROM THE SERVER'S OWN ENVIRONMENT.
@@ -127,19 +129,23 @@ export async function ask(
   if (modelOverride) {
     const component = COMPONENTS_BY_ID.get("answer");
     const model = MODELS_BY_ID.get(modelOverride);
-    if (!component || !model) return { kind: "error", message: `Unknown model "${modelOverride}".` };
+    if (!component || !model)
+      return { kind: "error", message: t("act.ask.unknownModel", { id: modelOverride }) };
     if (!modelAccepted(component, model)) {
-      return { kind: "error", message: `${model.label} cannot run the answer step.` };
+      return { kind: "error", message: t("act.ask.cannotAnswer", { model: model.label }) };
     }
     if (model.readiness === "not_ready" || component.heldModels?.[model.id]) {
       const why = (component.heldModels?.[model.id] ?? model.holdReason ?? "").trim();
-      return { kind: "error", message: `${model.label} is on hold. ${why.slice(0, 200)}` };
+      return {
+        kind: "error",
+        message: t("act.ask.modelOnHold", { model: model.label, reason: why.slice(0, 200) }),
+      };
     }
     chosenId = model.id;
   }
 
   const picked = resolveModel("answer", chosenId);
-  if (!picked) return { kind: "error", message: "No model is configured for the answer step." };
+  if (!picked) return { kind: "error", message: t("act.ask.noModel") };
 
   /*
     REFUSE A HELD MODEL RATHER THAN CALLING IT.
@@ -153,9 +159,10 @@ export async function ask(
   if (picked.readiness === "not_ready") {
     return {
       kind: "error",
-      message:
-        `${picked.model.label} is on hold, so it cannot answer. ` +
-        `${(picked.holdReason ?? "").slice(0, 200)} Choose a different model below, or set one in Access control.`,
+      message: t("act.ask.answerOnHold", {
+        model: picked.model.label,
+        reason: (picked.holdReason ?? "").slice(0, 200),
+      }),
     };
   }
 

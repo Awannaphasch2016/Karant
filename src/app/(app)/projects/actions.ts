@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/dictionary";
 
 export type CreateProjectResult = { ok: true; projectId: string } | { ok: false; message: string };
 
@@ -46,16 +47,18 @@ export async function createProject(input: {
   newClientName?: string;
   projectName: string;
 }): Promise<CreateProjectResult> {
+  const t = await getT();
   const projectName = input.projectName.trim();
-  if (projectName.length < 2) return { ok: false, message: "That project name is too short." };
-  if (projectName.length > 160) return { ok: false, message: "That project name is longer than 160 characters." };
+  if (projectName.length < 2) return { ok: false, message: t("act.project.nameTooShort") };
+  if (projectName.length > 160) return { ok: false, message: t("act.project.nameTooLong") };
 
   const supabase = await createClient();
 
   const { data: whoami, error: whoamiError } = await supabase.rpc("karant_whoami");
-  if (whoamiError) return { ok: false, message: `Could not read your permissions: ${whoamiError.message}` };
+  if (whoamiError)
+    return { ok: false, message: t("act.project.permsUnreadable", { error: whoamiError.message }) };
   const me = whoami?.[0];
-  if (!me) return { ok: false, message: "This account does not belong to an organisation yet." };
+  if (!me) return { ok: false, message: t("act.project.noOrg") };
 
   const orgId: string = me.org_id;
 
@@ -64,8 +67,8 @@ export async function createProject(input: {
 
   if (!clientId) {
     const clientName = (input.newClientName ?? "").trim();
-    if (clientName.length < 2) return { ok: false, message: "Pick an existing client, or type a name for a new one." };
-    if (clientName.length > 160) return { ok: false, message: "That client name is longer than 160 characters." };
+    if (clientName.length < 2) return { ok: false, message: t("act.project.pickClient") };
+    if (clientName.length > 160) return { ok: false, message: t("act.project.clientNameTooLong") };
 
     const base = slugify(clientName, "client");
     let inserted: string | null = null;
@@ -82,11 +85,12 @@ export async function createProject(input: {
         break;
       }
       if (error.code === UNIQUE_VIOLATION) continue;
-      if (error.code === RLS_VIOLATION) return { ok: false, message: "You do not have permission to create a client." };
-      return { ok: false, message: `Could not create the client: ${error.message}` };
+      if (error.code === RLS_VIOLATION)
+        return { ok: false, message: t("act.project.noClientPermission") };
+      return { ok: false, message: t("act.project.clientFailed", { error: error.message }) };
     }
 
-    if (!inserted) return { ok: false, message: "That client name kept colliding — try a different one." };
+    if (!inserted) return { ok: false, message: t("act.project.clientCollision") };
     clientId = inserted;
   }
 
@@ -138,14 +142,14 @@ export async function createProject(input: {
     if (error.code === RLS_VIOLATION) {
       return {
         ok: false,
-        message: "You do not have permission to create a project — that needs manager or above.",
+        message: t("act.project.noCreatePermission"),
       };
     }
     if (/violates foreign key/i.test(error.message)) {
-      return { ok: false, message: "That client no longer exists — reload the page and try again." };
+      return { ok: false, message: t("act.project.clientGone") };
     }
-    return { ok: false, message: `Could not create the project: ${error.message}` };
+    return { ok: false, message: t("act.project.createFailed", { error: error.message }) };
   }
 
-  return { ok: false, message: "That project name kept colliding — try a different one." };
+  return { ok: false, message: t("act.project.nameCollision") };
 }

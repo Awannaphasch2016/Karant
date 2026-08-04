@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { useT } from "@/lib/i18n/provider";
 import { useEffect, useState } from "react";
 
 /**
@@ -18,6 +19,7 @@ import { useEffect, useState } from "react";
  * situation this corpus creates for half the people who will use it.
  */
 export function ProjectSearch({ total }: { total: number }) {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const current = params.get("q") ?? "";
@@ -27,13 +29,13 @@ export function ProjectSearch({ total }: { total: number }) {
 
   useEffect(() => {
     if (value === current) return;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       const next = new URLSearchParams(params.toString());
       if (value.trim()) next.set("q", value.trim());
       else next.delete("q");
       router.replace(`?${next.toString()}`, { scroll: false });
     }, 250);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [value, current, params, router]);
 
   return (
@@ -42,8 +44,8 @@ export function ProjectSearch({ total }: { total: number }) {
         type="search"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Filter projects…"
-        aria-label="Filter projects by name or slug"
+        placeholder={t("projects.filter")}
+        aria-label={t("search.projectAria")}
         className="k-select px-3 py-2 text-sm"
         style={{ minWidth: "14rem" }}
         spellCheck={false}
@@ -51,7 +53,9 @@ export function ProjectSearch({ total }: { total: number }) {
       />
       {current && (
         <span className="k-muted text-xs">
-          {total} match{total === 1 ? "" : "es"} for “{current}”
+          {total === 1
+            ? t("search.matchesOne", { query: current })
+            : t("search.matchesMany", { count: total, query: current })}
         </span>
       )}
     </div>

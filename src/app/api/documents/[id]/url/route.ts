@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { presign } from "@/lib/r2/sign";
+import { getT } from "@/lib/i18n/dictionary";
 
 /**
  * A short-lived URL for one document's bytes, so the viewer can render it.
@@ -40,6 +41,7 @@ const TTL_SECONDS = 300;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const t = await getT();
   const { id } = await ctx.params;
 
   /*
@@ -70,7 +72,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       because the viewer should say "this document has no file to display"
       rather than "this document does not exist".
     */
-    return NextResponse.json({ error: "This document has no stored file." }, { status: 409 });
+    return NextResponse.json({ error: t("api.noStoredFile") }, { status: 409 });
   }
 
   return NextResponse.json(

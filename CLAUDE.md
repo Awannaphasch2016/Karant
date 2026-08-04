@@ -12,7 +12,7 @@ file that is missing. That behaviour is not a feature. It is the product.**
 
 | File | What it is | When |
 |---|---|---|
-| `prompt/SPRINTS.md` | **Execution order.** Seven sprints, acceptance criteria each | Start of any work session |
+| `prompt/SPRINTS.md` | **Execution order.** Eight sprints (S0–S7), acceptance criteria each | Start of any work session |
 | `prompt/PHASE-1.md` | Reference spec — what to build and why each decision went that way | Before touching an area |
 | `prompt/karant-flow.html` | The same thing as diagrams, including C4 at four levels | To orient |
 
@@ -51,6 +51,8 @@ src/lib/answer/retrieve.ts             maps chunk_id → id EXPLICITLY. Never ca
 src/lib/answer/doc-style.ts            ONE stylesheet for every generated document
 mcp/index.mjs                          MCP server, 7 tools
 src/lib/supabase/database.types.ts     GENERATED — npm run db:types, never by hand
+src/lib/i18n/                          config · dictionary (server) · provider (client)
+src/messages/en.json · th.json         EVERY user-facing string. Nothing in a component
 src/app/(app)/admin/                   permission dashboard
 src/app/(app)/agents/                  running-agent dashboard
 ```
@@ -105,23 +107,60 @@ RLS is the boundary. Hiding a nav link is presentation; redirecting is courtesy.
 - Policies: `AS RESTRICTIVE` for restrictions, per-command never `FOR ALL`,
   `(select auth.uid())` so the planner hoists it.
 
-### The interface is English. The corpus is Thai.
+### The interface has two languages. The corpus has one.
 
-Two different things, and conflating them breaks one or the other.
+Three different things, and conflating any two breaks the third.
 
-- **Every user-facing string in `src/` is English.** `npm run guards` fails on a
-  Thai character anywhere under `src/` — a Thai literal there is a hard-coded
-  label that slipped in, never content, because real Thai arrives at runtime
-  from the database.
-- **Thai content still has to render.** `layout.tsx` keeps Sarabun's `thai`
-  subset: every quoted clause, filename and citation snippet on screen comes out
-  of a Thai government document. `<html lang="en">` describes the interface; a
-  rendered Thai passage carries its own `lang="th"` on the element.
-- Dates and numbers format with `en-GB`. `฿` stays for `contract_value_thb`,
-  which genuinely is baht — but never for a `*Usd` field.
+**Amended 2026-08-04.** This section used to read "the interface is English" and
+required that no Thai character appear anywhere under `src/`. The interface now
+ships **EN and TH**, chosen by the reader. What did not change is the reason the
+old rule existed: a Thai string typed into a component is still a hard-coded
+label, and it is still wrong. It moved rather than relaxed.
+
+- **No user-facing string lives in a component, in either language.** They live
+  in `src/messages/en.json` and `src/messages/th.json`, reached through `t()` —
+  `await getT()` on the server, `useT()` in the browser. `npm run guards` fails
+  on a sentence in JSX (`no-hardcoded-ui-string`) and on a literal
+  `placeholder` / `title` / `aria-label` / `label` (`no-hardcoded-ui-attribute`).
+  Both were canaried on 2026-08-04: broken on purpose, watched go red, restored.
+- **`no-thai-in-ui` still fails on a Thai character under `src/`** — with
+  `src/messages/` excluded, and nothing else. The guard is AIMED, not switched
+  off; a Thai literal in a `.tsx` still fails, and that was canaried too.
+- **The dictionaries are checked against each other.** `npm run messages-checks`
+  — 8 checks — fails on a key English has and Thai lacks, on the reverse (the
+  dangerous direction: a typo'd Thai key falls back to English forever and looks
+  like a pending translation), on an empty Thai value, and on a `{placeholder}`
+  that did not survive translation. Per-KEY fallback means a missing translation
+  degrades to a readable English label rather than a blank.
+- **The switch is a cookie, not a URL segment.** `karant-locale`, read by
+  `getLocale()`. A `/[locale]/…` segment would mean rewriting middleware, which
+  already decides auth on `pathname`, holds `PUBLIC_PATHS`, preserves `?next=`
+  and rescues the recovery `code` — four things that must not move to add a
+  language menu. The cookie is not `httpOnly`: it carries no authority, and
+  `asLocale()` narrows anything else to `en`.
+- **Data values are not labels.** A `status`, a `doc_type`, an `asks.reason`, a
+  `FileState` — those stay as Postgres stores them, and the code carries a
+  `labelKey` beside them. An unknown value prints RAW rather than a guessed
+  translation: an unlisted status is a schema change, and inventing wording for
+  it would hide that.
+- **Thai content still has to render, and that is a separate thing.**
+  `layout.tsx` keeps Sarabun's `thai` subset: every quoted clause, filename and
+  citation snippet on screen comes out of a Thai government document. `<html
+  lang>` now follows the reader's choice; a rendered Thai passage still carries
+  its own `lang="th"` on the element, in both interface languages.
+- **A quotation is never translated.** The answer-language picker on `/ask`
+  changes the PROSE of an answer and nothing else — a quoted clause and a
+  filename are reproduced exactly as they appear in the document. A translated
+  quote could not be matched against the file on disk, and `cite.ts` would drop
+  it anyway. The interface language and the answer language are two controls
+  because they are two decisions.
+- Dates and numbers format with `en-GB` in both languages. `฿` stays for
+  `contract_value_thb`, which genuinely is baht — but never for a `*Usd` field.
 - The rare legitimate Thai literal in `scripts/` or `mcp/` (the `hasThai`
   character class, the U+0E33 explanation, a corpus fixture) carries a
-  `guard-allow:no-thai-in-ui` marker at the line saying which it is.
+  `guard-allow:no-thai-in-ui` marker at the line saying which it is. The one in
+  `src/` is `ask/AskForm.tsx`'s `WORDMARK_TH` — the product's own name, which no
+  table holds and no language translates.
 
 ### Thai will fail silently if you get these wrong
 
@@ -231,6 +270,7 @@ npm run cite-checks    # 18 — citation validation, five drop reasons
 npm run answer-checks  # 37 — the answer contract, vendor stubbed
 npm run plan-checks    # 50 — the generated build and sprint plans
 npm run export-checks  # 15 — provenance appendix, tamper detection
+npm run messages-checks # 8 — en.json vs th.json: key parity BOTH ways, placeholders
 npm run mcp-checks     # 10 read-only · 12 with --write — the MCP server, over stdio
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`
 npm run rls-test       # 16 isolation invariants — DESTRUCTIVE, four interlocks
