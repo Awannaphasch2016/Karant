@@ -4,7 +4,9 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { signIn, signUp } from "./actions";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
+import { useT } from "@/lib/i18n/provider";
 import { actionErrorMessage } from "@/lib/stale-deployment";
+import type { PasswordProblem } from "@/lib/auth/password-policy";
 import {
   checkPassword,
   passwordStrength,
@@ -43,15 +45,16 @@ export function AuthForm({
   const [resetSignal, setResetSignal] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
-  const [problems, setProblems] = useState<string[]>([]);
+  const [problems, setProblems] = useState<PasswordProblem[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
 
   const isSignup = mode === "signup";
+  const t = useT();
   const strength = isSignup ? passwordStrength(password) : 0;
   const localCheck = isSignup && password ? checkPassword(password, email) : { ok: true as const };
 
   /** Every failure path lands here, because every one of them burns the token. */
-  function fail(message: string, details: string[] = []) {
+  function fail(message: string, details: PasswordProblem[] = []) {
     setError(message);
     setProblems(details);
     setBusy(false);
@@ -68,15 +71,15 @@ export function AuthForm({
     setNotice(null);
 
     if (!turnstileSiteKey) {
-      setError("Bot verification is not configured. Set TURNSTILE_SITE_KEY and redeploy.");
+      setError(t("auth.turnstileMissingRedeploy"));
       return;
     }
     if (!token) {
-      setError("Complete the verification challenge below, then submit.");
+      setError(t("auth.turnstileRequiredBelow"));
       return;
     }
     if (isSignup && !localCheck.ok) {
-      setError("That password does not meet the requirements.");
+      setError(t("auth.passwordPolicyFailed"));
       setProblems(localCheck.problems);
       return;
     }
@@ -93,7 +96,7 @@ export function AuthForm({
       result = isSignup ? await signUp(formData) : await signIn(formData);
     } catch (err) {
       // Version skew, network, anything escaping the action.
-      fail(actionErrorMessage(err));
+      fail(actionErrorMessage(t, err));
       return;
     }
 
@@ -104,7 +107,7 @@ export function AuthForm({
 
     if (result.needsEmailConfirmation) {
       setNotice(
-        "Account created. Check your email to confirm it, then come back and sign in.",
+        t("auth.accountCreated"),
       );
       setBusy(false);
       setToken(null);
@@ -128,17 +131,17 @@ export function AuthForm({
           Karant
         </div>
         <h1 className="text-xl font-bold mb-1">
-          {isSignup ? "Create an account" : "Sign in"}
+          {t(isSignup ? "auth.signUp.title" : "auth.signIn.title")}
         </h1>
         <p className="k-muted text-sm mb-5">
           {isSignup
-            ? "Create an account, then set up your organisation."
-            : "Use the email and password you registered with."}
+            ? t("auth.signUp.lede")
+            : t("auth.signIn.lede")}
         </p>
 
         <form onSubmit={onSubmit} className="flex flex-col gap-3">
           <label className="flex flex-col gap-1">
-            <span className="text-xs k-muted">Email</span>
+            <span className="text-xs k-muted">{t("auth.fields.email")}</span>
             <input
               type="email"
               name="email"
@@ -152,7 +155,7 @@ export function AuthForm({
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="text-xs k-muted">Password</span>
+            <span className="text-xs k-muted">{t("auth.fields.password")}</span>
             <input
               type="password"
               name="password"
@@ -167,8 +170,7 @@ export function AuthForm({
             {isSignup && <StrengthMeter score={strength} shown={password.length > 0} />}
             {isSignup && (
               <span className="k-muted text-[11px]">
-                At least {PASSWORD_MIN_LENGTH} characters. A passphrase beats a short
-                complicated one.
+                {t("auth.passwordHint", { min: PASSWORD_MIN_LENGTH })}
               </span>
             )}
           </label>
@@ -177,7 +179,7 @@ export function AuthForm({
           {isSignup && password.length > 0 && !localCheck.ok && (
             <ul className="text-[11px] k-muted list-disc pl-4 space-y-0.5">
               {localCheck.problems.map((p) => (
-                <li key={p}>{p}</li>
+                <li key={p.key}>{t(p.key, p.vars)}</li>
               ))}
             </ul>
           )}
@@ -200,8 +202,9 @@ export function AuthForm({
               }}
               role="alert"
             >
-              Bot verification is not configured — <span className="k-mono">TURNSTILE_SITE_KEY</span>{" "}
-              is unset, so this form cannot be submitted.
+              {t("auth.turnstileMissingLead")}{" "}
+              <span className="k-mono">TURNSTILE_SITE_KEY</span>{" "}
+              {t("auth.turnstileMissingRest")}
             </p>
           )}
 
@@ -219,7 +222,7 @@ export function AuthForm({
               {problems.length > 0 && (
                 <ul className="list-disc pl-4 mt-1 space-y-0.5 text-[12px]">
                   {problems.map((p) => (
-                    <li key={p}>{p}</li>
+                    <li key={p.key}>{t(p.key, p.vars)}</li>
                   ))}
                 </ul>
               )}
@@ -245,7 +248,7 @@ export function AuthForm({
             className="k-btn px-4 py-2 text-sm mt-1"
             disabled={busy || !turnstileSiteKey}
           >
-            {busy ? "Working…" : isSignup ? "Create account" : "Sign in"}
+            {busy ? t("auth.working") : t(isSignup ? "auth.signUp.submit" : "auth.signIn.submit")}
           </button>
         </form>
 
@@ -257,8 +260,15 @@ export function AuthForm({
 
 /** Presentation only. `checkPassword` decides; this just shows the direction. */
 function StrengthMeter({ score, shown }: { score: number; shown: boolean }) {
+  const t = useT();
+  /*
+    `t()` returns strings, so the five labels are addressed individually rather
+    than as an array. A `t.array()` helper would be one more thing to keep in
+    step between the server and client copies of the lookup, for five values that
+    never change shape.
+  */
+  const labels = [0, 1, 2, 3, 4].map((i) => t(`auth.strengthLabels.${i}`));
   if (!shown) return null;
-  const labels = ["Very weak", "Weak", "Fair", "Good", "Strong"];
   const colour =
     score <= 1 ? "var(--crit)" : score === 2 ? "var(--stale)" : "var(--verify)";
   return (

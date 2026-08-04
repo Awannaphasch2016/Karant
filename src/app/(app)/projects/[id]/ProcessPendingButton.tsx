@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useT, type Translate } from "@/lib/i18n/provider";
 
 /**
  * Run the ingest drain for this project, from the browser.
@@ -54,20 +55,20 @@ type Outcome = {
 };
 
 /** One sentence per document, naming what actually happened to it. */
-function describe(o: Outcome): string {
-  const name = (o.filename ?? "A document").slice(0, 44);
-  const embedded = o.embedded ? ` ${o.embedded} chunk${o.embedded === 1 ? "" : "s"} embedded.` : "";
+function describe(t: Translate, o: Outcome): string {
+  const name = (o.filename ?? t("drain.aDocument")).slice(0, 44);
+  const embedded = o.embedded ? t("drain.embedded", { count: o.embedded }) : "";
   switch (o.status) {
     case "resumed":
-      return `${name}: resumed at embedding — not re-extracted.${embedded}`;
+      return t("drain.resumed", { name, embedded });
     case "chunked":
-      return `${name}: extracted, ${o.chunks ?? 0} chunk${o.chunks === 1 ? "" : "s"}.${embedded}`;
+      return t("drain.chunked", { name, chunks: o.chunks ?? 0, embedded });
     case "skipped":
-      return `${name}: skipped — ${o.error ?? "it produced no text"}.`;
+      return t("drain.skipped", { name, reason: o.error ?? t("drain.noText") });
     case "failed":
-      return `${name}: failed — ${o.error ?? o.embedError ?? "no reason given"}.`;
+      return t("drain.failed", { name, reason: o.error ?? o.embedError ?? t("drain.noReason") });
     default:
-      return `${name}: ${o.status ?? "done"}.${embedded}`;
+      return t("drain.other", { name, status: o.status ?? "done", embedded });
   }
 }
 
@@ -78,6 +79,7 @@ export function ProcessPendingButton({
   projectId: string;
   pending: number;
 }) {
+  const t = useT();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -93,7 +95,7 @@ export function ProcessPendingButton({
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) {
-        setNote(body?.error ?? `The drain returned ${res.status}.`);
+        setNote(body?.error ?? t("drain.returned", { status: res.status }));
       } else {
         /*
           REPORT THE OUTCOME PER DOCUMENT, NOT A COUNT.
@@ -106,9 +108,9 @@ export function ProcessPendingButton({
         */
         const outcomes: Outcome[] = Array.isArray(body?.outcomes) ? body.outcomes : [];
         if (!outcomes.length) {
-          setNote("Nothing was pending — everything here is already processed, or another run holds it.");
+          setNote(t("drain.nothingPending"));
         } else {
-          setNote(outcomes.map(describe).join(" "));
+          setNote(outcomes.map((o) => describe(t, o)).join(" "));
         }
         router.refresh();
       }
@@ -134,7 +136,7 @@ export function ProcessPendingButton({
         disabled={busy}
         className="k-btn text-xs px-3 py-1.5"
       >
-        {busy ? "Processing…" : `Process ${pending} pending document${pending === 1 ? "" : "s"}`}
+        {busy ? t("drain.busy") : t("drain.button", { count: pending })}
       </button>}
       {note && <p className="k-muted text-xs mt-2 leading-relaxed">{note}</p>}
     </div>

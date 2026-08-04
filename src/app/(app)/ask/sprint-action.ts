@@ -15,6 +15,7 @@ import {
 } from "@/lib/answer/plan-core";
 import { renderSprintPlanHtml, sprintPlanPayload, type Sprint, type SprintCriterion } from "@/lib/answer/sprint-plan";
 import { loadMermaid } from "@/lib/answer/mermaid-asset";
+import { getT } from "@/lib/i18n/dictionary";
 
 /**
  * Build the "how this gets built, sprint by sprint" document.
@@ -120,15 +121,19 @@ export type SprintPlanResult =
 const MAX_TOKENS = 8000;
 
 export async function buildSprintPlan(projectIds: string[]): Promise<SprintPlanResult> {
-  if (!projectIds.length) return { ok: false, message: "Choose at least one project." };
+  const t = await getT();
+  if (!projectIds.length) return { ok: false, message: t("act.plan.noProject") };
 
   const supabase = await createClient();
   const { data: settings } = await supabase
     .from("ai_settings").select("component_id, model_id").in("component_id", ["answer"]);
   const picked = resolveModel("answer", settings?.[0]?.model_id ?? null);
-  if (!picked) return { ok: false, message: "No model is configured for the answer step." };
+  if (!picked) return { ok: false, message: t("act.plan.noModel") };
   if (picked.readiness === "not_ready") {
-    return { ok: false, message: `${picked.model.label} is on hold. ${picked.holdReason ?? ""}` };
+    return {
+      ok: false,
+      message: t("act.plan.onHold", { model: picked.model.label, reason: picked.holdReason ?? "" }),
+    };
   }
 
   const { data: projects } = await supabase
@@ -136,10 +141,10 @@ export async function buildSprintPlan(projectIds: string[]): Promise<SprintPlanR
 
   const sweep = await sweepEvidence({ supabase, projectIds });
   if (sweep.searchError) {
-    return { ok: false, message: `Retrieval failed, so no plan was built: ${sweep.searchError}` };
+    return { ok: false, message: t("act.plan.retrievalFailed", { error: sweep.searchError }) };
   }
   if (!sweep.chunks.length) {
-    return { ok: false, message: "Nothing was retrieved from these projects, so there is nothing to plan from." };
+    return { ok: false, message: t("act.plan.nothingRetrieved") };
   }
 
   /* ---------------------------------------------------- call one: requirements */
@@ -150,7 +155,7 @@ export async function buildSprintPlan(projectIds: string[]): Promise<SprintPlanR
     messages: [{ role: "user", content: `SOURCE PASSAGES\n\n${sourceBlock(sweep.sent)}` }] as never,
   });
   if (!extraction.ok) {
-    return { ok: false, message: `The requirements could not be read: ${extraction.error}` };
+    return { ok: false, message: t("act.plan.reqFailed", { error: extraction.error }) };
   }
 
   let extracted: RequirementsShape;
@@ -163,8 +168,8 @@ export async function buildSprintPlan(projectIds: string[]): Promise<SprintPlanR
     return {
       ok: false,
       message: truncated
-        ? `Reading the requirements was cut off at ${extraction.outputTokens} tokens. Narrow the scope to fewer projects and try again.`
-        : "The model did not return usable JSON when reading the requirements.",
+        ? t("act.plan.reqTruncated", { tokens: extraction.outputTokens })
+        : t("act.plan.reqBadJson"),
     };
   }
 
@@ -182,9 +187,9 @@ export async function buildSprintPlan(projectIds: string[]): Promise<SprintPlanR
     return {
       ok: false,
       message:
-        `No requirement could be traced to a quoted clause in these documents` +
-        (dropped ? `, and ${dropped} proposed quote(s) were not found in any passage` : "") +
-        `. A sprint plan built on nothing would be a schedule for work nobody asked for.`,
+        t("act.plan.noTraced") +
+        (dropped ? t("act.plan.noTracedDropped", { dropped }) : "") +
+        t("act.plan.noTracedRest"),
     };
   }
 
@@ -214,7 +219,8 @@ export async function buildSprintPlan(projectIds: string[]): Promise<SprintPlanR
     maxTokens: MAX_TOKENS,
     messages: [{ role: "user", content: `REQUIREMENTS\n\n${refList}${decisionList}` }] as never,
   });
-  if (!sequence.ok) return { ok: false, message: `The sprint plan could not be generated: ${sequence.error}` };
+  if (!sequence.ok)
+    return { ok: false, message: t("act.plan.sprintFailed", { error: sequence.error }) };
 
   let parsed: SequenceShape;
   try {
@@ -226,8 +232,8 @@ export async function buildSprintPlan(projectIds: string[]): Promise<SprintPlanR
     return {
       ok: false,
       message: truncated
-        ? `The sprint plan was longer than one reply: cut off at ${sequence.outputTokens} tokens. Narrow the scope and try again.`
-        : "The model did not return usable JSON for the sprints.",
+        ? t("act.plan.sprintTruncated", { tokens: sequence.outputTokens })
+        : t("act.plan.sprintBadJson"),
     };
   }
 

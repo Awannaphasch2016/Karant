@@ -36,22 +36,31 @@ export type RoleValue = "junior" | "senior" | "manager" | "admin" | "owner";
 /**
  * The ladder, ordered low to high, for rendering a role picker.
  *
- * `value` and `rank` mirror `role_rank()`; `label` is presentation and exists
+ * `value` and `rank` mirror `role_rank()`; `labelKey` is presentation and exists
  * nowhere in the database. Derived from CLEARANCE above rather than restated,
  * so the numbers cannot drift from each other — they can still drift from the
  * SQL, which is why both this file and `0003_roles.sql` say the SQL wins.
+ *
+ * A KEY, NOT A LABEL. `value` is what Postgres stores and never moves; the word
+ * a person reads for it is interface, and the interface has two languages. This
+ * module is imported by both server and client components, so it may not reach
+ * for a translator itself — each render site resolves the key with the `t` it
+ * already has.
  */
 export const ROLE_LADDER: ReadonlyArray<{
   value: RoleValue;
-  label: string;
+  labelKey: string;
   rank: number;
 }> = [
-  { value: "junior", label: "Junior", rank: CLEARANCE.JUNIOR },
-  { value: "senior", label: "Senior", rank: CLEARANCE.SENIOR },
-  { value: "manager", label: "Manager", rank: CLEARANCE.MANAGER },
-  { value: "admin", label: "Admin", rank: CLEARANCE.ADMIN },
-  { value: "owner", label: "Owner", rank: CLEARANCE.OWNER },
+  { value: "junior", labelKey: "roles.junior", rank: CLEARANCE.JUNIOR },
+  { value: "senior", labelKey: "roles.senior", rank: CLEARANCE.SENIOR },
+  { value: "manager", labelKey: "roles.manager", rank: CLEARANCE.MANAGER },
+  { value: "admin", labelKey: "roles.admin", rank: CLEARANCE.ADMIN },
+  { value: "owner", labelKey: "roles.owner", rank: CLEARANCE.OWNER },
 ];
+
+/** The ladder entry for a stored `role` value, or undefined if it is unknown. */
+export const roleEntry = (value: string) => ROLE_LADDER.find((r) => r.value === value);
 
 /**
  * May this user create a project?

@@ -1,3 +1,4 @@
+import { getT, type Translate } from "@/lib/i18n/dictionary";
 import "server-only";
 
 /**
@@ -32,18 +33,18 @@ export type TurnstileResult =
  * Most cannot be acted on and are a configuration problem — those pass through
  * with the raw code so whoever reads the report can search for it.
  */
-function readableFailure(codes: string[]): string {
+function readableFailure(t: Translate, codes: string[]): string {
   if (codes.includes("timeout-or-duplicate")) {
-    return "That verification has already been used. Reload the page and try again.";
+    return t("turnstile.alreadyUsed");
   }
   if (codes.includes("invalid-input-response") || codes.includes("missing-input-response")) {
-    return "Verification failed. Complete the challenge and try again.";
+    return t("turnstile.failed");
   }
   if (codes.includes("invalid-input-secret") || codes.includes("missing-input-secret")) {
     // Ours, not theirs. Say so plainly rather than blaming the user.
-    return "Bot verification is misconfigured on the server (TURNSTILE_SECRET_KEY). This is not your fault.";
+    return t("turnstile.misconfigured");
   }
-  return `Verification failed (${codes.join(", ") || "no code"}). Try again.`;
+  return t("turnstile.failedCode", { codes: codes.join(", ") || t("turnstile.noCode") });
 }
 
 /**
@@ -57,6 +58,7 @@ export async function verifyTurnstile(
   token: string | null | undefined,
   remoteIp?: string | null,
 ): Promise<TurnstileResult> {
+  const t = await getT();
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
 
   if (!secret) {
@@ -70,7 +72,7 @@ export async function verifyTurnstile(
     */
     return {
       ok: false,
-      reason: "Bot verification is not configured on the server (TURNSTILE_SECRET_KEY is unset).",
+      reason: t("turnstile.notConfigured"),
       codes: ["missing-input-secret"],
     };
   }
@@ -78,7 +80,7 @@ export async function verifyTurnstile(
   if (!token) {
     return {
       ok: false,
-      reason: "Complete the bot-verification challenge before submitting.",
+      reason: t("turnstile.completeFirst"),
       codes: ["missing-input-response"],
     };
   }
@@ -99,7 +101,7 @@ export async function verifyTurnstile(
   } catch (err) {
     return {
       ok: false,
-      reason: "Could not reach the bot-verification service. Try again in a moment.",
+      reason: t("turnstile.unreachable"),
       codes: [`network:${err instanceof Error ? err.message : String(err)}`],
     };
   }
@@ -108,7 +110,7 @@ export async function verifyTurnstile(
   if (parsed.success === true) return { ok: true };
 
   const codes = parsed["error-codes"] ?? [];
-  return { ok: false, reason: readableFailure(codes), codes };
+  return { ok: false, reason: readableFailure(t, codes), codes };
 }
 
 /**

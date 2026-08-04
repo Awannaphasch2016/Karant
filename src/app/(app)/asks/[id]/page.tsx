@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
+import { getT } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
   if (!UUID.test(id)) notFound();
 
   const supabase = await createClient();
+  const t = await getT();
   const { data: ask } = await supabase
     .from("asks")
     /*
@@ -48,18 +50,20 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8">
       <p className="text-sm k-muted mb-2">
-        <Link href="/asks" className="underline">← Waiting on you</Link>
+        <Link href="/asks" className="underline">
+          {t("askDetail.back")}
+        </Link>
       </p>
 
       <h1 className="text-xl sm:text-2xl font-bold" lang="th">
-        {(ask.headline as string) ?? "Untitled escalation"}
+        {(ask.headline as string) ?? t("asks.untitled")}
       </h1>
       {ask.decision_point && (
         <p className="text-sm k-muted mt-1" lang="th">{ask.decision_point as string}</p>
       )}
 
       <section className="k-card p-4 mt-5">
-        <h2 className="font-semibold text-sm">Why this stopped</h2>
+        <h2 className="font-semibold text-sm">{t("askDetail.whyStopped")}</h2>
         <p className="text-sm mt-1" lang="th">{(ask.reason as string) ?? "—"}</p>
         {Array.isArray(ask.risk_keys) && (ask.risk_keys as string[]).length > 0 && (
           <div className="flex gap-1.5 flex-wrap mt-2">
@@ -70,9 +74,9 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
         )}
       </section>
 
-      <h2 className="font-semibold mt-6 mb-2">The options</h2>
+      <h2 className="font-semibold mt-6 mb-2">{t("askDetail.options")}</h2>
       {options.length === 0 ? (
-        <p className="text-sm k-muted">No options were recorded.</p>
+        <p className="text-sm k-muted">{t("askDetail.noOptions")}</p>
       ) : (
         <ul className="space-y-3">
           {options.map((o, i) => (
@@ -82,16 +86,18 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
               style={o.id && o.id === recommended ? { borderLeft: "3px solid var(--verify)" } : undefined}
             >
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold" lang="th">{o.title ?? `Option ${i + 1}`}</span>
+                <span className="font-semibold" lang="th">
+                  {o.title ?? t("askDetail.option", { n: i + 1 })}
+                </span>
                 {o.id && o.id === recommended && (
-                  <span className="k-chip k-chip-verify">recommended default</span>
+                  <span className="k-chip k-chip-verify">{t("askDetail.recommended")}</span>
                 )}
               </div>
               {o.detail && <p className="text-sm mt-1" lang="th">{o.detail}</p>}
               {(o.cost || o.risk) && (
                 <p className="text-xs k-muted mt-1">
-                  {o.cost && <>Cost: {o.cost}. </>}
-                  {o.risk && <>Risk: {o.risk}</>}
+                  {o.cost && <>{t("askDetail.cost", { cost: o.cost })} </>}
+                  {o.risk && <>{t("askDetail.risk", { risk: o.risk })}</>}
                 </p>
               )}
             </li>
@@ -101,7 +107,7 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
 
       {ask.precedent != null && (
         <>
-          <h2 className="font-semibold mt-6 mb-2">What was decided before</h2>
+          <h2 className="font-semibold mt-6 mb-2">{t("askDetail.precedent")}</h2>
           <pre className="k-card p-3 text-xs overflow-x-auto whitespace-pre-wrap" lang="th">
             {JSON.stringify(ask.precedent, null, 2)}
           </pre>
@@ -110,7 +116,7 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
 
       {ask.lookup_audit != null && (
         <>
-          <h2 className="font-semibold mt-6 mb-2">What it looked at</h2>
+          <h2 className="font-semibold mt-6 mb-2">{t("askDetail.lookedAt")}</h2>
           <pre className="k-card p-3 text-xs overflow-x-auto whitespace-pre-wrap">
             {JSON.stringify(ask.lookup_audit, null, 2)}
           </pre>
@@ -119,7 +125,7 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
 
       {ask.state === "answered" ? (
         <section className="k-card p-4 mt-6">
-          <h2 className="font-semibold text-sm">Answered</h2>
+          <h2 className="font-semibold text-sm">{t("askDetail.answered")}</h2>
           <p className="text-sm mt-1" lang="th">{(ask.answer as string) ?? "—"}</p>
           {ask.answered_at && (
             <p className="text-xs k-muted mt-1">
@@ -128,10 +134,7 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
           )}
         </section>
       ) : (
-        <p className="text-sm k-muted mt-6">
-          Answering is not built yet. A decision recorded without the options it was chosen between
-          cannot be audited later, so the form lands with the reasoning or not at all.
-        </p>
+        <p className="text-sm k-muted mt-6">{t("askDetail.notBuilt")}</p>
       )}
 
       <p

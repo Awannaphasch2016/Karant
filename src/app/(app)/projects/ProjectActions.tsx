@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { archiveProject, unarchiveProject, deleteProject } from "./project-actions";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Archive and delete, side by side, with the cheaper one first.
@@ -31,6 +32,7 @@ export function ProjectActions({
   chunkCount?: number;
   compact?: boolean;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -61,9 +63,9 @@ export function ProjectActions({
         onClick={toggleArchive}
         disabled={pending}
         className={`k-btn-ghost ${compact ? "text-[11px] px-2 py-1" : "text-xs px-3 py-1.5"}`}
-        title={archived ? "Make this project active again" : "Hide this project without destroying anything"}
+        title={archived ? t("projects.unarchiveTitle") : t("projects.archiveTitle")}
       >
-        {archived ? "Unarchive" : "Archive"}
+        {archived ? t("projects.unarchive") : t("projects.archive")}
       </button>
 
       <button
@@ -72,7 +74,7 @@ export function ProjectActions({
         className={`k-btn-ghost ${compact ? "text-[11px] px-2 py-1" : "text-xs px-3 py-1.5"}`}
         style={{ color: "var(--crit)" }}
       >
-        {compact ? "Delete" : "Delete project"}
+        {compact ? t("projects.delete") : t("projects.deleteProject")}
       </button>
 
       {open && (
@@ -83,29 +85,31 @@ export function ProjectActions({
           aria-modal="true"
         >
           <div className="k-card my-8 max-w-lg w-full p-6">
-            <h2 className="text-base font-bold">Delete this project?</h2>
+            <h2 className="text-base font-bold">{t("projects.deleteHeading")}</h2>
 
             <p className="k-muted text-sm mt-3 leading-relaxed">
-              This destroys <b>{documentCount} document{documentCount === 1 ? "" : "s"}</b>
+              {t("projects.destroysLead")}{" "}
+              <b>{t("projects.destroysDocs", { count: documentCount })}</b>
               {chunkCount != null && (
-                <> and <b>{chunkCount.toLocaleString("en-GB")} chunk{chunkCount === 1 ? "" : "s"}</b></>
+                <>
+                  {" "}
+                  {t("projects.destroysAnd")}{" "}
+                  <b>
+                    {t("projects.destroysChunks", {
+                      count: chunkCount.toLocaleString("en-GB"),
+                    })}
+                  </b>
+                </>
               )}
-              , along with every risk, defect, test case, traceability row, decision and ask
-              belonging to it — fifteen tables in one cascade. Anything read by OCR is bought again
-              if you re-upload.
+              {t("projects.destroysRest")}
             </p>
 
             <div className="mt-4 p-3 text-xs leading-relaxed" style={{ background: "var(--ink2, #f4f6f4)", borderRadius: 6 }}>
-              <b>Archiving is probably what you want.</b> It hides the project and destroys nothing,
-              needs a lower clearance, and can be undone by anyone who can edit the project. The
-              usage ledger survives a delete either way — that record is what reconciles against a
-              vendor invoice, so tidying a project away must not shrink it.
+              <b>{t("projects.archiveInstead")}</b> {t("projects.archiveInsteadRest")}
             </div>
 
             <label className="block text-xs mt-4">
-              <span className="k-muted">
-                Type the project name to confirm:
-              </span>
+              <span className="k-muted">{t("projects.typeToConfirm")}</span>
               <span className="k-mono block mt-1 mb-1.5 text-xs break-all" lang="th">{projectName}</span>
               <input
                 value={typed}
@@ -113,7 +117,7 @@ export function ProjectActions({
                 className="k-select px-3 py-2 w-full text-sm"
                 autoComplete="off"
                 spellCheck={false}
-                aria-label="Project name confirmation"
+                aria-label={t("projects.confirmAria")}
               />
             </label>
 
@@ -128,7 +132,7 @@ export function ProjectActions({
                 onClick={() => setOpen(false)}
                 disabled={pending}
               >
-                Cancel
+                {t("common.cancel")}
               </button>
               <button
                 type="button"
@@ -137,7 +141,7 @@ export function ProjectActions({
                 onClick={confirmDelete}
                 disabled={pending || typed !== projectName}
               >
-                {pending ? "Deleting…" : "Delete permanently"}
+                {pending ? t("projects.deleting") : t("projects.deletePermanently")}
               </button>
             </div>
           </div>

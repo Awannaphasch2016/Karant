@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/dictionary";
 import { AuthCard, AuthCardMark } from "../AuthCard";
 import { ResetPasswordForm } from "./ResetPasswordForm";
 
@@ -27,6 +28,7 @@ export const dynamic = "force-dynamic";
  * expired link would bounce to `/login` with no hint of what happened.
  */
 export default async function ResetPasswordPage() {
+  const t = await getT();
   const supabase = await createClient();
   const {
     data: { user },
@@ -36,14 +38,13 @@ export default async function ResetPasswordPage() {
     return (
       <AuthCard>
         <AuthCardMark />
-        <h1 className="text-xl font-bold mb-1">This link cannot be used</h1>
+        <h1 className="text-xl font-bold mb-1">{t("auth.reset.deadTitle")}</h1>
         <p className="k-muted text-sm">
-          A reset link works once, expires after about an hour, and only in the browser that
-          requested it. This one is past one of those.
+          {t("auth.reset.deadBody")}
         </p>
         <p className="text-sm mt-5">
           <Link href="/forgot-password" style={{ color: "var(--verify)" }}>
-            Request a new link
+            {t("auth.reset.requestNew")}
           </Link>
         </p>
       </AuthCard>

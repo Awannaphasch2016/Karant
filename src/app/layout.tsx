@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Sarabun, IBM_Plex_Mono } from "next/font/google";
+import { getLocale, messagesFor } from "@/lib/i18n/dictionary";
+import { DEFAULT_LOCALE } from "@/lib/i18n/config";
+import { I18nProvider } from "@/lib/i18n/provider";
 import "./globals.css";
 
 // Sarabun carries both Thai and Latin. The INTERFACE is English, but the
@@ -27,13 +30,41 @@ export const metadata: Metadata = {
   description: "Persistent engineering knowledge layer, per client",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  // lang="en" describes the INTERFACE, which is what a screen reader uses to
-  // pick a voice. Thai passages quoted out of the corpus are content: when they
-  // are rendered they carry their own lang="th" on the element.
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  /*
+    `lang` describes the INTERFACE, and the interface now has two languages, so
+    it follows the reader's choice rather than being fixed at "en". It is what a
+    screen reader uses to pick a voice: announcing Thai labels with an English
+    voice is not a cosmetic problem.
+
+    Thai passages quoted out of the CORPUS are content, not interface, and are
+    unaffected — they carry their own `lang="th"` on the element wherever they
+    are rendered, in either interface language.
+
+    Reading the cookie here makes every route dynamic. That is already true of
+    this app in practice: `(app)` pages all call `createClient()` and read the
+    session, and the ones that do not are auth pages marked `force-dynamic`
+    anyway. Nothing was being served from a static cache that is not now.
+  */
+  const locale = await getLocale();
+
   return (
-    <html lang="en" className={`${display.variable} ${mono.variable}`}>
-      <body>{children}</body>
+    <html lang={locale} className={`${display.variable} ${mono.variable}`}>
+      <body>
+        {/*
+          One dictionary crosses to the browser, not both. `messagesFor(locale)`
+          is what the reader chose; English rides along as the per-key fallback
+          so a missing translation degrades to a readable label rather than to
+          `nav.spend`.
+        */}
+        <I18nProvider
+          locale={locale}
+          messages={messagesFor(locale)}
+          fallback={messagesFor(DEFAULT_LOCALE)}
+        >
+          {children}
+        </I18nProvider>
+      </body>
     </html>
   );
 }

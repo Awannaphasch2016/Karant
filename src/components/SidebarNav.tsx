@@ -3,10 +3,19 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/lib/i18n/provider";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 type NavItem = {
   href: string;
-  label: string;
+  /**
+   * A key into `src/messages/*.json`, not a label.
+   *
+   * The literal used to live here, which made this array the one place an
+   * English string could not be translated without moving it. A key costs one
+   * indirection and buys the whole nav in both languages.
+   */
+  labelKey: string;
   show: (p: Perms) => boolean;
   /** The sprint that builds this route. Anything past S1 has no page yet. */
   sprint: string;
@@ -30,19 +39,19 @@ type Perms = {
  * them. Delete the `sprint` marker when the page lands, not before.
  */
 const NAV: NavItem[] = [
-  { href: "/projects", label: "Projects", show: () => true, sprint: "S1" },
+  { href: "/projects", labelKey: "nav.projects", show: () => true, sprint: "S1" },
   // Everyone assigned to a project may add to it — `ins on documents` is
   // `project_id = any(visible_project_ids())` with no clearance floor, because
   // taxing uploads with a role check is how vaults end up empty (0003).
-  { href: "/upload", label: "Add documents", show: () => true, sprint: "S2" },
-  { href: "/ask", label: "Ask KarantAI", show: () => true, sprint: "S5" },
-  { href: "/agents", label: "Running agents", show: () => true, sprint: "S1" },
-  { href: "/asks", label: "Waiting on you", show: (p) => p.canAnswerAsks, sprint: "S5" },
-  { href: "/usage", label: "Spend", show: (p) => p.canSeeCosts, sprint: "S6" },
+  { href: "/upload", labelKey: "nav.upload", show: () => true, sprint: "S2" },
+  { href: "/ask", labelKey: "nav.ask", show: () => true, sprint: "S5" },
+  { href: "/agents", labelKey: "nav.agents", show: () => true, sprint: "S1" },
+  { href: "/asks", labelKey: "nav.asks", show: (p) => p.canAnswerAsks, sprint: "S5" },
+  { href: "/usage", labelKey: "nav.usage", show: (p) => p.canSeeCosts, sprint: "S6" },
   // Admin and owner only — a manager never sees this link, and would be
   // refused by the database even if they did.
-  { href: "/admin/members", label: "Members & roles", show: (p) => p.canManagePeople, sprint: "S1" },
-  { href: "/admin", label: "Access control", show: (p) => p.canManagePeople, sprint: "S1" },
+  { href: "/admin/members", labelKey: "nav.members", show: (p) => p.canManagePeople, sprint: "S1" },
+  { href: "/admin", labelKey: "nav.admin", show: (p) => p.canManagePeople, sprint: "S1" },
 ];
 
 /**
@@ -114,6 +123,7 @@ export function SidebarNav({
   openAsks: number;
 }) {
   const perms: Perms = { canAnswerAsks, canSeeCosts, canManagePeople };
+  const t = useT();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -145,9 +155,9 @@ export function SidebarNav({
     */
     <aside className="k-sidebar md:w-60 flex md:flex-col overflow-x-auto md:overflow-y-auto shrink-0 sticky top-0 z-20 md:h-screen md:self-start">
       <div className="hidden md:block px-5 pt-6 pb-4">
-        <div className="font-bold text-lg leading-tight">KarantAI</div>
+        <div className="font-bold text-lg leading-tight">{t("app.name")}</div>
         <div className="k-mono text-[10px] mt-1" style={{ color: "var(--nav-fg-dim)" }}>
-          engineering knowledge layer for your Enterprise
+          {t("app.tagline")}
         </div>
       </div>
 
@@ -158,11 +168,11 @@ export function SidebarNav({
           Every page re-checks server-side, and even with that check deleted the
           database still returns nothing.
         */}
-        {NAV.filter((n) => n.show(perms)).map(({ href, label, sprint }) => {
+        {NAV.filter((n) => n.show(perms)).map(({ href, labelKey, sprint }) => {
           const built = BUILT.has(href);
           const body = (
             <>
-              <span>{label}</span>
+              <span>{t(labelKey)}</span>
               {built && href === "/asks" && openAsks > 0 && (
                 <span className="k-chip k-chip-stale k-tabular">{openAsks}</span>
               )}
@@ -182,7 +192,7 @@ export function SidebarNav({
                 key={href}
                 className={className}
                 style={{ opacity: 0.45, cursor: "not-allowed" }}
-                title={`Not built yet — lands in sprint ${sprint}`}
+                title={t("nav.notBuilt", { sprint })}
                 aria-disabled="true"
               >
                 {body}
@@ -202,7 +212,35 @@ export function SidebarNav({
         })}
       </nav>
 
+      {/*
+        ON MOBILE THE FOOTER IS NOT RENDERED, so the switcher is repeated here.
+
+        The nav collapses to a horizontal strip below `md` and the whole
+        `hidden md:block` footer goes with it — which left a phone user with no
+        way to change language at all. One control in two places is worth less
+        than the alternative was: a reader who cannot read the interface and
+        cannot reach the thing that fixes that.
+
+        `shrink-0` so it keeps its width in the scrolling strip, and a left rule
+        so it reads as a separate control rather than another nav item.
+      */}
+      <div
+        className="md:hidden flex items-center px-3 shrink-0"
+        style={{ borderLeft: "1px solid #2c3f34" }}
+      >
+        <LanguageSwitcher />
+      </div>
+
+      {/*
+        The language switcher sits with sign-out rather than in the page header.
+
+        It belongs to the SESSION, not to any one screen: it is set rarely, it
+        applies everywhere, and putting it in a header would mean repeating it on
+        every page or picking one page to own it. This block is already where the
+        who-am-I decisions live.
+      */}
       <div className="hidden md:block px-5 py-4">
+        <LanguageSwitcher className="mb-3" />
         <div className="k-mono text-[10px] mb-2 truncate" style={{ color: "var(--nav-fg-dim)" }}>
           {userEmail}
         </div>
@@ -211,7 +249,7 @@ export function SidebarNav({
           className="k-btn-ghost text-xs px-3 py-1.5 w-full"
           style={{ color: "var(--nav-fg)", borderColor: "#2c3f34" }}
         >
-          Sign out
+          {t("nav.signOut")}
         </button>
       </div>
     </aside>

@@ -18,6 +18,7 @@ import {
   blueprintPayload,
   type BlueprintPhase,
 } from "@/lib/answer/blueprint";
+import { getT } from "@/lib/i18n/dictionary";
 
 /**
  * Build the "what has to be built, 0 to 100" document.
@@ -73,15 +74,19 @@ export type BlueprintResult =
 const MAX_TOKENS = 8000;
 
 export async function buildBlueprint(projectIds: string[]): Promise<BlueprintResult> {
-  if (!projectIds.length) return { ok: false, message: "Choose at least one project." };
+  const t = await getT();
+  if (!projectIds.length) return { ok: false, message: t("act.plan.noProject") };
 
   const supabase = await createClient();
   const { data: settings } = await supabase
     .from("ai_settings").select("component_id, model_id").in("component_id", ["answer"]);
   const picked = resolveModel("answer", settings?.[0]?.model_id ?? null);
-  if (!picked) return { ok: false, message: "No model is configured for the answer step." };
+  if (!picked) return { ok: false, message: t("act.plan.noModel") };
   if (picked.readiness === "not_ready") {
-    return { ok: false, message: `${picked.model.label} is on hold. ${picked.holdReason ?? ""}` };
+    return {
+      ok: false,
+      message: t("act.plan.onHold", { model: picked.model.label, reason: picked.holdReason ?? "" }),
+    };
   }
 
   const { data: projects } = await supabase
@@ -93,10 +98,10 @@ export async function buildBlueprint(projectIds: string[]): Promise<BlueprintRes
       A search that ERRORED is not a project with nothing in it, and saying so
       would blame the corpus for a fault in the code.
     */
-    return { ok: false, message: `Retrieval failed, so no plan was built: ${sweep.searchError}` };
+    return { ok: false, message: t("act.plan.retrievalFailed", { error: sweep.searchError }) };
   }
   if (!sweep.chunks.length) {
-    return { ok: false, message: "Nothing was retrieved from these projects, so there is nothing to plan from." };
+    return { ok: false, message: t("act.plan.nothingRetrieved") };
   }
 
   const result = await callModel({
@@ -105,7 +110,7 @@ export async function buildBlueprint(projectIds: string[]): Promise<BlueprintRes
     maxTokens: MAX_TOKENS,
     messages: [{ role: "user", content: `SOURCE PASSAGES\n\n${sourceBlock(sweep.sent)}` }] as never,
   });
-  if (!result.ok) return { ok: false, message: `The plan could not be generated: ${result.error}` };
+  if (!result.ok) return { ok: false, message: t("act.plan.generateFailed", { error: result.error }) };
 
   let parsed: RequirementsShape;
   try {
@@ -123,9 +128,8 @@ export async function buildBlueprint(projectIds: string[]): Promise<BlueprintRes
     return {
       ok: false,
       message: truncated
-        ? `The plan was longer than one reply: the model was cut off at ${result.outputTokens} tokens. ` +
-          `Narrow the scope to fewer projects and try again.`
-        : "The model did not return usable JSON.",
+        ? t("act.plan.truncated", { tokens: result.outputTokens })
+        : t("act.plan.badJson"),
     };
   }
 

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { OnboardingForm } from "./OnboardingForm";
 import { SignOutButton } from "./SignOutButton";
+import { getT } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function OnboardingPage() {
   const supabase = await createClient();
+  const t = await getT();
 
   const {
     data: { user },
@@ -49,8 +51,7 @@ export default async function OnboardingPage() {
 
         {error && (
           <p className="k-muted text-xs mt-4 text-center">
-            Could not check your existing organisations ({error.message}). The form
-            above still works.
+            {t("onboarding.orgCheckFailed", { error: error.message })}
           </p>
         )}
 
@@ -62,8 +63,9 @@ export default async function OnboardingPage() {
         {memberships.length > 0 && (
           <section className="k-card p-5 mt-6">
             <h2 className="text-sm font-bold mb-2">
-              You already belong to {memberships.length}{" "}
-              {memberships.length === 1 ? "organisation" : "organisations"}
+              {memberships.length === 1
+                ? t("onboarding.alreadyOne")
+                : t("onboarding.alreadyMany", { count: memberships.length })}
             </h2>
             <ul className="flex flex-col gap-2">
               {memberships.map((o) => (
@@ -77,7 +79,7 @@ export default async function OnboardingPage() {
               ))}
             </ul>
             <Link href="/projects" className="k-btn px-4 py-2 text-sm mt-4 inline-block">
-              Go to projects
+              {t("onboarding.goToProjects")}
             </Link>
           </section>
         )}

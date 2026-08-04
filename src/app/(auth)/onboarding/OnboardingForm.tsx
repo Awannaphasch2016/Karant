@@ -4,8 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { bootstrapOrg } from "./actions";
 import { actionErrorMessage } from "@/lib/stale-deployment";
+import { useT } from "@/lib/i18n/provider";
 
 export function OnboardingForm({ email }: { email: string }) {
+  const t = useT();
   const router = useRouter();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -27,7 +29,7 @@ export function OnboardingForm({ email }: { email: string }) {
     try {
       result = await bootstrapOrg(name);
     } catch (err) {
-      setError(actionErrorMessage(err));
+      setError(actionErrorMessage(t, err));
       setBusy(false);
       return;
     }
@@ -52,24 +54,23 @@ export function OnboardingForm({ email }: { email: string }) {
           className="k-mono text-[11px] tracking-wider uppercase mb-1"
           style={{ color: "var(--verify)" }}
         >
-          Karant · first-time setup
+          {t("onboarding.kicker")}
         </div>
-        <h1 className="text-xl font-bold mb-1">Create your organisation</h1>
+        <h1 className="text-xl font-bold mb-1">{t("onboarding.heading")}</h1>
         <p className="k-muted text-sm mb-5">
-          <span className="k-mono">{email}</span> does not belong to an organisation yet.
-          Create one and you become its owner, able to invite everyone else.
+          <span className="k-mono">{email}</span> {t("onboarding.ledeRest")}
         </p>
 
         <form onSubmit={onSubmit} className="flex flex-col gap-3">
           <label className="flex flex-col gap-1">
-            <span className="text-xs k-muted">Organisation name</span>
+            <span className="text-xs k-muted">{t("onboarding.orgName")}</span>
             <input
               type="text"
               required
               minLength={2}
               maxLength={120}
               className="k-select px-3 py-2 text-sm"
-              placeholder="e.g. Acme Software Co., Ltd."
+              placeholder={t("onboarding.orgPlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               disabled={busy}
@@ -91,15 +92,11 @@ export function OnboardingForm({ email }: { email: string }) {
           )}
 
           <button type="submit" className="k-btn px-4 py-2 text-sm mt-1" disabled={busy}>
-            {busy ? "Creating…" : "Create organisation and continue"}
+            {busy ? t("onboarding.creating") : t("onboarding.submit")}
           </button>
         </form>
 
-        <p className="k-muted text-[11px] mt-5 leading-relaxed">
-          The organisation is the boundary around all of your data. Every document,
-          project and answer lives inside exactly one, and that boundary is enforced
-          by row-level security in the database — not by this page.
-        </p>
+        <p className="k-muted text-[11px] mt-5 leading-relaxed">{t("onboarding.footer")}</p>
       </div>
     </main>
   );

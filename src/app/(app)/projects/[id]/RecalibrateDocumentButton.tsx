@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { recalibrateDocument } from "./recalibrate-action";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Re-calibrate ONE document, from its own row.
@@ -40,6 +41,7 @@ export function RecalibrateDocumentButton({
   documentId: string;
   filename: string;
 }) {
+  const t = useT();
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
@@ -48,8 +50,8 @@ export function RecalibrateDocumentButton({
     <div className="flex flex-col items-end gap-1">
       <button
         type="button"
-        aria-label={`Re-calibrate ${filename}`}
-        title="Embed anything unembedded in this file and re-run its checks"
+        aria-label={t("recalibrate.docAria", { filename })}
+        title={t("recalibrate.docTitle")}
         className="k-btn-ghost text-xs px-2 py-1 whitespace-nowrap"
         style={{ color: "var(--muted)" }}
         disabled={pending}
@@ -62,7 +64,7 @@ export function RecalibrateDocumentButton({
           })
         }
       >
-        {pending ? "Working…" : "Re-calibrate"}
+        {pending ? t("recalibrate.working") : t("recalibrate.label")}
       </button>
 
       {note && (

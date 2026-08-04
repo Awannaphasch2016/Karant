@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { setComponentModel, clearComponentModel } from "./ai-actions";
 import { NOT_READY_NOTE, PROVIDERS, type ProviderId, type Readiness } from "@/lib/ai/catalogue";
 import { PROVIDER_NOTICE_VERSION, noticeFor } from "@/lib/ai/provider-notice";
+import { useT } from "@/lib/i18n/provider";
 
 export interface ModelOption {
   id: string;
@@ -39,6 +40,7 @@ export function AiComponentRow({
   component: ComponentView;
   canEdit: boolean;
 }) {
+  const t = useT();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [saved, setSaved] = useState<string | null>(component.savedModelId);
@@ -102,12 +104,14 @@ export function AiComponentRow({
       {/* --- what it is ------------------------------------------------ */}
       <td className="px-4 py-3 align-top">
         <div className="flex items-baseline gap-2 flex-wrap">
-          <span className="k-mono text-[11px] k-muted">Step {component.step}</span>
+          <span className="k-mono text-[11px] k-muted">
+            {t("ai.step", { step: component.step })}
+          </span>
           <span className="font-bold">{component.label}</span>
           {held ? (
-            <span className="k-chip k-chip-stale">not ready</span>
+            <span className="k-chip k-chip-stale">{t("ai.notReady")}</span>
           ) : (
-            <span className="k-chip k-chip-verify">ready</span>
+            <span className="k-chip k-chip-verify">{t("ai.ready")}</span>
           )}
         </div>
         <p className="k-muted text-xs mt-1 max-w-md leading-relaxed">{component.purpose}</p>
@@ -156,8 +160,8 @@ export function AiComponentRow({
               </p>
 
               <p className="text-xs k-muted mt-3">
-                Enabling <strong>{awaitingOption.label}</strong> for{" "}
-                <strong>{component.label}</strong>.
+                {t("ai.enablingLead")} <strong>{awaitingOption.label}</strong>{" "}
+                {t("ai.enablingFor")} <strong>{component.label}</strong>.
               </p>
 
               <ul className="mt-4 space-y-3">
@@ -180,7 +184,7 @@ export function AiComponentRow({
               <p className="text-xs k-muted mt-2">{notice.limits}</p>
 
               <p className="text-[11px] k-muted k-mono mt-3">
-                Recorded against notice version {notice.version}, with your name and the time.
+                {t("ai.recordedAgainst", { version: notice.version })}
               </p>
 
               <div className="flex gap-2 mt-5 flex-wrap">
@@ -194,7 +198,7 @@ export function AiComponentRow({
                     save(id, PROVIDER_NOTICE_VERSION);
                   }}
                 >
-                  I have the customer&apos;s written agreement — enable
+                  {t("ai.enableConfirm")}
                 </button>
                 <button
                   type="button"
@@ -202,7 +206,7 @@ export function AiComponentRow({
                   disabled={pending}
                   onClick={() => setAwaiting(null)}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
               </div>
             </div>
@@ -217,10 +221,10 @@ export function AiComponentRow({
           value={awaiting ?? saved ?? "__default__"}
           disabled={!canEdit || pending}
           onChange={(e) => onPick(e.target.value)}
-          aria-label={`Model for ${component.label}`}
+          aria-label={t("ai.modelForAria", { component: component.label })}
         >
           <option value="__default__">
-            System default ·{" "}
+            {t("ai.systemDefault")}{" "}
             {component.options.find((o) => o.id === component.defaultModelId)?.label ??
               component.defaultModelId}
           </option>
@@ -232,7 +236,7 @@ export function AiComponentRow({
             */
             <option key={o.id} value={o.id} disabled={o.readiness === "not_ready"}>
               {o.label}
-              {o.readiness === "not_ready" ? " (not ready)" : ""}
+              {o.readiness === "not_ready" ? t("ai.notReadySuffix") : ""}
             </option>
           ))}
         </select>
@@ -243,7 +247,7 @@ export function AiComponentRow({
 
         {saved === null && (
           <div className="k-muted text-[11px] mt-1">
-            Not set — this follows the system default, including if that default changes later.
+            {t("ai.notSet")}
           </div>
         )}
 
@@ -258,9 +262,9 @@ export function AiComponentRow({
       <td className="px-4 py-3 align-top">
         <div className="text-sm">{component.providerLabel}</div>
         {component.providerConfigured ? (
-          <span className="k-chip k-chip-verify mt-1">credentials set</span>
+          <span className="k-chip k-chip-verify mt-1">{t("ai.credentialsSet")}</span>
         ) : (
-          <span className="k-chip k-chip-crit mt-1">env not set</span>
+          <span className="k-chip k-chip-crit mt-1">{t("ai.envNotSet")}</span>
         )}
         <p className="k-muted text-[11px] mt-1.5 max-w-[22ch] leading-relaxed">
           {component.providerNote}
@@ -270,7 +274,7 @@ export function AiComponentRow({
       {/* --- cost -------------------------------------------------------- */}
       <td className="px-4 py-3 align-top k-mono text-xs k-tabular whitespace-nowrap">
         {component.costPerProjectUsd === null ? (
-          <span className="k-muted">metered</span>
+          <span className="k-muted">{t("ai.metered")}</span>
         ) : component.costPerProjectUsd === 0 ? (
           <span style={{ color: "var(--verify)" }}>$0</span>
         ) : (
@@ -278,7 +282,7 @@ export function AiComponentRow({
             ~${component.costPerProjectUsd.toFixed(2)}
           </span>
         )}
-        <div className="k-muted text-[10px] mt-0.5">per project</div>
+        <div className="k-muted text-[10px] mt-0.5">{t("ai.perProject")}</div>
       </td>
     </tr>
   );

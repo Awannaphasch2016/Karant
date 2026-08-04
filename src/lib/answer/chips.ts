@@ -41,7 +41,15 @@
  * S5 asks for is what would close that, and it is not built.
  */
 
-export type Chip = { docType: string; question: string };
+/**
+ * A KEY, not a question.
+ *
+ * These are suggestions a person reads, so they follow the interface language
+ * rather than the corpus. This module is pure and imported by a client
+ * component, so it may not resolve them itself — `AskForm` does, with the `t`
+ * it already holds.
+ */
+export type Chip = { docType: string; questionKey: string };
 
 /**
  * What each document type can be asked about.
@@ -53,47 +61,19 @@ export type Chip = { docType: string; question: string };
  * failure: a missing suggestion costs nothing, a wrong one costs trust.
  */
 const SUGGESTIONS: Record<string, readonly string[]> = {
-  contract: [
-    "What are the penalty terms for late delivery?",
-    "What is the warranty period, and what does it cover?",
-  ],
-  cost_sheet: [
-    "What is the total contract value, and what makes it up?",
-  ],
-  sow: [
-    "What is the scope of work, and what are the deliverables?",
-  ],
-  tor: [
-    "What must the contractor deliver, and to what standard?",
-    "What qualifications must a bidder meet?",
-  ],
-  test_case: [
-    "Which test cases cover adding data, and what is the expected result?",
-  ],
-  test_report: [
-    "Which tests failed, and what was the reason given?",
-  ],
-  uat: [
-    "What did the users accept, and what did they reject?",
-  ],
-  srs: [
-    "What are the functional requirements for logging in?",
-  ],
-  risk_register: [
-    "Which risks are recorded, and how is each one to be handled?",
-  ],
-  project_plan: [
-    "What is the delivery timeline, and which milestones are named?",
-  ],
-  traceability: [
-    "Which requirements are traced to which test cases?",
-  ],
-  meeting_record: [
-    "What was agreed at the most recent meeting?",
-  ],
-  delivery_doc: [
-    "What was handed over in each delivery phase?",
-  ],
+  contract: ["chip.contract1", "chip.contract2"],
+  cost_sheet: ["chip.cost_sheet1"],
+  sow: ["chip.sow1"],
+  tor: ["chip.tor1", "chip.tor2"],
+  test_case: ["chip.test_case1"],
+  test_report: ["chip.test_report1"],
+  uat: ["chip.uat1"],
+  srs: ["chip.srs1"],
+  risk_register: ["chip.risk_register1"],
+  project_plan: ["chip.project_plan1"],
+  traceability: ["chip.traceability1"],
+  meeting_record: ["chip.meeting_record1"],
+  delivery_doc: ["chip.delivery_doc1"],
 };
 
 /**
@@ -110,11 +90,11 @@ export function chipsFor(docTypes: readonly string[], max = 6): Chip[] {
   const out: Chip[] = [];
   const seen = new Set<string>();
 
-  for (const t of docTypes) {
-    for (const question of SUGGESTIONS[t] ?? []) {
-      if (seen.has(question)) continue;
-      seen.add(question);
-      out.push({ docType: t, question });
+  for (const docType of docTypes) {
+    for (const questionKey of SUGGESTIONS[docType] ?? []) {
+      if (seen.has(questionKey)) continue;
+      seen.add(questionKey);
+      out.push({ docType, questionKey });
       if (out.length >= max) return out;
     }
   }

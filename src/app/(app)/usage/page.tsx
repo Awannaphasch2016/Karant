@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
 
@@ -37,18 +38,14 @@ export const dynamic = "force-dynamic";
 /** Rows read for aggregation. Beyond this the page says so rather than lying. */
 const MAX_ROWS = 5000;
 
-const KIND_LABEL: Record<string, string> = {
-  ocr_page: "OCR — scanned pages",
-  vision_image: "Vision — image captions",
-  embedding: "Embedding",
-  generation: "Answer generation",
-  rerank: "Rerank",
-};
+/* `kind` is a ledger column value; the words for it are interface. */
+const KIND_KEYS = new Set(["ocr_page", "vision_image", "embedding", "generation", "rerank"]);
 
 const usd = (n: number) => `$${n.toFixed(4)}`;
 
 export default async function UsagePage() {
   const supabase = await createClient();
+  const t = await getT();
 
   const [{ data: rows, count }, { data: projects }] = await Promise.all([
     supabase
@@ -89,22 +86,22 @@ export default async function UsagePage() {
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-8">
-      <h1 className="text-xl sm:text-2xl font-bold">Spend</h1>
+      <h1 className="text-xl sm:text-2xl font-bold">{t("usage.title")}</h1>
       <p className="text-sm k-muted mt-1">
-        Every metered call, from <span className="k-mono">usage_ledger</span>.
+        {t("usage.ledeLead")} <span className="k-mono">usage_ledger</span>
       </p>
 
       {ledger.length === 0 ? (
-        <p className="k-card p-4 text-sm k-muted mt-6">
-          Nothing here yet — either nothing has been metered, or your role cannot see spend.
-        </p>
+        <p className="k-card p-4 text-sm k-muted mt-6">{t("usage.empty")}</p>
       ) : (
         <>
           <section className="k-card p-4 mt-6">
-            <p className="text-sm k-muted">Total metered</p>
+            <p className="text-sm k-muted">{t("usage.totalLabel")}</p>
             <p className="text-3xl font-bold k-tabular">{usd(total)}</p>
             <p className="text-sm k-muted mt-1">
-              across {(count ?? ledger.length).toLocaleString("en-GB")} ledger entries
+              {t("usage.entries", {
+                count: (count ?? ledger.length).toLocaleString("en-GB"),
+              })}
             </p>
 
             {/*
@@ -116,38 +113,33 @@ export default async function UsagePage() {
               className="text-sm mt-3 pt-3"
               style={{ borderTop: "1px solid var(--line)", color: "var(--crit)" }}
             >
-              This is not everything you have spent.
+              {t("usage.notEverything")}
             </p>
-            <p className="text-sm k-muted mt-1">
-              Answer generation is <strong>not metered yet</strong>, so questions asked on
-              “Ask the corpus” cost money that never reaches this table. Metering a step requires an
-              idempotency key built from something already persisted — a run, a document, a job —
-              because a key derived from a timestamp bills twice whenever a call is retried. A
-              question typed into a box has no such row yet, so the honest thing is to say so here
-              rather than to show a total that quietly excludes it.
-            </p>
+            <p className="text-sm k-muted mt-1">{t("usage.notMeteredNote")}</p>
           </section>
 
           {truncated && (
             <p className="text-sm mt-4" style={{ color: "var(--crit)" }}>
-              Showing the most recent {ledger.length.toLocaleString("en-GB")} of{" "}
-              {(count ?? 0).toLocaleString("en-GB")} entries. The figures above cover only those.
+              {t("usage.truncated", {
+                shown: ledger.length.toLocaleString("en-GB"),
+                total: (count ?? 0).toLocaleString("en-GB"),
+              })}
             </p>
           )}
 
-          <h2 className="font-semibold mt-8 mb-2">By step</h2>
+          <h2 className="font-semibold mt-8 mb-2">{t("usage.byStep")}</h2>
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left k-muted">
-                <th className="py-1">Step</th>
-                <th className="py-1 text-right">Calls</th>
-                <th className="py-1 text-right">Spend</th>
+                <th className="py-1">{t("usage.colStep")}</th>
+                <th className="py-1 text-right">{t("usage.colCalls")}</th>
+                <th className="py-1 text-right">{t("usage.colSpend")}</th>
               </tr>
             </thead>
             <tbody>
               {[...byKind.entries()].sort((a, b) => b[1].usd - a[1].usd).map(([kind, v]) => (
                 <tr key={kind} style={{ borderTop: "1px solid var(--line)" }}>
-                  <td className="py-1.5">{KIND_LABEL[kind] ?? kind}</td>
+                  <td className="py-1.5">{KIND_KEYS.has(kind) ? t(`usage.kind.${kind}`) : kind}</td>
                   <td className="py-1.5 text-right k-tabular">{v.n.toLocaleString("en-GB")}</td>
                   <td className="py-1.5 text-right k-tabular">{usd(v.usd)}</td>
                 </tr>
@@ -155,13 +147,13 @@ export default async function UsagePage() {
             </tbody>
           </table>
 
-          <h2 className="font-semibold mt-8 mb-2">By project</h2>
+          <h2 className="font-semibold mt-8 mb-2">{t("usage.byProject")}</h2>
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left k-muted">
-                <th className="py-1">Project</th>
-                <th className="py-1 text-right">Calls</th>
-                <th className="py-1 text-right">Spend</th>
+                <th className="py-1">{t("usage.colProject")}</th>
+                <th className="py-1 text-right">{t("usage.colCalls")}</th>
+                <th className="py-1 text-right">{t("usage.colSpend")}</th>
               </tr>
             </thead>
             <tbody>
@@ -169,7 +161,7 @@ export default async function UsagePage() {
                 <tr key={pid} style={{ borderTop: "1px solid var(--line)" }}>
                   <td className="py-1.5" lang="th">
                     {projectName.get(pid) ?? (
-                      <span className="k-muted">not attributed to a project</span>
+                      <span className="k-muted">{t("usage.unattributed")}</span>
                     )}
                   </td>
                   <td className="py-1.5 text-right k-tabular">{v.n.toLocaleString("en-GB")}</td>
@@ -179,13 +171,13 @@ export default async function UsagePage() {
             </tbody>
           </table>
 
-          <h2 className="font-semibold mt-8 mb-2">By vendor and model</h2>
+          <h2 className="font-semibold mt-8 mb-2">{t("usage.byModel")}</h2>
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left k-muted">
-                <th className="py-1">Vendor · model</th>
-                <th className="py-1 text-right">Calls</th>
-                <th className="py-1 text-right">Spend</th>
+                <th className="py-1">{t("usage.colModel")}</th>
+                <th className="py-1 text-right">{t("usage.colCalls")}</th>
+                <th className="py-1 text-right">{t("usage.colSpend")}</th>
               </tr>
             </thead>
             <tbody>

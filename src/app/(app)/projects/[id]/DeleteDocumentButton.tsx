@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { deleteDocument } from "./document-actions";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * Delete a document, behind a typed confirmation.
@@ -40,6 +41,7 @@ export function DeleteDocumentButton({
   filename: string;
   chunkCount: number;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -58,12 +60,12 @@ export function DeleteDocumentButton({
       <button
         type="button"
         onClick={() => { setError(null); setOpen(true); }}
-        aria-label={`Delete ${filename}`}
-        title="Delete this document"
+        aria-label={t("deleteDoc.aria", { filename })}
+        title={t("deleteDoc.title")}
         className="k-btn-ghost text-xs px-2 py-1"
         style={{ color: "var(--muted)" }}
       >
-        Delete
+        {t("deleteDoc.button")}
       </button>
 
       {open && (
@@ -74,23 +76,19 @@ export function DeleteDocumentButton({
           aria-modal="true"
         >
           <div className="k-card my-8 max-w-lg w-full p-6">
-            <h2 className="text-base font-bold">Delete this document?</h2>
+            <h2 className="text-base font-bold">{t("deleteDoc.heading")}</h2>
             <p className="k-mono text-xs mt-2 break-all" lang="th">
               {filename}
             </p>
 
             <p className="k-muted text-sm mt-4 leading-relaxed">
-              This removes the document and everything extracted from it —
-              {chunkCount > 0 ? ` its ${chunkCount} searchable chunk${chunkCount === 1 ? "" : "s"}, ` : " "}
-              plus any test cases, risks, defects and traceability rows derived from it. Answers
-              will no longer be able to cite it.
+              {chunkCount > 0
+                ? t("deleteDoc.bodyWithChunks", { count: chunkCount })
+                : t("deleteDoc.bodyNoChunks")}
             </p>
 
             <div className="mt-4 p-3 text-xs leading-relaxed" style={{ background: "var(--ink2, #f4f6f4)", borderRadius: 6 }}>
-              <b>What this does not do.</b> The stored file itself is kept, and so is the usage
-              ledger’s record of what was paid to read it. Uploading the same file again works and
-              costs nothing to re-process, because the extraction cache is keyed by the file’s
-              content rather than by this row.
+              <b>{t("deleteDoc.keptStrong")}</b> {t("deleteDoc.keptRest")}
             </div>
 
             {error && (
@@ -106,7 +104,7 @@ export function DeleteDocumentButton({
                 onClick={() => setOpen(false)}
                 disabled={pending}
               >
-                Cancel
+                {t("common.cancel")}
               </button>
               <button
                 type="button"
@@ -115,7 +113,7 @@ export function DeleteDocumentButton({
                 onClick={onConfirm}
                 disabled={pending}
               >
-                {pending ? "Deleting…" : "Delete document"}
+                {pending ? t("deleteDoc.deleting") : t("deleteDoc.confirm")}
               </button>
             </div>
           </div>

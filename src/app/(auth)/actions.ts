@@ -3,7 +3,8 @@
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { TURNSTILE_FIELD_NAME as TURNSTILE_FIELD } from "./form-constants";
-import { checkEmail, checkPassword } from "@/lib/auth/password-policy";
+import { checkEmail, checkPassword, type PasswordProblem } from "@/lib/auth/password-policy";
+import { getT, type Translate } from "@/lib/i18n/dictionary";
 
 /**
  * Sign-in and sign-up, server-side.
@@ -41,7 +42,7 @@ import { checkEmail, checkPassword } from "@/lib/auth/password-policy";
 
 export type AuthResult =
   | { ok: true; needsEmailConfirmation: boolean }
-  | { ok: false; message: string; problems?: string[] };
+  | { ok: false; message: string; problems?: PasswordProblem[] };
 
 /**
  * Fail fast when the widget produced nothing, so the user gets a sentence
@@ -52,17 +53,18 @@ function requireToken(token: unknown): string | null {
 }
 
 export async function signIn(formData: FormData): Promise<AuthResult> {
+  const t = await getT();
   const captchaToken = requireToken(formData.get(TURNSTILE_FIELD));
   if (!captchaToken) {
-    return { ok: false, message: "Complete the verification challenge, then submit." };
+    return { ok: false, message: t("auth.turnstileRequired") };
   }
 
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
   const emailCheck = checkEmail(email);
-  if (!emailCheck.ok) return { ok: false, message: emailCheck.problem };
-  if (!password) return { ok: false, message: "Enter your password." };
+  if (!emailCheck.ok) return { ok: false, message: t(emailCheck.problem) };
+  if (!password) return { ok: false, message: t("authError.enterPassword") };
 
   /*
     No checkPassword() here on purpose. Sign-in must accept whatever the account
@@ -76,22 +78,23 @@ export async function signIn(formData: FormData): Promise<AuthResult> {
     password,
     options: { captchaToken },
   });
-  if (error) return { ok: false, message: readableAuthError(error.message) };
+  if (error) return { ok: false, message: readableAuthError(t, error.message) };
 
   return { ok: true, needsEmailConfirmation: false };
 }
 
 export async function signUp(formData: FormData): Promise<AuthResult> {
+  const t = await getT();
   const captchaToken = requireToken(formData.get(TURNSTILE_FIELD));
   if (!captchaToken) {
-    return { ok: false, message: "Complete the verification challenge, then submit." };
+    return { ok: false, message: t("auth.turnstileRequired") };
   }
 
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
   const emailCheck = checkEmail(email);
-  if (!emailCheck.ok) return { ok: false, message: emailCheck.problem };
+  if (!emailCheck.ok) return { ok: false, message: t(emailCheck.problem) };
 
   // Server-side too, not only in the browser. A server action is a public HTTP
   // endpoint; the client-side check is a courtesy to the person typing.
@@ -99,7 +102,7 @@ export async function signUp(formData: FormData): Promise<AuthResult> {
   if (!passwordCheck.ok) {
     return {
       ok: false,
-      message: "That password does not meet the requirements.",
+      message: t("auth.passwordPolicyFailed"),
       problems: passwordCheck.problems,
     };
   }
@@ -110,7 +113,7 @@ export async function signUp(formData: FormData): Promise<AuthResult> {
     password,
     options: { captchaToken },
   });
-  if (error) return { ok: false, message: readableAuthError(error.message) };
+  if (error) return { ok: false, message: readableAuthError(t, error.message) };
 
   /*
     `mailer_autoconfirm` is false on this project, so signUp succeeds and
@@ -133,32 +136,26 @@ export async function signOut(): Promise<void> {
  * Translate the actionable ones; pass the rest through. "Something went wrong"
  * tells the user nothing and tells whoever reads the report less.
  */
-function readableAuthError(message: string): string {
+function readableAuthError(t: Translate, message: string): string {
   const m = message.toLowerCase();
-  if (m.includes("invalid login credentials")) return "Incorrect email or password.";
-  if (m.includes("email not confirmed"))
-    return "That email is not confirmed yet — check your inbox first.";
-  if (m.includes("user already registered"))
-    return "An account already exists for that email. Try signing in instead.";
-  if (m.includes("password should be at least")) return "That password is too short.";
+  if (m.includes("invalid login credentials")) return t("authError.badCredentials");
+  if (m.includes("email not confirmed")) return t("authError.unconfirmed");
+  if (m.includes("user already registered")) return t("authError.alreadyRegistered");
+  if (m.includes("password should be at least")) return t("authError.passwordTooShort");
   /*
     The email cap is a PROJECT-WIDE hourly limit, not a per-user one, and on the
     built-in mailer it is 2/hour — measured on this project. "Wait a moment" is
     wrong by an order of magnitude and sends someone retrying into the same wall.
   */
   if (m.includes("over_email_send_rate_limit") || (m.includes("rate limit") && m.includes("email")))
-    return "Too many emails have been sent from this system in the last hour. Wait an hour and try again, or ask an administrator to configure a mail provider.";
-  if (m.includes("error sending") || m.includes("smtp"))
-    return "The email could not be sent — the mail provider rejected it. This is a server problem, not yours; tell an administrator.";
-  if (m.includes("rate limit") || m.includes("too many"))
-    return "Too many attempts. Wait a moment and try again.";
+    return t("authError.emailRateLimit");
+  if (m.includes("error sending") || m.includes("smtp")) return t("authError.smtp");
+  if (m.includes("rate limit") || m.includes("too many")) return t("authError.rateLimit");
   // Supabase's own captcha verdict, surfaced in words the user can act on.
   // `timeout-or-duplicate` means the token was already spent — a retry with the
   // same one, which is why every failure path resets the widget.
-  if (m.includes("captcha") || m.includes("timeout-or-duplicate"))
-    return "Verification failed or expired. The challenge has been reset — try again.";
-  if (m.includes("fetch") || m.includes("network"))
-    return "Cannot reach the server — check that NEXT_PUBLIC_SUPABASE_URL is set correctly.";
+  if (m.includes("captcha") || m.includes("timeout-or-duplicate")) return t("authError.captcha");
+  if (m.includes("fetch") || m.includes("network")) return t("authError.network");
   return message;
 }
 
@@ -188,14 +185,15 @@ function readableAuthError(message: string): string {
  * page says "if an account exists" so the confirmation does not lie.
  */
 export async function requestPasswordReset(formData: FormData): Promise<AuthResult> {
+  const t = await getT();
   const captchaToken = requireToken(formData.get(TURNSTILE_FIELD));
   if (!captchaToken) {
-    return { ok: false, message: "Complete the verification challenge, then submit." };
+    return { ok: false, message: t("auth.turnstileRequired") };
   }
 
   const email = String(formData.get("email") ?? "").trim();
   const emailCheck = checkEmail(email);
-  if (!emailCheck.ok) return { ok: false, message: emailCheck.problem };
+  if (!emailCheck.ok) return { ok: false, message: t(emailCheck.problem) };
 
   /*
     THE ORIGIN COMES FROM THE REQUEST, NOT FROM AN ENVIRONMENT VARIABLE.
@@ -238,10 +236,7 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthResu
     is harder to diagnose than a failure at the point of asking.
   */
   if (!/^https?:\/\//.test(origin)) {
-    return {
-      ok: false,
-      message: "This server cannot work out its own address, so the link would not come back here. Tell an administrator.",
-    };
+    return { ok: false, message: t("authError.noOrigin") };
   }
 
   const redirectTo = `${origin}/auth/callback?next=%2Freset-password`;
@@ -292,7 +287,7 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthResu
       /error sending|smtp|mail(er)?\b/.test(m);
 
     if (saysNothingAboutTheAccount) {
-      return { ok: false, message: readableAuthError(error.message) };
+      return { ok: false, message: readableAuthError(t, error.message) };
     }
   }
 
@@ -309,11 +304,12 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthResu
  * a clear message rather than the security boundary.
  */
 export async function updatePassword(formData: FormData): Promise<AuthResult> {
+  const t = await getT();
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
 
   if (password !== confirm) {
-    return { ok: false, message: "The two passwords do not match." };
+    return { ok: false, message: t("auth.passwordsDiffer") };
   }
 
   const supabase = await createClient();
@@ -321,11 +317,7 @@ export async function updatePassword(formData: FormData): Promise<AuthResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return {
-      ok: false,
-      message:
-        "This reset link has expired or was already used. Request a new one and open it from the same browser.",
-    };
+    return { ok: false, message: t("authError.resetSpent") };
   }
 
   /* The same policy sign-up enforces. A reset must not be a way around it. */
@@ -333,13 +325,13 @@ export async function updatePassword(formData: FormData): Promise<AuthResult> {
   if (!passwordCheck.ok) {
     return {
       ok: false,
-      message: "That password does not meet the requirements.",
+      message: t("auth.passwordPolicyFailed"),
       problems: passwordCheck.problems,
     };
   }
 
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { ok: false, message: readableAuthError(error.message) };
+  if (error) return { ok: false, message: readableAuthError(t, error.message) };
 
   return { ok: true, needsEmailConfirmation: false };
 }

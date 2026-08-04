@@ -39,22 +39,56 @@ async function redirectsTo(path, expected) {
  * Next.js also embeds the raw query string and the route key in the flight
  * payload, so a plain substring search for the hostile host reports a leak
  * against a page that handled it correctly. Only the value that reaches the
- * component matters, and that is the one immediately after the mode marker.
+ * component matters, and that is the one beside the `mode` prop.
+ *
+ * ---------------------------------------------------------------------------
+ * THE ANCHOR IS THE PROP, NOT THE WORD. MEASURED 2026-08-04.
+ * ---------------------------------------------------------------------------
+ *
+ * This function used to try a double-escaped regex first and fall back to
+ * `html.indexOf("signin")` — the bare WORD — plus a 400-character window.
+ *
+ * Both halves were wrong, and the second hid the first:
+ *
+ *   1. The payload is escaped ONCE, not twice. The bytes on the wire are
+ *      `\"mode\":\"signin\"`. Counted in both locales: zero double-escaped
+ *      `mode` markers, ever. So the "primary" regex had never matched in the
+ *      life of this check — every green run came from the fallback.
+ *
+ *   2. `indexOf("signin")` matches any occurrence of those six letters. On
+ *      2026-08-04 the interface dictionary moved into the flight payload, and
+ *      `auth.signUp.alreadyRegistered` reads "Try sign<b>ing</b> in instead."
+ *      That substring lands ~11,000 characters BEFORE the real prop, so the
+ *      window scanned the wrong region and returned null. All eight cases went
+ *      red against an open-redirect guard that was working perfectly — verified
+ *      by hand: every hostile input still resolved to `/projects`.
+ *
+ * The English dictionary is present in EVERY locale, not just English, because
+ * `I18nProvider` carries it as the per-key `fallback`. Switching to Thai does
+ * not move the collision — checked, and it does not.
+ *
+ * So: anchor on the prop-shaped marker `\"mode\":\"signin\"`, which cannot
+ * appear inside a translated sentence, and read `next` from the props object
+ * that follows. Returning null when the shape genuinely changes is deliberate —
+ * the caller reports it as a failure rather than passing on a value it guessed.
  */
+const MODE_MARKER = String.raw`\"mode\":\"signin\"`;
+
 async function resolvedNext(rawNext) {
   const url = BASE + "/login" + (rawNext === null ? "" : `?next=${encodeURIComponent(rawNext)}`);
   const html = await (await fetch(url, { redirect: "manual" })).text();
 
-  // In the flight payload every quote is escaped twice:  \\\"mode\\\":\\\"signin\\\"
-  const m = /\\\\"mode\\\\":\\\\"signin\\\\",\\\\"next\\\\":\\\\"((?:[^\\]|\\.)*?)\\\\"/.exec(html);
-  if (m) return m[1];
-
-  // Prop order is not contractual. Fall back to a mode-anchored window scan.
-  const anchor = html.indexOf("signin");
+  const anchor = html.indexOf(MODE_MARKER);
   if (anchor === -1) return null;
+
+  /*
+    Prop order is not contractual, so read `next` out of the window that
+    follows rather than demanding it sit immediately after `mode`. The window
+    is bounded so a later component's own `next` prop cannot be picked up.
+  */
   const window = html.slice(anchor, anchor + 400);
-  const m2 = /next\\*"?:?\\*"?((?:\/[^\\"]*)|)/.exec(window) ?? /next[^a-z]{1,8}(\/[^\\"]*)/.exec(window);
-  return m2 ? m2[1] : null;
+  const m = /\\"next\\":\\"((?:[^\\"]|\\.)*?)\\"/.exec(window);
+  return m ? m[1] : null;
 }
 
 // ---------------------------------------------------------------------------

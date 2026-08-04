@@ -270,7 +270,35 @@ console.log("\nKarant — the answer contract\n");
 
   check("chips: a contract project is offered contract questions",
     chipsFor(["contract"]).every((c) => c.docType === "contract") && chipsFor(["contract"]).length > 0,
-    chipsFor(["contract"]).map((c) => c.question.slice(0, 28)).join(" · "));
+    chipsFor(["contract"]).map((c) => c.questionKey).join(" · "));
+
+  /*
+    A CHIP CARRIES A KEY, AND A KEY THAT RESOLVES TO NOTHING RENDERS ITSELF.
+
+    `t()` falls back to the key when it finds no string, which is right on
+    screen — `chip.contract1` names what is missing — and useless as a silent
+    failure mode: a typo here would put a dotted identifier in front of a
+    client. Every key every chip can emit is checked against BOTH dictionaries.
+  */
+  {
+    const en = (await import("../src/messages/en.json", { with: { type: "json" } })).default;
+    const th = (await import("../src/messages/th.json", { with: { type: "json" } })).default;
+    const at = (src: unknown, key: string) =>
+      key.split(".").reduce<unknown>(
+        (n, part) => (n && typeof n === "object" ? (n as Record<string, unknown>)[part] : undefined),
+        src);
+
+    const everyType = [
+      "contract", "cost_sheet", "sow", "tor", "test_case", "test_report", "uat",
+      "srs", "risk_register", "project_plan", "traceability", "meeting_record",
+      "delivery_doc",
+    ];
+    const keys = chipsFor(everyType, 99).map((c) => c.questionKey);
+    const missing = keys.filter((k) => typeof at(en, k) !== "string" || typeof at(th, k) !== "string");
+    check("chips: every suggestion key resolves in BOTH dictionaries",
+      keys.length > 0 && missing.length === 0,
+      missing.length ? missing.join(", ") : `${keys.length} keys, en + th`);
+  }
 
   /*
     `unclassified` is the second-largest type in this corpus and deliberately

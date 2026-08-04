@@ -1,6 +1,7 @@
 "use client";
 
 import { InfoPopover } from "@/components/InfoPopover";
+import { useT } from "@/lib/i18n/provider";
 
 /**
  * The two explanations on this page a user genuinely has to understand.
@@ -16,52 +17,38 @@ import { InfoPopover } from "@/components/InfoPopover";
  */
 
 export function ChunksHelp() {
+  const t = useT();
+  /*
+    The illustration inside `chunksHelp.scansRest` names a Thai word pair. It
+    lives in `src/messages/`, not here: `no-thai-in-ui` refuses a Thai literal
+    in a component — correctly — and the dictionary is where translated
+    interface copy belongs in either language.
+
+    Emphasis survives only where it leads a sentence. A `<b>` in the middle of
+    one pins the word order, and Thai does not share English's.
+  */
   return (
-    <InfoPopover title="Chunks, and what “unquotable” means" ariaLabel="What do the chunk numbers mean?">
-      <p>
-        A <b>chunk</b> is one searchable passage. A document is found through its chunks, so a
-        document with <b>0</b> is invisible to search however healthy it looks.
-      </p>
-      <p>
-        <b>Unquotable</b> chunks are retrievable but may never be shown as a quotation. There are
-        two kinds, and they are not the same problem:
-      </p>
+    <InfoPopover title={t("chunksHelp.title")} ariaLabel={t("chunksHelp.aria")}>
+      <p>{t("chunksHelp.p1")}</p>
+      <p>{t("chunksHelp.p2")}</p>
       <ul className="space-y-2">
         <li>
-          {/*
-            The illustration is described rather than shown. A Thai word pair
-            here would be a hard-coded Thai string in the interface, which
-            `no-thai-in-ui` refuses — correctly: real Thai reaches the screen
-            from the database, never from a source file.
-          */}
-          <b>Transcribed scans.</b> A page with no text layer was read by a vision model. It
-          produces fluent text that may be <i>nearly</i> what the page said — on one page in this
-          project it rendered the Thai word for “resources” as the Thai word for “lecturer”, a
-          one-character difference. Close enough to find the document, not close enough to quote in
-          front of a client.
+          <b>{t("chunksHelp.scansLead")}</b> {t("chunksHelp.scansRest")}
         </li>
         <li>
-          <b>Image captions.</b> A description of a diagram or screenshot. It was never words the
-          document contained, so quoting it would attribute the model’s sentence to your client’s
-          contract.
+          <b>{t("chunksHelp.captionsLead")}</b> {t("chunksHelp.captionsRest")}
         </li>
       </ul>
-      <p className="font-bold text-xs">Does it need fixing?</p>
+      <p className="font-bold text-xs">{t("chunksHelp.needFixing")}</p>
       <ul className="space-y-1.5">
         <li>
-          <b>Captions — no.</b> They are working as intended and will always be unquotable.
+          <b>{t("chunksHelp.fixCaptionsLead")}</b> {t("chunksHelp.fixCaptionsRest")}
         </li>
         <li>
-          <b>Scans — eventually.</b> Azure Document Intelligence returns the text <i>with
-          coordinates</i>, which is what makes a scanned page quotable and lets a citation
-          highlight the exact spot. Until it is configured, those pages stay searchable and
-          unquotable. Nothing is lost meanwhile — it is recorded, not discarded.
+          <b>{t("chunksHelp.fixScansLead")}</b> {t("chunksHelp.fixScansRest")}
         </li>
       </ul>
-      <p className="text-[11px]">
-        No answer is ever built on an unquotable chunk as evidence. That is enforced in the
-        database, not by convention.
-      </p>
+      <p className="text-[11px]">{t("chunksHelp.footer")}</p>
     </InfoPopover>
   );
 }
@@ -76,31 +63,17 @@ export function ChunksHelp() {
  * them from a corpus known to be incomplete.
  */
 export function WaitingHelp() {
+  const t = useT();
   return (
     <InfoPopover
-      title="Why commercial questions are held"
+      title={t("waitingHelp.title")}
       align="left"
-      ariaLabel="Why are commercial documents being waited on?"
+      ariaLabel={t("waitingHelp.aria")}
     >
-      <p>
-        A <b>commercial</b> document is one that an answer about money, penalties, liability or
-        scope would have to rest on — a contract, a statement of work, a cost sheet. They are
-        listed separately because they are the ones worth refusing over.
-      </p>
-      <p>
-        The documents below are <b>already in this project</b>. Nothing is missing and there is
-        nothing for you to upload; they are still being read and indexed.
-      </p>
-      <p>
-        Until they finish, commercial questions are <b>refused rather than answered</b>. That is
-        deliberate: answering from a corpus known to be incomplete is how a system reports the
-        absence of a clause as the absence of an obligation, which is the worst thing this product
-        can do. Questions that do not depend on these documents are unaffected.
-      </p>
-      <p>
-        This resolves on its own. If a document sits here showing <b>failed</b>, the error beside
-        it is the reason — and that one does need attention.
-      </p>
+      <p>{t("waitingHelp.p1")}</p>
+      <p>{t("waitingHelp.p2")}</p>
+      <p>{t("waitingHelp.p3")}</p>
+      <p>{t("waitingHelp.p4")}</p>
     </InfoPopover>
   );
 }

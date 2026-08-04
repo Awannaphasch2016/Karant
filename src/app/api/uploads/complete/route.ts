@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { objectKey, signedRequest } from "@/lib/r2/sign";
+import { getT } from "@/lib/i18n/dictionary";
 
 /**
  * POST /api/uploads/complete — the object exists in R2; make it a document.
@@ -71,11 +72,12 @@ const xmlEscape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export async function POST(request: NextRequest) {
+  const t = await getT();
   let body: CompleteBody;
   try {
     body = await request.json();
   } catch {
-    return bad("Body must be JSON.");
+    return bad(t("api.notJson"));
   }
 
   const projectId = typeof body.projectId === "string" ? body.projectId.trim() : "";
@@ -94,7 +96,7 @@ export async function POST(request: NextRequest) {
   if (!filename) return bad("filename is required.");
   if (!Number.isInteger(sizeBytes) || sizeBytes < 0) return bad("sizeBytes must be a non-negative integer.");
   if (sourceType === "archive_entry" && !parentArchiveId) {
-    return bad("An archive entry must name its parentArchiveId.");
+    return bad(t("api.noParentArchive"));
   }
 
   const supabase = await createClient();
@@ -102,7 +104,7 @@ export async function POST(request: NextRequest) {
   const { data: whoami, error: whoamiError } = await supabase.rpc("karant_whoami");
   if (whoamiError) return bad(`Could not read your permissions: ${whoamiError.message}`, 401);
   const me = whoami?.[0];
-  if (!me) return bad("This account does not belong to an organisation yet.", 403);
+  if (!me) return bad(t("api.noOrg"), 403);
   const orgId: string = me.org_id;
 
   // Same check as /init: the database decides, this reads its answer.
@@ -112,7 +114,7 @@ export async function POST(request: NextRequest) {
     .eq("id", projectId)
     .maybeSingle();
   if (projectError) return bad(`Could not read the project: ${projectError.message}`);
-  if (!project) return bad("That project is not available to you.", 403);
+  if (!project) return bad(t("api.projectUnavailable"), 403);
 
   const key = objectKey(orgId, sha256);
 
@@ -138,7 +140,7 @@ export async function POST(request: NextRequest) {
       .sort((a, b) => a.n - b.n);
 
     if (ordered.some((p) => !Number.isInteger(p.n) || p.n < 1 || !p.etag)) {
-      return bad("Every part needs a positive integer partNumber and a non-empty etag.");
+      return bad(t("api.badParts"));
     }
 
     const xml =
@@ -221,11 +223,11 @@ export async function POST(request: NextRequest) {
       */
       return NextResponse.json({
         deduped: true,
-        message: "This file is already held by your organisation.",
+        message: t("upload.alreadyHeld"),
       });
     }
     if (error.code === RLS_VIOLATION) {
-      return bad("You do not have permission to add documents to that project.", 403);
+      return bad(t("api.noAddPermission"), 403);
     }
     return bad(`Could not record the document: ${error.message}`);
   }

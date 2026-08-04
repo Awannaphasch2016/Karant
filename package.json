@@ -76,7 +76,8 @@
     "clearance-checks": "node --no-warnings --env-file=.env.local scripts/s6-clearance-checks.mts",
     "export-checks": "node --no-warnings scripts/s6-export-checks.mts",
     "plan-checks": "node --no-warnings scripts/s6-plan-checks.mts",
-    "mcp-checks": "node --no-warnings --env-file=.env.local scripts/s6-mcp-checks.mts"
+    "mcp-checks": "node --no-warnings --env-file=.env.local scripts/s6-mcp-checks.mts",
+    "messages-checks": "node --no-warnings scripts/s7-messages-checks.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

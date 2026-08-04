@@ -18,8 +18,15 @@
  * that fixes it.
  */
 
-export const STALE_DEPLOYMENT_MESSAGE =
-  "This page was loaded before the app was updated. Reload the page and try again — nothing was saved.";
+/**
+ * The key, not the sentence.
+ *
+ * This module is imported by CLIENT components, so it cannot reach `getT()` —
+ * that one is `server-only`. It hands back keys and the caller resolves them
+ * with the `useT()` it already holds, which is also what lets the same error
+ * read in whichever language the reader chose.
+ */
+export const STALE_DEPLOYMENT_KEY = "act.stale";
 
 export function isStaleDeploymentError(err: unknown): boolean {
   const message =
@@ -40,8 +47,8 @@ export function isStaleDeploymentError(err: unknown): boolean {
  * otherwise passes the real message through — a generic "something went wrong"
  * tells the user nothing and tells whoever reads the report less.
  */
-export function actionErrorMessage(err: unknown): string {
-  if (isStaleDeploymentError(err)) return STALE_DEPLOYMENT_MESSAGE;
+export function actionErrorMessage(t: (key: string) => string, err: unknown): string {
+  if (isStaleDeploymentError(err)) return t(STALE_DEPLOYMENT_KEY);
 
   const message =
     typeof err === "object" && err !== null && "message" in err
@@ -49,7 +56,12 @@ export function actionErrorMessage(err: unknown): string {
       : String(err);
 
   if (/fetch failed|network|load failed/i.test(message)) {
-    return "Could not reach the server. Check your connection and try again.";
+    return t("act.network");
   }
-  return message || "The request failed.";
+  /*
+    A message from the server passes through untranslated on purpose: it is the
+    only thing that says what actually went wrong, and a generic sentence in the
+    reader's language tells them — and whoever reads the report — nothing.
+  */
+  return message || t("act.failed");
 }
