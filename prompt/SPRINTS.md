@@ -2886,6 +2886,77 @@ Spec: `PHASE-1.md` §10, §11, §12G, §12H
       The check itself was wrong first: it graded `karant_whoami` on one standard
       and four other tools on a weaker one, so the same JWT failure showed as four
       passes. Now `REACHED` and `CORRECT` are separate, named, and counted apart.
+
+      **RESOLVED LATER THE SAME DAY — the server works end to end.**
+      `npm run mcp-checks` **10 passed · 0 failed** read-only, **12 · 0** with
+      `--write`. All seven tools answer as a real signed-in user:
+      `karant_whoami` returns *Organisation: Test org · Role: owner (clearance
+      50) · Projects you can reach: 4*, and `karant_search` returns Thai corpus
+      text.
+
+      Getting there took three more corrections, each worth keeping:
+
+      1. **`KARANT_MCP_ACCESS_TOKEN` replaces the collided name.** No fallback —
+         if it is unset the server refuses to start, and if `SUPABASE_ACCESS_TOKEN`
+         is set it says why that is a different variable. A token of the wrong
+         SHAPE is now refused at startup with the reason, rather than by six
+         identical PostgREST 401s.
+
+      2. **A JWT can be wrong without looking wrong.** A well-formed user token
+         still failed with `No suitable key or wrong key type` — it had been
+         issued by a DIFFERENT Supabase project (`localhost:3000` carried four
+         `sb-<ref>-auth-token` cookies from other projects) and was four days
+         expired. Both are now decided from the token's own claims before the
+         server is spawned.
+
+      3. **`karant_add_note` had NEVER worked.** It did
+         `from('chunks').insert(...)`, and `0008_least_privilege` leaves
+         `authenticated` with SELECT and nothing else on that table — Postgres
+         refuses at the GRANT, before any policy. One of the seven advertised
+         tools was broken from the day it was written, and only a check that
+         actually called it could find that.
+
+         Now routed through `write_document_chunks`, the SECURITY DEFINER routine
+         ingest and Re-Calibrate already use. That brings two guarantees the
+         hand-rolled insert skipped: a chunk whose declared `char_length`
+         disagrees with Postgres is REJECTED, and Thai text whose `text_seg`
+         carries no word boundaries is REJECTED — the failure that otherwise
+         yields one lexeme and `ts_rank` 0 forever.
+
+      **The write is opt-in and self-cleaning.** `--write` on the command line,
+      not an env var, for the reason `rls-test` uses a flag: a decision per
+      invocation rather than an ambient setting. The note it writes is deleted
+      again and the deletion is its own check — a failure to clean up is a FAIL
+      with the id and the SQL, never silent litter. The first version wrote on
+      every run and left a note behind in Disney Cruise.
+
+      **DEMONSTRATED 2026-08-04, in two third-party clients.**
+
+      **MCP Inspector** (v2.0.0) connected over STDIO, protocol `MCP 2025-11-25`,
+      handshake 311 ms, launched as `node --env-file=../.env.local index.mjs`.
+      `tools/list` returned all seven with their titles. Two were invoked by hand
+      and returned real data: `karant_whoami` (674 ms — *Test org · owner
+      (clearance 50) · 4 projects*) and `karant_list_projects` (908 ms — four
+      projects with ids, clients and a Thai name rendering correctly). The
+      remaining five were not clicked: the browser tooling lost host access to
+      `localhost:6274` mid-run. They are covered by `mcp-checks`, over the same
+      stdio JSON-RPC, at 12 passed · 0 failed.
+
+      **Cline** (VS Code, open source, not Anthropic) connected from
+      `cline_mcp_settings.json` and shows `karant` **green with 7 tools**. That is
+      the half of the box that matters most: a client which has never seen this
+      codebase reads `tools/list` and presents the surface correctly.
+
+      **STILL OPEN, and smaller than it was:**
+
+      - the box says "Claude Code **and** one non-Anthropic client". Cline is the
+        second half. **Claude Code itself has never had this server configured** —
+        one `claude mcp add` away.
+      - five of the seven Inspector buttons remain unclicked. Low value: the same
+        seven tools pass through `mcp-checks` on the same protocol.
+      - a MODEL choosing to call a tool from a natural-language request is not yet
+        observed. Cline can do it, but needs its own OpenRouter key and spends on
+        every turn — a cost decision, not an engineering one.
 - [ ] A junior's token returns strictly fewer results than a manager's for an
       identical `karant_search` call — **with no change to server code**
 - [x] `karant_search` attaches a coverage warning on **any** reason other than

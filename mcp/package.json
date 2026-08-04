@@ -13,7 +13,7 @@
   },
   "scripts": {
     "start": "node index.mjs",
-    "inspect": "npx -y @modelcontextprotocol/inspector node index.mjs"
+    "inspect": "npx -y @modelcontextprotocol/inspector node --env-file=../.env.local index.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
