@@ -3,14 +3,19 @@
 import { createHash } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { callModel } from "@/lib/ai/client";
-import { retrieve } from "@/lib/answer/retrieve";
 import { resolveModel } from "@/lib/ai/catalogue";
-import { nfc } from "@/lib/ingest/normalise";
+import {
+  sweepEvidence,
+  sourceBlock,
+  validateRequirements,
+  extractJsonObject,
+  REQUIREMENTS_SYSTEM,
+  type RequirementsShape,
+} from "@/lib/answer/plan-core";
+import { loadMermaid } from "@/lib/answer/mermaid-asset";
 import {
   renderBlueprintHtml,
   blueprintPayload,
-  type BlueprintRequirement,
-  type OpenDecision,
   type BlueprintPhase,
 } from "@/lib/answer/blueprint";
 
@@ -24,84 +29,17 @@ import {
  * The model is asked for structure — which requirements exist, how they group,
  * what order to build them in, and what the documents fail to settle. It is NOT
  * trusted for the requirements themselves: every one must carry a quote, and
- * every quote is checked against the passages actually retrieved. One that
+ * every quote is checked against the passages actually shown to it. One that
  * cannot be found is dropped, not shown.
  *
  * That is the difference between a plan and a plausible plan. A build document
  * containing an obligation nobody wrote down is worse than no document, because
  * someone will build to it and invoice for it.
- */
-
-const SYSTEM = [
-  "You are reading a client's own delivery documents to produce a build plan.",
-  "",
-  "Return ONLY a JSON object with these keys:",
-  '  brief: string',
-  '  requirements: [{ "title": string, "quote": string, "area": string }]',
-  '  openDecisions: [{ "question": string, "whyItMatters": string, "suggestion"?: string }]',
-  '  phases: [{ "name": string, "goal": string, "exit": string, "covers": [requirement index numbers] }]',
-  '  diagrams: [{ "title": string, "basedOn": string, "mermaid": string }]',
-  "",
-  "RULES, and the first is absolute:",
-  "1. Every `quote` MUST be copied character for character from the SOURCE PASSAGES",
-  "   below. Do not translate it, tidy it, or join two passages. A quote that is not",
-  "   present verbatim is discarded along with its requirement.",
-  "2. `title` is yours to write, in English, summarising the quote.",
-  "3. `area` GROUPS requirements, so reuse a small set of broad headings — aim for",
-  "   five to eight across the whole plan, and never one area per requirement. Good:",
-  "   Architecture, Security, Data, Interface, Operations, Delivery. Bad: a separate",
-  "   area for each of password policy, audit trail and database access, which are",
-  "   all Security.",
-  "4. openDecisions are things a team must decide that the passages DO NOT state —",
-  "   technology, hosting, authentication mechanism, data retention, environments.",
-  "   Never put a requirement here, and never present a suggestion as a finding.",
-  "5. diagrams: mermaid source for a flow the passages actually describe. `basedOn`",
-  "   names the clause. Use `flowchart TD` or `sequenceDiagram`. Keep node labels",
-  "   ENGLISH and short, and put no parentheses, quotes or semicolons inside a label —",
-  "   they break the parser and the diagram silently fails to draw. If no passage",
-  "   describes a flow, return an empty array rather than inventing one.",
-  "6. `brief` is two or three sentences orienting a reader who has not seen these",
-  "   documents: what is being built and for whom. It is rendered as YOUR summary,",
-  "   not as evidence, so do not put an obligation in it.",
-  "7. `exit` on a phase is how a team knows that phase is finished — an observable",
-  "   condition, not a restatement of the goal.",
-  "8. Prefer fewer, well-sourced requirements over many vague ones. Aim to cover every",
-  "   distinct area the passages address rather than several quotes from one clause.",
-].join("\n");
-
-type ModelShape = {
-  brief?: string;
-  requirements?: { title?: string; quote?: string; area?: string }[];
-  openDecisions?: OpenDecision[];
-  phases?: { name?: string; goal?: string; exit?: string; covers?: number[] }[];
-  diagrams?: { title?: string; basedOn?: string; mermaid?: string }[];
-};
-
-/**
- * The mermaid bundle, read once and kept.
  *
- * The plan is a file someone saves and opens from `file://`, often on a machine
- * that is not this one, so the renderer travels with it — the same decision
- * `tools/build-flow-doc.mjs` made for the hand-written documents, and for the
- * same measured reason: without it the diagrams appeared as text.
- *
- * Read lazily and cached: 3.5 MB has no business being loaded by a request that
- * is not building a plan. A failure is not fatal — the document degrades to
- * labelled source and says on its face that it did.
+ * The sweep, the prompt and the validation live in `plan-core.ts` because the
+ * sprint plan uses the same three — two documents that disagreed about what the
+ * client asked for would discredit both.
  */
-let mermaidJs: string | null | undefined;
-async function loadMermaid(): Promise<string | undefined> {
-  if (mermaidJs !== undefined) return mermaidJs ?? undefined;
-  try {
-    const [{ readFile }, path] = await Promise.all([import("node:fs/promises"), import("node:path")]);
-    mermaidJs = await readFile(path.join(process.cwd(), "tools", "mermaid.min.js"), "utf8");
-  } catch {
-    mermaidJs = null;
-  }
-  return mermaidJs ?? undefined;
-}
-
-const flatten = (s: string) => nfc(s).replace(/\s+/g, " ").trim();
 
 export type BlueprintResult =
   | {
@@ -125,12 +63,14 @@ export type BlueprintResult =
       /** Retrieved before the character budget; `evidence` is what was sent. */
       retrieved: number;
       proposed: number;
-      /** How many of the probes reached the dense leg — see the probe loop. */
+      /** How many probes reached the dense leg. English probes, Thai corpus. */
       denseProbes: number;
       probes: number;
       embedError?: string;
     }
   | { ok: false; message: string };
+
+const MAX_TOKENS = 8000;
 
 export async function buildBlueprint(projectIds: string[]): Promise<BlueprintResult> {
   if (!projectIds.length) return { ok: false, message: "Choose at least one project." };
@@ -147,92 +87,31 @@ export async function buildBlueprint(projectIds: string[]): Promise<BlueprintRes
   const { data: projects } = await supabase
     .from("projects").select("id, name").in("id", projectIds);
 
-  /*
-    A WIDE SWEEP, not one question. A build plan has to see scope, deliverables,
-    features and constraints at once, so several probes are merged and
-    de-duplicated rather than one query being asked to cover everything.
-  */
-  const probes = [
-    "scope of work deliverables",
-    "system requirements features",
-    "security authentication access control",
-    "data migration integration reporting",
-  ];
-  const seen = new Map<string, Awaited<ReturnType<typeof retrieve>>["chunks"][number]>();
-  /*
-    THE PROBES ARE ENGLISH AND THE CORPUS IS THAI, so the dense leg is not an
-    optimisation here — it is the only bridge between them. `search_chunks`
-    accepts a null embedding and runs lexical-only, which is right for a Thai
-    question and near-useless for an English one: an English probe shares no
-    lexeme with a Thai clause, so a failed embedding does not degrade this plan,
-    it empties it.
-
-    retrieve() already reports that; this used to discard it and hand the model
-    whatever survived. Recorded per probe and carried into the result, because a
-    plan built on half a retrieval must say so on its face.
-  */
-  let denseProbes = 0;
-  let embedError: string | undefined;
-  let searchError: string | undefined;
-  for (const p of probes) {
-    const ev = await retrieve({ supabase, projectIds, question: p, limit: 12, perDocCap: 3 });
-    if (ev.dense) denseProbes++;
-    if (ev.embedError && !embedError) embedError = ev.embedError;
-    if (ev.searchError && !searchError) searchError = ev.searchError;
-    for (const c of ev.chunks) seen.set(c.id, c);
-  }
-  const chunks = [...seen.values()];
-  if (searchError) {
+  const sweep = await sweepEvidence({ supabase, projectIds });
+  if (sweep.searchError) {
     /*
       A search that ERRORED is not a project with nothing in it, and saying so
-      would blame the corpus for a fault in the code. Reported as a failure, with
-      the reason, rather than as an empty plan.
+      would blame the corpus for a fault in the code.
     */
-    return { ok: false, message: `Retrieval failed, so no plan was built: ${searchError}` };
+    return { ok: false, message: `Retrieval failed, so no plan was built: ${sweep.searchError}` };
   }
-  if (!chunks.length) {
+  if (!sweep.chunks.length) {
     return { ok: false, message: "Nothing was retrieved from these projects, so there is nothing to plan from." };
   }
 
-  /*
-    BOUNDED, AND THE BOUND IS REPORTED.
-
-    Retrieval fixed itself into a new problem: with all four probes landing, the
-    prompt carries tens of thousands of characters of Thai and the reply ran past
-    its token ceiling mid-object, which surfaced as "the model did not return
-    usable JSON" — a message that blames the model for a limit we set.
-
-    So the input is capped by characters, and `sent` is carried into the result.
-    CLAUDE.md: a workflow that silently drops coverage reads as having covered
-    everything.
-  */
-  const CHAR_BUDGET = 60_000;
-  const sent: typeof chunks = [];
-  let used = 0;
-  for (const c of chunks) {
-    const size = (c.text ?? "").length;
-    if (used + size > CHAR_BUDGET && sent.length) break;
-    sent.push(c);
-    used += size;
-  }
-
-  const sources = sent
-    .map((c, i) => `[${i}] ${c.filename}${c.page_index === null ? "" : ` p${(c.page_index ?? 0) + 1}`}\n${c.text}`)
-    .join("\n\n");
-
-  const MAX_TOKENS = 8000;
   const result = await callModel({
     modelId: picked.model.id,
-    system: SYSTEM,
+    system: REQUIREMENTS_SYSTEM,
     maxTokens: MAX_TOKENS,
-    messages: [{ role: "user", content: `SOURCE PASSAGES\n\n${sources}` }] as never,
+    messages: [{ role: "user", content: `SOURCE PASSAGES\n\n${sourceBlock(sweep.sent)}` }] as never,
   });
   if (!result.ok) return { ok: false, message: `The plan could not be generated: ${result.error}` };
 
-  let parsed: ModelShape;
+  let parsed: RequirementsShape;
   try {
-    const m = result.text.match(/\{[\s\S]*\}/);
-    parsed = JSON.parse(m ? m[0] : result.text) as ModelShape;
+    const body = extractJsonObject(result.text);
+    if (!body) throw new Error("no object");
+    parsed = JSON.parse(body) as RequirementsShape;
   } catch {
     /*
       Truncation and malformed output need different responses — one is "ask for
@@ -250,39 +129,9 @@ export async function buildBlueprint(projectIds: string[]): Promise<BlueprintRes
     };
   }
 
-  /*
-    VALIDATION. Each requirement must quote a passage that was actually
-    retrieved. Matched by containment on flattened text, the same rule the
-    citation fallback uses, so a difference in whitespace does not silently
-    discard a good quote — and a quote that is simply not there is dropped.
-  */
-  /* Validated against what was SENT, not what was retrieved — a quote can only
-     be honest about a passage the model was actually shown. */
-  const flatChunks = sent.map((c) => flatten(c.text));
-  const requirements: BlueprintRequirement[] = [];
-  const keptIndex = new Map<number, string>();
-  let dropped = 0;
-
-  (parsed.requirements ?? []).forEach((r, i) => {
-    const quote = (r.quote ?? "").trim();
-    if (!quote) { dropped++; return; }
-    const key = flatten(quote);
-    const at = flatChunks.findIndex((t) => t.includes(key));
-    if (at < 0) { dropped++; return; }
-    const c = sent[at];
-    const ref = `R-${String(requirements.length + 1).padStart(2, "0")}`;
-    keptIndex.set(i, ref);
-    requirements.push({
-      ref,
-      title: (r.title ?? "Requirement").slice(0, 160),
-      quote,
-      area: (r.area ?? "General").slice(0, 60),
-      filename: c.filename,
-      documentId: c.document_id,
-      chunkId: String(c.id),
-      page: c.page_index ?? null,
-      citable: c.citable !== false,
-    });
+  const { requirements, keptIndex, dropped } = validateRequirements({
+    proposed: parsed.requirements ?? [],
+    sent: sweep.sent,
   });
 
   const phases: BlueprintPhase[] = (parsed.phases ?? []).map((p) => ({
@@ -304,7 +153,7 @@ export async function buildBlueprint(projectIds: string[]): Promise<BlueprintRes
     ...(parsed.brief ? { brief: parsed.brief.slice(0, 700) } : {}),
     model: picked.model.label,
     modelApiName: picked.model.apiName,
-    evidenceCount: sent.length,
+    evidenceCount: sweep.sent.length,
     droppedQuotes: dropped,
     generatedAt: new Date().toISOString(),
   };
@@ -323,11 +172,11 @@ export async function buildBlueprint(projectIds: string[]): Promise<BlueprintRes
     dropped,
     openDecisions: base.openDecisions.length,
     usd: result.vendorCostUsd ?? null,
-    evidence: sent.length,
-    retrieved: chunks.length,
+    evidence: sweep.sent.length,
+    retrieved: sweep.chunks.length,
     proposed: (parsed.requirements ?? []).length,
-    denseProbes,
-    probes: probes.length,
-    ...(embedError ? { embedError } : {}),
+    denseProbes: sweep.denseProbes,
+    probes: sweep.probes,
+    ...(sweep.embedError ? { embedError: sweep.embedError } : {}),
   };
 }

@@ -38,6 +38,15 @@ export type AnswerResult =
   | {
       state: "answered";
       prose: string;
+      /**
+       * How many reader-attached files joined the evidence.
+       *
+       * Provenance, not diagnostics. An answer partly resting on a file only the
+       * asker can see is a different object from one resting entirely on the
+       * project — their colleagues cannot reproduce it — and the reader has to be
+       * able to tell which they are holding.
+       */
+      attachmentsUsed: number;
       citations: ValidCitation[];
       dropped: DroppedCitation[];
       /** Sentences with no surviving citation. S5: every factual sentence carries one. */
@@ -63,6 +72,7 @@ export type AnswerResult =
   | {
       state: "silent";
       sentence: string;
+      attachmentsUsed: number;
       evidence: RetrievedChunk[];
       /** Present when the model DID quote and every span failed validation. */
       dropped?: DroppedCitation[];
@@ -88,7 +98,48 @@ export type AnswerResult =
   entirely in Thai when the question was Thai. The interface is English; the
   quotes are Thai. That distinction has to survive a Thai question.
 */
-const SYSTEM = [
+/**
+ * The prose language of an answer, chosen by the reader.
+ *
+ * `auto` answers in the language the question was asked in. It is NOT the
+ * default: English is, because the whole interface is English and a Thai answer
+ * in an English screen surprised a live run. `auto` exists because a Thai
+ * project manager reading a Thai contract should be able to get a Thai answer
+ * without leaving the product.
+ *
+ * WHAT NEVER CHANGES, WHICHEVER IS PICKED: a quotation is reproduced verbatim in
+ * the document's own language, and so is a filename. Translating a quoted clause
+ * would destroy the one thing this product sells — the reader's ability to match
+ * what is on screen against what is on their disk — and `cite.ts` would drop the
+ * citation anyway, because a translated span is not present in the passage it
+ * claims to come from. Every branch below repeats that instruction rather than
+ * relying on the shared paragraph, because the failure is silent.
+ */
+export type OutputLanguage = "en" | "th" | "auto";
+
+const LANGUAGE_RULE: Record<OutputLanguage, string[]> = {
+  en: [
+    "ANSWER IN ENGLISH — even when the question is asked in Thai. Quote the",
+    "documents in their original Thai, verbatim, and never translate a quoted",
+    "clause or a filename: the reader has to match them against what is on their",
+    "own disk. English prose, Thai quotations.",
+  ],
+  th: [
+    "ANSWER IN THAI. The reader has asked for Thai prose. Quote the documents",
+    "verbatim in their original language and never translate, re-spell or tidy a",
+    "quoted clause or a filename — a quotation is evidence, not prose, and it must",
+    "match the file on the reader's disk character for character.",
+  ],
+  auto: [
+    "ANSWER IN THE LANGUAGE THE QUESTION WAS ASKED IN — Thai question, Thai prose;",
+    "English question, English prose. Whichever you choose, quote the documents",
+    "verbatim in their original language and never translate, re-spell or tidy a",
+    "quoted clause or a filename: a quotation is evidence and must match the file",
+    "on the reader's disk character for character.",
+  ],
+};
+
+const systemFor = (language: OutputLanguage) => [
   "You answer questions about a software house's delivery documents for Thai",
   "government projects. That includes contracts and statements of work, and",
   "equally: test cases and test reports, risk registers, defect and correction",
@@ -96,13 +147,10 @@ const SYSTEM = [
   "records. All of it is legitimate evidence. Do not ask for a contract when",
   "the question can be answered from what you were given.",
   "",
-  "ANSWER IN ENGLISH — even when the question is asked in Thai. Quote the",
-  "documents in their original Thai, verbatim, and never translate a quoted",
-  "clause or a filename: the reader has to match them against what is on their",
-  "own disk. English prose, Thai quotations.",
+  ...LANGUAGE_RULE[language],
   "",
   "Every factual sentence must rest on a cited document. If the documents",
-  "provided do not answer the question, say so plainly, in English, and stop.",
+  "provided do not answer the question, say so plainly and stop.",
   "Do not reason from general knowledge of how such projects usually work: an",
   "answer that sounds right and is not in these documents is the worst thing",
   "you can produce here.",
@@ -172,6 +220,25 @@ export async function answerQuestion(args: {
    * and must never decide what the server DOES.
    */
   demoMode?: boolean;
+  /**
+   * Prose language for the answer. Defaults to English — the interface is
+   * English, and a live run answering entirely in Thai to a Thai question is
+   * what put the instruction in the prompt twice. Quotations are never
+   * translated whichever is chosen; see `LANGUAGE_RULE`.
+   */
+  language?: OutputLanguage;
+  /**
+   * Files the reader attached to THIS question. Reference material, not corpus.
+   *
+   * They join the evidence and may be quoted — someone who supplies a document
+   * is entitled to have it read — but they are labelled as attached everywhere
+   * they appear, carry no document to open, and do NOT satisfy the coverage
+   * gate. Attaching a contract to one question does not upload it: the next
+   * person to ask still cannot see it, so the gate's refusal, which names the
+   * file and says to upload it, remains the outcome that helps everyone.
+   * See `attach-action.ts`.
+   */
+  attachments?: { name: string; text: string }[];
   deps?: { call?: typeof callModel; loadTriggers?: () => Promise<Trigger[]> };
 }): Promise<AnswerResult> {
   const { supabase, projectIds, question, modelId, retrieve, deps } = args;
@@ -295,7 +362,34 @@ export async function answerQuestion(args: {
   }
 
   // --- 2. retrieval ---------------------------------------------------------
-  const { chunks } = await retrieve(question);
+  const retrieved = await retrieve(question);
+
+  /*
+    ATTACHMENTS JOIN THE EVIDENCE, MARKED.
+
+    `anchor_kind: "attachment"` is what the rest of the system reads to tell them
+    apart — the citation list renders them without a link to the viewer, because
+    there is no indexed document to open. `document_id` is empty for the same
+    reason: a link built from it would 404, and an unresolvable citation is
+    dropped rather than rendered.
+
+    Appended, not prepended: a per-document cap and an RRF ranking decided the
+    order of the corpus passages, and inserting an unranked block at the front
+    would quietly outrank all of them.
+  */
+  const attached = (args.attachments ?? [])
+    .filter((a) => a.text.trim())
+    .map((a, i) => ({
+      id: `attached:${i}`,
+      document_id: "",
+      filename: a.name,
+      text: a.text,
+      citable: true,
+      anchor_kind: "attachment",
+      page_index: null,
+    }));
+
+  const chunks = [...retrieved.chunks, ...attached];
 
   /*
     SILENT, NOT ABSENT. The corpus is here and searchable; it simply does not
@@ -307,6 +401,7 @@ export async function answerQuestion(args: {
       state: "silent",
       sentence:
         "The documents in scope are indexed and do not address this. Nothing is missing — they are silent on it.",
+      attachmentsUsed: attached.length,
       evidence: [],
     };
   }
@@ -343,7 +438,15 @@ export async function answerQuestion(args: {
         ...chunks.map((c) => ({
           type: "document" as const,
           source: { type: "text" as const, media_type: "text/plain" as const, data: c.text },
-          title: c.filename,
+          /*
+            The title is what the model echoes back as `document_title`, so the
+            attached marker has to live in it — no other field on a citation
+            carries anything the reader will see.
+          */
+          title:
+            c.anchor_kind === "attachment"
+              ? `${c.filename} (attached by the reader — not a project document)`
+              : c.filename,
           citations: { enabled: true },
         })),
         { type: "text" as const, text: question },
@@ -355,9 +458,22 @@ export async function answerQuestion(args: {
           "retrieved for this question. They are your source material — not part",
           "of the question, and not pasted by the user.",
           "",
+          ...(attached.length
+            ? [
+                "Some entries below are marked ATTACHED BY THE READER. Those are files",
+                "supplied with this question and are NOT part of the indexed project.",
+                "Use them, and quote them if they answer the question — but say plainly",
+                "when a point rests on an attached file rather than on the project's own",
+                "documents. The reader's colleagues cannot see an attachment.",
+                "",
+              ]
+            : []),
           ...chunks.map((c, i) => [
             `--- [${i + 1}] ${c.filename}` +
-              (c.page_index != null ? `, page ${c.page_index + 1}` : "") + " ---",
+              (c.page_index != null ? `, page ${c.page_index + 1}` : "") +
+              (c.anchor_kind === "attachment"
+                ? " (ATTACHED BY THE READER — not a project document)"
+                : "") + " ---",
             c.text,
             "",
           ].join("\n")),
@@ -370,7 +486,7 @@ export async function answerQuestion(args: {
 
   const result = await call({
     modelId,
-    system: SYSTEM,
+    system: systemFor(args.language ?? "en"),
     maxTokens: 1500,
     messages: [{ role: "user", content }] as never,
   });
@@ -487,6 +603,7 @@ export async function answerQuestion(args: {
           "here does not support an answer."
         : "The documents in scope are indexed and do not address this. Nothing is missing — they are " +
           "silent on it.",
+      attachmentsUsed: attached.length,
       evidence: chunks,
       dropped,
     };
@@ -494,6 +611,7 @@ export async function answerQuestion(args: {
 
   return {
     state: "answered",
+    attachmentsUsed: attached.length,
     /*
       The guillemets are an instruction to the model, not something a reader
       should see. Stripped only after the citations have been taken out of the

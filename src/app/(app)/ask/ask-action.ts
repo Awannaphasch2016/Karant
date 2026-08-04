@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { answerQuestion } from "@/lib/answer/answer";
+import { answerQuestion, type OutputLanguage } from "@/lib/answer/answer";
 import { retrieve } from "@/lib/answer/retrieve";
 import { resolveModel, MODELS_BY_ID, COMPONENTS_BY_ID, modelAccepted } from "@/lib/ai/catalogue";
 
@@ -36,10 +36,12 @@ export type AskResult =
       kind: "answered";
       prose: string;
       citationSource: "native" | "quoted-spans";
-      citations: { documentId: string; chunkId: string; filename: string; page: number | null; quote: string; citable: boolean }[];
+      citations: { documentId: string; chunkId: string; filename: string; page: number | null; quote: string; citable: boolean; attached: boolean }[];
       uncited: string[];
       dropped: { reason: string; detail: string }[];
       evidenceCount: number;
+      /** Reader-attached files that joined the evidence. Provenance, see answer.ts. */
+      attachmentsUsed: number;
       usd: number | null;
       model: string;
       /** Shown to the reader: which model answered, and its exact API name. */
@@ -52,6 +54,8 @@ export type AskResult =
       kind: "silent";
       sentence: string;
       evidenceCount: number;
+      /** Reader-attached files that joined the evidence. Provenance, see answer.ts. */
+      attachmentsUsed: number;
       /** Present when the model DID quote and every span failed validation. */
       dropped: { reason: string; detail: string }[];
     }
@@ -65,6 +69,19 @@ export async function ask(
   modelOverride?: string | null,
   /** Requests demo mode. Granted only if the SERVER agrees it is not production. */
   demo?: boolean,
+  /**
+   * Prose language for this answer. Quotations are never translated whichever is
+   * chosen — see `LANGUAGE_RULE` in `answer.ts`. Validated against the union
+   * rather than passed through: this reaches a prompt, and an arbitrary string
+   * from a browser has no business doing that.
+   */
+  language?: OutputLanguage,
+  /**
+   * Files the reader attached to this question. Text already extracted by
+   * `readAttachment`, which is the only thing that reads bytes — this action
+   * receives text so a question stays a question and not an upload.
+   */
+  attachments?: { name: string; text: string }[],
 ): Promise<AskResult> {
   const q = (question ?? "").trim();
   if (!q) return { kind: "error", message: "Ask a question first." };
@@ -149,6 +166,16 @@ export async function ask(
       question: q,
       modelId: picked.model.id,
       demoMode,
+      language: language === "th" || language === "auto" ? language : "en",
+      /*
+        Bounded here as well as in the reader. `readAttachment` caps one file;
+        this caps the set, because nothing stops a browser calling the action
+        directly with twenty of them.
+      */
+      attachments: (attachments ?? []).slice(0, 5).map((a) => ({
+        name: String(a.name).slice(0, 200),
+        text: String(a.text).slice(0, 40_000),
+      })),
       retrieve: async (question) => {
         const ev = await retrieve({ supabase, projectIds, question });
         return { chunks: ev.chunks };
@@ -188,6 +215,7 @@ export async function ask(
         kind: "silent",
         sentence: result.sentence,
         evidenceCount: result.evidence?.length ?? 0,
+        attachmentsUsed: result.attachmentsUsed,
         dropped: (result.dropped ?? []).map((d) => ({ reason: d.reason, detail: d.detail })),
       };
     }
@@ -195,6 +223,7 @@ export async function ask(
     return {
       kind: "answered",
       prose: result.prose,
+      attachmentsUsed: result.attachmentsUsed,
       citationSource: result.citationSource,
       citations: result.citations.map((v: (typeof result.citations)[number]) => ({
         documentId: v.chunk.document_id,
@@ -203,6 +232,13 @@ export async function ask(
         page: v.chunk.page_index ?? null,
         quote: v.citedText,
         citable: v.chunk.citable !== false,
+        /*
+          Carried so the citation list can say so. An attachment has no indexed
+          document, so it gets no link — and a reader must be able to tell a
+          quotation from their own attached copy apart from one their colleagues
+          can also open.
+        */
+        attached: v.chunk.anchor_kind === "attachment",
       })),
       uncited: result.uncited,
       demoRelaxed: result.demoRelaxed ?? [],
@@ -239,7 +275,7 @@ export async function ask(
 export async function exportAnswer(input: {
   question: string;
   prose: string;
-  citations: { documentId: string; chunkId: string; filename: string; page: number | null; quote: string; citable: boolean }[];
+  citations: { documentId: string; chunkId: string; filename: string; page: number | null; quote: string; citable: boolean; attached: boolean }[];
   uncited: string[];
   dropped: { reason: string; detail: string }[];
   modelLabel: string;

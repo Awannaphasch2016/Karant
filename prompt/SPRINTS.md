@@ -2971,6 +2971,69 @@ After the fix, the same plan on the same corpus: **0 → 19 requirements traced*
 `searchError`, and the build plan refuses rather than blaming the corpus for an
 empty result.
 
+- [x] **The sprint plan, as a second generated document** — `karant-sprints.html`
+      is its standard, and it shares the design system with the build plan
+      through one `doc-style.ts` rather than a copied stylesheet.
+
+      Measured on GIT Conf: **6 sprints over 19 traced requirements · 0 covered
+      by no sprint · 5 of 35 criteria quote a clause · 8 unverifiable quotes
+      discarded**. Rendered and checked in a browser: gantt drew **6 tasks**, 6
+      sprint cards, **32 `proposed` chips against 5 quoted criteria**, 3,604,235
+      bytes self-contained.
+
+      **The second model call cannot see the corpus.** Call one extracts and
+      validates requirements — the same extraction the build plan uses, so the
+      two documents cannot disagree about what the client asked for. Call two is
+      given only the surviving refs and titles, so it has no passages, therefore
+      cannot quote, therefore cannot introduce an obligation no document states.
+      The worst it can do is sequence real requirements badly, which a person can
+      see. A criterion that attaches a quote anyway is re-validated and stripped
+      to `proposed` if the quote is not there, and the attempt is counted where a
+      reader can see it.
+
+      The gantt is BUILT from the sprint order and estimates, not asked for: a
+      model emitting gantt source gets the date arithmetic wrong often enough
+      that the chart would disagree with the table beside it, and mermaid fails a
+      malformed gantt by drawing nothing — which reads as "no schedule" rather
+      than "broken syntax".
+
+      **A sprint plan over zero traced requirements is refused, not rendered.** It
+      would be a schedule for work nobody asked for: the most confident-looking
+      wrong document this product could produce.
+
+- [x] **Attachments on a question** — reference material, explicitly not corpus.
+
+      A file attached to a question is read by the same extractors the ingest
+      worker uses, joins the evidence, and may be quoted. It is **not** an upload:
+      nothing is written to `documents`, `chunks` or storage, no colleague can see
+      it, and **it does not satisfy the coverage gate** — attaching a contract to
+      one question does not put that contract in the project, so the next person
+      to ask would still be told it is missing.
+
+      Verified live. Asked a question only the attachment could answer, against
+      GIT Conf: **9 passages (8 corpus + 1 attachment)**, and the answer said, in
+      its own words, that the project's documents do not contain CR-4471, that
+      the claim rests on the attached file, that *"this attachment is not part of
+      the project's own documents, and your colleagues cannot see it"*, and that
+      it could not verify the claim against the indexed files. Citations from an
+      attachment render with an `attached by you` chip and **no link**, because
+      there is no indexed document to open.
+
+- [x] **Output language** — English (default), Thai, or the question's language.
+      Changes the PROSE only. A quotation and a filename are reproduced verbatim
+      in the document's own language in every branch, and the rule is restated in
+      each rather than shared: a translated quote would destroy the reader's
+      ability to match it against their own disk, and `cite.ts` would drop the
+      citation anyway because a translation is not present in the passage it
+      claims to come from.
+
+- [x] The `i` popover **flips**. It always opened downward, which was invisible
+      until `/ask` pinned its composer to the bottom of the viewport — then the
+      model picker's explanation opened straight off the screen with no scrollbar
+      to reach it. Placement is decided from the BUTTON's rectangle at click
+      time, not the panel's after render, because measuring the panel means
+      opening it wrong and moving it.
+
 ### Cut first if late
 `/asks/[id]`. Nothing raises an ask until Phase 2 — but build the read-only view
 so the escalation path is not a surprise later.

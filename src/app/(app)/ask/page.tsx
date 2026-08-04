@@ -99,8 +99,21 @@ export default async function AskPage() {
       .map(([t]) => t),
   }));
 
+  /*
+    70% of the viewport rather than a reading column.
+
+    `max-w-3xl` is the right width for prose and the wrong one for this page: an
+    answer here is a paragraph plus a list of citations, a quoted Thai clause,
+    and a filename that wants a whole line — and beside it on a desktop sat two
+    thirds of the screen doing nothing. Requested 2026-08-04 — 90% first, then
+    settled at 70%, which keeps a comfortable line length while still using the
+    room a wide screen has.
+
+    The cap stays on the answer bubbles themselves; a 1,400-pixel line of prose
+    is unreadable no matter how much room there is.
+  */
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8">
+    <main className="mx-auto w-[70%] max-w-[1600px] px-4 py-8">
       {/*
         The heading moved into AskForm so the Demo Mode switch can sit beside
         it. The empty state keeps its own, because there is no form to carry one

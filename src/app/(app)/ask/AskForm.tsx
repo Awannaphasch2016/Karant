@@ -6,6 +6,8 @@ import { InfoPopover } from "@/components/InfoPopover";
 import { chipsFor } from "@/lib/answer/chips";
 import { ask, exportAnswer, type AskResult } from "./ask-action";
 import { buildBlueprint } from "./blueprint-action";
+import { buildSprintPlan } from "./sprint-action";
+import { readAttachment } from "./attach-action";
 
 /*
   THE ONLY THAI LITERAL IN `src/`, and it is deliberate.
@@ -163,7 +165,10 @@ function Answer({
       <>
         <p className="font-semibold text-sm">The documents are silent on this</p>
         <p className="text-sm mt-1">{r.sentence}</p>
-        <p className="text-xs k-muted mt-1">{r.evidenceCount} passage(s) were searched.</p>
+        <p className="text-xs k-muted mt-1">
+          {r.evidenceCount} passage(s) were searched
+          {r.attachmentsUsed > 0 && `, including ${r.attachmentsUsed} file(s) you attached`}.
+        </p>
         {r.dropped.length > 0 && (
           <details className="text-xs k-muted mt-2">
             <summary className="cursor-pointer">
@@ -246,13 +251,27 @@ function Answer({
         <ul className="mt-1.5 space-y-2">
           {r.citations.map((c, i) => (
             <li key={i} className="text-sm">
-              <Link
-                href={`/sources/${c.documentId}?chunk=${c.chunkId}&q=${encodeURIComponent(c.quote)}`}
-                className="underline"
-                lang="th"
-              >
-                {c.filename}
-              </Link>
+              {/*
+                AN ATTACHED FILE GETS NO LINK, because there is no indexed
+                document behind it to open — and it is labelled, because a reader
+                must be able to tell a quotation from their own attached copy
+                apart from one their colleagues can also open. Same quote, very
+                different standing.
+              */}
+              {c.attached ? (
+                <>
+                  <span lang="th" className="font-semibold">{c.filename}</span>
+                  <span className="k-chip k-chip-quiet ml-1.5">attached by you</span>
+                </>
+              ) : (
+                <Link
+                  href={`/sources/${c.documentId}?chunk=${c.chunkId}&q=${encodeURIComponent(c.quote)}`}
+                  className="underline"
+                  lang="th"
+                >
+                  {c.filename}
+                </Link>
+              )}
               {c.page !== null && <span className="k-muted"> · page {c.page + 1}</span>}
               <blockquote className="mt-0.5 border-l-2 pl-2" lang="th">{c.quote}</blockquote>
             </li>
@@ -332,6 +351,28 @@ export function AskForm({
   const [showScope, setShowScope] = useState(true);
   const [scopeFilter, setScopeFilter] = useState("");
   const [planning, setPlanning] = useState(false);
+  const [sprinting, setSprinting] = useState(false);
+  /*
+    ENGLISH BY DEFAULT, and that is a decision rather than an oversight: the
+    whole interface is English, and a live run answering entirely in Thai to a
+    Thai question is why the prompt states the rule twice. The reader can change
+    it; quotations are never translated whichever they pick.
+  */
+  const [language, setLanguage] = useState<"en" | "th" | "auto">("en");
+  /*
+    ATTACHMENTS LIVE IN COMPONENT STATE AND NOWHERE ELSE.
+
+    Nothing is written to storage, to `documents`, or to `chunks` — a file
+    attached to a question is one person's reference copy for one question, and
+    persisting it would create a document with no ingest, no classification, no
+    pre-upload scan and no RLS policy. Closing the tab is meant to lose them.
+  */
+  const [attachments, setAttachments] = useState<
+    { name: string; text: string; kept: number; chars: number; truncated: boolean }[]
+  >([]);
+  const [attachError, setAttachError] = useState<string | null>(null);
+  const [attaching, setAttaching] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [planNote, setPlanNote] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const endRef = useRef<HTMLDivElement>(null);
@@ -378,7 +419,10 @@ export function AskForm({
     if (!q || pending) return;
     setQuestion("");
     start(async () => {
-      const result = await ask(selected, q, modelOverride, demo);
+      const result = await ask(
+        selected, q, modelOverride, demo, language,
+        attachments.map((a) => ({ name: a.name, text: a.text })),
+      );
       setTurns((t) => [...t, { question: q, result }]);
     });
   }
@@ -621,6 +665,43 @@ export function AskForm({
         <div ref={endRef} />
       </div>
 
+      {/* ---- what is attached to the next question -------------------------- */}
+      {(attachments.length > 0 || attachError) && (
+        <div className="mb-2">
+          {attachError && (
+            <p className="text-xs mb-1" style={{ color: "var(--crit)" }}>{attachError}</p>
+          )}
+          {attachments.length > 0 && (
+            <div className="flex gap-1.5 flex-wrap items-center">
+              <span className="text-xs k-muted">Attached to your next question:</span>
+              {attachments.map((a, i) => (
+                <span key={i} className="k-chip k-chip-quiet flex items-center gap-1.5">
+                  <span lang="th">{a.name}</span>
+                  <span className="k-muted">
+                    {a.kept.toLocaleString("en-GB")} chars
+                    {/*
+                      A truncated file is SAID to be truncated. Reading three
+                      quarters of a document and answering as though it were the
+                      whole one is the quiet version of the bug this product
+                      exists to prevent.
+                    */}
+                    {a.truncated && ` of ${a.chars.toLocaleString("en-GB")} — truncated`}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${a.name}`}
+                    onClick={() => setAttachments((list) => list.filter((_, n) => n !== i))}
+                    style={{ color: "var(--crit)" }}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* ---- pinned above the composer ------------------------------------- */}
       {missingFiles.length > 0 && (
         <div className="k-card p-3 mb-2" style={{ borderLeft: "4px solid var(--crit)" }} role="status">
@@ -691,6 +772,109 @@ export function AskForm({
             </p>
           </InfoPopover>
 
+          {/*
+            OUTPUT LANGUAGE, beside the model picker because it is the same kind
+            of choice: it changes how this answer reads without changing what it
+            rests on. Quotations are exempt in every branch — see LANGUAGE_RULE.
+          */}
+          <select
+            className="k-select text-xs px-2 py-1"
+            value={language}
+            onChange={(e) => setLanguage(e.target.value as "en" | "th" | "auto")}
+            aria-label="Language of the answer"
+          >
+            <option value="en">Answer in English</option>
+            <option value="th">Answer in Thai</option>
+            <option value="auto">Answer in the question&apos;s language</option>
+          </select>
+          <InfoPopover title="Which language you get back" ariaLabel="How the answer language works">
+            <p>
+              This changes the <strong>prose</strong> of an answer — the explanation written for
+              you. It does not change what the answer rests on.
+            </p>
+            <p className="mt-2">
+              <strong>Quotations never move.</strong> A quoted clause and a filename are reproduced
+              exactly as they appear in your document, in the document&apos;s own language, whichever
+              option is chosen here. That is not a limitation — it is the point. A translated quote
+              could not be matched against the file on your disk, and the citation checker would
+              discard it anyway, because a translation is not present in the passage it claims to
+              come from.
+            </p>
+            <p className="mt-2">
+              English is the default because the rest of this interface is English. Pick the third
+              option and a Thai question gets a Thai answer.
+            </p>
+          </InfoPopover>
+
+          {/*
+            ATTACH — reference material for this question, not an upload.
+
+            Deliberately beside the composer rather than in the scope picker
+            above: the scope is the project's indexed corpus, and an attachment
+            is none of that. The distinction is stated in the popover, and the
+            citation list restates it on every quotation.
+          */}
+          <input
+            ref={fileRef}
+            type="file"
+            multiple
+            className="hidden"
+            accept=".docx,.xlsx,.pdf,.txt,.md,.csv,.json,.html,.log"
+            onChange={async (e) => {
+              const files = [...(e.target.files ?? [])];
+              e.target.value = "";
+              if (!files.length) return;
+              setAttachError(null);
+              setAttaching(true);
+              try {
+                for (const f of files) {
+                  if (attachments.length >= 5) {
+                    setAttachError("Five attachments is the limit for one question.");
+                    break;
+                  }
+                  const fd = new FormData();
+                  fd.set("file", f);
+                  const r = await readAttachment(fd);
+                  if (!r.ok) { setAttachError(r.message); continue; }
+                  setAttachments((a) => [...a, r.attachment]);
+                }
+              } finally {
+                setAttaching(false);
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="k-btn-ghost text-xs px-2 py-1"
+            disabled={attaching}
+            onClick={() => fileRef.current?.click()}
+          >
+            {attaching ? "Reading…" : "Attach a file"}
+          </button>
+          <InfoPopover title="What attaching does" ariaLabel="How attached files are used">
+            <p>
+              An attached file is <strong>reference material for this one question</strong>. It is
+              read, it can be quoted, and quotations from it are labelled{" "}
+              <em>attached by you</em> so nobody mistakes them for the project&apos;s own documents.
+            </p>
+            <p className="mt-2">
+              <strong>It is not an upload.</strong> Nothing is stored, indexed or shared: your
+              colleagues cannot see it, it will not appear in anyone else&apos;s answers, and it is
+              gone when you close the tab. It also does not satisfy the missing-document check —
+              attaching a contract to one question does not put that contract in the project, and
+              the next person to ask would still be told it is missing.
+            </p>
+            <p className="mt-2">
+              If the file belongs to the project, <Link href="/upload" className="underline">upload
+              it</Link> instead. Then it is extracted properly, checked for another client&apos;s
+              material and for secrets, and everyone with clearance can rely on it.
+            </p>
+            <p className="mt-2">
+              Reads <code>.docx</code>, <code>.xlsx</code>, text-layer <code>.pdf</code> and plain
+              text. A scanned PDF needs OCR, which costs money — that has to go through upload.
+            </p>
+          </InfoPopover>
+
           {chips.length > 0 && (
             <button
               type="button"
@@ -749,6 +933,46 @@ export function AskForm({
             }}
           >
             {planning ? "Reading the whole scope…" : "Build plan (0→100)"}
+          </button>
+
+          {/*
+            THE SPRINT PLAN, a second document rather than a section of the first.
+
+            They answer different questions and carry different weight: the build
+            plan is almost entirely quoted, the sprint plan is almost entirely
+            proposal. Bound into one file the reader loses track of which half
+            they are in — which is precisely how an estimate becomes a
+            commitment. They share their requirements, so the two cannot
+            disagree about what the client asked for.
+          */}
+          <button
+            type="button"
+            className="k-btn-ghost text-xs px-2 py-1"
+            disabled={sprinting || !selected.length}
+            onClick={async () => {
+              setSprinting(true);
+              setPlanNote(null);
+              try {
+                const r = await buildSprintPlan(selected);
+                if (!r.ok) { setPlanNote(r.message); return; }
+                const url = URL.createObjectURL(new Blob([r.html], { type: "text/html;charset=utf-8" }));
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "karant-sprint-plan.html";
+                a.click();
+                URL.revokeObjectURL(url);
+                setPlanNote(
+                  `${r.sprints} sprint(s) over ${r.requirements} traced requirement(s) · ` +
+                  `${r.tracedCriteria} of ${r.criteria} criteria quote a clause · ` +
+                  `${r.uncovered} requirement(s) covered by no sprint · ` +
+                  `${r.dropped} unverifiable quote(s) dropped`,
+                );
+              } finally {
+                setSprinting(false);
+              }
+            }}
+          >
+            {sprinting ? "Sequencing…" : "Sprint plan"}
           </button>
 
           <span className="text-xs k-muted">Enter to send · Shift+Enter for a new line</span>
