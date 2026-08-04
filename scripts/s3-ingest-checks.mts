@@ -1034,6 +1034,104 @@ record(
   "version suffixes and dates must not read as page ranges",
 );
 
+
+// ===========================================================================
+// XLSX RECORDS: a MULTI-ROW header band, a section band, and what must not be
+// lost. Every case here was found by reading the real corpus, not imagined.
+// ===========================================================================
+{
+  const { findHeaderBand } = await import("../src/lib/ingest/xlsx-records.ts");
+
+  // guard-allow:no-thai-in-ui — corpus fixtures, not UI strings.
+  const B = [
+    "No.",                 // 0  key column header, merged down the whole band
+    "System Implementation Process", // 1 group header, merged across 2 columns
+    "Design Specification",// 2  sub-header, left column of the group
+    "Test Case ID",        // 3  sub-header, right column of the group
+    "โครงการ Insee",        // 4  a title band across the table
+    "PJ : INSEE-001",      // 5  the record's id
+    "Payment Gateway",     // 6  a value under Design Specification
+    "EEC001-TC001",        // 7  a value under Test Case ID
+    "Remarks",             // 8  a header whose column holds NO data
+  ];
+  const v = (i: number) => `<v>${i}</v>`;
+  const zip = makeZip([
+    ["xl/workbook.xml",
+      `<workbook xmlns:r="x"><sheets><sheet name="Trace" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels",
+      `<Relationships><Relationship Id="rId1" Target="worksheets/s.xml"/></Relationships>`],
+    ["xl/sharedStrings.xml", `<sst>${B.map((x) => `<si><t>${x}</t></si>`).join("")}</sst>`],
+    ["xl/styles.xml", `<styleSheet><cellXfs><xf numFmtId="0"/></cellXfs></styleSheet>`],
+    ["xl/worksheets/s.xml",
+      `<worksheet><sheetData>` +
+      // row 1: group header — merged across C1:D1, and "No." merged down A1:A2
+      `<row r="1"><c r="A1" t="s">${v(0)}</c><c r="C1" t="s">${v(1)}</c><c r="E1" t="s">${v(8)}</c></row>` +
+      // row 2: the column headers
+      `<row r="2"><c r="C2" t="s">${v(2)}</c><c r="D2" t="s">${v(3)}</c></row>` +
+      // row 3: a title band across every column — a module heading
+      `<row r="3"><c r="A3" t="s">${v(4)}</c><c r="B3" t="s">${v(4)}</c><c r="C3" t="s">${v(4)}</c><c r="D3" t="s">${v(4)}</c></row>` +
+      // rows 4-5: one record
+      `<row r="4"><c r="A4" t="s">${v(5)}</c><c r="C4" t="s">${v(6)}</c></row>` +
+      `<row r="5"><c r="D5" t="s">${v(7)}</c></row>` +
+      `</sheetData><mergeCells count="2"><mergeCell ref="C1:D1"/><mergeCell ref="A1:A2"/></mergeCells></worksheet>`],
+  ]);
+
+  const [sheet] = await extractXlsx(zip);
+  const band = findHeaderBand(sheet);
+  const recs = recordsFromSheet(sheet);
+  const data = recs.filter((r) => r.recordLabel === "PJ : INSEE-001");
+
+  record(
+    "xlsx band: a two-row header is read as ONE band, not a header plus a record",
+    band.bottom === band.top + 1,
+    `band rows ${band.top + 1}-${band.bottom + 1} (0-based ${band.top}..${band.bottom})`,
+  );
+
+  record(
+    "xlsx band: CANARY: the column-header row does not become a record",
+    !recs.some((r) => r.recordLabel === "Design Specification" || r.recordLabel === "Test Case ID"),
+    "its values are column names; as a record they would read as data",
+  );
+
+  const paths = data[0]?.fields.map((f) => f.headerPath.join(" > ")) ?? [];
+  record(
+    "xlsx band: a grouped column carries group AND column, not the group alone",
+    paths.includes("System Implementation Process > Design Specification") &&
+      paths.includes("System Implementation Process > Test Case ID"),
+    paths.join(" | ") || "(no fields)",
+  );
+
+  record(
+    "xlsx band: CANARY: two grouped columns do not share one label",
+    new Set(paths).size === paths.length,
+    "identical labels on different columns is the defect this fixes",
+  );
+
+  record(
+    "xlsx section: a merged band becomes the SECTION of what follows it",
+    data[0]?.section === "โครงการ Insee",
+    `section=${data[0]?.section ?? "(none)"}`,
+  );
+
+  record(
+    "xlsx section: CANARY: and is not emitted as a record of its own",
+    !recs.some((r) => r.recordLabel === "โครงการ Insee" && r.fields.length > 0),
+    "eight identical fields is a citation that says nothing",
+  );
+
+  /*
+    The band swallowed row 2, and `Remarks` labels a column no record fills — so
+    without the preamble record the string would vanish from the corpus. Fifteen
+    real strings did, measured, including a confidentiality marking.
+  */
+  const allText = recs.map((r) => r.text).join("\n");
+  record(
+    "xlsx band: CANARY: a header whose column holds no data is still in the text",
+    allText.includes("Remarks"),
+    "losing content is worse than labelling it awkwardly",
+  );
+}
+
 // ---------------------------------------------------------------------------
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${results.length - failed.length}/${results.length} passed\n`);

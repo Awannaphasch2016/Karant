@@ -2358,9 +2358,83 @@ Spec: `PHASE-1.md` §8, §12E
       reports `hasCoordinates: false` and `highlightCapability()` returns `page`,
       so a viewer is told it may name the page and nothing more. Drawing a box
       here would be the confident-highlight-in-the-wrong-place failure.
-- [ ] Clicking one on an **`.xlsx`** shows a resolved record — requirement id,
+- [x] Clicking one on an **`.xlsx`** shows a resolved record — requirement id,
       module, header path, result — not a cell reference
-      ⚠ **THE RESOLUTION WORKS AND THE LABELS ARE WRONG.** Verified on
+
+      **Fixed 2026-08-04.** `19.WP-SE-Traceabilities-01`, sheet
+      `INSEE Traceability`, as the extractor now reads it:
+
+      ```
+      record     : PJ : INSEE-001
+      provenance : INSEE Traceability!B11:H34
+      fields     : System Implementation Process > Design Specification (Module Name) -> Payment Gateway
+                   System Implementation Process > Coding Ref./Rev. (Module/Program)  -> pmg
+                   Customer Requirement (Refer to TOR/SOW) -> 5.2.1.11 ออกแบบและพัฒนาระบบ…
+      ```
+
+      Requirement id, module and header path — the box, as written.
+
+      Corpus-wide, 9 workbooks · 47 sheets: **bare column-letter fields 743 → 122
+      (−84%)**, records mostly labelled by letters **21 → 4 (0.9% → 0.2%)**, and
+      **1,567 records gained a section** (the module heading) they had none of.
+
+      **THREE DEFECTS, EACH FOUND BY READING THE REAL WORKBOOK.**
+
+      1. **A two-row header was read as one.** `findHeaderRow` scores WIDTH and
+         breaks ties toward the earlier row; the group row and the column row are
+         both eight columns wide, so it chose the group row. The column row then
+         became a DATA RECORD whose every value is a column name, and five
+         grouped columns all took the label `System Implementation Process` — so
+         a record read `System Implementation Process: Payment Gateway` and
+         `System Implementation Process: pmg`, two different columns under one
+         name, with the module label the citation is FOR simply gone.
+
+      2. **A three-row header exists in this corpus.** The first fix extended the
+         band by one row and I wrote, in the comment, that three-level headers
+         "exist in principle and not in this corpus". `11.WP-SE-Correction-01`,
+         sheet `GIT  Test Case`, falsified it the same afternoon. The signal that
+         works on both is the KEY COLUMN MERGED DOWN THE BAND: a column header
+         spanning group rows is one vertically merged cell, so Excel propagates
+         the identical value down every header row and it changes at the first
+         data row. That sheet now resolves `WWP > Test result for attemp 1 on
+         date 26/11/24 > Test Status -> Pass`.
+
+      3. **Merged bands are carried, not dropped.** A row whose every cell holds
+         the same value looked like a title to discard. Diffing the corpus before
+         and after showed that deleted 120 records including
+         `- Vote & Poll`, `กระดานข้อคิดเห็น` and
+         `ระบบการขอใช้สิทธิเจ้าของข้อมูลส่วนบุคคล` — MODULE HEADINGS, each naming
+         the subsystem its test cases belong to, and nothing else in the sheet
+         carries the name. No shape distinguishes a module heading from a project
+         title, so neither is dropped: the band becomes the SECTION of the records
+         beneath it.
+
+      **AND THE FIX ITSELF LOST CONTENT, TWICE, BEFORE THE DIFF CAUGHT IT.**
+      Comparing every distinct value before and after: 15 strings vanished
+      entirely — `October`, `week 1`, `Remarks` (headers of columns no record
+      fills, which existed only because the header row used to be a record) and
+      `ระดับชั้นความลับ : ภายใน`, **a confidentiality marking**. A section band
+      with nothing under it also disappeared: `การจัดระดับความเสี่ยง (Risk Level)`
+      went 50 occurrences → 0.
+
+      Both are repaired — an unused section is emitted as its own record, and the
+      swallowed header rows come back as one `Column headings` preamble — and the
+      rule is the one already written in this file: *losing content is worse than
+      labelling it awkwardly.* Re-measured: **0 values lost**.
+
+      `npm run ingest-checks` — **91/91**, seven of them new, four canaries:
+      the column-header row must not become a record · two grouped columns must
+      not share one label · a band must not be emitted as a record · a header
+      whose column holds no data must still appear in the text.
+
+      **NOT YET IN THE DATABASE.** This is extraction; the 1,263 stored xlsx
+      chunks were written by the old code and still carry the old labels.
+      Re-extracting `.xlsx` costs **nothing** — no OCR, no vision, no model — and
+      `scripts/s5-reextract-xlsx.mts` exists for it. Raised rather than run,
+      because re-ingesting is the owner's decision, not mine.
+
+      The old note, kept because it was the starting point:
+      ⚠ **THE RESOLUTION WORKED AND THE LABELS WERE WRONG.** Verified on
       `19.WP-SE-Traceabilities-01`, sheet `INSEE Traceability`, as the page
       renders it:
 
