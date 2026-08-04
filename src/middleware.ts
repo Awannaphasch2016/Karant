@@ -78,7 +78,7 @@ const PUBLIC_PATHS = ["/login", "/signup", "/auth"] as const;
 export const config = {
   matcher: [
     /*
-     * Everything except static assets AND the ingest callbacks.
+     * Everything except static assets AND the ingest callbacks.  
      *
      * api/ingest/* is excluded deliberately: an OCR vendor's webhook carries no
      * session cookie, so middleware would redirect it to /login and the
