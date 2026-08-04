@@ -1,6 +1,6 @@
 import { AI_DRAFT_BANNER } from "../ai/draft-banner.ts";
 import { esc, DOC_STYLE, mermaidScripts } from "./doc-style.ts";
-import type { BlueprintRequirement } from "./blueprint.ts";
+import type { BlueprintRequirement, OpenDecision } from "./blueprint.ts";
 
 /**
  * "How this gets built, sprint by sprint" — the sequencing document.
@@ -59,10 +59,33 @@ export type Sprint = {
   covers: string[];
 };
 
+/**
+ * An undecided question, and the sprint it stops.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY THIS DOCUMENT CARRIES THEM AT ALL
+ * ---------------------------------------------------------------------------
+ *
+ * The build plan already lists what the documents never settle — stack, hosting,
+ * auth, retention. Left there, it is a page someone reads once. The thing that
+ * actually costs a delivery is starting a sprint that cannot finish because one
+ * of those questions is still open: the work looks like it is progressing right
+ * up to the point where it has to be redone.
+ *
+ * So the same extraction feeds both documents, and here each decision is
+ * attached to the earliest sprint it blocks. A sprint with an open decision
+ * against it is marked BLOCKED at the top of its own card, not in a footnote.
+ */
+export type BlockingDecision = OpenDecision & {
+  /** `S1`, `S2` … or absent when nothing in the plan depends on it. */
+  blocks?: string;
+};
+
 export type SprintPlanInput = {
   projects: { id: string; name: string }[];
   sprints: Sprint[];
   requirements: BlueprintRequirement[];
+  openDecisions: BlockingDecision[];
   standingRules: string[];
   /** Model-written orientation. Rendered as model-written. */
   brief?: string;
@@ -85,6 +108,7 @@ export function sprintPlanPayload(input: Omit<SprintPlanInput, "digest" | "merma
     sprints: input.sprints.map((s) => [s.id, s.name, s.estimateDays, s.covers.join(",")]),
     criteria: input.sprints.flatMap((s) => s.doneWhen.map((c) => [s.id, c.text, c.quote ?? ""])),
     requirements: input.requirements.map((r) => r.ref),
+    openDecisions: input.openDecisions.map((d) => [d.question, d.blocks ?? ""]),
     model: input.modelApiName,
     evidenceCount: input.evidenceCount,
     generatedAt: input.generatedAt,
@@ -154,17 +178,56 @@ export function renderSprintPlanHtml(input: SprintPlanInput): string {
     .join("");
 
   /* --------------------------------------------------------- sprint cards --- */
+  const byRef = new Map(input.requirements.map((r) => [r.ref, r]));
+  const blockedBy = new Map<string, BlockingDecision[]>();
+  for (const d of input.openDecisions) {
+    if (!d.blocks) continue;
+    blockedBy.set(d.blocks, [...(blockedBy.get(d.blocks) ?? []), d]);
+  }
+
   const sprintHtml = input.sprints
-    .map(
-      (s) => `
-    <div class="sp${s.stopIf ? " gate" : ""}">
+    .map((s) => {
+      const blocking = blockedBy.get(s.id) ?? [];
+      /*
+        DERIVED, NOT ASKED FOR. The files a sprint reads are exactly the files
+        its covered requirements were quoted from — the model has no say in it,
+        so the list cannot drift from the coverage table below.
+      */
+      const files = [
+        ...new Set(s.covers.map((ref) => byRef.get(ref)?.filename).filter(Boolean)),
+      ] as string[];
+
+      return `
+    <div class="sp${blocking.length ? " bad" : s.stopIf ? " gate" : ""}">
       <div class="sp-head">
         <span class="sp-id">${esc(s.id)}</span>
         <span class="sp-name">${esc(s.name)}</span>
+        ${blocking.length ? '<span class="chip r">blocked</span>' : ""}
         <span class="sp-meta">${s.estimateDays} day(s) · estimate</span>
       </div>
+
+      ${
+        blocking.length
+          ? `<div class="note bad"><b>Cannot start cleanly.</b> ${blocking.length} question(s)
+             below are not settled by any document, and this sprint depends on the answer:
+             <ul class="tight" style="margin-top:.4rem">${blocking
+               .map((d) => `<li>${esc(d.question)}</li>`)
+               .join("")}</ul>
+             Decide them, or accept that this sprint may have to be redone.</div>`
+          : ""
+      }
+
       <p class="sp-ships"><strong>Ships:</strong> ${esc(s.ships)}</p>
       <p class="sd">${esc(s.why)}</p>
+
+      ${
+        files.length
+          ? `<div class="lbl">Read these</div>
+             <div class="chips">${files
+               .map((f) => `<span class="chip" lang="th">${esc(f)}</span>`)
+               .join("")}</div>`
+          : ""
+      }
 
       <div class="lbl">Do</div>
       <ul class="do">${s.do.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>
@@ -198,6 +261,31 @@ export function renderSprintPlanHtml(input: SprintPlanInput): string {
           : ""
       }
       ${s.stopIf ? `<div class="note bad"><b>Stop criterion.</b> ${esc(s.stopIf)}</div>` : ""}
+    </div>`;
+    })
+    .join("");
+
+  const blockedCount = input.sprints.filter((s) => (blockedBy.get(s.id) ?? []).length).length;
+
+  const decisionHtml = input.openDecisions
+    .map(
+      (d, i) => `
+    <div class="stage ${d.blocks ? "bad" : "gate"}">
+      <div class="sn">Q${String(i + 1).padStart(2, "0")}</div>
+      <div>
+        <div class="st">${esc(d.question)}</div>
+        <div class="sd">${esc(d.whyItMatters)}</div>
+        <div class="chips">${
+          d.blocks
+            ? `<span class="chip r">blocks ${esc(d.blocks)}</span>`
+            : '<span class="chip">no sprint waits on this</span>'
+        }</div>
+        ${
+          d.suggestion
+            ? `<div class="note ai"><b>A possible default, not a finding.</b> ${esc(d.suggestion)}</div>`
+            : ""
+        }
+      </div>
     </div>`,
     )
     .join("");
@@ -242,6 +330,7 @@ export function renderSprintPlanHtml(input: SprintPlanInput): string {
     <span class="chip g">${tracedCriteria} criterion(s) quote a clause</span>
     <span class="chip w">${allCriteria.length - tracedCriteria} proposed</span>
     <span class="chip ${uncovered.length ? "r" : "g"}">${uncovered.length} requirement(s) uncovered</span>
+    <span class="chip ${blockedCount ? "r" : "g"}">${blockedCount} sprint(s) blocked</span>
     <span class="chip">${esc(input.generatedAt.slice(0, 10))}</span>
   </div>
 
@@ -272,10 +361,10 @@ export function renderSprintPlanHtml(input: SprintPlanInput): string {
            suggestion, not your requirement.</p>
       </div>
       <div class="as s3">
-        <div class="lbl">Uncovered</div>
-        <p>${uncovered.length} requirement(s) from the build plan that no sprint below claims. They
-           are listed in the coverage matrix in red. A plan that drops a requirement silently is
-           worse than one that admits it.</p>
+        <div class="lbl">Uncovered &amp; blocked</div>
+        <p>${uncovered.length} requirement(s) that no sprint claims, listed in red in the coverage
+           matrix; and ${blockedCount} sprint(s) that cannot start cleanly because a question no
+           document answers stands in front of them. Both are shown rather than smoothed over.</p>
       </div>
     </div>
     ${
@@ -334,10 +423,34 @@ export function renderSprintPlanHtml(input: SprintPlanInput): string {
     }
   </section>
 
+  <section>
+    <h2><span class="num">04</span> Decisions that block a sprint</h2>
+    <p class="lede">
+      None of these is settled by any document in scope — they come from the same reading that
+      produced the requirements. Each is attached to the earliest sprint that depends on the answer,
+      because the expensive version of an open question is not noticing it until the work is half
+      built.
+    </p>
+    ${
+      input.openDecisions.length
+        ? `<div class="rail">${decisionHtml}</div>`
+        : '<div class="note ok"><b>Nothing was found that the documents leave open.</b> On a real delivery that is unusual — read it as "none surfaced in the passages searched" rather than "none exist".</div>'
+    }
+    ${
+      blockedCount
+        ? `<div class="note bad"><b>${blockedCount} sprint(s) cannot start cleanly.</b> Answer the
+           questions above, or accept that work in those sprints may have to be redone once somebody
+           does.</div>`
+        : input.openDecisions.length
+          ? '<div class="note ok"><b>No sprint is waiting on an open decision.</b></div>'
+          : ""
+    }
+  </section>
+
   ${
     input.standingRules.length
       ? `<section>
-    <h2><span class="num">04</span> Rules for every sprint</h2>
+    <h2><span class="num">05</span> Rules for every sprint</h2>
     <p class="lede">Written once here rather than repeated in each sprint above.</p>
     <ul class="tight">${input.standingRules.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
   </section>`

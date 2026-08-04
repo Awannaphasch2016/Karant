@@ -965,6 +965,7 @@ export function AskForm({
                   `${r.sprints} sprint(s) over ${r.requirements} traced requirement(s) · ` +
                   `${r.tracedCriteria} of ${r.criteria} criteria quote a clause · ` +
                   `${r.uncovered} requirement(s) covered by no sprint · ` +
+                  `${r.blockedSprints} sprint(s) blocked by ${r.openDecisions} open decision(s) · ` +
                   `${r.dropped} unverifiable quote(s) dropped`,
                 );
               } finally {

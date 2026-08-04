@@ -47,6 +47,7 @@ const SEQUENCE_SYSTEM = [
   '              "do": [string], "doneWhen": [{ "text": string, "quote"?: string }],',
   '              "cutFirst"?: string, "stopIf"?: string, "covers": [ref strings] }]',
   '  standingRules: [string]',
+  '  decisionBlocks: [{ "decision": number, "sprint": number }]',
   "",
   "RULES:",
   "1. `covers` may contain ONLY refs from the REQUIREMENTS list given below, copied",
@@ -70,6 +71,12 @@ const SEQUENCE_SYSTEM = [
   "9. Order sprints so each is finishable and checkable before the next depends on it.",
   "   Aim for four to seven sprints.",
   "10. `standingRules` are three to six rules that apply to every sprint.",
+  "11. `decisionBlocks` links the OPEN DECISIONS listed below to the sprints that",
+  "    cannot start until each is answered. `decision` is the 0-based index in that",
+  "    list; `sprint` is the 0-based index in the `sprints` array you are returning.",
+  "    Give each decision the EARLIEST sprint that genuinely depends on it, and omit",
+  "    it entirely if no sprint does. Do not link every decision to sprint 0 —",
+  "    marking everything blocked is the same as marking nothing.",
 ].join("\n");
 
 type SequenceShape = {
@@ -86,6 +93,7 @@ type SequenceShape = {
     covers?: string[];
   }[];
   standingRules?: string[];
+  decisionBlocks?: { decision?: number; sprint?: number }[];
 };
 
 export type SprintPlanResult =
@@ -97,6 +105,9 @@ export type SprintPlanResult =
       criteria: number;
       tracedCriteria: number;
       uncovered: number;
+      /** Sprints with at least one unanswered decision standing in front of them. */
+      blockedSprints: number;
+      openDecisions: number;
       dropped: number;
       evidence: number;
       retrieved: number;
@@ -186,11 +197,22 @@ export async function buildSprintPlan(projectIds: string[]): Promise<SprintPlanR
     .map((r) => `${r.ref} [${r.area}] ${r.title}\n     quote: ${r.quote}`)
     .join("\n");
 
+  /*
+    The open decisions travel with the refs so one call can do the sequencing AND
+    say which sprint each decision stops. Splitting it would mean a third call
+    that has to be shown the sprints it is reasoning about anyway.
+  */
+  const openDecisions = (extracted.openDecisions ?? []).slice(0, 25);
+  const decisionList = openDecisions.length
+    ? `\n\nOPEN DECISIONS (0-based)\n\n` +
+      openDecisions.map((d, i) => `${i}. ${d.question} — ${d.whyItMatters}`).join("\n")
+    : "";
+
   const sequence = await callModel({
     modelId: picked.model.id,
     system: SEQUENCE_SYSTEM,
     maxTokens: MAX_TOKENS,
-    messages: [{ role: "user", content: `REQUIREMENTS\n\n${refList}` }] as never,
+    messages: [{ role: "user", content: `REQUIREMENTS\n\n${refList}${decisionList}` }] as never,
   });
   if (!sequence.ok) return { ok: false, message: `The sprint plan could not be generated: ${sequence.error}` };
 
@@ -254,10 +276,37 @@ export async function buildSprintPlan(projectIds: string[]): Promise<SprintPlanR
   const uncovered = requirements.filter((r) => !covered.has(r.ref)).length;
   const allCriteria = sprints.flatMap((s) => s.doneWhen);
 
+  /*
+    THE LINK IS RESOLVED HERE, AGAINST INDICES THAT EXIST.
+
+    Both sides are 0-based indices the model returned, and either can be out of
+    range, a duplicate, or a string. An unresolvable link is dropped rather than
+    rendered as a block against a sprint that is not there — a plan that reports
+    a phantom blocker teaches people to ignore the real ones. First link wins, so
+    a decision is attached to one sprint rather than several.
+  */
+  const blocksFor = new Map<number, string>();
+  for (const b of parsed.decisionBlocks ?? []) {
+    const d = Number(b?.decision);
+    const s = Number(b?.sprint);
+    if (!Number.isInteger(d) || !Number.isInteger(s)) continue;
+    if (d < 0 || d >= openDecisions.length) continue;
+    if (s < 0 || s >= sprints.length) continue;
+    if (blocksFor.has(d)) continue;
+    blocksFor.set(d, sprints[s].id);
+  }
+
+  const decisions = openDecisions.map((d, i) => ({
+    ...d,
+    ...(blocksFor.has(i) ? { blocks: blocksFor.get(i)! } : {}),
+  }));
+  const blockedSprints = new Set([...blocksFor.values()]).size;
+
   const base = {
     projects: (projects ?? []).map((p) => ({ id: p.id as string, name: p.name as string })),
     sprints,
     requirements,
+    openDecisions: decisions,
     standingRules: (parsed.standingRules ?? []).slice(0, 10).map((r) => String(r).slice(0, 300)),
     ...(parsed.brief ? { brief: parsed.brief.slice(0, 700) } : {}),
     droppedQuotes: dropped + criterionQuotesDropped,
@@ -283,6 +332,8 @@ export async function buildSprintPlan(projectIds: string[]): Promise<SprintPlanR
     criteria: allCriteria.length,
     tracedCriteria: allCriteria.filter((c) => c.quote).length,
     uncovered,
+    blockedSprints,
+    openDecisions: decisions.length,
     dropped: dropped + criterionQuotesDropped,
     evidence: sweep.sent.length,
     retrieved: sweep.chunks.length,

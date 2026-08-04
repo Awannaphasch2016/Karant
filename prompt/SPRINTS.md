@@ -3001,6 +3001,36 @@ empty result.
       would be a schedule for work nobody asked for: the most confident-looking
       wrong document this product could produce.
 
+- [x] **The two documents close the loop: an open decision now names the sprint
+      it blocks.** The build plan already listed what the documents never settle
+      — stack, hosting, auth, retention. Left there it is a page read once. The
+      thing that actually costs a delivery is starting a sprint that cannot
+      finish because one of those is still open: the work looks like progress
+      right up to the point where it has to be redone.
+
+      Measured on GIT Conf: **6 sprints over 22 traced requirements · 18 of 25
+      criteria quote a clause · 0 uncovered · 2 of 6 sprints blocked by 7 open
+      decisions · 7 unverifiable quotes discarded**, 3,614,542 bytes.
+
+      The finding it produced is a real one. `S2 — Security Foundation & User
+      Management` is marked **Cannot start cleanly** because *"Which
+      authentication mechanism will be used for user login?"* is answered by no
+      document in the corpus: the SRS requires strong password policy and
+      role-based access with Admin and User levels, and never says how a login
+      authenticates. A plan that scheduled that sprint as ready would have been
+      wrong in the direction that costs money.
+
+      **Two of six, not six of six.** The prompt says so explicitly — "do not
+      link every decision to sprint 0; marking everything blocked is the same as
+      marking nothing" — and a decision no sprint waits on renders as `no sprint
+      waits on this` rather than being hidden. Both indices are validated against
+      arrays that exist and an unresolvable link is dropped: a plan reporting a
+      phantom blocker teaches people to ignore the real ones.
+
+      Each sprint also lists **the files it must read**, derived from the
+      filenames its covered requirements were quoted from — the model has no say
+      in it, so the list cannot drift from the coverage table.
+
 - [x] **Attachments on a question** — reference material, explicitly not corpus.
 
       A file attached to a question is read by the same extractors the ingest
