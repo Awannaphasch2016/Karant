@@ -315,7 +315,22 @@ server.registerTool(
   async ({ project_ids, query, limit }) => {
     const seg = segment(query)
 
-    const { data, error } = await db.rpc('search_chunks', {
+    /*
+      `karant_search`, NOT `search_chunks` directly.
+
+      They return the same columns, and the difference is the whole point: 0032
+      asserts that every project id in one call resolves to a SINGLE client, and
+      that the number resolved equals the number asked for. Calling
+      `search_chunks` skipped both.
+
+      RLS still scoped results to projects this token may see, so nothing leaked
+      — but a token that can see two clients could search across them in one
+      call, and an id it could NOT see was silently dropped rather than refused,
+      so the caller got a narrower answer than it asked for and no way to know.
+      The web app went through `karant_search` from the day it was written; this
+      server did not, which is exactly the kind of gap a second code path opens.
+    */
+    const { data, error } = await db.rpc('karant_search', {
       p_project_ids: project_ids,
       p_query_seg: seg,
       p_embedding: null, // v0: lexical only

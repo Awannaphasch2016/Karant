@@ -2770,23 +2770,206 @@ Spec: `PHASE-1.md` §10, §11, §12G, §12H
 - [ ] The server works in Claude Code **and** one non-Anthropic client
 - [ ] A junior's token returns strictly fewer results than a manager's for an
       identical `karant_search` call — **with no change to server code**
-- [ ] `karant_search` attaches a coverage warning on **any** reason other than
+- [x] `karant_search` attaches a coverage warning on **any** reason other than
       `ok`, not only when `ready` is false
-- [ ] No generated artifact or UI string claims a build, a test run, or
+      Already implemented in `mcp/index.mjs`, with the reasoning written out:
+      `check_coverage()` returns `ready = TRUE` when `critical_total = 0`, so
+      testing `!ready` alone sails past the exact case the gate exists for.
+
+      **Checking it found a different hole.** The MCP tool called
+      `search_chunks` DIRECTLY, not `karant_search` — so it skipped 0032's
+      assertion that every project id in one call resolves to a single client
+      AND that the resolved count equals the requested count. RLS still scoped
+      results, so nothing leaked; but a token seeing two clients could search
+      across them, and an id it could not see was silently DROPPED rather than
+      refused, returning a narrower answer with no way to know. The web app went
+      through `karant_search` from the day it was written; this server did not —
+      which is what a second code path costs. Now routed through it, verified:
+      the cross-client call is refused.
+- [x] No generated artifact or UI string claims a build, a test run, or
       production readiness
-- [ ] Every completed run card and every generated `.md` carries the AI-draft
+      `npm run guards` — rule `no-overclaim`, over `src/` and `mcp/` (112 files).
+      Scoped there deliberately: the same words are legitimate in `scripts/`,
+      where a suite really does run.
+
+      **Canaried.** A file containing "All tests pass and the build succeeded.
+      Ready for production." turns it red and names the line. The first canary
+      attempt did NOT fail — the file was named `.canary-overclaim.ts` and
+      `walk()` skips dotfiles, so nothing was scanned. The guard was fine; the
+      test was wrong, which is its own reminder that a canary needs checking.
+- [x] Every completed run card and every generated `.md` carries the AI-draft
       header — **the same English string as `CLAUDE.md`, verbatim.** The agents
       dashboard used to carry a Thai paraphrase, so the banner on screen and the
       banner in the spec were two different texts; they are now one
-- [ ] Exports embed the provenance appendix and it cannot be removed
-- [ ] A document whose internal client name disagrees with its project is
+
+      WARNING — **THEY WERE STILL TWO.** The dashboard carried the right WORDS
+      joined by an em dash where `CLAUDE.md` uses a line break, so a comparison
+      against the spec would have failed, and nothing compared them. Now one
+      constant, `src/lib/ai/draft-banner.ts`, rendered with
+      `whitespace-pre-line`, plus a guard (`ai-draft-banner-verbatim`) that
+      compares it to the fenced block in `CLAUDE.md` character for character,
+      refuses a second retyped copy in `src/` or `mcp/`, and fails if nothing
+      renders it. Canaried: changing "not reviewed" to "not reviewed yet" turns
+      it red and prints both strings.
+
+      **Both halves now hold.** The run card carries it, and the export built
+      for the provenance box above is the generated `.md` this box was waiting
+      for — it imports the same constant and `export-checks` asserts the banner
+      is present, with a canary proving a file missing it fails verification.
+- [x] Exports embed the provenance appendix and it cannot be removed
+      `src/lib/answer/export.ts` · `npm run export-checks` — **15 passed · 0
+      failed**, five of them canaries.
+
+      **What "cannot be removed" can honestly mean.** Nothing stops someone
+      opening a downloaded file and deleting a paragraph, and claiming otherwise
+      would be the exact overclaim this sprint's other boxes exist to prevent.
+      Two things are achievable and together they are the requirement:
+
+      - **the product cannot produce an export without it** — no flag, no
+        option, no code path renders the answer alone, and a test asserts the
+        renderer exposes no such toggle, so adding one has to break it on purpose
+      - **removing it is detectable** — the appendix carries a sha256 over the
+        answer body AND over its own claims, so deleting the appendix, deleting
+        the banner, deleting the digest, editing the answer, or rewriting which
+        file a quotation came from all stop it verifying. One canary each.
+
+      The digest is computed in a server action rather than the browser: a
+      checksum anyone can recompute over edited content is decoration.
+
+      The appendix names the model and its exact API name, every quotation and
+      its source, which passages were discarded and why, and states citation
+      precision honestly — "no character offsets" on this transport.
+- [x] A document whose internal client name disagrees with its project is
       **flagged as a conflict**, never silently resolved
-- [ ] Infrastructure secrets are detected **before** upload — production IPs,
+      `src/lib/ingest/contamination.ts` + `0038_document_findings.sql`. Flagged
+      in red on the project page under the filename, with the reason spelled
+      out. Nothing is resolved for the user — being wrong toward a false flag
+      costs ten seconds; being wrong the other way sends one client's
+      requirements to another.
+- [~] Infrastructure secrets are detected **before** upload — production IPs,
       DB host:port, credential paths, live share links
-- [ ] The INSEE/EEC sheet inside GIT's own workbook is caught by the
+      `src/lib/ingest/secrets.ts`, run by the drain at EXTRACTION — after the
+      bytes are stored, before anything is indexed. **Not literally before
+      upload**, and the reason is the corpus itself: the leak this sprint names
+      is inside an `.xlsx`, whose text is zipped XML. A browser can hash that
+      file before upload (the panel already does) and cannot read it without
+      shipping a spreadsheet parser to every browser. So the guarantee on offer
+      is *nothing reaches the searchable corpus unflagged* — not that the bytes
+      never land.
+
+      **The obvious rule was the worst one.** A standard IPv4 regex returned 122
+      distinct "addresses", the most frequent being `6.3.3.2`, `6.3.3.1`,
+      `6.3.3.7` — SECTION NUMBERS in Thai requirement documents. A check firing
+      122 times, almost all wrongly, teaches people to click through. The rule
+      now requires two octets >= 10, and a canary proves a plain regex DOES flag
+      those clause numbers.
+
+      Found in the real corpus: `49.0.69.109` and `203.188.34.188` (public
+      production addresses in a project plan), `10.10.1.58`, `10.10.1.254`, and
+      **90 OneDrive links carrying live access tokens**. Findings truncate at 38
+      characters — a share link IS the secret.
+- [x] The INSEE/EEC sheet inside GIT's own workbook is caught by the
       cross-client check. **Bulk-uploading that project is a confidentiality
       event on day one if it is not**
-- [ ] `/usage` shows real numbers from `usage_ledger`
+      `npm run contamination-checks` — **19 passed · 0 failed**, and the case
+      itself: `EEC:21` inside `19.WP-SE-Traceabilities-01_GIT Ommi Channel.xlsx`,
+      **1 of 56 documents flagged**.
+
+      A check against the `clients` table could never have caught it: neither
+      INSEE nor EEC is a client on file — they are someone else's customers, and
+      that is the whole risk. The discriminator is the project's own filenames:
+      `MEET`, `COST`, `PLAN` appear in them (document codes); `EEC` and `INSEE`
+      appear only in content. Canaried — without the filename filter, 6
+      documents flag instead of 1.
+- [x] `/usage` shows real numbers from `usage_ledger`
+      Live: **$0.3984 across 272 entries**, by step, project and vendor·model.
+
+      WARNING — **the page says, beside the total, that it is not your total
+      spend.** Answer generation is not metered: `usageKey()` REFUSES a key built
+      from a timestamp or random value, because such a key bills twice on a
+      retry, so a metered step needs a persisted row to key on — and a question
+      typed into a box has none. Metering it properly means persisting asks,
+      which is the `/asks` work this sprint lists as first to cut. A spend page
+      that quietly under-reports is worse than none; someone budgets from it.
+
+- [x] **The build plan is a document, not a summary** — `prompt/karant-flow.html`
+      is the standard it is measured against, and it now shares the design
+      system: masthead, numbered sections, staged rails, callouts that carry
+      meaning, dark mode, and **diagrams that render**.
+
+      Measured on GIT Conf: **17 requirements traced to a quoted clause · 8 open
+      decisions · 7 unverifiable quotes discarded · 45 passages read**, and the
+      saved file is **3,599,093 bytes** against `karant-flow.html`'s 3,638,409 —
+      the mermaid renderer travels with it, so a file opened from `file://` on
+      another machine draws its diagrams instead of showing source. Verified in a
+      browser: **3 mermaid blocks → 3 rendered SVGs**.
+
+      Every model-written sentence — the orientation paragraph, a phase's exit
+      condition, a suggested default — is rendered in a visually distinct block
+      that says it is model-written. Prose that reads like the rest of the
+      document but rests on nothing is how a suggestion becomes a requirement
+      between one meeting and the next.
+
+- [x] **`Re-calibrate`, per project and per document.** The drain reported
+      success it had not earned: five documents at `chunked`, every chunk
+      unembedded, `attempts 0`, no error, while `claim_next_document` returned
+      them on demand and the embedder answered HTTP 200. Four presses of the
+      project button embedded **1,825 chunks the drain had called done**, and the
+      corpus went to **3,217 chunks · 0 unembedded**.
+
+      Two reporting bugs were found by using it and are fixed:
+      it printed `600 chunk(s) embedded` with no "press again" while 1,225 were
+      still waiting, because `left` was `needed - embedded` and `needed` is
+      capped at the batch size — a bounded read reported as a total, which is the
+      silent truncation the button exists to replace. It now COUNTS the backlog
+      after the writes. And a single-document run that scanned nothing (no
+      extracted text) said "re-scanned"; it now says which.
+
+      The per-row button exists because the project-wide one is bounded and works
+      in id order: the file someone just re-uploaded can sit behind hundreds of
+      chunks they never touched.
+
+- [x] **Demo Mode**, available only when `NEXT_PUBLIC_APP_ENV != 'prod'` — and
+      the **server** decides from its own environment, so the toggle cannot grant
+      it. It relaxes exactly two refusals (the coverage gate, and zero surviving
+      citations) and nothing else: retrieval still runs, quotations are still
+      checked, an invented quote is still discarded. Answers produced this way
+      are marked in red. Canaried: `CANARY: without demo mode the same question
+      is still refused — absent`.
+
+### Retrieval was returning one passage, and nothing said so
+
+Found while asking why a build plan came back with **zero** requirements.
+
+`search_chunks` and `karant_search` both name their first output column
+`chunk_id`. `retrieve.ts` handed the rows back as `as RetrievedChunk[]`, and that
+type declares `id: string`. **A cast is a promise, not a check** — so `id` was
+`undefined` on every row ever retrieved, and neither TypeScript, nor a test, nor
+an error ever said so.
+
+Two things were broken by it:
+
+- the build plan de-duplicated four retrieval probes with `String(c.id)`, so all
+  four collapsed onto the key `"undefined"` and the model was handed **one**
+  passage out of a 3,190-chunk project
+- `cite.ts` rejects a citation whose chunk was not among the retrieved evidence
+  with `retrievedIds.has(chunk.id)`. Every id being `undefined`, the set was
+  `{undefined}` and **the test could never fail** — the exact thing CLAUDE.md
+  calls worse than no check at all
+
+The unit suites could not have caught either: their fixtures build chunks by hand
+with a real `id`, so the code under test saw a shape production never produced.
+`retrieve.ts` now declares the DB shape as its own type and maps `chunk_id → id`
+explicitly, and **`npm run db-checks` check 8** compares the deployed functions'
+`proargnames` against what the file reads. Canaried both ways: a bogus expected
+column turns it red, removing it turns it green. **9/9 passing.**
+
+After the fix, the same plan on the same corpus: **0 → 19 requirements traced**.
+
+`retrieve()` also used to report an RPC failure through `embedError`, which means
+"we searched with one leg" — the opposite of "nothing was searched". Now
+`searchError`, and the build plan refuses rather than blaming the corpus for an
+empty result.
 
 ### Cut first if late
 `/asks/[id]`. Nothing raises an ask until Phase 2 — but build the read-only view

@@ -295,6 +295,69 @@ console.log("\nKarant — the answer contract\n");
     chipsFor(["unclassified", "a_type_that_does_not_exist"]).length === 0);
 }
 
+/*
+  --- 6c. DEMO MODE RELAXES TWO REFUSALS, AND SAYS SO -----------------------
+
+  It exists so the product can be demonstrated: a tool whose best output is
+  "that document was never uploaded" is hard to show. What it must never do is
+  produce an answer indistinguishable from a grounded one.
+*/
+{
+  /* The gate would refuse — absent — and in demo mode it answers anyway. */
+  const r = await answerQuestion({
+    supabase: db({ ...OK_GATE, absent_doc_types: ["contract"] }),
+    projectIds: ["p1"], question: "What are the penalty terms?", modelId: "m",
+    requiredDocTypes: ["contract"],
+    demoMode: true,
+    retrieve: async () => ({ chunks: [chunk()] }),
+    deps: {
+      call: (async () => ({
+        ok: true, provider: "openrouter", model: "haiku", inputTokens: 1, outputTokens: 1,
+        text: `The limit is 500 metres, per «${THAI_CLAUSE}».`,
+        blocks: [{ type: "text", text: "…" }],
+      })) as never,
+    },
+  });
+  check("demo mode answers where the gate would have refused",
+    r.state === "answered", r.state);
+  check("and the overridden refusal travels with the answer",
+    r.state === "answered" && (r.demoRelaxed?.length ?? 0) > 0,
+    r.state === "answered" ? `${r.demoRelaxed?.length ?? 0} recorded` : "");
+  check("and the refusal it overrode names the missing contract",
+    r.state === "answered" && (r.demoRelaxed ?? []).some((d) => d.includes(THAI_CONTRACT)),
+    r.state === "answered" ? (r.demoRelaxed ?? [])[0]?.slice(-46) : "");
+
+  /* The second refusal: no surviving citation is normally not an answer. */
+  const none = await answerQuestion({
+    supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
+    modelId: "m", demoMode: true,
+    retrieve: async () => ({ chunks: [chunk()] }),
+    deps: {
+      call: (async () => ({
+        ok: true, provider: "openrouter", model: "haiku", inputTokens: 1, outputTokens: 1,
+        text: "A moored buoy may not move more than 900 metres.",
+        blocks: [{ type: "text", text: "…", citations: [{ document_index: 0, cited_text: "ไม่เกิน ๙๐๐ เมตร" }] }],
+      })) as never,
+    },
+  });
+  check("demo mode answers even when every citation was dropped",
+    none.state === "answered", none.state);
+
+  /*
+    CANARY: the SAME calls without demo mode must still refuse. Without this,
+    both checks above pass for an implementation that never refused at all.
+  */
+  const strict = await answerQuestion({
+    supabase: db({ ...OK_GATE, absent_doc_types: ["contract"] }),
+    projectIds: ["p1"], question: "What are the penalty terms?", modelId: "m",
+    requiredDocTypes: ["contract"],
+    retrieve: async () => ({ chunks: [chunk()] }),
+    deps: { call: (async () => ({ ok: true, text: "x", blocks: [] })) as never },
+  });
+  check("CANARY: without demo mode the same question is still refused",
+    strict.state === "absent", strict.state);
+}
+
 // --- 7. an unreachable gate refuses ----------------------------------------
 {
   const supabase = { rpc: async () => ({ data: null, error: { message: "connection lost" } }) } as unknown as SupabaseClient;

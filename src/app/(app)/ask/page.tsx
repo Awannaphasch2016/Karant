@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { resolveModel, modelsFor, COMPONENTS_BY_ID } from "@/lib/ai/catalogue";
 import { AskForm } from "./AskForm";
+import { demoModeAllowed } from "./ask-action";
 
 export const dynamic = "force-dynamic";
 
@@ -100,18 +101,20 @@ export default async function AskPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8">
-      <h1 className="text-xl sm:text-2xl font-bold">Ask the corpus</h1>
-      <p className="text-sm k-muted mt-1 mb-6">
-        Answers quote your documents and link to the page they came from — or name the file that is
-        missing.
-      </p>
-
+      {/*
+        The heading moved into AskForm so the Demo Mode switch can sit beside
+        it. The empty state keeps its own, because there is no form to carry one
+        and a page with no title reads as a failure to load.
+      */}
       {projects.length === 0 ? (
-        <p className="k-card p-4 text-sm k-muted">
-          There are no projects you can search yet.
-        </p>
+        <>
+          <h1 className="text-xl sm:text-2xl font-bold">Ask KarantAI</h1>
+          <p className="k-card p-4 text-sm k-muted mt-6">
+            There are no projects you can search yet.
+          </p>
+        </>
       ) : (
-        <AskForm projects={projects} models={models} />
+        <AskForm projects={projects} models={models} demoAllowed={await demoModeAllowed()} />
       )}
     </main>
   );

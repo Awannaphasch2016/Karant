@@ -44,6 +44,29 @@ import type { RetrievedChunk } from "./cite";
  * silently covers three terms is worse than one everybody knows is absent.
  */
 
+/**
+ * What `search_chunks` actually returns, written down.
+ *
+ * Separate from `RetrievedChunk` on purpose: that is the shape the answer path
+ * wants, this is the shape Postgres emits, and conflating them with a cast is
+ * what let `id` be `undefined` in production. Changing a column name in a
+ * migration now breaks a build here instead of quietly emptying a search.
+ */
+type SearchRow = {
+  chunk_id: number | string;
+  document_id: string;
+  filename: string;
+  doc_type: string | null;
+  project_id: string;
+  text: string;
+  anchor_kind: string;
+  anchor: unknown;
+  page_index: number | null;
+  citable: boolean;
+  quality_flag: string | null;
+  score: number;
+};
+
 export type Evidence = {
   chunks: RetrievedChunk[];
   /** What was actually sent to Postgres, for the answer to be reproducible. */
@@ -51,6 +74,13 @@ export type Evidence = {
   dense: boolean;
   /** Present when the dense leg could not run; retrieval was lexical only. */
   embedError?: string;
+  /*
+    SEPARATE FROM `embedError`, because they mean opposite things and used to
+    share a field. An embedding failure degrades retrieval to lexical-only; a
+    search failure returns nothing at all. Reporting the second as the first
+    tells a caller "we searched with one leg" when nothing was searched.
+  */
+  searchError?: string;
 };
 
 /**
@@ -97,11 +127,58 @@ export async function retrieve(args: {
   });
 
   if (error) {
-    return { chunks: [], querySeg, dense: Boolean(embedding), embedError: error.message };
+    return { chunks: [], querySeg, dense: Boolean(embedding), searchError: error.message };
+  }
+
+  /*
+    ---------------------------------------------------------------------------
+    `chunk_id`, NOT `id`. THE CAST USED TO LIE ABOUT THIS.
+    ---------------------------------------------------------------------------
+
+    `search_chunks` and `karant_search` both name the column `chunk_id` — checked
+    against `pg_proc.proargnames` on 2026-08-03, not against the migration text.
+    This function used to hand the rows back as `as RetrievedChunk[]`, and that
+    type declares `id: string`. A cast is a promise, not a check, so `id` was
+    `undefined` on every row ever retrieved and TypeScript had no way to know.
+
+    Two things were silently broken by it, and neither reported anything:
+
+      - the build plan de-duplicated four probes by `String(c.id)`, so all of
+        them collapsed onto the key `"undefined"` and the model was handed ONE
+        passage out of a 3,190-chunk project. Measured: "read 1 passage(s)"
+      - `cite.ts` rejects a citation whose chunk was not among the retrieved
+        evidence by testing `retrievedIds.has(chunk.id)`. With every id
+        `undefined`, the set was `{undefined}` and the test was always true —
+        a check that could not fail, which CLAUDE.md names as worse than no
+        check at all
+
+    So the mapping is explicit, the DB shape is written down as its own type, and
+    a row arriving without `chunk_id` is reported rather than mapped to
+    `"undefined"` all over again.
+  */
+  const rows = (data ?? []) as SearchRow[];
+  const missing = rows.filter((r) => r.chunk_id === null || r.chunk_id === undefined).length;
+  if (missing > 0) {
+    return {
+      chunks: [],
+      querySeg,
+      dense: Boolean(embedding),
+      searchError:
+        `retrieval returned ${missing} row(s) without chunk_id — the search function's ` +
+        `output columns no longer match what this file reads`,
+    };
   }
 
   return {
-    chunks: (data ?? []) as RetrievedChunk[],
+    chunks: rows.map((r) => ({
+      id: String(r.chunk_id),
+      document_id: r.document_id,
+      filename: r.filename,
+      text: r.text,
+      citable: r.citable,
+      anchor_kind: r.anchor_kind,
+      page_index: r.page_index,
+    })),
     querySeg,
     dense: Boolean(embedding),
     ...(embedError ? { embedError } : {}),

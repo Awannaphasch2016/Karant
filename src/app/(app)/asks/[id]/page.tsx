@@ -1,0 +1,145 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * One escalation, read-only.
+ *
+ * S6 asks for "an escalation, with options, trade-offs, provenance and a
+ * default", and lists the ANSWERING half as the first thing to cut. So this
+ * shows all four and records nothing.
+ *
+ * That split is deliberate rather than lazy. `asks.answer` has a write policy
+ * already, and a form that stored a decision without the options it was chosen
+ * between would leave a record nobody can audit later — the reasons are the
+ * artefact, not the verdict.
+ */
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type Option = { id?: string; title?: string; detail?: string; cost?: string; risk?: string };
+
+export default async function AskPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+
+  const supabase = await createClient();
+  const { data: ask } = await supabase
+    .from("asks")
+    /*
+      One string literal, not a concatenation. The typed client parses this
+      select at compile time to infer the row shape; `"a, b" + "c, d"` is opaque
+      to it, so every column came back as `GenericStringError` and each access
+      was a type error. Legible in one line is worth more than legible in two.
+    */
+    .select("id, headline, reason, decision_point, risk_keys, options, recommended_option_id, precedent, lookup_audit, state, deadline, answer, answered_at, created_at, project_id")
+    .eq("id", id)
+    .maybeSingle();
+
+  /* Zero rows is both "no such ask" and "not yours". One answer, deliberately. */
+  if (!ask) notFound();
+
+  const options = (Array.isArray(ask.options) ? ask.options : []) as Option[];
+  const recommended = ask.recommended_option_id as string | null;
+
+  return (
+    <main className="mx-auto w-full max-w-3xl px-4 py-8">
+      <p className="text-sm k-muted mb-2">
+        <Link href="/asks" className="underline">← Waiting on you</Link>
+      </p>
+
+      <h1 className="text-xl sm:text-2xl font-bold" lang="th">
+        {(ask.headline as string) ?? "Untitled escalation"}
+      </h1>
+      {ask.decision_point && (
+        <p className="text-sm k-muted mt-1" lang="th">{ask.decision_point as string}</p>
+      )}
+
+      <section className="k-card p-4 mt-5">
+        <h2 className="font-semibold text-sm">Why this stopped</h2>
+        <p className="text-sm mt-1" lang="th">{(ask.reason as string) ?? "—"}</p>
+        {Array.isArray(ask.risk_keys) && (ask.risk_keys as string[]).length > 0 && (
+          <div className="flex gap-1.5 flex-wrap mt-2">
+            {(ask.risk_keys as string[]).map((r) => (
+              <span key={r} className="k-chip k-chip-stale">{r}</span>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <h2 className="font-semibold mt-6 mb-2">The options</h2>
+      {options.length === 0 ? (
+        <p className="text-sm k-muted">No options were recorded.</p>
+      ) : (
+        <ul className="space-y-3">
+          {options.map((o, i) => (
+            <li
+              key={o.id ?? i}
+              className="k-card p-3"
+              style={o.id && o.id === recommended ? { borderLeft: "3px solid var(--verify)" } : undefined}
+            >
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-semibold" lang="th">{o.title ?? `Option ${i + 1}`}</span>
+                {o.id && o.id === recommended && (
+                  <span className="k-chip k-chip-verify">recommended default</span>
+                )}
+              </div>
+              {o.detail && <p className="text-sm mt-1" lang="th">{o.detail}</p>}
+              {(o.cost || o.risk) && (
+                <p className="text-xs k-muted mt-1">
+                  {o.cost && <>Cost: {o.cost}. </>}
+                  {o.risk && <>Risk: {o.risk}</>}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {ask.precedent != null && (
+        <>
+          <h2 className="font-semibold mt-6 mb-2">What was decided before</h2>
+          <pre className="k-card p-3 text-xs overflow-x-auto whitespace-pre-wrap" lang="th">
+            {JSON.stringify(ask.precedent, null, 2)}
+          </pre>
+        </>
+      )}
+
+      {ask.lookup_audit != null && (
+        <>
+          <h2 className="font-semibold mt-6 mb-2">What it looked at</h2>
+          <pre className="k-card p-3 text-xs overflow-x-auto whitespace-pre-wrap">
+            {JSON.stringify(ask.lookup_audit, null, 2)}
+          </pre>
+        </>
+      )}
+
+      {ask.state === "answered" ? (
+        <section className="k-card p-4 mt-6">
+          <h2 className="font-semibold text-sm">Answered</h2>
+          <p className="text-sm mt-1" lang="th">{(ask.answer as string) ?? "—"}</p>
+          {ask.answered_at && (
+            <p className="text-xs k-muted mt-1">
+              {new Date(ask.answered_at as string).toLocaleString("en-GB")}
+            </p>
+          )}
+        </section>
+      ) : (
+        <p className="text-sm k-muted mt-6">
+          Answering is not built yet. A decision recorded without the options it was chosen between
+          cannot be audited later, so the form lands with the reasoning or not at all.
+        </p>
+      )}
+
+      <p
+        className="k-muted text-xs mt-8 whitespace-pre-line"
+        style={{ borderTop: "1px solid var(--line)", paddingTop: "0.6rem" }}
+      >
+        {AI_DRAFT_BANNER}
+      </p>
+    </main>
+  );
+}

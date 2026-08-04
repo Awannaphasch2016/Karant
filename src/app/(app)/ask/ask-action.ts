@@ -45,6 +45,8 @@ export type AskResult =
       /** Shown to the reader: which model answered, and its exact API name. */
       modelLabel: string;
       modelApiName: string;
+      /** Refusals overridden by demo mode. Non-empty means this is not a real answer. */
+      demoRelaxed: string[];
     }
   | {
       kind: "silent";
@@ -61,10 +63,24 @@ export async function ask(
   question: string,
   /** Overrides the org's saved model FOR THIS QUESTION ONLY. Writes nothing. */
   modelOverride?: string | null,
+  /** Requests demo mode. Granted only if the SERVER agrees it is not production. */
+  demo?: boolean,
 ): Promise<AskResult> {
   const q = (question ?? "").trim();
   if (!q) return { kind: "error", message: "Ask a question first." };
   if (!projectIds.length) return { kind: "error", message: "Choose at least one project to search." };
+
+  /*
+    DEMO MODE IS DECIDED HERE, FROM THE SERVER'S OWN ENVIRONMENT.
+
+    The toggle in the browser is a request, not a grant. `NEXT_PUBLIC_APP_ENV`
+    is compiled into the client bundle and is readable and forgeable by anyone
+    with dev tools, so it may decide whether a BUTTON is drawn and must never
+    decide what the server does. Read again here, server-side, and a value that
+    is not explicitly non-production refuses.
+  */
+  const demoAllowed = demoModeAvailable();
+  const demoMode = Boolean(demo) && demoAllowed;
 
   const supabase = await createClient();
 
@@ -132,6 +148,7 @@ export async function ask(
       projectIds,
       question: q,
       modelId: picked.model.id,
+      demoMode,
       retrieve: async (question) => {
         const ev = await retrieve({ supabase, projectIds, question });
         return { chunks: ev.chunks };
@@ -188,6 +205,7 @@ export async function ask(
         citable: v.chunk.citable !== false,
       })),
       uncited: result.uncited,
+      demoRelaxed: result.demoRelaxed ?? [],
       dropped: result.dropped.map((d: (typeof result.dropped)[number]) => ({ reason: d.reason, detail: d.detail })),
       evidenceCount: result.evidence.length,
       modelLabel: picked.model.label,
@@ -204,4 +222,61 @@ export async function ask(
     */
     return { kind: "error", message: (e as Error).message.slice(0, 300) };
   }
+}
+
+/**
+ * Render an answer as a Markdown file, provenance included.
+ *
+ * A server action rather than client code, for one reason: the digest is a
+ * sha256 from `node:crypto`. Computing it in the browser would put the function
+ * that proves an export genuine into the same bundle as the page that displays
+ * it, where anyone can watch it work — and a checksum you can trivially
+ * recompute over edited content is decoration.
+ *
+ * `generatedAt` is read HERE, at the boundary, so `renderExport` stays pure and
+ * the same answer always renders identically in a test.
+ */
+export async function exportAnswer(input: {
+  question: string;
+  prose: string;
+  citations: { documentId: string; chunkId: string; filename: string; page: number | null; quote: string; citable: boolean }[];
+  uncited: string[];
+  dropped: { reason: string; detail: string }[];
+  modelLabel: string;
+  modelApiName: string;
+  citationSource: "native" | "quoted-spans";
+  projects: { id: string; name: string }[];
+  evidenceCount: number;
+}): Promise<string> {
+  const { renderExport } = await import("@/lib/answer/export");
+  return renderExport({
+    question: input.question,
+    prose: input.prose,
+    citations: input.citations,
+    uncited: input.uncited,
+    dropped: input.dropped,
+    model: input.modelLabel,
+    modelApiName: input.modelApiName,
+    citationSource: input.citationSource,
+    projects: input.projects,
+    evidenceCount: input.evidenceCount,
+    generatedAt: new Date().toISOString(),
+  });
+}
+
+/**
+ * Whether demo mode may be offered at all.
+ *
+ * Exported so the page can decide whether to render the toggle, and used again
+ * inside `ask` so that decision is never the one that matters. Anything other
+ * than an explicit non-production value is treated as production — an unset
+ * variable in a deployment nobody labelled must not unlock this.
+ */
+export async function demoModeAllowed(): Promise<boolean> {
+  return demoModeAvailable();
+}
+
+function demoModeAvailable(): boolean {
+  const env = (process.env.NEXT_PUBLIC_APP_ENV ?? "").trim().toLowerCase();
+  return env !== "" && env !== "prod" && env !== "production";
 }

@@ -419,6 +419,64 @@ try {
         ].filter(Boolean).join('\n'),
   )
 
+  // -------------------------------------------------------------------------
+  // 8. The search functions' OUT columns are what `retrieve.ts` reads.
+  //
+  // Found on 2026-08-03, in production, silently. `search_chunks` names its
+  // first column `chunk_id`; `retrieve.ts` handed the rows back as
+  // `as RetrievedChunk[]`, and that type declares `id`. A cast is a promise, not
+  // a check, so `id` was `undefined` on every row ever retrieved and nothing —
+  // not TypeScript, not a test, not an error — said so.
+  //
+  // What it cost: the build plan de-duplicated four retrieval probes by
+  // `String(c.id)`, so all four collapsed onto the key "undefined" and the model
+  // was handed ONE passage from a 3,190-chunk project. And `cite.ts` rejects a
+  // citation whose chunk was not among the retrieved evidence by testing
+  // `retrievedIds.has(chunk.id)` — with every id undefined the set was
+  // {undefined} and the test could never fail.
+  //
+  // The unit suites could not catch either: their fixtures build chunks by hand
+  // with a real `id`, so the code under test saw a shape production never
+  // produced. Only the live function can say what the live function returns.
+  //
+  // If this fails: a migration renamed a column. Update `SearchRow` in
+  // `src/lib/answer/retrieve.ts` and the mapping directly under it.
+  // -------------------------------------------------------------------------
+  const EXPECTED_SEARCH_COLUMNS = [
+    'chunk_id', 'document_id', 'filename', 'doc_type', 'project_id',
+    'text', 'anchor_kind', 'anchor', 'page_index', 'citable', 'quality_flag', 'score',
+  ]
+
+  const { rows: searchFns } = await client.query(`
+    select p.proname,
+           array_remove(array_agg(nm order by i) filter (where nm not like 'p!_%' escape '!'), null) as outs
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    cross join lateral unnest(p.proargnames) with ordinality as u(nm, i)
+    where n.nspname = 'public' and p.proname in ('search_chunks', 'karant_search')
+    group by p.proname
+    order by p.proname`)
+
+  const columnMismatches = searchFns
+    .map((f) => ({ fn: f.proname, outs: f.outs ?? [] }))
+    .filter((f) => EXPECTED_SEARCH_COLUMNS.some((c) => !f.outs.includes(c)))
+
+  record(
+    8,
+    "search_chunks and karant_search return the columns retrieve.ts reads",
+    searchFns.length === 2 && columnMismatches.length === 0,
+    searchFns.length !== 2
+      ? `expected both search_chunks and karant_search; found ${searchFns.length}.`
+      : columnMismatches.length === 0
+        ? `both expose ${EXPECTED_SEARCH_COLUMNS.length} columns including chunk_id.\n` +
+          'retrieve.ts maps chunk_id -> id explicitly; it must never cast the rows instead.'
+        : columnMismatches
+            .map((f) =>
+              `${f.fn} is missing: ${EXPECTED_SEARCH_COLUMNS.filter((c) => !f.outs.includes(c)).join(', ')}\n` +
+              `  it returns: ${f.outs.join(', ')}`)
+            .join('\n'),
+  )
+
   await client.query('rollback')
 } catch (err) {
   console.error(`\n\x1b[31mA check threw:\x1b[0m ${err.message}\n`)

@@ -35,7 +35,7 @@ const NAV: NavItem[] = [
   // `project_id = any(visible_project_ids())` with no clearance floor, because
   // taxing uploads with a role check is how vaults end up empty (0003).
   { href: "/upload", label: "Add documents", show: () => true, sprint: "S2" },
-  { href: "/ask", label: "Ask the corpus", show: () => true, sprint: "S5" },
+  { href: "/ask", label: "Ask KarantAI", show: () => true, sprint: "S5" },
   { href: "/agents", label: "Running agents", show: () => true, sprint: "S1" },
   { href: "/asks", label: "Waiting on you", show: (p) => p.canAnswerAsks, sprint: "S5" },
   { href: "/usage", label: "Spend", show: (p) => p.canSeeCosts, sprint: "S6" },
@@ -77,6 +77,15 @@ const BUILT = new Set([
     "not built yet — lands in sprint S5" tells them the truth.
   */
   "/ask",
+  /* `/usage` landed 2026-08-03, reading `usage_ledger` directly. */
+  "/usage",
+  /*
+    `/asks` landed 2026-08-03 as the READ-ONLY view S6 asks for. The table has
+    no rows — nothing raises an ask until Phase 2 — and the page says so. It is
+    built now for the reason the sprint gives: an agent stopping to ask a human
+    should not be the first time anyone sees that screen.
+  */
+  "/asks",
 ]);
 
 /**

@@ -634,6 +634,75 @@ export type Database = {
           },
         ]
       }
+      doc_type_labels: {
+        Row: {
+          commercial: boolean
+          doc_type: string
+          label_en: string
+          label_th: string | null
+        }
+        Insert: {
+          commercial?: boolean
+          doc_type: string
+          label_en: string
+          label_th?: string | null
+        }
+        Update: {
+          commercial?: boolean
+          doc_type?: string
+          label_en?: string
+          label_th?: string | null
+        }
+        Relationships: []
+      }
+      document_findings: {
+        Row: {
+          advice: string | null
+          created_at: string
+          document_id: string
+          id: number
+          kind: string
+          occurrences: number
+          org_id: string
+          sample: string
+        }
+        Insert: {
+          advice?: string | null
+          created_at?: string
+          document_id: string
+          id?: number
+          kind: string
+          occurrences?: number
+          org_id: string
+          sample: string
+        }
+        Update: {
+          advice?: string | null
+          created_at?: string
+          document_id?: string
+          id?: number
+          kind?: string
+          occurrences?: number
+          org_id?: string
+          sample?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_findings_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_findings_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       documents: {
         Row: {
           attempts: number
@@ -1140,6 +1209,32 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "orgs"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      question_triggers: {
+        Row: {
+          doc_type: string
+          lang: string
+          term: string
+        }
+        Insert: {
+          doc_type: string
+          lang: string
+          term: string
+        }
+        Update: {
+          doc_type?: string
+          lang?: string
+          term?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "question_triggers_doc_type_fkey"
+            columns: ["doc_type"]
+            isOneToOne: false
+            referencedRelation: "doc_type_labels"
+            referencedColumns: ["doc_type"]
           },
         ]
       }
@@ -1926,6 +2021,30 @@ export type Database = {
       karant_extraction_lease: { Args: never; Returns: string }
       karant_lock_down_routines: { Args: never; Returns: number }
       karant_max_attempts: { Args: never; Returns: number }
+      karant_search: {
+        Args: {
+          p_candidates?: number
+          p_embedding?: string
+          p_limit?: number
+          p_per_doc_cap?: number
+          p_project_ids: string[]
+          p_query_seg: string
+        }
+        Returns: {
+          anchor: Json
+          anchor_kind: string
+          chunk_id: number
+          citable: boolean
+          doc_type: string
+          document_id: string
+          filename: string
+          page_index: number
+          project_id: string
+          quality_flag: string
+          score: number
+          text: string
+        }[]
+      }
       karant_whoami: {
         Args: never
         Returns: {
@@ -1987,6 +2106,10 @@ export type Database = {
         Returns: boolean
       }
       reap_stale_claims: { Args: never; Returns: number }
+      record_document_findings: {
+        Args: { p_document_id: string; p_findings: Json }
+        Returns: number
+      }
       record_extraction_artifact: {
         Args: {
           p_bytes?: number

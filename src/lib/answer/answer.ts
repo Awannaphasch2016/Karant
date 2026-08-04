@@ -51,6 +51,11 @@ export type AnswerResult =
        * does not have.
        */
       citationSource: "native" | "quoted-spans";
+      /**
+       * Refusals that were overridden because this was a demo. Empty in normal
+       * operation; the UI must shout when it is not.
+       */
+      demoRelaxed?: string[];
       evidence: RetrievedChunk[];
       model: string;
       usd?: number;
@@ -148,6 +153,25 @@ export async function answerQuestion(args: {
   requiredDocTypes?: readonly string[];
   /** Retrieval, injected so the answer path is testable without a corpus. */
   retrieve: (q: string) => Promise<{ chunks: RetrievedChunk[] }>;
+  /**
+   * DEMO MODE — answer even when the contract says refuse.
+   *
+   * Relaxes exactly two refusals: the coverage gate, and the rule that an
+   * answer with no surviving citation is not an answer. Nothing else changes —
+   * retrieval still runs, citations are still validated, and a fabricated quote
+   * is still dropped. What you lose is the REFUSAL, not the checking.
+   *
+   * This exists because a demo of a product whose best output is "that document
+   * was never uploaded" is a hard demo to give. It is not a feature of the
+   * product; it is a way of showing the product.
+   *
+   * The caller is responsible for refusing to set it in production, and
+   * `ask-action.ts` does that from the SERVER's own environment rather than
+   * from anything the browser sends. A flag named `NEXT_PUBLIC_*` is visible to
+   * the client and trivially forged, so it may decide what a button LOOKS like
+   * and must never decide what the server DOES.
+   */
+  demoMode?: boolean;
   deps?: { call?: typeof callModel; loadTriggers?: () => Promise<Trigger[]> };
 }): Promise<AnswerResult> {
   const { supabase, projectIds, question, modelId, retrieve, deps } = args;
@@ -254,8 +278,21 @@ export async function answerQuestion(args: {
     { requiredDocTypes, labels },
   );
 
-  if (verdict.state === "absent") return { state: "absent", sentence: verdict.sentence, verdict };
-  if (verdict.state === "pending") return { state: "pending", sentence: verdict.sentence, verdict };
+  /*
+    The gate refuses here — unless this is a demo, in which case the refusal is
+    recorded on the result and the answer proceeds. `demoRelaxed` travels all
+    the way to the screen, so an answer that would have been a refusal can never
+    be mistaken for one that passed.
+  */
+  const demoRelaxed: string[] = [];
+  if (verdict.state === "absent" || verdict.state === "pending") {
+    if (!args.demoMode) {
+      return verdict.state === "absent"
+        ? { state: "absent", sentence: verdict.sentence, verdict }
+        : { state: "pending", sentence: verdict.sentence, verdict };
+    }
+    demoRelaxed.push(verdict.sentence);
+  }
 
   // --- 2. retrieval ---------------------------------------------------------
   const { chunks } = await retrieve(question);
@@ -440,7 +477,7 @@ export async function answerQuestion(args: {
     `dropped` is carried onto the result either way, so the caller can still see
     what was refused and why. Nothing is hidden by refusing to call it an answer.
   */
-  if (valid.length === 0) {
+  if (valid.length === 0 && !args.demoMode) {
     const fabricated = dropped.length > 0;
     return {
       state: "silent",
@@ -464,6 +501,8 @@ export async function answerQuestion(args: {
     */
     prose: stripQuoteMarkers(result.text),
     citationSource: usedFallback ? "quoted-spans" : "native",
+    /* Non-empty only in demo mode: what the contract would have refused. */
+    demoRelaxed,
     citations: valid,
     dropped,
     uncited,

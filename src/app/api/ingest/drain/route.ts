@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { objectKey, presign } from "@/lib/r2/sign";
 import { extractDocument, UnsupportedFile } from "@/lib/ingest/extract";
+import { scanDocument } from "@/lib/ingest/scan";
 import { embedBatch, packByTokens, estimateTokens } from "@/lib/embed/workers-ai";
 import { shouldResumeAtEmbedding } from "@/lib/ingest/resume";
 import { classifyDocument } from "@/lib/ingest/classify";
@@ -272,7 +273,7 @@ async function drain(request: NextRequest) {
     // this gets the filename and key without holding anything open.
     const { data: doc } = await supabase
       .from("documents")
-      .select("filename, sha256, storage_key, size_bytes, status")
+      .select("filename, sha256, storage_key, size_bytes, status, project_id")
       .eq("id", documentId)
       .maybeSingle();
 
@@ -352,6 +353,46 @@ async function drain(request: NextRequest) {
 
       const blob = await res.blob();
       const extracted = await extractDocument(blob, filename);
+
+      /*
+        THE PRE-UPLOAD GATES, RUN AS SOON AS THERE IS TEXT TO RUN THEM ON.
+
+        S6 asks for cross-client contamination and infrastructure secrets to be
+        caught before a document joins the corpus. This is the earliest point
+        where that is possible for the file that matters: the leak this sprint
+        names lives inside an .xlsx, whose text is zipped XML — a browser can
+        hash it before upload, and cannot read it.
+
+        So the bytes are already stored and nothing is searchable yet, which is
+        the guarantee actually on offer. Findings are recorded BEFORE the chunks
+        are written, so a document can never become searchable while its
+        findings are still in flight.
+
+        A failure here does NOT stop ingestion. A scanner that can take a
+        document down is a scanner someone will disable; this one flags, and the
+        flag is the product.
+      */
+      try {
+        const { data: siblings } = await supabase
+          .from("documents")
+          .select("filename")
+          .eq("project_id", doc.project_id);
+
+        const findings = scanDocument({
+          text: extracted.chunks.map((c) => c.text).join(String.fromCharCode(10)),
+          filenames: (siblings ?? []).map((r) => (r as { filename: string }).filename),
+        });
+
+        const { error: findingError } = await supabase.rpc("record_document_findings", {
+          p_document_id: documentId,
+          p_findings: findings,
+        });
+        if (findingError) {
+          console.warn(`[drain] findings not recorded for ${documentId}: ${findingError.message}`);
+        }
+      } catch (e) {
+        console.warn(`[drain] pre-upload scan failed for ${documentId}: ${(e as Error).message}`);
+      }
 
       /*
         CLASSIFY BEFORE WRITING CHUNKS.

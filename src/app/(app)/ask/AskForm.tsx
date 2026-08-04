@@ -1,29 +1,63 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useRef, useEffect } from "react";
 import Link from "next/link";
 import { InfoPopover } from "@/components/InfoPopover";
-import { ask, type AskResult } from "./ask-action";
 import { chipsFor } from "@/lib/answer/chips";
+import { ask, exportAnswer, type AskResult } from "./ask-action";
+import { buildBlueprint } from "./blueprint-action";
+
+/*
+  THE ONLY THAI LITERAL IN `src/`, and it is deliberate.
+
+  `no-thai-in-ui` exists because a Thai string here is almost always a
+  translated interface label that slipped back in — real Thai content arrives
+  from the database at runtime. This is neither: it is the product's own
+  wordmark, a proper noun, and no table holds it or ever will. The interface
+  around it stays English, and it carries `lang="th"` at the element so it
+  renders through Sarabun's Thai subset like any quoted passage.
+
+  Requested 2026-08-03. If a second Thai literal ever wants this exemption, the
+  answer is almost certainly no.
+*/
+const WORDMARK_TH = "ถาม การันต์"; // guard-allow:no-thai-in-ui — the product name, not a label
 
 /**
- * The question box, and the three answers it can give.
+ * The question box, as a conversation.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY A THREAD, AND WHAT IT MUST NOT BORROW FROM ONE
+ * ---------------------------------------------------------------------------
+ *
+ * One question and one answer made every question look like the first. A thread
+ * keeps earlier answers AND their citations on screen while the next is asked,
+ * which matters more here than in a general chat: the thing usually being
+ * compared is which document two answers rested on.
+ *
+ * What it does not borrow is the convention that the newest message is the only
+ * one that matters. Every turn keeps its own citations, its own discarded
+ * quotations and its own export, because provenance belongs to an answer and
+ * not to a session.
  *
  * ---------------------------------------------------------------------------
  * WHY AN UNSUPPORTED SENTENCE IS SHOWN RATHER THAN HIDDEN
  * ---------------------------------------------------------------------------
  *
- * Chosen with the user, 2026-08-03, from four options: leave it unmarked, MARK
- * it, strip it, or refuse the whole answer. Marking won because the other three
- * each lie in their own way — unmarked lets a reader assume everything is
- * sourced, stripping produces a fluent answer with a hole in it and no sign
- * that anything was removed, and refusing throws away a mostly-good answer
- * because one framing sentence carried no quotation.
+ * Chosen with the user from four options: leave it unmarked, MARK it, strip it,
+ * or refuse the whole answer. Marking won because the other three each lie in
+ * their own way — unmarked lets a reader assume everything is sourced,
+ * stripping produces a fluent answer with an invisible hole, and refusing
+ * discards a good answer over one framing sentence.
  *
- * So the sentence stays, visibly marked, and the `i` beside the legend explains
- * what the mark means. A reader who wants only the sourced material can read
- * the citations; a reader who wants the model's reasoning can see it and see
- * that it is the model's.
+ * ---------------------------------------------------------------------------
+ * THE MISSING-DOCUMENT WARNING SITS ABOVE THE COMPOSER
+ * ---------------------------------------------------------------------------
+ *
+ * When the gate refuses because a document was never uploaded, that refusal is
+ * the most valuable output this product has. In a scrolling thread it would
+ * leave the viewport the moment the next question is typed — so it is lifted
+ * out of the thread and pinned directly above the input, where the next
+ * question is being composed.
  */
 
 const SENTENCE_SPLIT = /(?<=[.!?])\s+|\n+/;
@@ -33,41 +67,33 @@ function sentences(prose: string): string[] {
   return prose.split(SENTENCE_SPLIT).map((s) => s.trim()).filter(Boolean);
 }
 
-function Legend({ count }: { count: number }) {
+function UnsupportedInfo() {
   return (
-    <p className="text-sm k-muted flex items-center gap-1.5 flex-wrap">
-      <span className="k-chip k-chip-stale">unsupported</span>
-      <span>
-        {count === 1 ? "1 sentence is" : `${count} sentences are`} not backed by a quotation from your
-        documents.
-      </span>
-      <InfoPopover title="What “unsupported” means" ariaLabel="Why a sentence is marked unsupported">
-        <p>
-          Every factual sentence should rest on a passage quoted verbatim from one of your files.
-          A sentence is marked when no such quotation survived checking.
-        </p>
-        <p className="mt-2">That happens for three quite different reasons:</p>
-        <ul className="mt-1 list-disc pl-4 space-y-1">
-          <li>
-            <strong>It is framing, not a claim</strong> — a heading, or a line like “Here are the
-            results:”. Nothing to support.
-          </li>
-          <li>
-            <strong>It paraphrases</strong> rather than quoting. The underlying passage may be
-            perfectly good; the sentence simply is not a quotation of it.
-          </li>
-          <li>
-            <strong>Its quotation was refused.</strong> The span did not appear in the retrieved
-            passages, or it came from a scanned page — a transcription may inform an answer and may
-            never be quoted, because it can be slightly wrong in ways nobody can see.
-          </li>
-        </ul>
-        <p className="mt-2">
-          A marked sentence is not necessarily false. It is a sentence this system cannot prove, and
-          it is shown as such rather than removed.
-        </p>
-      </InfoPopover>
-    </p>
+    <InfoPopover title="What “unsupported” means" ariaLabel="Why a sentence is marked unsupported">
+      <p>
+        Every factual sentence should rest on a passage quoted verbatim from one of your files. A
+        sentence is marked when no such quotation survived checking.
+      </p>
+      <p className="mt-2">That happens for three quite different reasons:</p>
+      <ul className="mt-1 list-disc pl-4 space-y-1">
+        <li>
+          <strong>It is framing, not a claim</strong> — a heading, or “Here are the results:”.
+          Nothing to support.
+        </li>
+        <li>
+          <strong>It paraphrases</strong> rather than quoting. The underlying passage may be
+          perfectly good; the sentence simply is not a quotation of it.
+        </li>
+        <li>
+          <strong>Its quotation was refused</strong> — the span was not in the retrieved passages,
+          or it came from a scanned page, which may inform an answer and may never be quoted.
+        </li>
+      </ul>
+      <p className="mt-2">
+        A marked sentence is not necessarily false. It is one this system cannot prove, and it is
+        shown as such rather than removed.
+      </p>
+    </InfoPopover>
   );
 }
 
@@ -80,40 +106,283 @@ export type AskModels = {
   options: { id: string; label: string; apiName: string }[];
 };
 
+type Project = { id: string; name: string; client: string | null; docTypes: string[] };
+type Turn = { question: string; result: AskResult };
+
+function Answer({
+  turn,
+  projects,
+  selected,
+}: {
+  turn: Turn;
+  projects: Project[];
+  selected: string[];
+}) {
+  const r = turn.result;
+
+  if (r.kind === "error") {
+    return <p className="text-sm" style={{ color: "var(--crit)" }}>{r.message}</p>;
+  }
+
+  if (r.kind === "pending") {
+    return (
+      <>
+        <p className="font-semibold text-sm">Still indexing</p>
+        <p className="text-sm mt-1">{r.sentence}</p>
+      </>
+    );
+  }
+
+  if (r.kind === "absent") {
+    return (
+      <div style={{ borderLeft: "4px solid var(--crit)", paddingLeft: "0.75rem" }}>
+        <p className="font-bold text-sm" style={{ color: "var(--crit)" }}>
+          A document you need has not been uploaded
+        </p>
+        <p className="text-sm mt-1">{r.sentence}</p>
+        {r.missingFiles.length > 0 && (
+          <ul className="mt-2 space-y-1">
+            {r.missingFiles.map((f) => (
+              <li key={f} className="text-sm flex items-center gap-2">
+                <span className="k-chip k-chip-crit">missing</span>
+                <span lang="th" className="font-semibold">{f}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-xs k-muted mt-2">
+          This is not a failure to find an answer. Reporting the absence of a clause as the absence
+          of an obligation is the worst thing this product could do.
+        </p>
+      </div>
+    );
+  }
+
+  if (r.kind === "silent") {
+    return (
+      <>
+        <p className="font-semibold text-sm">The documents are silent on this</p>
+        <p className="text-sm mt-1">{r.sentence}</p>
+        <p className="text-xs k-muted mt-1">{r.evidenceCount} passage(s) were searched.</p>
+        {r.dropped.length > 0 && (
+          <details className="text-xs k-muted mt-2">
+            <summary className="cursor-pointer">
+              {r.dropped.length} quotation(s) were checked and discarded — see why
+            </summary>
+            <ul className="mt-1 space-y-0.5">
+              {r.dropped.map((d, i) => (
+                <li key={i}><span className="k-mono">{d.reason}</span> — {d.detail}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </>
+    );
+  }
+
+  const uncited = new Set(r.uncited);
+
+  return (
+    <div className="space-y-3">
+      {/*
+        AN ANSWER THAT ONLY EXISTS BECAUSE THE CONTRACT WAS SWITCHED OFF SAYS SO.
+
+        Demo mode relaxes the coverage gate and the no-surviving-citation rule.
+        Both refusals are the product working, so an answer produced in spite of
+        them is not evidence of anything and must never be screenshotted as if
+        it were.
+      */}
+      {(r.demoRelaxed?.length ?? 0) > 0 && (
+        <div
+          className="text-xs"
+          style={{ border: "1px solid var(--crit)", color: "var(--crit)", borderRadius: 6, padding: "0.5rem 0.6rem" }}
+        >
+          <strong>Demo mode — this is not a grounded answer.</strong>
+          <ul className="list-disc pl-4 mt-1">
+            {r.demoRelaxed!.map((d, i) => <li key={i}>Overridden: {d}</li>)}
+          </ul>
+        </div>
+      )}
+      {uncited.size > 0 && (
+        <p className="text-sm k-muted flex items-center gap-1.5 flex-wrap">
+          <span className="k-chip k-chip-stale">unsupported</span>
+          <span>
+            {uncited.size === 1 ? "1 sentence is" : `${uncited.size} sentences are`} not backed by a
+            quotation.
+          </span>
+          <UnsupportedInfo />
+        </p>
+      )}
+
+      <div className="space-y-1.5">
+        {sentences(r.prose).map((s, i) =>
+          uncited.has(s) ? (
+            <p
+              key={i}
+              lang="th"
+              className="text-sm k-muted"
+              style={{ borderLeft: "3px solid var(--stale, #c9a227)", paddingLeft: "0.6rem" }}
+              title="Not backed by a quotation from your documents"
+            >
+              {s}
+            </p>
+          ) : (
+            <p key={i} lang="th" className="text-sm">{s}</p>
+          ),
+        )}
+      </div>
+
+      <div>
+        <h3 className="font-semibold text-sm flex items-center gap-1.5">
+          Where this comes from
+          <InfoPopover title="How precise these citations are" ariaLabel="Citation precision">
+            <p>
+              {r.citationSource === "native"
+                ? "The model returned character positions, so a citation can be highlighted exactly on the page."
+                : "This route does not return character positions, so a citation resolves to a passage rather than to exact characters. The quoted text is still checked against your documents word for word — an invented quotation is discarded."}
+            </p>
+          </InfoPopover>
+        </h3>
+        <ul className="mt-1.5 space-y-2">
+          {r.citations.map((c, i) => (
+            <li key={i} className="text-sm">
+              <Link
+                href={`/sources/${c.documentId}?chunk=${c.chunkId}&q=${encodeURIComponent(c.quote)}`}
+                className="underline"
+                lang="th"
+              >
+                {c.filename}
+              </Link>
+              {c.page !== null && <span className="k-muted"> · page {c.page + 1}</span>}
+              <blockquote className="mt-0.5 border-l-2 pl-2" lang="th">{c.quote}</blockquote>
+            </li>
+          ))}
+          {r.citations.length === 0 && (
+            <li className="text-sm k-muted">No quotation survived checking.</li>
+          )}
+        </ul>
+      </div>
+
+      {r.dropped.length > 0 && (
+        <details className="text-xs k-muted">
+          <summary className="cursor-pointer">{r.dropped.length} citation(s) were discarded</summary>
+          <ul className="mt-1 space-y-0.5">
+            {r.dropped.map((d, i) => (
+              <li key={i}><span className="k-mono">{d.reason}</span> — {d.detail}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      <div className="flex items-center gap-3 flex-wrap">
+        <button
+          type="button"
+          className="k-btn-ghost text-xs px-2.5 py-1"
+          onClick={async () => {
+            const md = await exportAnswer({
+              question: turn.question,
+              prose: r.prose,
+              citations: r.citations,
+              uncited: r.uncited,
+              dropped: r.dropped,
+              modelLabel: r.modelLabel,
+              modelApiName: r.modelApiName,
+              citationSource: r.citationSource,
+              projects: projects
+                .filter((p) => selected.includes(p.id))
+                .map((p) => ({ id: p.id, name: p.name })),
+              evidenceCount: r.evidenceCount,
+            });
+            const url = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "karant-answer.md";
+            a.click();
+            URL.revokeObjectURL(url);
+          }}
+        >
+          Download with provenance
+        </button>
+        <span className="text-xs k-muted">
+          {r.evidenceCount} passage(s) · {r.modelLabel}
+          {r.modelApiName ? ` (${r.modelApiName})` : ""}
+          {r.usd != null && ` · $${r.usd.toFixed(4)}`}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function AskForm({
   projects,
   models,
+  demoAllowed,
 }: {
-  projects: { id: string; name: string; client: string | null; docTypes: string[] }[];
+  projects: Project[];
   models: AskModels;
+  /** Decided by the SERVER. The toggle is not drawn at all when false. */
+  demoAllowed: boolean;
 }) {
+  const [demo, setDemo] = useState(false);
   const [selected, setSelected] = useState<string[]>(projects.length ? [projects[0].id] : []);
   const [question, setQuestion] = useState("");
-  const [result, setResult] = useState<AskResult | null>(null);
-  /*
-    `null` means "whatever the organisation has configured". Kept distinct from
-    the resolved id so the page can say "using the org default" rather than
-    silently pinning a model that an admin later changes.
-  */
+  const [turns, setTurns] = useState<Turn[]>([]);
   const [modelOverride, setModelOverride] = useState<string | null>(null);
   const [showChips, setShowChips] = useState(false);
+  const [showScope, setShowScope] = useState(true);
+  const [scopeFilter, setScopeFilter] = useState("");
+  const [planning, setPlanning] = useState(false);
+  const [planNote, setPlanNote] = useState<string | null>(null);
   const [pending, start] = useTransition();
-
-  function submit() {
-    start(async () => setResult(await ask(selected, question, modelOverride)));
-  }
-
-  const uncited = result?.kind === "answered" ? new Set(result.uncited) : new Set<string>();
+  const endRef = useRef<HTMLDivElement>(null);
 
   /*
-    SUGGESTIONS FOR THE PROJECTS CURRENTLY SELECTED, recomputed as the scope
-    changes — not a fixed list. Deselect the project holding the contract and
-    the penalty-term suggestion disappears with it, because the corpus can no
-    longer answer it.
+    SCOPE AT TWENTY PROJECTS, not four.
 
-    Ordered by how many documents of each type the selection holds, so the
-    best-supported questions come first.
+    A flat chip row is the right control for a handful and the wrong one for a
+    long list: it wraps into a wall, it cannot be searched, and it shows no sign
+    of the single rule that governs it — that a search may not cross clients.
+
+    So: filter by name, group by client, and derive which client is currently
+    "active" from the selection itself rather than storing it. Deriving it means
+    the two can never disagree, which a second piece of state would eventually
+    let them do.
   */
+  const filtered = projects.filter((p) =>
+    scopeFilter.trim() === ""
+      ? true
+      : `${p.name} ${p.client ?? ""}`.toLowerCase().includes(scopeFilter.trim().toLowerCase()),
+  );
+
+  const activeClient =
+    projects.find((p) => selected.includes(p.id))?.client ?? null;
+
+  const groupedProjects = [...filtered.reduce((m, p) => {
+    const key = p.client ?? "—";
+    return m.set(key, [...(m.get(key) ?? []), p]);
+  }, new Map<string, typeof projects>())]
+    /* The client you are searching sorts first; it is the one you are working in. */
+    .sort((a, b) => (a[0] === activeClient ? -1 : b[0] === activeClient ? 1 : a[0].localeCompare(b[0])));
+
+  const selectedNames = projects.filter((p) => selected.includes(p.id)).map((p) => p.name);
+
+  /** Above this many projects the chip row stops being readable and gains a filter. */
+  const FILTER_FROM = 8;
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [turns.length, pending]);
+
+  function submit() {
+    const q = question.trim();
+    if (!q || pending) return;
+    setQuestion("");
+    start(async () => {
+      const result = await ask(selected, q, modelOverride, demo);
+      setTurns((t) => [...t, { question: q, result }]);
+    });
+  }
+
   const scopedTypes = (() => {
     const tally = new Map<string, number>();
     for (const p of projects) {
@@ -124,81 +393,378 @@ export function AskForm({
   })();
   const chips = chipsFor(scopedTypes);
 
+  /*
+    The most recent refusal that names a missing document, lifted out of the
+    thread so it survives the next question being typed.
+  */
+  const missing = [...turns].reverse().find((t) => t.result.kind === "absent");
+  const missingFiles = missing && missing.result.kind === "absent" ? missing.result.missingFiles : [];
+
+  /*
+    THE COMPOSER SITS ON THE FLOOR OF THE SCREEN, not 140px above it.
+
+    This column fills the viewport and the thread inside it takes `flex-1`, so
+    the composer is pushed to the bottom whether the thread is empty or long.
+    The previous `100vh - 13rem` subtracted app chrome that does not exist on
+    desktop — the sidebar is a flex sibling, not a header — which left the box
+    floating in the middle of empty space.
+
+    `dvh`, not `vh`: on a mobile browser `vh` is the tallest the viewport can
+    ever be, so a `vh`-sized column puts its last row under the address bar. And
+    only from `md:` up, because below that the layout stacks and the sidebar
+    takes real vertical space no constant can predict.
+  */
   return (
-    <div className="space-y-5">
-      {/* ---- scope ------------------------------------------------------- */}
-      <div>
-        <p className="text-sm font-semibold mb-1">Search in</p>
-        <div className="flex flex-wrap gap-2">
-          {projects.map((p) => {
-            const on = selected.includes(p.id);
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() =>
-                  setSelected((s) => (on ? s.filter((x) => x !== p.id) : [...s, p.id]))
-                }
-                className={on ? "k-chip k-chip-ink" : "k-chip k-chip-quiet"}
-              >
-                <span lang="th">{p.name}</span>
-                {p.client ? <span className="k-muted"> · {p.client}</span> : null}
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-xs k-muted mt-1">
-          Several projects may be searched at once, provided they belong to the same client. The
-          database refuses a mixed-client search rather than returning half of it.
-        </p>
+    <div className="flex flex-col md:min-h-[calc(100dvh-4rem)]">
+      {/*
+        ---- title row -----------------------------------------------------
+        The heading lives here rather than in the page so Demo Mode can sit
+        beside it. It belongs at the top: it changes what every answer below is
+        worth, and a switch with that reach reads as an afterthought down in the
+        composer next to the model picker.
+      */}
+      <div className="flex items-baseline gap-3 flex-wrap mb-1">
+        <h1 className="text-xl sm:text-2xl font-bold">
+          Ask KarantAI{" "}
+          <span lang="th" className="k-muted font-normal text-base align-middle">
+            {WORDMARK_TH}
+          </span>
+        </h1>
+
+        {demoAllowed && (
+          <label
+            className="text-xs flex items-center gap-1.5"
+            style={demo ? { color: "var(--crit)", fontWeight: 600 } : undefined}
+          >
+            <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
+            Demo Mode
+            <InfoPopover title="What Demo Mode does" ariaLabel="What Demo Mode does">
+              <p>
+                Normally this product refuses in two situations, and both refusals are the point:
+                when a document that would answer was never uploaded, and when no quotation in the
+                answer could be verified against your files.
+              </p>
+              <p className="mt-2">
+                Demo Mode switches off <strong>those two refusals only</strong>. Retrieval still
+                runs, quotations are still checked, and an invented quote is still discarded — you
+                lose the refusal, not the checking.
+              </p>
+              <p className="mt-2">
+                It exists because a product whose best output is “that document was never uploaded”
+                is hard to demonstrate. Any answer produced this way is marked in red and is{" "}
+                <strong>not evidence of anything</strong>.
+              </p>
+              <p className="mt-2">
+                It is unavailable in production — and the server checks its own environment, so the
+                toggle cannot grant it.
+              </p>
+            </InfoPopover>
+          </label>
+        )}
+      </div>
+      <p className="text-sm k-muted mb-6">
+        Answers quote your documents and link to the page they came from — or name the file that is
+        missing.
+      </p>
+
+      {/* ---- scope, collapsible so it stops competing with the thread ------ */}
+      <div className="mb-3">
+        <button
+          type="button"
+          className="text-sm font-semibold flex items-center gap-1.5 text-left"
+          onClick={() => setShowScope((v) => !v)}
+          aria-expanded={showScope}
+        >
+          {/*
+            NAMES THE SELECTION, not just its size. "Searching 1 of 4" is fine at
+            four projects and useless at twenty — the one thing you need from a
+            collapsed scope is WHICH documents the next answer will rest on, and a
+            count cannot tell you that.
+          */}
+          <span>
+            Searching{" "}
+            <span lang="th">{selectedNames[0] ?? "nothing"}</span>
+            {selectedNames.length > 1 && ` +${selectedNames.length - 1}`}
+            <span className="k-muted font-normal"> of {projects.length}</span>
+          </span>
+          <span className="k-muted text-xs font-normal">{showScope ? "hide" : "change"}</span>
+        </button>
+
+        {showScope && (
+          <div className="mt-2">
+            {/*
+              THE FILTER APPEARS ONLY WHEN IT EARNS ITS ROW. Below the threshold
+              a search box is one more thing to read on a list you can already
+              see whole.
+            */}
+            {projects.length > FILTER_FROM && (
+              <input
+                type="search"
+                value={scopeFilter}
+                onChange={(e) => setScopeFilter(e.target.value)}
+                placeholder="Filter projects…"
+                aria-label="Filter projects by name or client"
+                className="k-select px-3 py-1.5 text-sm mb-2"
+                style={{ minWidth: "14rem" }}
+                spellCheck={false}
+                /* Project names are Thai; the filter box has to render them. */
+                lang="th"
+              />
+            )}
+
+            {/*
+              GROUPED BY CLIENT, BECAUSE THE DATABASE REFUSES A MIXED-CLIENT
+              SEARCH.
+
+              That rule used to be a sentence under the chips, which meant the
+              only way to learn it was to break it: pick two clients, get an
+              error back from `karant_search`. Grouping makes it structural — once
+              a client is chosen the others are disabled and say why, so the
+              constraint is visible before the click rather than explained after
+              it. The refusal in the database does not move; this stops people
+              walking into it.
+            */}
+            {groupedProjects.map(([client, group]) => {
+              const locked = activeClient !== null && client !== activeClient;
+              const allOn = group.every((p) => selected.includes(p.id));
+              return (
+                <div key={client} className="mb-2">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-xs font-semibold k-muted">{client}</span>
+                    {!locked && group.length > 1 && (
+                      <button
+                        type="button"
+                        className="k-btn-ghost text-[11px] px-1.5 py-0.5"
+                        onClick={() =>
+                          setSelected((s) =>
+                            allOn
+                              ? s.filter((x) => !group.some((p) => p.id === x))
+                              : [...new Set([...s, ...group.map((p) => p.id)])],
+                          )
+                        }
+                      >
+                        {allOn ? "clear" : `all ${group.length}`}
+                      </button>
+                    )}
+                    {locked && (
+                      <span className="text-[11px] k-muted">
+                        another client is selected
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {group.map((p) => {
+                      const on = selected.includes(p.id);
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          disabled={locked}
+                          title={locked ? "Clear the other client's selection first" : undefined}
+                          onClick={() =>
+                            setSelected((s) => (on ? s.filter((x) => x !== p.id) : [...s, p.id]))
+                          }
+                          className={on ? "k-chip k-chip-ink" : "k-chip k-chip-quiet"}
+                          style={locked ? { opacity: 0.4, cursor: "not-allowed" } : undefined}
+                        >
+                          <span lang="th">{p.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+
+            {groupedProjects.length === 0 && (
+              <p className="text-xs k-muted">No project matches that filter.</p>
+            )}
+
+            <p className="text-xs k-muted mt-1">
+              Several projects at once, provided they belong to the same client. The database
+              refuses a mixed-client search rather than returning half of it.
+            </p>
+          </div>
+        )}
       </div>
 
-      {/* ---- the question ------------------------------------------------ */}
-      <div>
+      {/* ---- the thread ---------------------------------------------------- */}
+      <div className="flex-1 space-y-4 pb-4">
+        {/*
+          NOT a restatement of the subtitle above it, which is what this used to
+          be. The heading already promises citation; the useful thing to say in
+          the empty thread is the part people do not expect — that "the documents
+          do not say" is a real answer here, and a different one from "nobody
+          uploaded the file that would say".
+        */}
+        {turns.length === 0 && !pending && (
+          <p className="text-sm k-muted">
+            Ask in Thai or English. You will get one of three replies: what the documents state, that
+            they are silent on it, or the name of the file that was never uploaded.
+          </p>
+        )}
+
+        {turns.map((t, i) => (
+          <div key={i} className="space-y-2">
+            <div className="flex justify-end">
+              <p className="k-card px-3 py-2 text-sm max-w-[85%]" lang="th">
+                {t.question}
+              </p>
+            </div>
+            <div className="k-card p-3">
+              <Answer turn={t} projects={projects} selected={selected} />
+            </div>
+          </div>
+        ))}
+
+        {pending && <p className="text-sm k-muted">Reading the documents…</p>}
+        <div ref={endRef} />
+      </div>
+
+      {/* ---- pinned above the composer ------------------------------------- */}
+      {missingFiles.length > 0 && (
+        <div className="k-card p-3 mb-2" style={{ borderLeft: "4px solid var(--crit)" }} role="status">
+          <p className="text-sm font-bold" style={{ color: "var(--crit)" }}>
+            Waiting on {missingFiles.length === 1 ? "a document" : `${missingFiles.length} documents`}
+          </p>
+          <div className="flex gap-1.5 flex-wrap mt-1">
+            {missingFiles.map((f) => (
+              <span key={f} className="k-chip k-chip-crit" lang="th">{f}</span>
+            ))}
+          </div>
+          <p className="text-xs k-muted mt-1.5">
+            Questions resting on {missingFiles.length === 1 ? "it" : "these"} will keep being refused
+            until {missingFiles.length === 1 ? "it is" : "they are"} uploaded — which is the point,
+            not a fault. <Link href="/upload" className="underline">Upload now</Link>
+          </p>
+        </div>
+      )}
+
+      {planNote && (
+        <p className="text-xs k-muted mb-2">{planNote}</p>
+      )}
+
+      {models.held && (
+        <p className="text-xs mb-2" style={{ color: "var(--crit)" }}>
+          The configured model is on hold and cannot answer. {models.holdReason}
+        </p>
+      )}
+
+      {/* ---- composer ------------------------------------------------------- */}
+      <div className="k-card p-2" style={{ position: "sticky", bottom: "0.5rem" }}>
         <textarea
-          className="k-select w-full text-sm p-2"
-          rows={3}
+          className="w-full text-sm p-2"
+          style={{ background: "transparent", border: "none", outline: "none", resize: "none" }}
+          rows={2}
           lang="th"
-          placeholder="Ask in Thai or English — for example, what the penalty terms are."
+          placeholder="Ask about these documents…"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              submit();
+            }
           }}
         />
-        <div className="flex items-center gap-3 mt-2 flex-wrap">
-          <button type="button" className="k-btn text-sm px-4 py-2" disabled={pending} onClick={submit}>
-            {pending ? "Reading the documents…" : "Ask"}
-          </button>
-          <span className="text-xs k-muted">Ctrl/⌘ + Enter</span>
+        <div className="flex items-center gap-2 flex-wrap px-1 pb-1">
+          <select
+            className="k-select text-xs px-2 py-1"
+            value={modelOverride ?? ""}
+            onChange={(e) => setModelOverride(e.target.value || null)}
+          >
+            <option value="">
+              {models.resolvedLabel}
+              {models.resolvedApiName ? ` — ${models.resolvedApiName}` : ""}
+            </option>
+            {models.options
+              .filter((o) => o.id !== models.resolvedId)
+              .map((o) => (
+                <option key={o.id} value={o.id}>{o.label} — {o.apiName}</option>
+              ))}
+          </select>
+          <InfoPopover title="Why the model is named" ariaLabel="Why the model is named">
+            <p>
+              An answer&apos;s provenance is not only which documents it quoted — it is also which
+              model read them. Choosing a different one here applies to this question only and
+              changes nothing for anyone else.
+            </p>
+          </InfoPopover>
+
           {chips.length > 0 && (
             <button
               type="button"
-              className="k-btn-ghost text-sm px-2 py-1 ml-auto"
+              className="k-btn-ghost text-xs px-2 py-1"
               onClick={() => setShowChips((v) => !v)}
-              aria-expanded={showChips}
             >
               {showChips ? "Hide suggestions" : "Not sure what to ask?"}
             </button>
           )}
+
+          {/*
+            THE BUILD PLAN, deliberately a separate action rather than a question.
+
+            It is not an answer to anything typed above: it sweeps the whole
+            selected scope, validates every requirement against a real passage,
+            and produces a document with its unanswerable half kept visibly
+            separate. Putting it behind the question box would let it read as
+            "the model's reply", which is exactly the framing that makes an
+            invented requirement look like a found one.
+          */}
+          <button
+            type="button"
+            className="k-btn-ghost text-xs px-2 py-1"
+            disabled={planning || !selected.length}
+            onClick={async () => {
+              setPlanning(true);
+              setPlanNote(null);
+              try {
+                const r = await buildBlueprint(selected);
+                if (!r.ok) { setPlanNote(r.message); return; }
+                const url = URL.createObjectURL(new Blob([r.html], { type: "text/html;charset=utf-8" }));
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "karant-build-plan.html";
+                a.click();
+                URL.revokeObjectURL(url);
+                /*
+                  An empty plan has two causes needing opposite fixes, and one
+                  sentence used to cover both. `read N passages` and `proposed N`
+                  separate them: proposed 0 is a retrieval or model problem;
+                  proposed many and dropped many means the model is inventing
+                  clauses — the failure this action exists to catch.
+                */
+                setPlanNote(
+                  `${r.requirements} requirement(s) traced to a quoted clause · ` +
+                  `${r.openDecisions} open decision(s) · ${r.dropped} unverifiable quote(s) dropped · ` +
+                  `read ${r.evidence} of ${r.retrieved} passage(s), model proposed ${r.proposed}` +
+                  (r.denseProbes < r.probes
+                    ? ` · MEANING SEARCH RAN ON ${r.denseProbes}/${r.probes} PROBES` +
+                      (r.embedError ? ` — ${r.embedError}` : "")
+                    : ""),
+                );
+              } finally {
+                setPlanning(false);
+              }
+            }}
+          >
+            {planning ? "Reading the whole scope…" : "Build plan (0→100)"}
+          </button>
+
+          <span className="text-xs k-muted">Enter to send · Shift+Enter for a new line</span>
+
+          <button
+            type="button"
+            className="k-btn text-sm px-4 py-1.5 ml-auto"
+            disabled={pending || !question.trim()}
+            onClick={submit}
+          >
+            {pending ? "Reading…" : "Ask"}
+          </button>
         </div>
 
-        {/*
-          THE SUGGESTIONS ARE DERIVED FROM THE CORPUS, never hard-coded.
-
-          `PHASE-1.md` cut the intake form with "a form in front of a question
-          box kills adoption", and left "shortcut chips only". A fixed chip list
-          would reintroduce the same problem in miniature: it would offer
-          penalty-term questions to a project holding only a TOR, and reward the
-          click with a refusal naming a contract nobody uploaded. Correct, but a
-          poor thing to invite.
-
-          So a chip exists only where the selected projects hold a document type
-          that could answer it. Collapsed by default — a wall of options reads as
-          work to be done rather than an example to borrow.
-        */}
         {showChips && chips.length > 0 && (
-          <div className="mt-3">
+          <div className="px-1 pb-2">
             <p className="text-xs k-muted mb-1.5">
               Drawn from the document types these projects actually hold — nothing here should
               return “that document was never uploaded”.
@@ -222,201 +788,6 @@ export function AskForm({
           </div>
         )}
       </div>
-
-      {/* ---- which model answers ------------------------------------------ */}
-      <div className="k-card p-3">
-        <div className="flex items-center gap-1.5 flex-wrap text-sm">
-          <span className="font-semibold">Answered by</span>
-          <select
-            className="k-select text-sm px-2 py-1"
-            value={modelOverride ?? ""}
-            onChange={(e) => setModelOverride(e.target.value || null)}
-          >
-            <option value="">
-              {models.resolvedLabel}
-              {models.resolvedApiName ? ` — ${models.resolvedApiName}` : ""} (organisation default)
-            </option>
-            {models.options
-              .filter((o) => o.id !== models.resolvedId)
-              .map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.label} — {o.apiName}
-                </option>
-              ))}
-          </select>
-          <InfoPopover title="Why the model is named" ariaLabel="Why the model is named">
-            <p>
-              An answer&apos;s provenance is not only which documents it quoted — it is also which
-              model read them. Two models given the same passages do not produce the same answer, so
-              the name and the exact API version are shown with every answer.
-            </p>
-            <p className="mt-2">
-              Choosing a different one here applies to <strong>this question only</strong> and
-              changes nothing for anyone else. The organisation&apos;s standing choice lives in
-              Access control, where it is recorded with who changed it and when.
-            </p>
-            <p className="mt-2">
-              Models on hold are not listed. They would be refused when the question was asked, and
-              a choice that fails later is worse than one that is never offered.
-            </p>
-          </InfoPopover>
-        </div>
-        {models.held && (
-          <p className="text-xs mt-2" style={{ color: "var(--crit)" }}>
-            The configured model is on hold and cannot answer. {models.holdReason}
-          </p>
-        )}
-      </div>
-
-      {/* ---- the answer -------------------------------------------------- */}
-      {result?.kind === "error" && (
-        <p className="k-card p-3 text-sm" style={{ color: "var(--crit)" }}>{result.message}</p>
-      )}
-
-      {result?.kind === "absent" && (
-        /*
-          THE RED MARK. A refusal that names a missing file is the product's most
-          valuable output, and it must not look like an error or like an answer.
-        */
-        <section className="k-card p-4" style={{ borderLeft: "4px solid var(--crit)" }}>
-          <h2 className="font-bold" style={{ color: "var(--crit)" }}>
-            A document you need has not been uploaded
-          </h2>
-          <p className="text-sm mt-2">{result.sentence}</p>
-          {result.missingFiles.length > 0 && (
-            <ul className="mt-3 space-y-1">
-              {result.missingFiles.map((f) => (
-                <li key={f} className="text-sm flex items-center gap-2">
-                  <span className="k-chip k-chip-crit">missing</span>
-                  <span lang="th" className="font-semibold">{f}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="text-xs k-muted mt-3">
-            This is not a failure to find an answer. These documents are absent from the corpus, so
-            no answer about them could be trusted — and reporting the absence of a clause as the
-            absence of an obligation is the worst thing this product could do.
-          </p>
-          <Link href="/upload" className="k-btn text-sm px-3 py-1.5 inline-block mt-3">
-            Upload the missing document
-          </Link>
-        </section>
-      )}
-
-      {result?.kind === "pending" && (
-        <section className="k-card p-4">
-          <h2 className="font-semibold">Still indexing</h2>
-          <p className="text-sm mt-2">{result.sentence}</p>
-        </section>
-      )}
-
-      {result?.kind === "silent" && (
-        <section className="k-card p-4">
-          <h2 className="font-semibold">The documents are silent on this</h2>
-          <p className="text-sm mt-2">{result.sentence}</p>
-          <p className="text-xs k-muted mt-2">
-            {result.evidenceCount} passage(s) were searched. Nothing is missing — what is here does
-            not address the question.
-          </p>
-          {result.dropped.length > 0 && (
-            /*
-              A refusal has to be auditable. Without this the reader is told a
-              quotation failed and shown nothing, which asks for trust in exactly
-              the place this product is supposed to replace trust with evidence.
-            */
-            <details className="text-xs k-muted mt-2">
-              <summary className="cursor-pointer">
-                {result.dropped.length} quotation(s) were checked and discarded — see why
-              </summary>
-              <ul className="mt-1 space-y-0.5">
-                {result.dropped.map((d, i) => (
-                  <li key={i}>
-                    <span className="k-mono">{d.reason}</span> — {d.detail}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </section>
-      )}
-
-      {result?.kind === "answered" && (
-        <section className="k-card p-4 space-y-4">
-          <div>
-            {uncited.size > 0 && <Legend count={uncited.size} />}
-            <div className="mt-2 space-y-1.5">
-              {sentences(result.prose).map((s, i) =>
-                uncited.has(s) ? (
-                  <p
-                    key={i}
-                    lang="th"
-                    className="text-sm k-muted"
-                    style={{ borderLeft: "3px solid var(--stale, #c9a227)", paddingLeft: "0.6rem" }}
-                    title="Not backed by a quotation from your documents"
-                  >
-                    {s}
-                  </p>
-                ) : (
-                  <p key={i} lang="th" className="text-sm">{s}</p>
-                ),
-              )}
-            </div>
-          </div>
-
-          <div>
-            <h3 className="font-semibold text-sm flex items-center gap-1.5">
-              Where this comes from
-              <InfoPopover title="How precise these citations are" ariaLabel="Citation precision">
-                <p>
-                  {result.citationSource === "native"
-                    ? "The model returned character positions, so a citation can be highlighted exactly on the page."
-                    : "This route does not return character positions, so a citation resolves to a passage rather than to exact characters. The quoted text is still checked against your documents word for word — an invented quotation is discarded."}
-                </p>
-              </InfoPopover>
-            </h3>
-            <ul className="mt-2 space-y-2">
-              {result.citations.map((c, i) => (
-                <li key={i} className="text-sm">
-                  <Link
-                    href={`/sources/${c.documentId}?chunk=${c.chunkId}&q=${encodeURIComponent(c.quote)}`}
-                    className="underline"
-                    lang="th"
-                  >
-                    {c.filename}
-                  </Link>
-                  {c.page !== null && <span className="k-muted"> · page {c.page + 1}</span>}
-                  <blockquote className="mt-0.5 border-l-2 pl-2" lang="th">{c.quote}</blockquote>
-                </li>
-              ))}
-              {result.citations.length === 0 && (
-                <li className="text-sm k-muted">No quotation survived checking.</li>
-              )}
-            </ul>
-          </div>
-
-          {result.dropped.length > 0 && (
-            <details className="text-xs k-muted">
-              <summary className="cursor-pointer">
-                {result.dropped.length} citation(s) were discarded
-              </summary>
-              <ul className="mt-1 space-y-0.5">
-                {result.dropped.map((d, i) => (
-                  <li key={i}>
-                    <span className="k-mono">{d.reason}</span> — {d.detail}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-
-          <p className="text-xs k-muted">
-            {result.evidenceCount} passage(s) considered · answered by {result.modelLabel}
-            {result.modelApiName ? ` (${result.modelApiName})` : ""}
-            {result.usd != null && ` · $${result.usd.toFixed(4)}`}
-          </p>
-        </section>
-      )}
     </div>
   );
 }
