@@ -15,6 +15,13 @@ node_modules/
 # them invites a stale worker that loads, runs, and disagrees with the library.
 public/pdfjs/
 
+# TypeScript's incremental build cache. Machine-local and rewritten by every
+# `tsc`, so committing it means a diff on almost every commit that carries no
+# information — and a merge conflict in a file nobody can usefully resolve.
+# It was tracked until 2026-08-04; `git rm --cached` untracked it without
+# deleting anyone's copy.
+tsconfig.tsbuildinfo
+
 # artifacts/s0-*.json is deliberately NOT ignored — it is the raw evidence
 # behind the 81/551 and $0.78 figures in PHASE-1.md. A number in a spec with no
 # artifact behind it is a claim, not a measurement.

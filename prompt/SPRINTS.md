@@ -8,6 +8,47 @@ Nothing here restates `PHASE-1.md`. Every sprint points into it by section.
 
 ---
 
+## Checkpoint — 2026-08-04
+
+**112 of 121 acceptance boxes.** Every number below came from a command, not
+from a reading.
+
+```
+npm run verify        exit 0, zero FAIL lines
+                      thai 7 · zip 2 · ingest 91 · guards 17/0/4
+                      typecheck clean · build 2.8s, 11/11 pages · bundle 18/0/3
+npm run db-checks     9/9          npm run plan-checks    50 · 0
+npm run env-check     28 · 0 · 6   npm run answer-checks  37 · 0
+npm run mcp-checks    10 · 0       npm run gate-checks    31 · 0
+  (12 · 0 with --write)            npm run cite-checks    18 · 0
+                                   npm run export-checks  15 · 0
+corpus                56 documents · 3,123 chunks · 0 unembedded · 4 projects
+```
+
+**Nine boxes remain, and not one is blocked on code that can be written and
+verified today:**
+
+| Blocked on | Boxes |
+|---|---|
+| An Azure Document Intelligence subscription | 5 — S0 ×1, S4 ×2, S5 ×1, plus wiring |
+| Documents nobody uploaded | 1 — S5 cross-project DMCR |
+| A production project that does not exist by choice | 1 — S1 `karant-prod` |
+| Hand transcription | 1 — S0 golden set |
+| About two minutes of clicking | 1 — S6 Inspector, 5 of 7 buttons |
+
+**What the product still cannot do.** 81 of 551 measured pages have no text
+layer. A vision model reads them and returns no coordinates, so those chunks are
+stored `citable = false` — they inform an answer and may never be quoted. That is
+the honest shape of the remaining 7%: not polish, one capability.
+
+And it is not only a credentials problem. `src/lib/ai/azure-docintel.ts` is a
+complete 248-line client — `submitAnalysis`, `pollAnalysis`, cost helpers,
+`prebuilt-layout`, which returns the polygons the bbox box asks for — and **no
+file in `src/` imports it.** When the budget arrives it needs credentials *and*
+an integration, built against a live endpoint rather than blind.
+
+---
+
 ## Honest sizing before you commit to a date
 
 Seven sprints, **~12 weeks solo**. An earlier review priced the same scope at
@@ -613,7 +654,7 @@ Spec: `PHASE-1.md` §4.1, §9, §12A, §12F
    destructive suite runs against the same project development uses, which is
    why interlock 3 became an un-overridable production refusal rather than a
    name check. **No Docker, no local stack.**
-2. `supabase db push` applies `0001` → `0011`. Seed `karant-dev` only.
+2. `supabase db push` applies `0001` → `0038`. Seed `karant-stage` only.
 3. Next.js on Vercel Pro with Fluid Compute, deployed day one.
 4. Auth wiring: `@supabase/ssr`, middleware, `getUser()` never `getSession()`.
 5. **Decide and implement the agent-token route** — user token plus a
@@ -2841,7 +2882,26 @@ Spec: `PHASE-1.md` §10, §11, §12G, §12H
 
 ### Done when
 - [ ] All 7 MCP tools respond correctly through the Inspector
-- [ ] The server works in Claude Code **and** one non-Anthropic client
+      **The substance is proven; the literal box is not.** All seven answer
+      correctly over stdio JSON-RPC - `npm run mcp-checks`, 12 passed, 0 failed.
+      Two were invoked BY HAND in the Inspector and returned real data:
+      `karant_whoami` (674 ms) and `karant_list_projects` (908 ms).
+
+      Five buttons were never clicked - `check_coverage`, `search`,
+      `get_decisions`, `get_document`, `add_note` - because the browser tooling
+      lost host access to `localhost:6274` mid-run. That is about two minutes of
+      clicking, not an engineering task, and it stays unticked until someone does
+      it. A tick nobody earned stops anyone looking again.
+- [x] The server works in Claude Code **and** one non-Anthropic client
+      **CLOSED 2026-08-04, both halves, two vendors.**
+      `claude mcp list` -> `karant: node --env-file=D:/github/karant/.env.local
+      D:/github/karant/mcp/index.mjs - OK Connected`. And **Cline** (VS Code, open
+      source, not Anthropic) shows `karant` green with 7 tools, configured from
+      `cline_mcp_settings.json`.
+
+      What this proves is the thing the box is for: two clients that have never
+      seen this codebase read `tools/list` and present the surface correctly, so
+      the server is not relying on one vendor's behaviour.
 
       ⚠ **THESE WERE NOT BLOCKED ON A HUMAN. NOTHING HAD EVER RUN.** Recorded for
       several sessions as "needs your machine". Measured 2026-08-04, both causes
