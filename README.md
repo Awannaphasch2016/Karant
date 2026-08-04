@@ -18,25 +18,41 @@ output this system can produce, so it never has two answer states. It has three:
 
 ---
 
-## Status
+## Status — 2026-08-04
 
-Phase 1, sprint S1. **Nothing is deployed.** The database schema is live on a
-hosted Supabase project and the auth surface works end to end; ingestion,
-retrieval and the answer path are not built.
+Phase 1, end of S6. **112 of 121 acceptance boxes.** Everything that makes this
+a product is built and tested against the real corpus. **Nothing is deployed to
+production** — `karant-prod` does not exist, by choice.
+
+**Nine boxes remain and none is blocked on code that can be written and
+verified today.** Five wait on an Azure Document Intelligence subscription, one
+on documents nobody uploaded, one on a production project, two on a few minutes
+of clicking. See `prompt/SPRINTS.md` for each, with its evidence.
 
 | | |
 |---|---|
-| Schema `0001`–`0011` | ✅ applied · 26 tables, RLS on all |
-| Tenant isolation | ✅ **16/16 invariants** |
+| Schema `0001`–`0038` | ✅ applied · 31 tables, RLS on all |
+| Tenant isolation | ✅ **16/16 invariants** (`npm run rls-test`) |
 | Agent principal | ✅ user token + `karant.claims` GUC (`0010`) |
 | `anon` / `PUBLIC` reach | ✅ nothing we own (`0008`, `0009`, `0011`) |
-| Thai correctness | ✅ 6/6 offline · 8/8 against the database |
-| Static guards | ✅ 14 passed, 0 failed |
-| Generated DB types | ✅ ~40 type blocks, queries type-checked |
-| Pages | `/login` `/signup` `/onboarding` `/projects` `/admin` `/agents` |
-| Ingestion (S2–S4) | ❌ not built |
-| Answer path (S5) | ❌ not built |
-| MCP server (S6) | drafted, not wired |
+| Ingestion, free path | ✅ `.docx` `.xlsx` `.pptx` text-layer `.pdf` code email |
+| Ingestion, paid path | ⚠️ vision OCR only — Azure DI client written, **not wired** |
+| Retrieval | ✅ hybrid dense + lexical, RRF k=60, per-document cap |
+| Answer contract | ✅ three states · coverage gate before retrieval |
+| Citations | ✅ validated against retrieved passages; unresolvable ones dropped |
+| Generated documents | ✅ build plan · sprint plan — both self-contained, diagrams render |
+| MCP server | ✅ 7 tools · **Claude Code and Cline**, both connected |
+| Auth | ✅ sign-in · sign-up · password reset · Turnstile |
+| Corpus indexed | 56 documents · **3,123 chunks · 0 unembedded** · 4 projects |
+
+### What the product cannot do yet
+
+**Quote a scanned page.** 81 of 551 measured pages have no text layer. They are
+read by a vision model, which returns text without coordinates — so those chunks
+are stored `citable = false`: they inform an answer and may never be quoted.
+Fixing that needs Azure DI, which returns polygons. `src/lib/ai/azure-docintel.ts`
+is a complete client and **no file imports it**; it needs credentials *and*
+wiring.
 
 `prompt/SPRINTS.md` is the execution order and records what was measured.
 `prompt/PHASE-1.md` is the reference spec and records why.
@@ -58,10 +74,43 @@ npm run env-check                # validates every variable, live
 read-only probes against Supabase, Postgres, R2 and Cloudflare. It never writes,
 never spends, and never prints a secret. A `SKIP` is never counted as a pass.
 
+Two variables are easy to get wrong, and both were, on this machine:
+
+**`SUPABASE_ACCESS_TOKEN` and `KARANT_MCP_ACCESS_TOKEN` are different
+credentials.** The first is the Supabase CLI's management PAT (`sbp_…`) and
+serves `db:types` and `db:push`. The second is a signed-in **user's**
+`access_token` — a JWT — and is the reason every RLS policy applies to the MCP
+server. They shared a name until 2026-08-04, which meant the MCP server could
+never start: PostgREST rejected the PAT with `Expected 3 parts in JWT`, six times
+per run, and three acceptance boxes sat unticked for weeks as a result. There is
+no fallback between them, deliberately. The user token expires in about an hour.
+
+To get one: sign in to the app, then run this in the browser console — it copies
+the token straight to the clipboard, avoiding the truncation that DevTools'
+cookie table causes on a value this long.
+
+```js
+copy(JSON.parse(atob(decodeURIComponent(
+  document.cookie.match(/sb-<project-ref>-auth-token=([^;]+)/)[1]
+).replace(/^base64-/, ''))).access_token)
+```
+
+**Use your own project ref.** A browser holds one such cookie per project, and a
+generic match takes whichever comes first — measured: it took a four-day-expired
+token from an unrelated project, and every MCP tool then failed with PostgREST's
+`No suitable key or wrong key type`, which names no cause. `mcp/README.md` §3 has
+the full procedure.
+
+**`JWT_SECRET` must not be present.** A symmetric HS256 secret for this project
+can mint a `service_role` token, which carries `BYPASSRLS` and switches off every
+policy including the agent cage — *a secret that mints the banned key is worse
+than the banned key*. `env-check` fails if it appears. See
+`src/lib/agent/session.ts`.
+
 Then:
 
 ```bash
-npm run db:push      # apply migrations 0001 -> 0011
+npm run db:push      # apply migrations 0001 -> 0038
 npm run db:types     # generate src/lib/supabase/database.types.ts
 npm run dev
 ```
@@ -70,18 +119,29 @@ npm run dev
 
 ## Commands
 
+Every count below was read from a run, not from memory.
+
 | | |
 |---|---|
 | `npm run dev` | Next.js dev server |
-| `npm run verify` | thai-checks → guards → typecheck → build → bundle scan |
-| `npm run env-check` | validate `.env.local`, including live read-only probes |
-| `npm run guards` | static guards (add `:bundle` after a build) |
+| `npm run verify` | thai → zip → ingest → guards → typecheck → build → bundle scan |
+| `npm run env-check` | validate `.env.local` — **28 passed · 0 failed · 6 skipped** |
+| `npm run guards` | static guards — **17 · 0 · 4** (`:bundle` after a build — **18 · 0 · 3**) |
 | `npm run typecheck` | TypeScript strict, zero errors |
-| `npm run thai-checks` | 6 Thai invariants, zero dependencies, no network |
-| `npm run db:push` | apply migrations |
+| `npm run thai-checks` | **7** Thai invariants, zero dependencies, no network |
+| `npm run zip-checks` | **2** — UTF-8 flag and central-directory handling |
+| `npm run ingest-checks` | **91** — extraction, classification, xlsx records |
+| `npm run gate-checks` | **31** — the coverage gate |
+| `npm run cite-checks` | **18** — citation validation, five drop reasons |
+| `npm run answer-checks` | **37** — the answer contract, orchestration stubbed |
+| `npm run plan-checks` | **50** — the generated build and sprint plans |
+| `npm run export-checks` | **15** — provenance appendix, tamper detection |
+| `npm run mcp-checks` | **10** read-only · **12** with `--write` — the MCP server over the wire |
+| `npm run db-checks` | **9** read-only checks against the live schema |
+| `npm run http-checks` | middleware + open-redirect (needs `npm run dev`) |
+| `npm run db:push` | apply migrations `0001` → `0038` |
 | `npm run db:types` | regenerate database types |
-| `npm run db-checks` | 6 read-only checks against the live schema |
-| `npm run http-checks` | middleware + open-redirect checks (needs `npm run dev`) |
+| `npm run mcp:inspect` | MCP Inspector — do this before wiring into any AI client |
 | `npm run rls-test` | **destructive.** 16 isolation invariants — see below |
 
 ---
@@ -265,7 +325,7 @@ src/lib/supabase/          PostgREST clients and generated types
 mcp/                       MCP server, 7 tools (S6)
 ```
 
-`supabase/migrations/0001`–`0011` and `scripts/rls-test.mjs` encode decisions
+`supabase/migrations/0001`–`0038` and `scripts/rls-test.mjs` encode decisions
 that took a full review to reach. **If a change appears to require editing a
 policy there, stop and raise it.**
 

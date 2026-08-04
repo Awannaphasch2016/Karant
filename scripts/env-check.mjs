@@ -183,6 +183,37 @@ const present = forbidden.filter((k) => env(k));
 if (present.length) fail("forbidden variables", `${present.join(", ")} — see CLAUDE.md; these bypass RLS`);
 else pass("forbidden variables", "no service-role key, no ORM connection string");
 
+/*
+  THE LEGACY HS256 SECRET IS WORSE THAN THE KEY THIS FILE ALREADY REFUSES.
+
+  `src/lib/agent/session.ts` settles it, with the measurement behind the
+  decision — this project's signing keys are HS256 "previously_used" and ES256
+  "in_use", and:
+
+      "The legacy HS256 secret is symmetric and would work, which is exactly why
+       it must not be used: anyone holding it can mint a service_role token, and
+       service_role carries BYPASSRLS — it would turn off every policy including
+       the cage. A secret that mints the banned key is worse than the banned key."
+
+  Found in `.env.local` on 2026-08-04: 64 characters, and read by NO file in this
+  repository. An unused credential with that blast radius is pure downside —
+  nothing breaks when it goes, and everything breaks if it leaks.
+*/
+if (env("JWT_SECRET") || env("SUPABASE_JWT_SECRET")) {
+  fail(
+    "JWT_SECRET",
+    [
+      "present, and nothing in this repository reads it.",
+      "A symmetric HS256 secret for this project can mint a service_role token, which",
+      "carries BYPASSRLS and switches off every policy including the agent cage.",
+      "See src/lib/agent/session.ts. Remove it here, and rotate it in the dashboard",
+      "if it has ever been shared.",
+    ].join("\n"),
+  );
+} else {
+  pass("JWT_SECRET", "absent — nothing here can mint a service_role token");
+}
+
 // ── MCP ────────────────────────────────────────────────────────────────────
 section("MCP server  (S6)");
 
@@ -224,22 +255,25 @@ else {
 }
 
 /*
-  ONE VARIABLE, TWO INCOMPATIBLE CONSUMERS. Measured 2026-08-01.
+  RESOLVED 2026-08-04 — THE TWO CONSUMERS NOW HAVE TWO VARIABLES.
 
-  `SUPABASE_ACCESS_TOKEN` is now read by both:
+  This block used to describe a collision it could only report, never fix.
+  Recorded here on 2026-08-01:
 
     scripts/gen-types.mjs   expects a MANAGEMENT PAT     `sbp_…`
     mcp/index.mjs           expects a USER ACCESS TOKEN  `eyJ…`, ~1 hour
 
-  Those are different credentials with different formats, so the variable can
-  satisfy exactly one of them at a time. This check used to JWT-decode it
-  unconditionally and reported `not a decodable JWT` against a perfectly valid
-  PAT — a FAIL for a correct configuration, which is worse than no check,
-  because it trains people to ignore the line.
+  Documenting a conflict is not resolving one, and this was never resolved: the
+  MCP server could not start against this repository's `.env.local`, and this
+  check said so accurately on every run for three days while three S6 acceptance
+  boxes sat marked "needs a human at a keyboard".
 
-  It now reads the format and says which consumer is served and which is not.
-  Whichever is present, the other is broken — and saying so plainly is the
-  whole job here.
+  `mcp/index.mjs` now reads `KARANT_MCP_ACCESS_TOKEN`, with NO fallback to this
+  variable — it refuses to start rather than reach for a credential that cannot
+  work. So the two are separate and each is checked for the shape it needs:
+
+    SUPABASE_ACCESS_TOKEN     the CLI's management PAT — db:types, db:push
+    KARANT_MCP_ACCESS_TOKEN   a signed-in user's access_token — the MCP server
 */
 if (!mcpToken) {
   skip(
@@ -250,9 +284,9 @@ if (!mcpToken) {
 } else if (mcpToken.startsWith("sbp_")) {
   pass(
     "SUPABASE_ACCESS_TOKEN",
-    `${redact(mcpToken, 8)} — a MANAGEMENT PAT. Serves \`npm run db:types\`.\n` +
-      "The MCP server reads the same variable and expects a USER access_token (eyJ…), so it\n" +
-      "cannot start while this holds a PAT. MCP is S6; nothing before then is affected.",
+    `${redact(mcpToken, 8)} — a MANAGEMENT PAT, which is exactly what this variable is for.\n` +
+      "Serves `npm run db:types` and `db:push`. The MCP server no longer reads it: since\n" +
+      "2026-08-04 it takes KARANT_MCP_ACCESS_TOKEN, checked separately below.",
   );
 } else {
   const c = decodeJwt(mcpToken);
@@ -263,13 +297,65 @@ if (!mcpToken) {
   } else if (c.exp && c.exp * 1000 < Date.now()) {
     fail("SUPABASE_ACCESS_TOKEN", `expired ${new Date(c.exp * 1000).toISOString()} — every tool will return empty results with no error`);
   } else {
-    const mins = c.exp ? Math.round((c.exp * 1000 - Date.now()) / 60000) : null;
-    pass(
+    fail(
       "SUPABASE_ACCESS_TOKEN",
-      `role=${c.role}${mins !== null ? ` · expires in ${mins} min` : ""} — a USER token, so the MCP server works.\n` +
-        "`npm run db:types` reads the same variable and expects an sbp_… PAT, so it will fall back\n" +
-        "to DIRECT_URL, which starts a Docker container this project does not have.",
+      [
+        `role=${c.role} — a USER token, but this variable is now the CLI's alone.`,
+        "`npm run db:types` expects an sbp_ PAT and will fall back to DIRECT_URL, which starts",
+        "a Docker container this project does not have. A user token belongs in",
+        "KARANT_MCP_ACCESS_TOKEN.",
+      ].join("\n"),
     );
+  }
+}
+
+/*
+  THE MCP TOKEN, shape-checked for the three ways it went wrong in one session.
+
+  Optional — the web app never reads it. But when it IS set, each of these was a
+  live failure that presented as something else: a management token as six
+  identical PostgREST 401s, and a wrong-project or expired token as "No suitable
+  key or wrong key type", which describes signature verification and names no
+  cause. Four attempts went past before the claims were simply read.
+*/
+const userToken = env("KARANT_MCP_ACCESS_TOKEN");
+
+if (!userToken) {
+  skip("KARANT_MCP_ACCESS_TOKEN", "blank — only the MCP server and `npm run mcp-checks` need it.");
+} else if (userToken.startsWith("sbp_")) {
+  fail(
+    "KARANT_MCP_ACCESS_TOKEN",
+    [
+      "holds an sbp_ MANAGEMENT PAT — that is SUPABASE_ACCESS_TOKEN's job.",
+      "This must be a signed-in USER's access_token, which is what makes every RLS policy",
+      "apply to the MCP server. See mcp/README.md section 3.",
+    ].join("\n"),
+  );
+} else {
+  const uc = decodeJwt(userToken);
+  const issuer = String(uc?.iss ?? "").replace(/\/auth\/v1\/?$/, "");
+
+  if (!uc) {
+    fail("KARANT_MCP_ACCESS_TOKEN", `not a decodable JWT — ${redact(userToken)}`);
+  } else if (uc.role === "service_role") {
+    fail("KARANT_MCP_ACCESS_TOKEN", "this is the SERVICE-ROLE key. It bypasses RLS, defeating the point of the MCP token.");
+  } else if (issuer && supaUrl && issuer !== supaUrl.replace(/\/$/, "")) {
+    fail(
+      "KARANT_MCP_ACCESS_TOKEN",
+      [
+        `issued by ${issuer}, but this app targets ${supaUrl}.`,
+        'PostgREST refuses that with "No suitable key or wrong key type".',
+        "A browser holds one sb-<ref>-auth-token cookie PER PROJECT — pin the right one.",
+      ].join("\n"),
+    );
+  } else if (uc.exp && uc.exp * 1000 < Date.now()) {
+    fail(
+      "KARANT_MCP_ACCESS_TOKEN",
+      `EXPIRED ${new Date(uc.exp * 1000).toISOString()} — Supabase access tokens last about an hour.`,
+    );
+  } else {
+    const mins = uc.exp ? Math.round((uc.exp * 1000 - Date.now()) / 60000) : null;
+    pass("KARANT_MCP_ACCESS_TOKEN", `role=${uc.role}${mins !== null ? ` · expires in ${mins} min` : ""}`);
   }
 }
 

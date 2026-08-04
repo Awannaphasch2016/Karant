@@ -38,17 +38,35 @@ supabase/migrations/0008_least_privilege  anon's blanket table grants, removed
 supabase/migrations/0009_function_grants  the same for routines
 supabase/migrations/0010_agent_claims  THE AGENT-TOKEN ROUTE + record_usage()
 supabase/migrations/0011_routine_lockdown karant_lock_down_routines(), and why
+supabase/migrations/0014_chunk_writer  write_document_chunks — the ONLY way a chunk is written
+supabase/migrations/0032_karant_search single-client assertion; search_chunks delegates
+supabase/migrations/0036_quarantine    ocr_no_transcription excluded from retrieval
 scripts/rls-test.mjs                   16 isolation invariants — 16/16 passing
 scripts/guards.mjs                     the static guards six acceptance boxes promise
 src/lib/agent/session.ts               the only way the agent reaches Postgres
 src/lib/usage/ledger.ts                the only way usage_ledger is written
+src/lib/answer/answer.ts               the three states, in order: gate → retrieve → generate → validate
+src/lib/answer/cite.ts                 five drop reasons; an unresolvable citation is never rendered
+src/lib/answer/retrieve.ts             maps chunk_id → id EXPLICITLY. Never cast the rows
+src/lib/answer/doc-style.ts            ONE stylesheet for every generated document
 mcp/index.mjs                          MCP server, 7 tools
 src/lib/supabase/database.types.ts     GENERATED — npm run db:types, never by hand
 src/app/(app)/admin/                   permission dashboard
 src/app/(app)/agents/                  running-agent dashboard
 ```
 
-**If a task appears to require changing a policy in `0001`–`0011`, stop and
+**A cast is a promise, not a check.** `retrieve.ts` handed PostgREST rows back as
+`as RetrievedChunk[]`, and that type declares `id` while the function returns
+`chunk_id`. So `id` was `undefined` on every row ever retrieved, and nothing said
+so. It emptied the build plan (four probes de-duplicated onto the key
+`"undefined"` — one passage from a 3,190-chunk project) and made `cite.ts`'s
+"was this chunk retrieved?" test unfalsifiable, because `{undefined}.has(undefined)`
+is always true. Unit fixtures could not catch it: they build chunks by hand with
+a real `id`, so the code under test saw a shape production never produced. Only
+the live function can say what the live function returns — `db-checks` check 8
+now compares `pg_proc.proargnames` against what the file reads.
+
+**If a task appears to require changing a policy in `0001`–`0038`, stop and
 raise it.** Those encode decisions that took a full review to reach.
 
 **Any migration that creates a routine ends with `select
@@ -201,18 +219,43 @@ Karant reads documents and proposes approaches. It cannot execute code.
 
 ```bash
 npm run build          # TypeScript strict, zero errors
-npm run verify         # thai-checks + guards + typecheck + build + bundle scan
+npm run verify         # thai + zip + ingest + guards + typecheck + build + bundle
 npm run env-check      # validate .env.local — shape, then live read-only probes
-npm run db:push        # supabase db push — applies 0001 → 0011
+npm run db:push        # supabase db push — applies 0001 → 0038
 npm run db:types       # regenerate src/lib/supabase/database.types.ts
 npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY
 npm run db-checks      # 9 read-only checks against the live schema
-npm run plan-checks    # 49 checks on the generated build and sprint plans
+npm run ingest-checks  # 91 — extraction, classification, xlsx records
+npm run gate-checks    # 31 — the coverage gate
+npm run cite-checks    # 18 — citation validation, five drop reasons
+npm run answer-checks  # 37 — the answer contract, vendor stubbed
+npm run plan-checks    # 50 — the generated build and sprint plans
+npm run export-checks  # 15 — provenance appendix, tamper detection
+npm run mcp-checks     # 10 read-only · 12 with --write — the MCP server, over stdio
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`
 npm run rls-test       # 16 isolation invariants — DESTRUCTIVE, four interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
 node tools/build-flow-doc.mjs prompt/karant-flow.src.html
 ```
+
+**`mcp/` has its own `node_modules`.** `cd mcp && npm install` — it is not
+hoisted to the root, and without it the server dies on `Cannot find package
+'@modelcontextprotocol/sdk'`. That was true for weeks while three S6 boxes were
+recorded as "needs a human at a keyboard": nothing had ever run.
+
+**`KARANT_MCP_ACCESS_TOKEN` is not `SUPABASE_ACCESS_TOKEN`.** The first is a
+signed-in USER's `access_token` (a JWT, ~1 hour) and is why every RLS policy
+applies to the MCP server. The second is the Supabase CLI's management PAT
+(`sbp_…`) and serves `db:types` / `db:push`. They shared a name until
+2026-08-04, so the MCP server could never start — PostgREST answered
+`Expected 3 parts in JWT` six times a run. There is no fallback between them,
+deliberately.
+
+**`JWT_SECRET` must never be in `.env.local`.** A symmetric HS256 secret for
+this project can mint `{"role":"service_role"}`, which carries `BYPASSRLS` and
+turns off every policy including the agent cage — *a secret that mints the
+banned key is worse than the banned key* (`src/lib/agent/session.ts`).
+`env-check` fails if it appears.
 
 **Supabase is hosted. No Docker, no local stack.** Not a preference — the
 Supabase CLI's `gen types --db-url` and `db --local` both start containers, so

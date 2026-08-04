@@ -8,6 +8,47 @@ Nothing here restates `PHASE-1.md`. Every sprint points into it by section.
 
 ---
 
+## Checkpoint — 2026-08-04
+
+**112 of 121 acceptance boxes.** Every number below came from a command, not
+from a reading.
+
+```
+npm run verify        exit 0, zero FAIL lines
+                      thai 7 · zip 2 · ingest 91 · guards 17/0/4
+                      typecheck clean · build 2.8s, 11/11 pages · bundle 18/0/3
+npm run db-checks     9/9          npm run plan-checks    50 · 0
+npm run env-check     28 · 0 · 6   npm run answer-checks  37 · 0
+npm run mcp-checks    10 · 0       npm run gate-checks    31 · 0
+  (12 · 0 with --write)            npm run cite-checks    18 · 0
+                                   npm run export-checks  15 · 0
+corpus                56 documents · 3,123 chunks · 0 unembedded · 4 projects
+```
+
+**Nine boxes remain, and not one is blocked on code that can be written and
+verified today:**
+
+| Blocked on | Boxes |
+|---|---|
+| An Azure Document Intelligence subscription | 5 — S0 ×1, S4 ×2, S5 ×1, plus wiring |
+| Documents nobody uploaded | 1 — S5 cross-project DMCR |
+| A production project that does not exist by choice | 1 — S1 `karant-prod` |
+| Hand transcription | 1 — S0 golden set |
+| About two minutes of clicking | 1 — S6 Inspector, 5 of 7 buttons |
+
+**What the product still cannot do.** 81 of 551 measured pages have no text
+layer. A vision model reads them and returns no coordinates, so those chunks are
+stored `citable = false` — they inform an answer and may never be quoted. That is
+the honest shape of the remaining 7%: not polish, one capability.
+
+And it is not only a credentials problem. `src/lib/ai/azure-docintel.ts` is a
+complete 248-line client — `submitAnalysis`, `pollAnalysis`, cost helpers,
+`prebuilt-layout`, which returns the polygons the bbox box asks for — and **no
+file in `src/` imports it.** When the budget arrives it needs credentials *and*
+an integration, built against a live endpoint rather than blind.
+
+---
+
 ## Honest sizing before you commit to a date
 
 Seven sprints, **~12 weeks solo**. An earlier review priced the same scope at
@@ -613,7 +654,7 @@ Spec: `PHASE-1.md` §4.1, §9, §12A, §12F
    destructive suite runs against the same project development uses, which is
    why interlock 3 became an un-overridable production refusal rather than a
    name check. **No Docker, no local stack.**
-2. `supabase db push` applies `0001` → `0011`. Seed `karant-dev` only.
+2. `supabase db push` applies `0001` → `0038`. Seed `karant-stage` only.
 3. Next.js on Vercel Pro with Fluid Compute, deployed day one.
 4. Auth wiring: `@supabase/ssr`, middleware, `getUser()` never `getSession()`.
 5. **Decide and implement the agent-token route** — user token plus a
@@ -2841,7 +2882,26 @@ Spec: `PHASE-1.md` §10, §11, §12G, §12H
 
 ### Done when
 - [ ] All 7 MCP tools respond correctly through the Inspector
-- [ ] The server works in Claude Code **and** one non-Anthropic client
+      **The substance is proven; the literal box is not.** All seven answer
+      correctly over stdio JSON-RPC - `npm run mcp-checks`, 12 passed, 0 failed.
+      Two were invoked BY HAND in the Inspector and returned real data:
+      `karant_whoami` (674 ms) and `karant_list_projects` (908 ms).
+
+      Five buttons were never clicked - `check_coverage`, `search`,
+      `get_decisions`, `get_document`, `add_note` - because the browser tooling
+      lost host access to `localhost:6274` mid-run. That is about two minutes of
+      clicking, not an engineering task, and it stays unticked until someone does
+      it. A tick nobody earned stops anyone looking again.
+- [x] The server works in Claude Code **and** one non-Anthropic client
+      **CLOSED 2026-08-04, both halves, two vendors.**
+      `claude mcp list` -> `karant: node --env-file=D:/github/karant/.env.local
+      D:/github/karant/mcp/index.mjs - OK Connected`. And **Cline** (VS Code, open
+      source, not Anthropic) shows `karant` green with 7 tools, configured from
+      `cline_mcp_settings.json`.
+
+      What this proves is the thing the box is for: two clients that have never
+      seen this codebase read `tools/list` and present the surface correctly, so
+      the server is not relying on one vendor's behaviour.
 
       ⚠ **THESE WERE NOT BLOCKED ON A HUMAN. NOTHING HAD EVER RUN.** Recorded for
       several sessions as "needs your machine". Measured 2026-08-04, both causes
@@ -2886,6 +2946,77 @@ Spec: `PHASE-1.md` §10, §11, §12G, §12H
       The check itself was wrong first: it graded `karant_whoami` on one standard
       and four other tools on a weaker one, so the same JWT failure showed as four
       passes. Now `REACHED` and `CORRECT` are separate, named, and counted apart.
+
+      **RESOLVED LATER THE SAME DAY — the server works end to end.**
+      `npm run mcp-checks` **10 passed · 0 failed** read-only, **12 · 0** with
+      `--write`. All seven tools answer as a real signed-in user:
+      `karant_whoami` returns *Organisation: Test org · Role: owner (clearance
+      50) · Projects you can reach: 4*, and `karant_search` returns Thai corpus
+      text.
+
+      Getting there took three more corrections, each worth keeping:
+
+      1. **`KARANT_MCP_ACCESS_TOKEN` replaces the collided name.** No fallback —
+         if it is unset the server refuses to start, and if `SUPABASE_ACCESS_TOKEN`
+         is set it says why that is a different variable. A token of the wrong
+         SHAPE is now refused at startup with the reason, rather than by six
+         identical PostgREST 401s.
+
+      2. **A JWT can be wrong without looking wrong.** A well-formed user token
+         still failed with `No suitable key or wrong key type` — it had been
+         issued by a DIFFERENT Supabase project (`localhost:3000` carried four
+         `sb-<ref>-auth-token` cookies from other projects) and was four days
+         expired. Both are now decided from the token's own claims before the
+         server is spawned.
+
+      3. **`karant_add_note` had NEVER worked.** It did
+         `from('chunks').insert(...)`, and `0008_least_privilege` leaves
+         `authenticated` with SELECT and nothing else on that table — Postgres
+         refuses at the GRANT, before any policy. One of the seven advertised
+         tools was broken from the day it was written, and only a check that
+         actually called it could find that.
+
+         Now routed through `write_document_chunks`, the SECURITY DEFINER routine
+         ingest and Re-Calibrate already use. That brings two guarantees the
+         hand-rolled insert skipped: a chunk whose declared `char_length`
+         disagrees with Postgres is REJECTED, and Thai text whose `text_seg`
+         carries no word boundaries is REJECTED — the failure that otherwise
+         yields one lexeme and `ts_rank` 0 forever.
+
+      **The write is opt-in and self-cleaning.** `--write` on the command line,
+      not an env var, for the reason `rls-test` uses a flag: a decision per
+      invocation rather than an ambient setting. The note it writes is deleted
+      again and the deletion is its own check — a failure to clean up is a FAIL
+      with the id and the SQL, never silent litter. The first version wrote on
+      every run and left a note behind in Disney Cruise.
+
+      **DEMONSTRATED 2026-08-04, in two third-party clients.**
+
+      **MCP Inspector** (v2.0.0) connected over STDIO, protocol `MCP 2025-11-25`,
+      handshake 311 ms, launched as `node --env-file=../.env.local index.mjs`.
+      `tools/list` returned all seven with their titles. Two were invoked by hand
+      and returned real data: `karant_whoami` (674 ms — *Test org · owner
+      (clearance 50) · 4 projects*) and `karant_list_projects` (908 ms — four
+      projects with ids, clients and a Thai name rendering correctly). The
+      remaining five were not clicked: the browser tooling lost host access to
+      `localhost:6274` mid-run. They are covered by `mcp-checks`, over the same
+      stdio JSON-RPC, at 12 passed · 0 failed.
+
+      **Cline** (VS Code, open source, not Anthropic) connected from
+      `cline_mcp_settings.json` and shows `karant` **green with 7 tools**. That is
+      the half of the box that matters most: a client which has never seen this
+      codebase reads `tools/list` and presents the surface correctly.
+
+      **STILL OPEN, and smaller than it was:**
+
+      - the box says "Claude Code **and** one non-Anthropic client". Cline is the
+        second half. **Claude Code itself has never had this server configured** —
+        one `claude mcp add` away.
+      - five of the seven Inspector buttons remain unclicked. Low value: the same
+        seven tools pass through `mcp-checks` on the same protocol.
+      - a MODEL choosing to call a tool from a natural-language request is not yet
+        observed. Cline can do it, but needs its own OpenRouter key and spends on
+        every turn — a cost decision, not an engineering one.
 - [ ] A junior's token returns strictly fewer results than a manager's for an
       identical `karant_search` call — **with no change to server code**
 - [x] `karant_search` attaches a coverage warning on **any** reason other than

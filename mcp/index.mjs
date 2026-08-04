@@ -667,23 +667,57 @@ server.registerTool(
     // The note text IS the content. It has to be persisted here — there is no
     // R2 object and no extractor pass that would ever supply it later.
     const noteText = nfc(body)
-    const { error: ce } = await db.from('chunks').insert({
-      org_id: proj.org_id,
-      project_id,
-      document_id: doc.id,
-      ordinal: 1,
-      text: noteText,
-      // Same segmenter as ingest. Without it the lexical leg is dead for this
-      // chunk alone — the worst kind of partial failure, because everything
-      // else keeps working.
-      text_seg: segment(noteText),
-      lang: hasThai(noteText) ? 'th' : 'en',
-      anchor_kind: 'manual',
-      anchor: { kind: 'manual', written_at: new Date().toISOString().slice(0, 10) },
-      citable: true,
-      quality_flag: 'clean',
-      // Codepoints, not UTF-16 units — offsets must agree with Postgres char_length().
-      char_length: Array.from(noteText).length,
+
+    /*
+      THROUGH `write_document_chunks`, NOT `from('chunks').insert(...)`.
+
+      ---------------------------------------------------------------------------
+      MEASURED 2026-08-04: THIS TOOL HAD NEVER ONCE WORKED
+      ---------------------------------------------------------------------------
+
+      The direct insert failed with `permission denied for table chunks`, and it
+      always would have: `0008_least_privilege` leaves `authenticated` with
+      SELECT and nothing else on that table. Postgres refuses at the GRANT, before
+      any policy is consulted, so no amount of being the right user helps.
+
+      That is the design, not a gap. Writes go through SECURITY DEFINER routines
+      that restate what the policies would enforce — `write_document_chunks` is
+      the one the ingest path and `recalibrate` already use, so a note now lands
+      by exactly the route every other chunk does.
+
+      It brings checks a hand-rolled insert did not have, and both matter here:
+      it REJECTS a chunk whose declared `char_length` disagrees with Postgres's
+      own count, and it REJECTS Thai text whose `text_seg` carries no word
+      boundaries — the failure that otherwise yields one lexeme and `ts_rank` 0
+      forever, silently.
+    */
+    const { error: ce } = await db.rpc('write_document_chunks', {
+      p_document_id: doc.id,
+      p_chunks: [
+        {
+          ordinal: 1,
+          text: noteText,
+          // Same segmenter as ingest. Without it the lexical leg is dead for
+          // this chunk alone — the worst kind of partial failure, because
+          // everything else keeps working.
+          text_seg: segment(noteText),
+          lang: hasThai(noteText) ? 'th' : 'en',
+          anchor_kind: 'manual',
+          anchor: { kind: 'manual', written_at: new Date().toISOString().slice(0, 10) },
+          citable: true,
+          quality_flag: 'clean',
+          // Codepoints, not UTF-16 units — must agree with Postgres char_length().
+          char_length: Array.from(noteText).length,
+        },
+      ],
+      p_extractor: 'manual-note',
+      p_extractor_version: 'mcp-v0',
+      /*
+        `chunked`, not `embedded`: the note is findable lexically the moment it
+        lands, and joins dense search when the embedder reaches it. Claiming
+        `embedded` would tell the coverage gate a vector exists when none does.
+      */
+      p_status: 'chunked',
     })
 
     if (ce) {

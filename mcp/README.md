@@ -28,7 +28,7 @@ Server ให้ได้ 3 อย่าง — **Tools** (ฟังก์ชั
 
 ## ทำไมเริ่มจาก stdio
 
-เพราะไม่ต้องมี OAuth ไม่ต้อง deploy ไม่ต้องมีโดเมน รันบนเครื่องได้เลยวันนี้ พอมีลูกค้าจ่ายเงินจริงค่อยย้ายไป remote + OAuth ซึ่งเป็นการเปลี่ยน transport ชั้นเดียว **ตัว tools ทั้ง 6 ตัวไม่ต้องแก้เลย**
+เพราะไม่ต้องมี OAuth ไม่ต้อง deploy ไม่ต้องมีโดเมน รันบนเครื่องได้เลยวันนี้ พอมีลูกค้าจ่ายเงินจริงค่อยย้ายไป remote + OAuth ซึ่งเป็นการเปลี่ยน transport ชั้นเดียว **ตัว tools ทั้ง 7 ตัวไม่ต้องแก้เลย**
 
 ---
 
@@ -46,7 +46,7 @@ cd mcp && npm install
 
 ```bash
 supabase link --project-ref <ref>
-supabase db push                              # 0001 → 0004
+supabase db push                              # 0001 → 0038
 psql "$DIRECT_URL" -f ../supabase/seed.sql   # เฉพาะโปรเจกต์ dev
 ```
 
@@ -66,7 +66,42 @@ API URL กับ anon key อยู่ที่ Dashboard → Project Settings 
 select join_demo_org('you@example.com');
 ```
 
-จากนั้นเอา `access_token` จากการล็อกอิน (ใน dev เอาจาก localStorage ของเบราว์เซอร์ก็ได้)
+จากนั้นเอา `access_token` มาใส่ `KARANT_MCP_ACCESS_TOKEN` ใน `.env.local`
+
+> **Corrected 2026-08-04 — it is in a COOKIE, not localStorage.**
+>
+> This section used to say localStorage. The web app uses `@supabase/ssr`, which
+> stores the session in a cookie named `sb-<project-ref>-auth-token`, so
+> localStorage is empty and looking there finds nothing.
+>
+> Sign in to the app, then run this in the browser console. It copies the token
+> straight to the clipboard:
+>
+> ```js
+> copy(JSON.parse(atob(decodeURIComponent(
+>   document.cookie.match(/sb-<project-ref>-auth-token=([^;]+)/)[1]
+> ).replace(/^base64-/, ''))).access_token)
+> ```
+>
+> **Put your own project ref in that pattern.** A browser holds one such cookie
+> PER PROJECT, and a generic `sb-[a-z0-9]+-auth-token` match takes whichever
+> comes first — measured: it picked a four-day-expired token from an unrelated
+> project, and every tool then failed with PostgREST's
+> `No suitable key or wrong key type`, which names no cause.
+>
+> Two things that will save you time:
+>
+> - **The whole cookie value also works.** `index.mjs` accepts either a bare JWT
+>   or the entire `base64-…` blob and pulls `access_token` out of it. What it
+>   cannot fix is a TRUNCATED copy — DevTools clips long cookie values in the
+>   table view, which is why the console one-liner above is the better route.
+> - **It expires in about an hour.** `npm run env-check` reports how long is
+>   left, and refuses a token issued by the wrong project. A stale one does not
+>   error loudly: the server starts, the tools answer, and every result is empty.
+>
+> `KARANT_MCP_ACCESS_TOKEN` is NOT `SUPABASE_ACCESS_TOKEN`. The latter is the
+> Supabase CLI's management PAT (`sbp_…`) for `db:types` and `db:push`. They
+> shared one name until 2026-08-04, which meant this server could never start.
 
 ### 4. ทดสอบก่อนต่อเข้า AI
 
@@ -142,6 +177,7 @@ claude mcp add karant \
 
 | Tool | ทำอะไร |
 |---|---|
+| `karant_whoami` | บอกว่า token นี้คือใคร org / role / clearance |
 | `karant_list_projects` | รายการโครงการทั้งหมดที่ token นี้เข้าถึงได้ |
 | `karant_check_coverage` | **ด่านความครบถ้วน** — บอกว่าเอกสารสำคัญตัวไหนหาย |
 | `karant_search` | ค้นหาข้ามโครงการ ตัดคำไทยให้เอง คืน citation anchor |
@@ -181,7 +217,7 @@ Server คุยกับ Supabase ด้วย token ของผู้ใช�
 2. **มีลูกค้าจ่ายเงินแล้ว** — remote MCP (`StreamableHTTPServerTransport`) + OAuth ผู้ใช้กด authorize ครั้งเดียว ไม่ต้อง copy token อีก
 3. **หลังจากนั้น** — เพิ่ม dense retrieval โดยส่ง embedding เข้า `search_chunks()` (SQL รองรับอยู่แล้ว รอแค่ embedding provider)
 
-ตอนย้ายไป remote **tools ทั้ง 6 ตัวไม่ต้องแก้** เปลี่ยนแค่ transport กับวิธีได้ token มา
+ตอนย้ายไป remote **tools ทั้ง 7 ตัวไม่ต้องแก้** เปลี่ยนแค่ transport กับวิธีได้ token มา
 
 ---
 

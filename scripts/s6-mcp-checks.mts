@@ -58,6 +58,24 @@ console.log("\nKarant — the MCP server, over the wire\n");
 
 /* ------------------------------------------------------------ the token --- */
 
+/*
+  WRITING IS OPT-IN, and the flag is per-invocation rather than an env var.
+
+  `karant_add_note` is the only tool here that changes anything, and it puts a
+  real document into a real project. The first version called it on every run —
+  which left a note behind in Disney Cruise, found only because the reply printed
+  the id. A check that grows the corpus each time it runs is a check people learn
+  to avoid, and the litter is indistinguishable from content.
+
+  Same reasoning as `KARANT_ALLOW_DESTRUCTIVE_TEST` in `rls-test`: a flag passed
+  on the command line stays a decision, where one sitting in `.env.local` becomes
+  an ambient setting nobody remembers agreeing to.
+*/
+const allowWrite = process.argv.includes("--write");
+
+/** Recognisable, so a note that survives a crash can be found and removed. */
+const NOTE_SUBJECT = "MCP wire probe";
+
 const token = (process.env.KARANT_MCP_ACCESS_TOKEN ?? "").trim();
 const cliToken = (process.env.SUPABASE_ACCESS_TOKEN ?? "").trim();
 const looksManagement = token.startsWith("sbp_");
@@ -74,8 +92,56 @@ console.log(
       ? "\n  SUPABASE_ACCESS_TOKEN holds the Supabase CLI's sbp_ management token — a\n" +
         "  different variable with a different meaning. See mcp/index.mjs."
       : ""
-  }\n`,
+  }`,
 );
+
+/*
+  THE TWO THINGS A JWT CAN BE WRONG ABOUT WITHOUT LOOKING WRONG.
+
+  Measured 2026-08-04. A well-formed user JWT was supplied and every tool still
+  failed with PostgREST's `No suitable key or wrong key type` — a message about
+  signature verification that says nothing about the cause.
+
+  It had been issued by a DIFFERENT Supabase project: `localhost:3000` carried
+  four `sb-<ref>-auth-token` cookies, leftovers from other projects, and the
+  instruction for extracting one matched whichever came first. It was also four
+  days expired.
+
+  Both are decidable here, before anything is spawned, by reading the token's own
+  claims. No verification is needed or implied — the claims are being INSPECTED
+  to explain a failure, not trusted to authorise anything. Two lines of diagnosis
+  beats six identical errors.
+*/
+if (looksJwt) {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+    const target = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim().replace(/\/$/, "");
+    const issuerOrigin = String(payload.iss ?? "").replace(/\/auth\/v1\/?$/, "");
+
+    if (target && issuerOrigin && issuerOrigin !== target) {
+      const ref = target.replace(/^https?:\/\//, "").split(".")[0];
+      console.log(
+        `  \x1b[31mWRONG PROJECT\x1b[0m — issued by ${issuerOrigin}\n` +
+        `                  but the app targets ${target}\n` +
+        `  PostgREST refuses this with "No suitable key or wrong key type".\n` +
+        `  A browser holds one cookie PER PROJECT — pin the extraction to this one:\n` +
+        `    sb-${ref}-auth-token`,
+      );
+    }
+
+    const exp = Number(payload.exp ?? 0) * 1000;
+    if (exp && exp < Date.now()) {
+      console.log(
+        `  \x1b[31mEXPIRED\x1b[0m — ${new Date(exp).toISOString()}, ` +
+        `about ${Math.round((Date.now() - exp) / 3_600_000)}h ago.\n` +
+        `  A Supabase access token lasts about an hour; take a fresh one.`,
+      );
+    }
+  } catch {
+    console.log("  \x1b[33mthe token payload could not be decoded\x1b[0m");
+  }
+}
+console.log("");
 
 /* ------------------------------------------------- a minimal MCP client --- */
 
@@ -232,6 +298,19 @@ try {
   const projectId = idMatch?.[0] ?? "00000000-0000-4000-8000-000000000000";
 
   /*
+    A document id that actually exists, found by searching the project rather
+    than invented. `karant_search` reports the documents it matched, so one hop
+    gives the id `karant_get_document` needs.
+  */
+  const probe = await rpc("tools/call", {
+    name: "karant_search",
+    arguments: { project_ids: [projectId], query: "ระบบ" }, // guard-allow:no-thai-in-ui — a corpus term
+  });
+  const docMatch = textOf(probe.result).match(/document_id[^0-9a-f]*([0-9a-f-]{36})/i)
+    ?? textOf(probe.result).match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/);
+  const documentId = docMatch?.[1] ?? docMatch?.[0] ?? "00000000-0000-4000-8000-000000000000";
+
+  /*
     TWO STANDARDS, NAMED SEPARATELY, because they fail for different reasons and
     the box only cares about the second.
 
@@ -249,7 +328,15 @@ try {
     ["karant_check_coverage", { project_id: projectId, needs_commercial: true }],
     ["karant_search", { project_ids: [projectId], query: "ระบบ" }], // guard-allow:no-thai-in-ui — a corpus term
     ["karant_get_decisions", { project_id: projectId }],
-    ["karant_get_document", { document_id: "00000000-0000-4000-8000-000000000000" }],
+    /*
+      A REAL document id, taken from the search results above. The first version
+      passed an all-zero UUID and the tool answered `Cannot coerce the result to
+      a single JSON object` — PostgREST's phrasing for "no rows" leaking through
+      a `.single()`. That is a fault in the check, not the tool: asking for a
+      document that does not exist proves nothing about a tool whose job is to
+      return one that does.
+    */
+    ["karant_get_document", { document_id: documentId }],
   ] as const;
 
   const results: { name: string; reached: boolean; correct: boolean; detail: string }[] = [];
@@ -278,18 +365,77 @@ try {
     nothing — and because a check that writes to a corpus on every run is a check
     people learn to skip.
   */
-  if (authenticated) {
+  if (!allowWrite) {
+    console.log(
+      "  \x1b[33mSKIP\x1b[0m  karant_add_note — it WRITES to a real project, so it is opt-in.\n" +
+      "        Re-run with --write to exercise it. The note is deleted afterwards.",
+    );
+  } else if (!authenticated) {
+    console.log(
+      "  \x1b[33mSKIP\x1b[0m  karant_add_note — --write was passed, but the token is not a\n" +
+      "        signed-in user, so the write would fail for the wrong reason and prove\n" +
+      "        nothing. See mcp/README.md section 3.",
+    );
+  } else {
     const note = await rpc("tools/call", {
       name: "karant_add_note",
-      arguments: { project_id: projectId, subject: "MCP wire probe", body: "Written by scripts/s6-mcp-checks.mts — a connectivity check, not corpus content." },
+      arguments: {
+        project_id: projectId,
+        subject: NOTE_SUBJECT,
+        body: "Written by scripts/s6-mcp-checks.mts — a connectivity check, not corpus content.",
+      },
     });
-    check("karant_add_note answers", !note.error,
+    /*
+      The SAME standard as the other six. The first version asked only whether
+      this tool answered, so `permission denied for table chunks` — a tool that
+      has never once worked — was recorded as a pass.
+    */
+    check("karant_add_note answers without reporting an error",
+      !note.error && !isError(note.result),
       (textOf(note.result) || JSON.stringify(note.error)).replace(/\s+/g, " ").slice(0, 120));
-  } else {
-    console.log(
-      "  \x1b[33mSKIP\x1b[0m  karant_add_note — it WRITES, and the token is not a signed-in user.\n" +
-      "        Set KARANT_MCP_ACCESS_TOKEN to a user access_token (mcp/README.md §3) and re-run.",
-    );
+
+    /*
+      WRITTEN, THEN REMOVED, AND THE REMOVAL IS REPORTED EITHER WAY.
+
+      A check that leaves rows behind is a check people stop running. The id is
+      read back out of the tool's own reply rather than guessed, so a change in
+      that reply surfaces as "could not clean up" rather than as silent litter.
+
+      The MCP server has no delete tool — `tools/list` returns exactly seven and
+      none of them removes anything, which is correct: an AI client should not be
+      handed a way to delete a client's documents. So cleanup goes through
+      `DIRECT_URL`, the same door `rls-test` and the clearance checks use.
+
+      That connection is the `postgres` role and therefore bypasses RLS. It is
+      acceptable HERE and would not be in `src/`: the only row it touches is one
+      this script created seconds earlier, by id, and the alternative is a test
+      that quietly grows the corpus every time it runs.
+    */
+    const wrote = textOf(note.result).match(/document_id:\s*([0-9a-f-]{36})/i)?.[1];
+    if (!wrote) {
+      console.log("  \x1b[33m      the reply carried no document_id — nothing could be cleaned up\x1b[0m");
+    } else {
+      try {
+        const { default: pg } = await import("pg");
+        const db = new pg.Client({ connectionString: process.env.DIRECT_URL });
+        await db.connect();
+        const del = await db.query("delete from documents where id = $1 returning id", [wrote]);
+        await db.end();
+        check(
+          "the note this check wrote is deleted again",
+          del.rowCount === 1,
+          del.rowCount === 1 ? `${wrote} removed, chunks cascaded` : "the row was not found",
+        );
+      } catch (err) {
+        fail++;
+        console.log(
+          `  \x1b[31mFAIL\x1b[0m  the note this check wrote could NOT be deleted  —  ` +
+          `${err instanceof Error ? err.message : String(err)}\n` +
+          `        It is still there: document_id ${wrote}\n` +
+          `          delete from documents where id = '${wrote}';`,
+        );
+      }
+    }
   }
 
   if (!authenticated) {
