@@ -32,7 +32,7 @@ of clicking. See `prompt/SPRINTS.md` for each, with its evidence.
 | | |
 |---|---|
 | Schema `0001`–`0038` | ✅ applied · 31 tables, RLS on all |
-| Tenant isolation | ✅ **16/16 invariants** (`npm run rls-test`) |
+| Tenant isolation | ⚠️ **23 invariants defined** · last recorded run **16/16, 2026-07-31** — 17–23 have never been run |
 | Agent principal | ✅ user token + `karant.claims` GUC (`0010`) |
 | `anon` / `PUBLIC` reach | ✅ nothing we own (`0008`, `0009`, `0011`) |
 | Ingestion, free path | ✅ `.docx` `.xlsx` `.pptx` text-layer `.pdf` code email |
@@ -126,14 +126,14 @@ Every count below was read from a run, not from memory.
 | `npm run dev` | Next.js dev server |
 | `npm run verify` | thai → zip → ingest → guards → typecheck → build → bundle scan |
 | `npm run env-check` | validate `.env.local` — **28 passed · 0 failed · 6 skipped** |
-| `npm run guards` | static guards — **17 · 0 · 4** (`:bundle` after a build — **18 · 0 · 3**) |
+| `npm run guards` | static guards — **19 · 0 · 4** (`:bundle` after a build — **20 · 0 · 3**) |
 | `npm run typecheck` | TypeScript strict, zero errors |
 | `npm run thai-checks` | **7** Thai invariants, zero dependencies, no network |
 | `npm run zip-checks` | **2** — UTF-8 flag and central-directory handling |
 | `npm run ingest-checks` | **91** — extraction, classification, xlsx records |
 | `npm run gate-checks` | **31** — the coverage gate |
 | `npm run cite-checks` | **18** — citation validation, five drop reasons |
-| `npm run answer-checks` | **37** — the answer contract, orchestration stubbed |
+| `npm run answer-checks` | **38** — the answer contract, orchestration stubbed |
 | `npm run plan-checks` | **50** — the generated build and sprint plans |
 | `npm run export-checks` | **15** — provenance appendix, tamper detection |
 | `npm run mcp-checks` | **10** read-only · **12** with `--write` — the MCP server over the wire |
@@ -142,7 +142,7 @@ Every count below was read from a run, not from memory.
 | `npm run db:push` | apply migrations `0001` → `0038` |
 | `npm run db:types` | regenerate database types |
 | `npm run mcp:inspect` | MCP Inspector — do this before wiring into any AI client |
-| `npm run rls-test` | **destructive.** 16 isolation invariants — see below |
+| `npm run rls-test` | **destructive.** 23 isolation invariants — see below |
 
 ---
 
@@ -230,6 +230,21 @@ embedded fonts. Count pages and images at classify time.
 `npm run rls-test` proves tenant isolation — the artifact you hand a client's
 procurement officer. It is also **destructive**: it inserts into `auth.users`
 and deletes orgs.
+
+**It defines 23 invariants, and only 16 of them have ever been run.**
+`main()` awaits `t1` … `t23` and `record()` is called with `n = 1 … 23`, so a
+clean run prints `23/23`. The last run this repository records is **16/16 on
+2026-07-31** (SPRINTS.md S1), which is four invariants after the 12/12 before it
+— and 17–23 were added afterwards, for the chunk writer (17–19), the coverage
+gate (20–21) and classification-as-security (22–23). No run at 23 is recorded
+anywhere.
+
+Corrected 2026-08-04. This file, `CLAUDE.md` and `PHASE-1.md` all said "16
+isolation invariants — 16/16 passing", which was a count read from prose rather
+than from the file. **The figure matters more than most, because it is the one
+quoted to a client's procurement officer** — and a suite advertised as 16 hides
+that 7 of its checks have never executed. Run it and record the output before
+quoting a number here again.
 
 The estate is **two** Supabase projects — `karant-stage` and `karant-prod` — so
 this suite runs against the same project development uses. That makes the
