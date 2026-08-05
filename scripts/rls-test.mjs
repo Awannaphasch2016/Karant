@@ -2,8 +2,18 @@
 /**
  * Karant — tenant isolation proof.
  *
- * Sixteen invariants: the seven at the bottom of 0001_init.sql, five for the
- * role model in 0003 and 0004, and four for the agent-token route in 0010.
+ * Twenty-three invariants: the seven at the bottom of 0001_init.sql, five for
+ * the role model in 0003 and 0004, four for the agent-token route in 0010,
+ * three for the chunk writer in 0014, two for the coverage gate in 0017, and
+ * two for classification-as-security in 0018.
+ *
+ * COUNT CORRECTED 2026-08-04. This header said "Sixteen" for as long as there
+ * have been more than sixteen, and README.md, CLAUDE.md and PHASE-1.md all
+ * copied it. `record()` is called with n = 1..23 and main() awaits t1..t23, so
+ * a clean run prints 23/23 — but the last run this repository records is 16/16
+ * on 2026-07-31, which predates 17-23. Those seven have never executed.
+ * Run it, and put the output somewhere, before quoting a number again.
+ *
  * These are not unit tests in the usual sense
  * — they are the artifact you hand a client's procurement officer when they ask
  * how you keep one client's engineering IP away from another's. Keep them green
@@ -26,9 +36,15 @@
  * transaction-local `karant.claims` GUC, derived from a run row the caller can
  * already see — and 15 attacks it the way an attacker would.
  *
- * DESTRUCTIVE. It inserts into auth.users and deletes orgs. Point it at a
- * DEDICATED Supabase project (`karant-test`) — never at dev, never at prod.
- * Two guards below make you say so out loud.
+ * DESTRUCTIVE. It inserts into auth.users and deletes orgs.
+ *
+ * CORRECTED 2026-08-04, same reason as the count above. This said "point it at
+ * a DEDICATED Supabase project (`karant-test`) — never at dev" and "two guards
+ * below". Neither is true: `karant-test` was CUT on 2026-08-01, so the estate is
+ * `karant-stage` and `karant-prod` and this suite necessarily runs against the
+ * project development uses — which is precisely why there are now FOUR
+ * interlocks below rather than two, and why interlock 3 (the production
+ * refusal) has no override.
  */
 
 import pg from 'pg'
@@ -55,8 +71,9 @@ if (process.env.KARANT_ALLOW_DESTRUCTIVE_TEST !== '1') {
   console.error(
     [
       'This script inserts into auth.users and deletes orgs.',
-      'Point it at a dedicated karant-test project, then set:',
+      'Point it at karant-stage — NOT prod — then set:',
       '  KARANT_ALLOW_DESTRUCTIVE_TEST=1',
+      '  KARANT_TEST_PROJECT_REF=<the stage ref, which must MATCH the target>',
     ].join('\n'),
   )
   process.exit(1)

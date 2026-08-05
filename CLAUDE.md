@@ -41,7 +41,7 @@ supabase/migrations/0011_routine_lockdown karant_lock_down_routines(), and why
 supabase/migrations/0014_chunk_writer  write_document_chunks — the ONLY way a chunk is written
 supabase/migrations/0032_karant_search single-client assertion; search_chunks delegates
 supabase/migrations/0036_quarantine    ocr_no_transcription excluded from retrieval
-scripts/rls-test.mjs                   16 isolation invariants — 16/16 passing
+scripts/rls-test.mjs                   23 isolation invariants — only 16 have ever been run
 scripts/guards.mjs                     the static guards six acceptance boxes promise
 src/lib/agent/session.ts               the only way the agent reaches Postgres
 src/lib/usage/ledger.ts                the only way usage_ledger is written
@@ -267,13 +267,13 @@ npm run db-checks      # 9 read-only checks against the live schema
 npm run ingest-checks  # 91 — extraction, classification, xlsx records
 npm run gate-checks    # 31 — the coverage gate
 npm run cite-checks    # 18 — citation validation, five drop reasons
-npm run answer-checks  # 37 — the answer contract, vendor stubbed
+npm run answer-checks  # 38 — the answer contract, vendor stubbed
 npm run plan-checks    # 50 — the generated build and sprint plans
 npm run export-checks  # 15 — provenance appendix, tamper detection
 npm run messages-checks # 8 — en.json vs th.json: key parity BOTH ways, placeholders
 npm run mcp-checks     # 10 read-only · 12 with --write — the MCP server, over stdio
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`
-npm run rls-test       # 16 isolation invariants — DESTRUCTIVE, four interlocks
+npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, four interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
 node tools/build-flow-doc.mjs prompt/karant-flow.src.html
 ```

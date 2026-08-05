@@ -15,15 +15,31 @@ from a reading.
 
 ```
 npm run verify        exit 0, zero FAIL lines
-                      thai 7 · zip 2 · ingest 91 · guards 17/0/4
-                      typecheck clean · build 2.8s, 11/11 pages · bundle 18/0/3
+                      thai 7 · zip 2 · ingest 91 · guards 19/0/4
+                      typecheck clean · build 2.8s, 11/11 pages · bundle 20/0/3
 npm run db-checks     9/9          npm run plan-checks    50 · 0
-npm run env-check     28 · 0 · 6   npm run answer-checks  37 · 0
+npm run env-check     28 · 0 · 6   npm run answer-checks  38 · 0
 npm run mcp-checks    10 · 0       npm run gate-checks    31 · 0
   (12 · 0 with --write)            npm run cite-checks    18 · 0
                                    npm run export-checks  15 · 0
 corpus                56 documents · 3,123 chunks · 0 unembedded · 4 projects
 ```
+
+**Corrected 2026-08-04, and the correction is the point.** Three of the numbers
+above were copied forward rather than re-run: `guards` read **17/0/4** (it is
+19), `bundle` read **18/0/3** (it is 20) and `answer-checks` read **37** (it is
+38). S7 added two guards and a check on the same day this checkpoint was
+written, and the block was not regenerated. Every figure here was re-run before
+this edit.
+
+They were all wrong in the safe direction — the suites hold *more* checks than
+the checkpoint claimed — which is exactly why nothing caught them. **A count
+that drifts downward is a suite quietly losing checks and looks identical on the
+page.** Regenerate this block from a run; do not hand-edit it.
+
+The same session found a fourth, and it is not safe in either direction:
+`rls-test` is described throughout this repository as **16 invariants**, and the
+file defines **23**. See `README.md` §"Running the isolation suite" and S1 below.
 
 **Nine boxes remain, and not one is blocked on code that can be written and
 verified today:**
@@ -866,6 +882,16 @@ target's ref instead of merely being non-empty.
       **Canary-tested.** Reverting `karant_claims()` to its pre-`0010` body turns
       13, 14 and 15 red. Invariant 15 gained an `is_agent()` assertion because
       without it the test passed vacuously against a completely dead mechanism.
+
+      ⚠ **This 16/16 is the last recorded run of the suite, and it is no longer
+      the whole suite.** Seven more invariants were added afterwards without a
+      recorded run — 17–19 the chunk writer (idempotent · refuses bad input ·
+      respects tenancy), 20–21 the coverage gate (four states · respects
+      tenancy), 22–23 classification as a security operation. `main()` awaits
+      `t1` … `t23`, so a clean run now prints **23/23**; nothing in this
+      repository has ever printed it. Found 2026-08-04; the count was corrected
+      in `README.md`, `CLAUDE.md` and `PHASE-1.md` in the same change, and this
+      line is left at 16/16 because that is what was measured on the date shown.
 - [x] **S1 item 8 — `usage_ledger` writes with `idempotency_key`.**
       `record_usage()` in `0010`, `src/lib/usage/ledger.ts` app side.
       `usage_ledger` has no INSERT policy for anyone, so the writer is SECURITY
