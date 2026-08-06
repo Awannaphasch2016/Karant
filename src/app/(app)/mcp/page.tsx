@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentOrg } from "@/lib/org/current";
 import { getT } from "@/lib/i18n/dictionary";
 import { SUPABASE_URL, SUPABASE_PUBLIC_KEY } from "@/lib/supabase/public-env";
 import { roleEntry } from "@/lib/auth/clearance";
@@ -26,20 +27,26 @@ export default async function McpPage() {
   const supabase = await createClient();
   const t = await getT();
 
-  const [{ data: whoami }, { data: rows }] = await Promise.all([
-    supabase.rpc("karant_whoami"),
-    /*
-      `refresh_token` is absent on purpose and cannot be added: 0039 revokes
-      SELECT on that column from `authenticated`, so asking for it here would
-      fail the request rather than leak it. The list is metadata only.
-    */
-    supabase
-      .from("mcp_connections")
-      .select("id, label, created_at, last_used_at, revoked_at")
-      .order("created_at", { ascending: false }),
-  ]);
+  /* Row zero until 2026-08-06 — see src/lib/org/config.ts. */
+  const { current: me } = await getCurrentOrg();
 
-  const me = whoami?.[0];
+  /*
+    `refresh_token` is absent on purpose and cannot be added: 0039 revokes
+    SELECT on that column from `authenticated`, so asking for it here would
+    fail the request rather than leak it. The list is metadata only.
+
+    SCOPED TO ONE ORG, and it was not before. RLS limits these rows to the
+    caller's own connections, so the unfiltered list was never a leak — it was
+    every org's connections in one list, under a header naming a single org.
+    A connection is issued FOR an org (0039), so it belongs on that org's page.
+  */
+  const { data: rows } = me
+    ? await supabase
+        .from("mcp_connections")
+        .select("id, label, created_at, last_used_at, revoked_at")
+        .eq("org_id", me.org_id)
+        .order("created_at", { ascending: false })
+    : { data: [] };
   const entry = me?.role ? roleEntry(me.role as string) : undefined;
 
   return (

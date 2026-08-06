@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentOrg } from "@/lib/org/current";
 import { AiComponentRow, type ComponentView } from "./AiComponentRow";
 import { providerEnvStatus } from "./ai-actions";
 import {
@@ -47,8 +48,10 @@ export default async function AdminPage() {
   const supabase = await createClient();
   const t = await getT();
 
-  const { data: whoami } = await supabase.rpc("karant_whoami");
-  const me = whoami?.[0];
+  /* Row zero until 2026-08-06 — see src/lib/org/config.ts. `can_manage_people`
+     is per-org, so an owner of one org and a junior of another was previously
+     admitted or refused here on whichever row came back first. */
+  const { current: me } = await getCurrentOrg();
 
   // Courtesy, not enforcement. Everything below returns empty for anyone who
   // is not admin or owner even with this removed — org_member_list() gates

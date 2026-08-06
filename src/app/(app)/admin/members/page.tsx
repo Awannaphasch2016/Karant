@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentOrg } from "@/lib/org/current";
 import { MemberRow } from "../MemberRow";
 import { AddMemberForm } from "../AddMemberForm";
 import { JoinRequests, type JoinRequestRow } from "../JoinRequests";
@@ -32,8 +33,8 @@ export default async function MembersPage() {
   const supabase = await createClient();
   const t = await getT();
 
-  const { data: whoami } = await supabase.rpc("karant_whoami");
-  const me = whoami?.[0];
+  /* Row zero until 2026-08-06 — see src/lib/org/config.ts. */
+  const { current: me } = await getCurrentOrg();
 
   // Courtesy, not enforcement — org_member_list() returns nothing for anyone
   // else even with this removed.

@@ -14,11 +14,166 @@
     "admin": "Access control",
     "signOut": "Sign out",
     "notBuilt": "Not built yet — lands in sprint {sprint}",
-    "mcp": "MCP Integration"
+    "mcp": "MCP Integration",
+    "factory": "Factory"
   },
   "language": {
     "label": "Language",
     "switchTo": "Switch language to {language}"
+  },
+  "org": {
+    "switcherLabel": "Organisation",
+    "switchFailed": "Could not read your memberships. Reload and try again.",
+    "notAMember": "You are no longer a member of that organisation."
+  },
+  "factory": {
+    "title": "Software factory",
+    "lede": "Every organisation you belong to, and what is on each factory floor.",
+    "band": {
+      "open": "{count} on the floor · nothing advances until someone presses",
+      "idle": "Nothing on the floor",
+      "closed": "Closed for maintenance"
+    },
+    "waitingOnYou": "{count} waiting on you",
+    "onTheFloor": "{count} on the floor",
+    "metric": {
+      "onFloor": "On the floor",
+      "waiting": "Waiting on you",
+      "spend": "Spent on open runs"
+    },
+    "section": {
+      "byProject": "Runs by project",
+      "lines": "Production lines",
+      "history": "Finished runs"
+    },
+    "noRuns": "Nothing is on this floor. A run starts from a project.",
+    "runCount": "{count} run(s)",
+    "needsYou": "Needs you",
+    "lineIdle": "idle",
+    "lineWorking": "working",
+    "unnamedProject": "Untitled project",
+    "gate": {
+      "position": "Gate {stage} of {total}",
+      "draft": "Draft",
+      "review": "Review",
+      "prebuild": "Prebuild",
+      "build": "Build",
+      "validate": "Validate",
+      "release": "Release",
+      "document": "Document",
+      "monitor": "Monitor",
+      "unknown": "Unknown gate"
+    },
+    "row": {
+      "requirement_discovery": "Requirement discovery",
+      "documentation": "Documentation",
+      "feature_development": "Feature development",
+      "code_review": "Code review",
+      "bug_fixing": "Bug fixing",
+      "incident_response": "Incident response"
+    },
+    "artifact": "The document",
+    "bytes": "{count} bytes",
+    "download": "Download",
+    "checksRan": "{count} checks ran",
+    "expectedActual": "expected {expected}, got {actual}",
+    "alsoProduced": "Also produced",
+    "gateLog": "Gate log",
+    "gateLogNote": "Append-only. A gate that was opened is a record of what a person did, and there is no path to edit or remove one.",
+    "costsMoney": "costs money",
+    "cannotRun": "Karant reads and writes documents. It cannot run code, run tests, build, or deploy — every check here is about what a file contains, never about whether what it says is correct.",
+    "validateFailed": "A check did not pass. Read which one below, then either change your input or let Karant try again.",
+    "finished": "Finished",
+    "working": "Working…",
+    "continueTo": "Continue to {gate}",
+    "fixTheInput": "Fix the input",
+    "clearanceTooLow": "Senior and above can advance a run",
+    "onlyYou": "Nothing moves until you press",
+    "assert": {
+      "nonEmpty": "The file is not empty",
+      "contains": "Contains the text your brief asked for",
+      "noPlaceholder": "No placeholder was left unfilled",
+      "nfc": "Text normalised once — NFC, never NFKC",
+      "codepoints": "Characters counted by codepoint, not UTF-16 unit",
+      "roundTrip": "The bytes read back identically",
+      "extension": "The filename ends in a format Karant can write",
+      "saraAm": "ำ is one character, not an NFKC-decomposed pair"
+    },
+    "help": {
+      "draft": {
+        "purpose": "Your brief is written down and nothing has run yet. This step costs nothing.",
+        "you": "Check the brief and the filename. Continue, and Karant will read your brief and write back what it understood."
+      },
+      "review": {
+        "purpose": "Karant read your brief and wrote back what it thinks you asked for, as a short spec.",
+        "you": "Read the spec. If it matches what you meant, continue. If it does not, start a new run with a clearer brief."
+      },
+      "prebuild": {
+        "purpose": "The plan lists exactly what Validate will check later — written down before any money is spent producing the document.",
+        "you": "Read what will be checked. Continue when the bar looks right to you."
+      },
+      "build": {
+        "purpose": "Karant writes the document. This is the step that costs the most.",
+        "you": "Nothing to decide here — this gate opens once the file exists. Continue to have it checked."
+      },
+      "validate": {
+        "purpose": "Karant checked what the file contains against your brief. It did not run the file, and it cannot.",
+        "you": "If every check passed, continue. If one failed, send it back and change your input."
+      },
+      "release": {
+        "purpose": "The file becomes downloadable. It has existed since Build; this gate is where a person agrees it is right.",
+        "you": "Download it and read it. Continue when you are happy to keep it."
+      },
+      "document": {
+        "purpose": "A README is written beside the file recording the brief, the inputs, what was checked, and what could not be.",
+        "you": "Continue to close the run."
+      },
+      "monitor": {
+        "purpose": "The run is finished. Everything it produced stays on this page.",
+        "you": "Nothing left to do."
+      }
+    },
+    "start": {
+      "open": "+ Start a run",
+      "project": "Project",
+      "line": "Production line",
+      "brief": "What do you want?",
+      "briefPlaceholder": "Write a greeting that says \"Hello {NAME}\"",
+      "briefHint": "Put any exact wording in quotes — Karant turns quoted text into a check the document has to pass.",
+      "filename": "Output file",
+      "filenamePlaceholder": "greeting.txt",
+      "filenameHint": ".txt, .md and .html today. .docx and .pdf are not built yet.",
+      "inputs": "Your inputs",
+      "inputsPlaceholder": "NAME=Ploy",
+      "inputsHint": "One NAME=value per line. Anything else on the line is ignored.",
+      "submit": "Start",
+      "starting": "Starting…",
+      "costNote": "Drafting costs nothing. Review and Build call a model."
+    },
+    "error": {
+      "promptTooShort": "Say a little more about what you want — at least a sentence.",
+      "promptTooLong": "That brief is too long. Keep it under 4000 characters.",
+      "badFilename": "That filename cannot be used. No slashes, no leading dot, and it must end in an extension.",
+      "unsupportedFormat": "Karant can write .txt, .md and .html today. .docx needs a ZIP writer and .pdf needs an embedded Thai font — neither exists yet.",
+      "unknownRow": "That production line does not exist.",
+      "projectUnavailable": "That project is not available to you.",
+      "startFailed": "The run could not be started: {error}",
+      "gateRefused": "The database refused to open that gate: {error}",
+      "runUnavailable": "That run is not available to you.",
+      "noNextGate": "There is no gate after this one.",
+      "noModel": "No model is configured for generation. An admin can choose one under Access control.",
+      "artifactUnreadable": "The stored file could not be read back, so it cannot be checked. Press again.",
+      "filenameSpace": "A filename cannot contain spaces. Try greeting.html rather than greeting .html."
+    },
+    "downloadPackage": "Download folder (.zip)",
+    "packageNote": "A git-ready folder: README.md, .gitignore, validation-report.md, the deliverable under output/, and the working papers under docs/.",
+    "historyTruncated": "Showing the {count} most recent. Older runs stay in the database and keep their artifacts.",
+    "status": {
+      "done": "done",
+      "failed": "failed",
+      "abandoned": "abandoned"
+    },
+    "buildPackage": "Build the folder — reopens this run at gate 7"
   },
   "common": {
     "cancel": "Cancel",

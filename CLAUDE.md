@@ -15,10 +15,18 @@ file that is missing. That behaviour is not a feature. It is the product.**
 | `prompt/SPRINTS.md` | **Execution order.** Nine sprints (S0–S8), acceptance criteria each | Start of any work session |
 | `prompt/PHASE-1.md` | Reference spec — what to build and why each decision went that way | Before touching an area |
 | `prompt/karant-flow.html` | The same thing as diagrams, including C4 at four levels | To orient |
+| `prompt/FACTORY.md` | The Software Factory — six production lines, eleven stations, eight human gates. Two thirds of it documents live code that had no spec | Before touching `runs`, `asks`, `/agents` or anything multi-org |
 
 `SPRINTS.md` tells you what is next. `PHASE-1.md` tells you why. Do not
 re-derive a decision that is already written down — and do not overturn one
 without saying so out loud.
+
+**`runs.workflow_row` and `runs.current_function` were designed, encoded in
+`0001`, wired to a UI chip and a dot ribbon, and never written down.** Grepped
+2026-08-06: zero hits in `PHASE-1.md` and `SPRINTS.md`. `FACTORY.md` is where
+they now live. If you find another decision in a `CHECK` constraint with no
+prose behind it, that is the same failure — write it down rather than working
+around it.
 
 ---
 
@@ -48,6 +56,9 @@ supabase/migrations/0042_join_requests  ask to join; a wrong slug answers the sa
 supabase/migrations/0043_join_request_search_path  search_path='' vs inlined SQL helpers
 supabase/migrations/0044_is_agent_search_path  is_agent() un-inlined. COST MEASURED
 supabase/migrations/0045_join_request_unresolved  identical response was not enough
+supabase/migrations/0046_factory_prereq  whoami ORDER BY · visible_project_ids(uuid)
+supabase/migrations/0047_factory_objects run_gates — the ONLY table whose agent
+                                       cage has no escape clause. Read its header
 scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
 scripts/guards.mjs                     the static guards six acceptance boxes promise
 scripts/s8-connect-checks.mjs          proves the credential column is unreadable
@@ -64,6 +75,13 @@ src/messages/en.json · th.json         EVERY user-facing string. Nothing in a c
 src/app/(app)/admin/                   permission dashboard, join queue, add-by-email
 src/app/(app)/mcp/                     self-service MCP connections. Token shown ONCE
 src/app/(app)/agents/                  running-agent dashboard
+src/app/(app)/factory/                 the factory floor. READ-ONLY until the gate pages
+src/lib/factory/config.ts              rows · stations · gates. Copies of CHECKs — see 22
+src/lib/factory/engine.ts              what opening each gate DOES. Gates 2 and 4 cost
+src/lib/factory/assert.ts              what Validate can honestly claim. Read the nfc note
+src/lib/factory/key.ts                 workflow-output keys. NOT in r2/sign.ts, so it is testable
+src/lib/factory/zip.ts                 the ZIP WRITER. STORE-only, no dependency. .docx needs it too
+src/lib/org/                           config (pure pickOrg) · current (getCurrentOrg)
 ```
 
 **A cast is a promise, not a check.** `retrieve.ts` handed PostgREST rows back as
@@ -94,6 +112,31 @@ column revoke only narrows column grants. The migration applied cleanly,
 until `connect-checks` asked `has_column_privilege()` and got `true`. Never
 grant table-level SELECT on a table holding a secret — enumerate the readable
 columns instead, so the secret is excluded by never being included. 0041.
+
+**An R2 object carries NO Content-Type unless you set one, and the default is
+`application/xml`.** `signedRequest` signs a string body and sets no type, so
+every Software Factory artifact was stored untyped — and a browser opening an
+`.html` file declared as XML gets a parse-error page, not a file. It presents
+exactly as "the download is broken" and sends everyone to look at the wrong
+layer. `<a download>` cannot rescue it either: **the attribute is IGNORED for
+cross-origin URLs**, so the link navigates to R2 instead of saving. The fix is
+`response-content-type` and `response-content-disposition` as SIGNED query
+parameters on the presigned GET — they cannot be tampered with after issue.
+Measured 2026-08-06; `src/lib/factory/engine.ts` `downloadUrl()`.
+
+**Sanitise what the product DERIVES; validate what a person TYPED.** A rule
+tightened on the input side breaks every name derived from data stored before
+it. `isSafeArtifactName` began refusing whitespace, and the next repack of a run
+holding `greeting .html` derived `greeting .zip` and threw. A person at a
+keyboard can be told which character to remove; nothing is at a keyboard when
+gate 7 names its archive. `toSafeStem()` in `src/lib/factory/key.ts`.
+
+**A throw inside a server action is a crash page, not a message.** `runStage`
+returns for anything a person can act on, but the helpers under it throw — and
+an unhandled throw reached Next as a stack trace where a sentence beside the
+button belonged. Wrap the work, return the message. And **`.maybeSingle()`
+ERRORS on two rows** rather than returning the newer one, so it is the wrong
+call on any table where a stage can legitimately write twice.
 
 **A `search_path = ''` function may not call a SQL helper that has no `SET`
 clause of its own.** Postgres INLINES a simple `LANGUAGE sql` function, and the
@@ -326,6 +369,14 @@ npm run answer-checks  # 38 — the answer contract, vendor stubbed
 npm run plan-checks    # 50 — the generated build and sprint plans
 npm run export-checks  # 15 — provenance appendix, tamper detection
 npm run messages-checks # 8 — en.json vs th.json: key parity BOTH ways, placeholders
+npm run org-checks     # 15 — the karant-org cookie narrowing (8 static, incl. a
+                       #   canary) plus 0046 in the live schema (7)
+npm run factory-checks # 22 — 0047, BEHAVIOURAL: a real senior, junior, agent and
+                       #   stranger try to open a gate. Rolled back, always
+npm run gate-engine-checks # 32 — the factory's pure logic: object-key traversal,
+                       #   input parsing, substitution, every assertion
+npm run zip-checks     # 15 — the ZIP WRITER, read back by src/lib/ingest/zip.ts.
+                       #   Thai paths, CRC-32 check value, refusals
 npm run connect-checks # 55 — MCP connections, join requests, the agent cage,
                        #   RLS policies, and CROSS-TENANT isolation for both new tables
 npm run mcp-checks     # 10 read-only · 12 with --write — the MCP server, over stdio

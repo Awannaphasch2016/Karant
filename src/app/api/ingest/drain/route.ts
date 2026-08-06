@@ -273,11 +273,27 @@ async function drain(request: NextRequest) {
     // this gets the filename and key without holding anything open.
     const { data: doc } = await supabase
       .from("documents")
-      .select("filename, sha256, storage_key, size_bytes, status, project_id")
+      .select("filename, sha256, storage_key, size_bytes, status, project_id, org_id")
       .eq("id", documentId)
       .maybeSingle();
 
     const filename = doc?.filename ?? "(unknown)";
+
+    /*
+      THE ORG COMES FROM THE DOCUMENT, not from `karant_whoami()`.
+
+      It was `whoami?.[0].org_id` until 2026-08-06. With an empty body this
+      route drains EVERYTHING the caller can see, and `visible_project_ids()`
+      spans every org they belong to — so a two-org drain would have signed
+      every R2 GET with one org's prefix and looked for the other org's objects
+      under it. `objectKey()` would have built a well-formed key to nothing, the
+      fetch would have 404'd, and the document would have been recorded as a
+      storage failure rather than as the bug it was.
+
+      Falls back to the membership row only when the document row itself could
+      not be read, which is a state the extraction branch below already refuses.
+    */
+    const docOrgId = doc?.org_id ?? me.org_id;
 
     /*
       RESUME AT EMBEDDING. DO NOT RE-EXTRACT A DOCUMENT THAT IS ALREADY CHUNKED.
@@ -320,7 +336,7 @@ async function drain(request: NextRequest) {
 
     if (shouldResumeAtEmbedding(existingChunks ?? 0)) {
       const { embedded, error: embedError } = await embedDocument(
-        supabase, documentId, me.org_id, projectId,
+        supabase, documentId, docOrgId, projectId,
       );
       outcomes.push({
         documentId, filename,
@@ -347,7 +363,7 @@ async function drain(request: NextRequest) {
         documents scoped per client, and a public object URL is readable by
         anyone who ever sees it.
       */
-      const url = presign({ method: "GET", key: objectKey(me.org_id, doc.sha256) });
+      const url = presign({ method: "GET", key: objectKey(docOrgId, doc.sha256) });
       const res = await fetch(url, { cache: "no-store" });
       if (!res.ok) throw new Error(`Storage returned ${res.status} for this object.`);
 
@@ -579,7 +595,7 @@ async function drain(request: NextRequest) {
         captionResult = await captionDocumentImages({
           supabase,
           documentId,
-          orgId: me.org_id,
+          orgId: docOrgId,
           projectId,
           images: figures,
           modelId: "claude-haiku-4-5",
@@ -595,7 +611,7 @@ async function drain(request: NextRequest) {
         extraction. On failure the document stays `chunked`, which is honest:
         searchable lexically, not yet dense, and picked up by the next drain.
       */
-      const embedded = await embedDocument(supabase, documentId, me.org_id, projectId);
+      const embedded = await embedDocument(supabase, documentId, docOrgId, projectId);
 
       outcomes.push({
         documentId,

@@ -865,6 +865,73 @@ export type Database = {
           },
         ]
       }
+      factory_switch: {
+        Row: {
+          is_open: boolean
+          note: string | null
+          org_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          is_open?: boolean
+          note?: string | null
+          org_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          is_open?: boolean
+          note?: string | null
+          org_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "factory_switch_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      factory_switch_audit: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: number
+          note: string | null
+          org_id: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          note?: string | null
+          org_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          note?: string | null
+          org_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "factory_switch_audit_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mcp_connections: {
         Row: {
           created_at: string
@@ -1443,6 +1510,58 @@ export type Database = {
           },
         ]
       }
+      run_gates: {
+        Row: {
+          detail: Json
+          id: number
+          opened_at: string
+          opened_by: string
+          org_id: string
+          run_id: string
+          stage: number
+        }
+        Insert: {
+          detail?: Json
+          id?: never
+          opened_at?: string
+          opened_by: string
+          org_id: string
+          run_id: string
+          stage: number
+        }
+        Update: {
+          detail?: Json
+          id?: never
+          opened_at?: string
+          opened_by?: string
+          org_id?: string
+          run_id?: string
+          stage?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "run_gates_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "run_gates_org_id_run_id_fkey"
+            columns: ["org_id", "run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "run_gates_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       runs: {
         Row: {
           assignee_id: string | null
@@ -1857,6 +1976,94 @@ export type Database = {
           },
         ]
       }
+      user_preferences: {
+        Row: {
+          guidance: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          guidance?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          guidance?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      workflow_artifacts: {
+        Row: {
+          byte_size: number
+          created_at: string
+          created_by: string | null
+          filename: string
+          id: string
+          media_type: string
+          org_id: string
+          r2_key: string
+          run_id: string
+          sha256: string
+          stage: number
+          validated_ok: boolean | null
+          validation: Json
+        }
+        Insert: {
+          byte_size: number
+          created_at?: string
+          created_by?: string | null
+          filename: string
+          id?: string
+          media_type: string
+          org_id: string
+          r2_key: string
+          run_id: string
+          sha256: string
+          stage: number
+          validated_ok?: boolean | null
+          validation?: Json
+        }
+        Update: {
+          byte_size?: number
+          created_at?: string
+          created_by?: string | null
+          filename?: string
+          id?: string
+          media_type?: string
+          org_id?: string
+          r2_key?: string
+          run_id?: string
+          sha256?: string
+          stage?: number
+          validated_ok?: boolean | null
+          validation?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_artifacts_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workflow_artifacts_org_id_run_id_fkey"
+            columns: ["org_id", "run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "workflow_artifacts_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       project_coverage: {
@@ -2050,6 +2257,7 @@ export type Database = {
           pending: number
         }[]
       }
+      factory_is_open: { Args: { check_org: string }; Returns: boolean }
       fail_document_extraction: {
         Args: { p_document_id: string; p_error: string }
         Returns: undefined
@@ -2380,7 +2588,9 @@ export type Database = {
           unreferenced: number
         }[]
       }
-      visible_project_ids: { Args: never; Returns: string[] }
+      visible_project_ids:
+        | { Args: never; Returns: string[] }
+        | { Args: { check_org: string }; Returns: string[] }
       write_chunk_embeddings: {
         Args: { p_document_id: string; p_embeddings: Json; p_model?: string }
         Returns: number
