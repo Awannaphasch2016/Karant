@@ -42,18 +42,14 @@ export default async function OnboardingPage() {
     "create an organisation" to someone waiting on one is how a second, empty
     tenant gets made by a person who thinks nothing happened.
 
-    `orgs` is readable here: the pending row exists only when the slug resolved,
-    so the name is already theirs to know. A wrong slug creates no row, this
-    branch never runs, and the two cases stay indistinguishable at the moment of
-    asking — which is the whole point of 0042.
+    `org_my_join_request()` rather than a table read with a join to `orgs`: that
+    join returned NULL every time, because `orgs` is readable only by members and
+    a pending requester is not one. The function returns the slug they typed and
+    deliberately does NOT return `org_id` — whether it resolved is the fact 0045
+    withholds.
   */
-  const { data: pendingRows } = await supabase
-    .from("org_join_requests")
-    .select("id, created_at, org_id, orgs(name)")
-    .eq("state", "pending")
-    .order("created_at", { ascending: false })
-    .limit(1);
-  const waiting = pendingRows?.[0];
+  const { data: pendingRows } = await supabase.rpc("org_my_join_request");
+  const waiting = (pendingRows as { id: string; requested_slug: string; created_at: string }[] | null)?.[0];
 
   return (
     <main className="min-h-screen px-4 py-6">
@@ -69,11 +65,9 @@ export default async function OnboardingPage() {
         {waiting ? (
           <div className="k-card p-7">
             <PendingRequest
-              requestId={waiting.id as string}
-              orgName={
-                (waiting as { orgs?: { name?: string } | null }).orgs?.name ?? null
-              }
-              createdAt={waiting.created_at as string}
+              requestId={waiting.id}
+              slug={waiting.requested_slug}
+              createdAt={waiting.created_at}
             />
           </div>
         ) : (

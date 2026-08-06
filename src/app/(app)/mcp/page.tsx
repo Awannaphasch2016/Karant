@@ -58,7 +58,6 @@ export default async function McpPage() {
         roleLabel={entry ? t(entry.labelKey) : ((me?.role as string) ?? "")}
         clearance={Number(me?.clearance ?? 0)}
         visibleProjects={Number(me?.visible_projects ?? 0)}
-        canAnswerAsks={Boolean(me?.can_answer_asks)}
         supabaseUrl={SUPABASE_URL()}
         supabaseKey={SUPABASE_PUBLIC_KEY()}
         connections={(rows ?? []) as unknown as ConnectionRow[]}

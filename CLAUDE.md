@@ -12,7 +12,7 @@ file that is missing. That behaviour is not a feature. It is the product.**
 
 | File | What it is | When |
 |---|---|---|
-| `prompt/SPRINTS.md` | **Execution order.** Eight sprints (S0–S7), acceptance criteria each | Start of any work session |
+| `prompt/SPRINTS.md` | **Execution order.** Nine sprints (S0–S8), acceptance criteria each | Start of any work session |
 | `prompt/PHASE-1.md` | Reference spec — what to build and why each decision went that way | Before touching an area |
 | `prompt/karant-flow.html` | The same thing as diagrams, including C4 at four levels | To orient |
 
@@ -47,7 +47,8 @@ supabase/migrations/0041_mcp_column_grants  0039's column revoke was a NO-OP. Re
 supabase/migrations/0042_join_requests  ask to join; a wrong slug answers the same
 supabase/migrations/0043_join_request_search_path  search_path='' vs inlined SQL helpers
 supabase/migrations/0044_is_agent_search_path  is_agent() un-inlined. COST MEASURED
-scripts/rls-test.mjs                   23 isolation invariants — only 16 have ever been run
+supabase/migrations/0045_join_request_unresolved  identical response was not enough
+scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
 scripts/guards.mjs                     the static guards six acceptance boxes promise
 scripts/s8-connect-checks.mjs          proves the credential column is unreadable
 src/lib/agent/session.ts               the only way the agent reaches Postgres
@@ -60,7 +61,8 @@ mcp/index.mjs                          MCP server, 7 tools
 src/lib/supabase/database.types.ts     GENERATED — npm run db:types, never by hand
 src/lib/i18n/                          config · dictionary (server) · provider (client)
 src/messages/en.json · th.json         EVERY user-facing string. Nothing in a component
-src/app/(app)/admin/                   permission dashboard
+src/app/(app)/admin/                   permission dashboard, join queue, add-by-email
+src/app/(app)/mcp/                     self-service MCP connections. Token shown ONCE
 src/app/(app)/agents/                  running-agent dashboard
 ```
 
@@ -109,6 +111,16 @@ or accept that no `search_path = ''` function may call it.
 RESTRICTIVE policy on nearly every table and losing inlining touches every
 query: **+2.0% to +5.4%** on RLS-filtered reads, 12 runs each, reproducible.
 Recorded in 0044's header so nobody rediscovers it with a profiler.
+
+**A test that connects through `DIRECT_URL` runs as `postgres`, which carries
+`BYPASSRLS`.** Setting `request.jwt.claims` impersonates a user for
+`auth.uid()` and leaves every POLICY switched off — so a check written that way
+tests SECURITY DEFINER functions honestly (they enforce with their own
+predicate) and tests RLS not at all, while its labels claim otherwise.
+`set_config('role','authenticated',true)` as well, or the policy layer is
+unverified. Found 2026-08-06 in `connect-checks`: a stranger could read another
+user's `mcp_connections` row with claims alone, and could not once the role was
+assumed. The policies were right; the test was weaker than it read.
 
 **Any migration that creates a routine ends with `select
 karant_lock_down_routines();`** — `ALTER DEFAULT PRIVILEGES … REVOKE EXECUTE ON
@@ -303,6 +315,8 @@ npm run db:push        # supabase db push — applies 0001 → 0038
 npm run db:types       # regenerate src/lib/supabase/database.types.ts
 npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY
 npm run db-checks      # 9 read-only checks against the live schema
+npm run clearance-checks # 6 · router-checks 13 · drain-resume-checks 13 — all live,
+                       #   and all UNDOCUMENTED until 2026-08-06. Run them.
 npm run ingest-checks  # 91 — extraction, classification, xlsx records
 npm run gate-checks    # the coverage gate. The count is DATA-DEPENDENT — 31 static
                        #   plus 3 live checks per project in the target database,
@@ -312,7 +326,8 @@ npm run answer-checks  # 38 — the answer contract, vendor stubbed
 npm run plan-checks    # 50 — the generated build and sprint plans
 npm run export-checks  # 15 — provenance appendix, tamper detection
 npm run messages-checks # 8 — en.json vs th.json: key parity BOTH ways, placeholders
-npm run connect-checks # 36 — MCP connections, join requests, the agent cage
+npm run connect-checks # 55 — MCP connections, join requests, the agent cage,
+                       #   RLS policies, and CROSS-TENANT isolation for both new tables
 npm run mcp-checks     # 10 read-only · 12 with --write — the MCP server, over stdio
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`
 npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, four interlocks
@@ -325,13 +340,30 @@ hoisted to the root, and without it the server dies on `Cannot find package
 '@modelcontextprotocol/sdk'`. That was true for weeks while three S6 boxes were
 recorded as "needs a human at a keyboard": nothing had ever run.
 
-**`KARANT_MCP_ACCESS_TOKEN` is not `SUPABASE_ACCESS_TOKEN`.** The first is a
-signed-in USER's `access_token` (a JWT, ~1 hour) and is why every RLS policy
-applies to the MCP server. The second is the Supabase CLI's management PAT
-(`sbp_…`) and serves `db:types` / `db:push`. They shared a name until
-2026-08-04, so the MCP server could never start — PostgREST answered
-`Expected 3 parts in JWT` six times a run. There is no fallback between them,
-deliberately.
+**Three variables, one letter apart, and none falls back to another.**
+
+| variable | what it is | who uses it |
+|---|---|---|
+| `KARANT_MCP_TOKEN` | `krnt_v1.…` — a Karant connection issued on `/mcp`. Does not expire | the MCP server |
+| `KARANT_MCP_ACCESS_TOKEN` | a signed-in USER's `access_token` (a JWT, ~1 hour) | the MCP server, legacy path |
+| `SUPABASE_ACCESS_TOKEN` | the Supabase CLI's management PAT, `sbp_…` | `db:types` · `db:push` |
+
+The last two shared a name until 2026-08-04, so the MCP server could never
+start — PostgREST answered `Expected 3 parts in JWT` six times a run.
+
+**Prefer `KARANT_MCP_TOKEN`, and the reason is a failure mode rather than
+convenience.** An expired `KARANT_MCP_ACCESS_TOKEN` does not error: the server
+starts, all seven tools list, and every query returns NO ROWS because RLS filters
+them. An AI client then tells a person "this project has no documents" about a
+corpus that is fully indexed — the same class of error as reporting absence of a
+clause as absence of an obligation, arriving through a different door. Measured
+2026-08-06: 2,485 minutes dead, `mcp-checks` 6 of 10 failing, nothing anywhere
+saying why.
+
+A connection refreshes itself and reports in to Karant on every refresh, which
+is what makes per-connection revocation reach a machine nobody can walk over to.
+It FAILS CLOSED: a client that cannot reach Karant stops rather than running
+unsupervised. 0039, 0041.
 
 **`JWT_SECRET` must never be in `.env.local`.** A symmetric HS256 secret for
 this project can mint `{"role":"service_role"}`, which carries `BYPASSRLS` and

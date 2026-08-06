@@ -56,7 +56,7 @@ const NAV: NavItem[] = [
     Everyone may pair a client: a connection mints the caller's OWN token, so it
     grants nothing RLS would not already allow. 0039.
   */
-  { href: "/mcp", labelKey: "nav.mcp", show: () => true, sprint: "S7" },
+  { href: "/mcp", labelKey: "nav.mcp", show: () => true, sprint: "S8" },
 ];
 
 /**

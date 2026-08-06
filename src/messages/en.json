@@ -705,12 +705,12 @@
     },
     "pending": {
       "heading": "Waiting for approval",
-      "body": "Your request to join {org} is with that organisation's admins. Nothing is visible to you until one of them approves it.",
-      "bodyUnknown": "Your request is with the organisation's admins. Nothing is visible to you until one of them approves it.",
+      "body": "You asked to join {slug}. An admin or owner there decides — nothing is visible to you until they do.",
       "sentAt": "Sent {when}",
       "withdraw": "Withdraw request",
       "withdrawing": "Withdrawing…",
-      "orCreate": "Or create your own organisation instead"
+      "orCreate": "Or create your own organisation instead",
+      "sameEitherWay": "If that slug was wrong, this screen looks exactly the same. Check it with your colleague if nobody responds."
     }
   },
   "agents": {

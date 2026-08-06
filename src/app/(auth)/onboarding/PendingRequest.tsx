@@ -9,28 +9,33 @@ import { withdrawJoinRequest } from "./actions";
  * What someone sees between asking and being let in.
  *
  * ---------------------------------------------------------------------------
- * THE ORGANISATION IS NAMED ONLY IF THEY GOT THE SLUG RIGHT
+ * IT SHOWS THE SLUG THEY TYPED, AND NEVER THE ORGANISATION'S NAME
  * ---------------------------------------------------------------------------
  *
- * A pending row exists only when the slug resolved, so by the time this screen
- * renders the name is theirs to know — they successfully addressed it. When
- * there is no row (a wrong slug), `JoinOrgForm` shows the same "request sent"
- * confirmation and this screen never appears, which is what keeps the two cases
- * indistinguishable at the moment of asking.
+ * An earlier version tried to name the organisation and could not: `orgs` is
+ * readable only by members (0001) and a pending requester is not one, so the
+ * embedded join returned NULL every time — measured, not reasoned about.
  *
- * Withdrawing is offered because the alternative is a dead end: without it, a
- * person who typed the wrong slug and got no response has no way to try again —
- * 0042 permits one pending request per organisation, and they cannot see which
- * one they are waiting on.
+ * Fetching it with a definer function would have worked and would have been
+ * wrong. This screen renders for a slug that matched nothing exactly as it does
+ * for one that matched (0045), and naming the organisation would break that by
+ * confirming a guess resolved to something real. The slug is what the person
+ * typed, it is the only thing they can check against a colleague, and it tells
+ * nobody anything they did not already supply.
+ *
+ * Withdrawing is offered because the alternative is a dead end. 0045 permits one
+ * pending request PER PERSON, so a mistyped slug would otherwise leave someone
+ * waiting forever on nothing, with no way to ask again — and no way to tell,
+ * because a wrong slug renders this exact screen.
  */
 export function PendingRequest({
   requestId,
-  orgName,
+  slug,
   createdAt,
   onWithdrawn,
 }: {
   requestId: string;
-  orgName: string | null;
+  slug: string;
   createdAt: string;
   onWithdrawn?: () => void;
 }) {
@@ -43,9 +48,10 @@ export function PendingRequest({
     <div>
       <h1 className="text-xl font-bold mb-2">{t("onboarding.pending.heading")}</h1>
       <p className="k-muted text-sm leading-relaxed">
-        {orgName
-          ? t("onboarding.pending.body", { org: orgName })
-          : t("onboarding.pending.bodyUnknown")}
+        {t("onboarding.pending.body", { slug })}
+      </p>
+      <p className="k-muted text-[11px] mt-2 leading-relaxed">
+        {t("onboarding.pending.sameEitherWay")}
       </p>
       <p className="k-muted text-[11px] mt-2 k-tabular">
         {t("onboarding.pending.sentAt", {

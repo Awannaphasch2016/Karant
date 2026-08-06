@@ -3748,6 +3748,167 @@ is_agent                sql  (none)  -> inlined, body calls karant_claims()   <-
 of its own.** 0043 moves `org_request_join` to `public, pg_temp`, which is what
 0001 and 0004 already use for definer functions that lean on helpers.
 
+### Why the pairing round-trip cannot be tested headlessly — measured
+
+Every layer below the UI is verified: schema, column grants, SECURITY DEFINER
+predicates, RLS policies, enumeration-resistance, cross-tenant isolation. The one
+untested link is the chain itself — a real session, packed into `krnt_v1.…`,
+unpacked by `mcp/index.mjs`, refreshed, heartbeated, and answering a tool call.
+
+That was attempted rather than assumed. A throwaway org, user (bcrypt password
+via `pgcrypto`) and membership were created, and sign-in refused:
+
+```
+POST /auth/v1/token?grant_type=password
+  400 captcha_failed — "captcha protection: request disallowed (no captcha_token found)"
+```
+
+**Supabase captcha protection covers sign-IN, not only sign-up.** No Turnstile
+token can be produced outside a browser, and the only ways around it are both
+refused here: the admin API needs the service-role key, and disabling captcha
+means weakening a live project's auth posture to make a test pass.
+
+Worth knowing for later: `grant_type=refresh_token` is NOT captcha-gated —
+measured separately, it answers `400 Refresh token is not valid` rather than
+`captcha_failed`. So the refresh-and-heartbeat half is reachable from a script
+the moment ONE valid refresh token exists; only minting the first session needs
+a browser.
+
+If this ever needs to run in CI, the route is Turnstile's always-pass test keys
+(`1x00000000000000000000AA`) on a separate Supabase project — not on this one.
+
+**The fixture cleaned itself up, and that was checked rather than trusted:** 0
+rows left behind, and `org_members` still carries its 6 enabled triggers, which
+the teardown disables and re-enables. A leaked auth user would be worse than a
+failed test.
+
+### Invariants 17–23 have now been run — 23/23
+
+`rls-test.mjs` defined 23 and the last recorded run was **16/16 on 2026-07-31**.
+Seventeen through twenty-three were written after that run and had never been
+executed once — defined, invoked from `main()`, and unexercised. A written test
+nobody has run is a claim, not evidence, and this repository says so about
+everything else.
+
+Run 2026-08-06 with both interlocks supplied per-command, never from
+`.env.local`: **23/23 passed.** Nothing needed fixing, which is the outcome
+worth recording precisely because it was not knowable beforehand.
+
+What 17–23 cover, and why they are not redundant with `connect-checks`:
+
+| | |
+|---|---|
+| 17–19 | `write_document_chunks` — converges on re-run and drops surplus ordinals; refuses a `char_length` mismatch and unsegmented Thai (`22023`); an agent write and a cross-org write both `42501` |
+| 20 | the coverage gate answers all four states **and closes the `ready=TRUE` trap** — a project with no commercial documents where `check_coverage().ready` is `true` while a commercial question is still refused |
+| 21 | the gate refuses a project the caller cannot see — a gate that answered would leak the project's shape |
+| 22–23 | classification sets sensitivity, **never overwrites a human label**, and cannot be run across a tenant boundary |
+
+**The blast radius was measured, not assumed.** The suite deletes by fixed UUID —
+two test orgs (`0a000000-…`, `0b000000-…`) and six test users — and truncates
+nothing. A census of everything it should not touch was taken before and after:
+2 orgs · 5 projects · 57 documents · 3,124 chunks · 272 ledger rows · 6 enabled
+triggers on `org_members`, **all unchanged**. The trigger count is in there
+because the script disables three triggers during teardown, and a crash between
+disable and enable would leave the schema quietly weakened.
+
+### Cross-tenant isolation, for the doors 0039–0045 added
+
+A stranger who belongs to no organisation is the easy case — they hold no
+permission anywhere, so almost any policy refuses them. The case this product is
+SOLD on is an ADMIN OF ANOTHER SOFTWARE HOUSE, who legitimately holds
+`can_manage_permissions` in their own tenant and must hold nothing in yours.
+
+`connect-checks` now builds a whole second tenant inside a rolled-back
+transaction — its own org, its own owner — and attempts every door from inside
+it. The first assertion is that the fixture is NOT INERT: the rival really does
+hold `can_manage_permissions` in their own org. Without that, every refusal
+below could be passing because the fixture holds no power at all, and the suite
+would read as proof of isolation while proving nothing.
+
+- [x] cannot see our `mcp_connections`
+- [x] cannot read our join queue, by table OR through
+      `org_pending_join_requests()`
+- [x] **cannot approve someone into our organisation** — `not_admin`, and no
+      membership row appears afterwards
+- [x] **cannot add themselves to our organisation** via
+      `org_add_member_by_email()` — the other door into a tenant, and the one
+      that would be easiest to forget
+- [x] the whole rival tenant rolls back, leaving nothing behind
+
+### The tests were weaker than their own labels — corrected
+
+`connect-checks` connects through `DIRECT_URL`, which authenticates as
+`postgres`. That role carries **BYPASSRLS**. Setting `request.jwt.claims`
+impersonates a user for `auth.uid()` and leaves every policy switched off.
+
+So everything asserted about the SECURITY DEFINER functions was honest — they
+enforce with an explicit predicate and would pass with RLS disabled — and
+**nothing had ever exercised the RLS policies on the two new tables**, while
+labels like "a stranger reads nothing" implied otherwise.
+
+Measured before fixing, on a real `mcp_connections` row:
+
+```
+stranger, claims only  -> 1 row   RLS not applied
+stranger, role assumed -> 0 rows  RLS applied, correctly hidden
+```
+
+The policies were right. The test was not testing them.
+
+- [x] `asUser` now does `set_config('role','authenticated',true)` as well as the
+      claims, and puts the role back afterwards so setup statements keep theirs
+- [x] seven policy-level checks added, with savepoints because two of them
+      EXPECT a permission error and an aborted transaction would poison the rest
+- [x] the two that matter most prove 0041 at the layer a real request hits:
+      **not even the owner can `select refresh_token`**, and cannot `update` it
+      either — both `permission denied for table mcp_connections`
+
+**The general rule, now in CLAUDE.md:** a check that reaches Postgres as
+`postgres` and sets only the claims is testing functions, not policies. It is
+the same failure as a green check on a dead code path — it cannot fail for the
+reason its name gives.
+
+### 0045 — the enumeration hole 0042's own test could not see
+
+0042 makes `org_request_join()` answer `sent` for a slug that exists and one
+that does not, and `connect-checks` proved exactly that. The check was correct
+and it measured the wrong moment.
+
+A correct slug also created a pending row, and `join_req_sel_own` lets the
+requester read their own rows. So the RESPONSE was identical and the resulting
+STATE was not:
+
+```
+guess a slug -> revisit /onboarding
+  "Waiting for approval"   -> that organisation exists
+  the join form again      -> it does not
+```
+
+Withdraw, repeat, and one account walks the namespace of a product whose
+customer list is the thing being protected.
+
+- [x] a row is written for EVERY request, `org_id` NULL when nothing matched.
+      The waiting screen is identical either way
+- [x] an unresolved row is invisible to every approver —
+      `org_pending_join_requests()` filters on `org_id = p_org_id` and NULL
+      matches no organisation. Canaried
+- [x] one pending request PER PERSON, not per organisation. The old partial
+      index was `(org_id, user_id)`, and NULL never equals NULL in a unique
+      index, so unresolved rows would not have deduplicated at all
+- [x] the waiting screen names the SLUG THE PERSON TYPED, never the
+      organisation. An earlier version tried to name the org and could not:
+      `orgs` is member-only (0001) and the embedded join returned NULL every
+      time — measured. Fetching it with a definer function would have worked and
+      would have re-opened this hole
+- [x] `connect-checks` now asserts the resulting STATE, not the return value.
+      That is the check that would have caught this
+
+**The lesson is narrower than "test more".** The property was "these two cases
+are indistinguishable", and the test asserted it about the one surface that was
+easy to assert about. Ask where else the difference could show up — a row, a
+screen, a timing, a second request — before believing a response-level check
+proved a system-level property.
+
 ### 0044 — `is_agent()` gets its own SET clause
 
 Raised in 0043, decided 2026-08-06, done here. It edits a function 0001 defines

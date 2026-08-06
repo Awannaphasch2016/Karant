@@ -913,7 +913,8 @@ export type Database = {
           decided_by: string | null
           id: string
           note: string | null
-          org_id: string
+          org_id: string | null
+          requested_slug: string | null
           state: string
           user_id: string
         }
@@ -923,7 +924,8 @@ export type Database = {
           decided_by?: string | null
           id?: string
           note?: string | null
-          org_id: string
+          org_id?: string | null
+          requested_slug?: string | null
           state?: string
           user_id: string
         }
@@ -933,7 +935,8 @@ export type Database = {
           decided_by?: string | null
           id?: string
           note?: string | null
-          org_id?: string
+          org_id?: string | null
+          requested_slug?: string | null
           state?: string
           user_id?: string
         }
@@ -2195,6 +2198,14 @@ export type Database = {
           assigned: boolean
           project_id: string
           project_name: string
+        }[]
+      }
+      org_my_join_request: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          requested_slug: string
         }[]
       }
       org_pending_join_requests: {

@@ -26,21 +26,28 @@ export type ConnectionRow = {
  * above the button rather than beside the result.
  */
 
-/** Tools whose usefulness depends on clearance, so the page can be honest. */
+/*
+  The seven tools, for the page to list.
+
+  An earlier version carried a `needsAsks` flag per tool, scaffolding for a
+  distinction that turned out not to exist: none of the seven is gated on a
+  clearance the caller might lack. `karant_add_note` writes through
+  `write_document_chunks`, which 0003 deliberately puts no clearance floor on —
+  taxing contribution with a role check is how vaults end up empty — and the
+  other six are reads that RLS narrows rather than refuses.
+
+  So what varies between a junior and a manager is the ROWS each tool returns,
+  never which tools they may call. The flag was removed rather than left at
+  `false` everywhere, because a field nobody reads is a claim nobody checks.
+*/
 const TOOLS = [
-  { key: "whoami", name: "karant_whoami", needsAsks: false },
-  { key: "listProjects", name: "karant_list_projects", needsAsks: false },
-  { key: "checkCoverage", name: "karant_check_coverage", needsAsks: false },
-  { key: "search", name: "karant_search", needsAsks: false },
-  { key: "getDecisions", name: "karant_get_decisions", needsAsks: false },
-  { key: "getDocument", name: "karant_get_document", needsAsks: false },
-  /*
-    `karant_add_note` writes through `write_document_chunks`, which every
-    assigned member may call — 0003 deliberately puts no clearance floor on
-    contributing, because taxing uploads with a role check is how vaults end up
-    empty. Listed with the rest, unrestricted, rather than guessed at.
-  */
-  { key: "addNote", name: "karant_add_note", needsAsks: false },
+  { key: "whoami", name: "karant_whoami" },
+  { key: "listProjects", name: "karant_list_projects" },
+  { key: "checkCoverage", name: "karant_check_coverage" },
+  { key: "search", name: "karant_search" },
+  { key: "getDecisions", name: "karant_get_decisions" },
+  { key: "getDocument", name: "karant_get_document" },
+  { key: "addNote", name: "karant_add_note" },
 ] as const;
 
 function when(value: string | null): string | null {
@@ -63,7 +70,6 @@ export function McpPanel({
   roleLabel: string;
   clearance: number;
   visibleProjects: number;
-  canAnswerAsks: boolean;
   supabaseUrl: string;
   supabaseKey: string;
   connections: ConnectionRow[];

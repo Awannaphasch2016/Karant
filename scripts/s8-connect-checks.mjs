@@ -121,10 +121,29 @@ if (!member) {
      values ($1, $2, 'connect-checks probe', 'refresh-original') returning id`,
     [member.user_id, member.org_id])).rows[0];
 
+  /*
+    ASSUMES THE ROLE, not just the claims.
+  
+    Corrected 2026-08-06 after checking. `DIRECT_URL` connects as `postgres`,
+    which carries BYPASSRLS — so setting `request.jwt.claims` alone impersonates
+    a user for `auth.uid()` and leaves every POLICY switched off. The SECURITY
+    DEFINER functions were still tested honestly, because they enforce with an
+    explicit predicate rather than relying on RLS. The policies were not tested
+    at all.
+  
+    Measured at the time: a stranger could read another user's mcp_connections
+    row with claims alone, and could not once the role was assumed. The policies
+    were right; the test was weaker than its own labels claimed.
+  */
   const asUser = async (uid, sql, params) => {
     await client.query("select set_config('request.jwt.claims', $1, true)",
       [JSON.stringify({ sub: uid, role: "authenticated" })]);
-    return client.query(sql, params);
+    await client.query("select set_config('role', 'authenticated', true)");
+    try {
+      return await client.query(sql, params);
+    } finally {
+      await client.query("select set_config('role', 'postgres', true)");
+    }
   };
 
   const live = await asUser(member.user_id,
@@ -196,10 +215,16 @@ if (!member) {
     }
 
     if (stranger) {
+      /* Assumes the role, not just the claims — see the note above. */
       const asUser = async (uid, sql, params) => {
         await client.query("select set_config('request.jwt.claims', $1, true)",
           [JSON.stringify({ sub: uid, role: "authenticated" })]);
-        return client.query(sql, params);
+        await client.query("select set_config('role', 'authenticated', true)");
+        try {
+          return await client.query(sql, params);
+        } finally {
+          await client.query("select set_config('role', 'postgres', true)");
+        }
       };
 
       /* --- the indistinguishability property --------------------------- */
@@ -221,9 +246,36 @@ if (!member) {
       check("CANARY: a NONEXISTENT slug answers 'sent' too — no enumeration",
         fake.rows[0]?.status === "sent", `status=${fake.rows[0]?.status}`);
 
-      const none = (await client.query(
-        `select count(*)::int n from public.org_join_requests where user_id=$1`, [stranger])).rows[0].n;
-      check("...and created nothing", none === 0, `${none} row(s)`);
+      /*
+        THE RESPONSE BEING IDENTICAL IS NOT ENOUGH, and 0042 shipped believing
+        it was. A correct slug used to create a row the requester could see, so
+        revisiting /onboarding answered the question the response refused: guess,
+        look, repeat. 0045 records the ask either way. The check that matters is
+        therefore on the resulting STATE, not the return value.
+      */
+      const afterFake = (await client.query(
+        `select org_id, requested_slug from public.org_join_requests where user_id=$1`,
+        [stranger])).rows;
+      check("CANARY: an unresolved slug still leaves a pending row",
+        afterFake.length === 1, `${afterFake.length} row(s) — the waiting screen must look the same`);
+      check("CANARY: ...with org_id NULL, so no approver ever sees it",
+        afterFake[0]?.org_id === null, `org_id=${afterFake[0]?.org_id}`);
+
+      const mine = await asUser(stranger, `select * from public.org_my_join_request()`, []);
+      check("the waiting screen shows the slug typed, and never whether it resolved",
+        mine.rows.length === 1 && mine.rows[0].requested_slug === "definitely-not-an-org-slug-9f2c"
+          && !("org_id" in mine.rows[0]),
+        Object.keys(mine.rows[0] ?? {}).join(", "));
+
+      /* An unresolved request must be invisible to the approver's queue. */
+      const queueWithFake = existing
+        ? await asUser(existing.user_id, `select * from public.org_pending_join_requests($1)`, [org.id])
+        : { rows: [] };
+      check("CANARY: the unresolved request does NOT appear in any approver's queue",
+        queueWithFake.rows.every((r) => r.email !== "connect-checks-stranger@example.test"),
+        `${queueWithFake.rows.length} row(s) in queue`);
+
+      await client.query(`delete from public.org_join_requests where user_id=$1`, [stranger]);
 
       /* --- facts about yourself ARE distinguished ---------------------- */
       if (existing) {
@@ -336,6 +388,226 @@ if (!member) {
   }
 
   await client.query("rollback");
+}
+
+/* ------------------------------------------------------------------------
+   THE POLICIES THEMSELVES, under the authenticated role.
+
+   Everything above tests SECURITY DEFINER functions, which enforce with an
+   explicit predicate and would pass even with RLS switched off. These are the
+   RLS policies on the two new tables — the layer that holds when somebody
+   reaches PostgREST directly instead of through a function.
+
+   Savepoints, because two of these EXPECT a permission error and an aborted
+   transaction would poison every check after it. Same reason `rls-test.mjs`
+   uses them.
+   ------------------------------------------------------------------------ */
+{
+  const owner = (await client.query(
+    `select user_id, org_id from public.org_members limit 1`)).rows[0];
+  const STRANGER = "00000000-0000-0000-0000-0000000000fe";
+
+  if (!owner) {
+    check("RLS policies on the new tables", false, "no org member to test against");
+  } else {
+    await client.query("begin");
+    const row = (await client.query(
+      `insert into public.mcp_connections (user_id, org_id, label, refresh_token)
+       values ($1, $2, 'policy probe', 'secret-value') returning id`,
+      [owner.user_id, owner.org_id])).rows[0];
+
+    const asRole = async (uid, sql, params) => {
+      await client.query("savepoint p");
+      await client.query("select set_config('request.jwt.claims', $1, true)",
+        [JSON.stringify({ sub: uid, role: "authenticated" })]);
+      await client.query("select set_config('role', 'authenticated', true)");
+      try {
+        return { rows: (await client.query(sql, params)).rows, error: null };
+      } catch (err) {
+        await client.query("rollback to savepoint p");
+        return { rows: [], error: err.message };
+      } finally {
+        await client.query("select set_config('role', 'postgres', true)");
+      }
+    };
+
+    /* --- mcp_connections ------------------------------------------------ */
+    const mine = await asRole(owner.user_id,
+      `select id, label from public.mcp_connections where id = $1`, [row.id]);
+    check("mcp_connections: the owner reads their own connection",
+      mine.rows.length === 1, mine.error ?? `${mine.rows.length} row(s)`);
+
+    const theirs = await asRole(STRANGER,
+      `select id from public.mcp_connections where id = $1`, [row.id]);
+    check("CANARY: mcp_connections: a stranger reads NOTHING",
+      theirs.rows.length === 0, theirs.error ?? `${theirs.rows.length} row(s) — must be 0`);
+
+    const grab = await asRole(owner.user_id,
+      `select refresh_token from public.mcp_connections where id = $1`, [row.id]);
+    check("CANARY: not even the OWNER can select refresh_token",
+      grab.rows.length === 0 && /permission denied/i.test(grab.error ?? ""),
+      grab.error ? grab.error.split("\n")[0] : `returned ${grab.rows.length} row(s) — LEAK`);
+
+    const clobber = await asRole(owner.user_id,
+      `update public.mcp_connections set refresh_token = 'hijack' where id = $1`, [row.id]);
+    check("CANARY: the owner cannot overwrite their own refresh_token either",
+      /permission denied/i.test(clobber.error ?? ""),
+      clobber.error ? clobber.error.split("\n")[0] : "the UPDATE was allowed — LEAK");
+
+    /* --- org_join_requests ---------------------------------------------- */
+    const org = (await client.query(`select id, slug from public.orgs where id = $1`,
+      [owner.org_id])).rows[0];
+    const applicant = (await client.query(
+      `insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+                               email_confirmed_at, created_at, updated_at)
+       values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated',
+               'authenticated', 'policy-probe@example.test', '', now(), now(), now())
+       returning id`)).rows[0].id;
+    await client.query(
+      `insert into public.org_join_requests (org_id, user_id, requested_slug, note)
+       values ($1, $2, $3, 'policy probe')`, [org.id, applicant, org.slug]);
+
+    const own = await asRole(applicant,
+      `select id from public.org_join_requests where user_id = $1`, [applicant]);
+    check("org_join_requests: the requester reads their own request",
+      own.rows.length === 1, own.error ?? `${own.rows.length} row(s)`);
+
+    const admin = await asRole(owner.user_id,
+      `select id from public.org_join_requests where org_id = $1 and state = 'pending'`, [org.id]);
+    check("org_join_requests: an approver reads their org's queue",
+      admin.rows.length >= 1, admin.error ?? `${admin.rows.length} row(s)`);
+
+    const nosy = await asRole(STRANGER,
+      `select id from public.org_join_requests`, []);
+    check("CANARY: org_join_requests: an unrelated user reads NOTHING",
+      nosy.rows.length === 0, nosy.error ?? `${nosy.rows.length} row(s) — must be 0`);
+
+    await client.query("rollback");
+  }
+}
+
+/* ------------------------------------------------------------------------
+   CROSS-TENANT ISOLATION for the two new tables.
+
+   The checks above use a stranger who belongs to no organisation, which is the
+   easy case: they hold no permission anywhere, so almost any policy refuses
+   them. The case this product is SOLD on is different — an ADMIN of another
+   software house, who legitimately holds `can_manage_permissions` for their own
+   organisation and must hold nothing for yours.
+
+   A whole second tenant is built here and rolled back: its own org, its own
+   owner, its own admin. Everything is then attempted from inside it.
+   ------------------------------------------------------------------------ */
+{
+  const home = (await client.query(
+    `select user_id, org_id from public.org_members limit 1`)).rows[0];
+
+  if (!home) {
+    check("cross-tenant isolation", false, "no existing org to isolate from");
+  } else {
+    await client.query("begin");
+
+    const mkUser = async (email) => (await client.query(
+      `insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+                               email_confirmed_at, created_at, updated_at)
+       values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated',
+               'authenticated', $1, '', now(), now(), now())
+       returning id`, [email])).rows[0].id;
+
+    /* --- a rival software house, fully formed --------------------------- */
+    const rivalOrg = (await client.query(
+      `insert into public.orgs (slug, name) values ('rival-co-probe', 'Rival Co')
+       returning id`)).rows[0].id;
+    const rivalAdmin = await mkUser("rival-admin@example.test");
+    await client.query(
+      `insert into public.org_members (org_id, user_id, role) values ($1, $2, 'owner')`,
+      [rivalOrg, rivalAdmin]);
+
+    /* --- and something of ours for them to reach for -------------------- */
+    const ourConn = (await client.query(
+      `insert into public.mcp_connections (user_id, org_id, label, refresh_token)
+       values ($1, $2, 'our laptop', 'our-secret') returning id`,
+      [home.user_id, home.org_id])).rows[0].id;
+
+    const applicant = await mkUser("applicant-probe@example.test");
+    const homeSlug = (await client.query(`select slug from public.orgs where id = $1`,
+      [home.org_id])).rows[0].slug;
+    const ourRequest = (await client.query(
+      `insert into public.org_join_requests (org_id, user_id, requested_slug, note)
+       values ($1, $2, $3, 'let me in') returning id`,
+      [home.org_id, applicant, homeSlug])).rows[0].id;
+
+    const asRole = async (uid, sql, params) => {
+      await client.query("savepoint t");
+      await client.query("select set_config('request.jwt.claims', $1, true)",
+        [JSON.stringify({ sub: uid, role: "authenticated" })]);
+      await client.query("select set_config('role', 'authenticated', true)");
+      try {
+        return { rows: (await client.query(sql, params)).rows, error: null };
+      } catch (err) {
+        await client.query("rollback to savepoint t");
+        return { rows: [], error: err.message };
+      } finally {
+        await client.query("select set_config('role', 'postgres', true)");
+      }
+    };
+
+    /* Sanity: the rival really does hold power in their OWN org. Without this
+       the checks below could pass because the fixture is inert. */
+    const rivalOwns = await asRole(rivalAdmin,
+      `select public.can_manage_permissions($1) as v`, [rivalOrg]);
+    check("the rival admin genuinely holds can_manage_permissions in their OWN org",
+      rivalOwns.rows[0]?.v === true,
+      rivalOwns.error ?? `= ${rivalOwns.rows[0]?.v} — the fixture must not be inert`);
+
+    const rivalOnUs = await asRole(rivalAdmin,
+      `select public.can_manage_permissions($1) as v`, [home.org_id]);
+    check("CANARY: and holds NONE in ours", rivalOnUs.rows[0]?.v === false,
+      rivalOnUs.error ?? `= ${rivalOnUs.rows[0]?.v}`);
+
+    /* --- mcp_connections ------------------------------------------------ */
+    const seesConn = await asRole(rivalAdmin,
+      `select id from public.mcp_connections where id = $1`, [ourConn]);
+    check("CANARY: a rival admin cannot see our MCP connections",
+      seesConn.rows.length === 0, seesConn.error ?? `${seesConn.rows.length} row(s) — must be 0`);
+
+    /* --- org_join_requests, read ---------------------------------------- */
+    const seesQueue = await asRole(rivalAdmin,
+      `select id from public.org_join_requests where org_id = $1`, [home.org_id]);
+    check("CANARY: a rival admin cannot read our join queue",
+      seesQueue.rows.length === 0, seesQueue.error ?? `${seesQueue.rows.length} row(s) — must be 0`);
+
+    const viaFn = await asRole(rivalAdmin,
+      `select * from public.org_pending_join_requests($1)`, [home.org_id]);
+    check("CANARY: ...nor through org_pending_join_requests()",
+      viaFn.rows.length === 0, viaFn.error ?? `${viaFn.rows.length} row(s) — must be 0`);
+
+    /* --- org_join_requests, WRITE. The one that would be worst ---------- */
+    const approves = await asRole(rivalAdmin,
+      `select * from public.org_decide_join($1, true, 'owner')`, [ourRequest]);
+    check("CANARY: a rival admin cannot approve someone into OUR organisation",
+      approves.rows[0]?.status === "not_admin",
+      approves.error ?? `status=${approves.rows[0]?.status} — must be not_admin`);
+
+    const landed = (await client.query(
+      `select count(*)::int n from public.org_members where user_id = $1 and org_id = $2`,
+      [applicant, home.org_id])).rows[0].n;
+    check("CANARY: ...and nobody was added to our organisation",
+      landed === 0, `${landed} membership(s) — must be 0`);
+
+    /* --- add-by-email, the other door into a tenant --------------------- */
+    const adds = await asRole(rivalAdmin,
+      `select * from public.org_add_member_by_email($1, $2, $3)`,
+      [home.org_id, "rival-admin@example.test", "owner"]);
+    check("CANARY: a rival admin cannot add themselves to our organisation",
+      adds.rows[0]?.status === "not_admin",
+      adds.error ?? `status=${adds.rows[0]?.status} — must be not_admin`);
+
+    await client.query("rollback");
+    const leftover = (await client.query(
+      `select count(*)::int n from public.orgs where slug = 'rival-co-probe'`)).rows[0].n;
+    check("the whole rival tenant was rolled back", leftover === 0, `${leftover} left`);
+  }
 }
 
 console.log(`\n${failed === 0 ? "\x1b[32mall verified\x1b[0m" : `\x1b[31m${failed} failed\x1b[0m`}\n`);
