@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { OnboardingForm } from "./OnboardingForm";
 import { SignOutButton } from "./SignOutButton";
+import { PendingRequest } from "./PendingRequest";
 import { getT } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,24 @@ export default async function OnboardingPage() {
   // would create a second one and orphan the first.
   if (memberships.length > 0 && !error) redirect("/projects");
 
+  /*
+    A request already in flight. Shown INSTEAD of the form, because offering
+    "create an organisation" to someone waiting on one is how a second, empty
+    tenant gets made by a person who thinks nothing happened.
+
+    `orgs` is readable here: the pending row exists only when the slug resolved,
+    so the name is already theirs to know. A wrong slug creates no row, this
+    branch never runs, and the two cases stay indistinguishable at the moment of
+    asking — which is the whole point of 0042.
+  */
+  const { data: pendingRows } = await supabase
+    .from("org_join_requests")
+    .select("id, created_at, org_id, orgs(name)")
+    .eq("state", "pending")
+    .order("created_at", { ascending: false })
+    .limit(1);
+  const waiting = pendingRows?.[0];
+
   return (
     <main className="min-h-screen px-4 py-6">
       <div className="max-w-md mx-auto">
@@ -47,7 +66,19 @@ export default async function OnboardingPage() {
           <SignOutButton />
         </div>
 
-        <OnboardingForm email={user.email ?? ""} />
+        {waiting ? (
+          <div className="k-card p-7">
+            <PendingRequest
+              requestId={waiting.id as string}
+              orgName={
+                (waiting as { orgs?: { name?: string } | null }).orgs?.name ?? null
+              }
+              createdAt={waiting.created_at as string}
+            />
+          </div>
+        ) : (
+          <OnboardingForm email={user.email ?? ""} />
+        )}
 
         {error && (
           <p className="k-muted text-xs mt-4 text-center">

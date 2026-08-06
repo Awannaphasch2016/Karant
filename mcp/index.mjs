@@ -93,14 +93,44 @@ const ANON =
  * and says what to do, because a config error that names itself costs minutes
  * and one that does not costs weeks.
  */
+/*
+ * KARANT_MCP_TOKEN — the self-service credential, and the one to use.
+ *
+ * `krnt_v1.<base64url>` wrapping a refresh token and the connection id it was
+ * issued against. Unlike an access token it does not expire: this server mints
+ * a fresh JWT from it about once an hour and reports back to Karant each time,
+ * which is what makes "Revoke" on the MCP Integration page reach a machine
+ * nobody can walk over to. 0039.
+ *
+ * KARANT_MCP_ACCESS_TOKEN remains for the hand-pasted route. It still works and
+ * it still dies after an hour — see the warning printed at startup.
+ */
+const PACKED = process.env.KARANT_MCP_TOKEN?.trim()
 const TOKEN = process.env.KARANT_MCP_ACCESS_TOKEN?.trim()
 const CLI_TOKEN = process.env.SUPABASE_ACCESS_TOKEN?.trim()
 
-if (!SUPABASE_URL || !TOKEN || !ANON) {
+/** Unwrap `krnt_v1.<base64url({r,c})>`. Never throws; the caller reports. */
+function unpackKarantToken(raw) {
+  if (!raw?.startsWith('krnt_v1.')) return { error: 'it does not start with krnt_v1.' }
+  try {
+    const json = Buffer.from(raw.slice('krnt_v1.'.length), 'base64url').toString('utf8')
+    const { r, c } = JSON.parse(json)
+    if (typeof r !== 'string' || typeof c !== 'string' || !r || !c) {
+      return { error: 'the decoded token is missing its refresh token or connection id' }
+    }
+    return { refreshToken: r, connectionId: c }
+  } catch {
+    return { error: 'the value after krnt_v1. is not valid base64url JSON — a truncated copy looks exactly like this' }
+  }
+}
+
+if (!SUPABASE_URL || (!TOKEN && !PACKED) || !ANON) {
   const missing = [
     !SUPABASE_URL && 'NEXT_PUBLIC_SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL)',
     !ANON && 'NEXT_PUBLIC_SUPABASE_ANON_KEY (or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)',
-    !TOKEN && 'KARANT_MCP_ACCESS_TOKEN — a signed-in user access token, no fallback exists',
+    !TOKEN && !PACKED &&
+      'KARANT_MCP_TOKEN — issue one on the MCP Integration page in Karant.\n' +
+      '    (KARANT_MCP_ACCESS_TOKEN, a raw user access token, is still accepted and still expires hourly.)',
   ].filter(Boolean)
 
   const hint = !TOKEN && CLI_TOKEN
@@ -162,9 +192,41 @@ function extractUserJwt(raw) {
   return { jwt }
 }
 
-const extracted = extractUserJwt(TOKEN)
+/*
+ * Two credentials, one of which is a JWT and one of which is not.
+ *
+ * The packed token is unwrapped and NOT validated as a JWT — it does not
+ * contain one. Validating it as though it did is how the old code path would
+ * have rejected the new credential with a message about dot-separated parts.
+ */
+const extracted = PACKED ? unpackKarantToken(PACKED) : extractUserJwt(TOKEN)
 
-if (extracted.error || !extracted.jwt || extracted.jwt.startsWith('sbp_') || extracted.jwt.split('.').length !== 3) {
+if (PACKED && extracted.error) {
+  console.error(
+    `KARANT_MCP_TOKEN is not a Karant connection token.
+  ${extracted.error}
+
+` +
+    `Issue one on the MCP Integration page in Karant and copy the whole value.`,
+  )
+  process.exit(1)
+}
+
+if (!PACKED) {
+  /*
+    The old credential still works and is still a trap: when it expires every
+    tool answers with NO ROWS rather than an error, which reads as an empty
+    corpus rather than a dead token. Measured 2026-08-06 — 2,485 minutes dead,
+    six of ten checks failing, and nothing anywhere saying why.
+  */
+  console.error(
+    'Karant MCP: using KARANT_MCP_ACCESS_TOKEN, which expires in about an hour. ' +
+    'When it does, every tool answers with NO ROWS rather than an error, which ' +
+    'reads as an empty corpus. Issue a KARANT_MCP_TOKEN on the MCP Integration page.',
+  )
+}
+
+if (!PACKED && (extracted.error || !extracted.jwt || extracted.jwt.startsWith('sbp_') || extracted.jwt.split('.').length !== 3)) {
   const why = extracted.error
     ? extracted.error
     : extracted.jwt.startsWith('sbp_')
@@ -222,9 +284,111 @@ function decodeRole(key) {
   }
 }
 
+/*
+ * THE SESSION, AND WHY IT REPORTS IN.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY THIS SERVER TALKS TO KARANT AND NOT ONLY TO SUPABASE
+ * ---------------------------------------------------------------------------
+ *
+ * A refresh token can mint access tokens against Supabase forever, with no
+ * involvement from Karant at all. That is convenient and it is exactly why the
+ * heartbeat exists: a credential nobody can call back is a credential nobody
+ * can revoke. So every refresh is followed by `mcp_heartbeat()`, which
+ *
+ *   · returns `revoked` — and this process exits when it sees true, so
+ *     "Revoke" on the MCP Integration page reaches a laptop in another country
+ *     within one refresh interval;
+ *   · carries the ROTATED refresh token back, because Supabase issues a new one
+ *     on every grant and a stale stored copy would leave the owner unable to
+ *     end the session they are looking at;
+ *   · stamps `last_used_at`, which is how an unrecognised session becomes
+ *     visible to the person who owns it.
+ *
+ * It FAILS CLOSED. A heartbeat that cannot be delivered stops the server rather
+ * than letting it run unsupervised on a token that may already be revoked —
+ * the opposite of the old behaviour, where an expired token produced a server
+ * that answered every question with silence.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY `accessToken` AND NOT A STATIC HEADER
+ * ---------------------------------------------------------------------------
+ *
+ * `global.headers` is captured once at construction. supabase-js calls
+ * `accessToken()` per request instead, so a token that rotates mid-session is
+ * picked up without rebuilding the client or restarting anything.
+ */
+const REFRESH_MARGIN_MS = 120_000
+
+let session = PACKED
+  ? { jwt: null, expiresAt: 0, refreshToken: extracted.refreshToken, connectionId: extracted.connectionId }
+  : { jwt: USER_JWT, expiresAt: Number.POSITIVE_INFINITY, refreshToken: null, connectionId: null }
+
+function stop(reason) {
+  console.error(`Karant MCP stopping: ${reason}`)
+  process.exit(1)
+}
+
+async function heartbeat(jwt, connectionId, refreshToken) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/mcp_heartbeat`, {
+    method: 'POST',
+    headers: {
+      apikey: ANON,
+      Authorization: `Bearer ${jwt}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ p_connection_id: connectionId, p_refresh_token: refreshToken }),
+  })
+  if (!res.ok) throw new Error(`heartbeat returned ${res.status}`)
+  const rows = await res.json()
+  /* An unknown or deleted connection reports revoked — see 0039. */
+  return rows?.[0]?.revoked !== false
+}
+
+async function currentJwt() {
+  if (session.jwt && Date.now() < session.expiresAt - REFRESH_MARGIN_MS) return session.jwt
+  if (!session.refreshToken) return session.jwt
+
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: { apikey: ANON, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: session.refreshToken }),
+  })
+  if (!res.ok) {
+    stop(
+      `the connection could not be refreshed (${res.status}). It may have been revoked, ` +
+      `or the token may belong to a different Supabase project. Issue a new one on the ` +
+      `MCP Integration page.`,
+    )
+  }
+  const data = await res.json()
+  if (!data.access_token || !data.refresh_token) stop('the refresh response carried no session')
+
+  session = {
+    ...session,
+    jwt: data.access_token,
+    /* `expires_in` is seconds and Supabase currently sends 3600. */
+    expiresAt: Date.now() + Number(data.expires_in ?? 3600) * 1000,
+    refreshToken: data.refresh_token,
+  }
+
+  let revoked
+  try {
+    revoked = await heartbeat(session.jwt, session.connectionId, session.refreshToken)
+  } catch (err) {
+    stop(`Karant could not be reached to confirm this connection is still allowed (${err.message}).`)
+  }
+  if (revoked) stop('this connection has been revoked. Issue a new one on the MCP Integration page.')
+
+  return session.jwt
+}
+
 const db = createClient(SUPABASE_URL, ANON, {
-  /* USER_JWT, not TOKEN: the raw variable may have been the cookie blob. */
-  global: { headers: { Authorization: `Bearer ${USER_JWT}` } },
+  /*
+    A rotating token needs a callback; a pasted one does not move, so it is
+    returned as-is and the server behaves exactly as it did before.
+  */
+  accessToken: () => currentJwt(),
   auth: { persistSession: false, autoRefreshToken: false },
 })
 

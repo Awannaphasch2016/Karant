@@ -865,6 +865,88 @@ export type Database = {
           },
         ]
       }
+      mcp_connections: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          last_used_at: string | null
+          org_id: string
+          refresh_token: string
+          revoked_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label: string
+          last_used_at?: string | null
+          org_id: string
+          refresh_token: string
+          revoked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          last_used_at?: string | null
+          org_id?: string
+          refresh_token?: string
+          revoked_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_connections_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      org_join_requests: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          id: string
+          note: string | null
+          org_id: string
+          state: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          note?: string | null
+          org_id: string
+          state?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          id?: string
+          note?: string | null
+          org_id?: string
+          state?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_join_requests_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_members: {
         Row: {
           created_at: string
@@ -2061,6 +2143,18 @@ export type Database = {
           visible_projects: number
         }[]
       }
+      mcp_heartbeat: {
+        Args: { p_connection_id: string; p_refresh_token: string }
+        Returns: {
+          revoked: boolean
+        }[]
+      }
+      mcp_revoke: {
+        Args: { p_connection_id: string }
+        Returns: {
+          refresh_token: string
+        }[]
+      }
       my_org_list: {
         Args: never
         Returns: {
@@ -2069,6 +2163,18 @@ export type Database = {
           org_id: string
           role: string
           slug: string
+        }[]
+      }
+      org_add_member_by_email: {
+        Args: { p_email: string; p_org_id: string; p_role: string }
+        Returns: {
+          status: string
+        }[]
+      }
+      org_decide_join: {
+        Args: { p_approve: boolean; p_request_id: string; p_role?: string }
+        Returns: {
+          status: string
         }[]
       }
       org_member_list: {
@@ -2089,6 +2195,22 @@ export type Database = {
           assigned: boolean
           project_id: string
           project_name: string
+        }[]
+      }
+      org_pending_join_requests: {
+        Args: { p_org_id: string }
+        Returns: {
+          created_at: string
+          email: string
+          id: string
+          note: string
+          user_id: string
+        }[]
+      }
+      org_request_join: {
+        Args: { p_note?: string; p_slug: string }
+        Returns: {
+          status: string
         }[]
       }
       platform_org_list: {

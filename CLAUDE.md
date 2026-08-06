@@ -41,8 +41,15 @@ supabase/migrations/0011_routine_lockdown karant_lock_down_routines(), and why
 supabase/migrations/0014_chunk_writer  write_document_chunks — the ONLY way a chunk is written
 supabase/migrations/0032_karant_search single-client assertion; search_chunks delegates
 supabase/migrations/0036_quarantine    ocr_no_transcription excluded from retrieval
+supabase/migrations/0039_mcp_connections  self-service MCP credentials, revocable
+supabase/migrations/0040_add_member_by_email  add a person WITHOUT the Supabase editor
+supabase/migrations/0041_mcp_column_grants  0039's column revoke was a NO-OP. Read it
+supabase/migrations/0042_join_requests  ask to join; a wrong slug answers the same
+supabase/migrations/0043_join_request_search_path  search_path='' vs inlined SQL helpers
+supabase/migrations/0044_is_agent_search_path  is_agent() un-inlined. COST MEASURED
 scripts/rls-test.mjs                   23 isolation invariants — only 16 have ever been run
 scripts/guards.mjs                     the static guards six acceptance boxes promise
+scripts/s8-connect-checks.mjs          proves the credential column is unreadable
 src/lib/agent/session.ts               the only way the agent reaches Postgres
 src/lib/usage/ledger.ts                the only way usage_ledger is written
 src/lib/answer/answer.ts               the three states, in order: gate → retrieve → generate → validate
@@ -70,6 +77,38 @@ now compares `pg_proc.proargnames` against what the file reads.
 
 **If a task appears to require changing a policy in `0001`–`0038`, stop and
 raise it.** Those encode decisions that took a full review to reach.
+
+**A column-level `REVOKE` cannot subtract from a table-level `GRANT`.** 0039 shipped
+
+```sql
+grant select, insert, update, delete on mcp_connections to authenticated;
+revoke select (refresh_token) on mcp_connections from authenticated;
+```
+
+and its own comment called the second line load-bearing. Postgres accepts both
+and the second does NOTHING: a table-level SELECT covers every column, and a
+column revoke only narrows column grants. The migration applied cleanly,
+`db push` reported success, and a live credential was readable through PostgREST
+until `connect-checks` asked `has_column_privilege()` and got `true`. Never
+grant table-level SELECT on a table holding a secret — enumerate the readable
+columns instead, so the secret is excluded by never being included. 0041.
+
+**A `search_path = ''` function may not call a SQL helper that has no `SET`
+clause of its own.** Postgres INLINES a simple `LANGUAGE sql` function, and the
+inlined body is parsed in the CALLER's search_path — so an unqualified call
+inside that body fails, naming a function nobody wrote a line about. Qualifying
+the CALL does not help; it is the body that fails.
+
+`is_agent()` was the one that bit, in 0042: its body calls `karant_claims()`
+unqualified. **0044 gave it its own `SET`, so it is safe from any caller now** —
+`can_manage_permissions`, `karant_clearance` and `is_org_member` already were.
+The rule still holds for any NEW `LANGUAGE sql` helper: give it a `SET` clause,
+or accept that no `search_path = ''` function may call it.
+
+0044's cost was measured rather than assumed, because `is_agent()` sits in a
+RESTRICTIVE policy on nearly every table and losing inlining touches every
+query: **+2.0% to +5.4%** on RLS-filtered reads, 12 runs each, reproducible.
+Recorded in 0044's header so nobody rediscovers it with a profiler.
 
 **Any migration that creates a routine ends with `select
 karant_lock_down_routines();`** — `ALTER DEFAULT PRIVILEGES … REVOKE EXECUTE ON
@@ -265,12 +304,15 @@ npm run db:types       # regenerate src/lib/supabase/database.types.ts
 npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY
 npm run db-checks      # 9 read-only checks against the live schema
 npm run ingest-checks  # 91 — extraction, classification, xlsx records
-npm run gate-checks    # 31 — the coverage gate
+npm run gate-checks    # the coverage gate. The count is DATA-DEPENDENT — 31 static
+                       #   plus 3 live checks per project in the target database,
+                       #   so it grows as the stage corpus does. 37 on 2026-08-06.
 npm run cite-checks    # 18 — citation validation, five drop reasons
 npm run answer-checks  # 38 — the answer contract, vendor stubbed
 npm run plan-checks    # 50 — the generated build and sprint plans
 npm run export-checks  # 15 — provenance appendix, tamper detection
 npm run messages-checks # 8 — en.json vs th.json: key parity BOTH ways, placeholders
+npm run connect-checks # 36 — MCP connections, join requests, the agent cage
 npm run mcp-checks     # 10 read-only · 12 with --write — the MCP server, over stdio
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`
 npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, four interlocks

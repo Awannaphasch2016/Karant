@@ -1,0 +1,351 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useT } from "@/lib/i18n/provider";
+import { createConnection, revokeConnection } from "./actions";
+
+export type ConnectionRow = {
+  id: string;
+  label: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+};
+
+/**
+ * The whole pairing surface: what you can reach, how to pair, what is paired.
+ *
+ * ---------------------------------------------------------------------------
+ * THE TOKEN IS SHOWN ONCE AND THE PAGE SAYS SO BEFORE IT IS ISSUED
+ * ---------------------------------------------------------------------------
+ *
+ * Karant stores the refresh token behind a column-level revoke and never reads
+ * it back to a browser, so "show it again" is not a feature that was skipped —
+ * there is no request shape that could serve it. Telling someone that AFTER
+ * they have clicked away is how a support ticket starts, so the warning sits
+ * above the button rather than beside the result.
+ */
+
+/** Tools whose usefulness depends on clearance, so the page can be honest. */
+const TOOLS = [
+  { key: "whoami", name: "karant_whoami", needsAsks: false },
+  { key: "listProjects", name: "karant_list_projects", needsAsks: false },
+  { key: "checkCoverage", name: "karant_check_coverage", needsAsks: false },
+  { key: "search", name: "karant_search", needsAsks: false },
+  { key: "getDecisions", name: "karant_get_decisions", needsAsks: false },
+  { key: "getDocument", name: "karant_get_document", needsAsks: false },
+  /*
+    `karant_add_note` writes through `write_document_chunks`, which every
+    assigned member may call — 0003 deliberately puts no clearance floor on
+    contributing, because taxing uploads with a role check is how vaults end up
+    empty. Listed with the rest, unrestricted, rather than guessed at.
+  */
+  { key: "addNote", name: "karant_add_note", needsAsks: false },
+] as const;
+
+function when(value: string | null): string | null {
+  if (!value) return null;
+  return new Date(value).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" });
+}
+
+export function McpPanel({
+  hasOrg,
+  orgName,
+  roleLabel,
+  clearance,
+  visibleProjects,
+  supabaseUrl,
+  supabaseKey,
+  connections,
+}: {
+  hasOrg: boolean;
+  orgName: string;
+  roleLabel: string;
+  clearance: number;
+  visibleProjects: number;
+  canAnswerAsks: boolean;
+  supabaseUrl: string;
+  supabaseKey: string;
+  connections: ConnectionRow[];
+}) {
+  const t = useT();
+  const [label, setLabel] = useState("");
+  const [password, setPassword] = useState("");
+  const [issued, setIssued] = useState<{ label: string; token: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  const token = issued?.token ?? "krnt_v1.…";
+
+  function copy(text: string, id: string) {
+    void navigator.clipboard.writeText(text);
+    setCopied(id);
+    setTimeout(() => setCopied((c) => (c === id ? null : c)), 1800);
+  }
+
+  const CONFIGS: { key: string; path: string; body: string }[] = [
+    {
+      key: "claudeCode",
+      path: "claude mcp add",
+      body:
+        `claude mcp add karant \\\n` +
+        `  --env KARANT_MCP_TOKEN=${token} \\\n` +
+        `  --env NEXT_PUBLIC_SUPABASE_URL=${supabaseUrl} \\\n` +
+        `  --env NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${supabaseKey} \\\n` +
+        `  -- npx -y @karant/mcp`,
+    },
+    {
+      key: "claudeDesktop",
+      path: "claude_desktop_config.json",
+      body: JSON.stringify(
+        {
+          mcpServers: {
+            karant: {
+              command: "npx",
+              args: ["-y", "@karant/mcp"],
+              env: {
+                KARANT_MCP_TOKEN: token,
+                NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
+                NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabaseKey,
+              },
+            },
+          },
+        },
+        null,
+        2,
+      ),
+    },
+    {
+      key: "cline",
+      path: "cline_mcp_settings.json",
+      body: JSON.stringify(
+        {
+          mcpServers: {
+            karant: {
+              command: "npx",
+              args: ["-y", "@karant/mcp"],
+              env: {
+                KARANT_MCP_TOKEN: token,
+                NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
+                NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabaseKey,
+              },
+            },
+          },
+        },
+        null,
+        2,
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-8">
+      {/* --- what this connection reaches ---------------------------------- */}
+      <section className="k-card p-5">
+        <h2 className="text-sm font-bold mb-3">{t("mcp.who.heading")}</h2>
+        <div className="flex gap-6 flex-wrap text-sm">
+          <Stat label={t("mcp.who.org")} value={orgName || "—"} />
+          <Stat label={t("mcp.who.role")} value={roleLabel || "—"} />
+          <Stat label={t("mcp.who.clearance")} value={String(clearance)} />
+          <Stat label={t("mcp.who.projects")} value={visibleProjects.toLocaleString("en-GB")} />
+        </div>
+        <p className="k-muted text-xs mt-3 leading-relaxed">{t("mcp.who.note")}</p>
+      </section>
+
+      {/* --- the tools ------------------------------------------------------ */}
+      <section>
+        <h2 className="text-sm font-bold mb-2">{t("mcp.tools.heading")}</h2>
+        <div className="k-card overflow-x-auto">
+          <table className="w-full text-sm min-w-[34rem]">
+            <tbody>
+              {TOOLS.map((tool) => (
+                <tr key={tool.key} style={{ borderTop: "1px solid var(--line)" }}>
+                  <td className="px-4 py-2.5 k-mono text-xs whitespace-nowrap">{tool.name}</td>
+                  <td className="px-4 py-2.5 k-muted text-xs">{t(`mcp.tools.${tool.key}`)}</td>
+                  <td className="px-4 py-2.5 text-right">
+                    <span className="k-chip k-chip-verify">{t("mcp.tools.available")}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* --- create --------------------------------------------------------- */}
+      <section>
+        <h2 className="text-sm font-bold mb-1">{t("mcp.create.heading")}</h2>
+        <p className="k-muted text-sm max-w-2xl mb-3 leading-relaxed">{t("mcp.create.lede")}</p>
+
+        {!hasOrg ? (
+          <p className="k-card p-4 text-sm k-muted">{t("mcp.error.noOrg")}</p>
+        ) : (
+          <div className="k-card p-4 space-y-3 max-w-lg">
+            <label className="flex flex-col gap-1">
+              <span className="text-xs k-muted">{t("mcp.create.label")}</span>
+              <input
+                className="k-select px-3 py-2 text-sm"
+                value={label}
+                maxLength={60}
+                placeholder={t("mcp.create.labelPlaceholder")}
+                onChange={(e) => setLabel(e.target.value)}
+                disabled={pending}
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-xs k-muted">{t("mcp.create.password")}</span>
+              <input
+                type="password"
+                className="k-select px-3 py-2 text-sm"
+                value={password}
+                autoComplete="current-password"
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={pending}
+              />
+              <span className="k-muted text-[11px] leading-relaxed">
+                {t("mcp.create.passwordNote")}
+              </span>
+            </label>
+
+            {error && (
+              <p className="text-sm px-3 py-2 rounded" role="alert"
+                 style={{ background: "var(--crit-bg)", color: "var(--crit)", borderLeft: "2px solid var(--crit)" }}>
+                {error}
+              </p>
+            )}
+
+            <button
+              type="button"
+              className="k-btn px-4 py-2 text-sm"
+              disabled={pending || !label.trim() || !password}
+              onClick={() =>
+                start(async () => {
+                  setError(null);
+                  const r = await createConnection(label, password);
+                  setPassword("");
+                  if (!r.ok) { setError(r.message); return; }
+                  setIssued({ label: r.connection.label, token: r.token });
+                  setLabel("");
+                })
+              }
+            >
+              {pending ? t("mcp.create.submitting") : t("mcp.create.submit")}
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* --- the token, once ------------------------------------------------ */}
+      {issued && (
+        <section className="k-card p-4" style={{ borderLeft: "3px solid var(--verify)" }}>
+          <h2 className="text-sm font-bold">{t("mcp.issued.heading")}</h2>
+          <p className="k-muted text-xs mt-1 mb-2 leading-relaxed">{t("mcp.issued.note")}</p>
+          <div className="flex items-start gap-2 flex-wrap">
+            <code className="k-mono text-xs break-all flex-1 p-2 rounded"
+                  style={{ background: "var(--ink2, #f4f6f4)" }}>
+              {issued.token}
+            </code>
+            <button type="button" className="k-btn-ghost text-xs px-3 py-1.5"
+                    onClick={() => copy(issued.token, "token")}>
+              {copied === "token" ? t("mcp.issued.copied") : t("mcp.issued.copy")}
+            </button>
+          </div>
+          <button type="button" className="k-btn-ghost text-xs px-3 py-1.5 mt-3"
+                  onClick={() => setIssued(null)}>
+            {t("mcp.issued.done")}
+          </button>
+        </section>
+      )}
+
+      {/* --- where to paste it ---------------------------------------------- */}
+      <section>
+        <h2 className="text-sm font-bold mb-2">{t("mcp.clients.heading")}</h2>
+        <div className="space-y-3">
+          {CONFIGS.map((c) => (
+            <div key={c.key} className="k-card p-3">
+              <div className="flex items-baseline justify-between gap-3 flex-wrap mb-1.5">
+                <span className="text-sm font-semibold">{t(`mcp.clients.${c.key}`)}</span>
+                <span className="k-mono text-[11px] k-muted">{c.path}</span>
+                <button type="button" className="k-btn-ghost text-[11px] px-2 py-1 ml-auto"
+                        onClick={() => copy(c.body, c.key)}>
+                  {copied === c.key ? t("mcp.issued.copied") : t("mcp.issued.copy")}
+                </button>
+              </div>
+              <pre className="k-mono text-[11px] overflow-x-auto p-2 rounded"
+                   style={{ background: "var(--ink2, #f4f6f4)" }}>{c.body}</pre>
+            </div>
+          ))}
+        </div>
+        <p className="k-muted text-xs mt-2">{t("mcp.clients.restartNote")}</p>
+      </section>
+
+      {/* --- expiry --------------------------------------------------------- */}
+      <section className="k-card p-4">
+        <h2 className="text-sm font-bold mb-1">{t("mcp.expiry.heading")}</h2>
+        <p className="k-muted text-sm leading-relaxed">{t("mcp.expiry.body")}</p>
+      </section>
+
+      {/* --- existing connections ------------------------------------------- */}
+      <section>
+        <h2 className="text-sm font-bold mb-2">{t("mcp.list.heading")}</h2>
+        {connections.length === 0 ? (
+          <p className="k-card p-4 text-sm k-muted">{t("mcp.list.none")}</p>
+        ) : (
+          <ul className="space-y-2">
+            {connections.map((c) => {
+              const revoked = Boolean(c.revoked_at);
+              return (
+                <li key={c.id} className="k-card p-3 flex items-start justify-between gap-3 flex-wrap">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-semibold text-sm">{c.label}</span>
+                      <span className={`k-chip ${revoked ? "k-chip-quiet" : "k-chip-verify"}`}>
+                        {revoked ? t("mcp.list.revokedChip") : t("mcp.list.active")}
+                      </span>
+                    </div>
+                    <div className="k-muted text-[11px] mt-1 k-tabular">
+                      {t("mcp.list.created", { when: when(c.created_at) ?? "" })}
+                      {" · "}
+                      {c.last_used_at
+                        ? t("mcp.list.lastUsed", { when: when(c.last_used_at) ?? "" })
+                        : t("mcp.list.neverUsed")}
+                      {revoked && ` · ${t("mcp.list.revoked", { when: when(c.revoked_at) ?? "" })}`}
+                    </div>
+                  </div>
+                  {!revoked && (
+                    <button
+                      type="button"
+                      className="k-btn-ghost text-xs px-3 py-1.5 shrink-0"
+                      style={{ color: "var(--crit)" }}
+                      disabled={pending}
+                      onClick={() =>
+                        start(async () => {
+                          setError(null);
+                          if (!window.confirm(t("mcp.list.revokeConfirm"))) return;
+                          const r = await revokeConnection(c.id);
+                          if (!r.ok) setError(r.message);
+                        })
+                      }
+                    >
+                      {pending ? t("mcp.list.revoking") : t("mcp.list.revoke")}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div className="k-muted text-[11px] uppercase tracking-wide">{label}</div>
+      <div className="k-tabular font-bold">{value}</div>
+    </div>
+  );
+}
