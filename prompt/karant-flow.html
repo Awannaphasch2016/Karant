@@ -880,7 +880,30 @@ project_members · permission_audit
 
 -- typed rows from stage 17
 corrections · defects · test_cases · risks · traceability
-cost_lines · payment_milestones · sla_terms</pre>
+cost_lines · payment_milestones · sla_terms
+
+-- getting people and machines in  (0039–0045)
+mcp_connections(id, user_id, org_id, label,
+                refresh_token,          ← a LIVE credential. SELECT and UPDATE are
+                                          revoked at COLUMN level from authenticated
+                                          and anon, so no request shape returns it —
+                                          not to an attacker, not to its owner.
+                                          Reachable only through mcp_heartbeat() /
+                                          mcp_revoke(), both owner-scoped.
+                last_used_at, revoked_at)
+   ↑ 0039 shipped `revoke select (refresh_token)` AFTER a table-level GRANT SELECT
+     and it did NOTHING — a column revoke cannot subtract from a table grant.
+     0041 enumerates the readable columns instead. Never grant table-level SELECT
+     on a table holding a secret.
+
+org_join_requests(id, org_id ← NULLABLE, user_id, requested_slug,
+                  note, state, decided_at, decided_by)
+   ↑ org_id is NULL when the slug matched nothing, and the row is written ANYWAY.
+     Without that, a correct guess left a pending row a requester could see and a
+     wrong one did not — enumeration in two steps, against the one list this
+     product exists to keep private. No INSERT policy: writes go through
+     org_request_join(), because an INSERT policy would need the caller to supply
+     an org_id, and knowing one means first resolving a slug.</pre>
 
     <h3>Three schema fixes — all three are already applied</h3>
     <div class="note ok">
@@ -1023,13 +1046,90 @@ cost_lines · payment_milestones · sla_terms</pre>
         </tbody>
       </table>
     </div>
+    <div class="note bad">
+      <b>Corrected 2026-08-06 — nothing is minted.</b> This said an MCP token was
+      &ldquo;minted with the same <code>karant.*</code> claims as an agent&rdquo;. Karant cannot mint
+      tokens and never could: <code>0010</code> measured that ES256 signs every access token on
+      this project and its private half never leaves Supabase, while the legacy HS256 secret
+      can sign <code>{"role":"service_role"}</code> — which carries <code>BYPASSRLS</code> and
+      would switch off the very cage the sentence claimed to rely on.
+    </div>
     <div class="note ok">
-      <b>The RLS already carries this.</b> An MCP token is minted with the same
-      <code>karant.org_id</code> / <code>client_id</code> / <code>project_id</code> claims as
-      an agent, so the existing cage policies bound it automatically — no second
-      authorisation layer to write, and no second layer to get wrong. A junior's token
-      returns strictly fewer results than a manager's for an identical call,
-      <b>with no change to the server code</b>.
+      <b>The RLS already carries this — because it is the SAME session.</b> An MCP client
+      holds a credential that mints <em>the signed-in user&rsquo;s own</em> access token, so every
+      policy applies exactly as it does in a browser tab. There is no second authorisation
+      layer to write and no second layer to get wrong. A junior returns strictly fewer results
+      than a manager for an identical call, <b>with no change to the server code</b> — and an
+      admin changing someone&rsquo;s role narrows every connection they hold immediately, because
+      the role is read at query time by <code>role_rank()</code> and is never baked into a token.
+    </div>
+
+    <h3>Pairing a client, without an administrator</h3>
+    <p class="lede" style="margin-bottom:1rem">The first version of this was an access token pasted into a <code>.env</code> file by hand. It expires in about an hour, and — the part that made it untenable — <b>it does not error when it does</b>. The server starts, all seven tools list, and every query returns no rows because RLS filters them, so an AI client tells a person &ldquo;this project has no documents&rdquo; about a corpus that is fully indexed. Measured: 2,485 minutes dead, six of ten checks failing, nothing anywhere saying why.</p>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Step</th><th>What happens</th><th>Why it is that way</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Issue</strong><br/><span style="color:var(--muted);font-size:.85em">/mcp &middot; the reader, for themselves</span></td>
+            <td>Name it, re-enter your password, copy a <code>krnt_v1.&hellip;</code> token shown <b>once</b></td>
+            <td>The password opens a <b>separate Supabase session</b>. Sharing the browser&rsquo;s would put two processes in one rotation family, and the symptom is being signed out of the web app an hour after pairing a laptop</td>
+          </tr>
+          <tr>
+            <td><strong>Refresh</strong><br/><span style="color:var(--muted);font-size:.85em">hourly, unattended</span></td>
+            <td>The server exchanges its refresh token for a fresh JWT, then <b>reports in</b> and carries the rotated token back</td>
+            <td>Supabase rotates on every grant, so a stored copy that is not updated goes stale — and then <em>Revoke</em> can no longer end the session it names</td>
+          </tr>
+          <tr>
+            <td><strong>Revoke</strong><br/><span style="color:var(--muted);font-size:.85em">per connection, not per account</span></td>
+            <td>Marks the row and ends that Supabase session. The client stops within one refresh</td>
+            <td>&ldquo;Revoke the laptop I left on a train&rdquo; must not also mean &ldquo;and sign yourself out everywhere&rdquo;</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">
+      <b>It fails CLOSED.</b> A client that cannot reach Karant cannot refresh, so it stops
+      rather than running unsupervised on a credential that may already be revoked. That is the
+      exact inverse of the behaviour it replaces, where an expired token produced a server that
+      answered every question with silence. <code>0039</code> &middot; <code>0041</code>
+    </div>
+    <div class="note bad">
+      <b>The credential column is unreadable, and that took two migrations.</b>
+      <code>0039</code> called <code>revoke select (refresh_token)</code> its load-bearing line
+      and it was a <b>no-op</b>: a table-level <code>GRANT SELECT</code> covers every column, and
+      a column-level <code>REVOKE</code> cannot subtract from one. It applied cleanly and left a
+      live credential readable through PostgREST. <code>0041</code> enumerates the readable
+      columns instead, so the secret is excluded by never being included — and
+      <code>npm run connect-checks</code> proves it by being <em>refused</em>, not by reading a
+      catalogue: <code>permission denied for table mcp_connections</code>, for the owner.
+    </div>
+
+    <h3>Getting people in — two directions, one gate</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Direction</th><th>Who starts it</th><th>What stops abuse</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Request to join</strong><br/><span style="color:var(--muted);font-size:.85em">/onboarding</span></td>
+            <td>The newcomer types the <b>slug</b> a colleague gave them</td>
+            <td>The answer is <code>sent</code> whether or not that slug exists, <b>and a row is written either way</b> — so neither the response nor the resulting screen distinguishes a guess from a hit. One deployment serves many software houses; a list of joinable organisations would be a customer list</td>
+          </tr>
+          <tr>
+            <td><strong>Add by email</strong><br/><span style="color:var(--muted);font-size:.85em">/admin/members</span></td>
+            <td>An admin who already knows the address</td>
+            <td>No picker exists, deliberately: <code>profiles</code> is readable only by people who already share an org, because a profile carries an email address</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note ok">
+      <b>Admin and owner approve. A manager does not.</b> <code>0004</code> says a manager
+      &ldquo;sees every project, every contract and every cost line &hellip; and still cannot add a
+      person, remove a person, or change anyone&rsquo;s role. Granting access is its own job, held
+      by its own role.&rdquo; Approving a join request <em>is</em> adding a person, so it uses the
+      same <code>can_manage_permissions()</code> predicate — if that threshold ever moves, this
+      moves with it. Extending it to managers was proposed on 2026-08-06 and declined.
     </div>
   </section>
 

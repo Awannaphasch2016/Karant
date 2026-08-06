@@ -52,6 +52,11 @@ const NAV: NavItem[] = [
   // refused by the database even if they did.
   { href: "/admin/members", labelKey: "nav.members", show: (p) => p.canManagePeople, sprint: "S1" },
   { href: "/admin", labelKey: "nav.admin", show: (p) => p.canManagePeople, sprint: "S1" },
+  /*
+    Everyone may pair a client: a connection mints the caller's OWN token, so it
+    grants nothing RLS would not already allow. 0039.
+  */
+  { href: "/mcp", labelKey: "nav.mcp", show: () => true, sprint: "S8" },
 ];
 
 /**
@@ -95,6 +100,8 @@ const BUILT = new Set([
     should not be the first time anyone sees that screen.
   */
   "/asks",
+  /* `/mcp` landed 2026-08-06 — self-service MCP credentials (0039). */
+  "/mcp",
 ]);
 
 /**

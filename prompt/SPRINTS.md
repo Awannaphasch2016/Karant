@@ -3573,6 +3573,382 @@ clean until you plant something and watch it find that.**
 
 ---
 
+## S8 — Getting people and machines in, without a DBA
+
+**APPLIED AND VERIFIED 2026-08-06** against `karant-stage`, via
+`npm run db:push && npm run db:types`. `npm run connect-checks` — 19 checks —
+passes, `db-checks` still 9/9, `verify` green. The section below was written
+while it was unapplied; the boxes are ticked only because a command was run.
+
+### Why both halves of this sprint exist
+
+Two dead ends found the same week, both with the same shape: the database
+already allowed the thing, and no interface reached it.
+
+- **`KARANT_MCP_ACCESS_TOKEN` was a Supabase access token pasted by hand.** It
+  expires in about an hour. Measured 2026-08-06: the one in the repo had been
+  dead for 2,485 minutes and `mcp-checks` failed six of ten. The failure mode is
+  the dangerous part — a stale token does not error, it returns EMPTY, so an AI
+  client reports "this project has no documents" about a fully indexed corpus.
+- **`/admin/members` could not add a member.** 0004 gave `org_members` an INSERT
+  policy in 2026-07 and nothing ever called it. The page's own empty state said
+  "add them to this org and set their role here", and *here* had no such
+  control. The only working path was SQL typed as `postgres`, which carries
+  BYPASSRLS — the credential this schema exists to avoid needing.
+
+### 0039 — self-service MCP credentials
+
+- [x] `mcp_connections`, RLS enabled AND forced, agent barred by a RESTRICTIVE
+      policy, `refresh_token` unreadable — `has_column_privilege('authenticated',
+      …,'refresh_token','SELECT')` returns **false**, with a canary proving
+      `label` still returns true so a whole-table revoke cannot masquerade as a
+      pass
+- [x] `mcp_heartbeat()` / `mcp_revoke()` — `authenticated` only, zero anon
+      EXECUTE surviving `karant_lock_down_routines()`, both SECURITY DEFINER
+      with `search_path` pinned
+- [x] heartbeat behaviour proven against forged claims in a rolled-back
+      transaction: a live connection reports not-revoked and persists the
+      ROTATED token; an unknown id and a revoked row both report revoked; and
+      the two canaries that matter — **another user's heartbeat is reported
+      revoked rather than honoured, and it cannot overwrite the stored token**
+- [x] `/mcp` page, panel, actions, nav entry, 72 keys in both dictionaries
+- [x] `mcp/index.mjs` accepts `krnt_v1.…`, refreshes on a 2-minute margin,
+      heartbeats after every refresh and exits on `revoked`. Verified: a
+      malformed token is refused by reason, a missing one names the new
+      variable, and the legacy path still handshakes and lists all seven tools
+
+**The exchange-endpoint design was written and abandoned on a measurement.** A
+`krnt_…` token posted to an endpoint needs a lookup function callable by `anon`,
+and `db-checks` check 7 asserts ZERO anon EXECUTE grants on anything we own —
+a door 0008, 0009 and 0011 were spent closing. Reopening it for convenience was
+not on the table, so the exchange moved to where a session already exists: the
+MCP server refreshes against Supabase directly and CHECKS IN as the signed-in
+user. The constraint made revocation stronger — a client that cannot reach
+Karant cannot refresh, so it fails closed rather than running unsupervised. The
+cost is that a revoke bites within the hour rather than instantly.
+
+Re-authentication is required to issue one, for a reason beyond step-up:
+Supabase rotates refresh tokens within a session family, so handing the MCP
+server the BROWSER's token would have the two rotating against each other, and
+the symptom is the person being signed out of the web app an hour after pairing
+a laptop.
+
+### 0040 — adding a member from the UI
+
+- [x] `org_add_member_by_email()`, restating 0004's predicate because SECURITY
+      DEFINER runs as the owner and the policy would not otherwise apply
+- [x] `AddMemberForm` on `/admin/members`, role list filtered to what the caller
+      may actually grant
+- [x] `members.onlyNote` corrected — it described a control that did not exist
+
+**There is no picker, and that is the feature.** 0007 restricts `profiles` to
+people who already share an org with you, because a profile carries an email
+address and one Supabase project holds every client of this product. A dropdown
+of addable users would be a directory of other software houses' staff.
+`not_available` therefore covers no-such-account, unconfirmed-invite AND
+belongs-to-another-org as one answer; separating them would leak "does this
+person have a Karant account, and where do they work" one guess at a time.
+
+### 0041 — the bug 0039 shipped, and the check that found it
+
+0039 called `revoke select (refresh_token)` "the load-bearing line of this file"
+and was right about the stakes and wrong about the mechanism. It ran
+
+```sql
+grant select, insert, update, delete on mcp_connections to authenticated;
+revoke select (refresh_token) on mcp_connections from authenticated;
+```
+
+A table-level `GRANT SELECT` covers every column. A column-level `REVOKE` only
+narrows COLUMN grants — it cannot punch a hole in a table-level one. Postgres
+accepted both statements, `db push` reported success, and **a live refresh token
+was readable by `authenticated` through PostgREST**. Any XSS on any page would
+have been a permanent account takeover rather than a session-length one — the
+exact outcome 0039's comment said it prevented.
+
+Found within minutes, and only because the first thing written after the push
+was a check that asks the database rather than the migration:
+
+```
+has_column_privilege('authenticated','mcp_connections','refresh_token','SELECT')
+  -> true    before 0041
+  -> false   after
+```
+
+0041 revokes the table-level grants and enumerates the readable columns instead,
+so the secret is excluded by never being included. UPDATE is narrowed the same
+way to `label` and `revoked_at`, so a client cannot clobber its own credential.
+
+**This is "reviewed is not runs" with one more turn of the screw: a migration
+that RUNS is still not a migration that DID WHAT IT SAID.** The only evidence
+that counted came from asking the database afterwards.
+
+- [x] `npm run connect-checks` — 19 checks, two of them canaries whose failure
+      would mean the revoke hit the whole table
+
+### 0042 / 0043 — join requests
+
+**APPLIED AND VERIFIED 2026-08-06.** `npm run connect-checks` — 32 checks, all
+passing, thirteen of them for this feature and five of those canaries.
+
+A newcomer signs in and picks one of two doors instead of being handed the one
+that makes an empty second tenant.
+
+- [x] `org_join_requests` — RLS enabled and forced, agent barred, SELECT
+      column-enumerated (0041's habit, cheaper than the incident), and a PARTIAL
+      unique index so a denial does not block a second attempt. The commonest
+      reason for a denial is that the admin did not recognise the name yet
+- [x] **No INSERT or UPDATE policy for the request itself.** An INSERT policy
+      would need the requester to supply `org_id`, and knowing an `org_id` means
+      first resolving a slug — the exact lookup this design withholds. Writes go
+      through two functions; only `withdrawn` is reachable by policy
+- [x] `org_request_join()` answers **`sent` whether or not the slug exists**.
+      Proven: a real slug returns `sent` and creates a pending row; a
+      nonexistent one returns `sent` and creates nothing. Facts about YOURSELF
+      are still distinguished — `already_member` leaks nobody
+- [x] `org_pending_join_requests()` — a function, not a view, because 0007
+      restricts `profiles` to people who already share an org and a pending
+      requester by definition does not. Gated on the same predicate as
+      approving, so seeing the queue and acting on it are one permission
+- [x] `org_decide_join()` — **admin and owner only.** Restates 0004's two rules
+      because SECURITY DEFINER runs as the owner and the INSERT policy on
+      `org_members` does not apply. Managers were proposed as approvers and
+      declined; 0004 stands unamended
+- [x] Onboarding offers create-or-join and shows a waiting state instead of the
+      form once a request is in flight; `/admin/members` carries the queue with
+      a role picker filtered to what the approver may actually grant
+
+### The bug 0042 shipped, and why calling a function is the only real check
+
+0042 used `set search_path = ''` — every reference schema-qualified, which is
+the strict and apparently correct posture. It failed on the first call:
+
+```
+ERROR 42883: function karant_claims() does not exist
+  SQL function "is_agent" during inlining
+```
+
+Postgres INLINES a simple `LANGUAGE sql` function, and **an inlined body is
+parsed in the CALLER's search_path**. `is_agent()` is one line that calls
+`karant_claims()` unqualified — correct everywhere except inside a function with
+no search_path. Writing `public.is_agent()` does not help: the qualification
+resolves the call, and it is the body that then fails.
+
+Measured across the helpers this schema uses:
+
+```
+can_manage_permissions  sql  search_path=public, pg_temp  -> not inlined, fine
+karant_clearance        sql  search_path=public, pg_temp  -> not inlined, fine
+is_org_member           sql  search_path=public, pg_temp  -> not inlined, fine
+role_rank               sql  (none)  -> inlined, but its body calls nothing
+is_agent                sql  (none)  -> inlined, body calls karant_claims()   <-
+```
+
+**A `search_path = ''` function may not call a SQL helper that has no SET clause
+of its own.** 0043 moves `org_request_join` to `public, pg_temp`, which is what
+0001 and 0004 already use for definer functions that lean on helpers.
+
+### Why the pairing round-trip cannot be tested headlessly — measured
+
+Every layer below the UI is verified: schema, column grants, SECURITY DEFINER
+predicates, RLS policies, enumeration-resistance, cross-tenant isolation. The one
+untested link is the chain itself — a real session, packed into `krnt_v1.…`,
+unpacked by `mcp/index.mjs`, refreshed, heartbeated, and answering a tool call.
+
+That was attempted rather than assumed. A throwaway org, user (bcrypt password
+via `pgcrypto`) and membership were created, and sign-in refused:
+
+```
+POST /auth/v1/token?grant_type=password
+  400 captcha_failed — "captcha protection: request disallowed (no captcha_token found)"
+```
+
+**Supabase captcha protection covers sign-IN, not only sign-up.** No Turnstile
+token can be produced outside a browser, and the only ways around it are both
+refused here: the admin API needs the service-role key, and disabling captcha
+means weakening a live project's auth posture to make a test pass.
+
+Worth knowing for later: `grant_type=refresh_token` is NOT captcha-gated —
+measured separately, it answers `400 Refresh token is not valid` rather than
+`captcha_failed`. So the refresh-and-heartbeat half is reachable from a script
+the moment ONE valid refresh token exists; only minting the first session needs
+a browser.
+
+If this ever needs to run in CI, the route is Turnstile's always-pass test keys
+(`1x00000000000000000000AA`) on a separate Supabase project — not on this one.
+
+**The fixture cleaned itself up, and that was checked rather than trusted:** 0
+rows left behind, and `org_members` still carries its 6 enabled triggers, which
+the teardown disables and re-enables. A leaked auth user would be worse than a
+failed test.
+
+### Invariants 17–23 have now been run — 23/23
+
+`rls-test.mjs` defined 23 and the last recorded run was **16/16 on 2026-07-31**.
+Seventeen through twenty-three were written after that run and had never been
+executed once — defined, invoked from `main()`, and unexercised. A written test
+nobody has run is a claim, not evidence, and this repository says so about
+everything else.
+
+Run 2026-08-06 with both interlocks supplied per-command, never from
+`.env.local`: **23/23 passed.** Nothing needed fixing, which is the outcome
+worth recording precisely because it was not knowable beforehand.
+
+What 17–23 cover, and why they are not redundant with `connect-checks`:
+
+| | |
+|---|---|
+| 17–19 | `write_document_chunks` — converges on re-run and drops surplus ordinals; refuses a `char_length` mismatch and unsegmented Thai (`22023`); an agent write and a cross-org write both `42501` |
+| 20 | the coverage gate answers all four states **and closes the `ready=TRUE` trap** — a project with no commercial documents where `check_coverage().ready` is `true` while a commercial question is still refused |
+| 21 | the gate refuses a project the caller cannot see — a gate that answered would leak the project's shape |
+| 22–23 | classification sets sensitivity, **never overwrites a human label**, and cannot be run across a tenant boundary |
+
+**The blast radius was measured, not assumed.** The suite deletes by fixed UUID —
+two test orgs (`0a000000-…`, `0b000000-…`) and six test users — and truncates
+nothing. A census of everything it should not touch was taken before and after:
+2 orgs · 5 projects · 57 documents · 3,124 chunks · 272 ledger rows · 6 enabled
+triggers on `org_members`, **all unchanged**. The trigger count is in there
+because the script disables three triggers during teardown, and a crash between
+disable and enable would leave the schema quietly weakened.
+
+### Cross-tenant isolation, for the doors 0039–0045 added
+
+A stranger who belongs to no organisation is the easy case — they hold no
+permission anywhere, so almost any policy refuses them. The case this product is
+SOLD on is an ADMIN OF ANOTHER SOFTWARE HOUSE, who legitimately holds
+`can_manage_permissions` in their own tenant and must hold nothing in yours.
+
+`connect-checks` now builds a whole second tenant inside a rolled-back
+transaction — its own org, its own owner — and attempts every door from inside
+it. The first assertion is that the fixture is NOT INERT: the rival really does
+hold `can_manage_permissions` in their own org. Without that, every refusal
+below could be passing because the fixture holds no power at all, and the suite
+would read as proof of isolation while proving nothing.
+
+- [x] cannot see our `mcp_connections`
+- [x] cannot read our join queue, by table OR through
+      `org_pending_join_requests()`
+- [x] **cannot approve someone into our organisation** — `not_admin`, and no
+      membership row appears afterwards
+- [x] **cannot add themselves to our organisation** via
+      `org_add_member_by_email()` — the other door into a tenant, and the one
+      that would be easiest to forget
+- [x] the whole rival tenant rolls back, leaving nothing behind
+
+### The tests were weaker than their own labels — corrected
+
+`connect-checks` connects through `DIRECT_URL`, which authenticates as
+`postgres`. That role carries **BYPASSRLS**. Setting `request.jwt.claims`
+impersonates a user for `auth.uid()` and leaves every policy switched off.
+
+So everything asserted about the SECURITY DEFINER functions was honest — they
+enforce with an explicit predicate and would pass with RLS disabled — and
+**nothing had ever exercised the RLS policies on the two new tables**, while
+labels like "a stranger reads nothing" implied otherwise.
+
+Measured before fixing, on a real `mcp_connections` row:
+
+```
+stranger, claims only  -> 1 row   RLS not applied
+stranger, role assumed -> 0 rows  RLS applied, correctly hidden
+```
+
+The policies were right. The test was not testing them.
+
+- [x] `asUser` now does `set_config('role','authenticated',true)` as well as the
+      claims, and puts the role back afterwards so setup statements keep theirs
+- [x] seven policy-level checks added, with savepoints because two of them
+      EXPECT a permission error and an aborted transaction would poison the rest
+- [x] the two that matter most prove 0041 at the layer a real request hits:
+      **not even the owner can `select refresh_token`**, and cannot `update` it
+      either — both `permission denied for table mcp_connections`
+
+**The general rule, now in CLAUDE.md:** a check that reaches Postgres as
+`postgres` and sets only the claims is testing functions, not policies. It is
+the same failure as a green check on a dead code path — it cannot fail for the
+reason its name gives.
+
+### 0045 — the enumeration hole 0042's own test could not see
+
+0042 makes `org_request_join()` answer `sent` for a slug that exists and one
+that does not, and `connect-checks` proved exactly that. The check was correct
+and it measured the wrong moment.
+
+A correct slug also created a pending row, and `join_req_sel_own` lets the
+requester read their own rows. So the RESPONSE was identical and the resulting
+STATE was not:
+
+```
+guess a slug -> revisit /onboarding
+  "Waiting for approval"   -> that organisation exists
+  the join form again      -> it does not
+```
+
+Withdraw, repeat, and one account walks the namespace of a product whose
+customer list is the thing being protected.
+
+- [x] a row is written for EVERY request, `org_id` NULL when nothing matched.
+      The waiting screen is identical either way
+- [x] an unresolved row is invisible to every approver —
+      `org_pending_join_requests()` filters on `org_id = p_org_id` and NULL
+      matches no organisation. Canaried
+- [x] one pending request PER PERSON, not per organisation. The old partial
+      index was `(org_id, user_id)`, and NULL never equals NULL in a unique
+      index, so unresolved rows would not have deduplicated at all
+- [x] the waiting screen names the SLUG THE PERSON TYPED, never the
+      organisation. An earlier version tried to name the org and could not:
+      `orgs` is member-only (0001) and the embedded join returned NULL every
+      time — measured. Fetching it with a definer function would have worked and
+      would have re-opened this hole
+- [x] `connect-checks` now asserts the resulting STATE, not the return value.
+      That is the check that would have caught this
+
+**The lesson is narrower than "test more".** The property was "these two cases
+are indistinguishable", and the test asserted it about the one surface that was
+easy to assert about. Ask where else the difference could show up — a row, a
+screen, a timing, a second request — before believing a response-level check
+proved a system-level property.
+
+### 0044 — `is_agent()` gets its own SET clause
+
+Raised in 0043, decided 2026-08-06, done here. It edits a function 0001 defines
+and 66 call sites across 25 migrations depend on, so it is its own migration and
+0001 stays the record of what originally shipped. `create or replace` keeps the
+OID; every policy references the same function afterwards.
+
+**The cost was measured, not assumed** — 0003 says of a neighbouring function
+"PERFORMANCE NOTE — measure this, do not assume it", and losing inlining touches
+every query because `is_agent()` sits in a RESTRICTIVE policy on nearly every
+table. 12 runs each, as an authenticated user, median:
+
+```
+                  inlinable    with SET
+count chunks       417.9 ms    440.5 ms   +22.6  +5.4%
+count documents    254.4 ms    261.6 ms   + 7.2  +2.8%
+list projects      252.9 ms    258.0 ms   + 5.1  +2.0%
+```
+
+Reproducible — the minimums track the medians within 3 ms. About 250 ms of each
+figure is the round trip to a remote pooled database, so the server-side share
+is smaller than it looks, and it is still a real cost on every RLS-filtered read.
+
+- [x] the cage still answers correctly: `false` for a plain user, `true` for a
+      principal carrying a `run_id`. Both canaried — a version that always
+      returned false would switch the cage off while every policy stayed present
+      and looked correct
+- [x] a `search_path = ''` function can now call `is_agent()`, proved with a
+      throwaway `pg_temp` probe rather than by reasoning about it
+
+**This is the second time in two days that a migration applied cleanly and did
+not do what it said** — 0039's column revoke was the first. Both were caught by
+checks that ASK THE DATABASE rather than read the DDL, and 0042's was caught
+only because `connect-checks` calls each new function instead of asserting it
+exists. Asserting existence would have passed.
+
+---
+
+---
+
 ## Standing rules for every sprint
 
 **Never mark a criterion done without running it.** A checkbox ticked from

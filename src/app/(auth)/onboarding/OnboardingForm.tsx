@@ -5,10 +5,18 @@ import { useRouter } from "next/navigation";
 import { bootstrapOrg } from "./actions";
 import { actionErrorMessage } from "@/lib/stale-deployment";
 import { useT } from "@/lib/i18n/provider";
+import { JoinOrgForm } from "./JoinOrgForm";
 
 export function OnboardingForm({ email }: { email: string }) {
   const t = useT();
   const router = useRouter();
+  /*
+    Two doors, and neither is the default. A newcomer at a software house that
+    already uses Karant should not have to work out that "create an
+    organisation" is the wrong one — that mistake produces a second, empty
+    tenant and an admin wondering why the corpus is missing.
+  */
+  const [mode, setMode] = useState<"choose" | "create" | "join">("choose");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +53,63 @@ export function OnboardingForm({ email }: { email: string }) {
     // nothing breaks, but the user sees a form that looks like it failed.
     router.push("/projects");
     router.refresh();
+  }
+
+  if (mode === "join") {
+    return (
+      <main className="min-h-screen flex items-center justify-center px-4">
+        <div className="k-card p-7 w-full max-w-md">
+          <div
+            className="k-mono text-[11px] tracking-wider uppercase mb-1"
+            style={{ color: "var(--verify)" }}
+          >
+            {t("onboarding.kicker")}
+          </div>
+          <JoinOrgForm onBack={() => setMode("choose")} />
+        </div>
+      </main>
+    );
+  }
+
+  if (mode === "choose") {
+    return (
+      <main className="min-h-screen flex items-center justify-center px-4">
+        <div className="k-card p-7 w-full max-w-md">
+          <div
+            className="k-mono text-[11px] tracking-wider uppercase mb-1"
+            style={{ color: "var(--verify)" }}
+          >
+            {t("onboarding.kicker")}
+          </div>
+          <p className="k-muted text-sm mb-5">
+            <span className="k-mono">{email}</span> {t("onboarding.ledeRest")}
+          </p>
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              className="k-btn px-4 py-3 text-sm text-left"
+              onClick={() => setMode("create")}
+            >
+              <span className="block font-semibold">{t("onboarding.choose.create")}</span>
+              <span className="block text-[11px] mt-0.5" style={{ opacity: 0.8 }}>
+                {t("onboarding.choose.createHint")}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="k-btn-ghost px-4 py-3 text-sm text-left"
+              onClick={() => setMode("join")}
+            >
+              <span className="block font-semibold">{t("onboarding.choose.join")}</span>
+              <span className="block k-muted text-[11px] mt-0.5">
+                {t("onboarding.choose.joinHint")}
+              </span>
+            </button>
+          </div>
+          <p className="k-muted text-[11px] mt-5 leading-relaxed">{t("onboarding.footer")}</p>
+        </div>
+      </main>
+    );
   }
 
   return (
@@ -91,9 +156,19 @@ export function OnboardingForm({ email }: { email: string }) {
             </p>
           )}
 
-          <button type="submit" className="k-btn px-4 py-2 text-sm mt-1" disabled={busy}>
-            {busy ? t("onboarding.creating") : t("onboarding.submit")}
-          </button>
+          <div className="flex items-center gap-3 flex-wrap mt-1">
+            <button type="submit" className="k-btn px-4 py-2 text-sm" disabled={busy}>
+              {busy ? t("onboarding.creating") : t("onboarding.submit")}
+            </button>
+            <button
+              type="button"
+              className="k-btn-ghost px-3 py-2 text-xs"
+              onClick={() => setMode("choose")}
+              disabled={busy}
+            >
+              {t("common.back")}
+            </button>
+          </div>
         </form>
 
         <p className="k-muted text-[11px] mt-5 leading-relaxed">{t("onboarding.footer")}</p>

@@ -91,3 +91,114 @@ export async function setProjectAssignment(
   revalidatePath("/admin");
   return { ok: true, message: assigned ? "Assigned." : "Unassigned." };
 }
+
+/**
+ * Put a person in this organisation, by the address they registered with.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY THE STATUS COMES BACK AS A CODE
+ * ---------------------------------------------------------------------------
+ *
+ * `org_add_member_by_email()` in 0040 answers with one of six words rather than
+ * raising, because three of the outcomes are not errors — "already a member" is
+ * a fine thing to be — and because the wording belongs in `src/messages/`, in
+ * two languages, not in a SQL string.
+ *
+ * `not_available` deliberately covers no-such-account, unconfirmed-invite AND
+ * belongs-to-another-org. Separating them would answer "does this person have a
+ * Karant account, and where do they work" to anyone who can guess an address.
+ * The copy for it names all three so an admin still knows what to check.
+ */
+export async function addMemberByEmail(
+  orgId: string,
+  email: string,
+  role: string,
+): Promise<Result> {
+  const t = await getT();
+  const address = email.trim();
+
+  const { data, error } = await supabaseRpcAddMember(orgId, address, role);
+  if (error) return { ok: false, message: t("members.add.failed", { error: error.message }) };
+
+  const status = (data as { status: string }[] | null)?.[0]?.status ?? "not_available";
+  const roleKey = `roles.${role}`;
+
+  switch (status) {
+    case "added":
+      revalidatePath("/admin/members");
+      revalidatePath("/admin");
+      return { ok: true, message: t("members.add.added", { email: address, role: t(roleKey) }) };
+    case "already_member":
+      return { ok: false, message: t("members.add.alreadyMember", { email: address }) };
+    case "not_admin":
+      return { ok: false, message: t("members.add.notAdmin") };
+    case "refused_role":
+      return { ok: false, message: t("members.add.refusedRole") };
+    case "bad_role":
+      return { ok: false, message: t("members.add.badRole") };
+    default:
+      return { ok: false, message: t("members.add.notAvailable") };
+  }
+}
+
+/* Split out so the RPC name appears exactly once. */
+async function supabaseRpcAddMember(orgId: string, email: string, role: string) {
+  const supabase = await createClient();
+  return supabase.rpc("org_add_member_by_email", {
+    p_org_id: orgId,
+    p_email: email,
+    p_role: role,
+  });
+}
+
+/**
+ * Approve or deny a request to join this organisation.
+ *
+ * ---------------------------------------------------------------------------
+ * ADMIN AND OWNER. NOT MANAGER.
+ * ---------------------------------------------------------------------------
+ *
+ * Approving a join request IS adding a person, and 0004 says in writing that a
+ * manager "still cannot add a person, remove a person, or change anyone's role.
+ * Granting access is its own job, held by its own role." Extending approval to
+ * managers was proposed on 2026-08-06 and declined, so the rule stands
+ * unamended. `org_decide_join()` enforces it with the same
+ * `can_manage_permissions()` predicate 0004 uses, so if that threshold ever
+ * moves this moves with it — there is no copy of it here.
+ */
+export async function decideJoinRequest(
+  requestId: string,
+  approve: boolean,
+  role: string,
+  email: string,
+): Promise<Result> {
+  const t = await getT();
+  const supabase = await createClient();
+
+  const { data, error } = await supabase.rpc("org_decide_join", {
+    p_request_id: requestId,
+    p_approve: approve,
+    p_role: role,
+  });
+  if (error) return { ok: false, message: t("members.requests.failed", { error: error.message }) };
+
+  const status = (data as { status: string }[] | null)?.[0]?.status ?? "not_found";
+  revalidatePath("/admin/members");
+
+  switch (status) {
+    case "approved":
+      return { ok: true, message: t("members.requests.approved", { email, role: t(`roles.${role}`) }) };
+    case "denied":
+      return { ok: true, message: t("members.requests.denied") };
+    case "not_admin":
+      return { ok: false, message: t("members.requests.notAdmin") };
+    case "refused_role":
+      return { ok: false, message: t("members.requests.refusedRole") };
+    case "bad_role":
+      return { ok: false, message: t("members.requests.badRole") };
+    case "already_elsewhere":
+      return { ok: false, message: t("members.requests.alreadyElsewhere") };
+    default:
+      return { ok: false, message: t("members.requests.notFound") };
+  }
+}

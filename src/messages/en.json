@@ -13,7 +13,8 @@
     "members": "Members & roles",
     "admin": "Access control",
     "signOut": "Sign out",
-    "notBuilt": "Not built yet — lands in sprint {sprint}"
+    "notBuilt": "Not built yet — lands in sprint {sprint}",
+    "mcp": "MCP Integration"
   },
   "language": {
     "label": "Language",
@@ -467,7 +468,7 @@
     "none": "No members yet. You are the only person in this organisation.",
     "onlyStrong": "You are the only member.",
     "onlyRest": "This list is complete — nobody is hidden from it.",
-    "onlyNote": "There is no invite flow yet; it lands with the rest of the multi-user surface. To add someone today: invite them from the Supabase dashboard (Authentication → Users → Invite), have them confirm the email, then add them to this org and set their role here.",
+    "onlyNote": "There is no invite flow yet, so a new person is created in the Supabase dashboard (Authentication → Users → Invite). Once they confirm the email, add them below and set their role here.",
     "noteSelfLead": "You cannot change your own role — the policy excludes",
     "noteSelfRest": ". If yours needs changing, another owner has to do it.",
     "noteManager": "Manager and above see every project in the organisation regardless of assignment, so the project picker only appears for senior and junior.",
@@ -495,6 +496,42 @@
       "all": "all",
       "close": "Close",
       "assign": "Assign"
+    },
+    "add": {
+      "heading": "Add someone to this organisation",
+      "lede": "Type the address they registered with. There is no list to pick from on purpose — one Supabase project holds every client of this product, so a directory of addable people would be a directory of other software houses' staff.",
+      "email": "Email address",
+      "emailPlaceholder": "them@example.com",
+      "role": "Role",
+      "submit": "Add to organisation",
+      "submitting": "Adding…",
+      "added": "{email} was added as {role}.",
+      "alreadyMember": "{email} is already a member of this organisation.",
+      "notAvailable": "No account is available to add with that address. They may not have confirmed their invite email yet, or the address may belong to a different organisation.",
+      "notAdmin": "Only an admin or an owner can add someone. The database refuses it, not this page.",
+      "badRole": "That is not a valid role.",
+      "refusedRole": "You cannot grant a role above your own.",
+      "failed": "Could not add that person: {error}",
+      "inviteFirst": "They need a Karant account first. Invite them from the Supabase dashboard (Authentication → Users → Invite) and have them confirm the email, then add them here."
+    },
+    "requests": {
+      "heading": "Requests to join",
+      "none": "No one is waiting.",
+      "lede": "People who named this organisation's slug and are waiting for a decision. Approve only someone you recognise — anyone can guess a slug, which is why this queue exists.",
+      "requested": "Asked {when}",
+      "role": "Join as",
+      "approve": "Approve",
+      "approving": "Approving…",
+      "deny": "Deny",
+      "denying": "Denying…",
+      "approved": "{email} was added as {role}.",
+      "denied": "That request was denied.",
+      "notFound": "That request is no longer pending.",
+      "notAdmin": "Only an admin or an owner can decide this.",
+      "refusedRole": "You cannot grant a role above your own.",
+      "badRole": "That is not a valid role.",
+      "alreadyElsewhere": "That person joined another organisation while the request was waiting, so it was denied.",
+      "failed": "That request could not be decided: {error}"
     }
   },
   "usage": {
@@ -642,7 +679,39 @@
     "orgPlaceholder": "e.g. Acme Software Co., Ltd.",
     "creating": "Creating…",
     "submit": "Create organisation and continue",
-    "footer": "The organisation is the boundary around all of your data. Every document, project and answer lives inside exactly one, and that boundary is enforced by row-level security in the database — not by this page."
+    "footer": "The organisation is the boundary around all of your data. Every document, project and answer lives inside exactly one, and that boundary is enforced by row-level security in the database — not by this page.",
+    "choose": {
+      "create": "Create a new organisation",
+      "join": "Join one that already exists",
+      "createHint": "You become its owner and can invite everyone else.",
+      "joinHint": "Someone there approves you before you can see anything."
+    },
+    "join": {
+      "heading": "Join an existing organisation",
+      "lede": "Ask a colleague for the organisation's short name — its slug. There is no list to choose from: one Karant deployment serves many software houses, and a directory of them would be a customer list.",
+      "slug": "Organisation slug",
+      "slugPlaceholder": "e.g. acme-software",
+      "note": "Anything the approver should know (optional)",
+      "notePlaceholder": "e.g. new QA lead, starting Monday — Ploy asked me to join",
+      "submit": "Send request",
+      "submitting": "Sending…",
+      "sent": "Request sent. An admin or owner of that organisation decides — you will see nothing here until they do.",
+      "sentNote": "If the slug was wrong, this page will say the same thing. Check it with your colleague if nobody responds.",
+      "alreadyMember": "You already belong to an organisation.",
+      "refused": "This account cannot request to join.",
+      "notSignedIn": "Your session expired — sign in again.",
+      "failed": "The request could not be sent: {error}",
+      "slugRequired": "Enter the organisation slug first."
+    },
+    "pending": {
+      "heading": "Waiting for approval",
+      "body": "You asked to join {slug}. An admin or owner there decides — nothing is visible to you until they do.",
+      "sentAt": "Sent {when}",
+      "withdraw": "Withdraw request",
+      "withdrawing": "Withdrawing…",
+      "orCreate": "Or create your own organisation instead",
+      "sameEitherWay": "If that slug was wrong, this screen looks exactly the same. Check it with your colleague if nobody responds."
+    }
   },
   "agents": {
     "title": "Running agents",
@@ -999,5 +1068,81 @@
     "notConfigured": "Bot verification is not configured on the server (TURNSTILE_SECRET_KEY is unset).",
     "completeFirst": "Complete the bot-verification challenge before submitting.",
     "unreachable": "Could not reach the bot-verification service. Try again in a moment."
+  },
+  "mcp": {
+    "title": "MCP Integration",
+    "lede": "Connect Claude Code, Claude Desktop, Cline, Cursor or Windsurf to this corpus. A connection carries your own access — the same role, the same projects, the same refusals you get in this browser.",
+    "who": {
+      "heading": "What a connection of yours can reach",
+      "org": "Organisation",
+      "role": "Role",
+      "clearance": "Clearance",
+      "projects": "Projects visible to you",
+      "note": "Change your role and every existing connection changes with it, immediately. Nothing is baked into the token — the database decides at query time."
+    },
+    "tools": {
+      "heading": "The seven tools",
+      "available": "available to you",
+      "restricted": "your role cannot use this",
+      "whoami": "Who this connection belongs to — org, role, clearance.",
+      "listProjects": "Every project this connection can reach.",
+      "checkCoverage": "The coverage gate: which documents are missing before a question can be answered.",
+      "search": "Search across projects, Thai segmented, with citation anchors.",
+      "getDecisions": "Decisions the team has already recorded.",
+      "getDocument": "Read one document in order.",
+      "addNote": "Write down knowledge that lives in no file."
+    },
+    "create": {
+      "heading": "New connection",
+      "lede": "Name it after the machine or the client you will paste it into. If you ever need to revoke one, the name is how you will know which.",
+      "label": "Name",
+      "labelPlaceholder": "e.g. work laptop · Cline",
+      "password": "Your password",
+      "passwordNote": "Asked again because this issues a long-lived credential. It creates a separate session, so it will not sign you out of this browser.",
+      "submit": "Create connection",
+      "submitting": "Creating…"
+    },
+    "issued": {
+      "heading": "Copy this now — it is shown once",
+      "note": "Karant does not keep a copy you can read back. If you lose it, revoke the connection and make another.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "done": "I have copied it"
+    },
+    "clients": {
+      "heading": "Where to paste it",
+      "claudeCode": "Claude Code",
+      "claudeDesktop": "Claude Desktop",
+      "cline": "Cline / VS Code",
+      "cursor": "Cursor",
+      "windsurf": "Windsurf",
+      "configPath": "Config file",
+      "restartNote": "Restart the client fully after editing — quitting the window is not enough for Claude Desktop."
+    },
+    "list": {
+      "heading": "Your connections",
+      "none": "No connections yet.",
+      "created": "Created {when}",
+      "lastUsed": "Last used {when}",
+      "neverUsed": "Never used",
+      "revoked": "Revoked {when}",
+      "active": "active",
+      "revokedChip": "revoked",
+      "revoke": "Revoke",
+      "revoking": "Revoking…",
+      "revokeConfirm": "Revoke this connection? The client using it stops working within the hour, and cannot be restarted without a new one."
+    },
+    "error": {
+      "noOrg": "This account does not belong to an organisation yet, so there is nothing to connect to.",
+      "badPassword": "That password was not accepted. Nothing was created.",
+      "labelRequired": "Give the connection a name first.",
+      "createFailed": "The connection could not be created: {error}",
+      "revokeFailed": "The connection could not be revoked: {error}",
+      "revokeGone": "That connection was already revoked."
+    },
+    "expiry": {
+      "heading": "What happens when it expires",
+      "body": "It does not. The client refreshes its own access every hour and reports back here, which is how “Last used” stays current and how a revoke reaches a machine you no longer have. A client that cannot reach Karant stops working rather than carrying on unsupervised."
+    }
   }
 }
