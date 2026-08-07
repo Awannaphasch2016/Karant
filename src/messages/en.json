@@ -14,11 +14,216 @@
     "admin": "Access control",
     "signOut": "Sign out",
     "notBuilt": "Not built yet — lands in sprint {sprint}",
-    "mcp": "MCP Integration"
+    "mcp": "MCP Integration",
+    "factory": "Factory"
   },
   "language": {
     "label": "Language",
     "switchTo": "Switch language to {language}"
+  },
+  "org": {
+    "switcherLabel": "Organisation",
+    "switchFailed": "Could not read your memberships. Reload and try again.",
+    "notAMember": "You are no longer a member of that organisation."
+  },
+  "factory": {
+    "title": "Software factory",
+    "lede": "Every organisation you belong to, and what is on each factory floor.",
+    "band": {
+      "open": "{count} on the floor · nothing advances until someone presses",
+      "idle": "Nothing on the floor",
+      "closed": "Closed for maintenance"
+    },
+    "waitingOnYou": "{count} waiting on you",
+    "onTheFloor": "{count} on the floor",
+    "metric": {
+      "onFloor": "On the floor",
+      "waiting": "Waiting on you",
+      "spend": "Spent on open runs"
+    },
+    "section": {
+      "byProject": "Runs by project",
+      "lines": "Production lines",
+      "history": "Finished runs"
+    },
+    "noRuns": "Nothing is on this floor. A run starts from a project.",
+    "runCount": "{count} run(s)",
+    "needsYou": "Needs you",
+    "lineIdle": "idle",
+    "lineWorking": "working",
+    "unnamedProject": "Untitled project",
+    "gate": {
+      "position": "Gate {stage} of {total}",
+      "draft": "Draft",
+      "review": "Review",
+      "prebuild": "Prebuild",
+      "build": "Build",
+      "validate": "Validate",
+      "release": "Release",
+      "document": "Document",
+      "monitor": "Monitor",
+      "unknown": "Unknown gate"
+    },
+    "row": {
+      "requirement_discovery": "Requirement discovery",
+      "documentation": "Documentation",
+      "feature_development": "Feature development",
+      "code_review": "Code review",
+      "bug_fixing": "Bug fixing",
+      "incident_response": "Incident response"
+    },
+    "artifact": "The document",
+    "bytes": "{count} bytes",
+    "download": "Download",
+    "checksRan": "{count} checks ran",
+    "expectedActual": "expected {expected}, got {actual}",
+    "alsoProduced": "Also produced",
+    "gateLog": "Gate log",
+    "gateLogNote": "Append-only. A gate that was opened is a record of what a person did, and there is no path to edit or remove one.",
+    "costsMoney": "costs money",
+    "cannotRun": "Karant reads and writes documents. It cannot run code, run tests, build, or deploy — every check here is about what a file contains, never about whether what it says is correct.",
+    "validateFailed": "A check did not pass. Read which one below, then either change your input or let Karant try again.",
+    "finished": "Finished",
+    "working": "Working…",
+    "continueTo": "Continue to {gate}",
+    "fixTheInput": "Fix the input",
+    "clearanceTooLow": "Senior and above can advance a run",
+    "onlyYou": "Nothing moves until you press",
+    "assert": {
+      "nonEmpty": "The file is not empty",
+      "contains": "Contains the text your brief asked for",
+      "noPlaceholder": "No placeholder was left unfilled",
+      "nfc": "Text normalised once — NFC, never NFKC",
+      "codepoints": "Characters counted by codepoint, not UTF-16 unit",
+      "roundTrip": "The bytes read back identically",
+      "extension": "The filename ends in a format Karant can write",
+      "saraAm": "ำ is one character, not an NFKC-decomposed pair",
+      "grounded": "Every traced requirement is quoted verbatim",
+      "bundleNotEmpty": "The application has at least one file",
+      "bundleEntry": "There is a file to open first",
+      "bundleNothingDropped": "Every proposed file was kept",
+      "bundleReferencesResolve": "Every script and stylesheet points at a file that exists",
+      "bundleSelfContained": "Nothing reaches the network — it works offline",
+      "bundleNoPlaceholder": "No placeholder was left unfilled"
+    },
+    "help": {
+      "draft": {
+        "purpose": "Your brief is written down and nothing has run yet. This step costs nothing.",
+        "you": "Check the brief and the filename. Continue, and Karant will read your brief and write back what it understood."
+      },
+      "review": {
+        "purpose": "Karant read your brief and wrote back what it thinks you asked for, as a short spec.",
+        "you": "Read the spec. If it matches what you meant, continue. If it does not, start a new run with a clearer brief."
+      },
+      "prebuild": {
+        "purpose": "The plan lists exactly what Validate will check later — written down before any money is spent producing the document.",
+        "you": "Read what will be checked. Continue when the bar looks right to you."
+      },
+      "build": {
+        "purpose": "Karant writes the document. This is the step that costs the most.",
+        "you": "Nothing to decide here — this gate opens once the file exists. Continue to have it checked."
+      },
+      "validate": {
+        "purpose": "Karant checked what the file contains against your brief. It did not run the file, and it cannot.",
+        "you": "If every check passed, continue. If one failed, send it back and change your input."
+      },
+      "release": {
+        "purpose": "The file becomes downloadable. It has existed since Build; this gate is where a person agrees it is right.",
+        "you": "Download it and read it. Continue when you are happy to keep it."
+      },
+      "document": {
+        "purpose": "A README is written beside the file recording the brief, the inputs, what was checked, and what could not be.",
+        "you": "Continue to close the run."
+      },
+      "monitor": {
+        "purpose": "The run is finished. Everything it produced stays on this page.",
+        "you": "Nothing left to do."
+      }
+    },
+    "start": {
+      "open": "+ Start a run",
+      "project": "Project",
+      "line": "Production line",
+      "brief": "What do you want?",
+      "briefPlaceholder": "Write a greeting that says \"Hello {NAME}\"",
+      "briefHint": "Put any exact wording in quotes — Karant turns quoted text into a check the document has to pass.",
+      "filename": "Output file",
+      "filenamePlaceholder": "greeting.txt",
+      "filenameHint": ".txt, .md and .html today. .docx and .pdf are not built yet.",
+      "inputs": "Your inputs",
+      "inputsPlaceholder": "NAME=Ploy",
+      "inputsHint": "One NAME=value per line. Anything else on the line is ignored.",
+      "submit": "Start",
+      "starting": "Starting…",
+      "costNote": "Drafting costs nothing. Review and Build call a model.",
+      "attach": "Attach files (optional)",
+      "attachHint": "A sketch, a schema, a sample of the data — detail a sentence cannot carry. Up to 4 MB each."
+    },
+    "error": {
+      "promptTooShort": "Say a little more about what you want — at least a sentence.",
+      "promptTooLong": "That brief is too long. Keep it under 4000 characters.",
+      "badFilename": "That filename cannot be used. No slashes, no leading dot, and it must end in an extension.",
+      "unsupportedFormat": "Karant can write .txt, .md and .html today. .docx needs a ZIP writer and .pdf needs an embedded Thai font — neither exists yet.",
+      "unknownRow": "That production line does not exist.",
+      "projectUnavailable": "That project is not available to you.",
+      "startFailed": "The run could not be started: {error}",
+      "gateRefused": "The database refused to open that gate: {error}",
+      "runUnavailable": "That run is not available to you.",
+      "noNextGate": "There is no gate after this one.",
+      "noModel": "No model is configured for generation. An admin can choose one under Access control.",
+      "artifactUnreadable": "The stored file could not be read back, so it cannot be checked. Press again.",
+      "filenameSpace": "A filename cannot contain spaces. Try greeting.html rather than greeting .html.",
+      "tracedFailed": "The traced requirements could not be saved: {error}",
+      "noFile": "No file was received.",
+      "attachmentTooBig": "That file is larger than 4 MB. Upload it into the project instead — attachments carry detail, not a corpus.",
+      "attachFailed": "The attachment could not be saved: {error}",
+      "noSuchGate": "There is no gate to go back to.",
+      "eventFailed": "The run's history could not be written, so nothing was changed: {error}",
+      "noRunner": "No runner is registered for this organisation, so there is nothing to send this to. An admin can register one under Access control.",
+      "nothingToRun": "This run has produced nothing to execute yet. Open gate 4 first.",
+      "dispatchFailed": "The job could not be sent to a runner: {error}",
+      "sandboxStale": "The only runners here are managed sandboxes, and this organisation has not agreed to the current sub-processor notice. An admin can read and agree under Access control."
+    },
+    "downloadPackage": "Download folder (.zip)",
+    "packageNote": "A git-ready folder: README.md, .gitignore, validation-report.md, the deliverable under output/, and the working papers under docs/.",
+    "historyTruncated": "Showing the {count} most recent. Older runs stay in the database and keep their artifacts.",
+    "status": {
+      "done": "done",
+      "failed": "failed",
+      "abandoned": "abandoned"
+    },
+    "buildPackage": "Build the folder — reopens this run at gate 7",
+    "matrix": {
+      "title": "Clause → requirement → test",
+      "lede": "{requirements} requirement(s) traced from your documents, with {tests} acceptance test(s) written from them. Every quote below is verbatim from a file you uploaded.",
+      "uncovered": "{count} with no test",
+      "untestable": "{count} untestable as written",
+      "notRun": "{count} not run",
+      "noTest": "No test was proposed for this requirement.",
+      "notRunNote": "None of these have been run. Karant has no execution environment — it wrote the tests and cannot execute them. A person, or your own CI, has to run them before any of these say anything about whether the software works."
+    },
+    "result": {
+      "pass": "passed",
+      "fail": "failed",
+      "blocked": "blocked",
+      "not_run": "not run",
+      "unknown": "unknown"
+    },
+    "appFiles": "{count} files in this application",
+    "entryFile": "open this first",
+    "attachments": "Attachments",
+    "attach": "Attach files",
+    "attaching": "Attaching…",
+    "detach": "Remove",
+    "noText": "no text could be read",
+    "goBack": "Go back to {gate}",
+    "goingBack": "Going back…",
+    "goBackWarns": "Anything produced at or after that gate is deleted. The gate log keeps the record.",
+    "editBrief": "Edit the brief",
+    "sendToRunner": "Send to a runner",
+    "sending": "Sending…",
+    "awaitingRunner": "Waiting on a runner",
+    "runnerNever": "Karant is not running this. A machine you operate is."
   },
   "common": {
     "cancel": "Cancel",
@@ -26,7 +231,8 @@
     "delete": "Delete",
     "back": "Back",
     "loading": "Loading…",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "edit": "Edit"
   },
   "auth": {
     "signIn": {
@@ -1081,7 +1287,7 @@
       "note": "Change your role and every existing connection changes with it, immediately. Nothing is baked into the token — the database decides at query time."
     },
     "tools": {
-      "heading": "The seven tools",
+      "heading": "The tools this connection can use",
       "available": "available to you",
       "restricted": "your role cannot use this",
       "whoami": "Who this connection belongs to — org, role, clearance.",
@@ -1090,7 +1296,11 @@
       "search": "Search across projects, Thai segmented, with citation anchors.",
       "getDecisions": "Decisions the team has already recorded.",
       "getDocument": "Read one document in order.",
-      "addNote": "Write down knowledge that lives in no file."
+      "addNote": "Write down knowledge that lives in no file.",
+      "listRuns": "What is on the factory floor, and which gate each run waits at.",
+      "listRequirements": "Clause to requirement to test, for one run, with every quote verbatim.",
+      "getTestResults": "Which tests have actually run, and which machine reported each verdict.",
+      "findPrecedent": "Whether the team already decided this, and the reason they gave."
     },
     "create": {
       "heading": "New connection",
@@ -1143,6 +1353,43 @@
     "expiry": {
       "heading": "What happens when it expires",
       "body": "It does not. The client refreshes its own access every hour and reports back here, which is how “Last used” stays current and how a revoke reaches a machine you no longer have. A client that cannot reach Karant stops working rather than carrying on unsupervised."
+    }
+  },
+  "runner": {
+    "heading": "Runners",
+    "lede": "A machine you operate that executes generated code. Karant never runs it — a runner does, and Karant records what it reported and names it.",
+    "setup": "Before registering: create an ordinary account for the machine, then add it to this organisation as a junior with no projects. That narrowness is what keeps the corpus out of reach, so it is checked here rather than assumed.",
+    "label": "Name",
+    "labelHint": "Name it after the machine. If you revoke one, this is how you will know which.",
+    "email": "The runner account's email",
+    "password": "That account's password",
+    "register": "Register runner",
+    "registering": "Registering…",
+    "revoke": "Revoke",
+    "tokenOnce": "Copy this now. It is shown once and cannot be shown again.",
+    "none": "No runner is registered. Every generated test will stay “not run” until one is.",
+    "revoked": "revoked",
+    "lastSeen": "last seen {when}",
+    "never": "never seen",
+    "error": {
+      "labelRequired": "Give the runner a name.",
+      "emailRequired": "The runner account's email is required.",
+      "notAdmin": "Only an admin or owner can register a runner.",
+      "notAMember": "{email} is not a member of this organisation. Add them under Members & roles first.",
+      "mustBeJunior": "A runner's account must be a junior, and that one is {role}. A runner inherits everything its account can reach, so this is what keeps the corpus out of reach.",
+      "mustHaveNoProjects": "That account is assigned to {count} project(s). A runner's account must be assigned to none — otherwise it can read those projects' documents.",
+      "badCredentials": "That email and password were not accepted.",
+      "registerFailed": "The runner could not be registered: {error}",
+      "sandboxNotAcknowledged": "Nobody at this organisation has agreed to a managed sandbox executing its code. Read the notice and agree before registering one."
+    },
+    "sandbox": {
+      "heading": "Managed sandbox",
+      "body": "A self-hosted runner executes on hardware you operate and nothing leaves your network. A managed sandbox does not.",
+      "acknowledge": "I understand, and I agree on behalf of this organisation",
+      "acknowledged": "Agreed {when}",
+      "transport": "Where it runs",
+      "selfHosted": "A machine I operate",
+      "managedSandbox": "A managed sandbox (third party)"
     }
   }
 }

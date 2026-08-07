@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n/provider";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { OrgSwitcher } from "@/components/OrgSwitcher";
+import type { Membership } from "@/lib/org/config";
 
 type NavItem = {
   href: string;
@@ -46,6 +48,12 @@ const NAV: NavItem[] = [
   { href: "/upload", labelKey: "nav.upload", show: () => true, sprint: "S2" },
   { href: "/ask", labelKey: "nav.ask", show: () => true, sprint: "S5" },
   { href: "/agents", labelKey: "nav.agents", show: () => true, sprint: "S1" },
+  /*
+    The factory floor. Everyone sees the link: looking at a floor grants
+    nothing, and `runs`' SELECT policy is `project_id = any(visible_project_ids())`
+    — a junior's floor is a junior's projects, decided in the database.
+  */
+  { href: "/factory", labelKey: "nav.factory", show: () => true, sprint: "S9" },
   { href: "/asks", labelKey: "nav.asks", show: (p) => p.canAnswerAsks, sprint: "S5" },
   { href: "/usage", labelKey: "nav.usage", show: (p) => p.canSeeCosts, sprint: "S6" },
   // Admin and owner only — a manager never sees this link, and would be
@@ -102,6 +110,13 @@ const BUILT = new Set([
   "/asks",
   /* `/mcp` landed 2026-08-06 — self-service MCP credentials (0039). */
   "/mcp",
+  /*
+    `/factory` landed 2026-08-06 — the floor, read-only. The gate pages that
+    make it pressable are not built, so a run shows where it is and offers no
+    way to advance it. That is the honest half to ship first: the alternative
+    was a Continue button that does nothing.
+  */
+  "/factory",
 ]);
 
 /**
@@ -122,12 +137,16 @@ export function SidebarNav({
   canSeeCosts,
   canManagePeople,
   openAsks,
+  memberships,
+  currentOrgId,
 }: {
   userEmail: string;
   canAnswerAsks: boolean;
   canSeeCosts: boolean;
   canManagePeople: boolean;
   openAsks: number;
+  memberships: Membership[];
+  currentOrgId: string | undefined;
 }) {
   const perms: Perms = { canAnswerAsks, canSeeCosts, canManagePeople };
   const t = useT();
@@ -166,6 +185,13 @@ export function SidebarNav({
         <div className="k-mono text-[10px] mt-1" style={{ color: "var(--nav-fg-dim)" }}>
           {t("app.tagline")}
         </div>
+        {/*
+          Under the wordmark, not down with sign-out where the language switcher
+          lives. Language is a preference that applies to every organisation;
+          this one changes what every number on every page is COUNTING, so it
+          belongs where the reader looks to answer "where am I".
+        */}
+        <OrgSwitcher memberships={memberships} currentOrgId={currentOrgId} className="mt-3" />
       </div>
 
       <nav className="flex md:flex-col flex-1">
@@ -232,9 +258,13 @@ export function SidebarNav({
         so it reads as a separate control rather than another nav item.
       */}
       <div
-        className="md:hidden flex items-center px-3 shrink-0"
+        className="md:hidden flex items-center gap-2 px-3 shrink-0"
         style={{ borderLeft: "1px solid #2c3f34" }}
       >
+        {/* Repeated for the same reason as the language switcher below: the
+            whole `hidden md:block` header goes away under `md`, and a phone
+            user would otherwise have no way to change organisation at all. */}
+        <OrgSwitcher memberships={memberships} currentOrgId={currentOrgId} />
         <LanguageSwitcher />
       </div>
 

@@ -12,13 +12,24 @@ file that is missing. That behaviour is not a feature. It is the product.**
 
 | File | What it is | When |
 |---|---|---|
-| `prompt/SPRINTS.md` | **Execution order.** Nine sprints (S0–S8), acceptance criteria each | Start of any work session |
+| `prompt/SPRINTS.md` | **Execution order.** Ten sprints (S0–S9), acceptance criteria each | Start of any work session |
 | `prompt/PHASE-1.md` | Reference spec — what to build and why each decision went that way | Before touching an area |
 | `prompt/karant-flow.html` | The same thing as diagrams, including C4 at four levels | To orient |
+| `prompt/FACTORY.md` | The Software Factory — six production lines, eleven stations, eight human gates. Two thirds of it documents live code that had no spec | Before touching `runs`, `asks`, `/agents` or anything multi-org |
+| `prompt/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
 
 `SPRINTS.md` tells you what is next. `PHASE-1.md` tells you why. Do not
 re-derive a decision that is already written down — and do not overturn one
 without saying so out loud.
+
+**`runs.workflow_row` and `runs.current_function` were designed, encoded in
+`0001`, wired to a UI chip and a dot ribbon, and never written down.** Grepped
+2026-08-06: zero hits in `PHASE-1.md` and `SPRINTS.md`. `FACTORY.md` is where
+they now live, and **S9** is the sprint record — written 2026-08-07, after the
+whole subsystem had reached the same position one level up: six migrations and
+seven check suites that `SPRINTS.md` had never heard of. If you find another decision in a `CHECK` constraint with no
+prose behind it, that is the same failure — write it down rather than working
+around it.
 
 ---
 
@@ -48,6 +59,11 @@ supabase/migrations/0042_join_requests  ask to join; a wrong slug answers the sa
 supabase/migrations/0043_join_request_search_path  search_path='' vs inlined SQL helpers
 supabase/migrations/0044_is_agent_search_path  is_agent() un-inlined. COST MEASURED
 supabase/migrations/0045_join_request_unresolved  identical response was not enough
+supabase/migrations/0046_factory_prereq  whoami ORDER BY · visible_project_ids(uuid)
+supabase/migrations/0047_factory_objects run_gates — the ONLY table whose agent
+                                       cage has no escape clause. Read its header
+supabase/migrations/0048_run_requirements  generated tests, NEVER in test_cases
+supabase/migrations/0049_runners       the ceiling AND the cage. Read the header twice
 scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
 scripts/guards.mjs                     the static guards six acceptance boxes promise
 scripts/s8-connect-checks.mjs          proves the credential column is unreadable
@@ -57,13 +73,21 @@ src/lib/answer/answer.ts               the three states, in order: gate → retr
 src/lib/answer/cite.ts                 five drop reasons; an unresolvable citation is never rendered
 src/lib/answer/retrieve.ts             maps chunk_id → id EXPLICITLY. Never cast the rows
 src/lib/answer/doc-style.ts            ONE stylesheet for every generated document
-mcp/index.mjs                          MCP server, 7 tools
+mcp/index.mjs                          MCP server, 11 tools. The 4 newest are READ-ONLY
+                                       on purpose: no tool may open a gate
 src/lib/supabase/database.types.ts     GENERATED — npm run db:types, never by hand
 src/lib/i18n/                          config · dictionary (server) · provider (client)
 src/messages/en.json · th.json         EVERY user-facing string. Nothing in a component
 src/app/(app)/admin/                   permission dashboard, join queue, add-by-email
 src/app/(app)/mcp/                     self-service MCP connections. Token shown ONCE
 src/app/(app)/agents/                  running-agent dashboard
+src/app/(app)/factory/                 the factory floor. READ-ONLY until the gate pages
+src/lib/factory/config.ts              rows · stations · gates. Copies of CHECKs — see 22
+src/lib/factory/engine.ts              what opening each gate DOES. Gates 2 and 4 cost
+src/lib/factory/assert.ts              what Validate can honestly claim. Read the nfc note
+src/lib/factory/key.ts                 workflow-output keys. NOT in r2/sign.ts, so it is testable
+src/lib/factory/zip.ts                 the ZIP WRITER. STORE-only, no dependency. .docx needs it too
+src/lib/org/                           config (pure pickOrg) · current (getCurrentOrg)
 ```
 
 **A cast is a promise, not a check.** `retrieve.ts` handed PostgREST rows back as
@@ -94,6 +118,51 @@ column revoke only narrows column grants. The migration applied cleanly,
 until `connect-checks` asked `has_column_privilege()` and got `true`. Never
 grant table-level SELECT on a table holding a secret — enumerate the readable
 columns instead, so the secret is excluded by never being included. 0041.
+
+**An R2 object carries NO Content-Type unless you set one, and the default is
+`application/xml`.** `signedRequest` signs a string body and sets no type, so
+every Software Factory artifact was stored untyped — and a browser opening an
+`.html` file declared as XML gets a parse-error page, not a file. It presents
+exactly as "the download is broken" and sends everyone to look at the wrong
+layer. `<a download>` cannot rescue it either: **the attribute is IGNORED for
+cross-origin URLs**, so the link navigates to R2 instead of saving. The fix is
+`response-content-type` and `response-content-disposition` as SIGNED query
+parameters on the presigned GET — they cannot be tampered with after issue.
+Measured 2026-08-06; `src/lib/factory/engine.ts` `downloadUrl()`.
+
+**Sanitise what the product DERIVES; validate what a person TYPED.** A rule
+tightened on the input side breaks every name derived from data stored before
+it. `isSafeArtifactName` began refusing whitespace, and the next repack of a run
+holding `greeting .html` derived `greeting .zip` and threw. A person at a
+keyboard can be told which character to remove; nothing is at a keyboard when
+gate 7 names its archive. `toSafeStem()` in `src/lib/factory/key.ts`.
+
+**A throw inside a server action is a crash page, not a message.** `runStage`
+returns for anything a person can act on, but the helpers under it throw — and
+an unhandled throw reached Next as a stack trace where a sentence beside the
+button belonged. Wrap the work, return the message. And **`.maybeSingle()`
+ERRORS on two rows** rather than returning the newer one, so it is the wrong
+call on any table where a stage can legitimately write twice.
+
+**PostgREST reports a write RLS refused as a SUCCESS affecting zero rows.**
+So `await supabase.from(x).insert(...)` with the error unchecked reads exactly
+the same whether the policy allows everything or nothing. Found three times in
+one afternoon on 2026-08-07:
+
+- `run_events` had a SELECT policy and an agent cage and **no INSERT policy and
+  no INSERT grant** — from `0001` until `0051`. Every `gate.opened` event ever
+  written was discarded, the table held **zero rows across the database**, and
+  an audit trail was `0046`'s entire justification for existing.
+- `workflow_artifacts` had no DELETE policy or grant, so going back a gate
+  destroyed nothing while the interface reported that it had.
+- An attachment PUT signed `bytes.toString("binary")` and sent the buffer, so
+  R2 answered 400 — the one that DID surface, because it was not a database write.
+
+Check the error on every write. And note the two failure modes differ: a
+refused INSERT raises, a refused DELETE returns zero rows. A check that only
+asks "did it throw?" passes a delete that deleted nothing — `factory-checks`
+counts `rowCount` for exactly that reason, and was canaried by revoking `0051`'s
+grants and watching it go red.
 
 **A `search_path = ''` function may not call a SQL helper that has no `SET`
 clause of its own.** Postgres INLINES a simple `LANGUAGE sql` function, and the
@@ -289,6 +358,23 @@ build, or run a test suite. Everything it produces is a draft.
 | "All tests pass" | "Wrote 12 test cases; none have been executed" |
 | "Ready for production" | "Ready for review — not built, not deployed" |
 
+**A RUNNER DOES NOT CHANGE THIS RULE. It changes who the sentence is about.**
+`prompt/RUNNER.md` §7. When a runner has executed something, Karant may report
+what it reported — naming the machine, the commit and the time — and may not
+speak as though it had run anything itself.
+
+| Never write | Write instead |
+|---|---|
+| "All tests pass" | "14 of 14 passed on runner `hq-01`, commit `a3f2c91`, 2026-08-07 — raw output attached" |
+| "It works" | "The suite passed. Nobody has used it." |
+| "Clause 4.2.1 is satisfied" | "TC-007, derived from clause 4.2.1, passed. Whether it tests the clause faithfully is a human judgement." |
+
+Three things stay true after a runner exists, and every piece of copy has to
+hold to them: **Karant still executes nothing**; it **cannot verify the runner
+told the truth**; and a green suite proves those tests passed, **not that the
+software is correct and not that the TOR is satisfied**. A runner makes that
+last sentence easier to say carelessly, not harder.
+
 **Development has one, so use it.** Never tick a box in `SPRINTS.md` from having
 read the code — name the command and quote its output. A green tick nobody
 verified is worse than an unticked box, because it stops anyone looking again.
@@ -326,9 +412,25 @@ npm run answer-checks  # 38 — the answer contract, vendor stubbed
 npm run plan-checks    # 50 — the generated build and sprint plans
 npm run export-checks  # 15 — provenance appendix, tamper detection
 npm run messages-checks # 8 — en.json vs th.json: key parity BOTH ways, placeholders
+npm run org-checks     # 15 — the karant-org cookie narrowing (8 static, incl. a
+                       #   canary) plus 0046 in the live schema (7)
+npm run factory-checks # 22 — 0047, BEHAVIOURAL: a real senior, junior, agent and
+                       #   stranger try to open a gate. Rolled back, always
+npm run gate-engine-checks # 32 — the factory's pure logic: object-key traversal,
+                       #   input parsing, substitution, every assertion
+npm run zip-checks     # 15 — the ZIP WRITER, read back by src/lib/ingest/zip.ts.
+                       #   Thai paths, CRC-32 check value, refusals
+npm run requirements-checks # 17 — clause -> requirement -> test attachment, and
+                       #   0048. Generated tests NEVER land in test_cases
+npm run bundle-checks  # 28 — multi-file output: path escape, dangling <script src>
+npm run runner-checks  # 20 — 0049, BEHAVIOURAL. The ceiling AND the cage, and a
+                       #   forged runner claim proving it buys nothing
+npm run factory-checks # 27 — now includes the writes that silently did nothing
+                       #   until 0051. Counts rowCount, not just absence of error
 npm run connect-checks # 55 — MCP connections, join requests, the agent cage,
                        #   RLS policies, and CROSS-TENANT isolation for both new tables
-npm run mcp-checks     # 10 read-only · 12 with --write — the MCP server, over stdio
+npm run mcp-checks     # the MCP server, over stdio. Asserts the tool surface as a
+                       #   SET, and that NO tool can start a run or open a gate
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`
 npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, four interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
