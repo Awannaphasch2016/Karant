@@ -118,3 +118,30 @@ export function gateLabelKey(stage: number): string {
 export function currentGate(rows: readonly { stage: number }[]): number {
   return rows.length ? rows[0].stage : 1;
 }
+
+/**
+ * `t()` keys for the eleven stations, in `runs.current_function` order.
+ *
+ * Lived as a private copy in `/agents/page.tsx`, and a second copy appeared in
+ * the run detail page the day it was written — with the wrong prefix, which
+ * rendered `agents.fn.continue` on screen where a station name belonged. A key
+ * that does not resolve prints itself, so the bug is visible; the next one
+ * might not be.
+ *
+ * NOT the same keys as `factoryV2.function.*`. Those describe what a function
+ * IS, for somebody meeting the model; these are short labels for a ribbon. Two
+ * audiences, two strings, one list of eleven.
+ */
+export const STATION_LABEL_KEYS = [
+  "agents.function.trigger",
+  "agents.function.perceive",
+  "agents.function.interpret",
+  "agents.function.reconstruct",
+  "agents.function.evaluate",
+  "agents.function.decide",
+  "agents.function.plan",
+  "agents.function.execute",
+  "agents.function.verify",
+  "agents.function.confirm",
+  "agents.function.continue",
+] as const;

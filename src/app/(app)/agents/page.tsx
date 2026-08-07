@@ -1,3 +1,4 @@
+import { STATION_LABEL_KEYS } from "@/lib/factory/config";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { AutoRefresh } from "./AutoRefresh";
@@ -8,12 +9,7 @@ export const dynamic = "force-dynamic";
 
 // The eleven universal cognitive functions. current_function is a LABEL derived
 // from what a segment produced — it drives this ribbon and authorises nothing.
-const FUNCTION_KEYS = [
-  "agents.function.trigger", "agents.function.perceive", "agents.function.interpret",
-  "agents.function.reconstruct", "agents.function.evaluate", "agents.function.decide",
-  "agents.function.plan", "agents.function.execute", "agents.function.verify",
-  "agents.function.confirm", "agents.function.continue",
-];
+const FUNCTION_KEYS = STATION_LABEL_KEYS;
 
 /**
  * How many runs this page pulls, and how many finished ones it shows.
