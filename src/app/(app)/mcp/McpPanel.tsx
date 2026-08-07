@@ -72,6 +72,26 @@ const TOOLS = [
 /** Where the reader's own answer is remembered. Per browser, never sent. */
 const CLONE_PATH_KEY = "karant-mcp-clone-path";
 
+/*
+  THE PROMPTS, for the page to list — and kept in step with the server by the
+  same guard that keeps TOOLS in step, for the same reason it had to exist.
+
+  A prompt is not a tool. It runs nothing and reaches nothing; it is a message
+  TEMPLATE the client offers as `/karant:name`. What it carries is the ORDER the
+  tools are meant to be called in, which is the part no tool surface enforces —
+  the coverage gate runs before retrieval on purpose, and a client is otherwise
+  free to skip straight to search, find three plausible passages, and write a
+  confident paragraph while every tool behaved.
+*/
+const PROMPTS = [
+  { key: "answerFromCorpus", name: "answer_from_corpus" },
+  { key: "whatIsMissing", name: "what_is_missing" },
+  { key: "priorDecision", name: "prior_decision" },
+  { key: "traceRequirement", name: "trace_requirement" },
+  { key: "testStatus", name: "test_status" },
+  { key: "orientProject", name: "orient_project" },
+] as const;
+
 function when(value: string | null): string | null {
   if (!value) return null;
   return new Date(value).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" });
@@ -322,6 +342,31 @@ export function McpPanel({
             </tbody>
           </table>
         </div>
+      </section>
+
+      {/* --- the prompts ----------------------------------------------------- */}
+      <section>
+        <h2 className="text-sm font-bold mb-1">{t("mcp.prompts.heading")}</h2>
+        <p className="k-muted text-sm max-w-2xl mb-3 leading-relaxed">{t("mcp.prompts.lede")}</p>
+        <div className="k-card overflow-x-auto">
+          <table className="w-full text-sm min-w-[34rem]">
+            <tbody>
+              {PROMPTS.map((p) => (
+                <tr key={p.key} style={{ borderTop: "1px solid var(--line)" }}>
+                  <td className="px-4 py-2.5 k-mono text-xs whitespace-nowrap">/karant:{p.name}</td>
+                  <td className="px-4 py-2.5 k-muted text-xs">{t(`mcp.prompts.${p.key}`)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {/*
+          Said here because the person reading this page is the one who will
+          otherwise file "the slash commands are missing" as a bug against us.
+          Prompt support is per client, and its absence costs nothing: the tools
+          above work either way.
+        */}
+        <p className="k-muted text-xs mt-2 leading-relaxed">{t("mcp.prompts.support")}</p>
       </section>
 
       {/* --- create --------------------------------------------------------- */}
