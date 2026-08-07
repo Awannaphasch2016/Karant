@@ -1619,7 +1619,12 @@
       "advanceRefused": "The database refused to advance this run. Moving a run on needs senior clearance or above — you can start one, but not advance it.",
       "decisionFailed": "The decision could not be recorded: {error}",
       "decisionRefused": "The database refused to record that decision. Recording one needs senior clearance or above.",
-      "finishFailed": "The run could not be closed: {error}"
+      "finishFailed": "The run could not be closed: {error}",
+      "stationFailed": "That station could not run: {error}",
+      "budgetSpent": "This run has reached its budget. Nothing further was sent to a model.",
+      "noModel": "No model is configured for the workflow agent.",
+      "modelHeld": "The workflow agent is not ready: {reason}",
+      "meterFailed": "The spend could not be recorded, so the call was stopped rather than billed silently: {error}"
     }
   }
 }
