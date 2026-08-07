@@ -66,7 +66,11 @@ function packToken(refreshToken: string, connectionId: string): string {
   return `krnt_v1.${Buffer.from(body, "utf8").toString("base64url")}`;
 }
 
-export async function createConnection(label: string, password: string): Promise<IssueResult> {
+export async function createConnection(
+  label: string,
+  password: string,
+  captchaToken?: string,
+): Promise<IssueResult> {
   const t = await getT();
   const name = label.trim();
   if (name.length < 1) return { ok: false, message: t("mcp.error.labelRequired") };
@@ -89,9 +93,19 @@ export async function createConnection(label: string, password: string): Promise
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  /*
+    THE CAPTCHA TOKEN IS NOT OPTIONAL ON THIS PROJECT.
+
+    `security_captcha_enabled` is true with Turnstile, which applies to
+    `signInWithPassword` and not only to signup. A server-side sign-in with no
+    token is refused with `captcha_failed` — and until 2026-08-07 that landed in
+    the same branch as a wrong password, so the page said "That password was not
+    accepted" to somebody typing the correct one. Forever.
+  */
   const { data: signIn, error: signInError } = await fresh.auth.signInWithPassword({
     email: user.email,
     password,
+    ...(captchaToken ? { options: { captchaToken } } : {}),
   });
 
   /*
@@ -100,6 +114,21 @@ export async function createConnection(label: string, password: string): Promise
     can reach into a password oracle for whoever is sitting at their unlocked
     desk.
   */
+  /*
+    A CAPTCHA FAILURE IS NOT A STATEMENT ABOUT THE PASSWORD.
+
+    The one-message rule below is right for a CREDENTIAL rejection: this form is
+    reachable by whoever is sitting at an unlocked desk, and distinguishing
+    "wrong password" from "no such user" would make it an oracle.
+
+    It is wrong for a captcha refusal, which reveals nothing about the password
+    because the password was never checked. Reporting it as a bad password is
+    the same shape of error as reporting absence of a clause as absence of an
+    obligation — a fact about the system, told as a fact about the user.
+  */
+  if (signInError && /captcha/i.test(signInError.message)) {
+    return { ok: false, message: t("mcp.error.captcha") };
+  }
   if (signInError || !signIn.session?.refresh_token) {
     return { ok: false, message: t("mcp.error.badPassword") };
   }

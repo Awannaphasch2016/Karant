@@ -1348,7 +1348,8 @@
       "labelRequired": "Give the connection a name first.",
       "createFailed": "The connection could not be created: {error}",
       "revokeFailed": "The connection could not be revoked: {error}",
-      "revokeGone": "That connection was already revoked."
+      "revokeGone": "That connection was already revoked.",
+      "captcha": "The verification challenge was not completed, so your password was never checked. Complete it and try again — this is not a problem with your password."
     },
     "expiry": {
       "heading": "What happens when it expires",

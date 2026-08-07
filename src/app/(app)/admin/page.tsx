@@ -172,7 +172,10 @@ export default async function AdminPage() {
       {/* Registering a runner is an administrative act: it creates a credential
           that executes code on a machine. Same bar 0004 sets for changing what
           people may do, enforced by `runners`' own policies. */}
-      <RunnerPanel runners={(runners ?? []) as unknown as RunnerRow[]} />
+      <RunnerPanel
+        runners={(runners ?? []) as unknown as RunnerRow[]}
+        turnstileSiteKey={process.env.TURNSTILE_SITE_KEY?.trim() || null}
+      />
 
       {/* ---------------------------------------------------------------- */}
       <section className="mb-10 mt-10">
