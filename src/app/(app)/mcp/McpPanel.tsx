@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useT } from "@/lib/i18n/provider";
 import { createConnection, revokeConnection } from "./actions";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
@@ -66,6 +66,9 @@ const TOOLS = [
   { key: "findPrecedent", name: "karant_find_precedent" },
 ] as const;
 
+/** Where the reader's own answer is remembered. Per browser, never sent. */
+const CLONE_PATH_KEY = "karant-mcp-clone-path";
+
 function when(value: string | null): string | null {
   if (!value) return null;
   return new Date(value).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" });
@@ -95,6 +98,24 @@ export function McpPanel({
 }) {
   const t = useT();
   const [label, setLabel] = useState("");
+  /*
+    BLANK ON A FIRST VISIT, ON PURPOSE.
+
+    A pre-filled path would have to come from somewhere, and every candidate is
+    wrong: a literal in this component is one developer's machine shipped to
+    every tenant, and an environment default is a deployment-wide answer to a
+    per-machine question. So the field asks, the example sits beside it where it
+    cannot be copied by mistake, and what the reader types is remembered.
+
+    That remembering is read in an effect rather than in the initialiser:
+    `localStorage` does not exist while the server renders, and reaching for it
+    during the first client render is how a hydration mismatch happens.
+  */
+  const [clonePath, setClonePath] = useState("");
+  useEffect(() => {
+    const saved = window.localStorage.getItem(CLONE_PATH_KEY);
+    if (saved) setClonePath(saved);
+  }, []);
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [captchaReset, setCaptchaReset] = useState(0);
   const [password, setPassword] = useState("");
@@ -130,7 +151,29 @@ export function McpPanel({
     the server dies on `Cannot find package '@modelcontextprotocol/sdk'`, which
     presents identically to the E404 above.
   */
-  const SERVER_PATH = "/absolute/path/to/karant/mcp/index.mjs";
+  /*
+    A PLACEHOLDER BEHIND A COPY BUTTON GETS PASTED.
+
+    This was the literal string `/absolute/path/to/karant/mcp/index.mjs`, sitting
+    inside a block with a Copy button on it — and it was pasted verbatim into a
+    real config within minutes of shipping, producing
+    `Cannot find module 'C:\\absolute\\path\\to\\karant\\mcp\\index.mjs'`. Copying
+    exactly what is shown is what the button is FOR; expecting a reader to edit
+    the thing they just copied is expecting them to undo the affordance.
+
+    So the page asks. An empty field still renders the placeholder, because a
+    snippet that is obviously incomplete is better than one that looks finished
+    and is not — but the moment a path is typed, every block below is correct
+    and copyable as-is.
+
+    Backslashes are normalised to forward slashes rather than escaped. Node
+    accepts them on Windows, and a single `\` inside a JSON string is an escape
+    character — `"D:\github\..."` is not a Windows path, it is invalid JSON with
+    a `\g` in it, which fails in a different place with a worse message.
+  */
+  const PATH_PLACEHOLDER = "/absolute/path/to/karant";
+  const cloneRoot = clonePath.trim().replace(/\\/g, "/").replace(/\/+$/, "");
+  const SERVER_PATH = `${cloneRoot || PATH_PLACEHOLDER}/mcp/index.mjs`;
 
   const CONFIGS: { key: string; path: string; body: string }[] = [
     {
@@ -333,6 +376,53 @@ export function McpPanel({
       {/* --- where to paste it ---------------------------------------------- */}
       <section>
         <h2 className="text-sm font-bold mb-2">{t("mcp.clients.heading")}</h2>
+
+        {/*
+          ABOVE the snippets, not below them. A correction offered after the
+          thing it corrects has already been copied is a correction nobody
+          reads — which is exactly how the placeholder path ended up pasted
+          into a real config.
+        */}
+        <label className="flex flex-col gap-1 mb-3 max-w-lg">
+          <span className="text-xs k-muted flex items-center gap-1.5">
+            {t("mcp.clients.pathLabel")}
+            {/*
+              The example lives here and in the hint, and NOT as a default
+              value, because a value in the field is a value behind the Copy
+              button — which is the exact mistake this whole control exists to
+              stop. An example you can read is not an example you can paste.
+            */}
+            <span
+              className="inline-flex items-center justify-center k-mono not-italic"
+              style={{
+                width: "1.05rem", height: "1.05rem", borderRadius: "50%",
+                border: "1px solid var(--line)", fontSize: "0.6rem",
+                fontStyle: "normal", cursor: "help",
+              }}
+              title={t("mcp.clients.pathInfo")}
+              aria-label={t("mcp.clients.pathInfo")}
+            >
+              i
+            </span>
+          </span>
+          <input
+            className="k-select px-3 py-2 text-sm k-mono"
+            value={clonePath}
+            placeholder={t("mcp.clients.pathPlaceholder")}
+            spellCheck={false}
+            onChange={(e) => {
+              setClonePath(e.target.value);
+              /* Per browser, per person. It is a filesystem path, not a
+                 credential — nothing here is worth protecting, and typing it
+                 once per machine is the whole point. */
+              window.localStorage.setItem(CLONE_PATH_KEY, e.target.value);
+            }}
+          />
+          <span className="k-muted text-[11px] leading-relaxed">
+            {clonePath.trim() ? t("mcp.clients.pathSet") : t("mcp.clients.pathHint")}
+          </span>
+        </label>
+
         <div className="space-y-3">
           {CONFIGS.map((c) => (
             <div key={c.key} className="k-card p-3">

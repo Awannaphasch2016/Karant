@@ -1328,7 +1328,12 @@
       "windsurf": "Windsurf",
       "configPath": "Config file",
       "restartNote": "Restart the client fully after editing — quitting the window is not enough for Claude Desktop.",
-      "localNote": "Karant's MCP server is not on npm yet, so the command points at a clone: replace the path with wherever you checked the repository out, and run npm install inside its mcp folder first — that folder has its own dependencies and is not covered by an install at the root."
+      "localNote": "Karant's MCP server is not on npm yet, so the command points at a clone: replace the path with wherever you checked the repository out, and run npm install inside its mcp folder first — that folder has its own dependencies and is not covered by an install at the root.",
+      "pathLabel": "Where you cloned Karant",
+      "pathPlaceholder": "D:/github/karant",
+      "pathHint": "For example D:/github/karant — the folder that contains mcp/. Leave it blank and the snippets below carry a placeholder you must replace by hand.",
+      "pathSet": "The snippets below now point at this folder. Copy any of them as they are.",
+      "pathInfo": "The folder you cloned the Karant repository into, on the machine that will run the MCP client. It is the folder containing mcp/ — for example D:/github/karant. Backslashes are fine; they are converted for you."
     },
     "list": {
       "heading": "Your connections",
