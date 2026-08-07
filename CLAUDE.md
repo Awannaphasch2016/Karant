@@ -16,6 +16,7 @@ file that is missing. That behaviour is not a feature. It is the product.**
 | `prompt/PHASE-1.md` | Reference spec — what to build and why each decision went that way | Before touching an area |
 | `prompt/karant-flow.html` | The same thing as diagrams, including C4 at four levels | To orient |
 | `prompt/FACTORY.md` | The Software Factory — six production lines, eleven stations, eight human gates. Two thirds of it documents live code that had no spec | Before touching `runs`, `asks`, `/agents` or anything multi-org |
+| `prompt/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
 
 `SPRINTS.md` tells you what is next. `PHASE-1.md` tells you why. Do not
 re-derive a decision that is already written down — and do not overturn one
@@ -59,6 +60,8 @@ supabase/migrations/0045_join_request_unresolved  identical response was not eno
 supabase/migrations/0046_factory_prereq  whoami ORDER BY · visible_project_ids(uuid)
 supabase/migrations/0047_factory_objects run_gates — the ONLY table whose agent
                                        cage has no escape clause. Read its header
+supabase/migrations/0048_run_requirements  generated tests, NEVER in test_cases
+supabase/migrations/0049_runners       the ceiling AND the cage. Read the header twice
 scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
 scripts/guards.mjs                     the static guards six acceptance boxes promise
 scripts/s8-connect-checks.mjs          proves the credential column is unreadable
@@ -137,6 +140,26 @@ an unhandled throw reached Next as a stack trace where a sentence beside the
 button belonged. Wrap the work, return the message. And **`.maybeSingle()`
 ERRORS on two rows** rather than returning the newer one, so it is the wrong
 call on any table where a stage can legitimately write twice.
+
+**PostgREST reports a write RLS refused as a SUCCESS affecting zero rows.**
+So `await supabase.from(x).insert(...)` with the error unchecked reads exactly
+the same whether the policy allows everything or nothing. Found three times in
+one afternoon on 2026-08-07:
+
+- `run_events` had a SELECT policy and an agent cage and **no INSERT policy and
+  no INSERT grant** — from `0001` until `0051`. Every `gate.opened` event ever
+  written was discarded, the table held **zero rows across the database**, and
+  an audit trail was `0046`'s entire justification for existing.
+- `workflow_artifacts` had no DELETE policy or grant, so going back a gate
+  destroyed nothing while the interface reported that it had.
+- An attachment PUT signed `bytes.toString("binary")` and sent the buffer, so
+  R2 answered 400 — the one that DID surface, because it was not a database write.
+
+Check the error on every write. And note the two failure modes differ: a
+refused INSERT raises, a refused DELETE returns zero rows. A check that only
+asks "did it throw?" passes a delete that deleted nothing — `factory-checks`
+counts `rowCount` for exactly that reason, and was canaried by revoking `0051`'s
+grants and watching it go red.
 
 **A `search_path = ''` function may not call a SQL helper that has no `SET`
 clause of its own.** Postgres INLINES a simple `LANGUAGE sql` function, and the
@@ -377,6 +400,13 @@ npm run gate-engine-checks # 32 — the factory's pure logic: object-key travers
                        #   input parsing, substitution, every assertion
 npm run zip-checks     # 15 — the ZIP WRITER, read back by src/lib/ingest/zip.ts.
                        #   Thai paths, CRC-32 check value, refusals
+npm run requirements-checks # 17 — clause -> requirement -> test attachment, and
+                       #   0048. Generated tests NEVER land in test_cases
+npm run bundle-checks  # 28 — multi-file output: path escape, dangling <script src>
+npm run runner-checks  # 20 — 0049, BEHAVIOURAL. The ceiling AND the cage, and a
+                       #   forged runner claim proving it buys nothing
+npm run factory-checks # 27 — now includes the writes that silently did nothing
+                       #   until 0051. Counts rowCount, not just absence of error
 npm run connect-checks # 55 — MCP connections, join requests, the agent cage,
                        #   RLS policies, and CROSS-TENANT isolation for both new tables
 npm run mcp-checks     # 10 read-only · 12 with --write — the MCP server, over stdio

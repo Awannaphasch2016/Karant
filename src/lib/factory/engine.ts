@@ -2,13 +2,18 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { callModel } from "@/lib/ai/client";
 import { signedRequest, presign } from "@/lib/r2/sign";
-import { workflowOutputKey, toSafeStem } from "./key";
-import { MEDIA_TYPES, ARCHIVE_MEDIA_TYPE, mediaTypeFor, substitute } from "./formats";
+import { workflowOutputKey, toSafeStem } from "./key.ts";
+import { MEDIA_TYPES, ARCHIVE_MEDIA_TYPE, mediaTypeFor, substitute } from "./formats.ts";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
 import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
-import { runAssertions, requiredStringsFrom, allPassed, type Assertion } from "./assert";
-import { GATES } from "./config";
-import { buildZip, type ZipFile } from "./zip";
+import { runAssertions, bundleAssertions, requiredStringsFrom, allPassed, type Assertion } from "./assert.ts";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { sweepEvidence, sourceBlock, REQUIREMENTS_SYSTEM, validateRequirements, extractJsonObject, type RequirementsShape } from "@/lib/answer/plan-core";
+import type { BlueprintRequirement } from "@/lib/answer/blueprint";
+import { TESTS_SYSTEM, requirementBlock, attachTests, coverage, type GeneratedTest, type ProposedTest } from "./requirements.ts";
+import { GATES } from "./config.ts";
+import { buildZip, type ZipFile } from "./zip.ts";
+import { BUNDLE_SYSTEM, validateBundle, danglingReferences, externalReferences, type ProposedFile, type BundleFile } from "./bundle.ts";
 
 /**
  * What opening each gate actually does.
@@ -53,7 +58,29 @@ export type StageOutcome =
       ok: true;
       /** Written to R2 and recorded, when this stage produced one. */
       artifact?: { filename: string; mediaType: string; text: string; sha256: string; r2Key: string; bytes?: number };
+      /**
+       * A whole application, when the line produces one.
+       *
+       * Plural because the shape follows the requirement: a greeting is one
+       * file, a calculator is four. `entry` is what a person opens.
+       */
+      bundle?: { entry: string; files: BundleFile[] };
+      /** Files refused during validation. Named, never swallowed. */
+      droppedFiles?: { path: string; why: string }[];
+      /** Local references pointing at files the bundle does not contain. */
+      dangling?: { from: string; ref: string }[];
+      /** References that leave the machine, breaking "self-contained". */
+      external?: { from: string; ref: string }[];
       assertions?: Assertion[];
+      /** Gate 3: what the corpus obliges, and the tests derived from it. */
+      traced?: {
+        requirements: BlueprintRequirement[];
+        tests: GeneratedTest[];
+        droppedQuotes: number;
+        droppedTests: number;
+        uncovered: string[];
+        evidenceCount: number;
+      };
       /** Spend added by this stage, in USD. Zero for the free gates. */
       usd: number;
     }
@@ -148,11 +175,18 @@ async function generate(input: {
   projectId: string;
   runId: string;
   stage: number;
+  /*
+    The ledger step, when a stage makes more than one call. `usageKey` refuses a
+    clock or a random value, so this is derived from what the stage is DOING —
+    and two calls sharing `stage.3` would record the second as already charged,
+    understating the run by exactly one model call.
+  */
+  step?: string;
   modelId: string;
   system: string;
   user: string;
   maxTokens: number;
-}): Promise<{ ok: true; text: string; usd: number } | { ok: false; message: string }> {
+}): Promise<{ ok: true; text: string; usd: number; outputTokens: number } | { ok: false; message: string }> {
   const result = await callModel({
     modelId: input.modelId,
     system: input.system,
@@ -178,10 +212,239 @@ async function generate(input: {
     model: result.model,
     units: result.inputTokens + result.outputTokens,
     usd,
-    idempotencyKey: usageKey(input.runId, `stage.${input.stage}`),
+    idempotencyKey: usageKey(input.runId, input.step ?? `stage.${input.stage}`),
   });
 
-  return { ok: true, text: result.text, usd };
+  return { ok: true, text: result.text, usd, outputTokens: result.outputTokens };
+}
+
+
+/**
+ * Trace what the corpus obliges, and write an acceptance test for each.
+ *
+ * ---------------------------------------------------------------------------
+ * THE GROUNDING IS BORROWED, NOT REBUILT
+ * ---------------------------------------------------------------------------
+ *
+ * `sweepEvidence` retrieves across four probes, `REQUIREMENTS_SYSTEM` extracts,
+ * and `validateRequirements` checks every quote by CONTAINMENT against the
+ * passages the model was actually shown — discarding any requirement whose
+ * quote is not there. That path is exercised by `plan-checks`; a second copy
+ * would be a second thing to keep honest.
+ *
+ * ---------------------------------------------------------------------------
+ * NOTHING RETRIEVED IS AN ANSWER, NOT A FAILURE
+ * ---------------------------------------------------------------------------
+ *
+ * A project whose documents say nothing about this brief returns zero
+ * requirements, and the plan says so in those words. Reporting that as an error
+ * would push a reader toward retrying; reporting it as "no obligations" would
+ * be the worst output this product can produce. It is an absence of EVIDENCE,
+ * and it names what would have to be uploaded.
+ *
+ * Retrieval failing is different from retrieving nothing, and the two are kept
+ * apart: a failed sweep returns no requirements AND says the sweep failed.
+ */
+async function traceRequirements(input: {
+  supabase: SupabaseClient;
+  orgId: string;
+  projectId: string;
+  runId: string;
+  modelId: string;
+}): Promise<{
+  requirements: BlueprintRequirement[];
+  tests: GeneratedTest[];
+  droppedQuotes: number;
+  droppedTests: number;
+  uncovered: string[];
+  evidenceCount: number;
+  usd: number;
+}> {
+  const empty = {
+    requirements: [], tests: [], droppedQuotes: 0, droppedTests: 0,
+    uncovered: [], evidenceCount: 0, usd: 0,
+  };
+
+  const sweep = await sweepEvidence({
+    supabase: input.supabase,
+    projectIds: [input.projectId],
+  });
+  if (!sweep.chunks.length) return empty;
+
+  /* --- what the documents oblige ---------------------------------------- */
+  const reqGen = await generate({
+    orgId: input.orgId, projectId: input.projectId, runId: input.runId,
+    stage: 3, step: "stage.3.requirements", modelId: input.modelId,
+    system: REQUIREMENTS_SYSTEM,
+    maxTokens: 8000,
+    user: `SOURCE PASSAGES\n\n${sourceBlock(sweep.sent)}`,
+  });
+  if (!reqGen.ok) return empty;
+
+  let parsed: RequirementsShape;
+  try {
+    const body = extractJsonObject(reqGen.text);
+    if (!body) throw new Error("no object");
+    parsed = JSON.parse(body) as RequirementsShape;
+  } catch {
+    return { ...empty, usd: reqGen.usd };
+  }
+
+  const { requirements, dropped } = validateRequirements({
+    proposed: parsed.requirements ?? [],
+    sent: sweep.sent,
+  });
+  if (!requirements.length) {
+    return { ...empty, droppedQuotes: dropped, evidenceCount: sweep.sent.length, usd: reqGen.usd };
+  }
+
+  /* --- one acceptance test per obligation -------------------------------- */
+  const testGen = await generate({
+    orgId: input.orgId, projectId: input.projectId, runId: input.runId,
+    stage: 3, step: "stage.3.tests", modelId: input.modelId,
+    system: TESTS_SYSTEM,
+    maxTokens: 8000,
+    user: `REQUIREMENTS\n\n${requirementBlock(requirements)}`,
+  });
+
+  const usd = reqGen.usd + (testGen.ok ? testGen.usd : 0);
+  if (!testGen.ok) {
+    /* Requirements survive a failed test pass. They are the expensive half and
+       they are useful alone — every one of them is uncovered, and says so. */
+    return {
+      requirements, tests: [], droppedQuotes: dropped, droppedTests: 0,
+      uncovered: requirements.map((r) => r.ref),
+      evidenceCount: sweep.sent.length, usd,
+    };
+  }
+
+  let proposed: ProposedTest[] = [];
+  try {
+    const body = extractJsonObject(testGen.text);
+    if (body) proposed = (JSON.parse(body) as { tests?: ProposedTest[] }).tests ?? [];
+  } catch {
+    proposed = [];
+  }
+
+  const attached = attachTests({ proposed, requirements });
+  return {
+    requirements,
+    tests: attached.tests,
+    droppedQuotes: dropped,
+    droppedTests: attached.dropped,
+    uncovered: attached.uncovered,
+    evidenceCount: sweep.sent.length,
+    usd,
+  };
+}
+
+
+/**
+ * Produce an application: a tree of files, validated as a whole.
+ *
+ * Each file is stored as its own `workflow_artifacts` row so the run page can
+ * list them and gate 7 can pack them — the archive is assembled from what was
+ * STORED, never from a variable this request happens to hold.
+ */
+async function buildApplication(input: {
+  orgId: string;
+  projectId: string;
+  runId: string;
+  stage: number;
+  modelId: string;
+  prompt: string;
+  required: readonly string[];
+  tracedRows: NonNullable<Parameters<typeof runStage>[0]["tracedRows"]>;
+  attachments?: Parameters<typeof runStage>[0]["attachments"];
+}): Promise<StageOutcome> {
+  const evidence = input.tracedRows.length
+    ? [
+        "",
+        "TRACED REQUIREMENTS — from the client's own documents, each quote found",
+        "verbatim in the file named beside it. Build ONLY what these state.",
+        "",
+        ...input.tracedRows.map((r) => `${r.ref} [${r.filename}] ${r.title}\n  ${r.quote}`),
+      ].join("\n")
+    : "";
+
+  const gen = await generate({
+    orgId: input.orgId, projectId: input.projectId, runId: input.runId,
+    stage: input.stage, modelId: input.modelId,
+    system: BUNDLE_SYSTEM,
+    maxTokens: 16000,
+    user: [
+      input.prompt,
+      input.required.length
+        ? `It must contain, verbatim: ${input.required.map((r) => JSON.stringify(r)).join(", ")}`
+        : "",
+      attachmentBlock(input.attachments),
+      evidence,
+    ].filter(Boolean).join("\n"),
+  });
+  if (!gen.ok) return { ok: false, message: gen.message };
+
+  let proposed: ProposedFile[] = [];
+  let namedEntry = "";
+  try {
+    const body = extractJsonObject(gen.text);
+    if (!body) throw new Error("no object");
+    const parsed = JSON.parse(body) as { entry?: string; files?: ProposedFile[] };
+    proposed = parsed.files ?? [];
+    namedEntry = parsed.entry ?? "";
+  } catch {
+    /*
+      Truncation and malformed output need different sentences — one is "ask for
+      less", the other is "the model cannot follow the format". A 16k ceiling is
+      reachable on a real application, so this distinction is not theoretical.
+    */
+    return {
+      ok: false,
+      message: gen.outputTokens >= 16000 - 64
+        ? `The application was cut off at ${gen.outputTokens} tokens. Ask for something smaller, or split the brief.`
+        : "The model did not return a usable file list.",
+    };
+  }
+
+  const bundle = validateBundle({ proposed, entry: namedEntry });
+  if (!bundle.files.length) {
+    return { ok: false, message: "No usable file survived validation. Press again, or change the brief." };
+  }
+
+  /* Stored one object per file, under the run's own prefix. `workflowOutputKey`
+     refuses anything that could climb out of it, and `isSafeBundlePath` has
+     already refused it once — belt and braces, because R2 has no RLS. */
+  const stored: BundleFile[] = [];
+  for (const file of bundle.files) {
+    await putArtifact(input.orgId, input.runId, file.path, file.content);
+    stored.push(file);
+  }
+
+  return {
+    ok: true,
+    usd: gen.usd,
+    bundle: { entry: bundle.entry, files: stored },
+    /* Refusals travel with the result so gate 5 can name them rather than
+       leaving a bundle that looks finished and is missing a file. */
+    droppedFiles: bundle.dropped,
+    dangling: danglingReferences(stored),
+    external: externalReferences(stored),
+  };
+}
+
+/** What a person attached, rendered for a prompt. Empty when nothing was. */
+function attachmentBlock(
+  attachments: { filename: string; text: string | null; note: string | null }[] | undefined,
+): string {
+  const usable = (attachments ?? []).filter((a) => a.text?.trim());
+  if (!usable.length) return "";
+  return [
+    "",
+    "ATTACHED BY THE PERSON — detail they supplied with the brief. This is what",
+    "they ASKED FOR, not evidence from the corpus: do not quote it as though a",
+    "client document said it.",
+    "",
+    ...usable.map((a) => `--- ${a.filename}\n${a.text}`),
+  ].join("\n");
 }
 
 const SYSTEM = [
@@ -213,6 +476,54 @@ export async function runStage(input: {
   bundle?: { filename: string; text: string }[];
   /** Gate 5's verdicts, so the archive's report is the real one. */
   assertions?: Assertion[];
+  /** Gate 3 only: needed to sweep the corpus. Nothing else reads it. */
+  supabase?: SupabaseClient;
+  /**
+   * The production line, which decides whether gate 4 writes a DOCUMENT or an
+   * APPLICATION.
+   *
+   * `feature_development` means "produce code", so it goes through the bundle
+   * path — the model returns a file tree and decides how many files the brief
+   * actually needs. Every other line produces one document, which is what those
+   * lines mean.
+   *
+   * Not a control on the form. A person asking for a calculator should not also
+   * have to tell the product that a calculator is more than one file.
+   */
+  workflowRow?: string | null;
+  /**
+   * Gate 5 only: the application gate 4 built, read back out of storage.
+   *
+   * Read back rather than carried, for the same reason a single document is:
+   * an assertion against a variable proves the variable, and one against the
+   * stored bytes proves the files a person will actually unzip.
+   */
+  bundleFiles?: BundleFile[];
+  bundleEntry?: string;
+  droppedFiles?: { path: string; why: string }[];
+  /** Gate 7 only: every file of the application, to pack under `output/`. */
+  appFiles?: { filename: string; text: string }[];
+  /**
+   * Files a person attached to the brief.
+   *
+   * Part of what was ASKED, never part of the evidence. An attachment reaches a
+   * model here and nowhere else: it is not chunked, not embedded, not
+   * retrievable, and `cite.ts` can never quote it — a sketch drawn this morning
+   * must not turn up in an answer about contractual obligation (0050).
+   */
+  attachments?: { filename: string; text: string | null; note: string | null }[];
+  /**
+   * Gate 4 only: what gate 3 traced, read back from the database.
+   *
+   * Read back rather than carried in memory, for the same reason gate 5 fetches
+   * the artifact from R2: the document must be built from what was STORED and
+   * is shown on the matrix, not from a variable one request happened to hold.
+   * If the two ever disagree, the one the reader can see has to win.
+   */
+  tracedRows?: {
+    ref: string; title: string; quote: string; filename: string;
+    tests: { ref: string; title: string; expected: string }[];
+  }[];
 }): Promise<StageOutcome> {
   const { orgId, projectId, runId, stage, prompt, brief, modelId } = input;
   const mediaType = mediaTypeFor(brief.filename);
@@ -259,12 +570,30 @@ export async function runStage(input: {
     /* ------------------------------------------------ 3. Prebuild --------- */
     case 3: {
       /*
-        NO MODEL CALL, deliberately. This stage says what "validated" will MEAN
-        before any money is spent on producing something — the checks are
-        derived from the person's own words, so a reader can see the bar before
-        they clear it. Asking a model to describe its own plan here would cost
-        money to produce a paragraph nobody can check.
+        TWO JOBS, and the second is the one that matters.
+
+        The plan says what "validated" will MEAN before any money is spent
+        producing something, derived from the person's own words so a reader can
+        see the bar before they clear it. That part is free and always runs.
+
+        Then, WHEN THE PROJECT HAS A CORPUS, this traces what the documents
+        oblige and writes an acceptance test for each obligation. That is
+        `prompt/RUNNER.md` step 1, and it is the half of "can Karant build
+        software" that needs no execution environment: a clause -> requirement
+        -> test chain is what an acceptance review actually asks for, and a
+        person can run the tests today.
+
+        `GATES` has declared `costs: true` for this stage since it was written.
+        Until now the implementation made it free — the interface was telling
+        the truth about the design and the code was not.
       */
+      const traced = input.supabase
+        ? await traceRequirements({
+            supabase: input.supabase,
+            orgId, projectId, runId, modelId,
+          })
+        : null;
+
       const plan = [
         `# Plan`, ``,
         `**Output** — \`${brief.filename}\` (${mediaType.split(";")[0]})`, ``,
@@ -277,6 +606,35 @@ export async function runStage(input: {
         `- valid UTF-8, NFC applied once, never NFKC`,
         `- the text survives a byte round trip`,
         ``,
+        ...(traced && traced.requirements.length
+          ? [
+              `## What your documents oblige`, ``,
+              `${traced.requirements.length} requirement(s) traced from ${traced.evidenceCount} passage(s).`,
+              traced.droppedQuotes
+                ? `${traced.droppedQuotes} proposed requirement(s) quoted something that could not be found in the passages, and were discarded.`
+                : ``,
+              ``,
+              ...traced.requirements.map((r) =>
+                `- **${r.ref}** ${r.title}\n  > ${r.quote}\n  — ${r.filename}${r.page !== null ? `, page ${r.page + 1}` : ""}`),
+              ``,
+              `## Acceptance tests`, ``,
+              `${traced.tests.length} written, every one attached to a requirement above.`,
+              `**None have been run.** Karant has no execution environment.`,
+              ``,
+              ...traced.tests.map((t) =>
+                `- **${t.ref}** (${t.requirementRef}) ${t.title}\n  expected: ${t.expected}`),
+              ``,
+              ...(traced.uncovered.length
+                ? [`**${traced.uncovered.length} requirement(s) have no test:** ${traced.uncovered.join(", ")}.`,
+                   `An obligation nobody proposed a way to demonstrate is a gap, not an absence.`, ``]
+                : []),
+            ].filter(Boolean)
+          : traced
+            ? [`## What your documents oblige`, ``,
+               `Nothing in this project's indexed documents could be traced to a quoted`,
+               `clause. That is reported as an absence of EVIDENCE, not as an absence of`,
+               `obligation — check whether the file that would state them was uploaded.`, ``]
+            : []),
         `## What Validate cannot check`, ``,
         `Karant cannot run this file, run a test suite, or confirm that anything`,
         `it asserts is true. It checks what the file *contains*.`,
@@ -284,15 +642,73 @@ export async function runStage(input: {
       ].join("\n");
 
       const put = await putArtifact(orgId, runId, "plan.md", plan);
-      return { ok: true, usd: 0, artifact: { filename: "plan.md", mediaType: MEDIA_TYPES[".md"], ...put } };
+      return {
+        ok: true,
+        usd: traced?.usd ?? 0,
+        artifact: { filename: "plan.md", mediaType: MEDIA_TYPES[".md"], ...put },
+        ...(traced ? { traced } : {}),
+      };
     }
 
     /* --------------------------------------------------- 4. Build --------- */
     case 4: {
+      /*
+        AN APPLICATION, WHEN THE LINE IS `feature_development`.
+
+        A vanilla HTML/CSS/JS application has no build step and no dependencies:
+        the reader opens `index.html` and it works. The runtime is their own
+        browser, which is not Karant executing anything — so a working
+        calculator is reachable while `prompt/RUNNER.md` steps 2-6 are unbuilt.
+
+        It stops where a build step begins. React, a bundler, `npm install`, a
+        test suite: those need something to RUN, and this does not pretend to.
+      */
+      if (input.workflowRow === "feature_development") {
+        return buildApplication({
+          orgId, projectId, runId, stage, modelId,
+          prompt: resolvedPrompt, required,
+          tracedRows: input.tracedRows ?? [],
+          attachments: input.attachments,
+        });
+      }
+
+      /*
+        BUILT FROM THE TRACED REQUIREMENTS, NOT FROM THE BRIEF ALONE.
+
+        This is the connection the whole chain exists for, and it was missing
+        until 2026-08-06: gate 3 traced 17 requirements out of a real SOW and
+        gate 4 then generated a document from the brief, inventing its own. The
+        result looked identical to a reader and proved nothing, because nothing
+        in it was tied to a clause.
+
+        The requirements are passed as EVIDENCE with an instruction not to add
+        to them. A generated acceptance-criteria document whose criteria came
+        from a model rather than from the client's own words is the exact output
+        this product exists to prevent.
+      */
+      const traced = input.tracedRows ?? [];
+      const evidence = traced.length
+        ? [
+            "",
+            "TRACED REQUIREMENTS — these came from the client's own documents and were",
+            "validated: every quote below was found verbatim in the file named beside it.",
+            "",
+            "Build the document from THESE. Do not add a requirement that is not here, and",
+            "do not restate one as if it were your own finding. Reproduce each quote exactly",
+            "as given — never translate it — and name the file it came from.",
+            "",
+            ...traced.map((r) => [
+              `${r.ref} — ${r.title}  [${r.filename}]`,
+              `  quote: ${r.quote}`,
+              ...r.tests.map((tc) => `  ${tc.ref}: ${tc.title} — expected: ${tc.expected}`),
+            ].join("\n")),
+          ].join("\n")
+        : "";
+
       const gen = await generate({
         orgId, projectId, runId, stage, modelId,
         system: SYSTEM,
-        maxTokens: 4000,
+        maxTokens: traced.length ? 12000 : 4000,
         user: [
           `Produce the document described below. Output ONLY its contents.`,
           `The file will be saved as ${brief.filename}.`,
@@ -301,7 +717,12 @@ export async function runStage(input: {
             : `No exact wording was quoted, so use your judgement.`,
           "",
           resolvedPrompt,
-        ].join("\n"),
+          attachmentBlock(input.attachments),
+          evidence,
+          traced.length
+            ? "\nEvery test is currently NOT RUN. Say so wherever you mention one. Karant has no execution environment."
+            : "",
+        ].filter(Boolean).join("\n"),
       });
       if (!gen.ok) return { ok: false, message: gen.message };
 
@@ -317,6 +738,31 @@ export async function runStage(input: {
 
     /* ------------------------------------------------ 5. Validate --------- */
     case 5: {
+      /*
+        AN APPLICATION IS JUDGED AS A WHOLE, NOT FILE BY FILE.
+
+        The defects that matter in a bundle are relational: an entry that is not
+        there, a `<script src>` pointing at a file nobody produced, a CDN
+        reference that breaks the moment the reader is offline. Running the
+        prose checks over each file separately would pass all three.
+
+        Still not "it works". Karant can say the calculator has four files that
+        reference each other correctly; it cannot say the arithmetic is right.
+      */
+      if (input.bundleFiles?.length) {
+        return {
+          ok: true,
+          usd: 0,
+          assertions: bundleAssertions({
+            files: input.bundleFiles,
+            entry: input.bundleEntry ?? "",
+            dropped: input.droppedFiles ?? [],
+            dangling: danglingReferences(input.bundleFiles),
+            external: externalReferences(input.bundleFiles),
+          }),
+        };
+      }
+
       if (!input.latest) {
         return { ok: false, message: "There is no artifact to validate. Open gate 4 first." };
       }
@@ -327,6 +773,8 @@ export async function runStage(input: {
           text: input.latest.text,
           required,
           filename: input.latest.filename,
+          /* Every traced requirement must appear verbatim in what was built. */
+          groundedIn: (input.tracedRows ?? []).map((r) => ({ ref: r.ref, quote: r.quote })),
         }),
       };
     }
@@ -405,7 +853,13 @@ export async function runStage(input: {
         { path: "README.md", content: readme },
         { path: ".gitignore", content: gitignore },
         { path: "validation-report.md", content: report },
-        ...(input.latest ? [{ path: `output/${brief.filename}`, content: input.latest.text }] : []),
+        /* An application packs every file under `output/`, keeping the tree the
+           model chose. A document packs the one file. Same archive either way. */
+        ...(input.appFiles?.length
+          ? input.appFiles.map((f) => ({ path: `output/${f.filename}`, content: f.text }))
+          : input.latest
+            ? [{ path: `output/${brief.filename}`, content: input.latest.text }]
+            : []),
         ...(input.bundle ?? []).map((f) => ({ path: `docs/${f.filename}`, content: f.text })),
       ];
 
@@ -438,4 +892,4 @@ export async function runStage(input: {
 }
 
 export { allPassed };
-export { mediaTypeFor, substitute } from "./formats";
+export { mediaTypeFor, substitute } from "./formats.ts";

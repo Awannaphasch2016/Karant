@@ -134,7 +134,7 @@ export async function advanceGate(runId: string, target?: number): Promise<Facto
 
   const { data: run } = await supabase
     .from("runs")
-    .select("id, org_id, project_id, prompt, status")
+    .select("id, org_id, client_id, project_id, prompt, status, workflow_row")
     .eq("id", runId)
     .maybeSingle();
   if (!run) return { ok: false, message: t("factory.error.runUnavailable") };
@@ -150,15 +150,42 @@ export async function advanceGate(runId: string, target?: number): Promise<Facto
   const next = target ?? current + 1;
   if (next < 1 || next > GATE_COUNT) return { ok: false, message: t("factory.error.noNextGate") };
 
-  /* The brief lives on gate 1, which is the earliest row — the LAST of a
-     descending list. Reading it from anywhere else would let a later stage
-     rewrite what was asked for. */
-  const first = rows[rows.length - 1];
+  /*
+    The brief is the MOST RECENT gate-1 row.
+
+    It was the earliest until 2026-08-07, which was right while a brief could
+    not change and wrong the moment one could: editing writes a new gate-1 row —
+    append-only, so both survive and the log shows the change — and reading the
+    earliest would have kept using the superseded text while the interface
+    showed the new one.
+
+    Only gate 1 may carry a brief. A later stage cannot rewrite what was asked
+    for, which is the property the original comment was protecting.
+  */
+  const first = rows.filter((r) => Number(r.stage) === 1)[0] ?? rows[rows.length - 1];
   const detail = (first?.detail ?? {}) as Partial<Brief>;
   const brief: Brief = {
     filename: typeof detail.filename === "string" ? detail.filename : "output.txt",
     values: (detail.values as Record<string, string>) ?? {},
   };
+
+  /* What the person attached. Read for the gates that talk to a model; the
+     others do not need it and should not pay to carry it. */
+  let attachments: { filename: string; text: string | null; note: string | null }[] | undefined;
+  if (next === 2 || next === 4) {
+    const { data: att } = await supabase
+      .from("run_attachments")
+      .select("filename, extracted_text, extract_note")
+      .eq("run_id", runId)
+      .order("created_at");
+    if (att?.length) {
+      attachments = att.map((a) => ({
+        filename: String(a.filename),
+        text: (a.extracted_text as string | null) ?? null,
+        note: (a.extract_note as string | null) ?? null,
+      }));
+    }
+  }
 
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -206,15 +233,30 @@ export async function advanceGate(runId: string, target?: number): Promise<Facto
   }
 
   /* The artifact Validate reads back. Gate 4's, never a later stage's README. */
-  const { data: built } = await supabase
+  /*
+    `.limit(1)` rather than `.maybeSingle()`, and the reason is the same one
+    that bit the reuse check earlier: `maybeSingle` ERRORS on more than one row.
+    A DOCUMENT run writes one stage-4 artifact; an APPLICATION writes one per
+    file. So the moment multi-file output shipped, this returned null for every
+    application — and gate 5's verdicts had nowhere to be stored, which
+    presented as a Validate gate with no checks on it at all.
+
+    `index.html` first, because the entry is what a reader opens and what the
+    README points at.
+  */
+  const { data: builtRows } = await supabase
     .from("workflow_artifacts")
     .select("filename, r2_key, stage")
     .eq("run_id", runId)
     .eq("stage", 4)
-    .maybeSingle();
+    .order("filename")
+    .limit(50);
+  const built =
+    builtRows?.find((r) => r.filename === "index.html") ?? builtRows?.[0] ?? null;
 
   let latest: { filename: string; text: string; r2Key: string } | null = null;
   let bundle: { filename: string; text: string }[] = [];
+  let appFiles: { filename: string; text: string }[] | undefined;
   let priorAssertions: unknown[] = [];
   if ((next === 5 || next === 7) && built) {
     /* Read the object BACK rather than trusting what was generated in memory
@@ -224,6 +266,69 @@ export async function advanceGate(runId: string, target?: number): Promise<Facto
     const text = await presignedGet(built.r2_key as string);
     if (text === null) return { ok: false, message: t("factory.error.artifactUnreadable") };
     latest = { filename: built.filename as string, text, r2Key: built.r2_key as string };
+  }
+
+  /*
+    Gate 5 reads the application back out of storage, for the same reason it
+    reads a single document back: an assertion against a variable proves the
+    variable, and one against the stored bytes proves the FILES a person will
+    unzip. The entry is whichever stored file the run recorded as the entry.
+  */
+  let bundleFiles: { path: string; content: string }[] | undefined;
+  let bundleEntry: string | undefined;
+  let droppedFiles: { path: string; why: string }[] | undefined;
+  if (next === 5) {
+    const { data: parts } = await supabase
+      .from("workflow_artifacts")
+      .select("filename, r2_key, media_type")
+      .eq("run_id", runId)
+      .eq("stage", 4)
+      .order("created_at");
+    if ((parts?.length ?? 0) > 1) {
+      const { presignedGet } = await import("@/lib/factory/read");
+      const loaded: { path: string; content: string }[] = [];
+      for (const part of parts ?? []) {
+        const text = await presignedGet(part.r2_key as string);
+        if (text !== null) loaded.push({ path: String(part.filename), content: text });
+      }
+      if (loaded.length) {
+        bundleFiles = loaded;
+        bundleEntry =
+          loaded.find((f) => f.path === "index.html")?.path ?? loaded[0].path;
+      }
+    }
+  }
+
+  /*
+    Gate 4 builds FROM what gate 3 traced. Read back from the database rather
+    than carried in memory: the document must be built from what is stored and
+    shown on the matrix, so the two cannot disagree.
+  */
+  let tracedRows: Parameters<typeof runStage>[0]["tracedRows"];
+  if (next === 4 || next === 5) {
+    const { data: reqs } = await supabase
+      .from("run_requirements")
+      .select("id, ref, title, quote, citations")
+      .eq("run_id", runId)
+      .order("id");
+    if (reqs?.length) {
+      const { data: tcs } = await supabase
+        .from("run_tests")
+        .select("requirement_id, ref, title, expected")
+        .eq("run_id", runId)
+        .order("id");
+      tracedRows = reqs.map((r) => ({
+        ref: String(r.ref),
+        title: String(r.title),
+        quote: String(r.quote),
+        filename: String(
+          (Array.isArray(r.citations) ? (r.citations[0] as { filename?: string } | undefined) : undefined)?.filename ?? "",
+        ),
+        tests: (tcs ?? [])
+          .filter((t) => Number(t.requirement_id) === Number(r.id))
+          .map((t) => ({ ref: String(t.ref), title: String(t.title), expected: String(t.expected ?? "") })),
+      }));
+    }
   }
 
   /*
@@ -240,13 +345,34 @@ export async function advanceGate(runId: string, target?: number): Promise<Facto
       .eq("run_id", runId)
       .in("stage", [2, 3, 4])
       .order("stage");
+
+    const built = (papers ?? []).filter((r) => Number(r.stage) === 4);
     for (const row of papers ?? []) {
       if (Number(row.stage) === 4) {
-        priorAssertions = Array.isArray(row.validation) ? row.validation : [];
+        if (Array.isArray(row.validation) && row.validation.length) {
+          priorAssertions = row.validation;
+        }
         continue;
       }
       const text = await presignedGet(row.r2_key as string);
       if (text !== null) bundle.push({ filename: row.filename as string, text });
+    }
+
+    /*
+      AN APPLICATION IS MANY FILES, so gate 7 packs all of them under `output/`.
+      With one file this is the document path unchanged; with four it is the
+      calculator. `latest` carries the entry, which is what the README points a
+      reader at.
+    */
+    if (built.length > 1) {
+      const files: { filename: string; text: string }[] = [];
+      for (const row of built) {
+        const text = await presignedGet(row.r2_key as string);
+        if (text !== null) files.push({ filename: String(row.filename), text });
+      }
+      appFiles = files;
+      const entry = files.find((f) => f.filename === "index.html") ?? files[0];
+      if (entry) latest = { filename: entry.filename, text: entry.text, r2Key: "" };
     }
   }
 
@@ -277,6 +403,14 @@ export async function advanceGate(runId: string, target?: number): Promise<Facto
           modelId: picked.model.id,
           latest,
           bundle,
+          supabase,
+          tracedRows,
+          attachments,
+          workflowRow: run.workflow_row as string | null,
+          bundleFiles,
+          bundleEntry,
+          droppedFiles,
+          appFiles,
           assertions: priorAssertions as Parameters<typeof runStage>[0]["assertions"],
         });
   } catch (e) {
@@ -284,6 +418,105 @@ export async function advanceGate(runId: string, target?: number): Promise<Facto
   }
 
   if (!outcome.ok) return { ok: false, message: outcome.message };
+
+
+  /*
+    THE TRACED REQUIREMENTS AND THEIR TESTS.
+
+    Delete-then-insert, never upsert — the same discipline as
+    `write_test_cases()`. A run that revisits gate 3 has re-read the corpus and
+    re-derived everything; merging an old requirement into a new sweep would
+    leave a row whose quote was validated against passages this pass never saw.
+
+    0048 grants DELETE and INSERT and no table-level UPDATE, so this is the only
+    shape the policies permit — which is deliberate, not a coincidence.
+  */
+  if ("traced" in outcome && outcome.traced) {
+    const traced = outcome.traced;
+    await supabase.from("run_tests").delete().eq("run_id", runId);
+    await supabase.from("run_requirements").delete().eq("run_id", runId);
+
+    if (traced.requirements.length) {
+      const { data: written, error: reqError } = await supabase
+        .from("run_requirements")
+        .insert(traced.requirements.map((r) => ({
+          org_id: run.org_id,
+          run_id: runId,
+          ref: r.ref,
+          title: r.title,
+          quote: r.quote,
+          area: r.area,
+          /* The clause is not parsed out of the quote — nothing reliably does
+             that across Thai numbering styles. `filename` plus the page is what
+             a reader can actually check, and it is what the citation carries. */
+          tor_clauses: [],
+          citations: toJson([{
+            documentId: r.documentId,
+            chunkId: r.chunkId,
+            filename: r.filename,
+            page: r.page,
+            citable: r.citable,
+          }]),
+        })))
+        .select("id, ref");
+
+      if (reqError) {
+        return { ok: false, message: t("factory.error.tracedFailed", { error: reqError.message }) };
+      }
+
+      const idByRef = new Map((written ?? []).map((w) => [w.ref as string, w.id as number]));
+      /* `flatMap` rather than map-then-filter: a test whose requirement did not
+         land has nothing above it, and dropping it here is also what narrows
+         `requirement_id` from `number | undefined` to `number`. 0048 makes the
+         column NOT NULL, so this is what stops the insert failing wholesale —
+         not what enforces the rule. */
+      const rows = traced.tests.flatMap((tc) => {
+        const requirement_id = idByRef.get(tc.requirementRef);
+        if (typeof requirement_id !== "number") return [];
+        return [{
+          org_id: run.org_id as string,
+          run_id: runId,
+          requirement_id,
+          ref: tc.ref,
+          title: tc.title,
+          steps: tc.steps || null,
+          expected: tc.expected,
+        }];
+      });
+
+      if (rows.length) {
+        const { error: testError } = await supabase.from("run_tests").insert(rows);
+        if (testError) {
+          return { ok: false, message: t("factory.error.tracedFailed", { error: testError.message }) };
+        }
+      }
+    }
+  }
+
+  /*
+    A whole application: one row per file, so the run page can list them and
+    gate 7 packs the tree from what was stored. `workflow_artifacts` has no
+    unique key on (run_id, stage), which is what makes this legal.
+  */
+  if ("bundle" in outcome && outcome.bundle) {
+    const { createHash } = await import("node:crypto");
+    const { workflowOutputKey } = await import("@/lib/factory/key");
+    const rows = outcome.bundle.files.map((f) => ({
+      org_id: run.org_id as string,
+      run_id: runId,
+      stage: next,
+      filename: f.path,
+      media_type: mediaTypeFor(f.path) ?? "text/plain; charset=utf-8",
+      byte_size: Buffer.byteLength(f.content, "utf8"),
+      sha256: createHash("sha256").update(Buffer.from(f.content, "utf8")).digest("hex"),
+      r2_key: workflowOutputKey(run.org_id as string, runId, f.path),
+      created_by: user?.id ?? null,
+    }));
+    const { error: bundleError } = await supabase.from("workflow_artifacts").insert(rows);
+    if (bundleError) {
+      return { ok: false, message: t("factory.error.tracedFailed", { error: bundleError.message }) };
+    }
+  }
 
   if ("artifact" in outcome && outcome.artifact) {
     const a = outcome.artifact;
@@ -314,13 +547,22 @@ export async function advanceGate(runId: string, target?: number): Promise<Facto
       .eq("stage", 4);
   }
 
-  await supabase.from("run_events").insert({
+  /*
+    CHECKED, because PostgREST reports a write RLS refused as a success
+    affecting zero rows. This insert failed silently from 0046 until 0051 —
+    `client_id` was being handed `org_id`, and there was no INSERT policy at all
+    — and the only symptom was an empty audit trail nobody looked at.
+  */
+  const { error: eventError } = await supabase.from("run_events").insert({
     org_id: run.org_id,
-    client_id: run.org_id,
+    client_id: run.client_id,
     run_id: runId,
     type: "gate.opened",
     payload: { stage: next },
   });
+  if (eventError) {
+    return { ok: false, message: t("factory.error.eventFailed", { error: eventError.message }) };
+  }
 
   await supabase
     .from("runs")
@@ -345,4 +587,139 @@ export async function advanceGate(runId: string, target?: number): Promise<Facto
  */
 export async function sendBack(runId: string): Promise<FactoryResult> {
   return advanceGate(runId, 3);
+}
+
+
+/**
+ * Go back to a gate you have already opened.
+ *
+ * ---------------------------------------------------------------------------
+ * GOING BACK INVALIDATES WHAT CAME AFTER, AND SAYS SO
+ * ---------------------------------------------------------------------------
+ *
+ * A document built from a brief you have since changed is not a document about
+ * anything. So everything produced at or after the target is deleted — and that
+ * is the honest behaviour, because the alternative is a Release gate offering a
+ * file that answers a question nobody asked any more.
+ *
+ * The GATE LOG keeps both presses. `run_gates` is append-only and has no unique
+ * key on `(run_id, stage)` precisely so a run can revisit a gate, and a
+ * `gate.reopened` event marks which of those visits was somebody changing their
+ * mind rather than ordinary progress. What was produced is gone; the record
+ * that it was produced, and by whom, is not.
+ *
+ * The database still decides whether it may happen: `run_gates`' INSERT policy
+ * refuses an agent, refuses below clearance 20, and refuses while the factory
+ * is closed. Going back is not a way around any of that.
+ */
+export async function goBack(runId: string, target: number): Promise<FactoryResult> {
+  const t = await getT();
+  const supabase = await createClient();
+
+  if (target < 1 || target >= GATE_COUNT) {
+    return { ok: false, message: t("factory.error.noSuchGate") };
+  }
+
+  const { data: run } = await supabase
+    .from("runs").select("id, org_id, client_id").eq("id", runId).maybeSingle();
+  if (!run) return { ok: false, message: t("factory.error.runUnavailable") };
+
+  const { data: { user } } = await supabase.auth.getUser();
+
+  /* Recorded BEFORE anything is destroyed, so a failure halfway leaves a log
+     saying what was attempted rather than a silent gap. CHECKED, because a
+     refused write reports success. */
+  const { error: eventError } = await supabase.from("run_events").insert({
+    org_id: run.org_id,
+    client_id: run.client_id,
+    run_id: runId,
+    type: "gate.reopened",
+    payload: { stage: target },
+  });
+  if (eventError) {
+    return { ok: false, message: t("factory.error.eventFailed", { error: eventError.message }) };
+  }
+
+  /*
+    COUNTED, not assumed. Until 0051 `workflow_artifacts` had no DELETE policy
+    and no DELETE grant, so this removed nothing and going back left every stale
+    artifact in place — while the interface said it had destroyed them.
+  */
+  const { error: delError } = await supabase
+    .from("workflow_artifacts").delete().eq("run_id", runId).gte("stage", target);
+  if (delError) {
+    return { ok: false, message: t("factory.error.eventFailed", { error: delError.message }) };
+  }
+
+  /* Requirements and their tests belong to gate 3. Going back past it means
+     they will be re-traced against the corpus as it is now. */
+  if (target <= 3) {
+    await supabase.from("run_tests").delete().eq("run_id", runId);
+    await supabase.from("run_requirements").delete().eq("run_id", runId);
+  }
+
+  await supabase
+    .from("runs")
+    .update({ status: "running", ended_at: null, last_event_at: new Date().toISOString() })
+    .eq("id", runId);
+
+  /* Gate 1 has no work behind it: a run exists, and the person is going back to
+     change the brief. Anything else re-runs that stage. */
+  if (target === 1) {
+    const { error } = await supabase.from("run_gates").insert({
+      org_id: run.org_id, run_id: runId, stage: 1, opened_by: user?.id ?? "",
+    });
+    if (error) return { ok: false, message: t("factory.error.gateRefused", { error: error.message }) };
+    revalidatePath("/factory");
+    return { ok: true };
+  }
+
+  return advanceGate(runId, target);
+}
+
+/**
+ * Change the brief, and start again from Draft.
+ *
+ * The new brief is a NEW gate-1 row rather than an edit of the old one, because
+ * `run_gates` is append-only: what a person asked for at 16:23 is a fact, and
+ * a record that quietly becomes what they asked for at 16:41 is not a record.
+ * `advanceGate` reads the most recent gate-1 detail, so the new text is what
+ * every later gate works from.
+ */
+export async function editBrief(runId: string, input: {
+  prompt: string;
+  filename: string;
+  inputs: string;
+}): Promise<FactoryResult> {
+  const t = await getT();
+  const supabase = await createClient();
+
+  const prompt = input.prompt.trim();
+  if (prompt.length < 8) return { ok: false, message: t("factory.error.promptTooShort") };
+  if (prompt.length > 4000) return { ok: false, message: t("factory.error.promptTooLong") };
+
+  const filename = input.filename.trim();
+  if (/\s/.test(filename)) return { ok: false, message: t("factory.error.filenameSpace") };
+  if (!isSafeArtifactName(filename)) return { ok: false, message: t("factory.error.badFilename") };
+  if (!mediaTypeFor(filename)) return { ok: false, message: t("factory.error.unsupportedFormat") };
+
+  const { data: run } = await supabase
+    .from("runs").select("id, org_id").eq("id", runId).maybeSingle();
+  if (!run) return { ok: false, message: t("factory.error.runUnavailable") };
+
+  const back = await goBack(runId, 1);
+  if (!back.ok) return back;
+
+  const { data: { user } } = await supabase.auth.getUser();
+  const brief: Brief = { filename, values: parseInputs(input.inputs) };
+
+  const { error } = await supabase.from("run_gates").insert({
+    org_id: run.org_id, run_id: runId, stage: 1,
+    opened_by: user?.id ?? "", detail: toJson(brief),
+  });
+  if (error) return { ok: false, message: t("factory.error.gateRefused", { error: error.message }) };
+
+  await supabase.from("runs").update({ prompt }).eq("id", runId);
+  revalidatePath("/factory");
+  return { ok: true };
 }

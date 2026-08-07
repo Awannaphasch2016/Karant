@@ -1462,6 +1462,73 @@ export type Database = {
           },
         ]
       }
+      run_attachments: {
+        Row: {
+          byte_size: number
+          created_at: string
+          created_by: string | null
+          extract_note: string | null
+          extracted_text: string | null
+          filename: string
+          id: string
+          media_type: string
+          org_id: string
+          r2_key: string
+          run_id: string
+          sha256: string
+        }
+        Insert: {
+          byte_size: number
+          created_at?: string
+          created_by?: string | null
+          extract_note?: string | null
+          extracted_text?: string | null
+          filename: string
+          id?: string
+          media_type: string
+          org_id: string
+          r2_key: string
+          run_id: string
+          sha256: string
+        }
+        Update: {
+          byte_size?: number
+          created_at?: string
+          created_by?: string | null
+          extract_note?: string | null
+          extracted_text?: string | null
+          filename?: string
+          id?: string
+          media_type?: string
+          org_id?: string
+          r2_key?: string
+          run_id?: string
+          sha256?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "run_attachments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "run_attachments_org_id_run_id_fkey"
+            columns: ["org_id", "run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "run_attachments_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       run_events: {
         Row: {
           client_id: string
@@ -1558,6 +1625,271 @@ export type Database = {
             columns: ["run_id"]
             isOneToOne: false
             referencedRelation: "runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      run_requirements: {
+        Row: {
+          area: string | null
+          citations: Json
+          created_at: string
+          id: number
+          org_id: string
+          quote: string
+          ref: string
+          run_id: string
+          title: string
+          tor_clauses: string[]
+        }
+        Insert: {
+          area?: string | null
+          citations?: Json
+          created_at?: string
+          id?: never
+          org_id: string
+          quote: string
+          ref: string
+          run_id: string
+          title: string
+          tor_clauses?: string[]
+        }
+        Update: {
+          area?: string | null
+          citations?: Json
+          created_at?: string
+          id?: never
+          org_id?: string
+          quote?: string
+          ref?: string
+          run_id?: string
+          title?: string
+          tor_clauses?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "run_requirements_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "run_requirements_org_id_run_id_fkey"
+            columns: ["org_id", "run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "run_requirements_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      run_tests: {
+        Row: {
+          created_at: string
+          expected: string | null
+          id: number
+          org_id: string
+          output_excerpt: string | null
+          ran_at: string | null
+          ran_by: string | null
+          ref: string
+          requirement_id: number
+          result: string
+          run_id: string
+          steps: string | null
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          expected?: string | null
+          id?: never
+          org_id: string
+          output_excerpt?: string | null
+          ran_at?: string | null
+          ran_by?: string | null
+          ref: string
+          requirement_id: number
+          result?: string
+          run_id: string
+          steps?: string | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          expected?: string | null
+          id?: never
+          org_id?: string
+          output_excerpt?: string | null
+          ran_at?: string | null
+          ran_by?: string | null
+          ref?: string
+          requirement_id?: number
+          result?: string
+          run_id?: string
+          steps?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "run_tests_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "run_tests_org_id_run_id_fkey"
+            columns: ["org_id", "run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "run_tests_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "run_requirements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "run_tests_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      runner_jobs: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          created_at: string
+          created_by: string | null
+          ended_at: string | null
+          id: string
+          last_error: string | null
+          log_key: string | null
+          org_id: string
+          run_id: string
+          runner_id: string | null
+          source_key: string
+          state: string
+          summary: Json
+        }
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          ended_at?: string | null
+          id?: string
+          last_error?: string | null
+          log_key?: string | null
+          org_id: string
+          run_id: string
+          runner_id?: string | null
+          source_key: string
+          state?: string
+          summary?: Json
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          ended_at?: string | null
+          id?: string
+          last_error?: string | null
+          log_key?: string | null
+          org_id?: string
+          run_id?: string
+          runner_id?: string | null
+          source_key?: string
+          state?: string
+          summary?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runner_jobs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runner_jobs_org_id_run_id_fkey"
+            columns: ["org_id", "run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "runner_jobs_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runner_jobs_runner_id_fkey"
+            columns: ["runner_id"]
+            isOneToOne: false
+            referencedRelation: "runners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      runners: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          last_seen_at: string | null
+          org_id: string
+          refresh_token: string
+          registered_by: string | null
+          revoked_at: string | null
+          transport: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label: string
+          last_seen_at?: string | null
+          org_id: string
+          refresh_token: string
+          registered_by?: string | null
+          revoked_at?: string | null
+          transport?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          last_seen_at?: string | null
+          org_id?: string
+          refresh_token?: string
+          registered_by?: string | null
+          revoked_at?: string | null
+          transport?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runners_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
             referencedColumns: ["id"]
           },
         ]
@@ -2305,6 +2637,7 @@ export type Database = {
       is_agent: { Args: never; Returns: boolean }
       is_org_member: { Args: { check_org: string }; Returns: boolean }
       is_platform_admin: { Args: never; Returns: boolean }
+      is_runner: { Args: never; Returns: boolean }
       is_stable_idempotency_key: { Args: { k: string }; Returns: boolean }
       karant_agent_begin: { Args: { p_run_id: string }; Returns: Json }
       karant_captioning_lease: { Args: never; Returns: string }
@@ -2314,6 +2647,7 @@ export type Database = {
       karant_extraction_lease: { Args: never; Returns: string }
       karant_lock_down_routines: { Args: never; Returns: number }
       karant_max_attempts: { Args: never; Returns: number }
+      karant_runner_id: { Args: never; Returns: string }
       karant_search: {
         Args: {
           p_candidates?: number
@@ -2447,6 +2781,7 @@ export type Database = {
         Returns: boolean
       }
       reap_stale_claims: { Args: never; Returns: number }
+      reap_stale_runner_jobs: { Args: never; Returns: number }
       record_document_findings: {
         Args: { p_document_id: string; p_findings: Json }
         Returns: number
@@ -2504,6 +2839,25 @@ export type Database = {
         }[]
       }
       role_rank: { Args: { r: string }; Returns: number }
+      runner_claim_job: {
+        Args: { p_runner_id: string }
+        Returns: {
+          job_id: string
+          org_id: string
+          run_id: string
+          source_key: string
+        }[]
+      }
+      runner_post_result: {
+        Args: {
+          p_job_id: string
+          p_log_key?: string
+          p_results?: Json
+          p_state: string
+          p_summary?: Json
+        }
+        Returns: number
+      }
       search_chunks: {
         Args: {
           p_candidates?: number

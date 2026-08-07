@@ -59,6 +59,28 @@ async function attempt(sql: string, params: unknown[] = []): Promise<{ ok: boole
   }
 }
 
+
+/**
+ * How many rows a statement actually touched.
+ *
+ * The distinction this whole section exists for: an INSERT that RLS refuses
+ * RAISES, but a DELETE that RLS refuses AFFECTS ZERO ROWS AND SUCCEEDS. Asking
+ * only "did it throw?" would pass a delete that deleted nothing — which is
+ * exactly the bug that shipped on 2026-08-07, where going back a gate reported
+ * destroying artifacts it had no grant to touch.
+ */
+async function affected(sql: string, params: unknown[] = []): Promise<number> {
+  await c.query("savepoint probe");
+  try {
+    const r = await c.query(sql, params);
+    await c.query("release savepoint probe");
+    return r.rowCount ?? 0;
+  } catch {
+    await c.query("rollback to savepoint probe");
+    return -1;
+  }
+}
+
 /** Become a signed-in user. Claims alone are not enough — the ROLE is the test. */
 async function beA(userId: string, agentRunId?: string) {
   await c.query("reset role");
@@ -234,6 +256,77 @@ try {
   const reopened = await openGate(senior, 3);
   check("CANARY: ...and can again once it is reopened", reopened.ok,
     reopened.error ?? "the switch is the reason, not an unrelated refusal");
+
+
+  /* ------------------------------------------------- writes that must work */
+  console.log("\n  writes that silently did nothing until 0051\n");
+
+  const artifact = (await c.query(
+    `insert into workflow_artifacts (org_id, run_id, stage, filename, media_type,
+                                     byte_size, sha256, r2_key)
+     values ($1,$2,4,'probe.md','text/markdown',3,
+             repeat('a',64), 'workflow-output/probe') returning id`,
+    [org, run])).rows[0].id;
+
+  await beA(senior);
+
+  /*
+    `run_events` had a SELECT policy and an agent cage and NOTHING ELSE from
+    0001 until 0051 — no INSERT policy, no INSERT grant. Every `gate.opened`
+    written since 0046 was discarded by RLS, and the table held zero rows across
+    the entire database. The audit trail was 0046's whole justification.
+  */
+  const wroteEvent = await affected(
+    `insert into run_events (org_id, client_id, run_id, type, payload)
+     values ($1,$2,$3,'gate.opened','{"stage":2}'::jsonb)`, [org, client, run]);
+  check("a person CAN record a gate event", wroteEvent === 1,
+    wroteEvent < 0 ? "refused outright" : `${wroteEvent} row(s)`);
+
+  /*
+    And this one has to COUNT, not merely not-throw. `workflow_artifacts` had no
+    DELETE policy and no DELETE grant, so going back a gate removed nothing
+    while the interface said it had destroyed everything downstream.
+  */
+  const removed = await affected(
+    `delete from workflow_artifacts where id = $1`, [artifact]);
+  check("a person CAN delete an artifact when going back a gate", removed === 1,
+    removed === 0
+      ? "AFFECTED ZERO ROWS — refused by RLS, which does not raise on a delete"
+      : `${removed} row(s)`);
+
+  console.log("\n  ...and writes that must not\n");
+
+  const artifact2 = (await c.query(
+    `insert into workflow_artifacts (org_id, run_id, stage, filename, media_type,
+                                     byte_size, sha256, r2_key)
+     values ($1,$2,4,'probe2.md','text/markdown',3,repeat('b',64),'k2') returning id`,
+    [org, run])).rows[0].id;
+
+  await beA(junior);
+  const juniorEvent = await affected(
+    `insert into run_events (org_id, client_id, run_id, type, payload)
+     values ($1,$2,$3,'gate.opened','{"stage":2}'::jsonb)`, [org, client, run]);
+  check("a junior cannot record a gate event", juniorEvent < 0,
+    "clearance 20, the same bar run_gates sets");
+
+  await beA(senior, run);
+  const agentEvent = await affected(
+    `insert into run_events (org_id, client_id, run_id, type, payload)
+     values ($1,$2,$3,'run.failed','{}'::jsonb)`, [org, client, run]);
+  check("an AGENT cannot write an event for a run that is not its own",
+    agentEvent < 0 || agentEvent === 0,
+    "0001's cage restricts an agent to agent_run()");
+
+  /* `mkUser` writes to auth.users, which `authenticated` may not touch — the
+     fixture is built as `postgres` and only the PROBES assume a role. */
+  await c.query("reset role");
+  const stranger2 = await mkUser("factory-probe-outsider@example.test");
+  await beA(stranger2);
+  const strangerDelete = await affected(
+    `delete from workflow_artifacts where id = $1`, [artifact2]);
+  check("CANARY: a stranger's delete affects ZERO rows",
+    strangerDelete === 0,
+    "if this were 1, the count above would prove nothing — and if it raised, RLS would be behaving unlike a delete");
 
   /* ------------------------------------------------------- cross-tenant */
   console.log("\n  isolation\n");

@@ -98,8 +98,10 @@ export default async function RunPage({
     .maybeSingle();
   if (!run) notFound();
 
-  const [{ data: gateRows }, { data: artifactRows }, { data: sw }, { data: prefs }] =
-    await Promise.all([
+  const [
+    { data: gateRows }, { data: artifactRows }, { data: sw }, { data: prefs },
+    { data: reqRows }, { data: testRows }, { data: attachRows },
+  ] = await Promise.all([
       supabase.from("run_gates").select("stage, opened_at, detail")
         .eq("run_id", runId).order("id", { ascending: false }),
       supabase.from("workflow_artifacts")
@@ -107,18 +109,65 @@ export default async function RunPage({
         .eq("run_id", runId).order("created_at", { ascending: false }),
       supabase.from("factory_switch").select("is_open, note").eq("org_id", org.id).maybeSingle(),
       supabase.from("user_preferences").select("guidance").maybeSingle(),
+      supabase.from("run_requirements")
+        .select("id, ref, title, quote, area, citations")
+        .eq("run_id", runId).order("id"),
+      supabase.from("run_tests")
+        .select("id, requirement_id, ref, title, expected, result, ran_at, ran_by")
+        .eq("run_id", runId).order("id"),
+      supabase.from("run_attachments")
+        .select("id, filename, byte_size, extract_note, extracted_text")
+        .eq("run_id", runId).order("created_at"),
     ]);
 
   const gates = gateRows ?? [];
   const stage = gates.length ? Number(gates[0].stage) : 1;
   const artifacts = (artifactRows ?? []).map(toArtifact);
   const verbose = (prefs?.guidance ?? "full") === "full";
+
+  /*
+    The coverage matrix: clause -> requirement -> test -> verdict.
+
+    Grouped by REQUIREMENT rather than by test, so a requirement with no test
+    still occupies a row. Listing tests and letting the uncovered fall off the
+    bottom would render a matrix that looks complete because the gaps were
+    removed from it — the same shape of error as reporting absence of a clause
+    as absence of an obligation.
+  */
+  const requirements = (reqRows ?? []).map((r) => ({
+    id: Number(r.id),
+    ref: String(r.ref),
+    title: String(r.title),
+    quote: String(r.quote),
+    citations: Array.isArray(r.citations) ? (r.citations as Record<string, unknown>[]) : [],
+  }));
+  const tests = (testRows ?? []).map((t) => ({
+    requirementId: Number(t.requirement_id),
+    ref: String(t.ref),
+    title: String(t.title),
+    expected: String(t.expected ?? ""),
+    result: String(t.result),
+  }));
+  const testsFor = new Map<number, typeof tests>();
+  for (const tc of tests) {
+    testsFor.set(tc.requirementId, [...(testsFor.get(tc.requirementId) ?? []), tc]);
+  }
+  const uncovered = requirements.filter((r) => !testsFor.has(r.id)).length;
+  const untestable = tests.filter((t) => /^UNTESTABLE:/i.test(t.expected)).length;
   const isOpen = sw?.is_open !== false;
 
   /* Gate 4's artifact is THE artifact. A later stage writes README.md, and
      showing that as the output would quietly replace the deliverable with its
      own description. */
-  const built = artifacts.find((a) => a.stage === 4) ?? null;
+  /*
+    An application is many stage-4 rows. `.find()` would show one file and hide
+    the rest — a calculator rendering as `js/calc.js` with no mention of the
+    HTML that opens it.
+  */
+  const appFiles = artifacts.filter((a) => a.stage === 4);
+  const built =
+    appFiles.find((a) => a.filename === "index.html") ?? appFiles[0] ?? null;
+  const isApplication = appFiles.length > 1;
   const validation = built?.validation ?? [];
   const failed = validation.filter((v) => !v.ok);
 
@@ -219,7 +268,127 @@ export default async function RunPage({
         hasFailures={failed.length > 0}
         atEnd={stage >= GATE_COUNT}
         canBuildPackage={canBuildPackage}
+        openedGates={[...new Set(gates.map((g) => Number(g.stage)))].sort((a, b) => a - b)}
       />
+
+
+      {(attachRows?.length ?? 0) > 0 && (
+        <section className="mt-6">
+          <h2 className="k-mono text-[11px] tracking-wider uppercase k-muted mb-2">
+            {t("factory.attachments")}
+          </h2>
+          <div className="k-card overflow-hidden">
+            {(attachRows ?? []).map((a, i) => (
+              <div
+                key={String(a.id)}
+                className="flex items-center gap-3 px-3.5 py-2 text-[13px] flex-wrap"
+                style={{ borderTop: i ? "1px solid var(--line)" : undefined }}
+              >
+                <span className="k-mono text-xs">{String(a.filename)}</span>
+                {/* A file that yielded no text is SAID to have yielded none.
+                    A filename that looks attached while contributing nothing is
+                    the quietest way a brief loses a detail. */}
+                {!a.extracted_text && (
+                  <span className="k-chip k-chip-stale">{t("factory.noText")}</span>
+                )}
+                <span className="k-muted text-[11px] k-tabular ml-auto">
+                  {t("factory.bytes", { count: String(a.byte_size) })}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {requirements.length > 0 && (
+        <section className="mt-6">
+          <h2 className="k-mono text-[11px] tracking-wider uppercase k-muted mb-2">
+            {t("factory.matrix.title")}
+          </h2>
+
+          <div className="k-card p-4">
+            <p className="k-muted text-[13px] leading-relaxed mb-3">
+              {t("factory.matrix.lede", {
+                requirements: String(requirements.length),
+                tests: String(tests.length),
+              })}
+            </p>
+
+            {/* The counts that matter are the GAPS, so they are stated before
+                the list rather than left to be counted off it. */}
+            <div className="flex gap-2 flex-wrap mb-4">
+              {uncovered > 0 && (
+                <span className="k-chip k-chip-crit">
+                  {t("factory.matrix.uncovered", { count: String(uncovered) })}
+                </span>
+              )}
+              {untestable > 0 && (
+                <span className="k-chip k-chip-stale">
+                  {t("factory.matrix.untestable", { count: String(untestable) })}
+                </span>
+              )}
+              <span className="k-chip k-chip-quiet">
+                {t("factory.matrix.notRun", { count: String(tests.length) })}
+              </span>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {requirements.map((r) => {
+                const mine = testsFor.get(r.id) ?? [];
+                const source = r.citations[0] as { filename?: string; page?: number | null } | undefined;
+                return (
+                  <div key={r.id} style={{ borderLeft: "2px solid var(--line)", paddingLeft: "12px" }}>
+                    <div className="flex items-baseline gap-2 flex-wrap">
+                      <span className="k-mono text-[11px] k-muted">{r.ref}</span>
+                      <span className="text-[13px] font-semibold">{r.title}</span>
+                      {source?.filename && (
+                        <span className="k-muted text-[11px] truncate">
+                          {source.filename}
+                          {typeof source.page === "number" ? ` · p${source.page + 1}` : ""}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* VERBATIM, in its own language. A quotation is never
+                        translated — cite.ts would drop a translated one, and it
+                        could not be matched against the file on disk. */}
+                    <blockquote
+                      lang="th"
+                      className="text-[13px] leading-relaxed mt-1 mb-1.5 k-muted"
+                      style={{ fontStyle: "normal" }}
+                    >
+                      {r.quote}
+                    </blockquote>
+
+                    {mine.length === 0 ? (
+                      <p className="text-[12px]" style={{ color: "var(--crit)" }}>
+                        {t("factory.matrix.noTest")}
+                      </p>
+                    ) : (
+                      mine.map((tc) => (
+                        <div key={tc.ref} className="flex items-baseline gap-2 flex-wrap text-[12px]">
+                          <span className="k-mono k-muted">{tc.ref}</span>
+                          <span>{tc.title}</span>
+                          <span className="k-chip k-chip-quiet">
+                            {t(`factory.result.${tc.result}`)}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <p
+              className="text-[12px] leading-relaxed mt-4 px-3 py-2.5 rounded"
+              style={{ background: "var(--stale-bg)", color: "var(--stale)" }}
+            >
+              {t("factory.matrix.notRunNote")}
+            </p>
+          </div>
+        </section>
+      )}
 
       {built && (
         <section className="mt-6">
@@ -245,6 +414,27 @@ export default async function RunPage({
                 )}
               </span>
             </div>
+
+            {isApplication && (
+              <div className="mb-3">
+                <div className="k-muted text-xs mb-1.5">
+                  {t("factory.appFiles", { count: String(appFiles.length) })}
+                </div>
+                <div className="flex flex-col gap-1">
+                  {appFiles.map((f) => (
+                    <div key={f.r2_key} className="flex items-baseline gap-2 text-[12px]">
+                      <span className="k-mono">{f.filename}</span>
+                      {f.filename === built?.filename && (
+                        <span className="k-chip k-chip-verify">{t("factory.entryFile")}</span>
+                      )}
+                      <span className="k-muted k-tabular ml-auto">
+                        {t("factory.bytes", { count: String(f.byte_size) })}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {validation.length > 0 && (
               <>

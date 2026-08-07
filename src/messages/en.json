@@ -97,7 +97,14 @@
       "codepoints": "Characters counted by codepoint, not UTF-16 unit",
       "roundTrip": "The bytes read back identically",
       "extension": "The filename ends in a format Karant can write",
-      "saraAm": "ำ is one character, not an NFKC-decomposed pair"
+      "saraAm": "ำ is one character, not an NFKC-decomposed pair",
+      "grounded": "Every traced requirement is quoted verbatim",
+      "bundleNotEmpty": "The application has at least one file",
+      "bundleEntry": "There is a file to open first",
+      "bundleNothingDropped": "Every proposed file was kept",
+      "bundleReferencesResolve": "Every script and stylesheet points at a file that exists",
+      "bundleSelfContained": "Nothing reaches the network — it works offline",
+      "bundleNoPlaceholder": "No placeholder was left unfilled"
     },
     "help": {
       "draft": {
@@ -148,7 +155,9 @@
       "inputsHint": "One NAME=value per line. Anything else on the line is ignored.",
       "submit": "Start",
       "starting": "Starting…",
-      "costNote": "Drafting costs nothing. Review and Build call a model."
+      "costNote": "Drafting costs nothing. Review and Build call a model.",
+      "attach": "Attach files (optional)",
+      "attachHint": "A sketch, a schema, a sample of the data — detail a sentence cannot carry. Up to 4 MB each."
     },
     "error": {
       "promptTooShort": "Say a little more about what you want — at least a sentence.",
@@ -163,7 +172,13 @@
       "noNextGate": "There is no gate after this one.",
       "noModel": "No model is configured for generation. An admin can choose one under Access control.",
       "artifactUnreadable": "The stored file could not be read back, so it cannot be checked. Press again.",
-      "filenameSpace": "A filename cannot contain spaces. Try greeting.html rather than greeting .html."
+      "filenameSpace": "A filename cannot contain spaces. Try greeting.html rather than greeting .html.",
+      "tracedFailed": "The traced requirements could not be saved: {error}",
+      "noFile": "No file was received.",
+      "attachmentTooBig": "That file is larger than 4 MB. Upload it into the project instead — attachments carry detail, not a corpus.",
+      "attachFailed": "The attachment could not be saved: {error}",
+      "noSuchGate": "There is no gate to go back to.",
+      "eventFailed": "The run's history could not be written, so nothing was changed: {error}"
     },
     "downloadPackage": "Download folder (.zip)",
     "packageNote": "A git-ready folder: README.md, .gitignore, validation-report.md, the deliverable under output/, and the working papers under docs/.",
@@ -173,7 +188,34 @@
       "failed": "failed",
       "abandoned": "abandoned"
     },
-    "buildPackage": "Build the folder — reopens this run at gate 7"
+    "buildPackage": "Build the folder — reopens this run at gate 7",
+    "matrix": {
+      "title": "Clause → requirement → test",
+      "lede": "{requirements} requirement(s) traced from your documents, with {tests} acceptance test(s) written from them. Every quote below is verbatim from a file you uploaded.",
+      "uncovered": "{count} with no test",
+      "untestable": "{count} untestable as written",
+      "notRun": "{count} not run",
+      "noTest": "No test was proposed for this requirement.",
+      "notRunNote": "None of these have been run. Karant has no execution environment — it wrote the tests and cannot execute them. A person, or your own CI, has to run them before any of these say anything about whether the software works."
+    },
+    "result": {
+      "pass": "passed",
+      "fail": "failed",
+      "blocked": "blocked",
+      "not_run": "not run",
+      "unknown": "unknown"
+    },
+    "appFiles": "{count} files in this application",
+    "entryFile": "open this first",
+    "attachments": "Attachments",
+    "attach": "Attach files",
+    "attaching": "Attaching…",
+    "detach": "Remove",
+    "noText": "no text could be read",
+    "goBack": "Go back to {gate}",
+    "goingBack": "Going back…",
+    "goBackWarns": "Anything produced at or after that gate is deleted. The gate log keeps the record.",
+    "editBrief": "Edit the brief"
   },
   "common": {
     "cancel": "Cancel",

@@ -81,7 +81,10 @@
     "connect-checks": "node scripts/s8-connect-checks.mjs",
     "org-checks": "node --no-warnings scripts/s9-org-checks.mts",
     "factory-checks": "node --no-warnings --env-file=.env.local scripts/s10-factory-checks.mts",
-    "gate-engine-checks": "node --no-warnings scripts/s11-gate-engine-checks.mts"
+    "gate-engine-checks": "node --no-warnings scripts/s11-gate-engine-checks.mts",
+    "requirements-checks": "node --no-warnings --env-file=.env.local scripts/s13-requirements-checks.mts",
+    "bundle-checks": "node --no-warnings scripts/s14-bundle-checks.mts",
+    "runner-checks": "node --no-warnings --env-file=.env.local scripts/s15-runner-checks.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",
