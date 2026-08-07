@@ -1163,6 +1163,254 @@ server.registerTool(
   },
 )
 
+// ===========================================================================
+// PROMPTS
+// ===========================================================================
+//
+// A prompt is a message TEMPLATE the client offers a person — `/karant:name` in
+// Claude Code. It is not a tool: it executes nothing, reaches no database, and
+// can do nothing the eleven tools above cannot already do.
+//
+// ---------------------------------------------------------------------------
+// SO WHY HAVE THEM
+// ---------------------------------------------------------------------------
+//
+// Because the ORDER the tools are called in is the product, and nothing in the
+// tool surface enforces it. `karant_check_coverage` runs before retrieval on
+// purpose — a system that searches first and checks second will always find a
+// reason to answer — but a client is free to skip straight to `karant_search`,
+// find three plausible passages, and write a confident paragraph. Every tool
+// behaved. The answer is still the failure this product exists to prevent.
+//
+// A prompt is where that order is written down, once, in the place a person
+// actually starts from.
+//
+// ---------------------------------------------------------------------------
+// NONE OF THEM CAN OPEN A GATE
+// ---------------------------------------------------------------------------
+//
+// Same rule as the tools, for the same reason: gates exist so that a PERSON
+// presses them, and a slash command that opened one would route around the only
+// property the Software Factory is built on. There is no tool to start a run,
+// so there is nothing for a prompt to ask for — but `mcp-checks` asserts the
+// prompt surface as a SET anyway, so adding one becomes a decision somebody
+// argues rather than a line somebody slips in.
+//
+// Each body carries the honesty rules with it. A person reading an answer in
+// Claude Desktop cannot see CLAUDE.md, and the model producing it will not have
+// read this file.
+
+const PROJECT_ARG =
+  'Optional. A project name or fragment. Names are Thai and rarely typed ' +
+  'exactly, so anything close is fine — the model resolves it first.'
+
+server.registerPrompt(
+  'answer_from_corpus',
+  {
+    title: 'Answer from the documents, or say what is missing',
+    description:
+      'Ask a question and get an answer that resolves to a clause in a real file — or a ' +
+      'plain statement that no document in scope says it. Runs the coverage gate first.',
+    argsSchema: { question: z.string().min(1), project: z.string().optional() },
+  },
+  ({ question, project }) => ({
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text:
+            `Answer this question from our client's documents:\n\n${question}\n\n` +
+            (project ? `Limit it to the project matching: ${project}\n\n` : '') +
+            'Work in this order, and do not skip step 1.\n\n' +
+            '1. karant_check_coverage. The gate runs BEFORE retrieval on purpose: a system\n' +
+            '   that searches first and checks second will always find a reason to answer.\n' +
+            '2. karant_search for the passages. If the project was named loosely, resolve it\n' +
+            '   with karant_list_projects first.\n' +
+            '3. karant_get_document when a snippet is ambiguous and you need it in order.\n\n' +
+            'Then give exactly one of three answers, never a fourth:\n\n' +
+            '  ANSWERED  The documents state it. Quote the clause VERBATIM, in the language\n' +
+            '            of the document, and name the file and page.\n' +
+            '  SILENT    Relevant documents are indexed and do not address it. Say so.\n' +
+            '  ABSENT    What would answer this was never uploaded. NAME the file missing.\n\n' +
+            'Never translate a quotation. A translated quote cannot be matched against the\n' +
+            'file it came from, so it stops being evidence. Translate your own prose if the\n' +
+            'reader wants that; reproduce the clause exactly.\n\n' +
+            'Reporting absence of a CLAUSE as absence of an OBLIGATION is the worst output\n' +
+            'this product can produce. If the documents impose no duty, say the documents\n' +
+            'are silent — not that there is no duty.',
+        },
+      },
+    ],
+  }),
+)
+
+server.registerPrompt(
+  'what_is_missing',
+  {
+    title: 'What would we need before we could answer this?',
+    description:
+      'Run the coverage gate and report which documents are absent, without answering the ' +
+      'question. Use before promising a client an answer.',
+    argsSchema: { question: z.string().min(1), project: z.string().optional() },
+  },
+  ({ question, project }) => ({
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text:
+            `Do NOT answer this question. Find out whether it CAN be answered:\n\n${question}\n\n` +
+            (project ? `Project: ${project}\n\n` : '') +
+            'Call karant_check_coverage, and report:\n\n' +
+            '  · what the gate found, and what it did not\n' +
+            '  · the specific files that would answer this and are not in the corpus —\n' +
+            '    by name, so somebody can go and look for them\n' +
+            '  · whether the corpus is silent (indexed and says nothing) or absent\n' +
+            '    (nothing relevant was ever uploaded). Those are different problems with\n' +
+            '    different owners.\n\n' +
+            'If the gate says the question is answerable, say so and stop. Someone asked what\n' +
+            'is missing, not for the answer.',
+        },
+      },
+    ],
+  }),
+)
+
+server.registerPrompt(
+  'prior_decision',
+  {
+    title: 'Has the team already decided this?',
+    description:
+      'Search recorded decisions and precedent before re-deciding something. Reports the ' +
+      'reason given at the time, not just the outcome.',
+    argsSchema: { question: z.string().min(1) },
+  },
+  ({ question }) => ({
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text:
+            `Before anyone decides this again, find out whether it was already decided:\n\n${question}\n\n` +
+            'Call karant_find_precedent, then karant_get_decisions if you need the fuller\n' +
+            'record. Report the decision AND the reason given at the time — a decision\n' +
+            'without its rationale cannot be reconsidered, only obeyed or ignored.\n\n' +
+            'Precedent is matched by text similarity, and trigram similarity CANNOT tell\n' +
+            'Thai tone marks apart: `ค่า` (cost) and `ค้า` (trade) score identically. Read\n' +
+            'each candidate before relying on it.\n\n' +
+            'If nothing matches, say the team has not decided this before and put the choice\n' +
+            'to a person. An absence of precedent is not permission to invent one.',
+        },
+      },
+    ],
+  }),
+)
+
+server.registerPrompt(
+  'trace_requirement',
+  {
+    title: 'Clause to requirement to test, for one run',
+    description:
+      'Show what a factory run claims to build, traced back to the clause each requirement ' +
+      'came from, with every quotation verbatim.',
+    argsSchema: { run: z.string().min(1) },
+  },
+  ({ run }) => ({
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text:
+            `Trace the requirements for this run: ${run}\n\n` +
+            'Use karant_list_runs to resolve it if that is not an id, then\n' +
+            'karant_list_requirements.\n\n' +
+            'For each requirement, show the chain: the clause it came from (quoted exactly,\n' +
+            'with its file), the requirement derived from it, and the tests attached.\n\n' +
+            'Then say plainly which requirements are traced to a clause and which are\n' +
+            'PROPOSED — a requirement nobody can point to a clause for is our suggestion,\n' +
+            'not the client\'s obligation, and typesetting the two the same way is how a\n' +
+            'suggestion becomes something somebody invoices for.',
+        },
+      },
+    ],
+  }),
+)
+
+server.registerPrompt(
+  'test_status',
+  {
+    title: 'Which tests have actually run, and where',
+    description:
+      'Report test results for a run, naming the machine and commit behind each verdict, ' +
+      'and stating plainly what a pass does and does not prove.',
+    argsSchema: { run: z.string().min(1) },
+  },
+  ({ run }) => ({
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text:
+            `Report the test results for this run: ${run}\n\n` +
+            'Call karant_get_test_results.\n\n' +
+            'Karant executes nothing. Anything that ran, ran on a runner Karant does not\n' +
+            'control and cannot audit, so every verdict is a REPORT and must be attributed:\n' +
+            'name the machine, the commit and the time.\n\n' +
+            'Say "not_run" as what it is — nobody has run it — never as a neutral state.\n\n' +
+            'And be exact about what a pass proves. It proves THOSE TESTS PASSED. It does\n' +
+            'not prove the software is correct, and it does not prove the TOR is satisfied.\n' +
+            'Whether a test faithfully tests the clause it was derived from is a human\n' +
+            'judgement nobody has made yet.\n\n' +
+            /*
+              The banned phrase appears below as the thing NOT to write — the same
+              construction CLAUDE.md uses in its own table. Removing it would leave
+              the instruction without the counter-example that makes it land.
+            */
+            'Write "14 of 14 passed on runner hq-01, commit a3f2c91" — never "all tests pass".', // guard-allow:no-overclaim
+        },
+      },
+    ],
+  }),
+)
+
+server.registerPrompt(
+  'orient_project',
+  {
+    title: 'Bring me up to speed on a project',
+    description:
+      'What this project is, what is indexed, what is missing, and what has already been ' +
+      'decided. For picking up work somebody else started.',
+    argsSchema: { project: z.string().optional() },
+  },
+  ({ project }) => ({
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text:
+            (project
+              ? `Bring me up to speed on the project matching: ${project}\n\n`
+              : 'Bring me up to speed on what I can reach here.\n\n') +
+            'Call karant_whoami and karant_list_projects first. What you can see is narrowed\n' +
+            'by role and clearance, so an empty result may mean "not permitted" rather than\n' +
+            '"not there" — and saying the second when the first is true is a lie a person\n' +
+            'will act on. Report which it is.\n\n' +
+            'Then cover: how much of the corpus is indexed, what karant_get_decisions already\n' +
+            'records, and what is on the factory floor via karant_list_runs.\n\n' +
+            'Finish with what you could NOT establish. A briefing that only contains what was\n' +
+            'easy to find reads exactly like a complete one.',
+        },
+      },
+    ],
+  }),
+)
+
 // ---------------------------------------------------------------------------
 
 const transport = new StdioServerTransport()
