@@ -564,19 +564,14 @@ export const AI_COMPONENTS: readonly AiComponent[] = [
     */
     defaultModelId: "openrouter-claude-sonnet-5",
     /*
-      NOT READY, AND THE CODE PATH IS THE REASON.
+      READY as of the station calls landing. It was `not_ready` while the picker
+      stored a choice nothing spent — marking it ready then would have claimed a
+      path that was not wired, and `assertReady` exists so that claim is enforced
+      at the point of spend rather than rendered in a UI.
 
-      The picker works, the choice is stored, and a run persists to `runs` and
-      appears on /agents. What does NOT exist yet is the call: no station sends
-      anything to a model. Marking this `ready` would claim a path that is not
-      wired, and `assertReady` exists precisely so the claim is enforced at the
-      point of spend rather than rendered in a UI.
-
-      Flip it when the calls land, not before.
+      What it is ready TO DO is draft. It still runs nothing.
     */
-    readiness: "not_ready",
-    holdReason:
-      "The workflow agent can be configured and a run can be started, but no station calls a model yet. Nothing is generated and nothing is billed.",
+    readiness: "ready",
     /*
       Null, not a guess. Nothing has run, so there is no measured figure — and
       every other number in this file was measured. A plausible estimate here
