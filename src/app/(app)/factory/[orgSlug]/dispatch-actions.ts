@@ -8,6 +8,7 @@ import { presign } from "@/lib/r2/sign";
 import { workflowOutputKey } from "@/lib/factory/key";
 import { buildZip } from "@/lib/factory/zip";
 import { presignedGet } from "@/lib/factory/read";
+import { SANDBOX_NOTICE_VERSION } from "@/lib/factory/sandbox-notice";
 
 export type DispatchResult = { ok: true; jobId: string } | { ok: false; message: string };
 
@@ -59,6 +60,34 @@ export async function dispatchToRunner(runId: string): Promise<DispatchResult> {
     .eq("org_id", run.org_id)
     .is("revoked_at", null);
   if (!liveRunners) return { ok: false, message: t("factory.error.noRunner") };
+
+  /*
+    IS THE CONSENT CURRENT? — the question only the app can ask, because the
+    notice text lives in TypeScript and Postgres cannot read it.
+
+    When every live runner is a sandbox, this org's generated code will reach a
+    third party, so an acknowledgement of the CURRENT wording is required.
+    Changing that wording therefore re-gates the feature rather than riding on
+    consent somebody gave to different words.
+
+    `runner_claim_job` refuses an unacknowledged sandbox too (0053). That check
+    is version-agnostic and unbypassable; this one is version-aware and says so
+    while a person is looking at the screen. Both are wanted.
+  */
+  const { count: selfHosted } = await supabase
+    .from("runners")
+    .select("id", { count: "exact", head: true })
+    .eq("org_id", run.org_id)
+    .eq("transport", "self_hosted")
+    .is("revoked_at", null);
+
+  if (!selfHosted) {
+    const { data: acked } = await supabase.rpc("runner_sandbox_acknowledged", {
+      check_org: run.org_id as string,
+      p_version: SANDBOX_NOTICE_VERSION,
+    });
+    if (!acked) return { ok: false, message: t("factory.error.sandboxStale") };
+  }
 
   const { data: parts } = await supabase
     .from("workflow_artifacts")

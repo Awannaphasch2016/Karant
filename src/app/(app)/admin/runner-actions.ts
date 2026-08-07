@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/dictionary";
 import { getCurrentOrg } from "@/lib/org/current";
 import { SUPABASE_URL, SUPABASE_PUBLIC_KEY } from "@/lib/supabase/public-env";
+import { SANDBOX_NOTICE_VERSION, SANDBOX_COMPONENT_ID } from "@/lib/factory/sandbox-notice";
 
 export type RegisterResult =
   | { ok: true; runner: { id: string; label: string }; token: string }
@@ -47,6 +48,8 @@ export async function registerRunner(input: {
   label: string;
   email: string;
   password: string;
+  /** `sandbox` requires a current acknowledgement; `self_hosted` needs none. */
+  transport?: "self_hosted" | "sandbox";
 }): Promise<RegisterResult> {
   const t = await getT();
   const supabase = await createClient();
@@ -60,6 +63,24 @@ export async function registerRunner(input: {
 
   const { current: me } = await getCurrentOrg();
   if (!me?.can_manage_people) return { ok: false, message: t("runner.error.notAdmin") };
+
+  const transport = input.transport === "sandbox" ? "sandbox" : "self_hosted";
+
+  /*
+    A SANDBOX RUNNER CANNOT BE REGISTERED WITHOUT A CURRENT ACKNOWLEDGEMENT.
+
+    Refused here rather than at first claim so nobody registers one, walks away,
+    and discovers weeks later that it has never taken a job. `runner_claim_job`
+    refuses it too (0053) — that check is the unbypassable one, this is the one
+    that says so while somebody is still looking at the screen.
+  */
+  if (transport === "sandbox") {
+    const { data: acked } = await supabase.rpc("runner_sandbox_acknowledged", {
+      check_org: me.org_id,
+      p_version: SANDBOX_NOTICE_VERSION,
+    });
+    if (!acked) return { ok: false, message: t("runner.error.sandboxNotAcknowledged") };
+  }
 
   /*
     THE CEILING, checked against the database rather than trusted.
@@ -111,7 +132,7 @@ export async function registerRunner(input: {
       label,
       user_id: member.user_id,
       refresh_token: signIn.session.refresh_token,
-      transport: "self_hosted",
+      transport,
       registered_by: user?.id ?? null,
     })
     .select("id, label")
@@ -165,6 +186,46 @@ export async function revokeRunner(runnerId: string): Promise<{ ok: boolean; mes
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", runnerId);
   if (error) return { ok: false, message: t("runner.error.registerFailed", { error: error.message }) };
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+/**
+ * Record that this organisation agreed to a managed sandbox.
+ *
+ * ---------------------------------------------------------------------------
+ * THE TEXT IS RECORDED, NOT A BOOLEAN
+ * ---------------------------------------------------------------------------
+ *
+ * `provider_acknowledgements` stores WHICH VERSION was on screen (0023), so a
+ * rewritten notice cannot retroactively change what somebody is recorded as
+ * having agreed to. Dispatch requires this version specifically — which is what
+ * makes changing the wording re-gate the feature rather than ride on consent
+ * given to different words.
+ *
+ * There is no withdraw. An acknowledgement is a fact about a moment: somebody
+ * read this and agreed. To stop a sandbox, revoke the runner.
+ */
+export async function acknowledgeSandbox(): Promise<{ ok: boolean; message?: string }> {
+  const t = await getT();
+  const supabase = await createClient();
+
+  const { current: me } = await getCurrentOrg();
+  if (!me?.can_manage_people) return { ok: false, message: t("runner.error.notAdmin") };
+
+  const { data: { user } } = await supabase.auth.getUser();
+  const { error } = await supabase.from("provider_acknowledgements").insert({
+    org_id: me.org_id,
+    provider: "sandbox",
+    notice_version: SANDBOX_NOTICE_VERSION,
+    component_id: SANDBOX_COMPONENT_ID,
+    model_id: "managed-sandbox",
+    acknowledged_by: user?.id ?? null,
+  });
+  if (error) {
+    return { ok: false, message: t("runner.error.registerFailed", { error: error.message }) };
+  }
+
   revalidatePath("/admin");
   return { ok: true };
 }

@@ -181,7 +181,8 @@
       "eventFailed": "The run's history could not be written, so nothing was changed: {error}",
       "noRunner": "No runner is registered for this organisation, so there is nothing to send this to. An admin can register one under Access control.",
       "nothingToRun": "This run has produced nothing to execute yet. Open gate 4 first.",
-      "dispatchFailed": "The job could not be sent to a runner: {error}"
+      "dispatchFailed": "The job could not be sent to a runner: {error}",
+      "sandboxStale": "The only runners here are managed sandboxes, and this organisation has not agreed to the current sub-processor notice. An admin can read and agree under Access control."
     },
     "downloadPackage": "Download folder (.zip)",
     "packageNote": "A git-ready folder: README.md, .gitignore, validation-report.md, the deliverable under output/, and the working papers under docs/.",
@@ -1374,7 +1375,17 @@
       "mustBeJunior": "A runner's account must be a junior, and that one is {role}. A runner inherits everything its account can reach, so this is what keeps the corpus out of reach.",
       "mustHaveNoProjects": "That account is assigned to {count} project(s). A runner's account must be assigned to none — otherwise it can read those projects' documents.",
       "badCredentials": "That email and password were not accepted.",
-      "registerFailed": "The runner could not be registered: {error}"
+      "registerFailed": "The runner could not be registered: {error}",
+      "sandboxNotAcknowledged": "Nobody at this organisation has agreed to a managed sandbox executing its code. Read the notice and agree before registering one."
+    },
+    "sandbox": {
+      "heading": "Managed sandbox",
+      "body": "A self-hosted runner executes on hardware you operate and nothing leaves your network. A managed sandbox does not.",
+      "acknowledge": "I understand, and I agree on behalf of this organisation",
+      "acknowledged": "Agreed {when}",
+      "transport": "Where it runs",
+      "selfHosted": "A machine I operate",
+      "managedSandbox": "A managed sandbox (third party)"
     }
   }
 }

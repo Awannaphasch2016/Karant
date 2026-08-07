@@ -232,6 +232,57 @@ try {
 
   await beA(botUser);
 
+  /* ------------------------------------------------ the sandbox gate */
+  console.log("\n  a third party may not receive this org's code unacknowledged\n");
+
+  await c.query("reset role");
+  const sandboxUser = await mkUser("runner-probe-sandbox@example.test");
+  await c.query(`insert into org_members (org_id,user_id,role) values ($1,$2,'junior')`,
+    [org, sandboxUser]);
+  const sandbox = (await c.query(
+    `insert into runners (org_id,label,user_id,refresh_token,transport,registered_by)
+     values ($1,'sandbox-01',$2,'t','sandbox',$3) returning id`,
+    [org, sandboxUser, owner])).rows[0].id;
+  await c.query(
+    `insert into runner_jobs (org_id,run_id,source_key,created_by) values ($1,$2,'k2',$3)`,
+    [org, run, owner]);
+
+  await beA(sandboxUser);
+  const unacked = await attempt(`select * from runner_claim_job($1)`, [sandbox]);
+  check("a SANDBOX runner cannot claim without an acknowledgement", !unacked.ok,
+    unacked.ok
+      ? "CLAIMED — a third party would have received this org's generated code"
+      : "refused in the database, where no code path can route around it");
+
+  await c.query("reset role");
+  await c.query(
+    `insert into provider_acknowledgements
+       (org_id, provider, notice_version, component_id, model_id, acknowledged_by)
+     values ($1,'sandbox','2026-08-07.1','runner_sandbox','managed-sandbox',$2)`,
+    [org, owner]);
+
+  await beA(sandboxUser);
+  const acked = await attempt(`select * from runner_claim_job($1)`, [sandbox]);
+  check("CANARY: ...and CAN once somebody has agreed", acked.ok,
+    acked.ok ? "claimed" : String(acked.error));
+
+  /* The self-hosted transport needs no notice at all — nothing leaves the
+     customer's network, so there is nobody to disclose. */
+  await c.query("reset role");
+  await c.query(`delete from provider_acknowledgements where org_id = $1`, [org]);
+  await c.query(`insert into runner_jobs (org_id,run_id,source_key,created_by)
+                 values ($1,$2,'k3',$3)`, [org, run, owner]);
+  await beA(botUser);
+  const selfHosted = await attempt(`select * from runner_claim_job($1)`, [runner]);
+  check("a SELF-HOSTED runner needs no acknowledgement", selfHosted.ok,
+    "nothing leaves the customer's network, so there is nobody to disclose");
+
+  const versioned = (await c.query(
+    `select runner_sandbox_acknowledged($1,'2026-01-01.0') as v`, [org])).rows[0].v;
+  check("asking for a specific notice version answers about THAT text",
+    versioned === false,
+    "a rewritten notice re-gates rather than riding on consent to different words");
+
   /* ------------------------------------------------------------ the verdict */
   console.log("\n  the verdict, and who may write one\n");
 

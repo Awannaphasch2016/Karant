@@ -83,7 +83,7 @@ This is the section to re-read before writing any copy.
 | | where code runs | corpus leaves your control | latency | verdict |
 |---|---|---|---|---|
 | **A** WebContainers, in the browser | the reader's tab | no | seconds | Node-only, no native modules, needs COOP/COEP site-wide, commercial licence. **Rejected: too narrow** |
-| **B** Managed sandbox (E2B, Modal, Daytona) | a third party | **yes — a new sub-processor** | seconds | **DESIGNED, NOT BUILT.** Only `runners.transport` exists. §11 |
+| **B** Managed sandbox (E2B, Modal, Daytona) | a third party | **yes — a new sub-processor** | seconds | **GATED AND BUILT** — except the vendor call itself. §11 |
 | **C** The client's own CI | infrastructure they already audit | no new party | minutes | good for regression later; wrong for a gate a person is waiting on |
 | **D** Self-hosted runner | a machine the customer operates | **no** | seconds | **This document** |
 
@@ -359,9 +359,13 @@ The sandbox transport reuses it, unchanged in shape:
 - **the notice version is checked at dispatch, not only at enable.** A notice
   that changes after somebody accepted it re-gates the feature rather than
   riding on a consent given to different words
-- revoking the acknowledgement stops dispatch. Jobs already running are not
-  recalled — the bytes have left — and the interface says so rather than
-  implying a recall it cannot perform
+- **an acknowledgement is never withdrawn, and §11 was wrong to say it could
+  be.** `provider_acknowledgements` (0023) has no `withdrawn_at` and should not
+  gain one: it records that somebody read a specific text and agreed to it, and
+  that is a fact about a moment. What actually stops a sandbox is REVOKING THE
+  RUNNER — which exists, and already reaches a machine nobody can walk over to.
+  Bumping the notice version is the other lever, and it re-gates the feature
+  until somebody agrees to the new words. Corrected 2026-08-07
 
 ### One transport, one interface
 
@@ -446,9 +450,13 @@ generated suite and a delivered one can be read side by side.
 3. **The reference runner (D)**, and `runner-checks` alongside it: a real job
    claimed by a real runner principal, a forged GUC proving it buys nothing, and
    a canary that a legitimate claim still succeeds.
-4. **The sandbox transport (B)** — NOT STARTED. Same `runner_jobs`, gated on an
-   acknowledgement checked at dispatch. Ships after D so the interface is proved
-   against the transport with no third party in it.
+4. ~~**The sandbox transport (B)**~~ Gated 2026-08-07, `0053`. Same
+   `runner_jobs`; `runner_claim_job` refuses a `sandbox` runner outright unless
+   the org has acknowledged, and dispatch additionally requires the CURRENT
+   notice version. **The vendor call itself is not written** — an E2B or Modal
+   integration against an account nobody has is speculation, and the half that
+   matters is the gate. `runner-checks` proves a sandbox is refused
+   unacknowledged and claims once agreed.
 5. **The honesty amendment**, in the same change as 3 — never after.
 6. **Gate 5 goes asynchronous**, and the matrix lands on `/factory`.
 

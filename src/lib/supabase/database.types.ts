@@ -2859,6 +2859,10 @@ export type Database = {
         }
         Returns: number
       }
+      runner_sandbox_acknowledged: {
+        Args: { check_org: string; p_version?: string }
+        Returns: boolean
+      }
       search_chunks: {
         Args: {
           p_candidates?: number
