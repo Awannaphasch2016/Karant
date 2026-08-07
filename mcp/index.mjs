@@ -901,6 +901,240 @@ server.registerTool(
   },
 )
 
+
+// --- the factory -----------------------------------------------------------
+//
+// Four READ-ONLY tools. Nothing here starts a run, opens a gate, or spends a
+// penny, and that is a decision rather than an omission: gates exist so a
+// person presses them, and an assistant that could press them would route
+// around the one property the Software Factory is built on.
+//
+// They inherit RLS and the agent cage untouched, so a junior's client sees a
+// junior's runs — the same narrowing every other tool here gets for free.
+
+server.registerTool(
+  'karant_list_runs',
+  {
+    title: 'What is on the factory floor',
+    description:
+      'List Software Factory runs and the gate each one is waiting at. Call this when the ' +
+      'user asks what is in progress, what is waiting on them, or what a project has ' +
+      'produced. NOTHING ADVANCES ON ITS OWN — a run sits at its gate until a person ' +
+      'presses Continue in Karant, and this tool cannot press it.',
+    inputSchema: {
+      state: z
+        .enum(['live', 'finished', 'all'])
+        .optional()
+        .describe('Default `live` — queued, running or waiting. `finished` is done/failed.'),
+    },
+  },
+  async ({ state }) => {
+    const wanted = state ?? 'live'
+    const live = ['queued', 'running', 'blocked_ask']
+
+    let q = db
+      .from('runs')
+      .select('id, status, workflow_row, prompt, spend_usd, budget_usd, created_at, projects(name)')
+      .order('last_event_at', { ascending: false })
+      .limit(40)
+    if (wanted === 'live') q = q.in('status', live)
+    if (wanted === 'finished') q = q.not('status', 'in', `(${live.join(',')})`)
+
+    const { data, error } = await q
+    if (error) return fail(`Query failed: ${error.message}`)
+    if (!data?.length) {
+      return text(
+        wanted === 'live'
+          ? 'Nothing is on the floor. That is an absence of RUNS, not an absence of work — ' +
+            'a run starts from a project in Karant.'
+          : 'No finished runs.',
+      )
+    }
+
+    /* The gate is the LATEST row, never max(stage): a run sent back from a
+       failed Validate is at 3, not still at the furthest gate it reached. */
+    const ids = data.map((r) => r.id)
+    const { data: gates } = await db
+      .from('run_gates')
+      .select('run_id, stage')
+      .in('run_id', ids)
+      .order('id', { ascending: false })
+    const gateOf = new Map()
+    for (const g of gates ?? []) if (!gateOf.has(g.run_id)) gateOf.set(g.run_id, g.stage)
+
+    const NAMES = ['draft', 'review', 'prebuild', 'build', 'validate', 'release', 'document', 'monitor']
+    const lines = data.map((r) => {
+      const stage = gateOf.get(r.id) ?? 1
+      return (
+        `${r.id}\n` +
+        `  ${r.projects?.name ?? '—'} · ${r.workflow_row ?? 'no line'} · ${r.status}\n` +
+        `  gate ${stage}/8 ${NAMES[stage - 1] ?? '?'} · $${Number(r.spend_usd ?? 0).toFixed(4)} of $${Number(r.budget_usd ?? 0).toFixed(2)}\n` +
+        `  ${nfc(String(r.prompt ?? '')).slice(0, 160)}`
+      )
+    })
+    return text(`${data.length} run(s)\n\n${lines.join('\n\n')}`)
+  },
+)
+
+server.registerTool(
+  'karant_list_requirements',
+  {
+    title: 'Clause to requirement to test, for one run',
+    description:
+      'For a Software Factory run: what the client documents OBLIGE, quoted verbatim with ' +
+      'the file each quote came from, and the acceptance test written for each. This is the ' +
+      'chain an acceptance review asks for. A requirement with no test is a GAP and is ' +
+      'reported as one — never omit those when summarising.',
+    inputSchema: {
+      run_id: z.string().uuid().describe('From karant_list_runs.'),
+    },
+  },
+  async ({ run_id }) => {
+    const { data: reqs, error } = await db
+      .from('run_requirements')
+      .select('id, ref, title, quote, area, citations')
+      .eq('run_id', run_id)
+      .order('id')
+    if (error) return fail(`Query failed: ${error.message}`)
+    if (!reqs?.length) {
+      return text(
+        'No requirements were traced for this run. That is an absence of EVIDENCE, not an ' +
+          'absence of obligation — the documents that would state them may not be indexed.',
+      )
+    }
+
+    const { data: tests } = await db
+      .from('run_tests')
+      .select('requirement_id, ref, title, expected, result')
+      .eq('run_id', run_id)
+      .order('id')
+    const forReq = new Map()
+    for (const t of tests ?? []) {
+      forReq.set(t.requirement_id, [...(forReq.get(t.requirement_id) ?? []), t])
+    }
+
+    let uncovered = 0
+    const blocks = reqs.map((r) => {
+      const mine = forReq.get(r.id) ?? []
+      if (!mine.length) uncovered++
+      const src = Array.isArray(r.citations) ? r.citations[0] : null
+      return (
+        `${r.ref} — ${r.title}${r.area ? ` [${r.area}]` : ''}\n` +
+        `  source: ${src?.filename ?? 'unknown'}${typeof src?.page === 'number' ? `, page ${src.page + 1}` : ''}\n` +
+        /* Verbatim, in its own language. A translated quote cannot be matched
+           against the file on disk, and cite.ts would drop it anyway. */
+        `  quote: ${nfc(String(r.quote))}\n` +
+        (mine.length
+          ? mine.map((t) => `  ${t.ref} [${t.result}] ${t.title}\n    expected: ${t.expected ?? ''}`).join('\n')
+          : '  NO TEST — nobody has proposed a way to demonstrate this obligation')
+      )
+    })
+
+    return text(
+      `${reqs.length} requirement(s), ${tests?.length ?? 0} test(s), ${uncovered} with no test.\n\n` +
+        `${blocks.join('\n\n')}\n\n` +
+        'Every quote above is verbatim from a file the client supplied. Reproduce it exactly ' +
+        'and never translate it.',
+    )
+  },
+)
+
+server.registerTool(
+  'karant_get_test_results',
+  {
+    title: 'Which tests have actually been run, and by what',
+    description:
+      'Verdicts for a run\'s acceptance tests, naming the machine that reported each one. ' +
+      'KARANT DOES NOT EXECUTE ANYTHING: a verdict of `not_run` means nothing has run it, and ' +
+      'a pass means a runner outside Karant reported a pass. Never describe a passing suite ' +
+      'as proof the software is correct, or that a contract clause is satisfied.',
+    inputSchema: {
+      run_id: z.string().uuid().describe('From karant_list_runs.'),
+    },
+  },
+  async ({ run_id }) => {
+    const { data, error } = await db
+      .from('run_tests')
+      .select('ref, title, result, ran_at, ran_by, output_excerpt')
+      .eq('run_id', run_id)
+      .order('id')
+    if (error) return fail(`Query failed: ${error.message}`)
+    if (!data?.length) return text('This run has no acceptance tests.')
+
+    const counts = data.reduce((acc, t) => ({ ...acc, [t.result]: (acc[t.result] ?? 0) + 1 }), {})
+    const summary = Object.entries(counts)
+      .map(([k, n]) => `${n} ${k}`)
+      .join(' · ')
+
+    const lines = data.map(
+      (t) =>
+        `${t.ref} [${t.result}] ${t.title}` +
+        (t.ran_by ? `\n  reported by ${t.ran_by}${t.ran_at ? ` at ${t.ran_at}` : ''}` : '') +
+        (t.output_excerpt ? `\n  ${String(t.output_excerpt).slice(0, 200)}` : ''),
+    )
+
+    const nothingRan = data.every((t) => t.result === 'not_run')
+    return text(
+      `${data.length} test(s): ${summary}\n\n${lines.join('\n')}\n\n` +
+        (nothingRan
+          ? 'NONE of these have been run. Karant wrote them and cannot execute them — a person ' +
+            'or a runner outside Karant has to. Do not report them as evidence of anything working.'
+          : 'A verdict above was reported by the machine named beside it. Karant did not run it ' +
+            'and cannot verify what that machine reported.'),
+    )
+  },
+)
+
+server.registerTool(
+  'karant_find_precedent',
+  {
+    title: 'Has this question been decided before',
+    description:
+      'Search past decisions across this client for one already made about a similar question. ' +
+      'Call this BEFORE proposing an approach: a decision the team already took, and the reason ' +
+      'they took it, outranks a fresh suggestion. Returns nothing when there is no precedent, ' +
+      'which is an answer — not a reason to invent one.',
+    inputSchema: {
+      question: z.string().min(3).describe('The decision being faced, in plain words.'),
+      limit: z.number().int().min(1).max(20).optional(),
+    },
+  },
+  async ({ question, limit }) => {
+    /* `decisions_question_trgm` is a FUZZY CANDIDATE index and nothing more:
+       pg_trgm cannot tell Thai tone marks apart — similarity('ค่า','ค้า') is
+       1.0, and those are different words. So this proposes candidates for a
+       person to read; it never claims a match. */
+    const { data, error } = await db
+      .from('decisions')
+      .select('id, question, decision, rationale, decided_at, project_id')
+      .ilike('question', `%${nfc(question).slice(0, 60)}%`)
+      .order('decided_at', { ascending: false })
+      .limit(limit ?? 5)
+
+    if (error) return fail(`Query failed: ${error.message}`)
+    if (!data?.length) {
+      return text(
+        `No past decision matches "${question}".\n\n` +
+          'That is an absence of PRECEDENT, not permission to invent one. Say plainly that the ' +
+          'team has not decided this before, and put the choice to a person.',
+      )
+    }
+
+    const lines = data.map(
+      (d) =>
+        `${d.decided_at ?? 'undated'}\n` +
+        `  Q: ${nfc(String(d.question))}\n` +
+        `  A: ${nfc(String(d.decision ?? ''))}\n` +
+        (d.rationale ? `  why: ${nfc(String(d.rationale)).slice(0, 300)}` : ''),
+    )
+    return text(
+      `${data.length} possible precedent(s), newest first.\n\n${lines.join('\n\n')}\n\n` +
+        'Matched by text similarity, which cannot tell Thai tone marks apart — read them before ' +
+        'relying on one.',
+    )
+  },
+)
+
 // ---------------------------------------------------------------------------
 
 const transport = new StdioServerTransport()

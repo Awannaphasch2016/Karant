@@ -271,6 +271,54 @@ grepRule({
   `scripts/` and `mcp/` remain out of scope: the first holds the corpus fixtures
   that prove segmentation works, the second the U+0E33 explanation.
 */
+
+/*
+  THE PAGE THAT LISTS THE TOOLS AND THE SERVER THAT REGISTERS THEM.
+
+  `/mcp` shows a person what their connection can do. That table lived in
+  `McpPanel.tsx` and the tools lived in `mcp/index.mjs`, and nothing kept them
+  in step — the page cannot import from `mcp/`, which is a separate module
+  tree with its own node_modules.
+
+  Measured 2026-08-07: the server registered ELEVEN tools and the page listed
+  seven, under a heading that said "The seven tools". Neither number was
+  wrong when it was written.
+
+  Both directions matter and neither is cosmetic:
+    on the server, not on the page  — a capability nobody is told they have
+    on the page, not on the server  — a promise the connection cannot keep,
+                                      discovered by an AI client at 11pm
+*/
+try {
+  const serverSrc = readFileSync(join(ROOT, "mcp/index.mjs"), "utf8");
+  const panelSrc = readFileSync(join(ROOT, "src/app/(app)/mcp/McpPanel.tsx"), "utf8");
+
+  const registered = [...serverSrc.matchAll(/registerTool\(\s*['"]([a-z_]+)['"]/g)]
+    .map((m) => m[1]).sort();
+  const listed = [...panelSrc.matchAll(/name:\s*"(karant_[a-z_]+)"/g)]
+    .map((m) => m[1]).sort();
+
+  if (!registered.length || !listed.length) {
+    report("mcp-tools-match", "SKIP",
+      "Could not read both lists — mcp/index.mjs or McpPanel.tsx did not parse.");
+  } else {
+    const missingFromPage = registered.filter((t) => !listed.includes(t));
+    const missingFromServer = listed.filter((t) => !registered.includes(t));
+    const detail = missingFromPage.length || missingFromServer.length
+      ? [
+          missingFromPage.length ? `on the server, not on /mcp: ${missingFromPage.join(", ")}` : "",
+          missingFromServer.length ? `on /mcp, not on the server: ${missingFromServer.join(", ")}` : "",
+        ].filter(Boolean).join(" · ")
+      : `${registered.length} tools, both lists agree`;
+
+    report("mcp-tools-match",
+      missingFromPage.length || missingFromServer.length ? "FAIL" : "PASS",
+      detail);
+  }
+} catch (e) {
+  report("mcp-tools-match", "SKIP", `Could not compare: ${e.message}`);
+}
+
 grepRule({
   id: "no-thai-in-ui",
   why: "Thai in src/ is a hard-coded label. Translations belong in src/messages/, which is excluded; everywhere else still fails.",

@@ -87,16 +87,6 @@ export async function POST(request: NextRequest) {
 
   const supabase = await createClient();
 
-  const { data: whoami, error: whoamiError } = await supabase.rpc("karant_whoami");
-  if (whoamiError) {
-    return bad(`Could not read your permissions: ${whoamiError.message}`, 401);
-  }
-  const me = whoami?.[0];
-  if (!me) {
-    return bad(t("api.noOrg"), 403);
-  }
-  const orgId: string = me.org_id;
-
   /*
     The project must be one the caller can see. `projects` has
 
@@ -109,7 +99,7 @@ export async function POST(request: NextRequest) {
   */
   const { data: project, error: projectError } = await supabase
     .from("projects")
-    .select("id")
+    .select("id, org_id")
     .eq("id", projectId)
     .maybeSingle();
 
@@ -119,6 +109,25 @@ export async function POST(request: NextRequest) {
   if (!project) {
     return bad(t("api.projectUnavailable"), 403);
   }
+
+  /*
+    THE ORG COMES FROM THE PROJECT, not from `karant_whoami()`.
+
+    It was `whoami?.[0].org_id` until 2026-08-06, which was right while everyone
+    belonged to exactly one org and wrong the moment anyone belonged to two:
+    `karant_whoami()` returns one row per membership and had no ORDER BY, so a
+    multi-org uploader could have had their bytes filed under a prefix belonging
+    to the other org — while `documents`' composite FK `(org_id, project_id)`
+    rejected the row afterwards, turning a working upload into a puzzling 500.
+
+    The header above is unchanged in substance and is why this is NOT a request
+    parameter: an R2 prefix is a capability and the object store has no RLS, so
+    the prefix must be chosen server-side. Reading it off the project row keeps
+    that property — the value still comes from the database, under RLS, and the
+    caller supplies only the project id, which the query above has just proved
+    they may see.
+  */
+  const orgId: string = project.org_id;
 
   /*
     ---------------------------------------------------------------------

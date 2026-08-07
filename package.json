@@ -27,7 +27,7 @@
     "env-check": "node scripts/env-check.mjs",
     "prebuild": "node scripts/copy-pdfjs-assets.mjs && node scripts/check-build-env.mjs",
     "admin:sync": "node scripts/admin-sync.mjs",
-    "zip-checks": "node --no-warnings scripts/s2-zip-checks.mts",
+    "zip-checks": "node --no-warnings scripts/s12-zip-writer-checks.mts",
     "ingest-checks": "node --no-warnings scripts/s3-ingest-checks.mts",
     "eval": "node --no-warnings scripts/s3-eval.mjs",
     "eval:build": "node --no-warnings scripts/build-eval-set.mjs",
@@ -78,7 +78,13 @@
     "plan-checks": "node --no-warnings scripts/s6-plan-checks.mts",
     "mcp-checks": "node --no-warnings --env-file=.env.local scripts/s6-mcp-checks.mts",
     "messages-checks": "node --no-warnings scripts/s7-messages-checks.mts",
-    "connect-checks": "node scripts/s8-connect-checks.mjs"
+    "connect-checks": "node scripts/s8-connect-checks.mjs",
+    "org-checks": "node --no-warnings scripts/s9-org-checks.mts",
+    "factory-checks": "node --no-warnings --env-file=.env.local scripts/s10-factory-checks.mts",
+    "gate-engine-checks": "node --no-warnings scripts/s11-gate-engine-checks.mts",
+    "requirements-checks": "node --no-warnings --env-file=.env.local scripts/s13-requirements-checks.mts",
+    "bundle-checks": "node --no-warnings scripts/s14-bundle-checks.mts",
+    "runner-checks": "node --no-warnings --env-file=.env.local scripts/s15-runner-checks.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

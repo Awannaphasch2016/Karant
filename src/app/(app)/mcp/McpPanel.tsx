@@ -40,6 +40,17 @@ export type ConnectionRow = {
   never which tools they may call. The flag was removed rather than left at
   `false` everywhere, because a field nobody reads is a claim nobody checks.
 */
+/*
+  THIS LIST AND `mcp/index.mjs` MUST AGREE, AND A GUARD MAKES THEM.
+
+  It said seven while the server registered eleven, because the page cannot
+  import from `mcp/` — a separate module tree with its own node_modules — so
+  the two were only ever kept in step by somebody remembering. Nobody did.
+
+  `npm run guards` now compares them by name. A tool added to the server and
+  not to this table is a tool a person is never told they have; one removed
+  from the server and left here is a promise the connection cannot keep.
+*/
 const TOOLS = [
   { key: "whoami", name: "karant_whoami" },
   { key: "listProjects", name: "karant_list_projects" },
@@ -48,6 +59,10 @@ const TOOLS = [
   { key: "getDecisions", name: "karant_get_decisions" },
   { key: "getDocument", name: "karant_get_document" },
   { key: "addNote", name: "karant_add_note" },
+  { key: "listRuns", name: "karant_list_runs" },
+  { key: "listRequirements", name: "karant_list_requirements" },
+  { key: "getTestResults", name: "karant_get_test_results" },
+  { key: "findPrecedent", name: "karant_find_precedent" },
 ] as const;
 
 function when(value: string | null): string | null {
@@ -249,7 +264,7 @@ export function McpPanel({
           <p className="k-muted text-xs mt-1 mb-2 leading-relaxed">{t("mcp.issued.note")}</p>
           <div className="flex items-start gap-2 flex-wrap">
             <code className="k-mono text-xs break-all flex-1 p-2 rounded"
-                  style={{ background: "var(--ink2, #f4f6f4)" }}>
+                  style={{ background: "var(--paper)", border: "1px solid var(--line)" }}>
               {issued.token}
             </code>
             <button type="button" className="k-btn-ghost text-xs px-3 py-1.5"
@@ -279,7 +294,7 @@ export function McpPanel({
                 </button>
               </div>
               <pre className="k-mono text-[11px] overflow-x-auto p-2 rounded"
-                   style={{ background: "var(--ink2, #f4f6f4)" }}>{c.body}</pre>
+                   style={{ background: "var(--paper)", border: "1px solid var(--line)" }}>{c.body}</pre>
             </div>
           ))}
         </div>

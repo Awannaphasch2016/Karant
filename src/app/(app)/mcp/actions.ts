@@ -3,6 +3,7 @@
 import { createClient as createBrowserlessClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentOrg } from "@/lib/org/current";
 import { getT } from "@/lib/i18n/dictionary";
 import { SUPABASE_URL, SUPABASE_PUBLIC_KEY } from "@/lib/supabase/public-env";
 
@@ -71,8 +72,10 @@ export async function createConnection(label: string, password: string): Promise
   if (name.length < 1) return { ok: false, message: t("mcp.error.labelRequired") };
 
   const supabase = await createClient();
-  const { data: whoami } = await supabase.rpc("karant_whoami");
-  const me = whoami?.[0];
+  /* Row zero until 2026-08-06 — see src/lib/org/config.ts. A connection stores
+     the org it was issued for (0039), so aiming it by an arbitrary membership
+     row would pair a client with an org the reader was not looking at. */
+  const { current: me } = await getCurrentOrg();
   if (!me?.org_id) return { ok: false, message: t("mcp.error.noOrg") };
 
   const { data: { user } } = await supabase.auth.getUser();

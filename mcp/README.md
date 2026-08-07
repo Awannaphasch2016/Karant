@@ -310,3 +310,28 @@ Server คุยกับ Supabase ด้วย token ของผู้ใช�
 สำหรับ Karant ควรทำ **ทั้งคู่** โดยทำ MCP ก่อน เพราะเป้าหมายที่ตั้งไว้คือ "ใช้ได้กับ AI ทุกตัว" ซึ่ง Skill ทำไม่ได้ แล้วค่อยเพิ่ม Skill ทีหลังเพื่อสอนขั้นตอนการทำงาน เช่น *"ก่อนตอบคำถามเรื่องเงินให้เรียก check_coverage ทุกครั้ง แล้วถ้า ready=false ให้ปฏิเสธพร้อมบอกชื่อไฟล์ที่ขาด"*
 
 ดูตัวอย่าง Skill ที่ `skills/karant-review/SKILL.md`
+
+## The factory tools
+
+Four more, added 2026-08-07 and **all read-only**.
+
+| tool | what it answers |
+|---|---|
+| `karant_list_runs` | what is on the factory floor, and which gate each run waits at |
+| `karant_list_requirements` | clause -> requirement -> test, for one run, with every quote verbatim |
+| `karant_get_test_results` | which tests have actually run, and **which machine reported each verdict** |
+| `karant_find_precedent` | whether the team already decided this, and why |
+
+**None of them can start a run or open a gate, and that is deliberate.** Gates
+exist so a person presses them; a tool that could press one would let an
+assistant route around the one property the Software Factory is built on.
+`mcp-checks` asserts the absence of `karant_start_run` and `karant_open_gate`
+rather than leaving it to be noticed.
+
+Two answer with a caveat attached, because the honest answer needs one:
+
+- `karant_get_test_results` says plainly that `not_run` means nothing has run
+  it, and that a pass was reported by a machine Karant does not control.
+- `karant_find_precedent` matches by text similarity, and `pg_trgm` cannot tell
+  Thai tone marks apart — `similarity('ค่า', 'ค้า')` is 1.0 and those are
+  different words. It proposes candidates; it never claims a match.

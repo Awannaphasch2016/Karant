@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentOrg } from "@/lib/org/current";
 import { getT } from "@/lib/i18n/dictionary";
 
 export type CreateProjectResult = { ok: true; projectId: string } | { ok: false; message: string };
@@ -54,10 +55,12 @@ export async function createProject(input: {
 
   const supabase = await createClient();
 
-  const { data: whoami, error: whoamiError } = await supabase.rpc("karant_whoami");
+  /* Row zero until 2026-08-06 — see src/lib/org/config.ts. This one CREATES,
+     so an arbitrary row meant a new project could land in an org the reader
+     was not looking at, named for a client that org has never heard of. */
+  const { current: me, error: whoamiError } = await getCurrentOrg();
   if (whoamiError)
-    return { ok: false, message: t("act.project.permsUnreadable", { error: whoamiError.message }) };
-  const me = whoami?.[0];
+    return { ok: false, message: t("act.project.permsUnreadable", { error: whoamiError }) };
   if (!me) return { ok: false, message: t("act.project.noOrg") };
 
   const orgId: string = me.org_id;
