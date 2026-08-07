@@ -50,6 +50,10 @@ const EVIDENCE = 60;
 
 const clip = (s: string) => (s.length <= EVIDENCE ? s : `${s.slice(0, EVIDENCE)}…`);
 
+/* Whitespace-insensitive containment. A generated document may reflow a
+   quotation across lines without altering a character of it. */
+const flatten = (s: string) => s.replace(/\s+/g, " ").trim();
+
 /**
  * Every check the string tier can make, in the order a person reads them.
  *
@@ -61,6 +65,19 @@ export function runAssertions(input: {
   text: string;
   required: readonly string[];
   filename: string;
+  /**
+   * The requirements this document was supposed to be built FROM.
+   *
+   * Added 2026-08-06 after a measured failure: a run traced 17 requirements out
+   * of a real SOW, gate 4 generated an acceptance-criteria document that
+   * contained NONE of them and invented its own clause numbers, and Validate
+   * passed it with seven green ticks. Every existing check asks what the file
+   * CONTAINS structurally; none asked whether what it says is grounded.
+   *
+   * A fabricated clause reference in a document a client signs against is the
+   * worst output this product can produce, and it was rendering as a pass.
+   */
+  groundedIn?: readonly { ref: string; quote: string }[];
 }): Assertion[] {
   const { text, required, filename } = input;
   const out: Assertion[] = [];
@@ -161,12 +178,119 @@ export function runAssertions(input: {
     actual: back === text ? "identical" : "differs after a UTF-8 round trip",
   });
 
+  /*
+    GROUNDING. One assertion per traced requirement, because "12 of 17 quotes
+    are missing" is a different fact from "this document is wrong" and the
+    person reading gate 5 has to be able to see which clauses were dropped.
+
+    Containment on the flattened text, matching how `validateRequirements`
+    checks a quote against the passage it came from — a document may reflow
+    whitespace around a quotation without changing it.
+  */
+  for (const g of input.groundedIn ?? []) {
+    const present = flatten(text).includes(flatten(g.quote));
+    out.push({
+      key: "grounded",
+      ok: present,
+      expected: `${g.ref} quoted verbatim`,
+      actual: present ? `${g.ref} present` : `${g.ref} MISSING — ${clip(g.quote)}`,
+    });
+  }
+
   out.push({
     key: "extension",
     ok: filename.toLowerCase().endsWith(extensionOf(filename)),
     expected: `a name ending in ${extensionOf(filename) || "an extension"}`,
     actual: filename,
   });
+
+  return out;
+}
+
+/**
+ * What can be asserted about an APPLICATION rather than a document.
+ *
+ * ---------------------------------------------------------------------------
+ * THESE ARE SHARPER THAN THE PROSE CHECKS, AND STILL NOT "IT WORKS"
+ * ---------------------------------------------------------------------------
+ *
+ * A multi-file bundle admits checks a paragraph does not: an entry point that
+ * exists, references that resolve, nothing reaching the network. Those are real
+ * defects caught before anyone opens it — a dangling `<script src>` is the most
+ * common way generated output fails, and it presents as a blank screen with an
+ * error in a console the reader was not looking at.
+ *
+ * What they still do not establish is that the application is CORRECT. Karant
+ * has no execution environment: it can say the calculator has four files that
+ * reference each other properly, and it cannot say the arithmetic is right.
+ * That gap is the whole of `prompt/RUNNER.md`.
+ */
+export function bundleAssertions(input: {
+  files: readonly { path: string; content: string }[];
+  entry: string;
+  dropped: readonly { path: string; why: string }[];
+  dangling: readonly { from: string; ref: string }[];
+  external: readonly { from: string; ref: string }[];
+}): Assertion[] {
+  const out: Assertion[] = [];
+
+  out.push({
+    key: "bundleNotEmpty",
+    ok: input.files.length > 0,
+    expected: "at least one file",
+    actual: `${input.files.length} file(s)`,
+  });
+
+  out.push({
+    key: "bundleEntry",
+    ok: Boolean(input.entry) && input.files.some((f) => f.path === input.entry),
+    expected: "an entry file a person can open",
+    actual: input.entry || "none",
+  });
+
+  /* Refused files are named. A bundle silently missing the one file that would
+     have made it work looks finished, and that is worse than looking broken. */
+  out.push({
+    key: "bundleNothingDropped",
+    ok: input.dropped.length === 0,
+    expected: "every proposed file kept",
+    actual: input.dropped.length
+      ? input.dropped.map((d) => `${d.path} (${d.why})`).join("; ").slice(0, 200)
+      : "none dropped",
+  });
+
+  out.push({
+    key: "bundleReferencesResolve",
+    ok: input.dangling.length === 0,
+    expected: "every local src/href points at a file in the bundle",
+    actual: input.dangling.length
+      ? input.dangling.map((d) => `${d.from} -> ${d.ref}`).join("; ").slice(0, 200)
+      : "all resolve",
+  });
+
+  /* Self-contained matters more here than it looks: a CDN reference fails on an
+     offline reader or a blocked network, which for a Thai government office is
+     a realistic Tuesday rather than an edge case. */
+  out.push({
+    key: "bundleSelfContained",
+    ok: input.external.length === 0,
+    expected: "no network references",
+    actual: input.external.length
+      ? input.external.map((d) => `${d.from} -> ${d.ref}`).join("; ").slice(0, 200)
+      : "nothing external",
+  });
+
+  for (const f of input.files) {
+    const leftover = [...f.content.matchAll(PLACEHOLDER)].map((m) => m[0]);
+    if (leftover.length) {
+      out.push({
+        key: "bundleNoPlaceholder",
+        ok: false,
+        expected: `no placeholder in ${f.path}`,
+        actual: clip(leftover.join(" ")),
+      });
+    }
+  }
 
   return out;
 }
