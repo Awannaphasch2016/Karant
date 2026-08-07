@@ -1625,6 +1625,10 @@
       "noModel": "No model is configured for the workflow agent.",
       "modelHeld": "The workflow agent is not ready: {reason}",
       "meterFailed": "The spend could not be recorded, so the call was stopped rather than billed silently: {error}"
-    }
+    },
+    "stationWorking": "Working…",
+    "stationOutput": "What this station produced",
+    "draftNote": "A draft. Nothing here was run, built, installed or tested — and the text is not stored, so it is gone when you leave this page.",
+    "spend": "Spent so far: ${usd}"
   }
 }

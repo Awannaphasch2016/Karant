@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { startRun, advance, recordDecision, finishRun } from "./actions";
+import { startRun, advance, recordDecision, finishRun, runStation } from "./actions";
 import { useT } from "@/lib/i18n/provider";
 import {
   FUNCTION_IDS,
@@ -13,6 +13,7 @@ import {
   workflowLabelKey,
   workflowDescKey,
   decisionLabelKey,
+  modelStations,
   type WorkflowType,
 } from "@/lib/factory/v2-model";
 
@@ -106,6 +107,11 @@ export function FactoryV2({
   const [runId, setRunId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
+  /* Station output, keyed by station number. Held here and nowhere else — the
+     text is not persisted, and the page says so rather than implying storage. */
+  const [outputs, setOutputs] = useState<Record<number, string>>({});
+  const [working, setWorking] = useState(false);
+  const [spend, setSpend] = useState(0);
 
   const [paused, setPaused] = useState(false);
 
@@ -137,12 +143,22 @@ export function FactoryV2({
   const blocking = current ? current.decisions.filter((d) => !recorded[d]) : [];
   const halted = blocking.length > 0;
 
+  /*
+    Declared HERE, above the timer, because the timer reads them. Hoisting a
+    `const` does not help: it is in the temporal dead zone until this line, and
+    the error is at runtime rather than at the point that looks wrong.
+  */
+  const needsModel = Boolean(
+    workflow && current && modelStations(workflow).includes(current.n),
+  );
+  const awaitingOutput = needsModel && current !== null && outputs[current.n] === undefined;
+
   const barRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (!workflow || done || paused || halted) return;
+    if (!workflow || done || paused || halted || working || awaitingOutput) return;
     const id = setTimeout(() => setStep((s) => s + 1), STEP_MS);
     return () => clearTimeout(id);
-  }, [workflow, step, paused, halted, done]);
+  }, [workflow, step, paused, halted, done, working, awaitingOutput]);
 
   /*
     ---------------------------------------------------------------------------
@@ -167,6 +183,43 @@ export function FactoryV2({
     });
     return () => { cancelled = true; };
   }, [runId, current?.n]);
+
+  /*
+    ---------------------------------------------------------------------------
+    THE STATION THAT CALLS A MODEL HOLDS THE RUN WHILE IT DOES
+    ---------------------------------------------------------------------------
+
+    `modelStations()` says which ones: every decision station, so the person
+    deciding is reading something rather than pressing a button, plus Execute
+    where the line has one. The timer is suspended for the duration — a run that
+    walked on while a call was in flight would show the decision gate before the
+    material it is about.
+
+    A failure PAUSES rather than skipping. Advancing past a station that was
+    supposed to produce something, without it, is how a run ends up with a
+    confident summary of work that never happened.
+  */
+  useEffect(() => {
+    if (!runId || !current || !needsModel) return;
+    if (outputs[current.n] !== undefined || working) return;
+    const station = current.n;
+    setWorking(true);
+    void runStation({
+      runId,
+      workflowId: workflow!.id,
+      station,
+      brief: brief.trim(),
+      modelId: modelId || null,
+      prior: Object.entries(outputs)
+        .map(([n, text]) => ({ station: Number(n), text }))
+        .sort((a, b) => a.station - b.station),
+    }).then((r) => {
+      setWorking(false);
+      if (!r.ok) { setError(r.message); setPaused(true); return; }
+      setOutputs((o) => ({ ...o, [station]: r.text }));
+      if (r.charged) setSpend((s) => s + r.usd);
+    });
+  }, [runId, current?.n, needsModel]);
 
   useEffect(() => {
     if (!runId || !done) return;
@@ -194,6 +247,8 @@ export function FactoryV2({
     setRecorded({});
     setPaused(false);
     setRunId(null);
+    setOutputs({});
+    setSpend(0);
 
     /*
       The walk begins immediately and the insert races alongside it, rather than
@@ -212,6 +267,8 @@ export function FactoryV2({
     setStep(0);
     setRecorded({});
     setPaused(false);
+    setOutputs({});
+    setSpend(0);
   }
 
   // ---------------------------------------------------------------- chooser
@@ -358,6 +415,9 @@ export function FactoryV2({
             {t(paused ? "factoryV2.resume" : "factoryV2.pause")}
           </button>
         )}
+        {spend > 0 && (
+          <span className="k-chip">{t("factoryV2.spend", { usd: spend.toFixed(4) })}</span>
+        )}
         <span className={`k-chip ${halted ? "k-chip-crit" : paused ? "k-chip-quiet" : "k-chip-verify"}`}>
           {t(halted ? "factoryV2.waiting" : paused ? "factoryV2.paused" : done ? "factoryV2.complete" : "factoryV2.running")}
         </span>
@@ -425,6 +485,29 @@ export function FactoryV2({
             </div>
             <p className="text-sm leading-relaxed">{t(functionAskKey(current.fn))}</p>
           </div>
+
+          {needsModel && (
+            <div className="mt-3.5">
+              <div className="k-mono text-[10px] tracking-wider uppercase k-muted mb-1">
+                {working || outputs[current.n] === undefined
+                  ? t("factoryV2.stationWorking")
+                  : t("factoryV2.stationOutput")}
+              </div>
+              {outputs[current.n] !== undefined ? (
+                <>
+                  <pre
+                    className="text-[12.5px] leading-relaxed whitespace-pre-wrap p-3 rounded overflow-x-auto"
+                    style={{ background: "var(--paper)", border: "1px solid var(--line)", maxHeight: "26rem" }}
+                  >{outputs[current.n]}</pre>
+                  <p className="k-muted text-[11px] mt-1.5 leading-relaxed">{t("factoryV2.draftNote")}</p>
+                </>
+              ) : (
+                <div className="h-1 rounded overflow-hidden" style={{ background: "var(--line)" }}>
+                  <div style={{ height: "100%", width: "40%", background: "var(--verify)" }} />
+                </div>
+              )}
+            </div>
+          )}
 
           {current.decisions.length > 0 && (
             <div className="mt-4 p-3.5 rounded" style={{ background: "var(--crit-bg)", borderLeft: "2px solid var(--crit)" }}>
