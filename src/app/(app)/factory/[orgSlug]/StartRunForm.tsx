@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
 import { startRun } from "./actions";
+import { attachToRun } from "./attach-actions";
 import { WORKFLOW_ROWS, rowLabelKey } from "@/lib/factory/config";
 
 /**
@@ -47,6 +48,7 @@ export function StartRunForm({
   const [prompt, setPrompt] = useState("");
   const [filename, setFilename] = useState("");
   const [inputs, setInputs] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -73,6 +75,19 @@ export function StartRunForm({
           setError(null);
           const r = await startRun({ projectId, workflowRow, prompt, filename, inputs });
           if (!r.ok) { setError(r.message); return; }
+
+          /*
+            Attached AFTER the run exists, because an attachment belongs to a
+            run and there is no run to belong to until `startRun` returns. A
+            file that fails to attach does not lose the run — the person lands
+            on Draft, where the gate log is empty and they can try again.
+          */
+          for (const file of files) {
+            const body = new FormData();
+            body.set("file", file);
+            const a = await attachToRun(r.runId!, body);
+            if (!a.ok) { setError(a.message); return; }
+          }
           router.push(`/factory/${orgSlug}/${r.runId}`);
         });
       }}
@@ -139,6 +154,22 @@ export function StartRunForm({
           <span className="k-muted text-[11px]">{t("factory.start.inputsHint")}</span>
         </label>
       </div>
+
+      <label className="flex flex-col gap-1">
+        <span className="text-xs k-muted">{t("factory.start.attach")}</span>
+        <input
+          type="file"
+          multiple
+          className="text-xs"
+          onChange={(e) => setFiles([...(e.target.files ?? [])])}
+        />
+        <span className="k-muted text-[11px]">{t("factory.start.attachHint")}</span>
+        {files.length > 0 && (
+          <span className="k-muted text-[11px] k-mono">
+            {files.map((f) => f.name).join(" · ")}
+          </span>
+        )}
+      </label>
 
       {error && (
         <p

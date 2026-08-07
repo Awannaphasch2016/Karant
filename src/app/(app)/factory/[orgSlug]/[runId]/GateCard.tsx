@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
-import { advanceGate, sendBack } from "../actions";
+import { advanceGate, sendBack, goBack } from "../actions";
 import { GATES, gateLabelKey } from "@/lib/factory/config";
 
 /**
@@ -39,6 +39,7 @@ export function GateCard({
   hasFailures,
   atEnd,
   canBuildPackage,
+  openedGates,
 }: {
   runId: string;
   stage: number;
@@ -51,6 +52,8 @@ export function GateCard({
   atEnd: boolean;
   /** Finished, but with no archive — a run from before gate 7 packed one. */
   canBuildPackage: boolean;
+  /** Gates already opened, so a person can only go back somewhere they have been. */
+  openedGates: number[];
 }) {
   const t = useT();
   const router = useRouter();
@@ -162,6 +165,36 @@ export function GateCard({
               </button>
             )}
           </>
+        )}
+
+        {/*
+            GOING BACK. Only to a gate this run has already opened — offering
+            gate 6 to a run that has never reached it would be offering to
+            "return" somewhere nobody has been.
+
+            What it destroys is stated on the control, not discovered
+            afterwards: everything produced at or after that gate goes, because
+            a document built from a brief you have since changed is not a
+            document about anything. The gate log keeps both presses.
+        */}
+        {openedGates.filter((g) => g < stage).length > 0 && (
+          <select
+            aria-label={t("factory.goBack", { gate: "" }).trim()}
+            title={t("factory.goBackWarns")}
+            className="k-select text-xs px-2 py-1.5"
+            disabled={pending || !canAdvance}
+            value=""
+            onChange={(e) => {
+              const to = Number(e.target.value);
+              if (!to) return;
+              act(() => goBack(runId, to));
+            }}
+          >
+            <option value="">{pending ? t("factory.goingBack") : t("factory.goBack", { gate: "…" })}</option>
+            {openedGates.filter((g) => g < stage).map((g) => (
+              <option key={g} value={g}>{t(gateLabelKey(g))}</option>
+            ))}
+          </select>
         )}
 
         <span className="k-muted text-[11px] ml-auto">
