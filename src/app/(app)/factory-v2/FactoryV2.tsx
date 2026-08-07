@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { startRun, advance, recordDecision, finishRun } from "./actions";
 import { useT } from "@/lib/i18n/provider";
 import {
   FUNCTION_IDS,
@@ -63,7 +64,22 @@ function stepsFor(w: WorkflowType): Step[] {
   });
 }
 
-export function FactoryV2() {
+export type ProjectOption = { id: string; name: string; status: string };
+export type ModelOption = { id: string; label: string };
+
+export function FactoryV2({
+  projects,
+  models,
+  defaultModelId,
+  modelHoldReason,
+}: {
+  projects: ProjectOption[];
+  models: ModelOption[];
+  /** What the org chose in /admin, or the catalogue default. */
+  defaultModelId: string | null;
+  /** Set when the component or the chosen model is held — see catalogue.ts. */
+  modelHoldReason: string | null;
+}) {
   const t = useT();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [step, setStep] = useState(0);
@@ -80,6 +96,16 @@ export function FactoryV2() {
     common case; retyping it is friction with no purpose.
   */
   const [brief, setBrief] = useState("");
+  const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
+  const [modelId, setModelId] = useState(defaultModelId ?? models[0]?.id ?? "");
+  /*
+    The run's id once it exists in `runs`. Null means nothing was persisted —
+    which is the honest state before Start, and the state the page stays in if
+    the insert was refused.
+  */
+  const [runId, setRunId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, startTransition] = useTransition();
 
   const [paused, setPaused] = useState(false);
 
@@ -118,6 +144,35 @@ export function FactoryV2() {
     return () => clearTimeout(id);
   }, [workflow, step, paused, halted, done]);
 
+  /*
+    ---------------------------------------------------------------------------
+    THE RUN MOVES IN THE DATABASE, NOT ONLY ON SCREEN
+    ---------------------------------------------------------------------------
+
+    `current_function` is what /agents draws its eleven-dot ribbon from, so
+    writing it here is what makes a V2 run visible to somebody who never opened
+    this page. `0001` calls that column "LABEL ONLY … it authorises nothing",
+    which is exactly why a browser may write it and may not write a gate.
+
+    A refusal PAUSES the run and says why. Advancing needs clearance >= 20
+    (0003), so a junior can start a run and cannot move it — and a run that
+    silently kept animating while the database refused every write would be a
+    demo of nothing.
+  */
+  useEffect(() => {
+    if (!runId || !current) return;
+    let cancelled = false;
+    void advance(runId, current.n).then((r) => {
+      if (!cancelled && !r.ok) { setError(r.message); setPaused(true); }
+    });
+    return () => { cancelled = true; };
+  }, [runId, current?.n]);
+
+  useEffect(() => {
+    if (!runId || !done) return;
+    void finishRun(runId).then((r) => { if (!r.ok) setError(r.message); });
+  }, [runId, done]);
+
   /* The bar is the only thing that says "still working" between stations —
      without it a slow step reads as a page that has stopped responding. */
   useEffect(() => {
@@ -133,10 +188,24 @@ export function FactoryV2() {
   }, [step, paused, halted, done]);
 
   function choose(id: string) {
+    setError(null);
     setSelectedId(id);
     setStep(0);
     setRecorded({});
     setPaused(false);
+    setRunId(null);
+
+    /*
+      The walk begins immediately and the insert races alongside it, rather than
+      the page sitting on a spinner. If the insert is refused the run pauses and
+      says so — but a person watching a demo should not stare at a dead card
+      while a round trip completes.
+    */
+    startTransition(async () => {
+      const r = await startRun({ workflowId: id, projectId, brief, modelId: modelId || null });
+      if (!r.ok) { setError(r.message); setPaused(true); return; }
+      setRunId(r.runId);
+    });
   }
 
   function reset() {
@@ -182,6 +251,52 @@ export function FactoryV2() {
           />
         </section>
 
+        <section className="grid gap-4 sm:grid-cols-2 max-w-3xl">
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-bold">{t("factoryV2.projectLabel")}</span>
+            <select
+              className="k-select px-3 py-2 text-sm"
+              value={projectId}
+              onChange={(e) => setProjectId(e.target.value)}
+              disabled={projects.length === 0}
+            >
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+            <span className="k-muted text-[11px] leading-relaxed">
+              {projects.length === 0 ? t("factoryV2.noProjects") : t("factoryV2.projectHint")}
+            </span>
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-bold">{t("factoryV2.modelLabel")}</span>
+            <select
+              className="k-select px-3 py-2 text-sm"
+              value={modelId}
+              onChange={(e) => setModelId(e.target.value)}
+            >
+              {models.map((m) => (
+                <option key={m.id} value={m.id}>{m.label}</option>
+              ))}
+            </select>
+            <span className="k-muted text-[11px] leading-relaxed">{t("factoryV2.modelHint")}</span>
+          </label>
+        </section>
+
+        {/*
+          The hold is printed, not hidden. `factory_v2` is `not_ready` in the
+          catalogue because no station calls a model yet — the picker stores a
+          choice and nothing spends it. Hiding that would make the next screen
+          look like generation that failed.
+        */}
+        {modelHoldReason && (
+          <p className="text-xs px-3 py-2 rounded leading-relaxed"
+             style={{ background: "var(--stale-bg)", color: "var(--stale)" }}>
+            {t("factoryV2.modelHeld", { reason: modelHoldReason })}
+          </p>
+        )}
+
         <section>
           <h2 className="text-sm font-bold mb-1">{t("factoryV2.chooseHeading")}</h2>
           <p className="k-muted text-sm mb-3">{t("factoryV2.chooseLede")}</p>
@@ -219,6 +334,13 @@ export function FactoryV2() {
   // ---------------------------------------------------------------- the run
   return (
     <div className="space-y-5">
+      {error && (
+        <p className="text-sm px-3 py-2.5 rounded leading-relaxed" role="alert"
+           style={{ background: "var(--crit-bg)", color: "var(--crit)", borderLeft: "2px solid var(--crit)" }}>
+          {error}
+        </p>
+      )}
+
       <div className="flex items-center gap-2 flex-wrap">
         <button type="button" className="k-btn-ghost text-xs px-3 py-1.5" onClick={() => setSelectedId(null)}>
           {t("factoryV2.back")}
@@ -261,6 +383,15 @@ export function FactoryV2() {
         <p className="k-muted text-xs mt-2.5 leading-relaxed">
           {t("factoryV2.autoNote", { n: workflow.decisions.length, total: workflow.uses.length })}
         </p>
+        {runId && (
+          <div className="mt-3 p-3 rounded" style={{ background: "var(--verify-bg, var(--paper))", border: "1px solid var(--verify)" }}>
+            <div className="text-xs font-bold" style={{ color: "var(--verify)" }}>{t("factoryV2.runLive")}</div>
+            <p className="k-muted text-[11px] mt-1 leading-relaxed">{t("factoryV2.runLiveNote")}</p>
+            <a href="/agents" className="k-btn-ghost text-[11px] px-2.5 py-1 mt-2 inline-block">
+              {t("factoryV2.viewAgents")}
+            </a>
+          </div>
+        )}
         {!workflow.inFactory && (
           <p className="text-xs mt-3 px-3 py-2 rounded leading-relaxed"
              style={{ background: "var(--stale-bg)", color: "var(--stale)" }}>
@@ -310,7 +441,13 @@ export function FactoryV2() {
                       type="button"
                       className={recorded[d] ? "k-chip k-chip-verify" : "k-btn text-xs px-3 py-1.5"}
                       disabled={recorded[d]}
-                      onClick={() => setRecorded((r) => ({ ...r, [d]: true }))}
+                      onClick={() => {
+                        setRecorded((r) => ({ ...r, [d]: true }));
+                        if (!runId) return;
+                        void recordDecision(runId, d, current.n).then((res) => {
+                          if (!res.ok) { setError(res.message); setPaused(true); }
+                        });
+                      }}
                     >
                       {recorded[d] ? t("factoryV2.complete") : t("factoryV2.decide")}
                     </button>

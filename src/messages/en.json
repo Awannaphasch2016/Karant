@@ -1438,7 +1438,7 @@
     "decisionCount": "{n} human decision point(s)",
     "inFactory": "live production line",
     "notInFactory": "not a production line yet",
-    "start": "Walk this workflow",
+    "start": "Start the run",
     "restart": "Start again",
     "back": "Choose another workflow",
     "stepOf": "Step {i} of {n}",
@@ -1596,6 +1596,30 @@
     "waiting": "Waiting for you",
     "pause": "Pause",
     "resume": "Resume",
-    "autoNote": "This runs on its own through all {total} steps. It stops {n} times — only where a person has to decide."
+    "autoNote": "This runs on its own through all {total} steps. It stops {n} times — only where a person has to decide.",
+    "projectLabel": "Which project",
+    "projectHint": "A run belongs to a project — that is what decides who can see it. Only projects you are assigned to are listed.",
+    "noProjects": "You are not assigned to any project, so a run has nowhere to live. Ask an administrator to assign you.",
+    "modelLabel": "Which model runs it",
+    "modelHint": "Defaults to what your organisation chose in Access control, under “Which AI runs at each step”. Changing it here applies to this run only.",
+    "modelHeld": "This step is not ready: {reason}",
+    "starting": "Starting…",
+    "runLive": "This run is live",
+    "runLiveNote": "It exists in the database and is visible on Running agents while it works. Nothing is generated yet — no station calls a model.",
+    "viewAgents": "Open Running agents",
+    "error": {
+      "unknownLine": "That production line is not one of the ten.",
+      "briefRequired": "Describe what you want done first.",
+      "projectRequired": "Choose a project for this run.",
+      "noOrg": "You are not a member of an organisation.",
+      "projectGone": "That project could not be read. It may have been removed, or you may no longer be assigned to it.",
+      "startFailed": "The run could not be started: {error}",
+      "badStation": "That is not one of the eleven stations.",
+      "advanceFailed": "The run could not be moved on: {error}",
+      "advanceRefused": "The database refused to advance this run. Moving a run on needs senior clearance or above — you can start one, but not advance it.",
+      "decisionFailed": "The decision could not be recorded: {error}",
+      "decisionRefused": "The database refused to record that decision. Recording one needs senior clearance or above.",
+      "finishFailed": "The run could not be closed: {error}"
+    }
   }
 }

@@ -503,7 +503,8 @@ export type ComponentId =
   | "vision_caption"
   | "table_extract"
   | "embedding"
-  | "answer";
+  | "answer"
+  | "factory_v2";
 
 export interface AiComponent {
   id: ComponentId;
@@ -541,6 +542,48 @@ export interface AiComponent {
 }
 
 export const AI_COMPONENTS: readonly AiComponent[] = [
+  {
+    id: "factory_v2",
+    /*
+      `step` cross-references prompt/karant-agents.html, and this component is
+      not in it — the workflow agent came from the Grand Unified Human Work
+      Model, not the ingest pipeline. Saying "V2" is honest about that; putting
+      a plausible number here would point a reader at a step that says something
+      else.
+    */
+    step: "V2",
+    label: "Workflow Agent",
+    purpose:
+      "Runs a production line's eleven cognitive stations for one brief, and stops at the decision points a person owns — three of eleven on Feature Development. It drafts; it executes nothing. Whatever it produces has not been built, run or tested, and the run card says so.",
+    capability: "text",
+    /*
+      Sonnet rather than Haiku or Opus. The stations that call a model are the
+      reasoning ones — interpret a brief, weigh trade-offs, propose an approach —
+      which Haiku is thin for, and Opus prices per station across eleven of them.
+      An org that disagrees changes it in /admin; that is what this row is for.
+    */
+    defaultModelId: "openrouter-claude-sonnet-5",
+    /*
+      NOT READY, AND THE CODE PATH IS THE REASON.
+
+      The picker works, the choice is stored, and a run persists to `runs` and
+      appears on /agents. What does NOT exist yet is the call: no station sends
+      anything to a model. Marking this `ready` would claim a path that is not
+      wired, and `assertReady` exists precisely so the claim is enforced at the
+      point of spend rather than rendered in a UI.
+
+      Flip it when the calls land, not before.
+    */
+    readiness: "not_ready",
+    holdReason:
+      "The workflow agent can be configured and a run can be started, but no station calls a model yet. Nothing is generated and nothing is billed.",
+    /*
+      Null, not a guess. Nothing has run, so there is no measured figure — and
+      every other number in this file was measured. A plausible estimate here
+      would be the only invented one.
+    */
+    costPerProjectUsd: null,
+  },
   {
     id: "ocr",
     step: "7",

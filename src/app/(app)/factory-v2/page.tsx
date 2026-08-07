@@ -1,5 +1,7 @@
 import { getT } from "@/lib/i18n/dictionary";
 import { getCurrentOrg } from "@/lib/org/current";
+import { createClient } from "@/lib/supabase/server";
+import { COMPONENTS_BY_ID, modelsFor, resolveModel } from "@/lib/ai/catalogue";
 import { FactoryV2 } from "./FactoryV2";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +32,36 @@ export const dynamic = "force-dynamic";
 export default async function FactoryV2Page() {
   const t = await getT();
   const { current: me } = await getCurrentOrg();
+  const supabase = await createClient();
+
+  /*
+    Only the projects RLS already lets this person see. No `org_id` filter and
+    no clearance test here — `visible_project_ids()` decides it in the database,
+    and a second copy of that rule in TypeScript would be the one that drifts.
+  */
+  const { data: projectRows } = await supabase
+    .from("projects")
+    .select("id, name, status")
+    .order("name");
+
+  /*
+    THE SAME SOURCE /admin USES, not a second list.
+
+    `ai_settings` holds the org's choice per component and `resolveModel` falls
+    back to the catalogue default, so what this page offers is exactly what
+    "Which AI runs at each step" offers. A hard-coded model list here would be a
+    second place a model id lives, and catalogue.ts says there is no third place.
+  */
+  const { data: aiRows } = await supabase
+    .from("ai_settings")
+    .select("component_id, model_id")
+    .in("component_id", ["factory_v2"]);
+
+  const resolved = resolveModel("factory_v2", aiRows?.[0]?.model_id ?? null);
+  const component = COMPONENTS_BY_ID.get("factory_v2");
+  const modelOptions = modelsFor("factory_v2")
+    .filter((m) => m.readiness !== "not_ready" && !component?.heldModels?.[m.id])
+    .map((m) => ({ id: m.id, label: m.label }));
 
   return (
     <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-5xl mx-auto w-full">
@@ -48,7 +80,16 @@ export default async function FactoryV2Page() {
         {t("factoryV2.notRun")}
       </div>
 
-      <FactoryV2 />
+      <FactoryV2
+        projects={(projectRows ?? []).map((p) => ({
+          id: p.id as string,
+          name: p.name as string,
+          status: p.status as string,
+        }))}
+        models={modelOptions}
+        defaultModelId={resolved?.model.id ?? null}
+        modelHoldReason={resolved?.readiness === "not_ready" ? (resolved.holdReason ?? null) : null}
+      />
     </div>
   );
 }
