@@ -1371,6 +1371,17 @@
       "expiresInDays": "Expires in {days} days",
       "expiresToday": "Expires today",
       "expired": "Expired"
+    },
+    "prompts": {
+      "heading": "Ready-made requests",
+      "lede": "Typed as a slash command in clients that support them. Each one is a message template, not a tool — it runs nothing, and it carries the order the tools are meant to be called in, which is the part nothing else enforces.",
+      "answerFromCorpus": "Answer a question from the documents, or say plainly what is missing. Runs the coverage gate first.",
+      "whatIsMissing": "Find out whether a question can be answered at all, and name the files that would answer it. Does not answer it.",
+      "priorDecision": "Check whether the team already decided this, and the reason they gave at the time.",
+      "traceRequirement": "Clause to requirement to test for one run, with every quotation verbatim, separating traced from proposed.",
+      "testStatus": "Which tests have actually run, on which machine and commit — and what a pass does not prove.",
+      "orientProject": "Bring somebody up to speed on a project, including what could not be established.",
+      "support": "Not every client shows prompts. Claude Code lists them as /karant:name; others may not surface them at all. Their absence costs nothing — the tools above work the same either way."
     }
   },
   "runner": {
