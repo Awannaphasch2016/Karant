@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
 import { registerRunner, revokeRunner } from "./runner-actions";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 export type RunnerRow = {
   id: string;
@@ -39,7 +40,14 @@ export type RunnerRow = {
  * reconstruct it later. Same as `/mcp`: shown once, and the page says so before
  * it is dismissed rather than after.
  */
-export function RunnerPanel({ runners }: { runners: RunnerRow[] }) {
+export function RunnerPanel({
+  runners,
+  turnstileSiteKey,
+}: {
+  runners: RunnerRow[];
+  /** Captcha applies to signInWithPassword here too — see runner-actions.ts. */
+  turnstileSiteKey: string | null;
+}) {
   const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -47,6 +55,8 @@ export function RunnerPanel({ runners }: { runners: RunnerRow[] }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [token, setToken] = useState<string | null>(null);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -127,8 +137,14 @@ export function RunnerPanel({ runners }: { runners: RunnerRow[] }) {
             e.preventDefault();
             start(async () => {
               setError(null);
-              const r = await registerRunner({ label, email, password });
-              if (!r.ok) { setError(r.message); return; }
+              const r = await registerRunner({
+                label, email, password,
+                captchaToken: captcha ?? undefined,
+              });
+              /* A fresh token per attempt: Turnstile tokens are single-use, so
+                 a second submit with the same one is refused as a captcha
+                 failure and reads like the first error repeating. */
+              if (!r.ok) { setError(r.message); setCaptchaReset((n) => n + 1); return; }
               setToken(r.token);
               setOpen(false);
               setLabel(""); setEmail(""); setPassword("");
@@ -165,6 +181,18 @@ export function RunnerPanel({ runners }: { runners: RunnerRow[] }) {
               />
             </label>
           </div>
+
+          {turnstileSiteKey ? (
+            <TurnstileWidget
+              siteKey={turnstileSiteKey}
+              resetSignal={captchaReset}
+              onToken={setCaptcha}
+            />
+          ) : (
+            <p className="text-xs" style={{ color: "var(--crit)" }}>
+              {t("auth.turnstileMissingRedeploy")}
+            </p>
+          )}
 
           {error && (
             <p

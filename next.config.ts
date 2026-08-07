@@ -52,6 +52,18 @@ const nextConfig: NextConfig = {
     it, and it would simply be absent from the deployment: the plan would still
     generate, diagrams would quietly degrade to source, and nothing would say why
     it worked locally.
+
+    THAT IS NOT HYPOTHETICAL — it is what shipped. This trace was correct and
+    could not help, because the file was in `.gitignore`: a 3.5 MB artifact that
+    existed on one laptop and in no commit, so no Vercel build ever had a file to
+    include. Every plan generated from the deployed app carried mermaid SOURCE
+    where a chart belonged, and the same code drew charts locally. Measured
+    2026-08-07 on two real plans.
+
+    `scripts/build-mermaid-bundle.mjs` now DERIVES the file in `prebuild`, from a
+    version pinned in `package.json`, before `next build` traces anything. It
+    stays gitignored, which is right for something generated — but it is now
+    generated, rather than absent.
   */
   outputFileTracingIncludes: {
     "/ask": ["./tools/mermaid.min.js"],

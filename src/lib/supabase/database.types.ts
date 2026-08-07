@@ -935,6 +935,7 @@ export type Database = {
       mcp_connections: {
         Row: {
           created_at: string
+          expires_at: string | null
           id: string
           label: string
           last_used_at: string | null
@@ -945,6 +946,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          expires_at?: string | null
           id?: string
           label: string
           last_used_at?: string | null
@@ -955,6 +957,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          expires_at?: string | null
           id?: string
           label?: string
           last_used_at?: string | null
@@ -2691,6 +2694,7 @@ export type Database = {
       mcp_heartbeat: {
         Args: { p_connection_id: string; p_refresh_token: string }
         Returns: {
+          reason: string
           revoked: boolean
         }[]
       }

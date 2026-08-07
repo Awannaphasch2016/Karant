@@ -48,6 +48,8 @@ export async function registerRunner(input: {
   label: string;
   email: string;
   password: string;
+  /** Required: this project has captcha on sign-in, not only on signup. */
+  captchaToken?: string;
   /** `sandbox` requires a current acknowledgement; `self_hosted` needs none. */
   transport?: "self_hosted" | "sandbox";
 }): Promise<RegisterResult> {
@@ -110,13 +112,22 @@ export async function registerRunner(input: {
   const fresh = createBrowserlessClient(SUPABASE_URL(), SUPABASE_PUBLIC_KEY(), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  /* See `mcp/actions.ts`: captcha applies to signInWithPassword on this
+     project, and a missing token is refused before the password is read. */
   const { data: signIn, error: signInError } = await fresh.auth.signInWithPassword({
     email,
     password: input.password,
+    ...(input.captchaToken ? { options: { captchaToken: input.captchaToken } } : {}),
   });
 
   /* One message for every rejection. Distinguishing "wrong password" here would
      turn an admin form into a password oracle for the runner account. */
+  /* A captcha refusal says nothing about the credentials — the credentials were
+     never checked. Reporting it as "not accepted" sends an admin to retype a
+     correct password indefinitely. */
+  if (signInError && /captcha/i.test(signInError.message)) {
+    return { ok: false, message: t("mcp.error.captcha") };
+  }
   if (signInError || !signIn.session?.refresh_token) {
     return { ok: false, message: t("runner.error.badCredentials") };
   }
