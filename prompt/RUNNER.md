@@ -83,7 +83,7 @@ This is the section to re-read before writing any copy.
 | | where code runs | corpus leaves your control | latency | verdict |
 |---|---|---|---|---|
 | **A** WebContainers, in the browser | the reader's tab | no | seconds | Node-only, no native modules, needs COOP/COEP site-wide, commercial licence. **Rejected: too narrow** |
-| **B** Managed sandbox (E2B, Modal, Daytona) | a third party | **yes — a new sub-processor** | seconds | **Also built. Per-org, off until acknowledged. §11** |
+| **B** Managed sandbox (E2B, Modal, Daytona) | a third party | **yes — a new sub-processor** | seconds | **DESIGNED, NOT BUILT.** Only `runners.transport` exists. §11 |
 | **C** The client's own CI | infrastructure they already audit | no new party | minutes | good for regression later; wrong for a gate a person is waiting on |
 | **D** Self-hosted runner | a machine the customer operates | **no** | seconds | **This document** |
 
@@ -92,12 +92,17 @@ this corpus — NDA-bound Thai government documents never reach a party the
 customer has not contracted with — and it is less work than it looks, for the
 reason in §4.
 
-B is built alongside it because not every customer has ops capability, and a
+B is planned alongside it because not every customer has ops capability, and a
 product that requires you to operate a Docker host excludes the smaller software
-house entirely. **It is off until an admin acknowledges the sub-processor
-notice**, exactly as a model provider is (§11). Both transports claim from the
-same `runner_jobs` table behind the same interface; a job does not know which
-one took it.
+house entirely. **Nothing of it is built.** `0049` added a `transport` column
+with `'sandbox'` as a permitted value and that is the entire extent of it — no
+dispatcher, no provider notice, no acknowledgement gating. §11 describes what it
+must be, not what it is.
+
+Corrected 2026-08-07: this table said "Also built", which was written when the
+decision was taken and never revisited when the work stopped at the schema. A
+spec that claims a feature exists is worse than one that omits it, because
+nobody goes looking.
 
 ---
 
@@ -441,7 +446,7 @@ generated suite and a delivered one can be read side by side.
 3. **The reference runner (D)**, and `runner-checks` alongside it: a real job
    claimed by a real runner principal, a forged GUC proving it buys nothing, and
    a canary that a legitimate claim still succeeds.
-4. **The sandbox transport (B)** — same `runner_jobs`, gated on an
+4. **The sandbox transport (B)** — NOT STARTED. Same `runner_jobs`, gated on an
    acknowledgement checked at dispatch. Ships after D so the interface is proved
    against the transport with no third party in it.
 5. **The honesty amendment**, in the same change as 3 — never after.
