@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/provider";
 import {
   FUNCTION_IDS,
@@ -50,6 +50,10 @@ import {
  */
 
 /** A step in a walk: the function, and any decisions that gate it. */
+/** How long a station is shown before the run moves on. Slow enough to read,
+    fast enough that an eleven-station line is not a coffee break. */
+const STEP_MS = 1100;
+
 type Step = { fn: (typeof FUNCTION_IDS)[number]; n: number; decisions: string[] };
 
 function stepsFor(w: WorkflowType): Step[] {
@@ -77,18 +81,68 @@ export function FactoryV2() {
   */
   const [brief, setBrief] = useState("");
 
+  const [paused, setPaused] = useState(false);
+
   const workflow = WORKFLOW_TYPES.find((w) => w.id === selectedId) ?? null;
   const steps = useMemo(() => (workflow ? stepsFor(workflow) : []), [workflow]);
+
+  /*
+    ---------------------------------------------------------------------------
+    IT RUNS ITSELF, AND STOPS ONLY WHERE A PERSON DECIDES
+    ---------------------------------------------------------------------------
+
+    The first version asked for a click at every station, which put a human in
+    eleven places and so said nothing about which ones need one. A workflow that
+    pauses everywhere is indistinguishable from a workflow that pauses nowhere:
+    in both cases the stops carry no information.
+
+    So the run advances on its own, and the ONLY thing that halts it is an
+    unrecorded decision. Feature Development stops three times out of eleven —
+    that ratio is the claim the model makes, and now the page demonstrates it
+    rather than describing it.
+
+    `blocking` is what gates the timer, so recording the last outstanding
+    decision re-runs this effect and the run resumes with no second click. The
+    cleanup matters more than it looks: React's development double-invoke would
+    otherwise leave a stray timer and the run would skip a station.
+  */
+  const done = steps.length > 0 && step >= steps.length;
+  const current = step < steps.length ? steps[step] : null;
+  const blocking = current ? current.decisions.filter((d) => !recorded[d]) : [];
+  const halted = blocking.length > 0;
+
+  const barRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!workflow || done || paused || halted) return;
+    const id = setTimeout(() => setStep((s) => s + 1), STEP_MS);
+    return () => clearTimeout(id);
+  }, [workflow, step, paused, halted, done]);
+
+  /* The bar is the only thing that says "still working" between stations —
+     without it a slow step reads as a page that has stopped responding. */
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    el.style.transition = "none";
+    el.style.width = "0%";
+    const id = requestAnimationFrame(() => {
+      el.style.transition = `width ${STEP_MS}ms linear`;
+      el.style.width = "100%";
+    });
+    return () => cancelAnimationFrame(id);
+  }, [step, paused, halted, done]);
 
   function choose(id: string) {
     setSelectedId(id);
     setStep(0);
     setRecorded({});
+    setPaused(false);
   }
 
   function reset() {
     setStep(0);
     setRecorded({});
+    setPaused(false);
   }
 
   // ---------------------------------------------------------------- chooser
@@ -162,11 +216,7 @@ export function FactoryV2() {
     );
   }
 
-  // ---------------------------------------------------------------- the walk
-  const done = step >= steps.length;
-  const current = done ? null : steps[step];
-  const blocking = current ? current.decisions.filter((d) => !recorded[d]) : [];
-
+  // ---------------------------------------------------------------- the run
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-2 flex-wrap">
@@ -176,6 +226,19 @@ export function FactoryV2() {
         <button type="button" className="k-btn-ghost text-xs px-3 py-1.5" onClick={reset}>
           {t("factoryV2.restart")}
         </button>
+        {!done && (
+          <button
+            type="button"
+            className="k-btn-ghost text-xs px-3 py-1.5"
+            disabled={halted}
+            onClick={() => setPaused((p) => !p)}
+          >
+            {t(paused ? "factoryV2.resume" : "factoryV2.pause")}
+          </button>
+        )}
+        <span className={`k-chip ${halted ? "k-chip-crit" : paused ? "k-chip-quiet" : "k-chip-verify"}`}>
+          {t(halted ? "factoryV2.waiting" : paused ? "factoryV2.paused" : done ? "factoryV2.complete" : "factoryV2.running")}
+        </span>
         {!workflow.inFactory && (
           <span className="k-chip k-chip-quiet">{t("factoryV2.notInFactory")}</span>
         )}
@@ -195,6 +258,9 @@ export function FactoryV2() {
         <div className="mt-3">
           <Ribbon uses={workflow.uses} at={done ? steps.length : step} large />
         </div>
+        <p className="k-muted text-xs mt-2.5 leading-relaxed">
+          {t("factoryV2.autoNote", { n: workflow.decisions.length, total: workflow.uses.length })}
+        </p>
         {!workflow.inFactory && (
           <p className="text-xs mt-3 px-3 py-2 rounded leading-relaxed"
              style={{ background: "var(--stale-bg)", color: "var(--stale)" }}>
@@ -256,14 +322,18 @@ export function FactoryV2() {
             </div>
           )}
 
-          <button
-            type="button"
-            className="k-btn px-4 py-2 text-sm mt-4"
-            disabled={blocking.length > 0}
-            onClick={() => setStep((s) => s + 1)}
-          >
-            {t("factoryV2.next")}
-          </button>
+          {/*
+            No Continue button. Nothing here is waiting on a click — the run
+            advances itself, and the only control a person has is the decision
+            above, which is the whole point. A button that merely repeated what
+            the timer was about to do would put a human back at every station.
+          */}
+          <div className="mt-4 h-[3px] rounded overflow-hidden" style={{ background: "var(--line)" }}>
+            <div
+              ref={barRef}
+              style={{ height: "100%", width: "0%", background: halted ? "var(--crit)" : "var(--verify)" }}
+            />
+          </div>
         </section>
       ) : (
         <section className="k-card p-5" style={{ borderLeft: "3px solid var(--ok, var(--verify))" }}>

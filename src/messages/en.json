@@ -1443,7 +1443,6 @@
     "gateLede": "This step cannot advance on its own. Record the decision to continue.",
     "gateProposed": "Proposed placement — the source model names the decision, not the function it belongs to.",
     "decide": "Record decision & continue",
-    "next": "Continue",
     "done": "Workflow complete",
     "doneLede": "You walked {n} functions and passed {d} human decision point(s). Nothing was executed and nothing was stored.",
     "decisionsMade": "Decisions recorded",
@@ -1587,6 +1586,12 @@
       "verify": "Check the output against the requirement, and name what you could not check.",
       "confirm": "Accept it, or send it back. This is a person putting their name to it.",
       "continue": "Repeat, iterate, or close the work and move on."
-    }
+    },
+    "running": "Running",
+    "paused": "Paused",
+    "waiting": "Waiting for you",
+    "pause": "Pause",
+    "resume": "Resume",
+    "autoNote": "This runs on its own through all {total} steps. It stops {n} times — only where a person has to decide."
   }
 }
