@@ -40,6 +40,17 @@ export type ConnectionRow = {
   never which tools they may call. The flag was removed rather than left at
   `false` everywhere, because a field nobody reads is a claim nobody checks.
 */
+/*
+  THIS LIST AND `mcp/index.mjs` MUST AGREE, AND A GUARD MAKES THEM.
+
+  It said seven while the server registered eleven, because the page cannot
+  import from `mcp/` — a separate module tree with its own node_modules — so
+  the two were only ever kept in step by somebody remembering. Nobody did.
+
+  `npm run guards` now compares them by name. A tool added to the server and
+  not to this table is a tool a person is never told they have; one removed
+  from the server and left here is a promise the connection cannot keep.
+*/
 const TOOLS = [
   { key: "whoami", name: "karant_whoami" },
   { key: "listProjects", name: "karant_list_projects" },
@@ -48,6 +59,10 @@ const TOOLS = [
   { key: "getDecisions", name: "karant_get_decisions" },
   { key: "getDocument", name: "karant_get_document" },
   { key: "addNote", name: "karant_add_note" },
+  { key: "listRuns", name: "karant_list_runs" },
+  { key: "listRequirements", name: "karant_list_requirements" },
+  { key: "getTestResults", name: "karant_get_test_results" },
+  { key: "findPrecedent", name: "karant_find_precedent" },
 ] as const;
 
 function when(value: string | null): string | null {

@@ -1287,7 +1287,7 @@
       "note": "Change your role and every existing connection changes with it, immediately. Nothing is baked into the token — the database decides at query time."
     },
     "tools": {
-      "heading": "The seven tools",
+      "heading": "The tools this connection can use",
       "available": "available to you",
       "restricted": "your role cannot use this",
       "whoami": "Who this connection belongs to — org, role, clearance.",
@@ -1296,7 +1296,11 @@
       "search": "Search across projects, Thai segmented, with citation anchors.",
       "getDecisions": "Decisions the team has already recorded.",
       "getDocument": "Read one document in order.",
-      "addNote": "Write down knowledge that lives in no file."
+      "addNote": "Write down knowledge that lives in no file.",
+      "listRuns": "What is on the factory floor, and which gate each run waits at.",
+      "listRequirements": "Clause to requirement to test, for one run, with every quote verbatim.",
+      "getTestResults": "Which tests have actually run, and which machine reported each verdict.",
+      "findPrecedent": "Whether the team already decided this, and the reason they gave."
     },
     "create": {
       "heading": "New connection",
