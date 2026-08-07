@@ -78,8 +78,9 @@ src/lib/answer/answer.ts               the three states, in order: gate → retr
 src/lib/answer/cite.ts                 five drop reasons; an unresolvable citation is never rendered
 src/lib/answer/retrieve.ts             maps chunk_id → id EXPLICITLY. Never cast the rows
 src/lib/answer/doc-style.ts            ONE stylesheet for every generated document
-mcp/index.mjs                          MCP server, 11 tools. The 4 newest are READ-ONLY
-                                       on purpose: no tool may open a gate
+mcp/index.mjs                          MCP server, 11 tools + 6 PROMPTS. Tools are
+                                       READ-ONLY on purpose: no tool may open a gate,
+                                       and no prompt may ask for one either
 src/lib/supabase/database.types.ts     GENERATED — npm run db:types, never by hand
 src/lib/i18n/                          config · dictionary (server) · provider (client)
 src/messages/en.json · th.json         EVERY user-facing string. Nothing in a component
@@ -484,8 +485,10 @@ npm run connect-checks # 70 — MCP connections, join requests, the agent cage,
                        #   RLS policies, CROSS-TENANT isolation for both new tables,
                        #   and 0054's expiry: reason precedence, the column grants,
                        #   and a canary proving a FUTURE expiry is still honoured
-npm run mcp-checks     # the MCP server, over stdio. Asserts the tool surface as a
-                       #   SET, and that NO tool can start a run or open a gate
+npm run mcp-checks     # the MCP server, over stdio. Asserts the tool AND prompt
+                       #   surfaces as SETS, that NO tool can start a run or open a
+                       #   gate, that no prompt asks for one, and that the prompts
+                       #   which ANSWER name the coverage gate first
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`
 npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, four interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
