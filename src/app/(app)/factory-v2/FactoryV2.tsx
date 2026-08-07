@@ -1,0 +1,291 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useT } from "@/lib/i18n/provider";
+import {
+  FUNCTION_IDS,
+  WORKFLOW_TYPES,
+  functionNumber,
+  functionLabelKey,
+  functionDescKey,
+  workflowLabelKey,
+  workflowDescKey,
+  decisionLabelKey,
+  type WorkflowType,
+} from "@/lib/factory/v2-model";
+
+/**
+ * The Grand Unified Human Work Model, walkable.
+ *
+ * -----------------------------------------------------------------------------
+ * WHAT THIS DEMONSTRATES, AND WHAT IT DELIBERATELY DOES NOT
+ * -----------------------------------------------------------------------------
+ *
+ * One claim, made walkable: any workflow is a SUBSET of eleven cognitive
+ * functions taken in SEQUENCE, and the places a person must decide are a
+ * separate axis from the functions themselves.
+ *
+ * Nothing is executed and nothing is persisted. That is not a shortcut taken to
+ * ship a demo — `runs.workflow_row` carries a CHECK from `0001` naming six
+ * values, and four of the ten lines here are not among them. Writing a V2 run
+ * would mean widening an 0001-era constraint on the way to something else, which
+ * CLAUDE.md says to stop and raise. So the four extra lines can be SEEN before
+ * anybody argues about the migration, and the page says on its face that it
+ * stored nothing.
+ *
+ * -----------------------------------------------------------------------------
+ * THE GATE IS THE POINT
+ * -----------------------------------------------------------------------------
+ *
+ * A step carrying a decision point cannot advance until the decision is
+ * recorded. That is the whole difference between this and a generic automation
+ * graph, where a human-approval step is a node somebody can delete. Here the
+ * Continue button is not merely discouraged — it does not act.
+ *
+ * The placement of each decision point is a PROPOSAL and the panel says so. The
+ * source model names which decisions need a person and never which function they
+ * belong to, and it cannot be inferred: Bug Fixing carries three decision points
+ * and has no DECIDE tick at all.
+ */
+
+/** A step in a walk: the function, and any decisions that gate it. */
+type Step = { fn: (typeof FUNCTION_IDS)[number]; n: number; decisions: string[] };
+
+function stepsFor(w: WorkflowType): Step[] {
+  return w.uses.map((n) => {
+    const fn = FUNCTION_IDS[n - 1];
+    return { fn, n, decisions: w.decisions.filter((d) => d.at === fn).map((d) => d.id) };
+  });
+}
+
+export function FactoryV2() {
+  const t = useT();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [step, setStep] = useState(0);
+  const [recorded, setRecorded] = useState<Record<string, boolean>>({});
+
+  const workflow = WORKFLOW_TYPES.find((w) => w.id === selectedId) ?? null;
+  const steps = useMemo(() => (workflow ? stepsFor(workflow) : []), [workflow]);
+
+  function choose(id: string) {
+    setSelectedId(id);
+    setStep(0);
+    setRecorded({});
+  }
+
+  function reset() {
+    setStep(0);
+    setRecorded({});
+  }
+
+  // ---------------------------------------------------------------- chooser
+  if (!workflow) {
+    return (
+      <div className="space-y-8">
+        <section>
+          <h2 className="text-sm font-bold mb-1">{t("factoryV2.functionsHeading")}</h2>
+          <div className="k-card overflow-x-auto mt-2">
+            <table className="w-full text-sm min-w-[34rem]">
+              <tbody>
+                {FUNCTION_IDS.map((id) => (
+                  <tr key={id} style={{ borderTop: "1px solid var(--line)" }}>
+                    <td className="px-4 py-2 k-mono text-xs w-10" style={{ color: "var(--verify)" }}>
+                      {functionNumber(id)}
+                    </td>
+                    <td className="px-4 py-2 font-semibold text-xs whitespace-nowrap">
+                      {t(functionLabelKey(id))}
+                    </td>
+                    <td className="px-4 py-2 k-muted text-xs">{t(functionDescKey(id))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <h2 className="text-sm font-bold mb-1">{t("factoryV2.chooseHeading")}</h2>
+          <p className="k-muted text-sm mb-3">{t("factoryV2.chooseLede")}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {WORKFLOW_TYPES.map((w) => (
+              <button
+                key={w.id}
+                type="button"
+                onClick={() => choose(w.id)}
+                className="k-card p-4 text-left hover:opacity-90 transition-opacity"
+                style={{ borderLeft: `3px solid var(--${w.inFactory ? "verify" : "stale"})` }}
+              >
+                <div className="flex items-baseline gap-2 flex-wrap mb-1">
+                  <span className="font-bold text-sm">{t(workflowLabelKey(w.id))}</span>
+                  <span className={`k-chip ${w.inFactory ? "k-chip-verify" : "k-chip-quiet"}`}>
+                    {t(w.inFactory ? "factoryV2.inFactory" : "factoryV2.notInFactory")}
+                  </span>
+                </div>
+                <p className="k-muted text-xs leading-relaxed mb-2.5">{t(workflowDescKey(w.id))}</p>
+                <Ribbon uses={w.uses} />
+                <div className="flex gap-2 flex-wrap mt-2.5">
+                  <span className="k-chip">{t("factoryV2.usesCount", { n: w.uses.length })}</span>
+                  <span className="k-chip k-chip-crit">
+                    {t("factoryV2.decisionCount", { n: w.decisions.length })}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // ---------------------------------------------------------------- the walk
+  const done = step >= steps.length;
+  const current = done ? null : steps[step];
+  const blocking = current ? current.decisions.filter((d) => !recorded[d]) : [];
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center gap-2 flex-wrap">
+        <button type="button" className="k-btn-ghost text-xs px-3 py-1.5" onClick={() => setSelectedId(null)}>
+          {t("factoryV2.back")}
+        </button>
+        <button type="button" className="k-btn-ghost text-xs px-3 py-1.5" onClick={reset}>
+          {t("factoryV2.restart")}
+        </button>
+        {!workflow.inFactory && (
+          <span className="k-chip k-chip-quiet">{t("factoryV2.notInFactory")}</span>
+        )}
+      </div>
+
+      <section className="k-card p-4">
+        <h2 className="text-lg font-bold">{t(workflowLabelKey(workflow.id))}</h2>
+        <p className="k-muted text-sm mt-1 leading-relaxed">{t(workflowDescKey(workflow.id))}</p>
+        <div className="mt-3">
+          <Ribbon uses={workflow.uses} at={done ? steps.length : step} large />
+        </div>
+        {!workflow.inFactory && (
+          <p className="text-xs mt-3 px-3 py-2 rounded leading-relaxed"
+             style={{ background: "var(--stale-bg)", color: "var(--stale)" }}>
+            {t("factoryV2.notInFactoryNote")}
+          </p>
+        )}
+      </section>
+
+      {current ? (
+        <section className="k-card p-5" style={{ borderLeft: "3px solid var(--verify)" }}>
+          <div className="k-mono text-[11px] tracking-wider uppercase" style={{ color: "var(--verify)" }}>
+            {t("factoryV2.stepOf", { i: step + 1, n: steps.length })}
+          </div>
+          <h3 className="text-xl font-bold mt-1">
+            <span className="k-mono text-sm mr-2" style={{ color: "var(--muted)" }}>
+              {current.n}
+            </span>
+            {t(functionLabelKey(current.fn))}
+          </h3>
+          <p className="k-muted text-sm mt-1.5 leading-relaxed">{t(functionDescKey(current.fn))}</p>
+
+          {current.decisions.length > 0 && (
+            <div className="mt-4 p-3.5 rounded" style={{ background: "var(--crit-bg)", borderLeft: "2px solid var(--crit)" }}>
+              <h4 className="text-sm font-bold" style={{ color: "var(--crit)" }}>
+                {t("factoryV2.gateHeading")}
+              </h4>
+              <p className="text-xs mt-1 mb-2.5 leading-relaxed" style={{ color: "var(--crit)" }}>
+                {t("factoryV2.gateLede")}
+              </p>
+              <ul className="space-y-1.5">
+                {current.decisions.map((d) => (
+                  <li key={d} className="flex items-center gap-2.5 flex-wrap">
+                    <button
+                      type="button"
+                      className={recorded[d] ? "k-chip k-chip-verify" : "k-btn text-xs px-3 py-1.5"}
+                      disabled={recorded[d]}
+                      onClick={() => setRecorded((r) => ({ ...r, [d]: true }))}
+                    >
+                      {recorded[d] ? t("factoryV2.complete") : t("factoryV2.decide")}
+                    </button>
+                    <span className="text-sm">{t(decisionLabelKey(d))}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="k-muted text-[11px] mt-2.5 leading-relaxed">{t("factoryV2.gateProposed")}</p>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="k-btn px-4 py-2 text-sm mt-4"
+            disabled={blocking.length > 0}
+            onClick={() => setStep((s) => s + 1)}
+          >
+            {t("factoryV2.next")}
+          </button>
+        </section>
+      ) : (
+        <section className="k-card p-5" style={{ borderLeft: "3px solid var(--ok, var(--verify))" }}>
+          <h3 className="text-lg font-bold">{t("factoryV2.done")}</h3>
+          <p className="k-muted text-sm mt-1.5 leading-relaxed">
+            {t("factoryV2.doneLede", { n: steps.length, d: workflow.decisions.length })}
+          </p>
+          <div className="mt-3">
+            <div className="k-mono text-[11px] tracking-wider uppercase k-muted mb-1.5">
+              {t("factoryV2.decisionsMade")}
+            </div>
+            <ul className="space-y-1">
+              {workflow.decisions.map((d) => (
+                <li key={d.id} className="text-sm flex items-center gap-2">
+                  <span className="k-chip k-chip-verify">{functionNumber(d.at)}</span>
+                  {t(decisionLabelKey(d.id))}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <button type="button" className="k-btn px-4 py-2 text-sm mt-4" onClick={reset}>
+            {t("factoryV2.restart")}
+          </button>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Eleven dots — the whole model at a glance.
+ *
+ * A function this workflow does not use stays hollow rather than being removed,
+ * because the SHAPE is the information: what makes Code Review different from
+ * Feature Development is which dots are missing, and a compacted row of six
+ * would look like a shorter workflow rather than a narrower one.
+ */
+function Ribbon({ uses, at, large = false }: { uses: number[]; at?: number; large?: boolean }) {
+  const size = large ? "1.55rem" : "1.05rem";
+  return (
+    <div className="flex items-center gap-1 flex-wrap">
+      {FUNCTION_IDS.map((id, i) => {
+        const n = i + 1;
+        const used = uses.includes(n);
+        const pos = uses.indexOf(n);
+        const passed = used && at !== undefined && pos < at;
+        const isNow = used && at !== undefined && pos === at;
+        return (
+          <span
+            key={id}
+            className="inline-flex items-center justify-center k-mono"
+            style={{
+              width: size,
+              height: size,
+              fontSize: large ? "0.7rem" : "0.55rem",
+              borderRadius: "50%",
+              border: `1px solid ${used ? "var(--verify)" : "var(--line)"}`,
+              background: passed || isNow ? "var(--verify)" : "transparent",
+              color: passed || isNow ? "var(--paper)" : used ? "var(--verify)" : "var(--muted)",
+              opacity: used ? 1 : 0.4,
+              outline: isNow ? "2px solid var(--verify)" : undefined,
+              outlineOffset: "1px",
+            }}
+          >
+            {n}
+          </span>
+        );
+      })}
+    </div>
+  );
+}

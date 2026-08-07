@@ -1420,5 +1420,154 @@
       "selfHosted": "A machine I operate",
       "managedSandbox": "A managed sandbox (third party)"
     }
+  },
+  "factoryV2": {
+    "title": "Factory V2",
+    "eyebrow": "The Grand Unified Human Work Model",
+    "lede": "Every workflow is a subset and sequence of eleven universal cognitive functions. Pick a line, then walk it — the run stops at every point where a person has to decide.",
+    "notRun": "Nothing here is executed and nothing is saved. This is the model walked through, not a run — Karant reads documents and proposes approaches. It cannot run code.",
+    "chooseHeading": "Choose a workflow",
+    "chooseLede": "Ten lines, each a different subset of the same eleven functions.",
+    "functionsHeading": "The eleven universal cognitive functions",
+    "usesCount": "{n} of 11 functions",
+    "decisionCount": "{n} human decision point(s)",
+    "inFactory": "live production line",
+    "notInFactory": "not a production line yet",
+    "start": "Walk this workflow",
+    "restart": "Start again",
+    "back": "Choose another workflow",
+    "stepOf": "Step {i} of {n}",
+    "skipped": "not used by this workflow",
+    "gateHeading": "A person decides here",
+    "gateLede": "This step cannot advance on its own. Record the decision to continue.",
+    "gateProposed": "Proposed placement — the source model names the decision, not the function it belongs to.",
+    "decide": "Record decision & continue",
+    "next": "Continue",
+    "done": "Workflow complete",
+    "doneLede": "You walked {n} functions and passed {d} human decision point(s). Nothing was executed and nothing was stored.",
+    "decisionsMade": "Decisions recorded",
+    "pending": "Pending",
+    "current": "Current",
+    "complete": "Done",
+    "notInFactoryNote": "This line is not in `runs.workflow_row` — the CHECK in 0001 names six, and this is not one of them. It can be walked here; it cannot yet be run.",
+    "function": {
+      "trigger": {
+        "name": "Trigger",
+        "desc": "Something happens that requires action."
+      },
+      "perceive": {
+        "name": "Perceive",
+        "desc": "Gather raw information from the world."
+      },
+      "interpret": {
+        "name": "Interpret",
+        "desc": "Make sense of what was perceived."
+      },
+      "reconstruct": {
+        "name": "Reconstruct Context",
+        "desc": "Build the bigger picture and relevant context."
+      },
+      "evaluate": {
+        "name": "Evaluate",
+        "desc": "Assess the situation against goals, rules, and context."
+      },
+      "decide": {
+        "name": "Decide",
+        "desc": "Choose a path or determine the next action."
+      },
+      "plan": {
+        "name": "Plan",
+        "desc": "Define how the decision will be executed."
+      },
+      "execute": {
+        "name": "Execute",
+        "desc": "Take action and produce output (recursive)."
+      },
+      "verify": {
+        "name": "Verify",
+        "desc": "Check results for accuracy and quality."
+      },
+      "confirm": {
+        "name": "Confirm",
+        "desc": "Confirm outcomes and accept results."
+      },
+      "continue": {
+        "name": "Continue",
+        "desc": "Decide whether to repeat, iterate, or move on."
+      }
+    },
+    "workflow": {
+      "bug_fixing": {
+        "name": "Bug Fixing",
+        "desc": "Identify, analyze, and resolve a defect in the system."
+      },
+      "feature_development": {
+        "name": "Feature Development",
+        "desc": "Design and build a new feature from idea to release."
+      },
+      "code_review": {
+        "name": "Code Review",
+        "desc": "Review code changes for quality, security, and correctness."
+      },
+      "incident_response": {
+        "name": "Incident Response",
+        "desc": "Respond to and resolve a production incident."
+      },
+      "requirement_discovery": {
+        "name": "Requirement Discovery",
+        "desc": "Understand needs and define the right solution."
+      },
+      "documentation": {
+        "name": "Documentation",
+        "desc": "Create and maintain documentation for users or developers."
+      },
+      "project_coordination": {
+        "name": "Project Coordination",
+        "desc": "Plan, track, and coordinate work across a team or project."
+      },
+      "customer_support": {
+        "name": "Customer Support",
+        "desc": "Resolve customer issues and provide accurate solutions."
+      },
+      "accounting_finance": {
+        "name": "Accounting / Finance",
+        "desc": "Record, analyze, and report financial transactions."
+      },
+      "sales_deal_closing": {
+        "name": "Sales / Deal Closing",
+        "desc": "Identify opportunities, engage, propose, and close deals."
+      }
+    },
+    "decision": {
+      "root_cause_unclear": "Root cause unclear",
+      "fix_approach_uncertain": "Fix approach uncertain",
+      "risky_change_approval": "Risky change approval",
+      "requirements_scope": "Requirements & scope",
+      "design_tradeoffs": "Design & trade-offs",
+      "release_readiness": "Release readiness",
+      "risk_impact_judgment": "Risk / impact judgment",
+      "approval_rejection": "Approval / rejection",
+      "severity_priority": "Severity & priority",
+      "mitigation_strategy": "Mitigation strategy",
+      "communication_closure": "Communication & closure",
+      "need_validation": "Need validation",
+      "solution_approach": "Solution approach",
+      "what_not_to_build": "What not to build",
+      "audience_scope": "Audience & scope",
+      "accuracy_completeness": "Accuracy & completeness",
+      "publish_update_decision": "Publish / update decision",
+      "priorities_resources": "Priorities & resources",
+      "risk_dependency": "Risk & dependency handling",
+      "scope_timeline_changes": "Scope / timeline changes",
+      "escalate_or_resolve": "Escalate or resolve",
+      "compensation_decisions": "Compensation decisions",
+      "sensitive_case_handling": "Sensitive case handling",
+      "exception_handling": "Exception handling",
+      "policy_compliance": "Policy / compliance decisions",
+      "approve_reports": "Approve reports",
+      "qualification_judgment": "Qualification judgment",
+      "pricing_terms_approval": "Pricing / terms & approval",
+      "close_or_walk_away": "Close or walk away"
+    }
   }
 }
