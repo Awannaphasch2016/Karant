@@ -71,7 +71,11 @@
       "feature_development": "พัฒนาฟีเจอร์",
       "code_review": "ตรวจทานโค้ด",
       "bug_fixing": "แก้ข้อบกพร่อง",
-      "incident_response": "รับมือเหตุขัดข้อง"
+      "incident_response": "รับมือเหตุขัดข้อง",
+      "project_coordination": "การประสานงานโครงการ",
+      "customer_support": "การดูแลลูกค้า",
+      "accounting_finance": "บัญชีและการเงิน",
+      "sales_deal_closing": "การขายและปิดดีล"
     },
     "artifact": "เอกสาร",
     "bytes": "{count} ไบต์",

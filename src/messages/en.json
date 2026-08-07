@@ -71,7 +71,11 @@
       "feature_development": "Feature development",
       "code_review": "Code review",
       "bug_fixing": "Bug fixing",
-      "incident_response": "Incident response"
+      "incident_response": "Incident response",
+      "project_coordination": "Project coordination",
+      "customer_support": "Customer support",
+      "accounting_finance": "Accounting / finance",
+      "sales_deal_closing": "Sales / deal closing"
     },
     "artifact": "The document",
     "bytes": "{count} bytes",
