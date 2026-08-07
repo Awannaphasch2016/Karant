@@ -1327,7 +1327,8 @@
       "cursor": "Cursor",
       "windsurf": "Windsurf",
       "configPath": "Config file",
-      "restartNote": "Restart the client fully after editing — quitting the window is not enough for Claude Desktop."
+      "restartNote": "Restart the client fully after editing — quitting the window is not enough for Claude Desktop.",
+      "localNote": "Karant's MCP server is not on npm yet, so the command points at a clone: replace the path with wherever you checked the repository out, and run npm install inside its mcp folder first — that folder has its own dependencies and is not covered by an install at the root."
     },
     "list": {
       "heading": "Your connections",

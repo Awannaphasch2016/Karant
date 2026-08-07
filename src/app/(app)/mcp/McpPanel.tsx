@@ -28,7 +28,7 @@ export type ConnectionRow = {
  */
 
 /*
-  The seven tools, for the page to list.
+  The tools, for the page to list.
 
   An earlier version carried a `needsAsks` flag per tool, scaffolding for a
   distinction that turned out not to exist: none of the seven is gated on a
@@ -111,6 +111,27 @@ export function McpPanel({
     setTimeout(() => setCopied((c) => (c === id ? null : c)), 1800);
   }
 
+  /*
+    THE COMMAND IS `node` AND A PATH, AND IT USED TO BE `npx -y @karant/mcp`.
+
+    That package does not exist. `npm view @karant/mcp` answers E404 — it has
+    never been published — so every config this page handed out failed to spawn,
+    for all three clients, since the page shipped. The client shows nothing: an
+    MCP server that dies during startup is a silent red dot in Cline and a
+    missing entry in Claude Desktop, so it reads as "Karant is broken" rather
+    than "that command is not a real command". Measured 2026-08-07.
+
+    So the snippet points at a clone. It is worse ergonomics and it is true,
+    which is the trade this product makes everywhere else. When @karant/mcp is
+    published, this constant is the only thing that changes.
+
+    `mcp/` HAS ITS OWN node_modules and is not hoisted to the root, so the
+    install line beside this is load-bearing rather than decorative — without it
+    the server dies on `Cannot find package '@modelcontextprotocol/sdk'`, which
+    presents identically to the E404 above.
+  */
+  const SERVER_PATH = "/absolute/path/to/karant/mcp/index.mjs";
+
   const CONFIGS: { key: string; path: string; body: string }[] = [
     {
       key: "claudeCode",
@@ -120,7 +141,7 @@ export function McpPanel({
         `  --env KARANT_MCP_TOKEN=${token} \\\n` +
         `  --env NEXT_PUBLIC_SUPABASE_URL=${supabaseUrl} \\\n` +
         `  --env NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${supabaseKey} \\\n` +
-        `  -- npx -y @karant/mcp`,
+        `  -- node ${SERVER_PATH}`,
     },
     {
       key: "claudeDesktop",
@@ -129,8 +150,8 @@ export function McpPanel({
         {
           mcpServers: {
             karant: {
-              command: "npx",
-              args: ["-y", "@karant/mcp"],
+              command: "node",
+              args: [SERVER_PATH],
               env: {
                 KARANT_MCP_TOKEN: token,
                 NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
@@ -150,8 +171,8 @@ export function McpPanel({
         {
           mcpServers: {
             karant: {
-              command: "npx",
-              args: ["-y", "@karant/mcp"],
+              command: "node",
+              args: [SERVER_PATH],
               env: {
                 KARANT_MCP_TOKEN: token,
                 NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
@@ -328,7 +349,8 @@ export function McpPanel({
             </div>
           ))}
         </div>
-        <p className="k-muted text-xs mt-2">{t("mcp.clients.restartNote")}</p>
+        <p className="k-muted text-xs mt-2 leading-relaxed">{t("mcp.clients.localNote")}</p>
+        <p className="k-muted text-xs mt-2 leading-relaxed">{t("mcp.clients.restartNote")}</p>
       </section>
 
       {/* --- expiry --------------------------------------------------------- */}
