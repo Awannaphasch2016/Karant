@@ -2848,6 +2848,7 @@ export type Database = {
           source_key: string
         }[]
       }
+      runner_job_source: { Args: { p_job_id: string }; Returns: string }
       runner_post_result: {
         Args: {
           p_job_id: string

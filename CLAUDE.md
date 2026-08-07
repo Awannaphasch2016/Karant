@@ -357,6 +357,23 @@ build, or run a test suite. Everything it produces is a draft.
 | "All tests pass" | "Wrote 12 test cases; none have been executed" |
 | "Ready for production" | "Ready for review — not built, not deployed" |
 
+**A RUNNER DOES NOT CHANGE THIS RULE. It changes who the sentence is about.**
+`prompt/RUNNER.md` §7. When a runner has executed something, Karant may report
+what it reported — naming the machine, the commit and the time — and may not
+speak as though it had run anything itself.
+
+| Never write | Write instead |
+|---|---|
+| "All tests pass" | "14 of 14 passed on runner `hq-01`, commit `a3f2c91`, 2026-08-07 — raw output attached" |
+| "It works" | "The suite passed. Nobody has used it." |
+| "Clause 4.2.1 is satisfied" | "TC-007, derived from clause 4.2.1, passed. Whether it tests the clause faithfully is a human judgement." |
+
+Three things stay true after a runner exists, and every piece of copy has to
+hold to them: **Karant still executes nothing**; it **cannot verify the runner
+told the truth**; and a green suite proves those tests passed, **not that the
+software is correct and not that the TOR is satisfied**. A runner makes that
+last sentence easier to say carelessly, not harder.
+
 **Development has one, so use it.** Never tick a box in `SPRINTS.md` from having
 read the code — name the command and quote its output. A green tick nobody
 verified is worse than an unticked box, because it stops anyone looking again.

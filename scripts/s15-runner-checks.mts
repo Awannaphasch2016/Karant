@@ -187,6 +187,25 @@ try {
   check("an AGENT principal cannot claim runner work", !asAgent.ok,
     "an agent reads the corpus; it does not execute");
 
+  console.log("\n  the one archive a runner may fetch\n");
+
+  await beA(botUser);
+  const src = await attempt(`select runner_job_source($1) as k`, [job]);
+  check("CANARY: the runner can fetch the source of a job it claimed",
+    src.ok && typeof src.rows[0]?.k === "string",
+    src.ok ? String(src.rows[0]?.k) : src.error);
+
+  await beA(owner);
+  const notYours = await attempt(`select runner_job_source($1) as k`, [job]);
+  check("...and nobody else can", !notYours.ok,
+    "holding one runner's token must not fetch another's work");
+
+  await beA(botUser, { runId: run });
+  const asAgentSrc = await attempt(`select runner_job_source($1) as k`, [job]);
+  check("an agent cannot fetch a runner source", !asAgentSrc.ok);
+
+  await beA(botUser);
+
   /* ------------------------------------------------------------ the verdict */
   console.log("\n  the verdict, and who may write one\n");
 
