@@ -76,14 +76,33 @@ const allowWrite = process.argv.includes("--write");
 /** Recognisable, so a note that survives a crash can be found and removed. */
 const NOTE_SUBJECT = "MCP wire probe";
 
-const token = (process.env.KARANT_MCP_ACCESS_TOKEN ?? "").trim();
+/*
+  THIS SUITE PREFERRED THE CREDENTIAL THAT EXPIRES, AND SAID SO OUT LOUD.
+
+  It read only `KARANT_MCP_ACCESS_TOKEN` — a raw access token that lasts about
+  an hour — reported on it in the preamble, and told anyone who failed to go
+  and set MORE of it. CLAUDE.md says the opposite and gives the reason: an
+  expired access token does not error, it returns EMPTY, so an AI client
+  reports a fully indexed corpus as having no documents.
+
+  `mcp/index.mjs` has preferred `KARANT_MCP_TOKEN` since 0039. The suite that
+  checks it had not caught up, so it kept steering people back to the one that
+  dies overnight. Corrected 2026-08-07.
+*/
+const connToken = (process.env.KARANT_MCP_TOKEN ?? "").trim();
+const legacyToken = (process.env.KARANT_MCP_ACCESS_TOKEN ?? "").trim();
+const usingConnection = connToken.startsWith("krnt_v1.");
+
+/* What the SERVER will actually use, which is what this suite must report on. */
+const token = usingConnection ? connToken : legacyToken;
 const cliToken = (process.env.SUPABASE_ACCESS_TOKEN ?? "").trim();
 const looksManagement = token.startsWith("sbp_");
-const looksJwt = token.split(".").length === 3;
+const looksJwt = !usingConnection && token.split(".").length === 3;
 
 console.log(
-  `  KARANT_MCP_ACCESS_TOKEN: ${
-    !token ? "\x1b[31mnot set\x1b[0m"
+  `  ${usingConnection ? "KARANT_MCP_TOKEN" : "KARANT_MCP_ACCESS_TOKEN"}: ${
+    usingConnection ? "\x1b[32ma krnt_v1 connection — refreshes itself, does not expire\x1b[0m"
+    : !token ? "\x1b[31mnot set\x1b[0m"
     : looksManagement ? "\x1b[33msbp_… — a MANAGEMENT API token, not a user JWT\x1b[0m"
     : looksJwt ? "\x1b[32ma JWT\x1b[0m"
     : "\x1b[33man unrecognised shape\x1b[0m"
@@ -224,7 +243,9 @@ try {
   if (exited) {
     console.log(`  \x1b[33mSKIP\x1b[0m  the server refused to start — nothing was tested\n\n${exited}\n`);
     console.log(
-      "  Set KARANT_MCP_ACCESS_TOKEN to a signed-in user's access_token and re-run:\n" +
+      "  Issue a connection on /mcp and set KARANT_MCP_TOKEN to the krnt_v1 token.\n" +
+      "  It refreshes itself; an access token lasts about an hour and then returns\n" +
+      "  EMPTY rather than erroring, which reads as a corpus with no documents.\n" +
       "    Supabase Dashboard, or DevTools > Application > Cookies >\n" +
       "    sb-<project-ref>-auth-token  ->  access_token\n",
     );
