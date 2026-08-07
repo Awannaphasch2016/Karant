@@ -73,7 +73,8 @@ src/lib/answer/answer.ts               the three states, in order: gate → retr
 src/lib/answer/cite.ts                 five drop reasons; an unresolvable citation is never rendered
 src/lib/answer/retrieve.ts             maps chunk_id → id EXPLICITLY. Never cast the rows
 src/lib/answer/doc-style.ts            ONE stylesheet for every generated document
-mcp/index.mjs                          MCP server, 7 tools
+mcp/index.mjs                          MCP server, 11 tools. The 4 newest are READ-ONLY
+                                       on purpose: no tool may open a gate
 src/lib/supabase/database.types.ts     GENERATED — npm run db:types, never by hand
 src/lib/i18n/                          config · dictionary (server) · provider (client)
 src/messages/en.json · th.json         EVERY user-facing string. Nothing in a component
@@ -428,7 +429,8 @@ npm run factory-checks # 27 — now includes the writes that silently did nothin
                        #   until 0051. Counts rowCount, not just absence of error
 npm run connect-checks # 55 — MCP connections, join requests, the agent cage,
                        #   RLS policies, and CROSS-TENANT isolation for both new tables
-npm run mcp-checks     # 10 read-only · 12 with --write — the MCP server, over stdio
+npm run mcp-checks     # the MCP server, over stdio. Asserts the tool surface as a
+                       #   SET, and that NO tool can start a run or open a gate
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`
 npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, four interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client

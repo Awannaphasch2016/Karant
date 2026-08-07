@@ -14,7 +14,7 @@ import { createInterface } from "node:readline";
  *   - "The server works in Claude Code **and** one non-Anthropic client"
  *
  * The Inspector is a desktop GUI, so nothing automated can tick that box. But
- * the substance underneath it — do the seven tools exist, and does each answer
+ * the substance underneath it — do the tools exist, and does each answer
  * when called — is testable, and until it is tested the Inspector run is a
  * debugging session rather than a confirmation.
  *
@@ -240,7 +240,13 @@ try {
   notify("notifications/initialized");
 
   /* --- 2. the seven tools -------------------------------------------------- */
-  const EXPECTED = [
+  /*
+    S6's original seven, plus the four the Software Factory added. Listed
+    apart because they answer different questions of this suite: the first
+    seven are what S6 promised, and a regression in one of those is a broken
+    acceptance box. The factory four are newer and READ-ONLY BY DESIGN.
+  */
+  const S6_SEVEN = [
     "karant_whoami",
     "karant_list_projects",
     "karant_check_coverage",
@@ -249,14 +255,46 @@ try {
     "karant_get_document",
     "karant_add_note",
   ];
+  const FACTORY_FOUR = [
+    "karant_list_runs",
+    "karant_list_requirements",
+    "karant_get_test_results",
+    "karant_find_precedent",
+  ];
+  const EXPECTED = [...S6_SEVEN, ...FACTORY_FOUR];
 
   const listed = await rpc("tools/list");
   const tools = ((listed.result as { tools?: { name: string }[] })?.tools ?? []).map((t) => t.name);
-  check("tools/list returns exactly the seven tools", tools.length === 7, `${tools.length}: ${tools.join(", ")}`);
+  check("tools/list returns exactly the expected tools",
+    tools.length === EXPECTED.length, `${tools.length}: ${tools.join(", ")}`);
+
+  /*
+    NOT A COUNT — a set. An added tool and a renamed one both change the number
+    by zero, and this is the surface an AI client is handed: a tool that quietly
+    disappeared would present as the assistant deciding not to answer.
+  */
+  const unexpected = tools.filter((t) => !EXPECTED.includes(t));
+  check("...and nothing this suite has never heard of",
+    unexpected.length === 0, unexpected.join(", ") || "no strangers");
+
+  /*
+    THE FACTORY TOOLS ARE READ-ONLY, AND THAT IS THE POINT.
+
+    Gates exist so a person presses them. A tool that could start a run or open
+    a gate would let an assistant route around the one property the Software
+    Factory is built on — so the absence of `karant_start_run` and
+    `karant_open_gate` is asserted rather than assumed. Adding either is a
+    design decision, and this is where it gets argued.
+  */
+  const FORBIDDEN = ["karant_start_run", "karant_open_gate", "karant_advance_gate", "karant_dispatch"];
+  const present = FORBIDDEN.filter((t) => tools.includes(t));
+  check("no tool can start a run or open a gate",
+    present.length === 0,
+    present.join(", ") || "a gate is opened by a human, or it is not opened");
   check(
     "every tool S6 names is present, by name",
     EXPECTED.every((t) => tools.includes(t)),
-    EXPECTED.filter((t) => !tools.includes(t)).join(", ") || "all seven",
+    EXPECTED.filter((t) => !tools.includes(t)).join(", ") || `all ${EXPECTED.length}`,
   );
 
   /* --- 3. each tool answers ------------------------------------------------ */
@@ -401,7 +439,7 @@ try {
       read back out of the tool's own reply rather than guessed, so a change in
       that reply surfaces as "could not clean up" rather than as silent litter.
 
-      The MCP server has no delete tool — `tools/list` returns exactly seven and
+      The MCP server has no delete tool — `tools/list` is asserted as a SET and
       none of them removes anything, which is correct: an AI client should not be
       handed a way to delete a client's documents. So cleanup goes through
       `DIRECT_URL`, the same door `rls-test` and the clearance checks use.
@@ -440,7 +478,7 @@ try {
 
   if (!authenticated) {
     console.log(
-      "\n  \x1b[33mThe seven tools were reached and answered. They answered as NOBODY.\x1b[0m\n" +
+      "\n  \x1b[33mEvery tool was reached and answered. They answered as NOBODY.\x1b[0m\n" +
       "  Every RLS policy resolves `auth.uid()` to null, so empty results here are the\n" +
       "  database being correct, not the server being broken. This run proves the\n" +
       "  transport and the tool surface — it does NOT prove the clearance ladder.",
