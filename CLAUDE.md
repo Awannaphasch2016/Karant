@@ -181,8 +181,38 @@ and the symptom is NOTHING: an MCP server that dies during startup is a silent
 red dot in Cline and a missing entry in Claude Desktop, so it reads as "Karant
 is broken" rather than "that command is not a real command". Until it is
 published the snippets point at a clone, and `mcp/` needs its own `npm install`
-because it is not hoisted to the root. Publishing is the fix; the clone
-instructions are the honest interim.
+because it is not hoisted to the root.
+
+**AND IT MUST NOT BE PUBLISHED PUBLICLY. KARANT IS PRIVATELY LICENSED.**
+Recorded 2026-08-07, and it corrects advice given earlier the same day: the
+recommendation was "publish it public, the code carries no secret", which was
+true about credentials and wrong about the question. `mcp/index.mjs` holds no
+key — it reads the token and URLs from the environment — but *carries no secret*
+is not *licensed for public distribution*, and `npm publish --access public` puts
+the source in a registry that mirrors, caches and indexes it. **npm unpublish is
+heavily restricted after 72 hours**, so that is close to irreversible.
+
+Deferred, not abandoned. When it happens it is a **private scoped package** (a
+paid npm org) or a private registry — and note what that costs, because it is
+the reason the clone route is not obviously worse: a private package puts an
+`npm login` back in front of every colleague, which is the friction publishing
+was meant to remove. The clone instructions are the honest interim and may turn
+out to be the honest permanent.
+
+`mcp/package.json` carries `"private": true`, so the constraint is enforced and
+not merely written down. Two things about verifying it:
+
+- **`npm publish --dry-run` DOES NOT EXERCISE THE GUARD.** It prints
+  `+ @karant/mcp@0.1.0` and exits 0, because dry-run never reaches the code that
+  refuses. Anybody checking this the obvious way will conclude the flag does
+  nothing — or worse, that publishing is fine.
+- **The refusal lives in `libnpmpublish`, not in npm's CLI.** npm 11.17.0's own
+  check is `if (workspace && manifest.private)` — workspaces only, and `mcp/` is
+  deliberately not one. What actually stops it is
+  `libnpmpublish/lib/publish.js`, whose FIRST statement is
+  `if (manifest.private) throw … EPRIVATE`, before any network call. Read
+  2026-08-07 rather than assumed; an authenticated publish was not run, because
+  that needs npm credentials.
 
 **Every export from a `"use server"` module must be an async function.** A
 `const` array exported beside the actions builds nothing — `Only async functions
