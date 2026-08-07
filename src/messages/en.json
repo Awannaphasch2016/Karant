@@ -1569,6 +1569,24 @@
       "qualification_judgment": "Qualification judgment",
       "pricing_terms_approval": "Pricing / terms & approval",
       "close_or_walk_away": "Close or walk away"
+    },
+    "briefLabel": "What do you want done?",
+    "briefHint": "Optional. Whatever you type here is carried through every step, so the walk is about your work rather than the model in the abstract. It is never sent anywhere.",
+    "briefPlaceholder": "help me generate a calculator app with Next.js and TailwindCSS",
+    "briefHeading": "The request",
+    "askHeading": "What this step asks of it",
+    "ask": {
+      "trigger": "A request has arrived. Record what prompted it, who is asking, and by when.",
+      "perceive": "Gather the raw material — existing code, documents, constraints, prior art. Nothing is judged yet.",
+      "interpret": "Say what is actually being asked for, in your own words, and name every place the request is ambiguous.",
+      "reconstruct": "Assemble what surrounds it: the stack already in use, the conventions, and what this would touch.",
+      "evaluate": "Weigh it against goals, rules and constraints. What is in scope, what is out, and what is risky.",
+      "decide": "Choose the approach — and say plainly what you are choosing not to do.",
+      "plan": "Break the decision into steps somebody else could carry out and check.",
+      "execute": "Produce the output. Karant drafts it; nothing here is run, built or tested.",
+      "verify": "Check the output against the requirement, and name what you could not check.",
+      "confirm": "Accept it, or send it back. This is a person putting their name to it.",
+      "continue": "Repeat, iterate, or close the work and move on."
     }
   }
 }

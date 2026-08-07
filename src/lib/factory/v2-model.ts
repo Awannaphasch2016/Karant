@@ -184,6 +184,10 @@ export function functionLabelKey(id: string): string {
 export function functionDescKey(id: string): string {
   return `factoryV2.function.${id}.desc`;
 }
+/** What this function asks of the brief — guidance, never a produced answer. */
+export function functionAskKey(id: string): string {
+  return `factoryV2.ask.${id}`;
+}
 export function workflowLabelKey(id: string): string {
   return `factoryV2.workflow.${id}.name`;
 }

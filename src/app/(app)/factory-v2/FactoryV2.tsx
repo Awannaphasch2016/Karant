@@ -8,6 +8,7 @@ import {
   functionNumber,
   functionLabelKey,
   functionDescKey,
+  functionAskKey,
   workflowLabelKey,
   workflowDescKey,
   decisionLabelKey,
@@ -63,6 +64,18 @@ export function FactoryV2() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [recorded, setRecorded] = useState<Record<string, boolean>>({});
+  /*
+    The brief rides along, and is never sent anywhere.
+
+    Without it the walk is the model in the abstract — eleven definitions and a
+    progress ribbon — which demonstrates the shape and nothing about anybody's
+    work. With it, each step asks something OF a real request, which is the
+    thing the model is for.
+
+    Deliberately not part of `reset()`. Starting the same request again is the
+    common case; retyping it is friction with no purpose.
+  */
+  const [brief, setBrief] = useState("");
 
   const workflow = WORKFLOW_TYPES.find((w) => w.id === selectedId) ?? null;
   const steps = useMemo(() => (workflow ? stepsFor(workflow) : []), [workflow]);
@@ -101,6 +114,18 @@ export function FactoryV2() {
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section>
+          <h2 className="text-sm font-bold mb-1">{t("factoryV2.briefLabel")}</h2>
+          <p className="k-muted text-sm mb-2 leading-relaxed max-w-3xl">{t("factoryV2.briefHint")}</p>
+          <textarea
+            className="k-select w-full px-3 py-2.5 text-sm max-w-3xl"
+            rows={2}
+            value={brief}
+            placeholder={t("factoryV2.briefPlaceholder")}
+            onChange={(e) => setBrief(e.target.value)}
+          />
         </section>
 
         <section>
@@ -159,6 +184,14 @@ export function FactoryV2() {
       <section className="k-card p-4">
         <h2 className="text-lg font-bold">{t(workflowLabelKey(workflow.id))}</h2>
         <p className="k-muted text-sm mt-1 leading-relaxed">{t(workflowDescKey(workflow.id))}</p>
+        {brief.trim() && (
+          <div className="mt-3 p-3 rounded" style={{ background: "var(--paper)", border: "1px solid var(--line)" }}>
+            <div className="k-mono text-[10px] tracking-wider uppercase k-muted mb-1">
+              {t("factoryV2.briefHeading")}
+            </div>
+            <p className="text-sm leading-relaxed whitespace-pre-line">{brief.trim()}</p>
+          </div>
+        )}
         <div className="mt-3">
           <Ribbon uses={workflow.uses} at={done ? steps.length : step} large />
         </div>
@@ -182,6 +215,19 @@ export function FactoryV2() {
             {t(functionLabelKey(current.fn))}
           </h3>
           <p className="k-muted text-sm mt-1.5 leading-relaxed">{t(functionDescKey(current.fn))}</p>
+
+          {/*
+            Guidance, never output. The page states it executes nothing, so a
+            step that read like a produced answer would contradict the banner
+            three inches above it — and that is the exact confusion a demo
+            audience carries away.
+          */}
+          <div className="mt-3.5 p-3 rounded" style={{ background: "var(--paper)", border: "1px solid var(--line)" }}>
+            <div className="k-mono text-[10px] tracking-wider uppercase k-muted mb-1">
+              {t("factoryV2.askHeading")}
+            </div>
+            <p className="text-sm leading-relaxed">{t(functionAskKey(current.fn))}</p>
+          </div>
 
           {current.decisions.length > 0 && (
             <div className="mt-4 p-3.5 rounded" style={{ background: "var(--crit-bg)", borderLeft: "2px solid var(--crit)" }}>
