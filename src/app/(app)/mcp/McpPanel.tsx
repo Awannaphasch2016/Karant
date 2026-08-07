@@ -249,7 +249,7 @@ export function McpPanel({
           <p className="k-muted text-xs mt-1 mb-2 leading-relaxed">{t("mcp.issued.note")}</p>
           <div className="flex items-start gap-2 flex-wrap">
             <code className="k-mono text-xs break-all flex-1 p-2 rounded"
-                  style={{ background: "var(--ink2, #f4f6f4)" }}>
+                  style={{ background: "var(--paper)", border: "1px solid var(--line)" }}>
               {issued.token}
             </code>
             <button type="button" className="k-btn-ghost text-xs px-3 py-1.5"
@@ -279,7 +279,7 @@ export function McpPanel({
                 </button>
               </div>
               <pre className="k-mono text-[11px] overflow-x-auto p-2 rounded"
-                   style={{ background: "var(--ink2, #f4f6f4)" }}>{c.body}</pre>
+                   style={{ background: "var(--paper)", border: "1px solid var(--line)" }}>{c.body}</pre>
             </div>
           ))}
         </div>

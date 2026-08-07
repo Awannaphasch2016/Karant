@@ -101,7 +101,7 @@ export default async function RunPage({
 
   const [
     { data: gateRows }, { data: artifactRows }, { data: sw }, { data: prefs },
-    { data: reqRows }, { data: testRows }, { data: attachRows },
+    { data: reqRows }, { data: testRows }, { data: attachRows }, { data: jobRows },
   ] = await Promise.all([
       supabase.from("run_gates").select("stage, opened_at, detail")
         .eq("run_id", runId).order("id", { ascending: false }),
@@ -119,6 +119,9 @@ export default async function RunPage({
       supabase.from("run_attachments")
         .select("id, filename, byte_size, extract_note, extracted_text")
         .eq("run_id", runId).order("created_at"),
+      supabase.from("runner_jobs")
+        .select("id, state, summary, last_error, ended_at")
+        .eq("run_id", runId).order("created_at", { ascending: false }).limit(1),
     ]);
 
   const gates = gateRows ?? [];
@@ -281,6 +284,16 @@ export default async function RunPage({
         atEnd={stage >= GATE_COUNT}
         canBuildPackage={canBuildPackage}
         openedGates={[...new Set(gates.map((g) => Number(g.stage)))].sort((a, b) => a - b)}
+        job={
+          jobRows?.[0]
+            ? {
+                state: String(jobRows[0].state),
+                reported: Number(
+                  (jobRows[0].summary as { reported?: number } | null)?.reported ?? 0,
+                ),
+              }
+            : null
+        }
       />
 
 
@@ -409,12 +422,23 @@ export default async function RunPage({
               })}
             </div>
 
-            <p
-              className="text-[12px] leading-relaxed mt-4 px-3 py-2.5 rounded"
-              style={{ background: "var(--stale-bg)", color: "var(--stale)" }}
-            >
-              {t("factory.matrix.notRunNote")}
-            </p>
+            {/* The note changes only when a machine has actually reported. Until
+                then it says nothing has run, because nothing has. §7. */}
+            {tests.some((tc) => tc.result !== "not_run") ? (
+              <p
+                className="text-[12px] leading-relaxed mt-4 px-3 py-2.5 rounded"
+                style={{ background: "var(--verify-bg)", color: "var(--verify)" }}
+              >
+                {t("factory.runnerNever")}
+              </p>
+            ) : (
+              <p
+                className="text-[12px] leading-relaxed mt-4 px-3 py-2.5 rounded"
+                style={{ background: "var(--stale-bg)", color: "var(--stale)" }}
+              >
+                {t("factory.matrix.notRunNote")}
+              </p>
+            )}
           </div>
         </section>
       )}

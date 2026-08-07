@@ -87,7 +87,7 @@ export function DeleteDocumentButton({
                 : t("deleteDoc.bodyNoChunks")}
             </p>
 
-            <div className="mt-4 p-3 text-xs leading-relaxed" style={{ background: "var(--ink2, #f4f6f4)", borderRadius: 6 }}>
+            <div className="mt-4 p-3 text-xs leading-relaxed" style={{ background: "var(--paper)", border: "1px solid var(--line)", borderRadius: 6 }}>
               <b>{t("deleteDoc.keptStrong")}</b> {t("deleteDoc.keptRest")}
             </div>
 

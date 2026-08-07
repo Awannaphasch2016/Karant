@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/org/current";
+import { RunnerPanel, type RunnerRow } from "./RunnerPanel";
 import { AiComponentRow, type ComponentView } from "./AiComponentRow";
 import { providerEnvStatus } from "./ai-actions";
 import {
@@ -58,9 +59,12 @@ export default async function AdminPage() {
   // internally and every write policy refuses.
   if (!me?.can_manage_people) redirect("/projects");
 
-  const [{ data: members }, { data: projects }, { data: audit }, { data: aiSaved }, envReady] =
+  const [{ data: members }, { data: runners }, { data: projects }, { data: audit }, { data: aiSaved }, envReady] =
     await Promise.all([
       supabase.rpc("org_member_list"),
+      supabase.from("runners")
+        .select("id, label, transport, last_seen_at, revoked_at")
+        .order("created_at", { ascending: false }),
       supabase.from("projects").select("id, name").order("name"),
       supabase
         .from("permission_audit")
@@ -165,8 +169,13 @@ export default async function AdminPage() {
         </div>
       </section>
 
+      {/* Registering a runner is an administrative act: it creates a credential
+          that executes code on a machine. Same bar 0004 sets for changing what
+          people may do, enforced by `runners`' own policies. */}
+      <RunnerPanel runners={(runners ?? []) as unknown as RunnerRow[]} />
+
       {/* ---------------------------------------------------------------- */}
-      <section className="mb-10">
+      <section className="mb-10 mt-10">
         <h2 className="text-sm font-bold mb-3">{t("admin.roles.heading")}</h2>
         <div className="k-card overflow-x-auto">
           <table className="w-full text-sm min-w-[560px]">

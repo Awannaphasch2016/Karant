@@ -133,6 +133,32 @@ try {
     `insert into runner_jobs (org_id,run_id,source_key,created_by) values ($1,$2,'k',$3) returning id`,
     [org, run, owner])).rows[0].id;
 
+  /* ------------------------------------------- what registration must refuse */
+  console.log("\n  what registration must refuse, and why\n");
+
+  /*
+    `registerRunner` reads `org_member_list()` and refuses anything that is not
+    a junior with zero project assignments. That is the CEILING, and it is a
+    property of a row somebody else created — so the function it reads has to
+    actually report both facts, or the check is decorative.
+  */
+  await beA(owner);
+  const { rows: listed } = await c.query(`select * from org_member_list()`);
+  const bot = listed.find((m) => String(m.email).includes("runner-probe-bot"));
+  check("org_member_list reports the role registration checks",
+    bot?.role === "junior", `role=${bot?.role}`);
+  check("...and the assignment count it checks",
+    Number(bot?.project_count) === 0,
+    `${bot?.project_count} project(s) — a runner inherits everything its account can reach`);
+
+  const ownerRow = listed.find((m) => String(m.email).includes("runner-probe-owner"));
+  check("CANARY: the same call reports a NON-junior as such",
+    ownerRow?.role === "owner",
+    "if every row read junior, the refusal above would never fire");
+  check("...and a member WITH an assignment as such",
+    Number(ownerRow?.project_count) === 1,
+    `${ownerRow?.project_count} — the owner was assigned to one project in the fixture`);
+
   /* ------------------------------------------------------------ the ceiling */
   console.log("\n  the ceiling: a runner cannot reach the corpus at all\n");
 
