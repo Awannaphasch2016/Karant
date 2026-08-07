@@ -1657,6 +1657,10 @@
     "historyHeading": "Earlier runs",
     "historyLede": "Every V2 run on this organisation, newest first. The repository stays downloadable; the station notes are inside it.",
     "historyEmpty": "No runs yet.",
-    "historyNoFiles": "no files stored"
+    "historyNoFiles": "no files stored",
+    "iteration": "Pass {n} of {max}",
+    "openItems": "Still open",
+    "loopDone": "Nothing left open.",
+    "loopStalled": "Two passes closed nothing, so a person has been asked. The run is waiting on Waiting on you."
   }
 }

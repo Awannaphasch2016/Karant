@@ -115,6 +115,18 @@ export function FactoryV2({
   const [storedFiles, setStoredFiles] = useState<string[]>([]);
   const [repo, setRepo] = useState<{ filename: string; url: string; bytes: number } | null>(null);
   const [packing, setPacking] = useState(false);
+  /*
+    Execute's loop state. `pass` counts turns of station 8; `openItems` is what
+    the run still has to do, as the model last reported it.
+
+    `executeDone` is what releases the station. Until it is true the run stays on
+    Execute, which is the whole point of the recursion mark on that function —
+    the other ten stations are done when they have produced once.
+  */
+  const [pass, setPass] = useState(1);
+  const [openItems, setOpenItems] = useState<string[]>([]);
+  const [executeDone, setExecuteDone] = useState(false);
+  const [stalled, setStalled] = useState(false);
 
   const [paused, setPaused] = useState(false);
 
@@ -154,7 +166,16 @@ export function FactoryV2({
   const needsModel = Boolean(
     workflow && current && modelStations(workflow).includes(current.n),
   );
-  const awaitingOutput = needsModel && current !== null && outputs[current.n] === undefined;
+  const isExecuteStation = current !== null && FUNCTION_IDS[current.n - 1] === "execute";
+  /*
+    Execute is held open across passes. Every other station is finished the
+    moment it has produced, so `outputs` alone decides them; Execute is finished
+    when the server says its open-item list is empty, it stalled, or it hit the
+    ceiling.
+  */
+  const awaitingOutput =
+    needsModel && current !== null &&
+    (isExecuteStation ? !executeDone : outputs[current.n] === undefined);
 
   const barRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -204,7 +225,9 @@ export function FactoryV2({
   */
   useEffect(() => {
     if (!runId || !current || !needsModel) return;
-    if (outputs[current.n] !== undefined || working) return;
+    if (working) return;
+    /* Every station but Execute runs once. Execute runs again until it is done. */
+    if (outputs[current.n] !== undefined && !(isExecuteStation && !executeDone)) return;
     const station = current.n;
     setWorking(true);
     void runStation({
@@ -222,8 +245,16 @@ export function FactoryV2({
       setOutputs((o) => ({ ...o, [station]: r.text }));
       if (r.files?.length) setStoredFiles(r.files);
       if (r.charged) setSpend((s) => s + r.usd);
+      if (r.done !== undefined) {
+        setOpenItems(r.openItems ?? []);
+        setPass((r.iteration ?? 1) + 1);
+        setExecuteDone(r.done);
+        /* A stalled loop has raised an ask, so the run belongs to a person now.
+           Pausing rather than finishing says that without pretending it failed. */
+        if (r.askRaised) { setStalled(true); setPaused(true); }
+      }
     });
-  }, [runId, current?.n, needsModel]);
+  }, [runId, current?.n, needsModel, executeDone, pass]);
 
   useEffect(() => {
     if (!runId || !done) return;
@@ -291,6 +322,10 @@ export function FactoryV2({
     setSpend(0);
     setStoredFiles([]);
     setRepo(null);
+    setPass(1);
+    setOpenItems([]);
+    setExecuteDone(false);
+    setStalled(false);
 
     /*
       The walk begins immediately and the insert races alongside it, rather than
@@ -313,6 +348,10 @@ export function FactoryV2({
     setSpend(0);
     setStoredFiles([]);
     setRepo(null);
+    setPass(1);
+    setOpenItems([]);
+    setExecuteDone(false);
+    setStalled(false);
   }
 
   // ---------------------------------------------------------------- chooser
@@ -537,6 +576,30 @@ export function FactoryV2({
                   ? t("factoryV2.stationWorking")
                   : t("factoryV2.stationOutput")}
               </div>
+              {isExecuteStation && (
+                <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                  <span className="k-chip">{t("factoryV2.iteration", { n: pass, max: 5 })}</span>
+                  {executeDone && !stalled && (
+                    <span className="k-chip k-chip-verify">{t("factoryV2.loopDone")}</span>
+                  )}
+                </div>
+              )}
+              {isExecuteStation && openItems.length > 0 && (
+                <div className="mb-2 p-2.5 rounded" style={{ background: "var(--stale-bg)" }}>
+                  <div className="k-mono text-[10px] tracking-wider uppercase mb-1" style={{ color: "var(--stale)" }}>
+                    {t("factoryV2.openItems")}
+                  </div>
+                  <ul className="text-xs space-y-0.5" style={{ color: "var(--stale)" }}>
+                    {openItems.map((o, i) => <li key={i}>· {o}</li>)}
+                  </ul>
+                </div>
+              )}
+              {stalled && (
+                <p className="text-xs mb-2 px-3 py-2 rounded leading-relaxed"
+                   style={{ background: "var(--crit-bg)", color: "var(--crit)" }}>
+                  {t("factoryV2.loopStalled")}
+                </p>
+              )}
               {outputs[current.n] !== undefined ? (
                 <>
                   <pre
