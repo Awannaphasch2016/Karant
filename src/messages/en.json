@@ -223,7 +223,8 @@
     "delete": "Delete",
     "back": "Back",
     "loading": "Loading…",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "edit": "Edit"
   },
   "auth": {
     "signIn": {

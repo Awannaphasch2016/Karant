@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n/provider";
 import { startRun } from "./actions";
 import { attachToRun } from "./attach-actions";
 import { WORKFLOW_ROWS, rowLabelKey } from "@/lib/factory/config";
+import { FilePicker } from "@/components/FilePicker";
 
 /**
  * Put a run on the floor.
@@ -155,21 +156,16 @@ export function StartRunForm({
         </label>
       </div>
 
-      <label className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1">
         <span className="text-xs k-muted">{t("factory.start.attach")}</span>
-        <input
-          type="file"
-          multiple
-          className="text-xs"
-          onChange={(e) => setFiles([...(e.target.files ?? [])])}
+        <FilePicker
+          label={t("factory.attach")}
+          disabled={pending}
+          chosenLabel={(names) => names.join(" · ")}
+          onChange={setFiles}
         />
         <span className="k-muted text-[11px]">{t("factory.start.attachHint")}</span>
-        {files.length > 0 && (
-          <span className="k-muted text-[11px] k-mono">
-            {files.map((f) => f.name).join(" · ")}
-          </span>
-        )}
-      </label>
+      </div>
 
       {error && (
         <p

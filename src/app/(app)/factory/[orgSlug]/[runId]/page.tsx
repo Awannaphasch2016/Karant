@@ -10,6 +10,7 @@ import { isFactoryArchive } from "@/lib/factory/formats";
 import type { Assertion } from "@/lib/factory/assert";
 import { canOpenGate } from "@/lib/auth/clearance";
 import { GateCard } from "./GateCard";
+import { BriefEditor } from "./BriefEditor";
 
 export const dynamic = "force-dynamic";
 
@@ -156,6 +157,17 @@ export default async function RunPage({
   const untestable = tests.filter((t) => /^UNTESTABLE:/i.test(t.expected)).length;
   const isOpen = sw?.is_open !== false;
 
+  /* The brief as it stands: the MOST RECENT gate-1 detail, which is what every
+     later gate reads and therefore what an edit must start from. */
+  const briefDetail = (gates.find((g) => Number(g.stage) === 1)?.detail ?? {}) as {
+    filename?: string;
+    values?: Record<string, string>;
+  };
+  const briefFilename = typeof briefDetail.filename === "string" ? briefDetail.filename : "";
+  const briefInputs = Object.entries(briefDetail.values ?? {})
+    .map(([k, v]) => `${k}=${v}`)
+    .join("\n");
+
   /* Gate 4's artifact is THE artifact. A later stage writes README.md, and
      showing that as the output would quietly replace the deliverable with its
      own description. */
@@ -272,7 +284,24 @@ export default async function RunPage({
       />
 
 
-      {(attachRows?.length ?? 0) > 0 && (
+      {/* At Draft, and only at Draft. Going back to gate 1 without this was a
+          dead end: the card offered Continue and nothing else. */}
+      {stage === 1 && (
+        <BriefEditor
+          runId={runId}
+          prompt={String(run.prompt ?? "")}
+          filename={briefFilename}
+          inputs={briefInputs}
+          canEdit={canOpenGate(me.clearance) && isOpen}
+          attachments={(attachRows ?? []).map((a) => ({
+            id: String(a.id),
+            filename: String(a.filename),
+            hasText: Boolean(a.extracted_text),
+          }))}
+        />
+      )}
+
+      {stage !== 1 && (attachRows?.length ?? 0) > 0 && (
         <section className="mt-6">
           <h2 className="k-mono text-[11px] tracking-wider uppercase k-muted mb-2">
             {t("factory.attachments")}
