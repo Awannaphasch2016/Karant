@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useT } from "@/lib/i18n/provider";
-import { createConnection, revokeConnection } from "./actions";
+import { createConnection, revokeConnection, sweepExpiredConnections } from "./actions";
+import { TTL_DAYS, DEFAULT_TTL_DAYS, type TtlDays } from "@/lib/mcp/ttl";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 export type ConnectionRow = {
@@ -11,6 +12,8 @@ export type ConnectionRow = {
   created_at: string;
   last_used_at: string | null;
   revoked_at: string | null;
+  /** When it stops being accepted. NULL is never — 0054. */
+  expires_at: string | null;
 };
 
 /**
@@ -74,6 +77,31 @@ function when(value: string | null): string | null {
   return new Date(value).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" });
 }
 
+/**
+ * How a connection's expiry should read, from the row alone.
+ *
+ * `null` is never, and never is not a state worth a chip — a connection with no
+ * expiry is just a connection. Only a date says anything.
+ *
+ * The day count is deliberately coarse. "Expires in 12 days" is what somebody
+ * needs to decide whether to re-pair before a trip; "in 11 days, 4 hours" is
+ * the same fact told in a way that has to be re-read. Anything inside today
+ * collapses to "expires today", because a countdown in hours implies a
+ * precision the heartbeat interval does not have.
+ */
+function expiryState(expiresAt: string | null): {
+  expired: boolean;
+  chip: { key: string; vars?: Record<string, string | number> } | null;
+} {
+  if (!expiresAt) return { expired: false, chip: null };
+  const ms = new Date(expiresAt).getTime() - Date.now();
+  if (ms <= 0) return { expired: true, chip: null };
+  const days = Math.floor(ms / 86_400_000);
+  if (days < 1) return { expired: false, chip: { key: "mcp.expiry.expiresToday" } };
+  if (days <= 14) return { expired: false, chip: { key: "mcp.expiry.expiresInDays", vars: { days } } };
+  return { expired: false, chip: { key: "mcp.expiry.expiresOn", vars: { when: when(expiresAt) ?? "" } } };
+}
+
 export function McpPanel({
   hasOrg,
   orgName,
@@ -98,6 +126,7 @@ export function McpPanel({
 }) {
   const t = useT();
   const [label, setLabel] = useState("");
+  const [ttl, setTtl] = useState<TtlDays>(DEFAULT_TTL_DAYS);
   /*
     BLANK ON A FIRST VISIT, ON PURPOSE.
 
@@ -123,6 +152,37 @@ export function McpPanel({
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [pending, start] = useTransition();
+
+  /*
+    ---------------------------------------------------------------------------
+    THE LAZY SWEEP
+    ---------------------------------------------------------------------------
+
+    `mcp_heartbeat()` refuses an expired connection, so the client stops within
+    the hour. Ending the underlying Supabase session needs the stored refresh
+    token, which `mcp_revoke()` hands only to the owner — and a timer has no
+    owner to hand it to. So the owner is picked up the next time they are here.
+
+    It fires only when a past-due row is actually on screen, so the ordinary
+    visit costs no round trip. `sweepExpiredConnections()` never throws (a throw
+    in a server action is a crash page) and calls `revalidatePath`, which is
+    what re-renders this list — hence no router here.
+
+    `swept` guards React's development double-invoke, which would otherwise run
+    the sweep twice; the second pass is harmless because `mcp_revoke` returns
+    nothing for an already-revoked row, but a wasted round trip on every page
+    load is still a wasted round trip.
+  */
+  const swept = useRef(false);
+  useEffect(() => {
+    if (swept.current) return;
+    const due = connections.some(
+      (c) => !c.revoked_at && c.expires_at && new Date(c.expires_at).getTime() <= Date.now(),
+    );
+    if (!due) return;
+    swept.current = true;
+    void sweepExpiredConnections();
+  }, [connections]);
 
   const token = issued?.token ?? "krnt_v1.…";
 
@@ -284,6 +344,40 @@ export function McpPanel({
                 disabled={pending}
               />
             </label>
+
+            {/*
+              BEFORE the password, on purpose. Naming it and choosing how long
+              it lasts are both decisions about the connection; the password is
+              the confirmation of them. Putting the select after would ask
+              somebody to re-read a form they had already finished.
+
+              The value posted is a DAY COUNT from a fixed list, never a date —
+              see TTL_DAYS in actions.ts for why that distinction is the whole
+              defence.
+            */}
+            <label className="flex flex-col gap-1">
+              <span className="text-xs k-muted">{t("mcp.expiry.label")}</span>
+              <select
+                className="k-select px-3 py-2 text-sm"
+                value={ttl === null ? "never" : String(ttl)}
+                onChange={(e) =>
+                  setTtl(e.target.value === "never" ? null : (Number(e.target.value) as TtlDays))
+                }
+                disabled={pending}
+              >
+                {TTL_DAYS.map((d) => (
+                  <option key={d === null ? "never" : d} value={d === null ? "never" : String(d)}>
+                    {t(d === null ? "mcp.expiry.never" : `mcp.expiry.days${d}`)}
+                  </option>
+                ))}
+              </select>
+              {ttl === null && (
+                <span className="k-muted text-[11px] leading-relaxed">
+                  {t("mcp.expiry.neverNote")}
+                </span>
+              )}
+            </label>
+
             <label className="flex flex-col gap-1">
               <span className="text-xs k-muted">{t("mcp.create.password")}</span>
               <input
@@ -334,7 +428,7 @@ export function McpPanel({
               onClick={() =>
                 start(async () => {
                   setError(null);
-                  const r = await createConnection(label, password, captcha ?? undefined);
+                  const r = await createConnection(label, password, captcha ?? undefined, ttl);
                   setPassword("");
                   /* A Turnstile token is single-use. Without a reset, a second
                      attempt fails the captcha and reads as the same error
@@ -447,6 +541,18 @@ export function McpPanel({
       <section className="k-card p-4">
         <h2 className="text-sm font-bold mb-1">{t("mcp.expiry.heading")}</h2>
         <p className="k-muted text-sm leading-relaxed">{t("mcp.expiry.body")}</p>
+        {/*
+          THE LIMIT IS PRINTED, NOT IMPLIED.
+
+          Expiry stops the CLIENT at the heartbeat. It does not reach Supabase
+          on its own — the sweep does that, and only when the owner next opens
+          this page. A reader who assumes otherwise would treat "expired" as
+          "the credential is dead", and act on it.
+        */}
+        <p className="text-xs mt-3 px-3 py-2 rounded leading-relaxed"
+           style={{ background: "var(--stale-bg)", color: "var(--stale)" }}>
+          {t("mcp.expiry.limits")}
+        </p>
       </section>
 
       {/* --- existing connections ------------------------------------------- */}
@@ -458,14 +564,31 @@ export function McpPanel({
           <ul className="space-y-2">
             {connections.map((c) => {
               const revoked = Boolean(c.revoked_at);
+              const expiry = expiryState(c.expires_at);
+              /* Expired wins the chip when both are true. A sweep marks the row
+                 revoked, so after one runs EVERY expired connection also reads
+                 as revoked — and "revoked" would then be the last word on a
+                 connection nobody revoked. */
+              const chipKey = expiry.expired
+                ? "mcp.expiry.expired"
+                : revoked
+                  ? "mcp.list.revokedChip"
+                  : "mcp.list.active";
               return (
                 <li key={c.id} className="k-card p-3 flex items-start justify-between gap-3 flex-wrap">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold text-sm">{c.label}</span>
-                      <span className={`k-chip ${revoked ? "k-chip-quiet" : "k-chip-verify"}`}>
-                        {revoked ? t("mcp.list.revokedChip") : t("mcp.list.active")}
+                      <span
+                        className={`k-chip ${
+                          expiry.expired ? "k-chip-crit" : revoked ? "k-chip-quiet" : "k-chip-verify"
+                        }`}
+                      >
+                        {t(chipKey)}
                       </span>
+                      {!revoked && !expiry.expired && expiry.chip && (
+                        <span className="k-chip k-chip-quiet">{t(expiry.chip.key, expiry.chip.vars)}</span>
+                      )}
                     </div>
                     <div className="k-muted text-[11px] mt-1 k-tabular">
                       {t("mcp.list.created", { when: when(c.created_at) ?? "" })}

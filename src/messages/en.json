@@ -1358,8 +1358,19 @@
       "captcha": "The verification challenge was not completed, so your password was never checked. Complete it and try again — this is not a problem with your password."
     },
     "expiry": {
-      "heading": "What happens when it expires",
-      "body": "It does not. The client refreshes its own access every hour and reports back here, which is how “Last used” stays current and how a revoke reaches a machine you no longer have. A client that cannot reach Karant stops working rather than carrying on unsupervised."
+      "heading": "How long it lasts",
+      "body": "You choose when a connection stops being accepted, and it cannot be changed afterwards — issue a new one instead. The client refreshes its own access every hour and reports back here, so an expiry or a revoke reaches a machine you no longer have within the hour. A client that cannot reach Karant stops working rather than carrying on unsupervised.",
+      "limits": "What it does not do: the credential can still be used against the database directly by anyone who takes it apart, until you next open this page, which is when Karant ends that session for real. Expiry protects a laptop that leaves with an honest client on it. It is not a defence against a stolen token.",
+      "label": "Stops working after",
+      "days30": "30 days",
+      "days90": "90 days",
+      "days365": "1 year",
+      "never": "Never",
+      "neverNote": "A connection with no expiry works until you revoke it.",
+      "expiresOn": "Expires {when}",
+      "expiresInDays": "Expires in {days} days",
+      "expiresToday": "Expires today",
+      "expired": "Expired"
     }
   },
   "runner": {

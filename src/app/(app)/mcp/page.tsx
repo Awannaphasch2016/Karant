@@ -43,7 +43,7 @@ export default async function McpPage() {
   const { data: rows } = me
     ? await supabase
         .from("mcp_connections")
-        .select("id, label, created_at, last_used_at, revoked_at")
+        .select("id, label, created_at, last_used_at, revoked_at, expires_at")
         .eq("org_id", me.org_id)
         .order("created_at", { ascending: false })
     : { data: [] };
