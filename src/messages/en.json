@@ -1599,17 +1599,7 @@
     "briefHeading": "The request",
     "askHeading": "What this step asks of it",
     "ask": {
-      "trigger": "A request has arrived. Record what prompted it, who is asking, and by when.",
-      "perceive": "Gather the raw material — existing code, documents, constraints, prior art. Nothing is judged yet.",
-      "interpret": "Say what is actually being asked for, in your own words, and name every place the request is ambiguous.",
-      "reconstruct": "Assemble what surrounds it: the stack already in use, the conventions, and what this would touch.",
-      "evaluate": "Weigh it against goals, rules and constraints. What is in scope, what is out, and what is risky.",
-      "decide": "Choose the approach — and say plainly what you are choosing not to do.",
-      "plan": "Break the decision into steps somebody else could carry out and check.",
-      "execute": "Produce the output. Karant drafts it; nothing here is run, built or tested.",
-      "verify": "Check the output against the requirement, and name what you could not check.",
-      "confirm": "Accept it, or send it back. This is a person putting their name to it.",
-      "continue": "Repeat, iterate, or close the work and move on."
+      "loopHeadline": "Execute stopped making progress with {n} item(s) still open"
     },
     "running": "Running",
     "paused": "Paused",
@@ -1650,7 +1640,10 @@
       "bundleEmpty": "No file survived validation. Try again, or change the brief.",
       "artifactRow": "The file was stored but could not be recorded: {error}",
       "storeFailed": "{file} could not be stored, so the run stopped rather than reporting half a repository: {error}",
-      "packageFailed": "The repository could not be packed: {error}"
+      "packageFailed": "The repository could not be packed: {error}",
+      "loopCapped": "Execute reached its ceiling of {n} passes and stopped.",
+      "loopStateFailed": "The open-item list could not be saved, so the loop stopped rather than repeating blind: {error}",
+      "askFailed": "A person could not be asked about the stalled loop: {error}"
     },
     "stationWorking": "Working…",
     "stationOutput": "What this station produced",

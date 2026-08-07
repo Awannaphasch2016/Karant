@@ -14,6 +14,11 @@ import { buildZip, type ZipFile } from "@/lib/factory/zip";
 import { workflowOutputKey, toSafeStem } from "@/lib/factory/key";
 import { ARCHIVE_MEDIA_TYPE, mediaTypeFor } from "@/lib/factory/formats";
 import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
+import {
+  applyLoopTurn,
+  MAX_EXECUTE_ITERATIONS,
+  type OpenItem,
+} from "@/lib/factory/v2-loop";
 import { createHash } from "node:crypto";
 
 /**
@@ -293,8 +298,81 @@ const SYSTEM = [
   "Be concise and concrete. A person is reading this to make a decision, not to be reassured.",
 ].join("\n");
 
+/*
+  =============================================================================
+  EXECUTE LOOPS ON ITSELF
+  =============================================================================
+
+  The source model marks EXECUTE — and only Execute — as recursive. It is the
+  one station that is not finished when it has produced something once: a
+  repository is built by adding to it.
+
+  ---------------------------------------------------------------------------
+  THE DANGEROUS PART IS NOT THE LOOP, IT IS THE STOPPING
+  ---------------------------------------------------------------------------
+
+  A loop that cannot tell progress from motion will run until the budget is
+  gone, producing plausible variations of the same thing. `0001` anticipated
+  this and the columns have been sitting unused ever since:
+
+      open_items    jsonb not null default '[]'
+      no_progress_iterations int not null default 0
+
+  with the comment "Loop detector. The model may CLOSE an item but may not edit
+  or remove one."
+
+  ---------------------------------------------------------------------------
+  THAT INVARIANT IS ENFORCED BY THE SHAPE, NOT BY A CHECK
+  ---------------------------------------------------------------------------
+
+  The list lives on the run. The model never receives it as editable text — it
+  is shown ids and asked which it CLOSED, plus any new work it discovered. There
+  is no field through which it could reword an item or make one vanish, so the
+  rule holds because the contract offers no way to break it. A check would have
+  to be remembered; a shape cannot be forgotten.
+
+  Progress is therefore decidable: an iteration that closed nothing made none.
+  Two of those in a row and the run stops and raises an `ask` with
+  `reason = 'loop'` — a value 0001 defined for this and nothing has used.
+
+  The FIRST iteration is exempt: it has nothing to close because it is what
+  creates the list.
+*/
+
+const EXECUTE_SYSTEM = [
+  BUNDLE_SYSTEM,
+  "",
+  "THIS STATION RUNS MORE THAN ONCE. Return the JSON object described above with",
+  "two extra keys:",
+  "",
+  '  "closed": string[]  — ids of the open items you FINISHED this turn.',
+  '  "open":   string[]  — work that remains, one short line each. New only.',
+  "",
+  "You are shown the open items by id. You cannot reword one and you cannot",
+  "delete one: close it, or leave it. Claiming to have closed something you did",
+  "not is the one failure this design cannot detect, and a person is reading the",
+  "list.",
+  "",
+  "Return the COMPLETE file set every turn, not a patch. Files you do not",
+  "mention are dropped.",
+  "",
+  "When nothing remains, return an empty `open`.",
+].join("\n");
+
 export type StationResult =
-  | { ok: true; text: string; usd: number; charged: boolean; files?: string[] }
+  | {
+      ok: true;
+      text: string;
+      usd: number;
+      charged: boolean;
+      files?: string[];
+      /** Execute only. False means call this station again. */
+      done?: boolean;
+      iteration?: number;
+      openItems?: string[];
+      /** Set when the loop gave up and a person now owns it. */
+      askRaised?: boolean;
+    }
   | { ok: false; message: string };
 
 export async function runStation(input: {
@@ -316,7 +394,7 @@ export async function runStation(input: {
 
   const { data: run, error: runError } = await supabase
     .from("runs")
-    .select("id, org_id, client_id, project_id, spend_usd, budget_usd")
+    .select("id, org_id, client_id, project_id, spend_usd, budget_usd, open_items, no_progress_iterations, segment_no")
     .eq("id", input.runId)
     .maybeSingle();
   if (runError || !run) {
@@ -352,15 +430,27 @@ export async function runStation(input: {
 
   const isExecute = stationId === "execute";
 
+  const openItems: OpenItem[] = Array.isArray(run.open_items) ? (run.open_items as OpenItem[]) : [];
+  const iteration = Number(run.segment_no ?? 1);
+
+  if (isExecute && iteration > MAX_EXECUTE_ITERATIONS) {
+    return { ok: false, message: t("factoryV2.error.loopCapped", { n: String(MAX_EXECUTE_ITERATIONS) }) };
+  }
+
+  const openBlock = openItems.length
+    ? "\n\nOpen items, by id — close what you finish:\n" +
+      openItems.map((o) => `  ${o.id}  ${o.text}`).join("\n")
+    : "";
+
   const call = await callModel({
     modelId: resolved.model.id,
-    system: isExecute ? BUNDLE_SYSTEM : SYSTEM,
+    system: isExecute ? EXECUTE_SYSTEM : SYSTEM,
     maxTokens: isExecute ? 16000 : 1200,
     messages: [
       {
         role: "user",
         content: isExecute
-          ? "The request:\n" + input.brief + "\n\n" + (context ? context + "\n\n" : "")
+          ? "The request:\n" + input.brief + "\n\n" + (context ? context + "\n\n" : "") + openBlock
           : "The request:\n" + input.brief + "\n\n" +
             (context ? context + "\n\n" : "") +
             "Your station is " + input.station + " — " + stationId + ".\n" + instruction,
@@ -383,7 +473,12 @@ export async function runStation(input: {
     vendor: call.provider,
     units: call.inputTokens + call.outputTokens,
     usd: call.vendorCostUsd ?? 0,
-    idempotencyKey: usageKey(input.runId, "station_" + input.station),
+    /* The ITERATION is in the key, or turn 2 of Execute would reuse turn 1's
+       row and bill nothing while spending real money. */
+    idempotencyKey: usageKey(
+      input.runId,
+      isExecute ? "station_" + input.station + "_iter_" + iteration : "station_" + input.station,
+    ),
     projectId: run.project_id as string,
     runId: input.runId,
     model: call.model,
@@ -434,15 +529,21 @@ export async function runStation(input: {
   if (isExecute) {
     let proposed: ProposedFile[] = [];
     let namedEntry = "";
+    let closedIds: string[] = [];
+    let newOpen: string[] = [];
     try {
       const start = call.text.indexOf("{");
       const end = call.text.lastIndexOf("}");
       const parsed = JSON.parse(call.text.slice(start, end + 1)) as {
         entry?: string;
         files?: ProposedFile[];
+        closed?: string[];
+        open?: string[];
       };
       proposed = parsed.files ?? [];
       namedEntry = parsed.entry ?? "";
+      closedIds = Array.isArray(parsed.closed) ? parsed.closed : [];
+      newOpen = Array.isArray(parsed.open) ? parsed.open.filter((s) => typeof s === "string") : [];
     } catch {
       /* Truncation and malformed output need different sentences: one says "ask
          for less", the other says "the model cannot follow the format". */
@@ -494,6 +595,76 @@ export async function runStation(input: {
       }
     }
     files = bundle.files.map((f) => ({ path: f.path, content: f.content }));
+
+    /*
+      ---------------------------------------------------------------------
+      APPLY THE TURN TO THE LIST
+      ---------------------------------------------------------------------
+
+      Closing is a set difference over IDS, so an id the model invented closes
+      nothing and an item it silently omitted survives. Both failures are
+      therefore inert rather than destructive.
+    */
+    /* One copy of the stopping condition, in v2-loop.ts, where it can be driven
+       through the stall and the ceiling without paying a vendor to reach them. */
+    const decision = applyLoopTurn({
+      openItems,
+      closedIds,
+      newOpen,
+      iteration,
+      noProgress: Number(run.no_progress_iterations ?? 0),
+    });
+    const { nextOpen, noProgress, finished, stalled } = decision;
+
+    const { data: updated, error: updateError } = await supabase
+      .from("runs")
+      .update({
+        open_items: nextOpen,
+        no_progress_iterations: noProgress,
+        segment_no: iteration + 1,
+      })
+      .eq("id", input.runId)
+      .select("id");
+    if (updateError) {
+      return { ok: false, message: t("factoryV2.error.loopStateFailed", { error: updateError.message }) };
+    }
+    if (!updated?.length) {
+      return { ok: false, message: t("factoryV2.error.advanceRefused") };
+    }
+
+    /*
+      A STALLED LOOP ASKS A PERSON. It does not fail and it does not carry on.
+      `reason = 'loop'` is one of the seven values 0001 defined, and nothing has
+      ever written it — this is what it was for.
+    */
+    let askRaised = false;
+    if (stalled) {
+      const { error: askError } = await supabase.from("asks").insert({
+        org_id: run.org_id,
+        client_id: run.client_id,
+        project_id: run.project_id,
+        run_id: input.runId,
+        reason: "loop",
+        headline: t("factoryV2.ask.loopHeadline", { n: String(nextOpen.length) }),
+      });
+      if (askError) {
+        return { ok: false, message: t("factoryV2.error.askFailed", { error: askError.message }) };
+      }
+      await supabase.from("runs").update({ status: "blocked_ask" }).eq("id", input.runId).select("id");
+      askRaised = true;
+    }
+
+    return {
+      ok: true,
+      text: call.text,
+      usd: call.vendorCostUsd ?? 0,
+      charged: usage.charged,
+      files: files.map((f) => f.path),
+      done: decision.done,
+      iteration,
+      openItems: nextOpen.map((o) => o.text),
+      askRaised,
+    };
   }
 
   return {
