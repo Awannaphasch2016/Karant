@@ -1640,6 +1640,10 @@
     "repoReady": "Repository พร้อมแล้ว — {kb} KB",
     "repoNote": "มี README, .gitignore, output/ และ docs/ จัดวางให้ `git init && git add . && git commit` จบได้ในครั้งเดียวที่ปลายทาง",
     "downloadRepo": "ดาวน์โหลด repository",
-    "filesStored": "จัดเก็บไฟล์แล้ว {n} ไฟล์"
+    "filesStored": "จัดเก็บไฟล์แล้ว {n} ไฟล์",
+    "historyHeading": "งานก่อนหน้า",
+    "historyLede": "ทุกงาน V2 ขององค์กรนี้ เรียงจากใหม่ไปเก่า ดาวน์โหลด repository ได้ตลอด และบันทึกของแต่ละขั้นอยู่ข้างใน",
+    "historyEmpty": "ยังไม่มีงาน",
+    "historyNoFiles": "ไม่มีไฟล์ที่จัดเก็บ"
   }
 }

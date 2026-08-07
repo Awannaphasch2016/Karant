@@ -2,6 +2,9 @@ import { getT } from "@/lib/i18n/dictionary";
 import { getCurrentOrg } from "@/lib/org/current";
 import { createClient } from "@/lib/supabase/server";
 import { COMPONENTS_BY_ID, modelsFor, resolveModel } from "@/lib/ai/catalogue";
+import { downloadUrl } from "@/lib/factory/engine";
+import { WORKFLOW_TYPES, workflowLabelKey } from "@/lib/factory/v2-model";
+import { ARCHIVE_MEDIA_TYPE } from "@/lib/factory/formats";
 import { FactoryV2 } from "./FactoryV2";
 
 export const dynamic = "force-dynamic";
@@ -57,6 +60,56 @@ export default async function FactoryV2Page() {
     .select("component_id, model_id")
     .in("component_id", ["factory_v2"]);
 
+  /*
+    EARLIER RUNS.
+
+    Scoped by RLS on `runs` — `project_id = any(visible_project_ids())` — so
+    this is "runs I can see", not "runs in my org", and there is no second copy
+    of that rule here to drift from the first.
+
+    The embed is HINTED with the constraint name. 0047 gave workflow_artifacts
+    TWO foreign keys to runs — `run_id` and the composite `(org_id, run_id)` —
+    and PostgREST refuses to guess between them. The generated types caught it;
+    without them it would have been a runtime error on a page that typechecks.
+
+    Only the ten V2 lines, and only runs that produced an archive. A run that
+    failed before Execute has nothing to download, and listing it with a dead
+    button would be worse than not listing it.
+  */
+  const V2_LINES = WORKFLOW_TYPES.map((w) => w.id);
+  const { data: historyRows } = await supabase
+    .from("runs")
+    .select("id, workflow_row, prompt, status, spend_usd, created_at, workflow_artifacts!workflow_artifacts_run_id_fkey(filename, r2_key, byte_size, stage)")
+    .in("workflow_row", V2_LINES)
+    .order("created_at", { ascending: false })
+    .limit(25);
+
+  const history = (historyRows ?? []).map((r) => {
+    const arts = (r.workflow_artifacts ?? []) as {
+      filename: string; r2_key: string; byte_size: number; stage: number;
+    }[];
+    const archive = arts.find((a) => a.stage === 7);
+    return {
+      id: r.id as string,
+      line: r.workflow_row as string,
+      lineLabelKey: workflowLabelKey(r.workflow_row as string),
+      prompt: (r.prompt as string) ?? "",
+      status: r.status as string,
+      spend: Number(r.spend_usd ?? 0),
+      createdAt: r.created_at as string,
+      fileCount: arts.filter((a) => a.stage === 4).length,
+      /* Signed here, on the server. A key is not a capability — the URL is, and
+         it expires. */
+      archive: archive
+        ? {
+            filename: archive.filename,
+            bytes: Number(archive.byte_size),
+            url: downloadUrl(archive.r2_key, archive.filename, ARCHIVE_MEDIA_TYPE),
+          }
+        : null,
+    };
+  });
+
   const resolved = resolveModel("factory_v2", aiRows?.[0]?.model_id ?? null);
   const component = COMPONENTS_BY_ID.get("factory_v2");
   const modelOptions = modelsFor("factory_v2")
@@ -90,6 +143,45 @@ export default async function FactoryV2Page() {
         defaultModelId={resolved?.model.id ?? null}
         modelHoldReason={resolved?.readiness === "not_ready" ? (resolved.holdReason ?? null) : null}
       />
+
+      {/* --- earlier runs -------------------------------------------------- */}
+      <section className="mt-10">
+        <h2 className="text-sm font-bold mb-1">{t("factoryV2.historyHeading")}</h2>
+        <p className="k-muted text-sm mb-3 leading-relaxed max-w-3xl">{t("factoryV2.historyLede")}</p>
+        {history.length === 0 ? (
+          <p className="k-card p-4 text-sm k-muted">{t("factoryV2.historyEmpty")}</p>
+        ) : (
+          <ul className="space-y-2">
+            {history.map((h) => (
+              <li key={h.id} className="k-card p-3.5 flex items-start justify-between gap-3 flex-wrap">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-semibold text-sm">{t(h.lineLabelKey)}</span>
+                    <span className="k-chip k-chip-quiet">{h.status}</span>
+                    {h.fileCount > 0 && (
+                      <span className="k-chip">{t("factoryV2.filesStored", { n: h.fileCount })}</span>
+                    )}
+                    {h.spend > 0 && (
+                      <span className="k-chip">{t("factoryV2.spend", { usd: h.spend.toFixed(4) })}</span>
+                    )}
+                  </div>
+                  <p className="k-muted text-xs mt-1 leading-relaxed break-words">{h.prompt}</p>
+                  <p className="k-muted text-[11px] mt-1 k-tabular">
+                    {new Date(h.createdAt).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}
+                  </p>
+                </div>
+                {h.archive ? (
+                  <a href={h.archive.url} className="k-btn-ghost text-xs px-3 py-1.5 shrink-0">
+                    {t("factoryV2.downloadRepo")}
+                  </a>
+                ) : (
+                  <span className="k-chip k-chip-quiet shrink-0">{t("factoryV2.historyNoFiles")}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

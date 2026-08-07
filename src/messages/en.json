@@ -1640,6 +1640,10 @@
     "repoReady": "Repository ready — {kb} KB",
     "repoNote": "README, .gitignore, output/ and docs/ — laid out so `git init && git add . && git commit` is the whole workflow at the other end.",
     "downloadRepo": "Download the repository",
-    "filesStored": "{n} file(s) stored"
+    "filesStored": "{n} file(s) stored",
+    "historyHeading": "Earlier runs",
+    "historyLede": "Every V2 run on this organisation, newest first. The repository stays downloadable; the station notes are inside it.",
+    "historyEmpty": "No runs yet.",
+    "historyNoFiles": "no files stored"
   }
 }
