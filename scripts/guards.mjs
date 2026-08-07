@@ -320,6 +320,53 @@ try {
 }
 
 /*
+  THE SAME PROBLEM ONE FLOOR UP: /mcp lists the PROMPTS too.
+
+  `mcp-tools-match` exists because the page said seven while the server
+  registered eleven, and nothing but somebody remembering kept them aligned —
+  McpPanel.tsx cannot import from `mcp/`, a separate module tree with its own
+  node_modules. Prompts arrived with exactly the same seam on the day they were
+  added, so they get the same guard rather than waiting to drift first.
+
+  Both directions, and neither is cosmetic:
+    on the server, not on the page  — a slash command nobody is told exists
+    on the page, not on the server  — a `/karant:…` that does not resolve, found
+                                      by somebody who read this page and typed it
+*/
+try {
+  const serverSrc = readFileSync(join(ROOT, "mcp/index.mjs"), "utf8");
+  const panelSrc = readFileSync(join(ROOT, "src/app/(app)/mcp/McpPanel.tsx"), "utf8");
+
+  const registered = [...serverSrc.matchAll(/registerPrompt\(\s*['"]([a-z_]+)['"]/g)]
+    .map((m) => m[1]).sort();
+  /* Scoped to the PROMPTS array. An unscoped `name:` match also swallows the
+     TOOLS array two declarations above, and the guard then reports every tool
+     as a missing prompt — noise that would get it muted inside a week. */
+  const promptsBlock = panelSrc.match(/const PROMPTS = \[([\s\S]*?)\] as const;/)?.[1] ?? "";
+  const listed = [...promptsBlock.matchAll(/name:\s*"([a-z_]+)"/g)]
+    .map((m) => m[1]).sort();
+
+  if (!registered.length || !listed.length) {
+    report("mcp-prompts-match", "SKIP",
+      `Could not read both lists — server=${registered.length} page=${listed.length}`);
+  } else {
+    const missingFromPage = registered.filter((x) => !listed.includes(x));
+    const missingFromServer = listed.filter((x) => !registered.includes(x));
+    const detail = missingFromPage.length || missingFromServer.length
+      ? [
+          missingFromPage.length ? `on the server, not on /mcp: ${missingFromPage.join(", ")}` : "",
+          missingFromServer.length ? `on /mcp, not on the server: ${missingFromServer.join(", ")}` : "",
+        ].filter(Boolean).join(" · ")
+      : `${registered.length} prompts, both lists agree`;
+
+    report("mcp-prompts-match",
+      missingFromPage.length || missingFromServer.length ? "FAIL" : "PASS", detail);
+  }
+} catch (e) {
+  report("mcp-prompts-match", "SKIP", `Could not compare: ${e.message}`);
+}
+
+/*
   THREE FILES NAME THE MERMAID BUNDLE, AND NOTHING KEPT THEM IN STEP.
 
     scripts/build-mermaid-bundle.mjs   WRITES it, in prebuild

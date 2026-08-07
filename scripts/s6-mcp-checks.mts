@@ -318,6 +318,82 @@ try {
     EXPECTED.filter((t) => !tools.includes(t)).join(", ") || `all ${EXPECTED.length}`,
   );
 
+  /* --- 2b. the PROMPT surface ---------------------------------------------
+     A prompt is a message template, so it executes nothing and cannot reach
+     the database. What it CAN do is tell a model which order to work in, and
+     that order is the product: `karant_check_coverage` runs before retrieval
+     because a system that searches first and checks second will always find a
+     reason to answer. A prompt that dropped that step would look identical
+     from the outside and quietly undo the gate.
+
+     Asserted as a SET, for the same reason the tools are: a renamed or
+     vanished prompt changes the count by zero, and the person who lost their
+     `/karant:answer_from_corpus` will conclude the server is broken rather
+     than that somebody edited it.
+  */
+  const EXPECTED_PROMPTS = [
+    "answer_from_corpus",
+    "what_is_missing",
+    "prior_decision",
+    "trace_requirement",
+    "test_status",
+    "orient_project",
+  ];
+
+  const promptList = await rpc("prompts/list");
+  const prompts = ((promptList.result as { prompts?: { name: string }[] })?.prompts ?? [])
+    .map((x) => x.name);
+
+  check("prompts/list returns exactly the expected prompts",
+    prompts.length === EXPECTED_PROMPTS.length, `${prompts.length}: ${prompts.join(", ")}`);
+  check("...and nothing this suite has never heard of",
+    prompts.filter((x) => !EXPECTED_PROMPTS.includes(x)).length === 0,
+    prompts.filter((x) => !EXPECTED_PROMPTS.includes(x)).join(", ") || "no strangers");
+  check("every prompt is present, by name",
+    EXPECTED_PROMPTS.every((x) => prompts.includes(x)),
+    EXPECTED_PROMPTS.filter((x) => !prompts.includes(x)).join(", ")
+      || `all ${EXPECTED_PROMPTS.length}`);
+
+  /*
+    A prompt cannot open a gate because no TOOL can — but a prompt that ASKS for
+    one would ship instructions telling a model to reach for something that does
+    not exist, and the first person to read the failure would file it as a bug
+    against the server rather than as the refusal it is.
+  */
+  const promptBodies: string[] = [];
+  for (const name of prompts) {
+    const got = await rpc("prompts/get", {
+      name,
+      /* Both argument names used across the six. Extra arguments are ignored;
+         a missing REQUIRED one is an error, which is why both are always sent. */
+      arguments: { question: "probe", project: "probe", run: "probe" },
+    });
+    const msgs = (got.result as { messages?: { content?: { text?: string } }[] })?.messages ?? [];
+    const body = msgs.map((m) => m.content?.text ?? "").join("\n");
+    check(`prompts/get ${name} returns a message`, body.length > 0, `${body.length} chars`);
+    promptBodies.push(body);
+  }
+
+  const asksForForbidden = FORBIDDEN.filter((t) => promptBodies.some((b) => b.includes(t)));
+  check("no prompt asks for a tool that could start a run or open a gate",
+    asksForForbidden.length === 0,
+    asksForForbidden.join(", ") || "a gate is opened by a human, or it is not opened");
+
+  /*
+    THE GATE IS NAMED IN THE PROMPTS THAT ANSWER.
+
+    Not in all six — `prior_decision` and `test_status` do not retrieve passages
+    and would be worse for a step that does not apply to them. But a prompt that
+    produces an ANSWER and never mentions the gate has quietly re-ordered the
+    contract, and this is the check that argues about it.
+  */
+  for (const name of ["answer_from_corpus", "what_is_missing"]) {
+    const i = prompts.indexOf(name);
+    check(`${name} calls the coverage gate first`,
+      i >= 0 && promptBodies[i].includes("karant_check_coverage"),
+      i < 0 ? "prompt missing" : "names karant_check_coverage");
+  }
+
   /* --- 3. each tool answers ------------------------------------------------ */
   /*
     Arguments are the least a tool will accept. The assertion is NOT that a tool
