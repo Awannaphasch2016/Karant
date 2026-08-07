@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/org/current";
 import { getT } from "@/lib/i18n/dictionary";
 import { SUPABASE_URL, SUPABASE_PUBLIC_KEY } from "@/lib/supabase/public-env";
+import { expiresAtFor, type TtlDays } from "@/lib/mcp/ttl";
 
 /**
  * Issue and revoke MCP connections.
@@ -66,7 +67,12 @@ function packToken(refreshToken: string, connectionId: string): string {
   return `krnt_v1.${Buffer.from(body, "utf8").toString("base64url")}`;
 }
 
-export async function createConnection(label: string, password: string): Promise<IssueResult> {
+export async function createConnection(
+  label: string,
+  password: string,
+  captchaToken?: string,
+  ttlDays?: TtlDays,
+): Promise<IssueResult> {
   const t = await getT();
   const name = label.trim();
   if (name.length < 1) return { ok: false, message: t("mcp.error.labelRequired") };
@@ -89,9 +95,19 @@ export async function createConnection(label: string, password: string): Promise
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  /*
+    THE CAPTCHA TOKEN IS NOT OPTIONAL ON THIS PROJECT.
+
+    `security_captcha_enabled` is true with Turnstile, which applies to
+    `signInWithPassword` and not only to signup. A server-side sign-in with no
+    token is refused with `captcha_failed` — and until 2026-08-07 that landed in
+    the same branch as a wrong password, so the page said "That password was not
+    accepted" to somebody typing the correct one. Forever.
+  */
   const { data: signIn, error: signInError } = await fresh.auth.signInWithPassword({
     email: user.email,
     password,
+    ...(captchaToken ? { options: { captchaToken } } : {}),
   });
 
   /*
@@ -100,6 +116,21 @@ export async function createConnection(label: string, password: string): Promise
     can reach into a password oracle for whoever is sitting at their unlocked
     desk.
   */
+  /*
+    A CAPTCHA FAILURE IS NOT A STATEMENT ABOUT THE PASSWORD.
+
+    The one-message rule below is right for a CREDENTIAL rejection: this form is
+    reachable by whoever is sitting at an unlocked desk, and distinguishing
+    "wrong password" from "no such user" would make it an oracle.
+
+    It is wrong for a captcha refusal, which reveals nothing about the password
+    because the password was never checked. Reporting it as a bad password is
+    the same shape of error as reporting absence of a clause as absence of an
+    obligation — a fact about the system, told as a fact about the user.
+  */
+  if (signInError && /captcha/i.test(signInError.message)) {
+    return { ok: false, message: t("mcp.error.captcha") };
+  }
   if (signInError || !signIn.session?.refresh_token) {
     return { ok: false, message: t("mcp.error.badPassword") };
   }
@@ -111,6 +142,9 @@ export async function createConnection(label: string, password: string): Promise
       org_id: me.org_id,
       label: name,
       refresh_token: signIn.session.refresh_token,
+      /* Null is never — 0054. The column is granted on INSERT and deliberately
+         NOT on UPDATE, so this is the only moment the value can be set. */
+      expires_at: expiresAtFor(ttlDays),
     })
     .select("id, label")
     .single();
@@ -149,35 +183,112 @@ export async function revokeConnection(connectionId: string): Promise<RevokeResu
   const row = (data as { refresh_token: string }[] | null)?.[0];
   if (!row) return { ok: false, message: t("mcp.error.revokeGone") };
 
-  /*
-    Best effort, and the failure is not reported as one. The row is already
-    revoked, so the heartbeat will stop this client within the hour whatever
-    Supabase says here; a network blip must not leave the user thinking the
-    revoke did not take.
-  */
+  await endSupabaseSession(row.refresh_token);
+
+  revalidatePath("/mcp");
+  return { ok: true };
+}
+
+/**
+ * End the Supabase session a stored refresh token belongs to.
+ *
+ * Best effort, and a failure is deliberately not reported as one. By the time
+ * this is called the row is already marked, so the heartbeat stops that client
+ * within the hour whatever Supabase says here; a network blip must not leave
+ * somebody believing a revoke did not take when it did.
+ *
+ * Shared by the button and by the expiry sweep below, which is the point of
+ * lifting it out: the two paths must end a session the SAME way, or "expired"
+ * would quietly be a weaker state than "revoked" while reading like a stronger
+ * one.
+ */
+async function endSupabaseSession(refreshToken: string): Promise<void> {
   try {
     const url = SUPABASE_URL();
     const key = SUPABASE_PUBLIC_KEY();
     const res = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
       method: "POST",
       headers: { apikey: key, "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: row.refresh_token }),
+      body: JSON.stringify({ refresh_token: refreshToken }),
       cache: "no-store",
     });
-    if (res.ok) {
-      const session = (await res.json()) as { access_token?: string };
-      if (session.access_token) {
-        await fetch(`${url}/auth/v1/logout?scope=local`, {
-          method: "POST",
-          headers: { apikey: key, Authorization: `Bearer ${session.access_token}` },
-          cache: "no-store",
-        });
-      }
-    }
+    if (!res.ok) return;
+    const session = (await res.json()) as { access_token?: string };
+    if (!session.access_token) return;
+    await fetch(`${url}/auth/v1/logout?scope=local`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${session.access_token}` },
+      cache: "no-store",
+    });
   } catch {
-    /* See above: the row is already revoked. */
+    /* See above: the row is already marked. */
   }
+}
 
-  revalidatePath("/mcp");
-  return { ok: true };
+/**
+ * Retire the caller's own connections that have run out.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY A SWEEP AND NOT A SCHEDULER
+ * ---------------------------------------------------------------------------
+ *
+ * `mcp_heartbeat()` already refuses an expired connection, so the CLIENT stops
+ * within the hour. What it cannot do is reach Supabase: the refresh token in
+ * the pasted credential keeps minting access tokens directly, and ending that
+ * session needs the token, which only `mcp_revoke()` hands back — to the owner,
+ * once, and to nobody else.
+ *
+ * Revocation has a person present to receive it. A timer does not. So the
+ * person is picked up the next time they are here anyway: this runs when the
+ * owner opens /mcp, over their own rows only, using the ordinary revoke path.
+ *
+ * No scheduler, no service-role key, no new privilege — and late by exactly as
+ * long as the owner stays away. That is the honest cost and the page states it
+ * rather than implying the gap is closed.
+ *
+ * ---------------------------------------------------------------------------
+ * IT NEVER THROWS
+ * ---------------------------------------------------------------------------
+ *
+ * A throw inside a server action is a crash page, not a message. This one runs
+ * unbidden on page load, so a throw would replace a working page with a stack
+ * trace for a piece of housekeeping nobody asked for. One row failing must not
+ * take the others with it either — hence the loop rather than a Promise.all
+ * that rejects.
+ */
+export async function sweepExpiredConnections(): Promise<{ swept: number }> {
+  try {
+    const supabase = await createClient();
+
+    /* RLS scopes this to the caller's own rows (0039) — there is no filter here
+       for user_id because there is no way to ask for anybody else's. */
+    const { data, error } = await supabase
+      .from("mcp_connections")
+      .select("id")
+      .is("revoked_at", null)
+      .not("expires_at", "is", null)
+      .lte("expires_at", new Date().toISOString());
+
+    if (error || !data?.length) return { swept: 0 };
+
+    let swept = 0;
+    for (const row of data) {
+      const id = row.id as string;
+      const { data: revoked, error: revokeError } = await supabase.rpc("mcp_revoke", {
+        p_connection_id: id,
+      });
+      /* `mcp_revoke` returns no row if it was already revoked — a race with the
+         button, or with another tab running the same sweep. Not an error. */
+      if (revokeError) continue;
+      const token = (revoked as { refresh_token: string }[] | null)?.[0]?.refresh_token;
+      if (!token) continue;
+      await endSupabaseSession(token);
+      swept += 1;
+    }
+
+    if (swept > 0) revalidatePath("/mcp");
+    return { swept };
+  } catch {
+    return { swept: 0 };
+  }
 }

@@ -43,7 +43,7 @@ export default async function McpPage() {
   const { data: rows } = me
     ? await supabase
         .from("mcp_connections")
-        .select("id, label, created_at, last_used_at, revoked_at")
+        .select("id, label, created_at, last_used_at, revoked_at, expires_at")
         .eq("org_id", me.org_id)
         .order("created_at", { ascending: false })
     : { data: [] };
@@ -67,6 +67,11 @@ export default async function McpPage() {
         visibleProjects={Number(me?.visible_projects ?? 0)}
         supabaseUrl={SUPABASE_URL()}
         supabaseKey={SUPABASE_PUBLIC_KEY()}
+        /* Captcha is on for signInWithPassword on this project, not only for
+           signup, so the step-up needs a token or Supabase refuses before the
+           password is read. Read on the server: a site key is public, but a
+           component cannot reach process.env. */
+        turnstileSiteKey={process.env.TURNSTILE_SITE_KEY?.trim() || null}
         connections={(rows ?? []) as unknown as ConnectionRow[]}
       />
     </div>

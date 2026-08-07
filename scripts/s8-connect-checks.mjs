@@ -172,6 +172,90 @@ if (!member) {
     `select * from public.mcp_heartbeat($1,$2)`,
     ["00000000-0000-0000-0000-00000000beef", "x"]);
   check("an unknown connection id reports revoked", unknown.rows[0]?.revoked === true);
+  check("...and names the reason 'unknown', not 'revoked'",
+    unknown.rows[0]?.reason === "unknown",
+    `reason=${unknown.rows[0]?.reason} — 0054. A deleted connection and a revoked one ` +
+    `are the same stop and different sentences`);
+
+  /* ----------------------------------------------------------------------
+     0054 — expiry.
+
+     The property under test is not "is there a column". It is that the
+     DATABASE refuses an expired connection, because the client is the thing
+     being restrained and a restraint the client evaluates is a request.
+     ---------------------------------------------------------------------- */
+  check("heartbeat returns a reason at all (0054)",
+    Object.prototype.hasOwnProperty.call(live.rows[0] ?? {}, "reason"),
+    "the server prints a different sentence per reason; without the column it prints the revoked one");
+  check("a live connection has a NULL reason",
+    live.rows[0]?.reason === null, `reason=${live.rows[0]?.reason}`);
+
+  const beforeExpiry = (await client.query(
+    `select last_used_at from public.mcp_connections where id=$1`, [conn.id])).rows[0];
+
+  await client.query(
+    /* created_at moves too: the CHECK is expires_at > created_at, so a row born
+       a moment ago cannot be given a past expiry. A connection that ran out was
+       made before it ran out — the probe has to be shaped like a real one. */
+    `update public.mcp_connections
+        set created_at = now() - interval '10 days',
+            expires_at = now() - interval '1 day'
+      where id=$1`,
+    [conn.id]);
+  const expired = await asUser(member.user_id,
+    `select * from public.mcp_heartbeat($1,$2)`, [conn.id, "token-after-expiry"]);
+  check("an EXPIRED connection is refused",
+    expired.rows[0]?.revoked === true, `revoked=${expired.rows[0]?.revoked}`);
+  check("...and the reason is 'expired', not 'revoked'",
+    expired.rows[0]?.reason === "expired",
+    `reason=${expired.rows[0]?.reason} — telling somebody whose time ran out that they ` +
+    `were REVOKED sends them to an admin to ask what they did wrong`);
+
+  const afterExpiry = (await client.query(
+    `select last_used_at, refresh_token from public.mcp_connections where id=$1`,
+    [conn.id])).rows[0];
+  check("an expired heartbeat does NOT stamp last_used_at",
+    String(afterExpiry.last_used_at) === String(beforeExpiry.last_used_at),
+    "it must return before the update, or a dead connection reads as recently used");
+  check("an expired heartbeat does NOT rotate the stored token",
+    afterExpiry.refresh_token === "refresh-rotated",
+    `stored ${afterExpiry.refresh_token}`);
+
+  /* CANARY. Move the same row's expiry into the future and it must come back
+     to life — otherwise "expired" is just "revoked" spelled differently and
+     the check above would pass on a function that refuses everything. */
+  await client.query(
+    `update public.mcp_connections set expires_at = now() + interval '30 days' where id=$1`,
+    [conn.id]);
+  const revived = await asUser(member.user_id,
+    `select * from public.mcp_heartbeat($1,$2)`, [conn.id, "refresh-rotated"]);
+  check("CANARY: a FUTURE expiry is not refused",
+    revived.rows[0]?.revoked === false, `revoked=${revived.rows[0]?.revoked}`);
+
+  /* And a NULL expiry is never, which is what every pre-0054 row carries. */
+  await client.query(
+    `update public.mcp_connections set expires_at = null where id=$1`, [conn.id]);
+  const forever = await asUser(member.user_id,
+    `select * from public.mcp_heartbeat($1,$2)`, [conn.id, "refresh-rotated"]);
+  check("a NULL expiry means never, so pre-0054 rows keep working",
+    forever.rows[0]?.revoked === false, `revoked=${forever.rows[0]?.revoked}`);
+
+  /* Precedence. Both true, and the deliberate act is the one worth reporting —
+     it is the one a person will remember taking. The sweep marks an expired row
+     revoked, so after one runs BOTH are true on every expired connection. */
+  await client.query(
+    `update public.mcp_connections
+        set created_at = now() - interval '10 days',
+            expires_at = now() - interval '1 day',
+            revoked_at = now()
+      where id=$1`, [conn.id]);
+  const both = await asUser(member.user_id,
+    `select * from public.mcp_heartbeat($1,$2)`, [conn.id, "z"]);
+  check("revoked AND expired reports 'revoked'",
+    both.rows[0]?.reason === "revoked", `reason=${both.rows[0]?.reason}`);
+  await client.query(
+    `update public.mcp_connections set expires_at = null, revoked_at = null where id=$1`,
+    [conn.id]);
 
   await client.query(`update public.mcp_connections set revoked_at=now() where id=$1`, [conn.id]);
   const dead = await asUser(member.user_id,
@@ -183,6 +267,53 @@ if (!member) {
     `select count(*)::int as n from public.mcp_connections where id=$1`, [conn.id]);
   check("the probe row was rolled back", gone.rows[0].n === 0);
 }
+
+/* ------------------------------------------------------------------------
+   0054 — the column grants.
+
+   0041 established that this table's grants are ENUMERATED PER COLUMN, because
+   a column-level REVOKE cannot subtract from a table-level GRANT. The
+   consequence is the thing that gets forgotten: a NEW column is reachable by
+   nobody until it is named, and `expires_at` deliberately stops at INSERT.
+
+   Immutable after issue. Not because changing it would be an escalation — it
+   would not, since anyone may issue themselves a fresh connection — but because
+   the date on the card should be the date that was chosen.
+   ------------------------------------------------------------------------ */
+const expiryGrants = await client.query(`
+  select
+    has_column_privilege('authenticated','public.mcp_connections','expires_at','select') as sel,
+    has_column_privilege('authenticated','public.mcp_connections','expires_at','insert') as ins,
+    has_column_privilege('authenticated','public.mcp_connections','expires_at','update') as upd,
+    has_column_privilege('authenticated','public.mcp_connections','refresh_token','select') as secret
+`);
+check("expires_at is SELECTable — the page shows the date",
+  expiryGrants.rows[0].sel === true);
+check("expires_at is INSERTable — it is chosen at issue",
+  expiryGrants.rows[0].ins === true);
+check("expires_at is NOT UPDATEable — immutable after issue",
+  expiryGrants.rows[0].upd === false,
+  "granted, a connection could extend itself and the chosen date would be a suggestion");
+check("CANARY: refresh_token is still unreadable (0041 holds)",
+  expiryGrants.rows[0].secret === false,
+  "if this ever passes, the enumerated grant was replaced by a table-level one");
+
+/* The CHECK is a backstop under the whitelist in src/lib/mcp/ttl.ts, not a
+   substitute for it: it stops a row being born already dead, and has nothing to
+   say about one born in 2400. */
+await client.query("begin");
+let bornDead = false;
+try {
+  await client.query(
+    `insert into public.mcp_connections (user_id, org_id, label, refresh_token, expires_at)
+     select user_id, org_id, 'born dead', 'x', now() - interval '1 day'
+       from public.org_members limit 1`);
+} catch {
+  bornDead = true;
+}
+await client.query("rollback");
+check("a connection cannot be created already expired", bornDead,
+  "mcp_connections_expires_after_created");
 
 /* ------------------------------------------------------------------------
    0042 — join requests.

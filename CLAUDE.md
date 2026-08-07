@@ -64,8 +64,13 @@ supabase/migrations/0047_factory_objects run_gates — the ONLY table whose agen
                                        cage has no escape clause. Read its header
 supabase/migrations/0048_run_requirements  generated tests, NEVER in test_cases
 supabase/migrations/0049_runners       the ceiling AND the cage. Read the header twice
+supabase/migrations/0054_mcp_expiry    per-connection expiry. NULL is never. mcp_heartbeat
+                                       returns a REASON, and the header says what expiry
+                                       does not reach
 scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
 scripts/guards.mjs                     the static guards six acceptance boxes promise
+scripts/build-mermaid-bundle.mjs       DERIVES tools/mermaid.min.js in prebuild, and
+                                       EXECUTES it before believing it
 scripts/s8-connect-checks.mjs          proves the credential column is unreadable
 src/lib/agent/session.ts               the only way the agent reaches Postgres
 src/lib/usage/ledger.ts                the only way usage_ledger is written
@@ -136,6 +141,54 @@ it. `isSafeArtifactName` began refusing whitespace, and the next repack of a run
 holding `greeting .html` derived `greeting .zip` and threw. A person at a
 keyboard can be told which character to remove; nothing is at a keyboard when
 gate 7 names its archive. `toSafeStem()` in `src/lib/factory/key.ts`.
+
+**A GITIGNORED BUILD INPUT IS A DEPLOYMENT THAT DIFFERS FROM YOUR LAPTOP.**
+`tools/mermaid.min.js` was a 3.5 MB bundle that existed on one machine and in no
+commit. Every layer downstream was right — `loadMermaid()` read it,
+`mermaidScripts()` inlined it, `next.config.ts` traced it — and the trace's own
+comment predicted the failure word for word: *"the plan would still generate,
+diagrams would quietly degrade to source, and nothing would say why it worked
+locally."* Tracing cannot include a file the build never received. So every plan
+generated from the deployed app printed **mermaid source where a chart belonged**,
+while the same code drew charts in dev. `scripts/build-mermaid-bundle.mjs` now
+derives it in `prebuild` from a pinned version, and `guards` compares the three
+files that name the path. Measured 2026-08-07 on two real plans.
+
+**AND THE BUNDLE'S GLOBAL IS NOT VISIBLE FROM THE RENDERED PAGE.** esbuild puts
+the module NAMESPACE at `globalName`, so the footer has to lift `.default` onto
+`globalThis.mermaid` by hand. Get it wrong and **the diagrams still draw** —
+mermaid's own `startOnLoad` fires — but in mermaid's default colours, because
+`mermaidBoot()` returned at `typeof mermaid === 'undefined'`, and the chart stops
+following the light/dark toggle. A reviewer sees a chart. It was caught by
+measuring a fill colour, and the build now executes the bundle against DOM stubs
+and asserts `initialize`/`run` rather than trusting a byte count.
+
+**A PLACEHOLDER BEHIND A COPY BUTTON GETS PASTED.** `/mcp` handed out three
+client configs containing the literal string `/absolute/path/to/karant/mcp/index.mjs`,
+each with a Copy button beside it, and it was pasted verbatim into a real Cline
+config within minutes — `Cannot find module 'C:\absolute\path\to\karant\…'`.
+Copying exactly what is shown is what the button is FOR; expecting somebody to
+edit the thing they just copied is expecting them to undo the affordance. Ask
+for the value and substitute it, ABOVE the snippet rather than in a note under
+it — a correction offered after the copy has happened is a correction nobody
+reads. `clonePath` in `McpPanel.tsx`, 2026-08-07.
+
+**`@karant/mcp` HAS NEVER BEEN PUBLISHED, and every config on that page told
+people to run it.** `npm view @karant/mcp` answers E404. So `npx -y @karant/mcp`
+failed to spawn for all three clients, for as long as the page has existed —
+and the symptom is NOTHING: an MCP server that dies during startup is a silent
+red dot in Cline and a missing entry in Claude Desktop, so it reads as "Karant
+is broken" rather than "that command is not a real command". Until it is
+published the snippets point at a clone, and `mcp/` needs its own `npm install`
+because it is not hoisted to the root. Publishing is the fix; the clone
+instructions are the honest interim.
+
+**Every export from a `"use server"` module must be an async function.** A
+`const` array exported beside the actions builds nothing — `Only async functions
+are allowed to be exported in a "use server" file` — and **`tsc` has nothing to
+say about it**, so `npm run typecheck` passes and `npm run build` fails. Shared
+constants go in a plain module: `TTL_DAYS` lives in `src/lib/mcp/ttl.ts`, not in
+`mcp/actions.ts`, for exactly that reason.
 
 **A throw inside a server action is a crash page, not a message.** `runStage`
 returns for anything a person can act on, but the helpers under it throw — and
@@ -427,8 +480,10 @@ npm run runner-checks  # 20 — 0049, BEHAVIOURAL. The ceiling AND the cage, and
                        #   forged runner claim proving it buys nothing
 npm run factory-checks # 27 — now includes the writes that silently did nothing
                        #   until 0051. Counts rowCount, not just absence of error
-npm run connect-checks # 55 — MCP connections, join requests, the agent cage,
-                       #   RLS policies, and CROSS-TENANT isolation for both new tables
+npm run connect-checks # 70 — MCP connections, join requests, the agent cage,
+                       #   RLS policies, CROSS-TENANT isolation for both new tables,
+                       #   and 0054's expiry: reason precedence, the column grants,
+                       #   and a canary proving a FUTURE expiry is still honoured
 npm run mcp-checks     # the MCP server, over stdio. Asserts the tool surface as a
                        #   SET, and that NO tool can start a run or open a gate
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`

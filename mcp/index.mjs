@@ -296,9 +296,11 @@ function decodeRole(key) {
  * heartbeat exists: a credential nobody can call back is a credential nobody
  * can revoke. So every refresh is followed by `mcp_heartbeat()`, which
  *
- *   · returns `revoked` — and this process exits when it sees true, so
- *     "Revoke" on the MCP Integration page reaches a laptop in another country
- *     within one refresh interval;
+ *   · returns `revoked` and a `reason` — and this process exits when it sees
+ *     true, so "Revoke" on the MCP Integration page, or an expiry the owner
+ *     chose when they created the connection (0054), reaches a laptop in
+ *     another country within one refresh interval. The reason decides which
+ *     sentence is printed, because "revoked" is the wrong word for a timer;
  *   · carries the ROTATED refresh token back, because Supabase issues a new one
  *     on every grant and a stale stored copy would leave the owner unable to
  *     end the session they are looking at;
@@ -341,8 +343,34 @@ async function heartbeat(jwt, connectionId, refreshToken) {
   })
   if (!res.ok) throw new Error(`heartbeat returned ${res.status}`)
   const rows = await res.json()
-  /* An unknown or deleted connection reports revoked — see 0039. */
-  return rows?.[0]?.revoked !== false
+  const row = rows?.[0]
+
+  /*
+    An unknown or deleted connection reports stopped — see 0039. `reason`
+    arrived in 0054 and an older database will not send it; defaulting to
+    'revoked' keeps the previous wording rather than printing `undefined` at
+    somebody, and only the wording is at stake because `stopped` is what acts.
+  */
+  return { stopped: row?.revoked !== false, reason: row?.reason ?? 'revoked' }
+}
+
+/*
+  WHY A REASON AND NOT ONE SENTENCE.
+
+  This used to print "this connection has been revoked" for every stop. Told to
+  somebody whose 90 days ran out, that sends them to an administrator to ask
+  what they did wrong — about a connection that behaved exactly as they set it
+  up to. A stop is not an accusation, and the three causes are genuinely
+  different actions for the reader to take.
+*/
+const STOP_REASON = {
+  revoked: 'this connection has been revoked. Issue a new one on the MCP Integration page.',
+  expired:
+    'this connection has reached the expiry it was created with. Nothing is wrong with it — ' +
+    'issue a new one on the MCP Integration page, and choose a longer period if you want.',
+  unknown:
+    'Karant does not recognise this connection. It may have been deleted, or the credential ' +
+    'may belong to a different Karant deployment. Issue a new one on the MCP Integration page.',
 }
 
 async function currentJwt() {
@@ -372,13 +400,13 @@ async function currentJwt() {
     refreshToken: data.refresh_token,
   }
 
-  let revoked
+  let beat
   try {
-    revoked = await heartbeat(session.jwt, session.connectionId, session.refreshToken)
+    beat = await heartbeat(session.jwt, session.connectionId, session.refreshToken)
   } catch (err) {
     stop(`Karant could not be reached to confirm this connection is still allowed (${err.message}).`)
   }
-  if (revoked) stop('this connection has been revoked. Issue a new one on the MCP Integration page.')
+  if (beat.stopped) stop(STOP_REASON[beat.reason] ?? STOP_REASON.revoked)
 
   return session.jwt
 }
