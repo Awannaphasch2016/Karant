@@ -972,6 +972,26 @@
       "verify": "Verify",
       "confirm": "Confirm",
       "continue": "Continue"
+    },
+    "backToList": "All running agents",
+    "stop": {
+      "label": "Stop",
+      "stopping": "Stopping…",
+      "confirm": "Stop this run? It leaves the running list and cannot be resumed. Anything it already produced stays downloadable, and anything already sent to a model has already been billed.",
+      "failed": "The run could not be stopped: {error}",
+      "refused": "This run could not be stopped. Either it had already finished, or stopping one needs senior clearance or above."
+    },
+    "detail": {
+      "station": "Station",
+      "spend": "Spend",
+      "started": "Started",
+      "ended": "Ended",
+      "artifacts": "Files it produced",
+      "noArtifacts": "No files were stored for this run.",
+      "download": "Download",
+      "events": "What it did",
+      "noEvents": "No events were recorded for this run.",
+      "open": "Open"
     }
   },
   "asks": {

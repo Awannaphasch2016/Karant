@@ -1,3 +1,4 @@
+import { StopButton } from "./StopButton";
 import { STATION_LABEL_KEYS } from "@/lib/factory/config";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -153,7 +154,21 @@ function RunCard({ run, t }: { run: any; t: Translate }) {
   const openItems = Array.isArray(run.open_items) ? run.open_items.length : 0;
 
   return (
+    /*
+      The whole card is a link, with Stop lifted OUT of it.
+
+      A button inside an anchor is invalid HTML and behaves differently in every
+      browser — the click either navigates, or stops the run, or both, and which
+      one you get depends on where the pointer landed. So the link wraps the
+      readable part and the control sits beside it.
+    */
     <article className="k-card p-4">
+      <div className="flex items-start justify-between gap-2 flex-wrap mb-1">
+        <Link href={`/agents/${run.id}`} className="text-xs underline k-muted">
+          {t("agents.detail.open")}
+        </Link>
+        <StopButton runId={run.id} status={run.status} />
+      </div>
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap mb-1.5">
