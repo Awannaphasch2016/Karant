@@ -15,7 +15,8 @@
     "signOut": "Sign out",
     "notBuilt": "Not built yet — lands in sprint {sprint}",
     "mcp": "MCP Integration",
-    "factory": "Factory"
+    "factory": "Factory",
+    "factoryV2": "Factory V2"
   },
   "language": {
     "label": "Language",

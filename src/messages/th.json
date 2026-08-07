@@ -15,7 +15,8 @@
     "signOut": "ออกจากระบบ",
     "notBuilt": "ยังไม่ได้สร้าง — จะมาใน sprint {sprint}",
     "mcp": "การเชื่อมต่อ MCP",
-    "factory": "โรงงาน"
+    "factory": "โรงงาน",
+    "factoryV2": "Factory V2"
   },
   "language": {
     "label": "ภาษา",

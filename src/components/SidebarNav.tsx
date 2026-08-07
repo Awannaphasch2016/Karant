@@ -54,6 +54,17 @@ const NAV: NavItem[] = [
     — a junior's floor is a junior's projects, decided in the database.
   */
   { href: "/factory", labelKey: "nav.factory", show: () => true, sprint: "S9" },
+  /*
+    `show: () => true` because the page reads nothing and writes nothing — there
+    is no row to scope and so no permission to gate it on.
+
+    `sprint: "V2"` and not an S-number, because SPRINTS.md has no section for
+    this. Naming a real sprint would be the same failure CLAUDE.md already
+    records against `runs.workflow_row`: a subsystem that exists on disk and in
+    no plan, discovered later by grep. It is inert while the route is in BUILT;
+    it stops being inert the moment somebody removes it.
+  */
+  { href: "/factory-v2", labelKey: "nav.factoryV2", show: () => true, sprint: "V2" },
   { href: "/asks", labelKey: "nav.asks", show: (p) => p.canAnswerAsks, sprint: "S5" },
   { href: "/usage", labelKey: "nav.usage", show: (p) => p.canSeeCosts, sprint: "S6" },
   // Admin and owner only — a manager never sees this link, and would be
@@ -83,6 +94,7 @@ const NAV: NavItem[] = [
  * `sprint` stays on each item, but only as the badge shown on unbuilt entries.
  */
 const BUILT = new Set([
+  "/factory-v2",
   "/projects",
   "/upload",
   "/agents",
