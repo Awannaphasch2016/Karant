@@ -197,3 +197,34 @@ export function workflowDescKey(id: string): string {
 export function decisionLabelKey(id: string): string {
   return `factoryV2.decision.${id}`;
 }
+
+/**
+ * The stations that call a model, for a given line.
+ *
+ * -----------------------------------------------------------------------------
+ * WHY NOT ALL ELEVEN
+ * -----------------------------------------------------------------------------
+ *
+ * Eleven calls a run is eleven times the bill for a shape nobody asked for, and
+ * most stations have nothing to produce — `trigger` is a request arriving,
+ * `continue` is a decision to stop.
+ *
+ * The rule is: a station calls a model when somebody needs to look at what it
+ * produced.
+ *
+ *   · every DECISION station, because a gate with nothing in front of it is a
+ *     button, not a decision. The person deciding "Requirements & scope" has to
+ *     be reading a reading of the brief.
+ *   · EXECUTE, when the line uses it, because that is the artifact.
+ *
+ * For Feature Development that is stations 3, 6, 8 and 10 — four calls, the same
+ * order of cost as the existing Factory's three paid gates. For Code Review it
+ * is two, because that line has no Execute.
+ */
+export function modelStations(w: WorkflowType): number[] {
+  const executeNo = functionNumber("execute");
+  const decisions = w.decisions.map((d) => functionNumber(d.at));
+  const set = new Set(decisions);
+  if (w.uses.includes(executeNo)) set.add(executeNo);
+  return [...set].filter((n) => w.uses.includes(n)).sort((a, b) => a - b);
+}
