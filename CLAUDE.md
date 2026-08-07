@@ -69,6 +69,8 @@ supabase/migrations/0054_mcp_expiry    per-connection expiry. NULL is never. mcp
                                        does not reach
 scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
 scripts/guards.mjs                     the static guards six acceptance boxes promise
+scripts/build-mermaid-bundle.mjs       DERIVES tools/mermaid.min.js in prebuild, and
+                                       EXECUTES it before believing it
 scripts/s8-connect-checks.mjs          proves the credential column is unreadable
 src/lib/agent/session.ts               the only way the agent reaches Postgres
 src/lib/usage/ledger.ts                the only way usage_ledger is written
@@ -139,6 +141,27 @@ it. `isSafeArtifactName` began refusing whitespace, and the next repack of a run
 holding `greeting .html` derived `greeting .zip` and threw. A person at a
 keyboard can be told which character to remove; nothing is at a keyboard when
 gate 7 names its archive. `toSafeStem()` in `src/lib/factory/key.ts`.
+
+**A GITIGNORED BUILD INPUT IS A DEPLOYMENT THAT DIFFERS FROM YOUR LAPTOP.**
+`tools/mermaid.min.js` was a 3.5 MB bundle that existed on one machine and in no
+commit. Every layer downstream was right — `loadMermaid()` read it,
+`mermaidScripts()` inlined it, `next.config.ts` traced it — and the trace's own
+comment predicted the failure word for word: *"the plan would still generate,
+diagrams would quietly degrade to source, and nothing would say why it worked
+locally."* Tracing cannot include a file the build never received. So every plan
+generated from the deployed app printed **mermaid source where a chart belonged**,
+while the same code drew charts in dev. `scripts/build-mermaid-bundle.mjs` now
+derives it in `prebuild` from a pinned version, and `guards` compares the three
+files that name the path. Measured 2026-08-07 on two real plans.
+
+**AND THE BUNDLE'S GLOBAL IS NOT VISIBLE FROM THE RENDERED PAGE.** esbuild puts
+the module NAMESPACE at `globalName`, so the footer has to lift `.default` onto
+`globalThis.mermaid` by hand. Get it wrong and **the diagrams still draw** —
+mermaid's own `startOnLoad` fires — but in mermaid's default colours, because
+`mermaidBoot()` returned at `typeof mermaid === 'undefined'`, and the chart stops
+following the light/dark toggle. A reviewer sees a chart. It was caught by
+measuring a fill colour, and the build now executes the bundle against DOM stubs
+and asserts `initialize`/`run` rather than trusting a byte count.
 
 **A PLACEHOLDER BEHIND A COPY BUTTON GETS PASTED.** `/mcp` handed out three
 client configs containing the literal string `/absolute/path/to/karant/mcp/index.mjs`,
