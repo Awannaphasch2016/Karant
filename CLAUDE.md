@@ -12,7 +12,7 @@ file that is missing. That behaviour is not a feature. It is the product.**
 
 | File | What it is | When |
 |---|---|---|
-| `prompt/SPRINTS.md` | **Execution order.** Nine sprints (S0–S8), acceptance criteria each | Start of any work session |
+| `prompt/SPRINTS.md` | **Execution order.** Ten sprints (S0–S9), acceptance criteria each | Start of any work session |
 | `prompt/PHASE-1.md` | Reference spec — what to build and why each decision went that way | Before touching an area |
 | `prompt/karant-flow.html` | The same thing as diagrams, including C4 at four levels | To orient |
 | `prompt/FACTORY.md` | The Software Factory — six production lines, eleven stations, eight human gates. Two thirds of it documents live code that had no spec | Before touching `runs`, `asks`, `/agents` or anything multi-org |
@@ -25,7 +25,9 @@ without saying so out loud.
 **`runs.workflow_row` and `runs.current_function` were designed, encoded in
 `0001`, wired to a UI chip and a dot ribbon, and never written down.** Grepped
 2026-08-06: zero hits in `PHASE-1.md` and `SPRINTS.md`. `FACTORY.md` is where
-they now live. If you find another decision in a `CHECK` constraint with no
+they now live, and **S9** is the sprint record — written 2026-08-07, after the
+whole subsystem had reached the same position one level up: six migrations and
+seven check suites that `SPRINTS.md` had never heard of. If you find another decision in a `CHECK` constraint with no
 prose behind it, that is the same failure — write it down rather than working
 around it.
 

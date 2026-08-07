@@ -3949,6 +3949,182 @@ exists. Asserting existence would have passed.
 
 ---
 
+## S9 — The Software Factory, and the runner that does not exist yet
+
+**APPLIED AND VERIFIED 2026-08-06/07** against `karant-stage` via
+`npm run db:push && npm run db:types`. Migrations `0046`–`0051`. Six new check
+suites — `org-checks` 15, `factory-checks` 27, `gate-engine-checks` 40,
+`zip-checks` 15, `requirements-checks` 17, `bundle-checks` 28, `runner-checks`
+20 — plus `db-checks` 9/9, `plan-checks` 50, `messages-checks` 8, `guards` 19,
+typecheck clean. Every box below was ticked from a command, and several were
+ticked only after the check that would have caught the bug was written.
+
+`prompt/FACTORY.md` is the reference for this sprint. `prompt/RUNNER.md` is the
+design for the half that is NOT built. Read those; this section is the record of
+what happened.
+
+### Why this sprint exists
+
+**Two thirds of it was already in the schema and nobody had written it down.**
+`runs.workflow_row` holds six values — the production lines — and
+`runs.current_function` holds eleven, wired to a dot ribbon on `/agents`.
+Grepped 2026-08-06: **zero hits in `PHASE-1.md` and zero in this file.** A
+concept designed, encoded in a `CHECK` constraint, wired to a UI, and never
+described. `FACTORY.md` is where it now lives.
+
+**And the database had been multi-org since `0001` while the app had never
+believed it.** `org_members` has primary key `(org_id, user_id)` and
+`karant_whoami()` returns one row per membership with no `LIMIT`. Twelve call
+sites took `whoami?.[0]` from a function with no `ORDER BY`, so "row zero" was
+whatever Postgres returned. The worst wrote `ai_settings` for an arbitrary org
+while `0006`'s append-only audit recorded it as deliberate.
+
+### 0046 — multi-org prerequisites
+
+- [x] `run_events.type` gains `gate.opened`; constraint name read from
+      `pg_constraint`, not guessed
+- [x] `visible_project_ids(uuid)` as an **overload** — the zero-argument version
+      is referenced by policies and was left untouched
+- [x] `karant_whoami()` ordered on `(o.name, o.id)` — name alone is not enough,
+      two orgs may share one — and calling the overload so each row reports its
+      OWN project count instead of the union repeated N times
+- [x] no `SET search_path` added to `karant_whoami()`: it is not SECURITY
+      DEFINER, so `0044`'s hazard does not apply, and adding one defeats
+      inlining at a cost `0044` measured rather than assumed
+- [x] `karant-org` cookie and `getCurrentOrg()`, modelled on `getLocale()`.
+      **The cookie carries no authority** — `pickOrg` narrows it against
+      `karant_whoami()`'s rows exactly as `asLocale()` narrows to `en`
+- [x] all **twelve** row-zero sites converted, and the four union counts
+      (`asks` badge, projects, clients, connections)
+- [x] the three API routes take their org from the **project or document row**,
+      not the cookie. A request naming a project is a request about that
+      project's org: that is a fact, the cookie is a preference, and they can
+      disagree
+
+**"Six call sites" was wrong; there are twelve.** The grep behind that number
+ended in `| head`, which truncated at ten lines. The four it hid were the four
+that mattered: two write `org_id` into a row and two choose an R2 key prefix.
+**A truncated search reads exactly like an exhaustive one.**
+
+### 0047 — the factory's own objects
+
+- [x] `run_gates` — the eight human gates. **The only table in this schema whose
+      agent cage has NO escape clause**, and that difference is the entire
+      reason it is not a column on `runs`
+- [x] `runs.stage` deliberately does not exist. `0008` grants table-level UPDATE
+      on `runs` and its cage lets an agent write its own run, so the column
+      would have been model-writable — `current_function` with fewer values,
+      and decoration
+- [x] `workflow_artifacts` with **column-level UPDATE** on `(validation,
+      validated_ok)` only: a table grant would leave the policy as the only
+      thing between a caller and rewriting `sha256` on a released artifact
+- [x] `factory_switch` + audit. **Not in `ai_settings`**, whose `CHECK` requires
+      `model_id ~ '^[a-z0-9][a-z0-9._-]{1,63}$'` — storing `'off'` there is a
+      lie the shape check happens to permit
+- [x] `factory_is_open()` read by `run_gates`' INSERT **policy**, so maintenance
+      refuses in the database. A band that only recolours lets a stale tab start
+      work
+- [x] `user_preferences.guidance`, **not** `profiles.guidance`: `0007` revokes
+      write on that table on purpose
+- [x] behavioural: a senior CAN open a gate; an agent cannot even on its own
+      run; a junior cannot; nobody opens one in another person's name; none can
+      while the factory is closed — each with a canary, in a rolled-back
+      transaction
+
+### 0048 — traced requirements and generated tests
+
+- [x] `run_requirements` + `run_tests`, `result` defaulting to `'not_run'`
+- [x] **not** `test_cases`/`traceability`, which `RUNNER.md` first specified.
+      Those hold what the CORPUS says; a generated row there is `FACTORY.md` §9
+      through a different door. `write_test_cases()` also opens with a delete on
+      `document_id`, so generating into it would have destroyed extracted rows
+- [x] `run_tests.result` shares `test_cases.result`'s five values, verified
+      against `pg_constraint`
+- [x] `expected` is not updatable after a verdict; only `result`, `ran_at`,
+      `ran_by`, `output_excerpt` are grantable
+- [x] gate 3 traces from the corpus and writes one test per requirement.
+      Uncovered requirements are **returned, not swallowed**; `UNTESTABLE`
+      counts apart from covered, because that is a finding about the client's
+      document
+
+### 0049 — runners
+
+- [x] `runners`, `runner_jobs`, `is_runner()`, `runner_claim_job`,
+      `runner_post_result`, `reap_stale_runner_jobs`
+- [x] **the ceiling** — a runner's member is `junior` with no project
+      assignments, so `visible_project_ids()` returns `{}` and the corpus is
+      unreachable EVEN IF THE CAGE IS NEVER ENGAGED
+- [x] **the cage** — a forged `runner_id` claim makes an owner who could see a
+      job see nothing. It only ever subtracts
+- [x] a person cannot write a job result by hand. `14 tests passed` must name
+      the machine that reported it
+- [x] the queue copied from `0015`: `for update skip locked`, oldest first,
+      `karant_max_attempts()`, a reaper
+
+### 0050 / 0051 — attachments, going back, and three silent writes
+
+- [x] `run_attachments` — never chunked, never embedded, never retrieved, never
+      quotable. Text via `extractDocument`, and a file yielding none says so
+- [x] going back deletes everything at or after the target gate and says so
+      before it is pressed; `gate.reopened` marks which visits were a change of
+      mind
+- [x] `run_events` gains an INSERT policy and grant. **It had neither from
+      `0001` until `0051`, and the table held ZERO ROWS across the database** —
+      every `gate.opened` since `0046` was discarded, and an audit trail was
+      `0046`'s entire justification
+- [x] `workflow_artifacts` gains DELETE. Without it, going back destroyed
+      nothing while the interface reported that it had
+- [x] the checks **count `rowCount`**, canaried by revoking both grants and
+      watching them go red
+
+### What using it found that no check did
+
+Nine defects, all mine, none caught by 246 passing checks:
+
+| found | why no check saw it |
+|---|---|
+| Downloads did nothing — R2 serves `application/xml` with no Content-Type, and `<a download>` is ignored cross-origin | a browser behaviour, not a code path |
+| `greeting .html` accepted | a space is a legal filename character |
+| "Download folder" returned `README.md` | the button keyed on the STAGE, not the artifact's TYPE |
+| Repacking threw a crash page | a derived name inherited a legacy filename the new rule refused |
+| `.maybeSingle()` — twice | errors on multiple rows; an application writes three |
+| **Gate 4 invented SOW clauses** while 17 traced requirements sat in the database, and Validate passed it with seven green ticks | every check asked what the file CONTAINS, none asked whether it was grounded |
+| `run_events` / `workflow_artifacts` writes | **PostgREST reports a write RLS refused as a success affecting zero rows** |
+| The attachment PUT signed `bytes.toString("binary")` and sent the buffer | the one that DID surface, because it was not a database write |
+
+The fabricated document is the one to remember. **It is the failure this product
+exists to prevent, produced by this product, and rendered as a pass.** Gate 4
+now builds FROM the traced requirements and gate 5 asserts each clause appears
+verbatim — 17 checks that would have caught it.
+
+### Proved by running it
+
+- [x] `GIT Conf`, a real Thai government SOW: **17 requirements traced, 17 tests
+      written**, every citation resolving to a real chunk and every quote found
+      verbatim in it, 3 flagged untestable. Eight gates, `$0.0788`
+- [x] a calculator: three files from one brief, **7 × 8 = 56** in a browser,
+      `$0.0181`, no runner involved
+- [x] an attachment carrying three requirements absent from the brief —
+      `Nordize Calculator`, `√`, `%` — all three in the build
+- [x] the archive opens in the ingest reader, in Python's `zipfile` with every
+      CRC valid, and in a browser that downloaded it
+
+### Deliberately NOT built
+
+- **`RUNNER.md` steps 3–6** — the daemon, the sandbox transport, the honesty
+  amendment, gate 5 going asynchronous. Until these land every verdict reads
+  `not_run` and the banner stays as it is. **The sandbox transport is a column
+  value and nothing else**
+- **`.docx` / `.pdf` output.** The ZIP writer exists, so `.docx` is mostly OOXML
+  scaffolding — but `FACTORY.md` §9 is unsolved. A generated `.docx` ingested
+  back into a project is an AI draft `cite.ts` would quote as a client's
+  evidence. **Do not start it first**
+- **A cost estimate before gate 3.** 5¢ on GIT Conf; not 5¢ on a bigger corpus
+- **A join between `test_cases` and `run_tests`.** They share a vocabulary on
+  purpose and nothing uses it yet
+
+---
+
 ## Standing rules for every sprint
 
 **Never mark a criterion done without running it.** A checkbox ticked from
