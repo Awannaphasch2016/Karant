@@ -94,7 +94,7 @@ export type StageOutcome =
  * has no reason to hold one. NFC once — never NFKC, which shifts every offset
  * after a U+0E33 (SARA AM).
  */
-async function putArtifact(
+export async function putArtifact(
   orgId: string,
   runId: string,
   filename: string,
@@ -162,7 +162,7 @@ export function downloadUrl(r2Key: string, filename: string, mediaType: string):
  * presigned URL signs `UNSIGNED-PAYLOAD` instead, which is the same route the
  * browser upload path already uses for files this server never sees.
  */
-async function putBytes(key: string, body: Uint8Array): Promise<void> {
+export async function putBytes(key: string, body: Uint8Array): Promise<void> {
   const url = presign({ method: "PUT", key });
   const res = await fetch(url, { method: "PUT", body: body as BodyInit });
   if (!res.ok) {

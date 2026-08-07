@@ -8,6 +8,13 @@ import { WORKFLOW_TYPES, functionNumber, FUNCTION_IDS } from "@/lib/factory/v2-m
 import { callModel } from "@/lib/ai/client";
 import { resolveModel } from "@/lib/ai/catalogue";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
+import { putArtifact, putBytes, downloadUrl } from "@/lib/factory/engine";
+import { BUNDLE_SYSTEM, validateBundle, type ProposedFile } from "@/lib/factory/bundle";
+import { buildZip, type ZipFile } from "@/lib/factory/zip";
+import { workflowOutputKey, toSafeStem } from "@/lib/factory/key";
+import { ARCHIVE_MEDIA_TYPE, mediaTypeFor } from "@/lib/factory/formats";
+import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
+import { createHash } from "node:crypto";
 
 /**
  * Persisting a V2 run.
@@ -213,7 +220,7 @@ export async function finishRun(runId: string): Promise<StepResult> {
 
   const { data, error } = await supabase
     .from("runs")
-    .update({ status: "done", current_function: functionNumber("continue") })
+    .update({ status: "done", current_function: functionNumber("continue"), ended_at: new Date().toISOString() })
     .eq("id", runId)
     .select("id");
 
@@ -263,8 +270,12 @@ const STATION_BRIEF: Record<string, string> = {
     "Propose one approach, and say plainly what you are choosing NOT to do, with the trade-off behind each choice.",
   plan:
     "Break the approach into ordered steps somebody else could carry out and check. Each step needs a visible finish condition.",
-  execute:
-    "Produce the artifact. Write the actual files, complete and readable, each under a clear filename heading. You cannot run, build, install or test any of it — do not claim otherwise, and do not describe output you have not seen.",
+  /*
+    Execute does NOT use this table. It goes through `BUNDLE_SYSTEM`, the same
+    prompt gate 4 of the Factory uses, because its output is not prose — it is a
+    file list that has to survive `validateBundle` and land in R2 as separate
+    objects. One format for "a repository", not two.
+  */
   verify:
     "Check the artifact against the request. List what you verified BY READING, and separately list what cannot be verified without running it.",
   confirm:
@@ -283,7 +294,7 @@ const SYSTEM = [
 ].join("\n");
 
 export type StationResult =
-  | { ok: true; text: string; usd: number; charged: boolean }
+  | { ok: true; text: string; usd: number; charged: boolean; files?: string[] }
   | { ok: false; message: string };
 
 export async function runStation(input: {
@@ -299,7 +310,9 @@ export async function runStation(input: {
 
   const stationId = FUNCTION_IDS[input.station - 1];
   const instruction = stationId ? STATION_BRIEF[stationId] : undefined;
-  if (!instruction) return { ok: false, message: t("factoryV2.error.badStation") };
+  if (!instruction && stationId !== "execute") {
+    return { ok: false, message: t("factoryV2.error.badStation") };
+  }
 
   const { data: run, error: runError } = await supabase
     .from("runs")
@@ -337,17 +350,20 @@ export async function runStation(input: {
     .map((p) => "--- what station " + p.station + " produced ---\n" + p.text.slice(0, 4000))
     .join("\n\n");
 
+  const isExecute = stationId === "execute";
+
   const call = await callModel({
     modelId: resolved.model.id,
-    system: SYSTEM,
-    maxTokens: stationId === "execute" ? 4000 : 1200,
+    system: isExecute ? BUNDLE_SYSTEM : SYSTEM,
+    maxTokens: isExecute ? 16000 : 1200,
     messages: [
       {
         role: "user",
-        content:
-          "The request:\n" + input.brief + "\n\n" +
-          (context ? context + "\n\n" : "") +
-          "Your station is " + input.station + " — " + stationId + ".\n" + instruction,
+        content: isExecute
+          ? "The request:\n" + input.brief + "\n\n" + (context ? context + "\n\n" : "")
+          : "The request:\n" + input.brief + "\n\n" +
+            (context ? context + "\n\n" : "") +
+            "Your station is " + input.station + " — " + stationId + ".\n" + instruction,
       },
     ],
   });
@@ -395,5 +411,240 @@ export async function runStation(input: {
      worth reporting, never worth discarding work already paid for. */
   if (eventError) console.error("factory_v2: segment.done not recorded", eventError.message);
 
-  return { ok: true, text: call.text, usd: call.vendorCostUsd ?? 0, charged: usage.charged };
+  /*
+    ---------------------------------------------------------------------------
+    EXECUTE'S OUTPUT IS A REPOSITORY, AND IT GOES TO R2
+    ---------------------------------------------------------------------------
+
+    One object per file under the run's own prefix. `workflowOutputKey` refuses
+    anything that could climb out of that prefix and `isSafeBundlePath` has
+    already refused it once inside `validateBundle` — belt and braces, because
+    R2 has no RLS and a key is the only boundary there is.
+
+    Stored at `stage: 4`. `workflow_artifacts.stage` is the Factory's GATE, and
+    V2's Execute station sits inside gate 4 Build — so the row means the same
+    thing it would if the Factory had produced it, and /factory reads it without
+    knowing which page made the run.
+
+    A file that fails to store STOPS the run. Half a repository that reports
+    success is worse than a failure: somebody downloads it, finds it does not
+    build, and looks for the bug in the generated code.
+  */
+  let files: { path: string; content: string }[] = [];
+  if (isExecute) {
+    let proposed: ProposedFile[] = [];
+    let namedEntry = "";
+    try {
+      const start = call.text.indexOf("{");
+      const end = call.text.lastIndexOf("}");
+      const parsed = JSON.parse(call.text.slice(start, end + 1)) as {
+        entry?: string;
+        files?: ProposedFile[];
+      };
+      proposed = parsed.files ?? [];
+      namedEntry = parsed.entry ?? "";
+    } catch {
+      /* Truncation and malformed output need different sentences: one says "ask
+         for less", the other says "the model cannot follow the format". */
+      return {
+        ok: false,
+        message: call.outputTokens >= 16000 - 64
+          ? t("factoryV2.error.bundleTruncated", { tokens: String(call.outputTokens) })
+          : t("factoryV2.error.bundleUnusable"),
+      };
+    }
+
+    const bundle = validateBundle({ proposed, entry: namedEntry });
+    if (!bundle.files.length) {
+      return { ok: false, message: t("factoryV2.error.bundleEmpty") };
+    }
+
+    for (const file of bundle.files) {
+      try {
+        const put = await putArtifact(run.org_id as string, input.runId, file.path, file.content);
+        const { error: rowError } = await supabase.from("workflow_artifacts").insert({
+          org_id: run.org_id,
+          run_id: input.runId,
+          stage: 4,
+          filename: file.path,
+          /*
+            MEDIA_TYPES knows three extensions — .txt, .md, .html — because the
+            Factory produces documents. A repository is mostly things it has
+            never heard of: .tsx, .json, .css, .gitignore, Dockerfile. An
+            unrecognised extension here is NORMAL, not an error, and the column
+            is NOT NULL, so it falls back to plain text rather than failing the
+            insert on a file that stored perfectly well.
+          */
+          media_type: mediaTypeFor(file.path) ?? "text/plain; charset=utf-8",
+          byte_size: put.bytes,
+          sha256: put.sha256,
+          r2_key: put.r2Key,
+        });
+        if (rowError) {
+          return { ok: false, message: t("factoryV2.error.artifactRow", { error: rowError.message }) };
+        }
+      } catch (err) {
+        return {
+          ok: false,
+          message: t("factoryV2.error.storeFailed", {
+            file: file.path,
+            error: err instanceof Error ? err.message : String(err),
+          }),
+        };
+      }
+    }
+    files = bundle.files.map((f) => ({ path: f.path, content: f.content }));
+  }
+
+  return {
+    ok: true,
+    text: call.text,
+    usd: call.vendorCostUsd ?? 0,
+    charged: usage.charged,
+    files: files.length ? files.map((f) => f.path) : undefined,
+  };
+}
+
+/**
+ * =============================================================================
+ * PACKAGE THE RUN — the git-ready folder
+ * =============================================================================
+ *
+ * The same shape gate 7 of the Factory produces, because it is the same
+ * deliverable and two layouts would mean two answers to "what does a run
+ * output":
+ *
+ *   README.md              the brief, what is inside, and what was NOT checked
+ *   .gitignore             so the first commit is not full of editor droppings
+ *   output/                the deliverable, keeping the tree the model chose
+ *   docs/                  what each station produced, in order
+ *
+ * `git init && git add . && git commit` should be the whole workflow at the
+ * other end.
+ *
+ * The station outputs come from the BROWSER because they were never persisted —
+ * `run_events.payload` is capped at 8 KB by 0001. That is the honest constraint
+ * and it is why this action exists at the end of a run rather than being
+ * reconstructable from the database afterwards.
+ */
+export type PackageResult =
+  | { ok: true; filename: string; url: string; bytes: number }
+  | { ok: false; message: string };
+
+export async function packageRun(input: {
+  runId: string;
+  workflowId: string;
+  brief: string;
+  stations: { station: number; name: string; text: string }[];
+}): Promise<PackageResult> {
+  const t = await getT();
+  const supabase = await createClient();
+
+  const { data: run, error: runError } = await supabase
+    .from("runs")
+    .select("id, org_id, workflow_row, prompt")
+    .eq("id", input.runId)
+    .maybeSingle();
+  if (runError || !run) {
+    return { ok: false, message: t("factoryV2.error.packageFailed", { error: runError?.message ?? "" }) };
+  }
+
+  /* Every file already stored for this run — one object per file, written by
+     Execute. Read back rather than passed in: the browser holds paths, and the
+     bytes are the thing that has to be in the archive. */
+  const { data: stored } = await supabase
+    .from("workflow_artifacts")
+    .select("filename, r2_key")
+    .eq("run_id", input.runId)
+    .eq("stage", 4)
+    .order("filename");
+
+  const stem = toSafeStem(input.workflowId || "workflow");
+
+  const readme = [
+    `# ${stem}`, ``,
+    AI_DRAFT_BANNER, ``,
+    `## Brief`, ``, input.brief, ``,
+    `## What is in here`, ``,
+    ...(stored ?? []).map((f) => `- \`output/${f.filename}\` — generated`),
+    ...input.stations.map((s) => `- \`docs/${String(s.station).padStart(2, "0")}-${s.name}.md\` — station ${s.station}`),
+    ``,
+    `## How it was produced`, ``,
+    `A Factory V2 run of the \`${run.workflow_row}\` production line. Each station`,
+    `below produced the file beside it; a person decided at every gate the line`,
+    `carries.`,
+    ``,
+    `## What was NOT checked`, ``,
+    `This was not run, not built, not installed, not tested and not reviewed by a`,
+    `person before it was written. Karant has no execution environment: it cannot`,
+    `run code, run a test suite, build, or deploy. Nothing here is evidence that`,
+    `the code works.`,
+    ``, `Run \`${input.runId}\`.`,
+  ].join("\n");
+
+  /*
+    The trailing newline is written, not produced by an empty last element.
+    `no-empty-tail-separator` flags an array ending in "" because that is the
+    shape of a splitter ladder, and a ladder ending in "" splits Thai
+    mid-cluster. Saying it costs four characters and trips nothing.
+  */
+  const gitignore =
+    ["node_modules/", ".DS_Store", "Thumbs.db", "*.log", ".env", ".env.*"].join("\n") + "\n";
+
+  /* Fetched from R2 rather than held in memory: the run may have produced more
+     than fits comfortably in one action's arguments, and the bytes in storage
+     are the ones the archive should contain. */
+  const outputs: ZipFile[] = [];
+  for (const f of stored ?? []) {
+    const res = await fetch(downloadUrl(f.r2_key as string, f.filename as string, "text/plain"));
+    if (!res.ok) {
+      return { ok: false, message: t("factoryV2.error.packageFailed", { error: `${f.filename}: ${res.status}` }) };
+    }
+    outputs.push({ path: `output/${f.filename}`, content: await res.text() });
+  }
+
+  const files: ZipFile[] = [
+    { path: "README.md", content: readme },
+    { path: ".gitignore", content: gitignore },
+    ...outputs,
+    ...input.stations.map((s) => ({
+      path: `docs/${String(s.station).padStart(2, "0")}-${s.name}.md`,
+      content: [`# Station ${s.station} — ${s.name}`, ``, AI_DRAFT_BANNER, ``, s.text].join("\n"),
+    })),
+  ];
+
+  const archiveName = `${stem}.zip`;
+  const archive = buildZip(files);
+  const r2Key = workflowOutputKey(run.org_id as string, input.runId, archiveName);
+
+  try {
+    await putBytes(r2Key, archive);
+  } catch (err) {
+    return {
+      ok: false,
+      message: t("factoryV2.error.packageFailed", { error: err instanceof Error ? err.message : String(err) }),
+    };
+  }
+
+  const { error: rowError } = await supabase.from("workflow_artifacts").insert({
+    org_id: run.org_id,
+    run_id: input.runId,
+    stage: 7,
+    filename: archiveName,
+    media_type: ARCHIVE_MEDIA_TYPE,
+    byte_size: archive.byteLength,
+    sha256: createHash("sha256").update(Buffer.from(archive)).digest("hex"),
+    r2_key: r2Key,
+  });
+  if (rowError) {
+    return { ok: false, message: t("factoryV2.error.artifactRow", { error: rowError.message }) };
+  }
+
+  revalidatePath("/factory-v2");
+  return {
+    ok: true,
+    filename: archiveName,
+    url: downloadUrl(r2Key, archiveName, ARCHIVE_MEDIA_TYPE),
+    bytes: archive.byteLength,
+  };
 }

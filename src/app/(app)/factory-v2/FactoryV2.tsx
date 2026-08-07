@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { startRun, advance, recordDecision, finishRun, runStation } from "./actions";
+import { startRun, advance, recordDecision, finishRun, runStation, packageRun } from "./actions";
 import { useT } from "@/lib/i18n/provider";
 import {
   FUNCTION_IDS,
@@ -112,6 +112,9 @@ export function FactoryV2({
   const [outputs, setOutputs] = useState<Record<number, string>>({});
   const [working, setWorking] = useState(false);
   const [spend, setSpend] = useState(0);
+  const [storedFiles, setStoredFiles] = useState<string[]>([]);
+  const [repo, setRepo] = useState<{ filename: string; url: string; bytes: number } | null>(null);
+  const [packing, setPacking] = useState(false);
 
   const [paused, setPaused] = useState(false);
 
@@ -217,6 +220,7 @@ export function FactoryV2({
       setWorking(false);
       if (!r.ok) { setError(r.message); setPaused(true); return; }
       setOutputs((o) => ({ ...o, [station]: r.text }));
+      if (r.files?.length) setStoredFiles(r.files);
       if (r.charged) setSpend((s) => s + r.usd);
     });
   }, [runId, current?.n, needsModel]);
@@ -224,6 +228,42 @@ export function FactoryV2({
   useEffect(() => {
     if (!runId || !done) return;
     void finishRun(runId).then((r) => { if (!r.ok) setError(r.message); });
+  }, [runId, done]);
+
+  /*
+    ---------------------------------------------------------------------------
+    THE REPOSITORY IS PACKED FROM THE BROWSER, AND THAT IS NOT AN OVERSIGHT
+    ---------------------------------------------------------------------------
+
+    `docs/` is what each station produced, and those texts were never persisted:
+    `run_events.payload` is capped at 8 KB by 0001, so the only copy is the one
+    on this page. The files under `output/` ARE in R2 already and are read back
+    from there by the action — the bytes in storage are the ones that belong in
+    the archive.
+
+    Which means a run packed after a refresh would have output/ and an empty
+    docs/. Storing the station text is the fix, and it is a separate piece of
+    work; until then this is where the notes live.
+  */
+  useEffect(() => {
+    if (!runId || !done || repo || packing) return;
+    setPacking(true);
+    void packageRun({
+      runId,
+      workflowId: workflow?.id ?? "",
+      brief: brief.trim(),
+      stations: Object.entries(outputs)
+        .map(([n, text]) => ({
+          station: Number(n),
+          name: FUNCTION_IDS[Number(n) - 1] ?? String(n),
+          text,
+        }))
+        .sort((a, b) => a.station - b.station),
+    }).then((r) => {
+      setPacking(false);
+      if (!r.ok) { setError(r.message); return; }
+      setRepo({ filename: r.filename, url: r.url, bytes: r.bytes });
+    });
   }, [runId, done]);
 
   /* The bar is the only thing that says "still working" between stations —
@@ -249,6 +289,8 @@ export function FactoryV2({
     setRunId(null);
     setOutputs({});
     setSpend(0);
+    setStoredFiles([]);
+    setRepo(null);
 
     /*
       The walk begins immediately and the insert races alongside it, rather than
@@ -269,6 +311,8 @@ export function FactoryV2({
     setPaused(false);
     setOutputs({});
     setSpend(0);
+    setStoredFiles([]);
+    setRepo(null);
   }
 
   // ---------------------------------------------------------------- chooser
@@ -574,7 +618,30 @@ export function FactoryV2({
               ))}
             </ul>
           </div>
-          <button type="button" className="k-btn px-4 py-2 text-sm mt-4" onClick={reset}>
+          {(packing || repo) && (
+            <div className="mt-4 p-3.5 rounded" style={{ background: "var(--paper)", border: "1px solid var(--verify)" }}>
+              {repo ? (
+                <>
+                  <div className="text-sm font-bold" style={{ color: "var(--verify)" }}>
+                    {t("factoryV2.repoReady", { kb: (repo.bytes / 1024).toFixed(1) })}
+                  </div>
+                  <p className="k-muted text-[11px] mt-1 leading-relaxed">{t("factoryV2.repoNote")}</p>
+                  {storedFiles.length > 0 && (
+                    <p className="k-muted text-[11px] mt-1">
+                      {t("factoryV2.filesStored", { n: storedFiles.length })}
+                    </p>
+                  )}
+                  <a href={repo.url} className="k-btn px-3.5 py-2 text-sm mt-2.5 inline-block">
+                    {t("factoryV2.downloadRepo")}
+                  </a>
+                </>
+              ) : (
+                <div className="text-sm">{t("factoryV2.packaging")}</div>
+              )}
+            </div>
+          )}
+
+          <button type="button" className="k-btn-ghost px-4 py-2 text-sm mt-4" onClick={reset}>
             {t("factoryV2.restart")}
           </button>
         </section>
