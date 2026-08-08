@@ -745,6 +745,34 @@ export function modelAccepted(component: AiComponent, model: Model): boolean {
   return model.capabilities.some((c) => accepted.includes(c));
 }
 
+/**
+ * Is this a Claude model?
+ *
+ * -----------------------------------------------------------------------------
+ * DERIVED, NEVER A LIST OF IDS
+ * -----------------------------------------------------------------------------
+ *
+ * Factory V2 offers "produce a CLAUDE.md" only when a Claude model is running
+ * the line, and the obvious implementation is a set of ids. That set would be
+ * a fourth place a model id lives, and it would be WRONG the day somebody adds
+ * `claude-opus-6` — silently, by omission, which is the failure mode where the
+ * checkbox greys out for a model that is plainly Claude and nothing explains it.
+ *
+ * Two routes reach the same weights and they do not look alike:
+ *
+ *   direct      provider `anthropic`, apiName `claude-sonnet-5`
+ *   OpenRouter  provider `openrouter`, apiName `anthropic/claude-sonnet-5`
+ *
+ * so the test is the provider OR the vendor prefix on the wire name — both read
+ * off the catalogue row, which is the one place a model is described.
+ *
+ * `apiName` and not `label`: the label is prose for a picker and nothing stops
+ * it being reworded. The wire name is the thing the vendor answers to.
+ */
+export function isClaudeModel(model: Pick<Model, "provider" | "apiName">): boolean {
+  return model.provider === "anthropic" || model.apiName.startsWith("anthropic/");
+}
+
 export function modelsFor(componentId: ComponentId): Model[] {
   const component = COMPONENTS_BY_ID.get(componentId);
   if (!component) return [];

@@ -1920,6 +1920,7 @@ export type Database = {
           status: string
           tokens_in: number
           tokens_out: number
+          wants_claude_md: boolean
           workflow_row: string | null
         }
         Insert: {
@@ -1944,6 +1945,7 @@ export type Database = {
           status?: string
           tokens_in?: number
           tokens_out?: number
+          wants_claude_md?: boolean
           workflow_row?: string | null
         }
         Update: {
@@ -1968,6 +1970,7 @@ export type Database = {
           status?: string
           tokens_in?: number
           tokens_out?: number
+          wants_claude_md?: boolean
           workflow_row?: string | null
         }
         Relationships: [

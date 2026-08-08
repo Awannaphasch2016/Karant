@@ -1701,6 +1701,9 @@
       "download": "ดาวน์โหลด",
       "ranBetween": "เริ่ม {from} สิ้นสุด {to}",
       "startedAt": "เริ่ม {at}"
-    }
+    },
+    "claudeMd": "สร้าง CLAUDE.md ด้วย",
+    "claudeMdHint": "คำสั่งสำหรับ Claude Code ที่รากของ repository ที่สร้างขึ้น — สแต็ก คำสั่ง ตำแหน่งของไฟล์ และสิ่งที่ไม่ควรสมมติ",
+    "claudeMdOnlyClaude": "เสนอเฉพาะเมื่อใช้โมเดล Claude เท่านั้น CLAUDE.md คือไฟล์คำสั่งของ Claude Code — ใน repository ที่ไม่มีใครเปิดด้วยโปรแกรมนี้ ไฟล์นั้นก็เป็นเพียงขยะที่มีชื่อน่าเชื่อถือ"
   }
 }

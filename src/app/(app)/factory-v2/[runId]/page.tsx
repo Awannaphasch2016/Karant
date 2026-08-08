@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getT } from "@/lib/i18n/dictionary";
 import { createClient } from "@/lib/supabase/server";
-import { COMPONENTS_BY_ID, modelsFor, resolveModel } from "@/lib/ai/catalogue";
+import { COMPONENTS_BY_ID, modelsFor, resolveModel, isClaudeModel } from "@/lib/ai/catalogue";
 import { downloadUrl } from "@/lib/factory/engine";
 import { ARCHIVE_MEDIA_TYPE } from "@/lib/factory/formats";
 import { WORKFLOW_TYPES, STATION_NOTE_PREFIX, functionNumber } from "@/lib/factory/v2-model";
@@ -61,7 +61,7 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
   const { data: run } = await supabase
     .from("runs")
     .select(
-      "id, workflow_row, prompt, status, current_function, segment_no, open_items, project_id, spend_usd, created_at, ended_at",
+      "id, workflow_row, prompt, status, current_function, segment_no, open_items, project_id, spend_usd, created_at, ended_at, wants_claude_md",
     )
     .eq("id", runId)
     .maybeSingle();
@@ -198,7 +198,7 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
   const component = COMPONENTS_BY_ID.get("factory_v2");
   const modelOptions = modelsFor("factory_v2")
     .filter((m) => m.readiness !== "not_ready" && !component?.heldModels?.[m.id])
-    .map((m) => ({ id: m.id, label: m.label }));
+    .map((m) => ({ id: m.id, label: m.label, isClaude: isClaudeModel(m) }));
 
   return (
     <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-5xl mx-auto w-full">
@@ -240,6 +240,9 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
           openItems,
           outputs,
           spend: Number(run.spend_usd ?? 0),
+          /* Read back off the row. It was chosen once, at Start, and Execute
+             may not run until after the tab that chose it has gone. */
+          wantsClaudeMd: Boolean(run.wants_claude_md),
         }}
       />
     </div>

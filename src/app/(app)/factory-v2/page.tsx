@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getT } from "@/lib/i18n/dictionary";
 import { getCurrentOrg } from "@/lib/org/current";
 import { createClient } from "@/lib/supabase/server";
-import { COMPONENTS_BY_ID, modelsFor, resolveModel } from "@/lib/ai/catalogue";
+import { COMPONENTS_BY_ID, modelsFor, resolveModel, isClaudeModel } from "@/lib/ai/catalogue";
 import { downloadUrl } from "@/lib/factory/engine";
 import { WORKFLOW_TYPES, workflowLabelKey } from "@/lib/factory/v2-model";
 import { ARCHIVE_MEDIA_TYPE } from "@/lib/factory/formats";
@@ -146,7 +146,10 @@ export default async function FactoryV2Page({
   const component = COMPONENTS_BY_ID.get("factory_v2");
   const modelOptions = modelsFor("factory_v2")
     .filter((m) => m.readiness !== "not_ready" && !component?.heldModels?.[m.id])
-    .map((m) => ({ id: m.id, label: m.label }));
+    /* `isClaude` is computed HERE, from the catalogue row, so the browser never
+       has to pattern-match a model id. The checkbox it gates is a per-model
+       affordance and the rule for it lives in exactly one place. */
+    .map((m) => ({ id: m.id, label: m.label, isClaude: isClaudeModel(m) }));
 
   return (
     <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-5xl mx-auto w-full">

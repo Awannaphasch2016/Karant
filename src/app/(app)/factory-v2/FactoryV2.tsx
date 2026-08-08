@@ -68,7 +68,19 @@ function stepsFor(w: WorkflowType): Step[] {
 }
 
 export type ProjectOption = { id: string; name: string; status: string };
-export type ModelOption = { id: string; label: string };
+export type ModelOption = {
+  id: string;
+  label: string;
+  /**
+   * Whether this is a Claude model, decided on the SERVER from the catalogue.
+   *
+   * The browser never pattern-matches a model id: two routes reach the same
+   * weights and they do not look alike (`claude-sonnet-5` direct,
+   * `anthropic/claude-sonnet-5` through OpenRouter), so a `startsWith("claude")`
+   * here would grey the checkbox out for half of them.
+   */
+  isClaude: boolean;
+};
 
 /**
  * A run picked back up, rebuilt from the database and R2.
@@ -88,6 +100,8 @@ export type ResumeState = {
   openItems: string[];
   outputs: Record<number, string>;
   spend: number;
+  /** Read off the run, not remembered — the tab that chose it may be gone. */
+  wantsClaudeMd: boolean;
 };
 
 export function FactoryV2({
@@ -133,6 +147,28 @@ export function FactoryV2({
   const [brief, setBrief] = useState(resume?.brief ?? "");
   const [projectId, setProjectId] = useState(resume?.projectId ?? projects[0]?.id ?? "");
   const [modelId, setModelId] = useState(defaultModelId ?? models[0]?.id ?? "");
+  /*
+    ---------------------------------------------------------------------------
+    PRODUCE A `CLAUDE.md`?
+    ---------------------------------------------------------------------------
+
+    Offered only when a Claude model is running the line, because that file is
+    Claude Code's instruction file: writing one into a repository nobody will
+    open with Claude Code is clutter with a confident name.
+
+    GREYED, NOT HIDDEN. A control that vanishes when the model changes reads as
+    a rendering glitch — somebody who ticked it, switched model to compare
+    prices and looked back would find no trace of the option and no way to know
+    whether their tick still counted. Disabled with the reason printed says
+    which model would bring it back.
+
+    The tick is NOT cleared when the model changes. It stays, greyed, and is
+    ignored while a non-Claude model is selected — switching back restores the
+    choice rather than silently discarding it. What reaches the server is
+    `wantsClaudeMd && modelIsClaude`, computed in one place below, so the
+    disabled state cannot be worked around by changing the model after ticking.
+  */
+  const [wantsClaudeMd, setWantsClaudeMd] = useState(resume?.wantsClaudeMd ?? false);
   /*
     The run's id once it exists in `runs`. Null means nothing was persisted —
     which is the honest state before Start, and the state the page stays in if
@@ -193,6 +229,11 @@ export function FactoryV2({
     the moment they choose to continue paying.
   */
   const [paused, setPaused] = useState(Boolean(resume));
+
+  const modelIsClaude = Boolean(models.find((m) => m.id === modelId)?.isClaude);
+  /* One expression, read by the UI and by the only thing that sends it. A
+     second copy of this `&&` is how a greyed control ends up taking effect. */
+  const claudeMdRequested = wantsClaudeMd && modelIsClaude;
 
   const workflow = WORKFLOW_TYPES.find((w) => w.id === selectedId) ?? null;
   const steps = useMemo(() => (workflow ? stepsFor(workflow) : []), [workflow]);
@@ -430,7 +471,10 @@ export function FactoryV2({
       while a round trip completes.
     */
     startTransition(async () => {
-      const r = await startRun({ workflowId: id, projectId, brief, modelId: modelId || null });
+      const r = await startRun({
+        workflowId: id, projectId, brief, modelId: modelId || null,
+        wantsClaudeMd: claudeMdRequested,
+      });
       if (!r.ok) { setError(r.message); setPaused(true); return; }
       setRunId(r.runId);
     });
@@ -521,6 +565,25 @@ export function FactoryV2({
               ))}
             </select>
             <span className="k-muted text-[11px] leading-relaxed">{t("factoryV2.modelHint")}</span>
+
+            <label
+              className="flex items-start gap-2 mt-1.5"
+              style={{ opacity: modelIsClaude ? 1 : 0.45, cursor: modelIsClaude ? "pointer" : "not-allowed" }}
+            >
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={wantsClaudeMd}
+                disabled={!modelIsClaude}
+                onChange={(e) => setWantsClaudeMd(e.target.checked)}
+              />
+              <span className="text-xs leading-relaxed">
+                {t("factoryV2.claudeMd")}
+                <span className="k-muted block mt-0.5">
+                  {t(modelIsClaude ? "factoryV2.claudeMdHint" : "factoryV2.claudeMdOnlyClaude")}
+                </span>
+              </span>
+            </label>
           </label>
         </section>
 

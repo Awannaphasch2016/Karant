@@ -18,7 +18,7 @@ import { resolveModel } from "@/lib/ai/catalogue";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
 import { putArtifact, putBytes, downloadUrl } from "@/lib/factory/engine";
 import { validateBundle, type ProposedFile } from "@/lib/factory/bundle";
-import { V2_BUNDLE_SYSTEM } from "@/lib/factory/v2-bundle";
+import { V2_BUNDLE_SYSTEM, CLAUDE_MD_INSTRUCTION } from "@/lib/factory/v2-bundle";
 import { buildZip } from "@/lib/factory/zip";
 import { workflowOutputKey, toSafeStem } from "@/lib/factory/key";
 import { ARCHIVE_MEDIA_TYPE, mediaTypeFor } from "@/lib/factory/formats";
@@ -88,6 +88,16 @@ export async function startRun(input: {
   projectId: string;
   brief: string;
   modelId: string | null;
+  /**
+   * Produce a `CLAUDE.md` at the root of the generated repository.
+   *
+   * Written to the run rather than carried in the browser: it is chosen once,
+   * at Start, and consumed at station 8 — which may run five times, and may run
+   * after the tab that chose it has been closed and the run resumed from
+   * `/factory-v2/[runId]`. A resumed run rebuilds itself from `runs` and R2 and
+   * from nothing else.
+   */
+  wantsClaudeMd?: boolean;
 }): Promise<StartResult> {
   const t = await getT();
   const supabase = await createClient();
@@ -129,6 +139,7 @@ export async function startRun(input: {
       prompt: brief,
       status: "running",
       current_function: first,
+      wants_claude_md: Boolean(input.wantsClaudeMd),
     })
     .select("id")
     .single();
@@ -407,7 +418,7 @@ export async function runStation(input: {
 
   const { data: run, error: runError } = await supabase
     .from("runs")
-    .select("id, org_id, client_id, project_id, spend_usd, budget_usd, open_items, no_progress_iterations, segment_no")
+    .select("id, org_id, client_id, project_id, spend_usd, budget_usd, open_items, no_progress_iterations, segment_no, wants_claude_md")
     .eq("id", input.runId)
     .maybeSingle();
   if (runError || !run) {
@@ -450,6 +461,20 @@ export async function runStation(input: {
     return { ok: false, message: t("factoryV2.error.loopCapped", { n: String(MAX_EXECUTE_ITERATIONS) }) };
   }
 
+  /*
+    THE PREFERENCE IS READ OFF THE ROW, NOT TAKEN AS AN ARGUMENT.
+
+    `runStation` is called by a browser, and a browser that could pass this
+    would be a browser that could set it on any run — including one somebody
+    else started, and on every pass regardless of what was chosen at Start.
+    The column is written once, by `startRun`, under the same RLS as the row.
+
+    Every pass gets the instruction, not just the first: Execute returns the
+    COMPLETE file set each turn and files it does not mention are dropped, so a
+    CLAUDE.md asked for on pass 1 and not mentioned on pass 2 would vanish.
+  */
+  const wantsClaudeMd = Boolean(run.wants_claude_md);
+
   const openBlock = openItems.length
     ? "\n\nOpen items, by id — close what you finish:\n" +
       openItems.map((o) => `  ${o.id}  ${o.text}`).join("\n")
@@ -457,7 +482,9 @@ export async function runStation(input: {
 
   const call = await callModel({
     modelId: resolved.model.id,
-    system: isExecute ? EXECUTE_SYSTEM : SYSTEM,
+    system: isExecute
+      ? EXECUTE_SYSTEM + (wantsClaudeMd ? CLAUDE_MD_INSTRUCTION : "")
+      : SYSTEM,
     maxTokens: isExecute ? 16000 : 1200,
     messages: [
       {

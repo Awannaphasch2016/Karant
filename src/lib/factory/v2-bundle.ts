@@ -86,3 +86,51 @@ export const V2_BUNDLE_SYSTEM = [
   "   Never write that something works, passes, is tested or is production-ready.",
   "   Do not write a comment claiming anything was verified. Say what you wrote.",
 ].join("\n");
+
+/**
+ * Appended to the Execute prompt when the run asked for a `CLAUDE.md`.
+ *
+ * -----------------------------------------------------------------------------
+ * WHY THIS IS AN APPENDED BLOCK AND NOT A SECOND PROMPT
+ * -----------------------------------------------------------------------------
+ *
+ * Everything in `V2_BUNDLE_SYSTEM` still applies — the stack rule, the path
+ * rules, the file cap, and the paragraph about what has not been done. A second
+ * prompt would be a second copy of all of it, and the copies would drift on the
+ * next edit to either.
+ *
+ * -----------------------------------------------------------------------------
+ * WHAT THE FILE IS FOR, WHICH IS NOT "DOCUMENTATION"
+ * -----------------------------------------------------------------------------
+ *
+ * `CLAUDE.md` is read by Claude Code as INSTRUCTIONS every time somebody opens
+ * that repository. A README describes the project to a person; this tells an
+ * agent what to do and what not to. Asking for "documentation" produces a
+ * second README, which is worse than nothing: it is a file that looks
+ * authoritative and says the same thing twice.
+ *
+ * The last rule is the one that matters most. A CLAUDE.md asserting that the
+ * suite passes would be read as fact by the next agent to open the repository,
+ * and that agent has no way to check — it would inherit a claim nobody ever
+ * verified, from a file whose whole purpose is to be believed.
+ */
+export const CLAUDE_MD_INSTRUCTION = [
+  "",
+  "ALSO PRODUCE `CLAUDE.md` AT THE ROOT.",
+  "",
+  "It is read by Claude Code as instructions every time somebody opens this",
+  "repository. It is not a second README: a README describes the project to a",
+  "person, this tells an agent how to work in it. Cover, briefly:",
+  "",
+  "  · what the project is, and the stack it is actually written in",
+  "  · the commands that matter, taken from the scripts you put in the manifest",
+  "  · where things live — which directory holds what, and why",
+  "  · the conventions a change should follow to look like the rest of the code",
+  "  · what is deliberately NOT here, and what a reader should not assume",
+  "",
+  "State plainly, in it, that nothing in this repository has been installed,",
+  "built, started or exercised by anybody, and that the next person to open it",
+  "should assume nothing about whether it does what it says. Do not write that",
+  "any part of it has been checked. The next agent to read this file cannot",
+  "verify a claim you make in it, and will act on it anyway.",
+].join("\n");

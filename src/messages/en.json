@@ -1701,6 +1701,9 @@
       "download": "Download",
       "ranBetween": "Started {from}, ended {to}",
       "startedAt": "Started {at}"
-    }
+    },
+    "claudeMd": "Also produce a CLAUDE.md",
+    "claudeMdHint": "Instructions for Claude Code at the root of the generated repository — the stack, the commands, where things live, and what not to assume.",
+    "claudeMdOnlyClaude": "Only offered when a Claude model is running the line. CLAUDE.md is Claude Code's instruction file; in a repository nobody opens with it, the file is clutter with a confident name."
   }
 }
