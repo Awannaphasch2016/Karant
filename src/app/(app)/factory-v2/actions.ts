@@ -19,10 +19,10 @@ import { recordUsage, usageKey } from "@/lib/usage/ledger";
 import { putArtifact, putBytes, downloadUrl } from "@/lib/factory/engine";
 import { validateBundle, type ProposedFile } from "@/lib/factory/bundle";
 import { V2_BUNDLE_SYSTEM } from "@/lib/factory/v2-bundle";
-import { buildZip, type ZipFile } from "@/lib/factory/zip";
+import { buildZip } from "@/lib/factory/zip";
 import { workflowOutputKey, toSafeStem } from "@/lib/factory/key";
 import { ARCHIVE_MEDIA_TYPE, mediaTypeFor } from "@/lib/factory/formats";
-import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
+import { composeRepo } from "@/lib/factory/v2-repo";
 import {
   applyLoopTurn,
   MAX_EXECUTE_ITERATIONS,
@@ -805,12 +805,9 @@ export async function packageRun(input: {
     EVERYTHING FROM R2, NOTHING FROM THE BROWSER.
 
     This used to take the station notes as an argument, which meant a run packed
-    after a refresh produced an archive with output/ and an empty docs/. Now
-    both halves are read back from storage, so the archive is the same whoever
-    packs it and whenever.
-
-    `docs/` filenames are already `docs/NN-station.md`; deliverables are not, and
-    are placed under `output/`.
+    after a refresh produced an archive with the deliverables and an empty
+    docs/. Now both halves are read back from storage, so the archive is the
+    same whoever packs it and whenever.
   */
   const { data: allFiles } = await supabase
     .from("workflow_artifacts")
@@ -824,41 +821,11 @@ export async function packageRun(input: {
 
   const stem = toSafeStem(input.workflowId || "workflow");
 
-  const readme = [
-    `# ${stem}`, ``,
-    AI_DRAFT_BANNER, ``,
-    `## Brief`, ``, input.brief, ``,
-    `## What is in here`, ``,
-    ...stored.map((f) => `- \`output/${f.filename}\` — generated`),
-    ...notes.map((f) => `- \`${archivePathForNote(f.filename as string)}\` — what a station produced`),
-    ``,
-    `## How it was produced`, ``,
-    `A Factory V2 run of the \`${run.workflow_row}\` production line. Each station`,
-    `below produced the file beside it; a person decided at every gate the line`,
-    `carries.`,
-    ``,
-    `## What was NOT checked`, ``,
-    `This was not run, not built, not installed, not tested and not reviewed by a`,
-    `person before it was written. Karant has no execution environment: it cannot`,
-    `run code, run a test suite, build, or deploy. Nothing here is evidence that`,
-    `the code works.`,
-    ``, `Run \`${input.runId}\`.`,
-  ].join("\n");
-
-  /*
-    The trailing newline is written, not produced by an empty last element.
-    `no-empty-tail-separator` flags an array ending in "" because that is the
-    shape of a splitter ladder, and a ladder ending in "" splits Thai
-    mid-cluster. Saying it costs four characters and trips nothing.
-  */
-  const gitignore =
-    ["node_modules/", ".DS_Store", "Thumbs.db", "*.log", ".env", ".env.*"].join("\n") + "\n";
-
   /* Fetched from R2 rather than held in memory: the run may have produced more
      than fits comfortably in one action's arguments, and the bytes in storage
      are the ones the archive should contain. */
-  const outputs: ZipFile[] = [];
-  const docs: ZipFile[] = [];
+  const deliverables: { path: string; content: string }[] = [];
+  const docs: { path: string; content: string }[] = [];
   for (const f of [...stored, ...notes]) {
     const res = await fetch(downloadUrl(f.r2_key as string, f.filename as string, "text/plain"));
     if (!res.ok) {
@@ -867,15 +834,29 @@ export async function packageRun(input: {
     const content = await res.text();
     const name = f.filename as string;
     if (name.startsWith(STATION_NOTE_PREFIX)) docs.push({ path: archivePathForNote(name), content });
-    else outputs.push({ path: `output/${name}`, content });
+    else deliverables.push({ path: name, content });
   }
 
-  const files: ZipFile[] = [
-    { path: "README.md", content: readme },
-    { path: ".gitignore", content: gitignore },
-    ...outputs,
-    ...docs,
-  ];
+  /*
+    THE DELIVERABLES ARE THE ROOT.
+
+    They used to sit under `output/`, which is a sensible layout for a document
+    and the wrong one for a repository: `output/package.json` is not a Node
+    project, `npm install` at the root finds nothing, and the first job of
+    whoever receives it is to move every file up one level.
+
+    README.md and .gitignore are composed rather than copied, because at the
+    root they can now collide with files the model wrote — and both sides are
+    kept. See v2-repo.ts for what happens to each.
+  */
+  const { files } = composeRepo({
+    stem,
+    brief: input.brief,
+    line: (run.workflow_row as string) ?? "",
+    runId: input.runId,
+    deliverables,
+    notes: docs,
+  });
 
   const archiveName = `${stem}.zip`;
   const archive = buildZip(files);

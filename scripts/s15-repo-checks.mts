@@ -1,0 +1,176 @@
+/**
+ * The folder a Factory V2 run hands over.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY THIS IS WORTH A SUITE
+ * ---------------------------------------------------------------------------
+ *
+ * `composeRepo` decides what a person receives, and every failure mode here is
+ * silent: a dropped README looks like a model that did not write one, a
+ * collision resolved by overwriting looks like a file that never existed, and a
+ * "How to run" section derived from nothing looks exactly like one derived from
+ * the manifest. None of it throws. All of it is pure, so it can be asked
+ * directly rather than inferred from an archive.
+ *
+ * Run: npm run repo-checks
+ */
+import { composeRepo, howToRun } from "../src/lib/factory/v2-repo.ts";
+
+let passed = 0;
+let failed = 0;
+const problems: string[] = [];
+const check = (name: string, ok: boolean, detail?: string) => {
+  if (ok) { passed++; console.log(`  \x1b[32mPASS\x1b[0m  ${name}${detail ? `  —  ${detail}` : ""}`); }
+  else { failed++; problems.push(name); console.log(`  \x1b[31mFAIL\x1b[0m  ${name}${detail ? `  —  ${detail}` : ""}`); }
+};
+
+const NOTES = [
+  { path: "docs/03-interpret.md", content: "what was asked" },
+  { path: "docs/08-execute.md", content: "what was built" },
+];
+
+const base = {
+  stem: "feature_development",
+  brief: "build a calculator with Next.js",
+  line: "feature_development",
+  runId: "7450ad44-9e56-4eba-a88b-a06886fc28c0",
+};
+
+const pathsOf = (r: { files: { path: string }[] }) => r.files.map((f) => f.path);
+const contentOf = (r: { files: { path: string; content: string }[] }, p: string) =>
+  r.files.find((f) => f.path === p)?.content ?? "";
+
+console.log("\nThe deliverables are the root\n");
+
+/*
+  THE REGRESSION THIS SUITE EXISTS FOR. Everything used to be prefixed
+  `output/`, so `npm install` at the root of the archive found no manifest.
+*/
+const plain = composeRepo({
+  ...base,
+  deliverables: [
+    { path: "package.json", content: '{"scripts":{"dev":"next dev","build":"next build"}}' },
+    { path: "app/page.tsx", content: "export default function Page() {}" },
+  ],
+  notes: NOTES,
+});
+
+check("package.json is at the ROOT, not under output/",
+  pathsOf(plain).includes("package.json") && !pathsOf(plain).some((p) => p.startsWith("output/")),
+  pathsOf(plain).join(" · "));
+check("a nested source path keeps its tree",
+  pathsOf(plain).includes("app/page.tsx"));
+check("docs/ still holds the station notes",
+  pathsOf(plain).filter((p) => p.startsWith("docs/")).length === 2);
+check("README.md and .gitignore are always produced",
+  pathsOf(plain).includes("README.md") && pathsOf(plain).includes(".gitignore"));
+check("README comes first, docs/ last",
+  pathsOf(plain)[0] === "README.md" && pathsOf(plain)[1] === ".gitignore"
+    && pathsOf(plain).at(-1)!.startsWith("docs/"),
+  pathsOf(plain).join(" · "));
+check("nothing is renamed when nothing collides", plain.renamed.length === 0);
+check("the inventory lists README.md and .gitignore too",
+  contentOf(plain, "README.md").includes("- `README.md`")
+    && contentOf(plain, "README.md").includes("- `.gitignore`"),
+  "they are composed after the list is built, so they were missing from it");
+
+console.log("\nHow to run, READ OFF THE FILES\n");
+
+check("a manifest with a dev script yields npm install then npm run dev",
+  contentOf(plain, "README.md").includes("npm install")
+    && contentOf(plain, "README.md").includes("npm run dev"));
+check("...and every script is listed with its command",
+  contentOf(plain, "README.md").includes("`npm run build` — `next build`"));
+
+/* A project whose manifest has `start` and no `dev` must not be told to run
+   `npm run dev`. Naming a script that is not there sends somebody to a
+   terminal to watch a command fail. */
+const startOnly = howToRun([{ path: "package.json", content: '{"scripts":{"start":"node server.js"}}' }]);
+check("a manifest with start and no dev names START",
+  startOnly.includes("npm run start") && !startOnly.some((l) => l === "npm run dev"),
+  startOnly.filter((l) => l.startsWith("npm")).join(" · "));
+
+const noScripts = howToRun([{ path: "package.json", content: '{"name":"x"}' }]);
+check("a manifest with NO scripts says so rather than inventing one",
+  noScripts.some((l) => l.includes("declares no scripts"))
+    && !noScripts.some((l) => l.startsWith("npm run ")),
+  "an invented script is the most confident kind of wrong");
+
+const broken = howToRun([{ path: "package.json", content: "{ not json" }]);
+check("a manifest that does not parse is reported, not guessed at",
+  broken.some((l) => l.includes("not valid JSON")));
+
+const staticSite = howToRun([{ path: "index.html", content: "<html></html>" }]);
+check("no manifest but an index.html says to open it",
+  staticSite.some((l) => l.includes("index.html") && l.includes("Open")),
+  staticSite.join(" "));
+
+const nothing = howToRun([{ path: "notes.txt", content: "x" }]);
+check("neither one says the files do not state it",
+  nothing.some((l) => l.includes("not stated by the files themselves")),
+  "silence here would read as 'there is nothing to run'");
+
+console.log("\nCollisions keep BOTH sides\n");
+
+const clash = composeRepo({
+  ...base,
+  deliverables: [
+    { path: "README.md", content: "# Calculator\n\nA keypad and a history panel." },
+    { path: ".gitignore", content: "coverage/\nnode_modules/\n# a comment\n" },
+    { path: "package.json", content: '{"scripts":{"dev":"next dev"}}' },
+  ],
+  notes: NOTES,
+});
+
+const readme = contentOf(clash, "README.md");
+check("the model's README content is KEPT, under its own heading",
+  readme.includes("A keypad and a history panel.") && readme.includes("Notes written by the run"),
+  "dropping it would look like a model that never wrote one");
+check("...and Karant's provenance is still in the same file",
+  readme.includes("Run `7450ad44-9e56-4eba-a88b-a06886fc28c0`.")
+    && readme.includes("What was NOT checked"));
+check("the draft banner survives a model-authored README",
+  readme.includes("AI draft"),
+  "the one line that must not be editable away by a model writing its own README");
+
+const ignore = contentOf(clash, ".gitignore");
+check(".gitignore is MERGED, not replaced",
+  ignore.includes("coverage/") && ignore.includes("node_modules/") && ignore.includes(".next/"),
+  "Karant's entries plus the model's extras");
+check("...with no duplicate line",
+  ignore.split("\n").filter((l) => l === "node_modules/").length === 1,
+  "node_modules/ is in both lists");
+check("...and the model's comments are dropped",
+  !ignore.includes("# a comment"),
+  "a comment out of context reads as Karant's opinion about a directory it never saw");
+
+/* An ordinary collision — one neither side composes. Nothing may vanish. */
+const twin = composeRepo({
+  ...base,
+  deliverables: [{ path: "docs/03-interpret.md", content: "the MODEL wrote this" }],
+  notes: [{ path: "docs/03-interpret.md", content: "the STATION wrote this" }],
+});
+check("two files wanting one path both survive",
+  twin.files.length === 4 && pathsOf(twin).includes("docs/03-interpret-2.md"),
+  pathsOf(twin).join(" · "));
+check("...and the rename is REPORTED in the README",
+  twin.renamed.length === 1 && contentOf(twin, "README.md").includes("were moved rather than dropped"),
+  "a silent rename is a file somebody cannot find");
+
+console.log("\nCanaries\n");
+
+check("CANARY: a repo with no deliverables still composes",
+  composeRepo({ ...base, deliverables: [], notes: NOTES }).files.length === 4,
+  "README + .gitignore + two notes");
+check("CANARY: an empty brief does not produce an empty section",
+  contentOf(composeRepo({ ...base, brief: "   ", deliverables: [], notes: [] }), "README.md")
+    .includes("no brief was recorded"));
+check("CANARY: the README makes no claim the product cannot support",
+  !/\b(all tests? pass|production[- ]ready|fully tested|verified working|build succeeded)\b/i
+    .test(contentOf(plain, "README.md")),
+  "the same phrases scripts/guards.mjs refuses in src/");
+
+console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
+if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
+console.log();
+process.exit(failed ? 1 : 0);
