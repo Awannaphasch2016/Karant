@@ -16,6 +16,7 @@ import {
   modelStations,
   type WorkflowType,
 } from "@/lib/factory/v2-model";
+import { MAX_EXECUTE_ITERATIONS } from "@/lib/factory/v2-loop";
 
 /**
  * The Grand Unified Human Work Model, walkable.
@@ -68,11 +69,32 @@ function stepsFor(w: WorkflowType): Step[] {
 export type ProjectOption = { id: string; name: string; status: string };
 export type ModelOption = { id: string; label: string };
 
+/**
+ * A run picked back up, rebuilt from the database and R2.
+ *
+ * Its presence changes what this component IS: with it there is no chooser and
+ * no new row, only the run that already exists, continuing from where it
+ * stopped. Everything here was read from storage — none of it survived in a
+ * browser, which is the whole reason this type exists.
+ */
+export type ResumeState = {
+  runId: string;
+  workflowId: string;
+  brief: string;
+  projectId: string;
+  station: number;
+  pass: number;
+  openItems: string[];
+  outputs: Record<number, string>;
+  spend: number;
+};
+
 export function FactoryV2({
   projects,
   models,
   defaultModelId,
   modelHoldReason,
+  resume,
 }: {
   projects: ProjectOption[];
   models: ModelOption[];
@@ -80,10 +102,21 @@ export function FactoryV2({
   defaultModelId: string | null;
   /** Set when the component or the chosen model is held — see catalogue.ts. */
   modelHoldReason: string | null;
+  /** Present on /factory-v2/[runId]. Absent on the start page. */
+  resume?: ResumeState;
 }) {
   const t = useT();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [step, setStep] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(resume?.workflowId ?? null);
+  /* The step INDEX into this line's station list, derived from the station
+     number the database holds. A station the line does not use resolves to -1,
+     which would silently restart the run — so it falls back to the beginning
+     and the page says nothing false. */
+  const [step, setStep] = useState(() => {
+    if (!resume) return 0;
+    const w = WORKFLOW_TYPES.find((x) => x.id === resume.workflowId);
+    const i = w ? w.uses.indexOf(resume.station) : -1;
+    return i >= 0 ? i : 0;
+  });
   const [recorded, setRecorded] = useState<Record<string, boolean>>({});
   /*
     The brief rides along, and is never sent anywhere.
@@ -96,25 +129,37 @@ export function FactoryV2({
     Deliberately not part of `reset()`. Starting the same request again is the
     common case; retyping it is friction with no purpose.
   */
-  const [brief, setBrief] = useState("");
-  const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
+  const [brief, setBrief] = useState(resume?.brief ?? "");
+  const [projectId, setProjectId] = useState(resume?.projectId ?? projects[0]?.id ?? "");
   const [modelId, setModelId] = useState(defaultModelId ?? models[0]?.id ?? "");
   /*
     The run's id once it exists in `runs`. Null means nothing was persisted —
     which is the honest state before Start, and the state the page stays in if
     the insert was refused.
   */
-  const [runId, setRunId] = useState<string | null>(null);
+  const [runId, setRunId] = useState<string | null>(resume?.runId ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
   /* Station output, keyed by station number. Held here and nowhere else — the
      text is not persisted, and the page says so rather than implying storage. */
-  const [outputs, setOutputs] = useState<Record<number, string>>({});
+  const [outputs, setOutputs] = useState<Record<number, string>>(resume?.outputs ?? {});
   const [working, setWorking] = useState(false);
-  const [spend, setSpend] = useState(0);
+  const [spend, setSpend] = useState(resume?.spend ?? 0);
   const [storedFiles, setStoredFiles] = useState<string[]>([]);
   const [repo, setRepo] = useState<{ filename: string; url: string; bytes: number } | null>(null);
   const [packing, setPacking] = useState(false);
+  /*
+    Seconds since this station started calling a model.
+
+    A sweeping bar says "something is happening"; it cannot say "for how long".
+    On a call that runs 60 to 90 seconds that difference matters — at 40 seconds
+    a person wants to know whether to keep waiting, and a bar that has looked
+    identical since the start answers nothing.
+
+    It is also the fallback: `prefers-reduced-motion` switches the sweep off, and
+    a number that keeps changing is the honest signal that survives.
+  */
+  const [elapsed, setElapsed] = useState(0);
   /*
     Execute's loop state. `pass` counts turns of station 8; `openItems` is what
     the run still has to do, as the model last reported it.
@@ -123,12 +168,30 @@ export function FactoryV2({
     Execute, which is the whole point of the recursion mark on that function —
     the other ten stations are done when they have produced once.
   */
-  const [pass, setPass] = useState(1);
-  const [openItems, setOpenItems] = useState<string[]>([]);
+  /*
+    The pass currently running — not the next one.
+
+    This held `iteration + 1` after every turn, so a finished fifth pass read
+    "Pass 6 of 5". The number a person is looking at should be the work in front
+    of them, and a counter that can exceed its own maximum is just wrong on its
+    face.
+  */
+  const [pass, setPass] = useState(resume?.pass ?? 1);
+  /* Reached the ceiling. Not an error — the passes were spent and produced
+     something; there are simply no more. */
+  const [cappedOut, setCappedOut] = useState(false);
+  const [openItems, setOpenItems] = useState<string[]>(resume?.openItems ?? []);
   const [executeDone, setExecuteDone] = useState(false);
   const [stalled, setStalled] = useState(false);
 
-  const [paused, setPaused] = useState(false);
+  /*
+    A RESUMED RUN STARTS PAUSED.
+
+    Landing on this page should not immediately spend money. Somebody arriving
+    from /agents wants to see where the run got to first; pressing Resume is
+    the moment they choose to continue paying.
+  */
+  const [paused, setPaused] = useState(Boolean(resume));
 
   const workflow = WORKFLOW_TYPES.find((w) => w.id === selectedId) ?? null;
   const steps = useMemo(() => (workflow ? stepsFor(workflow) : []), [workflow]);
@@ -178,6 +241,13 @@ export function FactoryV2({
     (isExecuteStation ? !executeDone : outputs[current.n] === undefined);
 
   const barRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!working && !packing) { setElapsed(0); return; }
+    setElapsed(0);
+    const id = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [working, packing]);
   useEffect(() => {
     if (!workflow || done || paused || halted || working || awaitingOutput) return;
     const id = setTimeout(() => setStep((s) => s + 1), STEP_MS);
@@ -225,7 +295,35 @@ export function FactoryV2({
   */
   useEffect(() => {
     if (!runId || !current || !needsModel) return;
+    /*
+      PAUSED MEANS PAUSED, INCLUDING THE MODEL CALL.
+
+      This gated the TIMER and not the call, so a resumed run — which lands
+      paused precisely so it does not spend on arrival — fired Execute the
+      instant the page rendered, and kept looping. Measured on a real run:
+      $0.0286 to $0.3606 while the header read "Paused".
+
+      A pause that stops the clock and not the spending is worse than no pause,
+      because the interface says the opposite of what is happening.
+    */
+    if (paused) return;
     if (working) return;
+    /*
+      THE CEILING IS ENFORCED HERE, BEFORE THE CALL.
+
+      `runStation` also refuses a pass beyond the ceiling, but it refuses by
+      returning an ERROR — which paused the run and put a red banner over work
+      that had completed perfectly well. Reaching the ceiling is a normal
+      ending: the passes were spent, they produced something, and the run should
+      carry on to Verify and package it.
+
+      So the client stops asking. The server guard stays as a backstop for a
+      caller that is not this page, and in normal flow it never fires.
+    */
+    if (isExecuteStation && pass >= MAX_EXECUTE_ITERATIONS && outputs[current.n] !== undefined) {
+      if (!executeDone) { setExecuteDone(true); setCappedOut(true); }
+      return;
+    }
     /* Every station but Execute runs once. Execute runs again until it is done. */
     if (outputs[current.n] !== undefined && !(isExecuteStation && !executeDone)) return;
     const station = current.n;
@@ -247,14 +345,14 @@ export function FactoryV2({
       if (r.charged) setSpend((s) => s + r.usd);
       if (r.done !== undefined) {
         setOpenItems(r.openItems ?? []);
-        setPass((r.iteration ?? 1) + 1);
+        setPass(Math.min((r.iteration ?? 1) + 1, MAX_EXECUTE_ITERATIONS));
         setExecuteDone(r.done);
         /* A stalled loop has raised an ask, so the run belongs to a person now.
            Pausing rather than finishing says that without pretending it failed. */
         if (r.askRaised) { setStalled(true); setPaused(true); }
       }
     });
-  }, [runId, current?.n, needsModel, executeDone, pass]);
+  }, [runId, current?.n, needsModel, executeDone, pass, paused]);
 
   useEffect(() => {
     if (!runId || !done) return;
@@ -279,17 +377,13 @@ export function FactoryV2({
   useEffect(() => {
     if (!runId || !done || repo || packing) return;
     setPacking(true);
+    /* No station text passed in: `packageRun` reads both the deliverables and
+       the notes back from R2, so the archive is the same whoever packs it and
+       whenever — including after a resume. */
     void packageRun({
       runId,
       workflowId: workflow?.id ?? "",
       brief: brief.trim(),
-      stations: Object.entries(outputs)
-        .map(([n, text]) => ({
-          station: Number(n),
-          name: FUNCTION_IDS[Number(n) - 1] ?? String(n),
-          text,
-        }))
-        .sort((a, b) => a.station - b.station),
     }).then((r) => {
       setPacking(false);
       if (!r.ok) { setError(r.message); return; }
@@ -323,6 +417,7 @@ export function FactoryV2({
     setStoredFiles([]);
     setRepo(null);
     setPass(1);
+    setCappedOut(false);
     setOpenItems([]);
     setExecuteDone(false);
     setStalled(false);
@@ -341,6 +436,9 @@ export function FactoryV2({
   }
 
   function reset() {
+    /* On a resumed run this would restart a row that already has spend and
+       artifacts against it, and re-run stations that are already paid for. */
+    if (resume) return;
     setStep(0);
     setRecorded({});
     setPaused(false);
@@ -349,6 +447,7 @@ export function FactoryV2({
     setStoredFiles([]);
     setRepo(null);
     setPass(1);
+    setCappedOut(false);
     setOpenItems([]);
     setExecuteDone(false);
     setStalled(false);
@@ -579,8 +678,11 @@ export function FactoryV2({
               {isExecuteStation && (
                 <div className="flex items-center gap-2 flex-wrap mb-1.5">
                   <span className="k-chip">{t("factoryV2.iteration", { n: pass, max: 5 })}</span>
-                  {executeDone && !stalled && (
+                  {executeDone && !stalled && !cappedOut && (
                     <span className="k-chip k-chip-verify">{t("factoryV2.loopDone")}</span>
+                  )}
+                  {cappedOut && (
+                    <span className="k-chip k-chip-quiet">{t("factoryV2.loopCeiling", { n: MAX_EXECUTE_ITERATIONS })}</span>
                   )}
                 </div>
               )}
@@ -594,11 +696,39 @@ export function FactoryV2({
                   </ul>
                 </div>
               )}
+              {cappedOut && (
+                <p className="text-xs mb-2 px-3 py-2 rounded leading-relaxed"
+                   style={{ background: "var(--stale-bg)", color: "var(--stale)" }}>
+                  {t("factoryV2.loopCeilingNote", { n: MAX_EXECUTE_ITERATIONS })}
+                </p>
+              )}
               {stalled && (
                 <p className="text-xs mb-2 px-3 py-2 rounded leading-relaxed"
                    style={{ background: "var(--crit-bg)", color: "var(--crit)" }}>
                   {t("factoryV2.loopStalled")}
                 </p>
+              )}
+              {/*
+                THE BAR IS KEYED ON `working`, NOT ON THE ABSENCE OF OUTPUT.
+
+                It used to render only when there was nothing to show, which is
+                wrong for the one station that runs more than once: on pass 2
+                the previous pass's text is already there, so the branch showing
+                output won that condition and a 90-second call ran with no
+                indication at all. Worse on a resumed run, where output is
+                present from the very first render.
+
+                So it is shown whenever a call is in flight, ABOVE whatever the
+                last pass produced — which stays visible, because reading it is
+                what a person does while waiting.
+              */}
+              {working && (
+                <div className="mb-2.5">
+                  <div className="k-working h-1 rounded" role="progressbar" aria-busy="true" />
+                  <p className="k-muted text-[11px] mt-1.5 k-tabular">
+                    {t("factoryV2.working", { seconds: elapsed })}
+                  </p>
+                </div>
               )}
               {outputs[current.n] !== undefined ? (
                 <>
@@ -609,9 +739,10 @@ export function FactoryV2({
                   <p className="k-muted text-[11px] mt-1.5 leading-relaxed">{t("factoryV2.draftNote")}</p>
                 </>
               ) : (
-                <div className="h-1 rounded overflow-hidden" style={{ background: "var(--line)" }}>
-                  <div style={{ height: "100%", width: "40%", background: "var(--verify)" }} />
-                </div>
+                /* Nothing produced yet and no call in flight — the station is
+                   queued behind something. The bar above covers the working
+                   case, so this is only the gap before it starts. */
+                !working && <div className="h-1 rounded" style={{ background: "var(--line)" }} />
               )}
             </div>
           )}
@@ -655,12 +786,20 @@ export function FactoryV2({
             above, which is the whole point. A button that merely repeated what
             the timer was about to do would put a human back at every station.
           */}
-          <div className="mt-4 h-[3px] rounded overflow-hidden" style={{ background: "var(--line)" }}>
-            <div
-              ref={barRef}
-              style={{ height: "100%", width: "0%", background: halted ? "var(--crit)" : "var(--verify)" }}
-            />
-          </div>
+          {/*
+            Two different bars, on purpose. This one fills over a KNOWN interval
+            — the pause between stations — so it is a real percentage. The one
+            above is indeterminate because a model call has no percentage. A
+            single bar doing both jobs would be lying half the time.
+          */}
+          {!working && (
+            <div className="mt-4 h-[3px] rounded overflow-hidden" style={{ background: "var(--line)" }}>
+              <div
+                ref={barRef}
+                style={{ height: "100%", width: "0%", background: halted ? "var(--crit)" : "var(--verify)" }}
+              />
+            </div>
+          )}
         </section>
       ) : (
         <section className="k-card p-5" style={{ borderLeft: "3px solid var(--ok, var(--verify))" }}>
@@ -699,7 +838,13 @@ export function FactoryV2({
                   </a>
                 </>
               ) : (
-                <div className="text-sm">{t("factoryV2.packaging")}</div>
+                <>
+                  <div className="text-sm">{t("factoryV2.packaging")}</div>
+                  <div className="k-working h-1 rounded mt-2" role="progressbar" aria-busy="true" />
+                  <p className="k-muted text-[11px] mt-1.5 k-tabular">
+                    {t("factoryV2.working", { seconds: elapsed })}
+                  </p>
+                </>
               )}
             </div>
           )}

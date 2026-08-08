@@ -82,7 +82,21 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
           <span className="k-muted text-xs">
             {project?.clients?.name} · {project?.name}
           </span>
-          <span className="ml-auto">
+          <span className="ml-auto flex items-center gap-2">
+            {/*
+              THE WAY BACK IN.
+
+              A live run was visible here and reachable from nowhere: the
+              workflow screen always started a new one, so a run left mid-flight
+              stayed `running` for ever. This link is the fix, and it is only
+              offered while the run is actually live — a finished run has
+              nothing to resume and the button would be a lie.
+            */}
+            {["queued", "running", "blocked_ask"].includes(run.status as string) && (
+              <Link href={`/factory-v2/${runId}`} className="k-btn text-xs px-3 py-1.5">
+                {t("factoryV2.resumeRun")}
+              </Link>
+            )}
             <StopButton runId={runId} status={run.status as string} />
           </span>
         </div>

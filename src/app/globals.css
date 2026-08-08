@@ -133,6 +133,36 @@ a:focus-visible {
 .k-dot-done    { background: var(--verify); }
 .k-dot-current { background: var(--verify); box-shadow: 0 0 0 3px var(--verify-bg); }
 
+/* An INDETERMINATE bar, for work of unknown length.
+
+   A model call at a Factory V2 station runs for 60 to 90 seconds. The bar that
+   was here was a static 40% block — motionless for a minute and a half, which
+   reads as a page that has stopped responding rather than one that is working.
+
+   Indeterminate rather than a percentage, because there is no percentage: the
+   call either has not returned or has. A fake progress bar that creeps to 90%
+   and waits is a lie about knowledge nobody has.
+
+   The rule below switches this off for prefers-reduced-motion, so the elapsed
+   seconds beside it carry the same signal without moving. That is why the
+   component renders both — one is not decoration for the other. */
+.k-working { position: relative; overflow: hidden; background: var(--line); }
+.k-working::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: var(--verify);
+  animation: k-sweep 1.4s ease-in-out infinite;
+}
+@keyframes k-sweep {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
+  /* With the sweep off, the bar would be an empty groove. Fill it so it still
+     reads as "in progress" beside the elapsed counter. */
+  .k-working::after { width: 100%; transform: none; }
 }

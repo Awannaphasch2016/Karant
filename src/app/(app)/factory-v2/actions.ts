@@ -4,12 +4,21 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/org/current";
 import { getT } from "@/lib/i18n/dictionary";
-import { WORKFLOW_TYPES, functionNumber, FUNCTION_IDS } from "@/lib/factory/v2-model";
+import {
+  WORKFLOW_TYPES,
+  functionNumber,
+  FUNCTION_IDS,
+  gateForStation,
+  stationNoteName,
+  STATION_NOTE_PREFIX,
+  archivePathForNote,
+} from "@/lib/factory/v2-model";
 import { callModel } from "@/lib/ai/client";
 import { resolveModel } from "@/lib/ai/catalogue";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
 import { putArtifact, putBytes, downloadUrl } from "@/lib/factory/engine";
-import { BUNDLE_SYSTEM, validateBundle, type ProposedFile } from "@/lib/factory/bundle";
+import { validateBundle, type ProposedFile } from "@/lib/factory/bundle";
+import { V2_BUNDLE_SYSTEM } from "@/lib/factory/v2-bundle";
 import { buildZip, type ZipFile } from "@/lib/factory/zip";
 import { workflowOutputKey, toSafeStem } from "@/lib/factory/key";
 import { ARCHIVE_MEDIA_TYPE, mediaTypeFor } from "@/lib/factory/formats";
@@ -276,10 +285,14 @@ const STATION_BRIEF: Record<string, string> = {
   plan:
     "Break the approach into ordered steps somebody else could carry out and check. Each step needs a visible finish condition.",
   /*
-    Execute does NOT use this table. It goes through `BUNDLE_SYSTEM`, the same
-    prompt gate 4 of the Factory uses, because its output is not prose — it is a
-    file list that has to survive `validateBundle` and land in R2 as separate
-    objects. One format for "a repository", not two.
+    Execute does NOT use this table. It goes through `V2_BUNDLE_SYSTEM`, because
+    its output is not prose — it is a file list that has to survive
+    `validateBundle` and land in R2 as separate objects.
+
+    Its OWN prompt, not the Factory's. `BUNDLE_SYSTEM` forbids a build step,
+    which is right for a document opened from `file://` and wrong for a
+    repository somebody clones — and reusing it is why a brief asking for
+    Next.js produced plain HTML. See v2-bundle.ts.
   */
   verify:
     "Check the artifact against the request. List what you verified BY READING, and separately list what cannot be verified without running it.",
@@ -340,7 +353,7 @@ const SYSTEM = [
 */
 
 const EXECUTE_SYSTEM = [
-  BUNDLE_SYSTEM,
+  V2_BUNDLE_SYSTEM,
   "",
   "THIS STATION RUNS MORE THAN ONCE. Return the JSON object described above with",
   "two extra keys:",
@@ -489,10 +502,47 @@ export async function runStation(input: {
   }
 
   /*
-    The TEXT is not stored. `run_events.payload` is capped at 8 KB by 0001, and
-    an artifact belongs in R2 behind `workflow_artifacts` — a separate piece of
-    work. What is recorded is that the station ran, on which model, and how much
-    it produced. The page says the text is not persisted rather than implying it.
+    ---------------------------------------------------------------------------
+    THE STATION'S TEXT IS STORED, AND IT IS NOT OPTIONAL
+    ---------------------------------------------------------------------------
+
+    It used to live only in the browser tab that started the run, which made a
+    run unresumable: navigate away and `status` stays `running` for ever, with
+    no way to reach the work again and no way to finish it. One was found stuck
+    at station 8 with money spent against it.
+
+    `run_events.payload` cannot hold it — 0001 caps it at 8 KB and Execute alone
+    produced 8,303 characters. So it goes to R2 as an ordinary artifact, at the
+    GATE its station belongs to, which is what `workflow_artifacts.stage` means.
+
+    A failure to store is NOT fatal. The station ran and was billed; losing the
+    note costs the archive a file and costs a resume its context, and neither is
+    worth discarding work already paid for. It is logged, and the resume path
+    treats a missing note as a station whose text is simply unknown.
+  */
+  try {
+    const noteName = stationNoteName(input.station);
+    const note = await putArtifact(run.org_id as string, input.runId, noteName, call.text);
+    /* Same reason as the bundle: Execute writes its note once per pass. */
+    await supabase.from("workflow_artifacts")
+      .delete().eq("run_id", input.runId).eq("filename", noteName);
+    await supabase.from("workflow_artifacts").insert({
+      org_id: run.org_id,
+      run_id: input.runId,
+      stage: gateForStation(input.station),
+      filename: noteName,
+      media_type: "text/markdown; charset=utf-8",
+      byte_size: note.bytes,
+      sha256: note.sha256,
+      r2_key: note.r2Key,
+    });
+  } catch (err) {
+    console.error("factory_v2: station note not stored", err instanceof Error ? err.message : err);
+  }
+
+  /*
+    The EVENT records that the station ran, on which model, and how much it
+    produced — the audit line, not the content.
   */
   const { error: eventError } = await supabase.from("run_events").insert({
     org_id: run.org_id,
@@ -563,6 +613,28 @@ export async function runStation(input: {
     for (const file of bundle.files) {
       try {
         const put = await putArtifact(run.org_id as string, input.runId, file.path, file.content);
+        /*
+          REPLACE, DO NOT PILE UP.
+
+          Execute returns the COMPLETE file set every pass, so pass 4 rewrites
+          the same R2 objects — one key per filename, by construction. The rows
+          were being inserted regardless, so a four-pass run ended with four
+          rows for index.html all pointing at the same object. The archive then
+          contained the file four times and /agents rendered duplicate React
+          keys, which is how this was noticed.
+
+          The delete is not checked for a row count on purpose: zero rows is the
+          correct and common answer on the first pass. What matters is that an
+          ERROR stops the insert rather than being written over.
+        */
+        const { error: clearError } = await supabase
+          .from("workflow_artifacts")
+          .delete()
+          .eq("run_id", input.runId)
+          .eq("filename", file.path);
+        if (clearError) {
+          return { ok: false, message: t("factoryV2.error.artifactRow", { error: clearError.message }) };
+        }
         const { error: rowError } = await supabase.from("workflow_artifacts").insert({
           org_id: run.org_id,
           run_id: input.runId,
@@ -639,18 +711,28 @@ export async function runStation(input: {
     */
     let askRaised = false;
     if (stalled) {
-      const { error: askError } = await supabase.from("asks").insert({
-        org_id: run.org_id,
-        client_id: run.client_id,
-        project_id: run.project_id,
-        run_id: input.runId,
-        reason: "loop",
-        headline: t("factoryV2.ask.loopHeadline", { n: String(nextOpen.length) }),
+      /*
+        THROUGH A FUNCTION, BECAUSE A BROWSER MAY NOT WRITE AN ASK.
+
+        This inserted directly and was refused: `permission denied for table
+        asks`. `authenticated` has SELECT and UPDATE and no INSERT, and 0001
+        says why above the column — every field on an ask is computed from an
+        observable property of the run, never asserted by whoever is asking.
+        Granting the insert would have made the refusal disappear and the
+        guarantee with it.
+
+        `karant_raise_loop_ask` (0056) derives org, client, project, reason and
+        headline FROM THE RUN, verifies the stall against
+        `no_progress_iterations` rather than trusting this code, and is
+        idempotent — a run already handed over returns the ask it already has.
+        The only thing travelling from here is which run.
+      */
+      const { error: askError } = await supabase.rpc("karant_raise_loop_ask", {
+        p_run_id: input.runId,
       });
       if (askError) {
         return { ok: false, message: t("factoryV2.error.askFailed", { error: askError.message }) };
       }
-      await supabase.from("runs").update({ status: "blocked_ask" }).eq("id", input.runId).select("id");
       askRaised = true;
     }
 
@@ -706,7 +788,6 @@ export async function packageRun(input: {
   runId: string;
   workflowId: string;
   brief: string;
-  stations: { station: number; name: string; text: string }[];
 }): Promise<PackageResult> {
   const t = await getT();
   const supabase = await createClient();
@@ -720,15 +801,26 @@ export async function packageRun(input: {
     return { ok: false, message: t("factoryV2.error.packageFailed", { error: runError?.message ?? "" }) };
   }
 
-  /* Every file already stored for this run — one object per file, written by
-     Execute. Read back rather than passed in: the browser holds paths, and the
-     bytes are the thing that has to be in the archive. */
-  const { data: stored } = await supabase
+  /*
+    EVERYTHING FROM R2, NOTHING FROM THE BROWSER.
+
+    This used to take the station notes as an argument, which meant a run packed
+    after a refresh produced an archive with output/ and an empty docs/. Now
+    both halves are read back from storage, so the archive is the same whoever
+    packs it and whenever.
+
+    `docs/` filenames are already `docs/NN-station.md`; deliverables are not, and
+    are placed under `output/`.
+  */
+  const { data: allFiles } = await supabase
     .from("workflow_artifacts")
-    .select("filename, r2_key")
+    .select("filename, r2_key, stage")
     .eq("run_id", input.runId)
-    .eq("stage", 4)
+    .neq("stage", 7)
     .order("filename");
+
+  const stored = (allFiles ?? []).filter((f) => !(f.filename as string).startsWith(STATION_NOTE_PREFIX));
+  const notes = (allFiles ?? []).filter((f) => (f.filename as string).startsWith(STATION_NOTE_PREFIX));
 
   const stem = toSafeStem(input.workflowId || "workflow");
 
@@ -737,8 +829,8 @@ export async function packageRun(input: {
     AI_DRAFT_BANNER, ``,
     `## Brief`, ``, input.brief, ``,
     `## What is in here`, ``,
-    ...(stored ?? []).map((f) => `- \`output/${f.filename}\` — generated`),
-    ...input.stations.map((s) => `- \`docs/${String(s.station).padStart(2, "0")}-${s.name}.md\` — station ${s.station}`),
+    ...stored.map((f) => `- \`output/${f.filename}\` — generated`),
+    ...notes.map((f) => `- \`${archivePathForNote(f.filename as string)}\` — what a station produced`),
     ``,
     `## How it was produced`, ``,
     `A Factory V2 run of the \`${run.workflow_row}\` production line. Each station`,
@@ -766,22 +858,23 @@ export async function packageRun(input: {
      than fits comfortably in one action's arguments, and the bytes in storage
      are the ones the archive should contain. */
   const outputs: ZipFile[] = [];
-  for (const f of stored ?? []) {
+  const docs: ZipFile[] = [];
+  for (const f of [...stored, ...notes]) {
     const res = await fetch(downloadUrl(f.r2_key as string, f.filename as string, "text/plain"));
     if (!res.ok) {
       return { ok: false, message: t("factoryV2.error.packageFailed", { error: `${f.filename}: ${res.status}` }) };
     }
-    outputs.push({ path: `output/${f.filename}`, content: await res.text() });
+    const content = await res.text();
+    const name = f.filename as string;
+    if (name.startsWith(STATION_NOTE_PREFIX)) docs.push({ path: archivePathForNote(name), content });
+    else outputs.push({ path: `output/${name}`, content });
   }
 
   const files: ZipFile[] = [
     { path: "README.md", content: readme },
     { path: ".gitignore", content: gitignore },
     ...outputs,
-    ...input.stations.map((s) => ({
-      path: `docs/${String(s.station).padStart(2, "0")}-${s.name}.md`,
-      content: [`# Station ${s.station} — ${s.name}`, ``, AI_DRAFT_BANNER, ``, s.text].join("\n"),
-    })),
+    ...docs,
   ];
 
   const archiveName = `${stem}.zip`;

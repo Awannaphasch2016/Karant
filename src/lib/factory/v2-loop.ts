@@ -81,10 +81,29 @@ export function applyLoopTurn(turn: LoopTurn): LoopDecision {
   const closed = turn.openItems.filter((o) => closing.has(o.id)).length;
   const remaining = turn.openItems.filter((o) => !closing.has(o.id));
 
+  /*
+    DE-DUPLICATED AGAINST WHAT IS ALREADY OPEN.
+
+    A model that cannot close an item tends to re-report it every turn, so the
+    list grows by one copy per pass while the work stays the same. Seen on a
+    real run: the same sentence twice, the second carrying the first's id inside
+    its own text. Without this the list is longest exactly when least is
+    happening, which is the opposite of what a person reading it needs.
+
+    Compared on trimmed text. An item worded differently is a different item —
+    guessing at near-matches would silently drop real work.
+  */
+  const seen = new Set(remaining.map((o) => o.text));
   const added: OpenItem[] = turn.newOpen
     .filter((t) => typeof t === "string" && t.trim().length > 0)
+    .map((t) => t.trim().slice(0, MAX_ITEM_CHARS))
+    .filter((text) => {
+      if (seen.has(text)) return false;
+      seen.add(text);
+      return true;
+    })
     .slice(0, MAX_NEW_PER_TURN)
-    .map((text, i) => ({ id: `i${turn.iteration}-${i + 1}`, text: text.trim().slice(0, MAX_ITEM_CHARS) }));
+    .map((text, i) => ({ id: `i${turn.iteration}-${i + 1}`, text }));
 
   const nextOpen = [...remaining, ...added];
 

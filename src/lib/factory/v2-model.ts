@@ -228,3 +228,47 @@ export function modelStations(w: WorkflowType): number[] {
   if (w.uses.includes(executeNo)) set.add(executeNo);
   return [...set].filter((n) => w.uses.includes(n)).sort((a, b) => a - b);
 }
+
+/**
+ * Which Factory gate a station belongs to — FACTORY.md section 5.
+ *
+ * `workflow_artifacts.stage` is `check (stage between 1 and 8)` and it means the
+ * GATE, not the station. A V2 run stores notes and files against it, so the row
+ * has to say the true thing: an artifact from station 6 belongs to gate 3
+ * Prebuild, which is the gate that covers stations 5 to 7.
+ *
+ * Gate 7 Document has no station behind it — it is the archive — so nothing maps
+ * to it here and `packageRun` names it directly.
+ */
+export function gateForStation(station: number): number {
+  if (station <= 1) return 1;      // trigger
+  if (station <= 4) return 2;      // perceive · interpret · reconstruct
+  if (station <= 7) return 3;      // evaluate · decide · plan
+  if (station === 8) return 4;     // execute
+  if (station === 9) return 5;     // verify
+  if (station === 10) return 6;    // confirm
+  return 8;                        // continue
+}
+
+/**
+ * The note a station leaves behind — `station-03-interpret.md`.
+ *
+ * FLAT, with no directory. `isSafeArtifactName` refuses a `/` in an artifact
+ * name, so `docs/03-interpret.md` was rejected by `workflowOutputKey` and every
+ * note was silently dropped: the store threw, the catch logged, and a resumed
+ * run had no context at all. The archive adds the `docs/` prefix when it packs.
+ *
+ * The `station-` prefix is what tells a note from a deliverable, since both are
+ * stored against the same run and Execute's files sit at the same gate.
+ */
+export const STATION_NOTE_PREFIX = "station-";
+
+export function stationNoteName(station: number): string {
+  const id = FUNCTION_IDS[station - 1] ?? String(station);
+  return `${STATION_NOTE_PREFIX}${String(station).padStart(2, "0")}-${id}.md`;
+}
+
+/** `station-03-interpret.md` -> `docs/03-interpret.md`, for the archive. */
+export function archivePathForNote(filename: string): string {
+  return `docs/${filename.slice(STATION_NOTE_PREFIX.length)}`;
+}

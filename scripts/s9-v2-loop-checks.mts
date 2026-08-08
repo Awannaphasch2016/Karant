@@ -106,11 +106,33 @@ console.log("\nFactory V2 — the Execute loop's stopping condition\n");
     "an id that matches nothing must not be able to retire real work");
 }
 {
+  /* Re-sending an item's text must not touch the item. It used to be added
+     alongside as a second copy, which preserved the invariant and grew the list;
+     it is now dropped as a duplicate, which preserves the invariant and does
+     not. Either way the original keeps its id and its wording. */
   const before = items("wire the keypad", "add dark mode");
   const d = applyLoopTurn({ openItems: before, closedIds: [], newOpen: ["wire the keypad"], iteration: 2, noProgress: 0 });
-  check("an item's text cannot be rewritten, only added alongside",
-    d.nextOpen.length === 3 && d.nextOpen[0].text === "wire the keypad" && d.nextOpen[0].id === "a1",
+  check("an item's text cannot be rewritten by re-sending it",
+    d.nextOpen[0].text === "wire the keypad" && d.nextOpen[0].id === "a1" && d.nextOpen.length === 2,
     "the model addresses ids; it is never handed the text to edit");
+}
+{
+  /* A model that cannot close an item tends to re-report it every turn, so the
+     list grows by one copy per pass while the work stays the same. Seen on a
+     real run: the same sentence twice, the second carrying the first's id inside
+     its own text. Without this the list is longest exactly when least is
+     happening — the opposite of what somebody reading it needs. */
+  const d = applyLoopTurn({
+    openItems: items("wire the keypad"), closedIds: [],
+    newOpen: ["wire the keypad", "  wire the keypad  "], iteration: 2, noProgress: 0,
+  });
+  check("re-reported work does not duplicate the list",
+    d.nextOpen.length === 1, `${d.nextOpen.length} item(s) after two re-reports`);
+}
+{
+  const d = applyLoopTurn({ openItems: items("a"), closedIds: [], newOpen: ["b", "b", "c"], iteration: 2, noProgress: 0 });
+  check("duplicates within a single turn collapse too",
+    d.nextOpen.length === 3, d.nextOpen.map((o) => o.text).join(","));
 }
 {
   const d = applyLoopTurn({

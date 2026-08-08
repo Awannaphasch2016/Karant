@@ -1450,7 +1450,7 @@
     "title": "Factory V2",
     "eyebrow": "The Grand Unified Human Work Model",
     "lede": "Every workflow is a subset and sequence of eleven universal cognitive functions. Pick a line, then walk it — the run stops at every point where a person has to decide.",
-    "notRun": "Nothing here is executed and nothing is saved. This is the model walked through, not a run — Karant reads documents and proposes approaches. It cannot run code.",
+    "notRun": "This is a real run: it is saved, it appears on Running agents, and it spends money. What it does NOT do is execute anything — Karant has no filesystem and no shell, so the code it writes is never installed, built, run or tested by anybody.",
     "chooseHeading": "Choose a workflow",
     "chooseLede": "Ten lines, each a different subset of the same eleven functions.",
     "functionsHeading": "The eleven universal cognitive functions",
@@ -1599,7 +1599,17 @@
     "briefHeading": "The request",
     "askHeading": "What this step asks of it",
     "ask": {
-      "loopHeadline": "Execute stopped making progress with {n} item(s) still open"
+      "trigger": "A request has arrived. Record what prompted it, who is asking, and by when.",
+      "perceive": "Gather the raw material — existing code, documents, constraints, prior art. Nothing is judged yet.",
+      "interpret": "Say what is actually being asked for, in your own words, and name every place the request is ambiguous.",
+      "reconstruct": "Assemble what surrounds it: the stack already in use, the conventions, and what this would touch.",
+      "evaluate": "Weigh it against goals, rules and constraints. What is in scope, what is out, and what is risky.",
+      "decide": "Choose the approach — and say plainly what you are choosing not to do.",
+      "plan": "Break the decision into steps somebody else could carry out and check.",
+      "execute": "Produce the output. Karant drafts it; nothing here is run, built or tested.",
+      "verify": "Check the output against the requirement, and name what you could not check.",
+      "confirm": "Accept it, or send it back. This is a person putting their name to it.",
+      "continue": "Repeat, iterate, or close the work and move on."
     },
     "running": "Running",
     "paused": "Paused",
@@ -1615,7 +1625,7 @@
     "modelHeld": "This step is not ready: {reason}",
     "starting": "Starting…",
     "runLive": "This run is live",
-    "runLiveNote": "It exists in the database and is visible on Running agents while it works. Nothing is generated yet — no station calls a model.",
+    "runLiveNote": "It exists in the database and is visible on Running agents while it works. Leave this page and you can pick it back up from there — nothing is lost.",
     "viewAgents": "Open Running agents",
     "error": {
       "unknownLine": "That production line is not one of the ten.",
@@ -1647,7 +1657,7 @@
     },
     "stationWorking": "Working…",
     "stationOutput": "What this station produced",
-    "draftNote": "A draft. Nothing here was run, built, installed or tested — and the text is not stored, so it is gone when you leave this page.",
+    "draftNote": "A draft. It was written, not run — nothing here was installed, built, executed or tested. The text is stored, so you can leave this page and come back to it.",
     "spend": "Spent so far: ${usd}",
     "packaging": "Packing the repository…",
     "repoReady": "Repository ready — {kb} KB",
@@ -1661,6 +1671,15 @@
     "iteration": "Pass {n} of {max}",
     "openItems": "Still open",
     "loopDone": "Nothing left open.",
-    "loopStalled": "Two passes closed nothing, so a person has been asked. The run is waiting on Waiting on you."
+    "loopStalled": "Two passes closed nothing, so a person has been asked. The run is waiting on Waiting on you.",
+    "backToStart": "Start a new run",
+    "resuming": "Picking up where it stopped",
+    "resumeRun": "Resume this run",
+    "loopAsk": {
+      "headline": "Execute stopped making progress with {n} item(s) still open"
+    },
+    "working": "Working… {seconds}s",
+    "loopCeiling": "Reached {n} passes",
+    "loopCeilingNote": "Execute is allowed {n} passes per run and has used them all. Anything still open below was not finished — the run carries on and packages what was built. Start a fresh run if the rest matters."
   }
 }

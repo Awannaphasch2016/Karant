@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getT } from "@/lib/i18n/dictionary";
 import { getCurrentOrg } from "@/lib/org/current";
 import { createClient } from "@/lib/supabase/server";
@@ -170,13 +171,22 @@ export default async function FactoryV2Page() {
                     {new Date(h.createdAt).toLocaleString("en-GB", { dateStyle: "short", timeStyle: "short" })}
                   </p>
                 </div>
-                {h.archive ? (
-                  <a href={h.archive.url} className="k-btn-ghost text-xs px-3 py-1.5 shrink-0">
-                    {t("factoryV2.downloadRepo")}
-                  </a>
-                ) : (
-                  <span className="k-chip k-chip-quiet shrink-0">{t("factoryV2.historyNoFiles")}</span>
-                )}
+                <span className="flex items-center gap-2 shrink-0">
+                  {/* A live run is resumable and that matters more than its
+                      archive, which it does not have yet. */}
+                  {["queued", "running", "blocked_ask"].includes(h.status) && (
+                    <Link href={`/factory-v2/${h.id}`} className="k-btn text-xs px-3 py-1.5">
+                      {t("factoryV2.resume")}
+                    </Link>
+                  )}
+                  {h.archive ? (
+                    <a href={h.archive.url} className="k-btn-ghost text-xs px-3 py-1.5">
+                      {t("factoryV2.downloadRepo")}
+                    </a>
+                  ) : (
+                    <span className="k-chip k-chip-quiet">{t("factoryV2.historyNoFiles")}</span>
+                  )}
+                </span>
               </li>
             ))}
           </ul>

@@ -2650,6 +2650,13 @@ export type Database = {
       karant_extraction_lease: { Args: never; Returns: string }
       karant_lock_down_routines: { Args: never; Returns: number }
       karant_max_attempts: { Args: never; Returns: number }
+      karant_raise_loop_ask: {
+        Args: { p_run_id: string }
+        Returns: {
+          already_open: boolean
+          ask_id: string
+        }[]
+      }
       karant_runner_id: { Args: never; Returns: string }
       karant_search: {
         Args: {
