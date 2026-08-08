@@ -42,9 +42,23 @@ for (const [label, bad] of [
   ["a space", "my app.js"],
   ["a hidden file", ".env"],
   ["no extension", "js/app"],
-  ["too deep", "a/b/c/d/e.js"],
+  ["too deep", "a/b/c/d/e/f/g.js"],
 ] as const) {
   check(`refuses ${label}`, !isSafeBundlePath(bad), JSON.stringify(bad));
+}
+
+/* RAISED TO SIX SEGMENTS, 2026-08-08. Four fitted a self-contained page and
+   refused an ordinary project: a live run asked for Next.js and the layout it
+   needs was rejected by the validator before anybody saw it. These are the
+   paths that were refused and now are not. */
+for (const real of [
+  "package.json",
+  "src/app/page.tsx",
+  "src/app/layout.tsx",
+  "src/components/ui/Button.tsx",
+  "src/app/components/ui/forms/Input.tsx",
+]) {
+  check(`accepts the project path ${real}`, isSafeBundlePath(real));
 }
 
 console.log("\nKeeping what is safe, and saying what was refused\n");

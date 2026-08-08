@@ -45,6 +45,55 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
  * refused rather than stripped. Stripping invites a caller to discover which
  * mangling survives; refusing tells them plainly that the name is not allowed.
  */
+/**
+ * A DERIVED path may contain directories. A TYPED name may not.
+ *
+ * -----------------------------------------------------------------------------
+ * WHY THIS IS A SECOND FUNCTION AND NOT A LOOSER `isSafeArtifactName`
+ * -----------------------------------------------------------------------------
+ *
+ * `isSafeArtifactName` refuses `/` because it guards a filename a PERSON typed
+ * into a form, where a slash is a mistake or an attack. That has to stay.
+ *
+ * But a bundle path is not typed by anybody — the model returns it, and
+ * `validateBundle` already accepts up to four segments deep, because a real
+ * application has a `css/` directory. So the two disagreed: the bundle
+ * validator said `css/styles.css` was fine and the key builder refused it,
+ * which stopped a run mid-repository with "unsafe filename" on a path that was
+ * never unsafe. Measured on a live run, 2026-08-08.
+ *
+ * CLAUDE.md already names this distinction — sanitise what the product DERIVES,
+ * validate what a person TYPED — so the rule is split rather than weakened.
+ *
+ * The final segment still goes through `isSafeArtifactName`, so nothing about a
+ * FILENAME has been relaxed. What is added is the directory grammar, which is
+ * deliberately narrow: no traversal, no leading dot, no whitespace, and a cap on
+ * depth so a model cannot bury an object where nobody will look for it.
+ */
+/* Matches MAX_DEPTH in bundle.ts. The two are separate constants on purpose —
+   this one guards an R2 key and that one guards an archive — but a key rule
+   tighter than the bundle rule refuses paths the bundle just accepted, which is
+   the disagreement that stopped a run on 2026-08-08. */
+const MAX_KEY_DEPTH = 6;
+
+export function isSafeArtifactPath(path: string): boolean {
+  if (!path || path.length > 200) return false;
+  if (path !== path.normalize("NFC")) return false;
+  if (path.startsWith("/") || path.includes("\\")) return false;
+  if (path.includes("..")) return false;
+
+  const segments = path.split("/");
+  if (segments.length > MAX_KEY_DEPTH) return false;
+
+  /* The file itself is held to the ordinary rule — no whitespace, an extension,
+     no control characters, no leading dot. */
+  if (!isSafeArtifactName(segments[segments.length - 1])) return false;
+
+  return segments.slice(0, -1).every(
+    (d) => d.length > 0 && d.length <= 60 && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(d) && !d.includes(".."),
+  );
+}
+
 export function workflowOutputKey(orgId: string, runId: string, filename: string): string {
   if (!UUID.test(orgId)) {
     throw new Error("Refusing to build a workflow key from a malformed org id.");
@@ -52,8 +101,11 @@ export function workflowOutputKey(orgId: string, runId: string, filename: string
   if (!UUID.test(runId)) {
     throw new Error("Refusing to build a workflow key from a malformed run id.");
   }
-  if (!isSafeArtifactName(filename)) {
-    throw new Error(`Refusing to build a workflow key from an unsafe filename: ${filename.slice(0, 40)}`);
+  /* A path, because a bundle legitimately has directories. A flat name passes
+     this identically — `isSafeArtifactPath` delegates the last segment to
+     `isSafeArtifactName`, so nothing about a filename is relaxed. */
+  if (!isSafeArtifactPath(filename)) {
+    throw new Error(`Refusing to build a workflow key from an unsafe path: ${filename.slice(0, 60)}`);
   }
   return `workflow-output/${orgId}/${runId}/${filename}`;
 }
