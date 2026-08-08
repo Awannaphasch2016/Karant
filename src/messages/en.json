@@ -1680,6 +1680,27 @@
     },
     "working": "Working… {seconds}s",
     "loopCeiling": "Reached {n} passes",
-    "loopCeilingNote": "Execute is allowed {n} passes per run and has used them all. Anything still open below was not finished — the run carries on and packages what was built. Start a fresh run if the rest matters."
+    "loopCeilingNote": "Execute is allowed {n} passes per run and has used them all. Anything still open below was not finished — the run carries on and packages what was built. Start a fresh run if the rest matters.",
+    "viewRun": "Open this run",
+    "pager": {
+      "aria": "Earlier runs pagination",
+      "range": "{from}–{to} of {total}",
+      "previous": "← Previous",
+      "next": "Next →",
+      "page": "Page {page} of {total}"
+    },
+    "transcript": {
+      "eyebrow": "A run that has finished",
+      "readOnly": "This run is over, so there is nothing to press. Everything below was read back from the database and from storage — it is what the run actually produced, not a replay.",
+      "stationsHeading": "What each station did",
+      "noNote": "This station stored nothing. Either it does not call a model, or the run ended before it got here.",
+      "decided": "Decided: {what}",
+      "notDecided": "Never decided: {what}",
+      "filesHeading": "Files it produced ({n})",
+      "bytes": "{n} bytes",
+      "download": "Download",
+      "ranBetween": "Started {from}, ended {to}",
+      "startedAt": "Started {at}"
+    }
   }
 }

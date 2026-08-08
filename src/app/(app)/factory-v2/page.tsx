@@ -33,7 +33,24 @@ export const dynamic = "force-dynamic";
  * page that ran one. Somebody will demo this to a client. So the notice sits at
  * the top rather than in a footer nobody scrolls to.
  */
-export default async function FactoryV2Page() {
+/**
+ * Thirty, matching `/projects/[id]`. Not a number worth being different about —
+ * the pager is the same pager and a reader should not have to relearn it.
+ */
+const PAGE_SIZE = 30;
+
+/** `runs.status` from 0001. These three mean the run is over. */
+const TERMINAL = new Set(["done", "failed", "abandoned"]);
+
+export default async function FactoryV2Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: pageParam } = await searchParams;
+  /* A junk page number is clamped rather than 404'd: the parameter is a
+     position in a list, not an identity, and there is always a page 1. */
+  const page = Math.max(1, Number.parseInt(pageParam ?? "1", 10) || 1);
   const t = await getT();
   const { current: me } = await getCurrentOrg();
   const supabase = await createClient();
@@ -73,17 +90,26 @@ export default async function FactoryV2Page() {
     and PostgREST refuses to guess between them. The generated types caught it;
     without them it would have been a runtime error on a page that typechecks.
 
-    Only the ten V2 lines, and only runs that produced an archive. A run that
-    failed before Execute has nothing to download, and listing it with a dead
-    button would be worse than not listing it.
+    Only the ten V2 lines. EVERY run, including ones with nothing to download —
+    a run that died before Execute is often the one somebody wants to look at,
+    and hiding it made the failures invisible while the successes accumulated.
+    What changes for those is the button, not their presence.
+
+    Paged rather than capped. It was `.limit(25)` with no pager, so run 26 was
+    unreachable from this page and nothing said a limit had been applied — the
+    list simply looked complete. `count: "exact"` is what lets the pager say how
+    many there really are.
   */
   const V2_LINES = WORKFLOW_TYPES.map((w) => w.id);
-  const { data: historyRows } = await supabase
+  const { data: historyRows, count: runCount } = await supabase
     .from("runs")
-    .select("id, workflow_row, prompt, status, spend_usd, created_at, workflow_artifacts!workflow_artifacts_run_id_fkey(filename, r2_key, byte_size, stage)")
+    .select(
+      "id, workflow_row, prompt, status, spend_usd, created_at, workflow_artifacts!workflow_artifacts_run_id_fkey(filename, r2_key, byte_size, stage)",
+      { count: "exact" },
+    )
     .in("workflow_row", V2_LINES)
     .order("created_at", { ascending: false })
-    .limit(25);
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
   const history = (historyRows ?? []).map((r) => {
     const arts = (r.workflow_artifacts ?? []) as {
@@ -110,6 +136,11 @@ export default async function FactoryV2Page() {
         : null,
     };
   });
+
+  const totalRuns = runCount ?? history.length;
+  const pageCount = Math.max(1, Math.ceil(totalRuns / PAGE_SIZE));
+  const firstNumber = (page - 1) * PAGE_SIZE + 1;
+  const pageHref = (n: number) => (n <= 1 ? "/factory-v2" : `/factory-v2?page=${n}`);
 
   const resolved = resolveModel("factory_v2", aiRows?.[0]?.model_id ?? null);
   const component = COMPONENTS_BY_ID.get("factory_v2");
@@ -172,13 +203,19 @@ export default async function FactoryV2Page() {
                   </p>
                 </div>
                 <span className="flex items-center gap-2 shrink-0">
-                  {/* A live run is resumable and that matters more than its
-                      archive, which it does not have yet. */}
-                  {["queued", "running", "blocked_ask"].includes(h.status) && (
-                    <Link href={`/factory-v2/${h.id}`} className="k-btn text-xs px-3 py-1.5">
-                      {t("factoryV2.resume")}
-                    </Link>
-                  )}
+                  {/*
+                    EVERY run opens. The same href, and the page decides what to
+                    render from the status — a live run resumes, a finished one
+                    reads back. Deciding it here as well would put the rule in
+                    two places, and the two would disagree the first time a
+                    status was added.
+
+                    Only the LABEL differs, because "Resume" on a run that ended
+                    a week ago promises something that will not happen.
+                  */}
+                  <Link href={`/factory-v2/${h.id}`} className="k-btn text-xs px-3 py-1.5">
+                    {t(TERMINAL.has(h.status) ? "factoryV2.viewRun" : "factoryV2.resume")}
+                  </Link>
                   {h.archive ? (
                     <a href={h.archive.url} className="k-btn-ghost text-xs px-3 py-1.5">
                       {t("factoryV2.downloadRepo")}
@@ -190,6 +227,45 @@ export default async function FactoryV2Page() {
               </li>
             ))}
           </ul>
+        )}
+
+        {/* --- pager ------------------------------------------------------- */}
+        {pageCount > 1 && (
+          <nav
+            className="flex items-center justify-between gap-3 flex-wrap mt-4"
+            aria-label={t("factoryV2.pager.aria")}
+          >
+            <p className="k-muted text-xs k-tabular">
+              {t("factoryV2.pager.range", {
+                from: firstNumber.toLocaleString("en-GB"),
+                to: Math.min(page * PAGE_SIZE, totalRuns).toLocaleString("en-GB"),
+                total: totalRuns.toLocaleString("en-GB"),
+              })}
+            </p>
+            <div className="flex items-center gap-2 flex-wrap">
+              {page > 1 ? (
+                <Link href={pageHref(page - 1)} className="k-btn-ghost text-xs px-3 py-1.5">
+                  {t("factoryV2.pager.previous")}
+                </Link>
+              ) : (
+                <span className="k-btn-ghost text-xs px-3 py-1.5 opacity-40">
+                  {t("factoryV2.pager.previous")}
+                </span>
+              )}
+              <span className="k-muted text-xs k-tabular px-1">
+                {t("factoryV2.pager.page", { page, total: pageCount })}
+              </span>
+              {page < pageCount ? (
+                <Link href={pageHref(page + 1)} className="k-btn-ghost text-xs px-3 py-1.5">
+                  {t("factoryV2.pager.next")}
+                </Link>
+              ) : (
+                <span className="k-btn-ghost text-xs px-3 py-1.5 opacity-40">
+                  {t("factoryV2.pager.next")}
+                </span>
+              )}
+            </div>
+          </nav>
         )}
       </section>
     </div>

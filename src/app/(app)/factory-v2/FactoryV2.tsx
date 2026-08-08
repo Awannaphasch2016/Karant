@@ -17,6 +17,7 @@ import {
   type WorkflowType,
 } from "@/lib/factory/v2-model";
 import { MAX_EXECUTE_ITERATIONS } from "@/lib/factory/v2-loop";
+import { Ribbon } from "./Ribbon";
 
 /**
  * The Grand Unified Human Work Model, walkable.
@@ -854,49 +855,6 @@ export function FactoryV2({
           </button>
         </section>
       )}
-    </div>
-  );
-}
-
-/**
- * Eleven dots — the whole model at a glance.
- *
- * A function this workflow does not use stays hollow rather than being removed,
- * because the SHAPE is the information: what makes Code Review different from
- * Feature Development is which dots are missing, and a compacted row of six
- * would look like a shorter workflow rather than a narrower one.
- */
-function Ribbon({ uses, at, large = false }: { uses: number[]; at?: number; large?: boolean }) {
-  const size = large ? "1.55rem" : "1.05rem";
-  return (
-    <div className="flex items-center gap-1 flex-wrap">
-      {FUNCTION_IDS.map((id, i) => {
-        const n = i + 1;
-        const used = uses.includes(n);
-        const pos = uses.indexOf(n);
-        const passed = used && at !== undefined && pos < at;
-        const isNow = used && at !== undefined && pos === at;
-        return (
-          <span
-            key={id}
-            className="inline-flex items-center justify-center k-mono"
-            style={{
-              width: size,
-              height: size,
-              fontSize: large ? "0.7rem" : "0.55rem",
-              borderRadius: "50%",
-              border: `1px solid ${used ? "var(--verify)" : "var(--line)"}`,
-              background: passed || isNow ? "var(--verify)" : "transparent",
-              color: passed || isNow ? "var(--paper)" : used ? "var(--verify)" : "var(--muted)",
-              opacity: used ? 1 : 0.4,
-              outline: isNow ? "2px solid var(--verify)" : undefined,
-              outlineOffset: "1px",
-            }}
-          >
-            {n}
-          </span>
-        );
-      })}
     </div>
   );
 }
