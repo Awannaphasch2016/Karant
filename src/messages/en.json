@@ -1654,7 +1654,8 @@
       "loopCapped": "Execute reached its ceiling of {n} passes and stopped.",
       "loopStateFailed": "The open-item list could not be saved, so the loop stopped rather than repeating blind: {error}",
       "askFailed": "A person could not be asked about the stalled loop: {error}",
-      "badFolderName": "A folder name may use letters, numbers, dot, dash and underscore, may not start with a dot or a dash, may not contain a space or `..`, and is at most 60 characters."
+      "badFolderName": "A folder name may use letters, numbers, dot, dash and underscore, may not start with a dot or a dash, may not contain a space or `..`, and is at most 60 characters.",
+      "queueRefused": "The database refused to queue a build. Queuing one needs senior clearance or above — you can start a run, but not dispatch it."
     },
     "stationWorking": "Working…",
     "stationOutput": "What this station produced",
@@ -1712,6 +1713,19 @@
     "reworkLap": "Rework {n} of {max}",
     "reworkNote": "Verify read the stored files and found {n} problem(s) that would stop a build. They are on the open list and Execute is running again. This was found by reading, not by building — nothing here has been installed or compiled.",
     "defectsRemain": "{n} problem(s) that would stop a build are still open. They were found by reading the files; nothing here was installed, built or started, so this is a floor and not a ceiling.",
-    "stationQueued": "Nothing produced here"
+    "stationQueued": "Nothing produced here",
+    "build": {
+      "heading": "Build, on a machine that is not Karant",
+      "onRunner": "runner {label}",
+      "exit": "exit {code}",
+      "hide": "Hide log",
+      "show": "Show log",
+      "queuedNote": "Queued. Nothing has run yet, and nothing will until a runner claims this job — if nobody is running one, it stays here. Karant has no execution environment and cannot run it.",
+      "claimedNote": "Runner {label} is running it now. Karant is not; it is reading what that machine reports.",
+      "reportedNote": "Reported by runner {label} at {when}. Karant did not execute this and cannot verify that the machine told the truth — the exit code below is what those commands returned, not a statement that the code is correct.",
+      "noLogYet": "No output yet.",
+      "logMissing": "The runner recorded no log for this job, or it could not be read. What happened is therefore unknown rather than fine.",
+      "notQueued": "No build was queued: {reason}. The repository is still downloadable."
+    }
   }
 }

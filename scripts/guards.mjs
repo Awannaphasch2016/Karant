@@ -428,6 +428,44 @@ try {
 }
 
 /*
+  A RUNNER RESULT MUST NAME WHO EXECUTED IT, AND WHEN.
+
+  RUNNER.md section 7: Karant executes nothing, so every sentence about a
+  result names the machine, the run and the time — "reported by runner hq-01 at
+  …", never "the build passed". The amendment is required to ship in the SAME
+  change as the runner, not afterwards, because the first result that renders
+  without it teaches everybody the wrong sentence.
+
+  `no-overclaim` catches the banned phrasings. This catches the opposite
+  failure, which no word list can: copy that is technically neutral and still
+  attributes the result to nobody. The finished-job string has to carry both
+  placeholders, in both dictionaries.
+*/
+try {
+  const en = JSON.parse(readFileSync(join(ROOT, "src/messages/en.json"), "utf8"));
+  const th = JSON.parse(readFileSync(join(ROOT, "src/messages/th.json"), "utf8"));
+  const wanted = { label: "the machine", when: "the time" };
+  const bad = [];
+  for (const [lang, dict] of [["en", en], ["th", th]]) {
+    const s = dict?.factoryV2?.build?.reportedNote;
+    if (typeof s !== "string") { bad.push(`${lang}: factoryV2.build.reportedNote is missing`); continue; }
+    for (const [ph, what] of Object.entries(wanted)) {
+      if (!s.includes(`{${ph}}`)) bad.push(`${lang}: does not name ${what} ({${ph}})`);
+    }
+  }
+  report("runner-result-names-who", bad.length === 0 ? "PASS" : "FAIL",
+    bad.length === 0
+      ? "the finished-job string names the runner and the time, in en and th"
+      : bad.join("; ") +
+        [
+          "",
+          "      A result attributed to nobody reads as Karant's own, and Karant ran nothing.",
+        ].join(String.fromCharCode(10)));
+} catch (e) {
+  report("runner-result-names-who", "SKIP", `Could not read the dictionaries: ${e.message}`);
+}
+
+/*
   THREE FILES NAME THE MERMAID BUNDLE, AND NOTHING KEPT THEM IN STEP.
 
     scripts/build-mermaid-bundle.mjs   WRITES it, in prebuild
@@ -1027,7 +1065,7 @@ grepRule({
     "The deployed product cannot build, test or deploy anything (CLAUDE.md). A UI string or generated artifact claiming it did is false in the direction a client acts on.",
   scope: ["src/", "mcp/"],
   pattern:
-    /\b(all tests? (?:pass|passed|passing)|tests? (?:pass|passed) (?:successfully|cleanly)|build (?:succeeded|successful|passed)|successfully built|ready for production|production[- ]ready|fully tested|verified working|deployed successfully)\b/i,
+    /\b(all tests? (?:pass|passed|passing)|tests? (?:pass|passed) (?:successfully|cleanly)|build (?:succeeded|successful|passed)|successfully built|ready for production|production[- ]ready|fully tested|verified working|deployed successfully|it builds|builds (?:fine|cleanly|without errors)|compiles (?:fine|cleanly|successfully)|runs correctly|tests? are green|the build is green)\b/i,
 });
 
 for (const r of results) {

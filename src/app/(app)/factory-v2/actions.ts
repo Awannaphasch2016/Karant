@@ -963,7 +963,16 @@ export async function runStation(input: {
  * reconstructable from the database afterwards.
  */
 export type PackageResult =
-  | { ok: true; filename: string; url: string; bytes: number }
+  | {
+      ok: true;
+      filename: string;
+      url: string;
+      bytes: number;
+      /** The queued build, if one could be queued. Null is not a failure. */
+      queued: string | null;
+      /** Why no build was queued. Printed rather than swallowed. */
+      queueError: string | null;
+    }
   | { ok: false; message: string };
 
 export async function packageRun(input: {
@@ -1075,9 +1084,54 @@ export async function packageRun(input: {
     return { ok: false, message: t("factoryV2.error.artifactRow", { error: rowError.message }) };
   }
 
+  /*
+    ===========================================================================
+    QUEUE A BUILD. KARANT STILL EXECUTES NOTHING.
+    ===========================================================================
+
+    A row in `runner_jobs` is a REQUEST, not an execution. Whether anything
+    happens depends on a daemon somebody runs on their own hardware, and it may
+    not exist — in which case the job stays `queued` and the panel says exactly
+    that. RUNNER.md section 8: absence of a runner must read as absence of a
+    runner, never as a pass.
+
+    Not fatal, in either direction. The archive is already stored and
+    downloadable; failing to queue a build must not take that away, and the
+    reason is returned so the page can print it rather than silently offering
+    nothing. Queuing needs clearance >= 20 (0049), so a junior who may start a
+    run legitimately cannot dispatch one, and that refusal is a sentence rather
+    than a missing panel.
+  */
+  let queued: string | null = null;
+  let queueError: string | null = null;
+  {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      queueError = t("factoryV2.error.noOrg");
+    } else {
+      const { data: job, error: jobError } = await supabase
+        .from("runner_jobs")
+        .insert({
+          org_id: run.org_id,
+          run_id: input.runId,
+          source_key: r2Key,
+          created_by: user.id,
+        })
+        .select("id");
+      /* PostgREST reports an RLS-refused write as a SUCCESS affecting zero
+         rows, so both halves are checked. A refused INSERT usually raises; the
+         empty-array case is the one that reads as success. */
+      if (jobError) queueError = jobError.message;
+      else if (!job?.length) queueError = t("factoryV2.error.queueRefused");
+      else queued = job[0].id as string;
+    }
+  }
+
   revalidatePath("/factory-v2");
   return {
     ok: true,
+    queued,
+    queueError,
     filename: archiveName,
     url: downloadUrl(r2Key, archiveName, ARCHIVE_MEDIA_TYPE),
     bytes: archive.byteLength,

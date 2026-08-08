@@ -10,6 +10,7 @@ import {
   type WorkflowType,
 } from "@/lib/factory/v2-model";
 import { Ribbon } from "../Ribbon";
+import { BuildPanel } from "../BuildPanel";
 
 /**
  * A finished run, read back rather than re-run.
@@ -160,6 +161,10 @@ export async function RunTranscript({
           </ul>
         </section>
       )}
+
+      {/* What a machine that is not Karant did with this repository, if
+          anything did. Renders nothing when no build was ever queued. */}
+      <BuildPanel runId={runId} />
 
       <section>
         <h3 className="text-sm font-bold mb-2">{t("factoryV2.transcript.stationsHeading")}</h3>

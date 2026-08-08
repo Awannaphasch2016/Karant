@@ -73,6 +73,10 @@ supabase/migrations/0056_raise_loop_ask  a stalled loop raises its OWN ask. auth
 supabase/migrations/0057_wants_claude_md  per-run CLAUDE.md choice. Header records the
                                        measurement that no column grant was needed
 supabase/migrations/0058_output_name   the folder name a PERSON typed, with the CHECK
+supabase/migrations/0059_runner_log    a runner may NOT name the object Karant reads
+                                       back. 0049 took p_log_key verbatim. Read it
+runner/index.mjs                       the reference runner. TWO containers: install
+                                       with network, build and test with NONE
 scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
 scripts/guards.mjs                     the static guards six acceptance boxes promise
 scripts/build-mermaid-bundle.mjs       DERIVES tools/mermaid.min.js in prebuild, and
@@ -144,6 +148,17 @@ through one path, so Confirm reported `blocking: 0` after Verify had reported
 one, and the completion card under-reported the exact thing it exists to report.
 Absent and clean are different facts, and a shared return shape is where they
 get conflated.
+
+**`--read-only` DENIES npm A WRITABLE HOME, AND IT PRESENTS AS A BROKEN
+REPOSITORY.** The runner's container had only `/tmp` writable, so `npm install`
+died with *"Log files were not written due to an error writing to the
+directory: /root/.npm/_logs"* and exited non-zero on a project that installs
+perfectly well. `HOME` and `npm_config_cache` point inside the tmpfs now. And
+**`npm run`'s listing must not be scraped to detect a script** — grepping it
+matched nothing, so a project with a working `build` script was reported as
+having none and the job PASSED BY DOING NOTHING. A green run that ran nothing is
+the worst answer a runner can give; the manifest is parsed instead. Both found
+by running it, 2026-08-08.
 
 **If a task appears to require changing a policy in `0001`–`0038`, stop and
 raise it.** Those encode decisions that took a full review to reach.
@@ -547,6 +562,7 @@ npm run requirements-checks # 17 — clause -> requirement -> test attachment, a
 npm run repo-checks    # 29 — the folder a run hands over: deliverables at the ROOT,
                        #   README/.gitignore collisions keep BOTH sides, and "how to
                        #   run" derived from the manifest rather than assumed
+npm run runner-checks  # 31 — 0049 + 0059, BEHAVIOURAL. The ceiling AND the cage
 npm run buildability-checks # 34 — what reading generated code can prove. CANARIED
                        #   against run 7450ad44 in BOTH states: reports the repo that
                        #   failed `next build`, silent on the same repo three lines later
