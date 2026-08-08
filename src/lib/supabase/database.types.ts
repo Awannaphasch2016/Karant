@@ -1912,6 +1912,7 @@ export type Database = {
           no_progress_iterations: number
           open_items: Json
           org_id: string
+          output_name: string | null
           pending_ask_id: string | null
           project_id: string
           prompt: string
@@ -1937,6 +1938,7 @@ export type Database = {
           no_progress_iterations?: number
           open_items?: Json
           org_id: string
+          output_name?: string | null
           pending_ask_id?: string | null
           project_id: string
           prompt: string
@@ -1962,6 +1964,7 @@ export type Database = {
           no_progress_iterations?: number
           open_items?: Json
           org_id?: string
+          output_name?: string | null
           pending_ask_id?: string | null
           project_id?: string
           prompt?: string

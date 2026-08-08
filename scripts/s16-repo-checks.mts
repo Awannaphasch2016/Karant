@@ -36,6 +36,9 @@ const base = {
   runId: "7450ad44-9e56-4eba-a88b-a06886fc28c0",
 };
 
+/* The folder every path now sits under, for the default-named fixture. */
+const R = "feature_development/";
+
 const pathsOf = (r: { files: { path: string }[] }) => r.files.map((f) => f.path);
 const contentOf = (r: { files: { path: string; content: string }[] }, p: string) =>
   r.files.find((f) => f.path === p)?.content ?? "";
@@ -55,32 +58,61 @@ const plain = composeRepo({
   notes: NOTES,
 });
 
-check("package.json is at the ROOT, not under output/",
-  pathsOf(plain).includes("package.json") && !pathsOf(plain).some((p) => p.startsWith("output/")),
+/* ONE top-level folder, named by the person or by the line. A ZIP whose
+   members sit at the top level scatters fourteen files into whatever directory
+   somebody happened to be in, and undoing that is their first job.
+
+   This is NOT the `output/` level that was removed. That one sat INSIDE the
+   repository, between its root and its source, so `npm install` at the root
+   found no manifest. Here `package.json` is directly at the repo root — the
+   root is simply called something. */
+check("everything is inside ONE top-level folder",
+  pathsOf(plain).every((p) => p.startsWith(R)),
   pathsOf(plain).join(" · "));
+check("package.json is at the REPO root, not one level deeper",
+  pathsOf(plain).includes(R + "package.json")
+    && !pathsOf(plain).some((p) => p.includes("/output/")),
+  "a project directory is not an extra level inside one");
 check("a nested source path keeps its tree",
-  pathsOf(plain).includes("app/page.tsx"));
+  pathsOf(plain).includes(R + "app/page.tsx"));
 check("docs/ still holds the station notes",
-  pathsOf(plain).filter((p) => p.startsWith("docs/")).length === 2);
+  pathsOf(plain).filter((p) => p.startsWith(R + "docs/")).length === 2);
 check("README.md and .gitignore are always produced",
-  pathsOf(plain).includes("README.md") && pathsOf(plain).includes(".gitignore"));
+  pathsOf(plain).includes(R + "README.md") && pathsOf(plain).includes(R + ".gitignore"));
 check("README comes first, docs/ last",
-  pathsOf(plain)[0] === "README.md" && pathsOf(plain)[1] === ".gitignore"
-    && pathsOf(plain).at(-1)!.startsWith("docs/"),
+  pathsOf(plain)[0] === R + "README.md" && pathsOf(plain)[1] === R + ".gitignore"
+    && pathsOf(plain).at(-1)!.startsWith(R + "docs/"),
   pathsOf(plain).join(" · "));
+
+/* A NAME THE PERSON TYPED. Every Feature Development run downloaded as the
+   same `feature_development.zip`, which is indistinguishable in a downloads
+   folder — where these files actually live for whoever receives them. */
+const named = composeRepo({
+  ...base, stem: "my-calculator",
+  deliverables: [{ path: "package.json", content: "{}" }], notes: NOTES,
+});
+check("the chosen name IS the folder",
+  pathsOf(named).every((p) => p.startsWith("my-calculator/")),
+  pathsOf(named).join(" · "));
+check("...and the README is titled with it",
+  contentOf(named, "my-calculator/README.md").startsWith("# my-calculator"));
+check("CANARY: the inventory stays RELATIVE to the README",
+  contentOf(named, "my-calculator/README.md").includes("- `package.json`")
+    && !contentOf(named, "my-calculator/README.md").includes("- `my-calculator/package.json`"),
+  "the README is already inside the folder; a prefixed path sends a reader one level too deep");
 check("nothing is renamed when nothing collides", plain.renamed.length === 0);
 check("the inventory lists README.md and .gitignore too",
-  contentOf(plain, "README.md").includes("- `README.md`")
-    && contentOf(plain, "README.md").includes("- `.gitignore`"),
+  contentOf(plain, R + "README.md").includes("- `README.md`")
+    && contentOf(plain, R + "README.md").includes("- `.gitignore`"),
   "they are composed after the list is built, so they were missing from it");
 
 console.log("\nHow to run, READ OFF THE FILES\n");
 
 check("a manifest with a dev script yields npm install then npm run dev",
-  contentOf(plain, "README.md").includes("npm install")
-    && contentOf(plain, "README.md").includes("npm run dev"));
+  contentOf(plain, R + "README.md").includes("npm install")
+    && contentOf(plain, R + "README.md").includes("npm run dev"));
 check("...and every script is listed with its command",
-  contentOf(plain, "README.md").includes("`npm run build` — `next build`"));
+  contentOf(plain, R + "README.md").includes("`npm run build` — `next build`"));
 
 /* A project whose manifest has `start` and no `dev` must not be told to run
    `npm run dev`. Naming a script that is not there sends somebody to a
@@ -122,7 +154,7 @@ const clash = composeRepo({
   notes: NOTES,
 });
 
-const readme = contentOf(clash, "README.md");
+const readme = contentOf(clash, R + "README.md");
 check("the model's README content is KEPT, under its own heading",
   readme.includes("A keypad and a history panel.") && readme.includes("Notes written by the run"),
   "dropping it would look like a model that never wrote one");
@@ -133,7 +165,7 @@ check("the draft banner survives a model-authored README",
   readme.includes("AI draft"),
   "the one line that must not be editable away by a model writing its own README");
 
-const ignore = contentOf(clash, ".gitignore");
+const ignore = contentOf(clash, R + ".gitignore");
 check(".gitignore is MERGED, not replaced",
   ignore.includes("coverage/") && ignore.includes("node_modules/") && ignore.includes(".next/"),
   "Karant's entries plus the model's extras");
@@ -151,10 +183,10 @@ const twin = composeRepo({
   notes: [{ path: "docs/03-interpret.md", content: "the STATION wrote this" }],
 });
 check("two files wanting one path both survive",
-  twin.files.length === 4 && pathsOf(twin).includes("docs/03-interpret-2.md"),
+  twin.files.length === 4 && pathsOf(twin).includes(R + "docs/03-interpret-2.md"),
   pathsOf(twin).join(" · "));
 check("...and the rename is REPORTED in the README",
-  twin.renamed.length === 1 && contentOf(twin, "README.md").includes("were moved rather than dropped"),
+  twin.renamed.length === 1 && contentOf(twin, R + "README.md").includes("were moved rather than dropped"),
   "a silent rename is a file somebody cannot find");
 
 console.log("\nCanaries\n");
@@ -163,11 +195,11 @@ check("CANARY: a repo with no deliverables still composes",
   composeRepo({ ...base, deliverables: [], notes: NOTES }).files.length === 4,
   "README + .gitignore + two notes");
 check("CANARY: an empty brief does not produce an empty section",
-  contentOf(composeRepo({ ...base, brief: "   ", deliverables: [], notes: [] }), "README.md")
+  contentOf(composeRepo({ ...base, brief: "   ", deliverables: [], notes: [] }), R + "README.md")
     .includes("no brief was recorded"));
 check("CANARY: the README makes no claim the product cannot support",
   !/\b(all tests? pass|production[- ]ready|fully tested|verified working|build succeeded)\b/i
-    .test(contentOf(plain, "README.md")),
+    .test(contentOf(plain, R + "README.md")),
   "the same phrases scripts/guards.mjs refuses in src/");
 
 console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);

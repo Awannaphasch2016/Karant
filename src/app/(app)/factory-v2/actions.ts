@@ -20,7 +20,7 @@ import { putArtifact, putBytes, downloadUrl } from "@/lib/factory/engine";
 import { validateBundle, type ProposedFile } from "@/lib/factory/bundle";
 import { V2_BUNDLE_SYSTEM, CLAUDE_MD_INSTRUCTION } from "@/lib/factory/v2-bundle";
 import { buildZip } from "@/lib/factory/zip";
-import { workflowOutputKey, toSafeStem } from "@/lib/factory/key";
+import { workflowOutputKey, toSafeStem, isSafeFolderName } from "@/lib/factory/key";
 import { ARCHIVE_MEDIA_TYPE, mediaTypeFor } from "@/lib/factory/formats";
 import { composeRepo } from "@/lib/factory/v2-repo";
 import {
@@ -98,6 +98,14 @@ export async function startRun(input: {
    * from nothing else.
    */
   wantsClaudeMd?: boolean;
+  /**
+   * What to call the folder the repository comes out under, and the archive.
+   *
+   * Blank means nobody chose, and pack time falls back to the production line
+   * name. That fallback is NOT written here: a derived value frozen at INSERT
+   * cannot afterwards be told apart from one a person actually typed.
+   */
+  outputName?: string;
 }): Promise<StartResult> {
   const t = await getT();
   const supabase = await createClient();
@@ -108,6 +116,23 @@ export async function startRun(input: {
   const brief = input.brief.trim();
   if (!brief) return { ok: false, message: t("factoryV2.error.briefRequired") };
   if (!input.projectId) return { ok: false, message: t("factoryV2.error.projectRequired") };
+
+  /*
+    VALIDATED, NOT REPAIRED — and validated HERE as well as in the form.
+
+    The form runs the same predicate so somebody is told which character is
+    wrong while they are still typing. This runs it again because a form is
+    presentation and an action is the boundary; 0058 then runs it a third time
+    as a CHECK, which is the only one an attacker cannot skip.
+
+    Repairing it silently would hand somebody a download named something they
+    did not ask for, and they would find out from the file rather than the
+    field. CLAUDE.md: sanitise what is DERIVED, validate what was TYPED.
+  */
+  const outputName = (input.outputName ?? "").trim();
+  if (outputName && !isSafeFolderName(outputName)) {
+    return { ok: false, message: t("factoryV2.error.badFolderName") };
+  }
 
   const { current: me } = await getCurrentOrg();
   if (!me?.org_id) return { ok: false, message: t("factoryV2.error.noOrg") };
@@ -140,6 +165,7 @@ export async function startRun(input: {
       status: "running",
       current_function: first,
       wants_claude_md: Boolean(input.wantsClaudeMd),
+      output_name: outputName || null,
     })
     .select("id")
     .single();
@@ -821,7 +847,7 @@ export async function packageRun(input: {
 
   const { data: run, error: runError } = await supabase
     .from("runs")
-    .select("id, org_id, workflow_row, prompt")
+    .select("id, org_id, workflow_row, prompt, output_name")
     .eq("id", input.runId)
     .maybeSingle();
   if (runError || !run) {
@@ -846,7 +872,15 @@ export async function packageRun(input: {
   const stored = (allFiles ?? []).filter((f) => !(f.filename as string).startsWith(STATION_NOTE_PREFIX));
   const notes = (allFiles ?? []).filter((f) => (f.filename as string).startsWith(STATION_NOTE_PREFIX));
 
-  const stem = toSafeStem(input.workflowId || "workflow");
+  /*
+    What the person typed, or the line's name. `toSafeStem` is only reached by
+    the FALLBACK, which is derived and therefore sanitised; a stored
+    `output_name` was validated on the way in by the action and by 0058's
+    CHECK, so it is already a legal path segment and repairing it here would
+    be the silent rename those two exist to prevent.
+  */
+  const chosen = (run.output_name as string | null) ?? "";
+  const stem = chosen || toSafeStem(input.workflowId || "workflow");
 
   /* Fetched from R2 rather than held in memory: the run may have produced more
      than fits comfortably in one action's arguments, and the bytes in storage

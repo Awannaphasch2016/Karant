@@ -178,6 +178,27 @@ export function composeRepo(input: {
   deliverables: readonly RepoFile[];
   notes: readonly RepoNote[];
 }): ComposedRepo {
+  /*
+    -------------------------------------------------------------------------
+    THE ARCHIVE HOLDS ONE FOLDER, AND EVERYTHING IS INSIDE IT
+    -------------------------------------------------------------------------
+
+    `stem` is the folder — either what the person typed, or the production
+    line's name when they typed nothing. A ZIP whose members sit at the top
+    level unpacks by scattering fourteen files into whatever directory somebody
+    happened to be in, and the first thing they do is undo it.
+
+    This is NOT the `output/` level that was removed. That one sat INSIDE the
+    repository, between its root and its source, so `npm install` at the root
+    found no manifest. This is the repository's own directory: `package.json`
+    is still directly at the repo root, the root is just called something.
+
+    The prefix is applied at the very END, so everything above — the inventory,
+    the collision handling, the "what is in here" list — works in paths
+    relative to the README, which is how a person reading it will resolve them.
+    A list saying `my-app/package.json` in a file that is already inside
+    `my-app/` sends them one level too deep.
+  */
   const renamed: { from: string; to: string }[] = [];
   const taken = new Map<string, string>();
 
@@ -285,8 +306,10 @@ export function composeRepo(input: {
     p === "README.md" ? 0 : p === ".gitignore" ? 1 : p.startsWith("docs/") ? 3 : 2;
 
   const files = [...taken.entries()]
-    .map(([path, content]) => ({ path, content }))
-    .sort((a, b) => order(a.path) - order(b.path) || a.path.localeCompare(b.path));
+    .map(([path, content]) => ({ path: `${input.stem}/${path}`, content }))
+    .sort((a, b) => order(a.path.slice(input.stem.length + 1))
+                  - order(b.path.slice(input.stem.length + 1))
+                  || a.path.localeCompare(b.path));
 
   return { files, renamed };
 }

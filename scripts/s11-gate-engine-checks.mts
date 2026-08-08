@@ -16,7 +16,7 @@
  *
  * Run: npm run gate-engine-checks
  */
-import { workflowOutputKey, isSafeArtifactName, isSafeArtifactPath, toSafeStem } from "../src/lib/factory/key.ts";
+import { workflowOutputKey, isSafeArtifactName, isSafeArtifactPath, isSafeFolderName, toSafeStem } from "../src/lib/factory/key.ts";
 import { parseInputs } from "../src/lib/factory/inputs.ts";
 import { runAssertions, requiredStringsFrom, allPassed } from "../src/lib/factory/assert.ts";
 import { substitute, mediaTypeFor, isFactoryArchive, ARCHIVE_MEDIA_TYPE } from "../src/lib/factory/formats.ts";
@@ -120,6 +120,36 @@ check("a Thai filename reduces to something safe, never to nothing",
 check("CANARY: a clean stem is left alone",
   toSafeStem("report-2026.md") === "report-2026",
   "if this mangled a good name, the checks above would pass for the wrong reason");
+
+console.log("\nThe folder name a person typed\n");
+
+/* VALIDATED, not sanitised — CLAUDE.md's split. Somebody is at a keyboard and
+   can be told which character is wrong; repairing it silently would hand them
+   a download named something they did not ask for. The same predicate runs in
+   the form, in `startRun`, and as 0058's CHECK. */
+for (const good of ["my-app", "csv_totals.v2", "a", "Repo-2026", "x".repeat(60)]) {
+  check(`accepts ${JSON.stringify(good.slice(0, 20))}`, isSafeFolderName(good));
+}
+for (const [label, bad] of [
+  ["a space", "my app"],
+  ["a slash", "my/app"],
+  ["traversal", "../etc"],
+  ["a leading dot", ".hidden"],
+  ["a leading dash", "-leading"],
+  ["a doubled dot anywhere", "a..b"],
+  ["61 characters", "x".repeat(61)],
+  ["nothing at all", ""], // guard-allow:no-empty-tail-separator — a fixture, not a splitter ladder
+  ["a Thai name", "คำ"],
+] as const) {
+  check(`refuses ${label}`, !isSafeFolderName(bad), JSON.stringify(bad.slice(0, 20)));
+}
+/* The archive is `<folder>.zip`, so a name this accepts must survive the rule
+   that names the FILE. If the two ever disagree, a name the form accepted
+   throws at pack time — with no field to attach the error to. */
+check("CANARY: an accepted folder name yields an accepted archive name",
+  ["my-app", "csv_totals.v2", "Repo-2026"].every((n) => isSafeArtifactName(`${n}.zip`)),
+  "isSafeFolderName and isSafeArtifactName must agree about the stem");
+
 
 console.log("\nThe brief a person typed\n");
 

@@ -149,6 +149,39 @@ export function isSafeArtifactName(filename: string): boolean {
 }
 
 /**
+ * A folder name a PERSON typed — the name their repository comes out under.
+ *
+ * -----------------------------------------------------------------------------
+ * VALIDATED, NOT SANITISED, AND THAT IS THE WHOLE POINT
+ * -----------------------------------------------------------------------------
+ *
+ * CLAUDE.md splits these two deliberately: sanitise what the product DERIVES,
+ * validate what a person TYPED. `toSafeStem` quietly repairs a name nobody is
+ * standing next to — gate 7 naming an archive from a filename stored months
+ * ago. This is the other case. Somebody is at a keyboard, so they can be told
+ * which character to remove, and repairing it silently would hand them a
+ * download named something they did not ask for.
+ *
+ * -----------------------------------------------------------------------------
+ * THE SAME GRAMMAR AS A DIRECTORY SEGMENT IN A BUNDLE
+ * -----------------------------------------------------------------------------
+ *
+ * `isSafeBundlePath` already decides what a directory may be called, because
+ * the model produces directories too. This is that rule, for the one segment a
+ * person supplies — deliberately identical, since a folder name that a bundle
+ * path would refuse is a folder name the archive cannot contain.
+ *
+ * No extension, unlike a filename: `my-app` is a folder, `my-app.zip` is not.
+ * A trailing extension is allowed rather than refused — `app.v2` is a legal
+ * directory name and refusing it would be inventing a rule.
+ */
+export function isSafeFolderName(name: string): boolean {
+  if (name.length < 1 || name.length > 60) return false;
+  if (name !== name.normalize("NFC")) return false;
+  return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) && !name.includes("..");
+}
+
+/**
  * Turn any filename into a stem safe to build a DERIVED name from.
  *
  * ---------------------------------------------------------------------------

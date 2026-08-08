@@ -17,6 +17,7 @@ import {
   type WorkflowType,
 } from "@/lib/factory/v2-model";
 import { MAX_EXECUTE_ITERATIONS } from "@/lib/factory/v2-loop";
+import { isSafeFolderName } from "@/lib/factory/key";
 import { Ribbon } from "./Ribbon";
 
 /**
@@ -102,6 +103,8 @@ export type ResumeState = {
   spend: number;
   /** Read off the run, not remembered — the tab that chose it may be gone. */
   wantsClaudeMd: boolean;
+  /** Empty when nobody chose; the archive then falls back to the line name. */
+  outputName: string;
 };
 
 export function FactoryV2({
@@ -170,6 +173,21 @@ export function FactoryV2({
   */
   const [wantsClaudeMd, setWantsClaudeMd] = useState(resume?.wantsClaudeMd ?? false);
   /*
+    What the folder in the archive is called, and the archive itself.
+
+    Every Feature Development run downloaded as `feature_development.zip`, so
+    two runs of one line were indistinguishable in a downloads folder — which
+    is where these files actually live for the person receiving them.
+
+    Blank is allowed and means the line's name. It is VALIDATED rather than
+    repaired: somebody is at a keyboard and can be told which character is
+    wrong, where quietly stripping it would hand them a download named
+    something they did not ask for. The same predicate runs in `startRun` and
+    again as a CHECK in 0058 — a form is presentation, an action is the
+    boundary, and a constraint is the only one nobody can skip.
+  */
+  const [outputName, setOutputName] = useState(resume?.outputName ?? "");
+  /*
     The run's id once it exists in `runs`. Null means nothing was persisted —
     which is the honest state before Start, and the state the page stays in if
     the insert was refused.
@@ -229,6 +247,9 @@ export function FactoryV2({
     the moment they choose to continue paying.
   */
   const [paused, setPaused] = useState(Boolean(resume));
+
+  const trimmedName = outputName.trim();
+  const nameBad = trimmedName.length > 0 && !isSafeFolderName(trimmedName);
 
   const modelIsClaude = Boolean(models.find((m) => m.id === modelId)?.isClaude);
   /* One expression, read by the UI and by the only thing that sends it. A
@@ -448,6 +469,10 @@ export function FactoryV2({
   }, [step, paused, halted, done]);
 
   function choose(id: string) {
+    /* Refused before anything is inserted or spent. The action checks it too;
+       this is so the reason appears beside the field rather than as a banner
+       over a run that has already started. */
+    if (nameBad) { setError(t("factoryV2.error.badFolderName")); return; }
     setError(null);
     setSelectedId(id);
     setStep(0);
@@ -474,6 +499,7 @@ export function FactoryV2({
       const r = await startRun({
         workflowId: id, projectId, brief, modelId: modelId || null,
         wantsClaudeMd: claudeMdRequested,
+        outputName: trimmedName,
       });
       if (!r.ok) { setError(r.message); setPaused(true); return; }
       setRunId(r.runId);
@@ -550,6 +576,26 @@ export function FactoryV2({
             </select>
             <span className="k-muted text-[11px] leading-relaxed">
               {projects.length === 0 ? t("factoryV2.noProjects") : t("factoryV2.projectHint")}
+            </span>
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-bold">{t("factoryV2.outputNameLabel")}</span>
+            <input
+              type="text"
+              className="k-select px-3 py-2 text-sm"
+              value={outputName}
+              placeholder={t("factoryV2.outputNamePlaceholder")}
+              aria-invalid={nameBad || undefined}
+              onChange={(e) => setOutputName(e.target.value)}
+            />
+            <span
+              className="text-[11px] leading-relaxed"
+              style={nameBad ? { color: "var(--crit)" } : undefined}
+            >
+              <span className={nameBad ? undefined : "k-muted"}>
+                {t(nameBad ? "factoryV2.error.badFolderName" : "factoryV2.outputNameHint")}
+              </span>
             </span>
           </label>
 

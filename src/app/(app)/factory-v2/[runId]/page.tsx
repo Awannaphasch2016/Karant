@@ -61,7 +61,7 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
   const { data: run } = await supabase
     .from("runs")
     .select(
-      "id, workflow_row, prompt, status, current_function, segment_no, open_items, project_id, spend_usd, created_at, ended_at, wants_claude_md",
+      "id, workflow_row, prompt, status, current_function, segment_no, open_items, project_id, spend_usd, created_at, ended_at, wants_claude_md, output_name",
     )
     .eq("id", runId)
     .maybeSingle();
@@ -243,6 +243,7 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
           /* Read back off the row. It was chosen once, at Start, and Execute
              may not run until after the tab that chose it has gone. */
           wantsClaudeMd: Boolean(run.wants_claude_md),
+          outputName: (run.output_name as string | null) ?? "",
         }}
       />
     </div>
