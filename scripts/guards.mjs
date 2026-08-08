@@ -367,6 +367,67 @@ try {
 }
 
 /*
+  EVERY KEY THE V2 MODEL DERIVES MUST EXIST IN BOTH DICTIONARIES.
+
+  `messages-checks` compares en.json against th.json. That catches a key added
+  to one and not the other — and is blind, by construction, to a key deleted
+  from BOTH. Parity holds perfectly over two identically broken files.
+
+  Which is exactly what happened: adding the loop strings REPLACED
+  `factoryV2.ask` instead of merging into it, taking all eleven station
+  guidance strings with it. Both dictionaries lost them, messages-checks stayed
+  green, and the page rendered the literal `factoryV2.ask.execute` where a
+  sentence belonged.
+
+  A grep for `t("…")` would not have found it either: these keys are BUILT —
+  `factoryV2.ask.${id}` — so the only way to check them is to enumerate the ids
+  the model defines and ask the dictionary for each one.
+*/
+try {
+  const modelSrc = readFileSync(join(ROOT, "src/lib/factory/v2-model.ts"), "utf8");
+  const en = JSON.parse(readFileSync(join(ROOT, "src/messages/en.json"), "utf8"));
+  const th = JSON.parse(readFileSync(join(ROOT, "src/messages/th.json"), "utf8"));
+
+  const functionIds = [...(modelSrc.match(/export const FUNCTION_IDS = \[([\s\S]*?)\] as const;/)?.[1] ?? "")
+    .matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+  const workflowIds = [...modelSrc.matchAll(/^\s{4}id: "([a-z_]+)",$/gm)].map((m) => m[1]);
+  const decisionIds = [...modelSrc.matchAll(/\{ id: "([a-z_]+)", at:/g)].map((m) => m[1]);
+
+  const wanted = [
+    ...functionIds.flatMap((id) => [
+      `factoryV2.function.${id}.name`,
+      `factoryV2.function.${id}.desc`,
+      `factoryV2.ask.${id}`,
+    ]),
+    ...workflowIds.flatMap((id) => [
+      `factoryV2.workflow.${id}.name`,
+      `factoryV2.workflow.${id}.desc`,
+    ]),
+    ...decisionIds.map((id) => `factoryV2.decision.${id}`),
+  ];
+
+  const lookup = (obj, path) =>
+    path.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), obj);
+
+  const missing = wanted.filter((k) => typeof lookup(en, k) !== "string"
+    || typeof lookup(th, k) !== "string");
+
+  if (!functionIds.length || !workflowIds.length) {
+    report("v2-message-keys", "SKIP",
+      `Could not read the model: ${functionIds.length} functions, ${workflowIds.length} workflows.`);
+  } else {
+    report("v2-message-keys", missing.length === 0 ? "PASS" : "FAIL",
+      missing.length === 0
+        ? `${wanted.length} derived keys, all present in en and th`
+        : `missing from a dictionary: ${missing.slice(0, 12).join(", ")}` +
+          (missing.length > 12 ? ` (+${missing.length - 12} more)` : "") +
+          "\n      A built key that is absent renders ITSELF on the page.");
+  }
+} catch (e) {
+  report("v2-message-keys", "SKIP", `Could not compare: ${e.message}`);
+}
+
+/*
   THREE FILES NAME THE MERMAID BUNDLE, AND NOTHING KEPT THEM IN STEP.
 
     scripts/build-mermaid-bundle.mjs   WRITES it, in prebuild
