@@ -36,6 +36,27 @@
 export type OpenItem = { id: string; text: string };
 
 /** Hard ceiling on passes, reached only if every one keeps closing something. */
+/**
+ * How many times Verify may send the run back to Execute.
+ *
+ * -----------------------------------------------------------------------------
+ * WHY A SECOND BOUND, WHEN EXECUTE ALREADY HAS ONE
+ * -----------------------------------------------------------------------------
+ *
+ * `MAX_EXECUTE_ITERATIONS` bounds how many times Execute runs in a row. It does
+ * NOT bound how many times the run comes BACK to Execute after Verify has read
+ * the stored files — that is a different cycle, through two more paid stations
+ * each lap, and without its own ceiling a project the checker keeps objecting
+ * to would go round until the budget stopped it.
+ *
+ * Two laps, because the first is the one that matters. Run 7450ad44's defect
+ * was three lines; anything a model has failed to fix twice, with the exact
+ * problem quoted at it both times, is not going to be fixed by asking a third
+ * time — it is going to be fixed by a person, and the run should get out of
+ * the way and say so.
+ */
+export const MAX_REWORK_LAPS = 2;
+
 export const MAX_EXECUTE_ITERATIONS = 5;
 /** Consecutive passes closing nothing before a person is asked instead. */
 export const MAX_NO_PROGRESS = 2;

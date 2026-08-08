@@ -67,6 +67,12 @@ supabase/migrations/0049_runners       the ceiling AND the cage. Read the header
 supabase/migrations/0054_mcp_expiry    per-connection expiry. NULL is never. mcp_heartbeat
                                        returns a REASON, and the header says what expiry
                                        does not reach
+supabase/migrations/0055_workflow_rows_ten  the CHECK widened from six lines to ten
+supabase/migrations/0056_raise_loop_ask  a stalled loop raises its OWN ask. authenticated
+                                       has no INSERT on asks and must not get one
+supabase/migrations/0057_wants_claude_md  per-run CLAUDE.md choice. Header records the
+                                       measurement that no column grant was needed
+supabase/migrations/0058_output_name   the folder name a PERSON typed, with the CHECK
 scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
 scripts/guards.mjs                     the static guards six acceptance boxes promise
 scripts/build-mermaid-bundle.mjs       DERIVES tools/mermaid.min.js in prebuild, and
@@ -92,6 +98,13 @@ src/lib/factory/config.ts              rows · stations · gates. Copies of CHEC
 src/lib/factory/engine.ts              what opening each gate DOES. Gates 2 and 4 cost
 src/lib/factory/assert.ts              what Validate can honestly claim. Read the nfc note
 src/lib/factory/key.ts                 workflow-output keys. NOT in r2/sign.ts, so it is testable
+src/lib/factory/buildability.ts        what can be known about generated code WITHOUT
+                                       running it. It can say "this is wrong"; it can
+                                       NEVER say "this builds". Read the header
+src/lib/factory/v2-repo.ts             the folder a V2 run hands over. Deliverables at the
+                                       root, docs/ beside them, README composed
+src/lib/factory/v2-bundle.ts           V2's Execute prompt. The stack is the request
+src/app/(app)/factory-v2/              Factory V2 — the eleven stations, walkable
 src/lib/factory/zip.ts                 the ZIP WRITER. STORE-only, no dependency. .docx needs it too
 src/lib/org/                           config (pure pickOrg) · current (getCurrentOrg)
 ```
@@ -106,6 +119,31 @@ is always true. Unit fixtures could not catch it: they build chunks by hand with
 a real `id`, so the code under test saw a shape production never produced. Only
 the live function can say what the live function returns — `db-checks` check 8
 now compares `pg_proc.proargnames` against what the file reads.
+
+**A STATION THAT VERIFIES NOTHING IS WORSE THAN ONE THAT IS ABSENT.** Factory
+V2's `modelStations()` returned the decision stations plus Execute, so station 9
+**Verify** was never called on any line: the ribbon lit it, `run_events` recorded
+`segment.done` against it, and the run reported it as walked. It was found only
+when `checkBuildability` was wired into it and never fired once on a real run.
+An interface that reports a check as done is worse than one that never offered
+it, because the reader stops looking. 2026-08-08.
+
+**AND ONLY A FILE CAN SAY WHAT A FILE CONTAINS.** Run 7450ad44 produced a
+Next.js project whose open-item list came back EMPTY while `app/page.tsx`
+imported through `@/` and `tsconfig.json` declared no `paths`. `next build`
+failed with two `Module not found` errors; adding `"baseUrl": "."` and
+`"paths": { "@/*": ["./*"] }` made it exit 0 and `next start` answer 200. The
+loop could not have found that, because a model asked "is there anything left to
+do?" answers from what it INTENDED. `src/lib/factory/buildability.ts` reads the
+files instead, and what it finds becomes an open item — but note what it still
+cannot say: **an empty finding list is not "this builds"**, and every message in
+that module is phrased as a defect found rather than a verdict.
+
+**A NON-CHECKING STATION MUST REPORT ABSENT, NOT ZERO.** Every station returned
+through one path, so Confirm reported `blocking: 0` after Verify had reported
+one, and the completion card under-reported the exact thing it exists to report.
+Absent and clean are different facts, and a shared return shape is where they
+get conflated.
 
 **If a task appears to require changing a policy in `0001`–`0038`, stop and
 raise it.** Those encode decisions that took a full review to reach.
@@ -506,6 +544,12 @@ npm run zip-checks     # 15 — the ZIP WRITER, read back by src/lib/ingest/zip.
                        #   Thai paths, CRC-32 check value, refusals
 npm run requirements-checks # 17 — clause -> requirement -> test attachment, and
                        #   0048. Generated tests NEVER land in test_cases
+npm run repo-checks    # 29 — the folder a run hands over: deliverables at the ROOT,
+                       #   README/.gitignore collisions keep BOTH sides, and "how to
+                       #   run" derived from the manifest rather than assumed
+npm run buildability-checks # 34 — what reading generated code can prove. CANARIED
+                       #   against run 7450ad44 in BOTH states: reports the repo that
+                       #   failed `next build`, silent on the same repo three lines later
 npm run bundle-checks  # 28 — multi-file output: path escape, dangling <script src>
 npm run runner-checks  # 20 — 0049, BEHAVIOURAL. The ceiling AND the cage, and a
                        #   forged runner claim proving it buys nothing

@@ -85,6 +85,7 @@
     "requirements-checks": "node --no-warnings --env-file=.env.local scripts/s13-requirements-checks.mts",
     "bundle-checks": "node --no-warnings scripts/s14-bundle-checks.mts",
     "repo-checks": "node --no-warnings scripts/s16-repo-checks.mts",
+    "buildability-checks": "node --no-warnings scripts/s17-buildability-checks.mts",
     "runner-checks": "node --no-warnings --env-file=.env.local scripts/s15-runner-checks.mts",
     "v2-loop-checks": "node --no-warnings scripts/s9-v2-loop-checks.mts"
   },

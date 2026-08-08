@@ -216,16 +216,41 @@ export function decisionLabelKey(id: string): string {
  *     button, not a decision. The person deciding "Requirements & scope" has to
  *     be reading a reading of the brief.
  *   · EXECUTE, when the line uses it, because that is the artifact.
+ *   · VERIFY, when the line has an Execute to verify.
  *
- * For Feature Development that is stations 3, 6, 8 and 10 — four calls, the same
- * order of cost as the existing Factory's three paid gates. For Code Review it
- * is two, because that line has no Execute.
+ * -----------------------------------------------------------------------------
+ * VERIFY WAS MISSING, AND THAT MADE THE WHOLE STATION A NO-OP
+ * -----------------------------------------------------------------------------
+ *
+ * Added 2026-08-08. Feature Development's decisions sit at 3, 6 and 10, so this
+ * returned [3, 6, 8, 10] and station 9 was walked past in about a second: the
+ * ribbon lit it, the run recorded it, and NOTHING happened there. A station
+ * called Verify that verifies nothing is worse than one that is absent, because
+ * the interface reports it as done.
+ *
+ * It surfaced when `checkBuildability` was wired into station 9 and never ran
+ * once on a real Feature Development run — the loop-back could not fire because
+ * the station that decides it was never called.
+ *
+ * Only when the line HAS an Execute. Verifying a line that produced no artifact
+ * would be a model asked to check something that does not exist, which is an
+ * invitation to invent a verdict.
+ *
+ * For Feature Development that is stations 3, 6, 8, 9 and 10 — five calls. For
+ * Code Review it is two, because that line has no Execute and so nothing for
+ * Verify to read.
  */
 export function modelStations(w: WorkflowType): number[] {
   const executeNo = functionNumber("execute");
+  const verifyNo = functionNumber("verify");
   const decisions = w.decisions.map((d) => functionNumber(d.at));
   const set = new Set(decisions);
-  if (w.uses.includes(executeNo)) set.add(executeNo);
+  const builds = w.uses.includes(executeNo);
+  if (builds) set.add(executeNo);
+  /* Verify reads what Execute stored. With no Execute there is nothing to read,
+     and a station asked to check an artifact that does not exist will produce a
+     verdict rather than admit the gap. */
+  if (builds && w.uses.includes(verifyNo)) set.add(verifyNo);
   return [...set].filter((n) => w.uses.includes(n)).sort((a, b) => a - b);
 }
 

@@ -1708,6 +1708,10 @@
     "claudeMdOnlyClaude": "Only offered when a Claude model is running the line. CLAUDE.md is Claude Code's instruction file; in a repository nobody opens with it, the file is clutter with a confident name.",
     "outputNameLabel": "Output folder name",
     "outputNamePlaceholder": "my-calculator",
-    "outputNameHint": "Optional. Names the folder inside the download and the archive itself. Letters, numbers, dot, dash and underscore — no spaces. Blank uses the production line's name."
+    "outputNameHint": "Optional. Names the folder inside the download and the archive itself. Letters, numbers, dot, dash and underscore — no spaces. Blank uses the production line's name.",
+    "reworkLap": "Rework {n} of {max}",
+    "reworkNote": "Verify read the stored files and found {n} problem(s) that would stop a build. They are on the open list and Execute is running again. This was found by reading, not by building — nothing here has been installed or compiled.",
+    "defectsRemain": "{n} problem(s) that would stop a build are still open. They were found by reading the files; nothing here was installed, built or started, so this is a floor and not a ceiling.",
+    "stationQueued": "Nothing produced here"
   }
 }

@@ -16,7 +16,7 @@ import {
   modelStations,
   type WorkflowType,
 } from "@/lib/factory/v2-model";
-import { MAX_EXECUTE_ITERATIONS } from "@/lib/factory/v2-loop";
+import { MAX_EXECUTE_ITERATIONS, MAX_REWORK_LAPS } from "@/lib/factory/v2-loop";
 import { isSafeFolderName } from "@/lib/factory/key";
 import { Ribbon } from "./Ribbon";
 
@@ -58,6 +58,10 @@ import { Ribbon } from "./Ribbon";
 /** How long a station is shown before the run moves on. Slow enough to read,
     fast enough that an eleven-station line is not a coffee break. */
 const STEP_MS = 1100;
+
+/* Execute is station 8. Named once so the rework jump and the pass counter
+   cannot disagree about which station they mean. */
+const EXECUTE_STATION = functionNumber("execute");
 
 type Step = { fn: (typeof FUNCTION_IDS)[number]; n: number; decisions: string[] };
 
@@ -238,6 +242,29 @@ export function FactoryV2({
   const [openItems, setOpenItems] = useState<string[]>(resume?.openItems ?? []);
   const [executeDone, setExecuteDone] = useState(false);
   const [stalled, setStalled] = useState(false);
+  /*
+    ---------------------------------------------------------------------------
+    VERIFY CAN SEND THE RUN BACK TO EXECUTE
+    ---------------------------------------------------------------------------
+
+    Station 9 reads the STORED files rather than Execute's account of them, so
+    it can find a defect Execute reported nothing about — run 7450ad44's whole
+    failure was an import alias with no tsconfig entry, and its open-item list
+    came back empty.
+
+    Station 11 in the source model is "Continue — decide whether to repeat,
+    iterate, or move on", and this is that decision made from evidence instead
+    of from a claim. The findings become open items, Execute reopens, and the
+    run walks forward again.
+
+    BOUNDED TWICE. `laps` caps how many times this happens, and Execute's own
+    ceiling still caps the passes inside each lap — so a project the checker
+    keeps objecting to ends with the objection on the open list rather than
+    going round until the budget stops it.
+  */
+  const [laps, setLaps] = useState(0);
+  const [reworking, setReworking] = useState(false);
+  const [defects, setDefects] = useState(0);
 
   /*
     A RESUMED RUN STARTS PAUSED.
@@ -406,6 +433,44 @@ export function FactoryV2({
       setOutputs((o) => ({ ...o, [station]: r.text }));
       if (r.files?.length) setStoredFiles(r.files);
       if (r.charged) setSpend((s) => s + r.usd);
+      /*
+        THE REWORK DECISION, MADE WHERE THE EVIDENCE ARRIVES.
+
+        `r.blocking` is a count produced by reading files, not by a model. A
+        lap is spent only if there is somewhere for it to go: Execute must have
+        passes left, or reopening it would land on the ceiling and come
+        straight back with nothing changed.
+      */
+      /*
+        ALWAYS RECORDED, NOT ONLY WHEN A LAP IS SPENT.
+
+        This was set inside the rework branch and at Execute, so the LAST
+        Verify — the one that runs after the laps are used up — updated
+        nothing, and a run that ended with defects outstanding showed the count
+        from an earlier pass. The completion card would then under-report the
+        exact thing it exists to report.
+      */
+      if (r.blocking !== undefined) setDefects(r.blocking);
+      if (
+        r.blocking && r.blocking > 0 &&
+        FUNCTION_IDS[station - 1] === "verify" &&
+        laps < MAX_REWORK_LAPS &&
+        pass < MAX_EXECUTE_ITERATIONS
+      ) {
+        setLaps((l) => l + 1);
+        setReworking(true);
+        /* Execute reopens, and station 9's own output is cleared so it runs
+           again on what comes back — a stale note beside fixed files would be
+           the run reporting yesterday's defects. */
+        setExecuteDone(false);
+        setOutputs((o) => {
+          const next = { ...o };
+          delete next[station];
+          return next;
+        });
+        setStep(steps.findIndex((s) => s.n === EXECUTE_STATION));
+        return;
+      }
       if (r.done !== undefined) {
         setOpenItems(r.openItems ?? []);
         setPass(Math.min((r.iteration ?? 1) + 1, MAX_EXECUTE_ITERATIONS));
@@ -488,6 +553,9 @@ export function FactoryV2({
     setOpenItems([]);
     setExecuteDone(false);
     setStalled(false);
+    setLaps(0);
+    setReworking(false);
+    setDefects(0);
 
     /*
       The walk begins immediately and the insert races alongside it, rather than
@@ -522,6 +590,9 @@ export function FactoryV2({
     setOpenItems([]);
     setExecuteDone(false);
     setStalled(false);
+    setLaps(0);
+    setReworking(false);
+    setDefects(0);
   }
 
   // ---------------------------------------------------------------- chooser
@@ -781,9 +852,18 @@ export function FactoryV2({
           {needsModel && (
             <div className="mt-3.5">
               <div className="k-mono text-[10px] tracking-wider uppercase k-muted mb-1">
-                {working || outputs[current.n] === undefined
+                {/*
+                  `working`, not "there is no output yet". A station that FAILED
+                  has no output either, and this read "Working…" over a paused
+                  run with a red error banner above it — measured on a run where
+                  the model returned unparseable JSON. Two contradictory claims
+                  on one screen, and the wrong one is the reassuring one.
+                */}
+                {working
                   ? t("factoryV2.stationWorking")
-                  : t("factoryV2.stationOutput")}
+                  : outputs[current.n] === undefined
+                    ? t("factoryV2.stationQueued")
+                    : t("factoryV2.stationOutput")}
               </div>
               {isExecuteStation && (
                 <div className="flex items-center gap-2 flex-wrap mb-1.5">
@@ -793,6 +873,11 @@ export function FactoryV2({
                   )}
                   {cappedOut && (
                     <span className="k-chip k-chip-quiet">{t("factoryV2.loopCeiling", { n: MAX_EXECUTE_ITERATIONS })}</span>
+                  )}
+                  {reworking && (
+                    <span className="k-chip k-chip-crit">
+                      {t("factoryV2.reworkLap", { n: laps, max: MAX_REWORK_LAPS })}
+                    </span>
                   )}
                 </div>
               )}
@@ -805,6 +890,12 @@ export function FactoryV2({
                     {openItems.map((o, i) => <li key={i}>· {o}</li>)}
                   </ul>
                 </div>
+              )}
+              {reworking && (
+                <p className="text-xs mb-2 px-3 py-2 rounded leading-relaxed"
+                   style={{ background: "var(--crit-bg)", color: "var(--crit)" }}>
+                  {t("factoryV2.reworkNote", { n: defects })}
+                </p>
               )}
               {cappedOut && (
                 <p className="text-xs mb-2 px-3 py-2 rounded leading-relaxed"
@@ -917,6 +1008,12 @@ export function FactoryV2({
           <p className="k-muted text-sm mt-1.5 leading-relaxed">
             {t("factoryV2.doneLede", { n: steps.length, d: workflow.decisions.length })}
           </p>
+          {defects > 0 && (
+            <p className="text-xs mt-3 px-3 py-2 rounded leading-relaxed"
+               style={{ background: "var(--crit-bg)", color: "var(--crit)" }}>
+              {t("factoryV2.defectsRemain", { n: defects })}
+            </p>
+          )}
           <div className="mt-3">
             <div className="k-mono text-[11px] tracking-wider uppercase k-muted mb-1.5">
               {t("factoryV2.decisionsMade")}

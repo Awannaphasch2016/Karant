@@ -18,6 +18,7 @@ import { resolveModel } from "@/lib/ai/catalogue";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
 import { putArtifact, putBytes, downloadUrl } from "@/lib/factory/engine";
 import { validateBundle, type ProposedFile } from "@/lib/factory/bundle";
+import { checkBuildability, blockingOf, describeFindings, type Finding } from "@/lib/factory/buildability";
 import { V2_BUNDLE_SYSTEM, CLAUDE_MD_INSTRUCTION } from "@/lib/factory/v2-bundle";
 import { buildZip } from "@/lib/factory/zip";
 import { workflowOutputKey, toSafeStem, isSafeFolderName } from "@/lib/factory/key";
@@ -337,6 +338,10 @@ const STATION_BRIEF: Record<string, string> = {
     "Summarise what would ship, and what a person is accepting by approving it. Be specific about what remains unproven.",
 };
 
+/* Named rather than written: this file is edited by scripts often enough that
+   an escaped newline inside a string literal is a real hazard. */
+const NEWLINE = String.fromCharCode(10);
+
 const SYSTEM = [
   "You are one station in a human-supervised workflow. You do one station's work and stop.",
   "",
@@ -422,6 +427,13 @@ export type StationResult =
       openItems?: string[];
       /** Set when the loop gave up and a person now owns it. */
       askRaised?: boolean;
+      /**
+       * Blocking defects found by READING the files — never by running them.
+       *
+       * Execute reports what it just wrote; Verify reports what is in storage.
+       * A non-zero count at Verify is what sends the run back to Execute.
+       */
+      blocking?: number;
     }
   | { ok: false; message: string };
 
@@ -506,6 +518,54 @@ export async function runStation(input: {
       openItems.map((o) => `  ${o.id}  ${o.text}`).join("\n")
     : "";
 
+  /*
+    ===========================================================================
+    VERIFY READS WHAT IS IN STORAGE, NOT WHAT EXECUTE SAID IT WROTE
+    ===========================================================================
+
+    Station 9's whole job is to check the artifact against the request, and the
+    artifact is whatever R2 holds. Handing it Execute's own account of its work
+    would make it a second opinion on a summary — which is how a run ends up
+    confidently verifying a repository that was never stored.
+
+    So the files are fetched back and READ. What the checker finds goes into the
+    prompt as fact, so this station cannot report a clean bill over a project
+    with an unresolvable import in it, and it goes back to the caller so the run
+    can decide whether to return to Execute.
+  */
+  /* Set by Execute from the bundle it just wrote, and by Verify from what is
+     actually in storage. Empty at every other station. */
+  let findings: Finding[] = [];
+  let verifyBlock = "";
+  const isVerifyStation = stationId === "verify";
+  if (isVerifyStation) {
+    const { data: storedRows } = await supabase
+      .from("workflow_artifacts")
+      .select("filename, r2_key")
+      .eq("run_id", input.runId)
+      .eq("stage", 4)
+      .order("filename");
+
+    const stored: { path: string; content: string }[] = [];
+    for (const row of storedRows ?? []) {
+      const name = row.filename as string;
+      if (name.startsWith(STATION_NOTE_PREFIX)) continue;
+      const res = await fetch(downloadUrl(row.r2_key as string, name, "text/plain"));
+      if (res.ok) stored.push({ path: name, content: await res.text() });
+    }
+
+    if (stored.length > 0) {
+      findings = checkBuildability(stored);
+      verifyBlock =
+        NEWLINE + NEWLINE +
+        "What reading the stored files found. This was produced by static analysis, " +
+        "not by a model, so treat it as fact:" + NEWLINE +
+        describeFindings(findings).join(NEWLINE) +
+        NEWLINE + NEWLINE + "The files actually in storage:" + NEWLINE +
+        stored.map((f) => "  " + f.path).join(NEWLINE);
+    }
+  }
+
   const call = await callModel({
     modelId: resolved.model.id,
     system: isExecute
@@ -519,7 +579,8 @@ export async function runStation(input: {
           ? "The request:\n" + input.brief + "\n\n" + (context ? context + "\n\n" : "") + openBlock
           : "The request:\n" + input.brief + "\n\n" +
             (context ? context + "\n\n" : "") +
-            "Your station is " + input.station + " — " + stationId + ".\n" + instruction,
+            "Your station is " + input.station + " — " + stationId + ".\n" + instruction +
+            verifyBlock,
       },
     ],
   });
@@ -573,9 +634,23 @@ export async function runStation(input: {
     worth discarding work already paid for. It is logged, and the resume path
     treats a missing note as a station whose text is simply unknown.
   */
+  /*
+    THE NOTE CARRIES THE FINDINGS, BELOW WHAT THE MODEL WROTE.
+
+    Appended rather than merged: the model's text is its own, and a reader has
+    to be able to tell which half was produced by reading the files and which
+    was produced by a model. The heading says so.
+  */
+  const noteText = findings.length === 0 && !isVerifyStation
+    ? call.text
+    : call.text + NEWLINE + NEWLINE +
+      "---" + NEWLINE + NEWLINE +
+      "## What reading the files found" + NEWLINE + NEWLINE +
+      describeFindings(findings).join(NEWLINE) + NEWLINE;
+
   try {
     const noteName = stationNoteName(input.station);
-    const note = await putArtifact(run.org_id as string, input.runId, noteName, call.text);
+    const note = await putArtifact(run.org_id as string, input.runId, noteName, noteText);
     /* Same reason as the bundle: Execute writes its note once per pass. */
     await supabase.from("workflow_artifacts")
       .delete().eq("run_id", input.runId).eq("filename", noteName);
@@ -730,16 +805,59 @@ export async function runStation(input: {
       nothing and an item it silently omitted survives. Both failures are
       therefore inert rather than destructive.
     */
+    /*
+      ---------------------------------------------------------------------
+      READ WHAT WAS JUST WRITTEN, AND FEED THE DEFECTS BACK IN
+      ---------------------------------------------------------------------
+
+      Run 7450ad44 was three lines away from building — `@/` imports and a
+      tsconfig with no `paths` — and the loop could not have found that on its
+      own, because a model asked "is there anything left to do?" answers from
+      what it INTENDED, not from what it emitted. `checkBuildability` reads the
+      files instead, so the defect arrives as an open item on the next pass in
+      the same channel as everything else the loop closes.
+
+      Only BLOCKING findings go in. Advisory ones are for a person to read; an
+      open item is an instruction to spend a pass, and spending one on a
+      judgement call is how a loop rewrites working code.
+    */
+    findings = checkBuildability(bundle.files);
+    const blocking = blockingOf(findings);
+
     /* One copy of the stopping condition, in v2-loop.ts, where it can be driven
        through the stall and the ceiling without paying a vendor to reach them. */
     const decision = applyLoopTurn({
       openItems,
       closedIds,
-      newOpen,
+      /* Deduplicated against the existing list by text inside applyLoopTurn, so
+         a finding that persists across passes does not accumulate. */
+      newOpen: [...newOpen, ...blocking.map((f) => f.message)],
       iteration,
       noProgress: Number(run.no_progress_iterations ?? 0),
     });
-    const { nextOpen, noProgress, finished, stalled } = decision;
+    const { nextOpen, noProgress, stalled } = decision;
+    /*
+      A RUN WITH A DEFECT IN IT IS NOT FINISHED, WHATEVER THE MODEL SAID.
+
+      `decision.finished` means the model reported nothing left. That is a
+      claim about its own intent and it was wrong on the run this was built
+      for — the open-item list came back empty while `app/page.tsx` imported
+      through an alias nothing declared. The files are the evidence, so they
+      get the last word here.
+
+      It is still bounded: the ceiling stops Execute at MAX_EXECUTE_ITERATIONS
+      whatever this says, and the stall detector still fires if two passes in a
+      row close nothing.
+    */
+    const finished = decision.finished && blocking.length === 0;
+    /*
+      `decision.done` is computed INSIDE applyLoopTurn from its own `finished`,
+      so narrowing `finished` out here does not reach it. Recomputed rather than
+      reused: the stall and the ceiling still end the loop — a run that cannot
+      make progress must stop even with a defect outstanding, and it stops with
+      that defect on the open list where a person can see it.
+    */
+    const done = finished || decision.stalled || decision.capped;
 
     const { data: updated, error: updateError } = await supabase
       .from("runs")
@@ -791,20 +909,31 @@ export async function runStation(input: {
 
     return {
       ok: true,
-      text: call.text,
+      text: noteText,
       usd: call.vendorCostUsd ?? 0,
       charged: usage.charged,
       files: files.map((f) => f.path),
-      done: decision.done,
+      done,
       iteration,
       openItems: nextOpen.map((o) => o.text),
       askRaised,
+      blocking: blocking.length,
     };
   }
 
   return {
     ok: true,
-    text: call.text,
+    text: noteText,
+    /*
+      UNDEFINED where nothing was checked — NOT zero.
+
+      Every station returns through here, and reporting 0 from Interpret or
+      Confirm is a claim that a check ran and found nothing. It clobbered the
+      real count: the run ended with a defect outstanding and the completion
+      card said nothing, because station 10 reported "0 problems" after station
+      9 had reported one. Absent and clean are different facts.
+    */
+    blocking: isVerifyStation ? blockingOf(findings).length : undefined,
     usd: call.vendorCostUsd ?? 0,
     charged: usage.charged,
     files: files.length ? files.map((f) => f.path) : undefined,
