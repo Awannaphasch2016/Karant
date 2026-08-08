@@ -1663,7 +1663,7 @@
     "spend": "ใช้ไปแล้ว: ${usd}",
     "packaging": "กำลังรวมไฟล์เป็น repository…",
     "repoReady": "Repository พร้อมแล้ว — {kb} KB",
-    "repoNote": "มี README, .gitignore, output/ และ docs/ จัดวางให้ `git init && git add . && git commit` จบได้ในครั้งเดียวที่ปลายทาง",
+    "repoNote": "ไฟล์งานอยู่ที่ราก มี `docs/` อยู่ข้าง และ README ที่มีคำสั่งอ่านจาก package.json ของโปรเจกต์เอง — ทั้งหมดอยู่ในโฟลเดอร์เดียว เพื่อให้ `git init && git add . && git commit` คือทั้งหมดที่ต้องทำปลายทาง",
     "downloadRepo": "ดาวน์โหลด repository",
     "filesStored": "จัดเก็บไฟล์แล้ว {n} ไฟล์",
     "historyHeading": "งานก่อนหน้า",

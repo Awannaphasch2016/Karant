@@ -170,6 +170,52 @@ check("a stylesheet nothing imports is reported",
 check("CANARY: the wired-up project is silent about Tailwind",
   !ids(fixed).some((i) => i.startsWith("tailwind-")));
 
+/*
+  REGRESSION, MEASURED ON A REAL RUN, 2026-08-08.
+
+  Run 146c2c32's root layout said `import "@/globals.css"` with a `paths`
+  mapping that resolves it perfectly well — and this rule followed only
+  RELATIVE specifiers, so it reported the stylesheet as imported by nothing.
+  The finding is blocking, so it entered the loop as an open item, and Execute
+  spent FOUR passes and about $0.11 rewriting a file that was correct.
+
+  A false blocking finding is not a smaller mistake than a missed one. It is
+  the more expensive one: a missed defect costs a person five minutes, and this
+  cost four vendor calls and churn in working code.
+*/
+const aliasedSheet: F[] = [
+  { path: "package.json", content: JSON.stringify({ ...NEXT_DEPS }) },
+  { path: "tsconfig.json", content: JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { "@/*": ["./*"] } } }) },
+  { path: "tailwind.config.ts", content: "export default { content: [] };" },
+  { path: "postcss.config.js", content: "module.exports = {};" },
+  { path: "globals.css", content: "@tailwind base;" },
+  { path: "app/layout.tsx", content: [
+      "import '@/globals.css';",
+      "export default function L({children}){return <html><body>{children}</body></html>;}",
+    ].join(String.fromCharCode(10)) },
+];
+check("an ALIASED stylesheet import counts as imported",
+  !has(aliasedSheet, "tailwind-sheet-not-imported"),
+  "`@/globals.css` with a paths mapping — four paid passes were spent on this");
+check("CANARY: a stylesheet genuinely imported by nobody is still caught",
+  has(aliasedSheet.map((f) => f.path !== "app/layout.tsx" ? f : {
+    path: f.path, content: "export default function L({children}){return <html><body>{children}</body></html>;}",
+  }), "tailwind-sheet-not-imported"),
+  "the rule must still fire when the import really is absent");
+
+/* And a DECLARED alias still has to land on a file. Waving every declared
+   alias through was the gap that let the mapping go unchecked. */
+check("a declared alias pointing at nothing is reported",
+  has([...aliasedSheet, { path: "app/page.tsx", content: "import X from '@/components/Missing';" }],
+      "unresolved-alias-import"));
+check("CANARY: a declared alias that resolves is not",
+  !has([
+    ...aliasedSheet,
+    { path: "components/Real.tsx", content: "export default function R(){return null;}" },
+    { path: "app/page.tsx", content: "import X from '@/components/Real';" },
+  ], "unresolved-alias-import"));
+
+
 console.log("\ntsconfig is JSON WITH COMMENTS, and a manifest may be broken\n");
 
 check("comments and a trailing comma still parse",

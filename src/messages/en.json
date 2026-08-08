@@ -1663,7 +1663,7 @@
     "spend": "Spent so far: ${usd}",
     "packaging": "Packing the repository…",
     "repoReady": "Repository ready — {kb} KB",
-    "repoNote": "README, .gitignore, output/ and docs/ — laid out so `git init && git add . && git commit` is the whole workflow at the other end.",
+    "repoNote": "The deliverables at the root, `docs/` beside them, and a README with the commands read off the project's own package.json — all inside one folder, so `git init && git add . && git commit` is the whole workflow at the other end.",
     "downloadRepo": "Download the repository",
     "filesStored": "{n} file(s) stored",
     "historyHeading": "Earlier runs",

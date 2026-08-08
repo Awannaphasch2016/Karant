@@ -187,6 +187,40 @@ function isBare(spec: string): boolean {
   return !spec.startsWith(".") && !spec.startsWith("/") && !spec.startsWith("~");
 }
 
+/**
+ * Every file a specifier could mean, given where it was written and what the
+ * tsconfig maps.
+ *
+ * ONE resolver, because two would disagree — and they did. The "is this
+ * stylesheet imported?" rule followed only relative paths, so a real project
+ * whose root layout said `import "@/globals.css"` was reported as importing
+ * nothing, and the Execute loop spent four passes and about $0.11 rewriting a
+ * file that was correct. A false blocking finding is not a smaller mistake
+ * than a missed one; it is a more expensive one.
+ */
+function candidatesFor(
+  fromFile: string,
+  spec: string,
+  aliases: { prefix: string; targets: string[] }[],
+): string[] {
+  const bases: string[] = [];
+  if (!isBare(spec)) {
+    bases.push(resolveRelative(dirOf(fromFile), spec));
+  } else {
+    for (const a of aliases) {
+      if (!a.prefix || !spec.startsWith(a.prefix)) continue;
+      const rest = spec.slice(a.prefix.length);
+      for (const target of a.targets) bases.push(target ? `${target}/${rest}` : rest);
+    }
+  }
+  const out: string[] = [];
+  for (const base of bases) {
+    for (const e of TRY_EXT) out.push(base + e);
+    for (const e of TRY_INDEX) out.push(base + e);
+  }
+  return out;
+}
+
 export function checkBuildability(files: readonly SourceFile[]): Finding[] {
   const findings: Finding[] = [];
   const add = (f: Finding) => {
@@ -228,7 +262,10 @@ export function checkBuildability(files: readonly SourceFile[]): Finding[] {
   const tsconfigPath = present.has("tsconfig.json")
     ? "tsconfig.json"
     : present.has("jsconfig.json") ? "jsconfig.json" : null;
-  let aliasPrefixes: string[] = [];
+  /* The mapping, not just the prefixes. `"@/*": ["./*"]` means `@/x` IS `./x`,
+     and a checker that knows the prefix exists but cannot follow it will report
+     a file as unimported while a bundler resolves it perfectly well. */
+  let aliases: { prefix: string; targets: string[] }[] = [];
   if (tsconfigPath) {
     const parsed = parseJsonc(byPath.get(tsconfigPath)!);
     if (parsed === null || typeof parsed !== "object") {
@@ -239,10 +276,22 @@ export function checkBuildability(files: readonly SourceFile[]): Finding[] {
         message: `\`${tsconfigPath}\` is not valid JSON. TypeScript will not compile until it parses.`,
       });
     } else {
-      const opts = (parsed as { compilerOptions?: { paths?: Record<string, unknown> } }).compilerOptions;
-      /* A `paths` key is a pattern like `@/*`. What matters for an import is
-         the part before the `*`, which is what a specifier has to start with. */
-      aliasPrefixes = Object.keys(opts?.paths ?? {}).map((k) => k.replace(/\*$/, ""));
+      const opts = (parsed as {
+        compilerOptions?: { paths?: Record<string, unknown>; baseUrl?: string };
+      }).compilerOptions;
+      /* A `paths` key is a pattern like `@/*`; its value is where that resolves.
+         Both halves are kept: the prefix decides whether an import is aliased,
+         the targets decide what file it means. */
+      const baseUrl = (opts?.baseUrl ?? "").replace(/^\.\/?/, "").replace(/\/$/, "");
+      for (const [pattern, value] of Object.entries(opts?.paths ?? {})) {
+        const targets = (Array.isArray(value) ? value : [])
+          .filter((v): v is string => typeof v === "string")
+          .map((v) => {
+            const cleaned = v.replace(/\*$/, "").replace(/^\.\//, "").replace(/\/$/, "");
+            return baseUrl ? `${baseUrl}/${cleaned}`.replace(/\/$/, "") : cleaned;
+          });
+        aliases.push({ prefix: pattern.replace(/\*$/, ""), targets });
+      }
     }
   }
 
@@ -285,7 +334,7 @@ export function checkBuildability(files: readonly SourceFile[]): Finding[] {
         tsconfig, and without it the module resolver simply does not find it.
       */
       const looksAliased = spec.startsWith("@/") || spec.startsWith("~/");
-      const declared = aliasPrefixes.some((p) => p && spec.startsWith(p));
+      const declared = aliases.some((a) => a.prefix && spec.startsWith(a.prefix));
       if (looksAliased && !declared) {
         add({
           id: "alias-without-paths",
@@ -298,7 +347,21 @@ export function checkBuildability(files: readonly SourceFile[]): Finding[] {
         });
         continue;
       }
-      if (declared) continue;
+      if (declared) {
+        /* An alias that IS declared still has to land on a file. `@/x` with a
+           mapping and no `x` fails exactly as a relative import would, and
+           waving it through was the gap that let the mapping go unchecked. */
+        const hit = candidatesFor(file.path, spec, aliases).some((p) => present.has(p));
+        if (!hit) {
+          add({
+            id: "unresolved-alias-import",
+            severity: "blocking",
+            file: file.path,
+            message: `\`${file.path}\` imports \`${spec}\`, and the \`paths\` mapping in ${tsconfigPath ?? "tsconfig"} does not lead to any file in this repository. Add the file, or correct the import.`,
+          });
+        }
+        continue;
+      }
 
       /*
         A PACKAGE MUST BE DECLARED, or `npm install` will not fetch it and the
@@ -415,12 +478,14 @@ export function checkBuildability(files: readonly SourceFile[]): Finding[] {
       */
       const imported = [...code, ...styles].some((f) => {
         if (f.path === sheet.path) return false;
-        const dir = dirOf(f.path);
         const specs = [
           ...[...f.content.matchAll(SPECIFIER)].map((m) => m[1]),
           ...[...f.content.matchAll(CSS_IMPORT)].map((m) => m[1]),
         ];
-        return specs.some((s) => !isBare(s) && resolveRelative(dir, s) === sheet.path);
+        /* Through the SAME resolver as everything else, so an aliased
+           `import "@/globals.css"` counts. It did not, and a correct project
+           was reported broken for four paid passes. */
+        return specs.some((s) => candidatesFor(f.path, s, aliases).includes(sheet.path));
       });
       if (!imported) {
         add({
