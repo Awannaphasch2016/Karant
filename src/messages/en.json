@@ -1752,6 +1752,12 @@
     "sendBackHint": "Required. It becomes an open item, so the next Execute pass has something it did not have before — sending work back with no reason is what the pass ceiling exists to stop.",
     "sendBackConfirm": "Send it back to Execute",
     "sendBackSpent": "Rework has been used {max} times on this run. Sending it back again would spend passes on a loop that has not converged — this one needs a person, not another attempt.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "attachAdd": "Attach files",
+    "attachHint": "Optional. A schema, a layout sketch, a sample of the data — detail a sentence cannot carry. Text is read out of each file and carried into every step that reads the request. Up to 4 MB each; a file with no readable text is kept and reported as having contributed none.",
+    "attachSize": "{kb} KB",
+    "attachRemove": "Remove",
+    "attachHeading": "Attached to this run",
+    "attachWorking": "Storing and reading them. Nothing is sent to a model until this finishes."
   }
 }

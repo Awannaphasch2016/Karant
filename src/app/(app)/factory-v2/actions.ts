@@ -663,6 +663,51 @@ export async function runStation(input: {
   let coverage: Coverage | null = null;
   let verifyBlock = "";
   const isVerifyStation = stationId === "verify";
+
+  /*
+    ===========================================================================
+    WHAT THE PERSON ATTACHED IS PART OF THE REQUEST
+    ===========================================================================
+
+    A sentence cannot carry a schema, a layout sketch or a sample of the data.
+    `run_attachments` (0050) holds those, run-scoped, never chunked, never
+    embedded and never retrievable — an attachment reaches a model as part of
+    the brief and nowhere else.
+
+    NOT AT VERIFY. That station reads what is in STORAGE and compares it to the
+    request; handing it the attachment as well would let it verify the artifact
+    against the source material rather than against what was asked, which is a
+    different question and a more flattering one.
+
+    A file that yielded no text is still LISTED, with its note. "This
+    attachment contributed nothing" is a fact the person who attached it needs,
+    and omitting the row would leave them believing it was read.
+  */
+  let attachmentBlock = "";
+  let attachedText = "";
+  if (!isVerifyStation) {
+    const { data: att } = await supabase
+      .from("run_attachments")
+      .select("filename, extracted_text, extract_note")
+      .eq("run_id", input.runId)
+      .order("created_at");
+
+    if (att?.length) {
+      const parts: string[] = ["", "", "Attached to the request:"];
+      for (const a of att) {
+        const text = (a.extracted_text as string | null) ?? "";
+        parts.push("", "--- " + String(a.filename) + " ---");
+        if (text.trim()) {
+          parts.push(text);
+          attachedText += (attachedText ? NEWLINE : "") + text;
+        } else {
+          parts.push("(no text could be read from this file, so it adds nothing)");
+        }
+        if (a.extract_note) parts.push("(" + String(a.extract_note) + ")");
+      }
+      attachmentBlock = parts.join(NEWLINE);
+    }
+  }
   if (isVerifyStation) {
     const { data: storedRows } = await supabase
       .from("workflow_artifacts")
@@ -702,8 +747,8 @@ export async function runStation(input: {
       {
         role: "user",
         content: isExecute
-          ? "The request:\n" + input.brief + "\n\n" + (context ? context + "\n\n" : "") + openBlock
-          : "The request:\n" + input.brief + "\n\n" +
+          ? "The request:\n" + input.brief + attachmentBlock + "\n\n" + (context ? context + "\n\n" : "") + openBlock
+          : "The request:\n" + input.brief + attachmentBlock + "\n\n" +
             (context ? context + "\n\n" : "") +
             "Your station is " + input.station + " — " + stationId + ".\n" + instruction +
             verifyBlock,
@@ -769,7 +814,7 @@ export async function runStation(input: {
         maxTokens: 2000,
         messages: [{
           role: "user",
-          content: "The request, word for word:" + NEWLINE + input.brief +
+          content: "The request, word for word:" + NEWLINE + input.brief + attachmentBlock +
             NEWLINE + NEWLINE + "The plan proposed for it:" + NEWLINE + call.text.slice(0, 6000),
         }],
       });
@@ -791,7 +836,20 @@ export async function runStation(input: {
          system must be secure" from a request that says nothing of the kind,
          and a test derived from an invented obligation passes while certifying
          something nobody asked for. */
-      const traced = validateBriefRequirements(reqParsed.requirements ?? [], input.brief);
+      /*
+        THE HAYSTACK IS THE BRIEF PLUS WHAT WAS ATTACHED TO IT.
+
+        Otherwise an obligation quoted from an attached specification is
+        refused as "not in the request" — and the person who attached the
+        specification would watch every requirement in it be thrown away. The
+        request IS the sentence plus the files handed over with it; the rule
+        that the quote must be VERBATIM from something the person supplied is
+        unchanged, which is the part that matters.
+      */
+      const traced = validateBriefRequirements(
+        reqParsed.requirements ?? [],
+        attachedText ? input.brief + NEWLINE + attachedText : input.brief,
+      );
 
       if (traced.requirements.length > 0) {
         const testCall = await callModel({

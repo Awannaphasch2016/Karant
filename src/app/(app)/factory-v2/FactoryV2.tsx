@@ -2,6 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { startRun, advance, recordDecision, finishRun, runStation, packageRun, sendBack } from "./actions";
+/* The Factory's attach path, reused rather than rebuilt: it stores under the
+   run's own prefix, extracts with the SAME code that reads the corpus, and
+   records a file that yielded nothing AS having yielded nothing. */
+import { attachToRun } from "../factory/[orgSlug]/attach-actions";
 import { useT } from "@/lib/i18n/provider";
 import {
   FUNCTION_IDS,
@@ -293,6 +297,25 @@ export function FactoryV2({
   const [sendBackOpen, setSendBackOpen] = useState(false);
   const [sendBackReason, setSendBackReason] = useState("");
   const [sendingBack, setSendingBack] = useState(false);
+  /*
+    ---------------------------------------------------------------------------
+    FILES CHOSEN WITH THE BRIEF, UPLOADED ONCE THE RUN EXISTS
+    ---------------------------------------------------------------------------
+
+    A sentence cannot carry a schema, a layout sketch or a sample of the data.
+    `run_attachments` (0050) can, and it is run-scoped — so there is nowhere to
+    put a file until `startRun` has returned an id.
+
+    They are therefore held HERE while the brief is being written, and uploaded
+    the moment the row exists. The walk is held until that finishes: the run
+    auto-advances, station 3 is about three seconds away, and a 4 MB file can
+    take longer than that. A station reading the brief WITHOUT the attachment
+    somebody just added would be worse than a slow start — it would spend money
+    on a reading of half the request.
+  */
+  const [pending, setPending] = useState<File[]>([]);
+  const [attaching, setAttaching] = useState(false);
+  const [attached, setAttached] = useState<{ name: string; note: string | null }[]>([]);
 
   /*
     A RESUMED RUN STARTS PAUSED.
@@ -371,10 +394,10 @@ export function FactoryV2({
     return () => clearInterval(id);
   }, [working, packing]);
   useEffect(() => {
-    if (!workflow || done || paused || halted || working || awaitingOutput) return;
+    if (!workflow || done || paused || halted || working || awaitingOutput || attaching) return;
     const id = setTimeout(() => setStep((s) => s + 1), STEP_MS);
     return () => clearTimeout(id);
-  }, [workflow, step, paused, halted, done, working, awaitingOutput]);
+  }, [workflow, step, paused, halted, done, working, awaitingOutput, attaching]);
 
   /*
     ---------------------------------------------------------------------------
@@ -430,6 +453,9 @@ export function FactoryV2({
     */
     if (paused) return;
     if (working) return;
+    /* Nothing is asked of a model until every attachment is stored. See the
+       note on `pending`. */
+    if (attaching) return;
     /*
       THE CEILING IS ENFORCED HERE, BEFORE THE CALL.
 
@@ -514,7 +540,7 @@ export function FactoryV2({
         if (r.askRaised) { setStalled(true); setPaused(true); }
       }
     });
-  }, [runId, current?.n, needsModel, executeDone, pass, paused]);
+  }, [runId, current?.n, needsModel, executeDone, pass, paused, attaching]);
 
   useEffect(() => {
     if (!runId || !done) return;
@@ -591,6 +617,8 @@ export function FactoryV2({
     setLaps(0);
     setSendBackOpen(false);
     setSendBackReason("");
+    setAttached([]);
+    setAttaching(false);
     setReworking(false);
     setDefects(0);
     setChecked(null);
@@ -610,6 +638,33 @@ export function FactoryV2({
       });
       if (!r.ok) { setError(r.message); setPaused(true); return; }
       setRunId(r.runId);
+
+      /*
+        ONE AT A TIME, and the walk is held throughout.
+
+        Sequential rather than parallel: each upload is a 4 MB PUT plus an
+        extraction, and firing ten at once on a laptop is how this machine has
+        been brought down before. Slower is fine — nothing can proceed until
+        they are all in anyway.
+
+        A failed attachment does NOT stop the run. The brief is still a brief;
+        losing one file is reported and the rest continue, because discarding a
+        started run over an upload would be the larger loss.
+      */
+      if (pending.length > 0) {
+        setAttaching(true);
+        for (const file of pending) {
+          const form = new FormData();
+          form.set("file", file);
+          const res = await attachToRun(r.runId, form);
+          setAttached((a) => [...a, {
+            name: file.name,
+            note: res.ok ? null : res.message,
+          }]);
+        }
+        setPending([]);
+        setAttaching(false);
+      }
     });
   }
 
@@ -669,6 +724,51 @@ export function FactoryV2({
             placeholder={t("factoryV2.briefPlaceholder")}
             onChange={(e) => setBrief(e.target.value)}
           />
+
+          {/*
+            ATTACHMENTS. Held here until the run exists, then uploaded — see
+            the note on `pending`. They are context for THIS run and nothing
+            else: never chunked, never embedded, never quotable as evidence.
+          */}
+          <div className="max-w-3xl mt-2">
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="file"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  const chosen = Array.from(e.target.files ?? []);
+                  setPending((p) => [...p, ...chosen]);
+                  /* Cleared so choosing the SAME file twice still fires a
+                     change event — otherwise re-adding a file a person just
+                     removed does nothing and looks broken. */
+                  e.target.value = "";
+                }}
+              />
+              <span className="k-btn-ghost text-xs px-3 py-1.5">{t("factoryV2.attachAdd")}</span>
+            </label>
+            <p className="k-muted text-[11px] mt-1 leading-relaxed">{t("factoryV2.attachHint")}</p>
+
+            {pending.length > 0 && (
+              <ul className="mt-2 space-y-1">
+                {pending.map((f, i) => (
+                  <li key={`${f.name}-${i}`} className="flex items-center gap-2 flex-wrap text-xs">
+                    <span className="k-mono break-all">{f.name}</span>
+                    <span className="k-muted k-tabular">
+                      {t("factoryV2.attachSize", { kb: (f.size / 1024).toFixed(0) })}
+                    </span>
+                    <button
+                      type="button"
+                      className="k-btn-ghost text-[11px] px-2 py-0.5"
+                      onClick={() => setPending((p) => p.filter((_, j) => j !== i))}
+                    >
+                      {t("factoryV2.attachRemove")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </section>
 
         <section className="grid gap-4 sm:grid-cols-2 max-w-3xl">
@@ -765,7 +865,7 @@ export function FactoryV2({
                 key={w.id}
                 type="button"
                 onClick={() => choose(w.id)}
-                className="k-card p-4 text-left hover:opacity-90 transition-opacity"
+                className="k-card k-card-pick p-4 text-left"
                 style={{ borderLeft: `3px solid var(--${w.inFactory ? "verify" : "stale"})` }}
               >
                 <div className="flex items-baseline gap-2 flex-wrap mb-1">
@@ -845,6 +945,30 @@ export function FactoryV2({
         <p className="k-muted text-xs mt-2.5 leading-relaxed">
           {t("factoryV2.autoNote", { n: workflow.decisions.length, total: workflow.uses.length })}
         </p>
+        {(attaching || attached.length > 0) && (
+          <div className="mt-3 p-3 rounded" style={{ background: "var(--paper)", border: "1px solid var(--line)" }}>
+            <div className="k-mono text-[10px] tracking-wider uppercase k-muted mb-1">
+              {t("factoryV2.attachHeading")}
+            </div>
+            {attaching && (
+              <>
+                <div className="k-working h-1 rounded" role="progressbar" aria-busy="true" />
+                <p className="k-muted text-[11px] mt-1.5">{t("factoryV2.attachWorking")}</p>
+              </>
+            )}
+            <ul className="text-xs space-y-0.5 mt-1">
+              {attached.map((a, i) => (
+                <li key={i} className="break-all">
+                  <span className="k-mono">{a.name}</span>
+                  {a.note && (
+                    <span className="ml-2" style={{ color: "var(--crit)" }}>{a.note}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {runId && (
           <div className="mt-3 p-3 rounded" style={{ background: "var(--verify-bg, var(--paper))", border: "1px solid var(--verify)" }}>
             <div className="text-xs font-bold" style={{ color: "var(--verify)" }}>{t("factoryV2.runLive")}</div>
