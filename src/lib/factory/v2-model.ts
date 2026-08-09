@@ -217,6 +217,9 @@ export function decisionLabelKey(id: string): string {
  *     be reading a reading of the brief.
  *   · EXECUTE, when the line uses it, because that is the artifact.
  *   · VERIFY, when the line has an Execute to verify.
+ *   · PLAN, when the line has an Execute — that is where the acceptance tests
+ *     are written, and a test is exactly what "define how the decision will be
+ *     executed" means when the thing being defined is a finish condition.
  *
  * -----------------------------------------------------------------------------
  * VERIFY WAS MISSING, AND THAT MADE THE WHOLE STATION A NO-OP
@@ -243,6 +246,7 @@ export function decisionLabelKey(id: string): string {
 export function modelStations(w: WorkflowType): number[] {
   const executeNo = functionNumber("execute");
   const verifyNo = functionNumber("verify");
+  const planNo = functionNumber("plan");
   const decisions = w.decisions.map((d) => functionNumber(d.at));
   const set = new Set(decisions);
   const builds = w.uses.includes(executeNo);
@@ -251,6 +255,10 @@ export function modelStations(w: WorkflowType): number[] {
      and a station asked to check an artifact that does not exist will produce a
      verdict rather than admit the gap. */
   if (builds && w.uses.includes(verifyNo)) set.add(verifyNo);
+  /* Plan writes the requirements and the acceptance tests. With no Execute
+     there is nothing to accept, and generating tests for an artifact that will
+     never exist produces a matrix of verdicts nobody can ever fill in. */
+  if (builds && w.uses.includes(planNo)) set.add(planNo);
   return [...set].filter((n) => w.uses.includes(n)).sort((a, b) => a - b);
 }
 

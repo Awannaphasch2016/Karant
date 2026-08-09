@@ -1729,6 +1729,11 @@
     },
     "notChecked": "NOTHING WAS CHECKED. Every rule Karant has for reading generated code is for JavaScript, TypeScript, Next.js or Tailwind, and this project is none of them. No problems were reported because none could be looked for — that is the absence of a check, not the absence of a problem.",
     "checkedClean": "Read and nothing found: no unresolved import, no undeclared dependency, no missing framework wiring. Nothing was installed or compiled, so a type error or a wrong algorithm would pass this unnoticed.",
-    "checkedPartly": "Read and nothing found in the parts Karant can read. It does not read {kinds} files, so nothing above says anything at all about that part of this repository."
+    "checkedPartly": "Read and nothing found in the parts Karant can read. It does not read {kinds} files, so nothing above says anything at all about that part of this repository.",
+    "matrix": {
+      "title": "Request → obligation → test",
+      "lede": "{requirements} obligation(s) quoted word for word from what you asked for, with {tests} acceptance test(s) written from them. There is no document behind these — the request is the source, and each quote is verbatim from it.",
+      "ranOn": "on {label}, {when}"
+    }
   }
 }

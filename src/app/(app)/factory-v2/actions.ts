@@ -27,6 +27,12 @@ import {
   type Coverage,
 } from "@/lib/factory/buildability";
 import { V2_BUNDLE_SYSTEM, CLAUDE_MD_INSTRUCTION } from "@/lib/factory/v2-bundle";
+import { TESTS_SYSTEM, attachTests } from "@/lib/factory/requirements";
+import {
+  V2_REQUIREMENTS_SYSTEM,
+  validateBriefRequirements,
+  briefRequirementBlock,
+} from "@/lib/factory/v2-requirements";
 import { buildZip } from "@/lib/factory/zip";
 import { workflowOutputKey, toSafeStem, isSafeFolderName } from "@/lib/factory/key";
 import { ARCHIVE_MEDIA_TYPE, mediaTypeFor } from "@/lib/factory/formats";
@@ -641,6 +647,176 @@ export async function runStation(input: {
   }
 
   /*
+    ===========================================================================
+    PLAN WRITES THE ACCEPTANCE TESTS
+    ===========================================================================
+
+    RUNNER.md section 1: the sentence that wins an acceptance review is "clause
+    4.2.1 is satisfied — here is the test derived from it". That chain holds
+    only if every test has a requirement above it and every requirement has a
+    quote above that, which is why `run_tests.requirement_id` is NOT NULL in
+    0048 and why this is two calls rather than one.
+
+    It also closes a gap the runner already had: `runner_post_result` matches
+    `TC-nn` verdicts against `run_tests`, and V2 wrote none — so a runner could
+    report all day with nothing for its verdicts to attach to.
+
+    NOT FATAL. The plan itself is written and paid for; failing to derive tests
+    from it costs the run its matrix and nothing else, so the reason goes in the
+    note and the station still returns.
+  */
+  let testNote: string[] = [];
+  if (stationId === "plan") {
+    try {
+      const reqCall = await callModel({
+        modelId: resolved.model.id,
+        system: V2_REQUIREMENTS_SYSTEM,
+        maxTokens: 2000,
+        messages: [{
+          role: "user",
+          content: "The request, word for word:" + NEWLINE + input.brief +
+            NEWLINE + NEWLINE + "The plan proposed for it:" + NEWLINE + call.text.slice(0, 6000),
+        }],
+      });
+      /* A refusal here is not the plan failing — the plan is written. It costs
+         the matrix, and the reason is put in the note below. */
+      if (!reqCall.ok) throw new Error(reqCall.error);
+      await recordUsage({
+        orgId: run.org_id as string, kind: "generation", vendor: reqCall.provider,
+        units: reqCall.inputTokens + reqCall.outputTokens, usd: reqCall.vendorCostUsd ?? 0,
+        idempotencyKey: usageKey(input.runId, "station_" + input.station + "_requirements"),
+        projectId: run.project_id as string, runId: input.runId, model: reqCall.model,
+      });
+
+      const reqParsed = JSON.parse(
+        reqCall.text.slice(reqCall.text.indexOf("{"), reqCall.text.lastIndexOf("}") + 1),
+      ) as { requirements?: { quote?: string; title?: string; area?: string }[] };
+
+      /* VERBATIM OR NOT AT ALL. A model asked for obligations will produce "the
+         system must be secure" from a request that says nothing of the kind,
+         and a test derived from an invented obligation passes while certifying
+         something nobody asked for. */
+      const traced = validateBriefRequirements(reqParsed.requirements ?? [], input.brief);
+
+      if (traced.requirements.length > 0) {
+        const testCall = await callModel({
+          modelId: resolved.model.id,
+          system: TESTS_SYSTEM,
+          maxTokens: 3000,
+          messages: [{
+            role: "user",
+            content: "The requirements:" + NEWLINE + briefRequirementBlock(traced.requirements),
+          }],
+        });
+        if (!testCall.ok) throw new Error(testCall.error);
+        await recordUsage({
+          orgId: run.org_id as string, kind: "generation", vendor: testCall.provider,
+          units: testCall.inputTokens + testCall.outputTokens, usd: testCall.vendorCostUsd ?? 0,
+          idempotencyKey: usageKey(input.runId, "station_" + input.station + "_tests"),
+          projectId: run.project_id as string, runId: input.runId, model: testCall.model,
+        });
+
+        const tParsed = JSON.parse(
+          testCall.text.slice(testCall.text.indexOf("{"), testCall.text.lastIndexOf("}") + 1),
+        ) as { tests?: { forRef?: string; title?: string; steps?: string; expected?: string }[] };
+
+        const generated = attachTests({
+          proposed: tParsed.tests ?? [],
+          requirements: traced.requirements,
+        });
+
+        /* Replaced, not appended: Plan may run again, and two matrices for one
+           run is two answers to "what has to be true here". */
+        await supabase.from("run_tests").delete().eq("run_id", input.runId);
+        await supabase.from("run_requirements").delete().eq("run_id", input.runId);
+
+        const { data: written, error: reqError } = await supabase
+          .from("run_requirements")
+          .insert(traced.requirements.map((r) => ({
+            org_id: run.org_id,
+            run_id: input.runId,
+            ref: r.ref,
+            title: r.title,
+            quote: r.quote,
+            area: r.area || null,
+            /* EMPTY, and visibly so. There is no document and no clause behind a
+               typed request, and a fabricated citation would be the worst thing
+               this block could write. */
+            tor_clauses: [],
+            citations: [],
+          })))
+          .select("id, ref");
+        if (reqError) throw new Error(reqError.message);
+
+        const idByRef = new Map((written ?? []).map((w) => [w.ref as string, w.id as number]));
+        const rows = generated.tests.flatMap((tc) => {
+          const requirement_id = idByRef.get(tc.requirementRef);
+          if (typeof requirement_id !== "number") return [];
+          return [{
+            org_id: run.org_id as string,
+            run_id: input.runId,
+            requirement_id,
+            ref: tc.ref,
+            title: tc.title,
+            steps: tc.steps || null,
+            expected: tc.expected,
+          }];
+        });
+        if (rows.length) {
+          const { error: testError } = await supabase.from("run_tests").insert(rows);
+          if (testError) throw new Error(testError.message);
+        }
+
+        testNote = [
+          "",
+          "---",
+          "",
+          "## Acceptance tests derived from the request",
+          "",
+          traced.requirements.length + " obligation(s) quoted from the request, " +
+            rows.length + " test(s) attached.",
+          "",
+          ...generated.tests.map((tc) =>
+            "- " + tc.ref + " (" + tc.requirementRef + ") " + tc.title +
+            (tc.untestable ? "  — UNTESTABLE" : "")),
+          ...(generated.uncovered.length
+            ? ["", "No test was written for: " + generated.uncovered.join(", ") +
+                ". An obligation with nothing proposed to demonstrate it is the most " +
+                "important row on this list."]
+            : []),
+          ...(traced.dropped.length
+            ? ["", traced.dropped.length + " proposed obligation(s) were refused because " +
+                "their wording is not in the request. An obligation nobody wrote down, " +
+                "certified by a test that passes, is worse than no test."]
+            : []),
+          "",
+          "Every verdict is `not run`. Nothing here has been executed by anybody.",
+        ];
+      } else {
+        testNote = [
+          "", "---", "",
+          "## Acceptance tests derived from the request",
+          "",
+          "None. Nothing in the request could be quoted as a testable obligation" +
+            (traced.dropped.length
+              ? ", and " + traced.dropped.length +
+                " proposal(s) were refused because their wording is not in it."
+              : "."),
+        ];
+      }
+    } catch (err) {
+      /* The plan is written and billed. Losing the matrix is a smaller loss
+         than discarding it, and saying so beats a silently missing section. */
+      testNote = [
+        "", "---", "",
+        "## Acceptance tests derived from the request",
+        "",
+        "Not written: " + (err instanceof Error ? err.message : String(err)),
+      ];
+    }
+  }
+
+  /*
     ---------------------------------------------------------------------------
     THE STATION'S TEXT IS STORED, AND IT IS NOT OPTIONAL
     ---------------------------------------------------------------------------
@@ -666,9 +842,11 @@ export async function runStation(input: {
     to be able to tell which half was produced by reading the files and which
     was produced by a model. The heading says so.
   */
+  const planBlock = testNote.length ? NEWLINE + testNote.join(NEWLINE) + NEWLINE : "";
+
   const noteText = coverage === null
-    ? call.text
-    : call.text + NEWLINE + NEWLINE +
+    ? call.text + planBlock
+    : call.text + planBlock + NEWLINE + NEWLINE +
       "---" + NEWLINE + NEWLINE +
       "## What reading the files found" + NEWLINE + NEWLINE +
       describeReport(findings, coverage).join(NEWLINE) + NEWLINE;
