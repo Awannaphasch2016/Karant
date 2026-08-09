@@ -108,13 +108,41 @@ function run(
     const child = spawn(command, args, {
       cwd,
       shell: process.platform === "win32",
-      env: {
-        ...process.env,
-        /* Colour codes in a log rendered as text are noise. */
-        NO_COLOR: "1",
-        FORCE_COLOR: "0",
-        CI: "1",
-      },
+      /*
+        STDIN IS CLOSED. A tool that decides to ask a question must fail rather
+        than wait: `next lint` with no config prints "How would you like to
+        configure ESLint?" and would otherwise sit on a pipe nobody writes to
+        until the timeout, reporting a hang where there was a prompt.
+      */
+      stdio: ["ignore", "pipe", "pipe"] as const,
+      env: (() => {
+        const env: NodeJS.ProcessEnv = {
+          ...process.env,
+          /* Colour codes in a log rendered as text are noise. */
+          NO_COLOR: "1",
+          FORCE_COLOR: "0",
+          /* Non-interactive, so a tool that wants to ask picks its default or
+             fails rather than waiting on the closed stdin above. */
+          CI: "1",
+          /* No telemetry ping from somebody else's build, and no notice about
+             it in the middle of their log. */
+          NEXT_TELEMETRY_DISABLED: "1",
+        };
+        /*
+          NODE_ENV IS DELETED, NOT PASSED ON.
+
+          Karant's dev server runs with `NODE_ENV=development`, and inheriting
+          it made `next build` warn "you are using a non-standard NODE_ENV
+          value" and build the generated project in the wrong mode — a
+          production build carried out as though it were development, on
+          somebody else's code, because of an environment variable that
+          belonged to US.
+
+          Every build tool sets this itself. Handing it ours is the bug.
+        */
+        delete (env as Record<string, unknown>).NODE_ENV;
+        return env;
+      })(),
     });
 
     let out = "";
@@ -139,6 +167,27 @@ function run(
       resolve({ code, out });
     });
   });
+}
+
+/**
+ * Is there an ESLint configuration for `next lint` to use?
+ *
+ * MEASURED 2026-08-09. Without one, `next lint` does not lint — it opens an
+ * INTERACTIVE PROMPT ("How would you like to configure ESLint? Strict / Base /
+ * Cancel") and exits 1 when nothing answers. Every generated Next.js project
+ * lacks that config, so lint failed on all of them for a reason that had
+ * nothing to do with the code, and the loop was sent back to rewrite something
+ * that was never wrong.
+ *
+ * A FILE CHECK, not a pattern over the output: deterministic, and it cannot be
+ * fooled by the wording changing between versions.
+ */
+function hasEslintConfig(files: readonly { path: string; content: string }[]): boolean {
+  return files.some(
+    (f) =>
+      /^(?:\.eslintrc(?:\.(?:js|cjs|mjs|json|ya?ml))?|eslint\.config\.[cm]?[jt]s)$/.test(f.path) ||
+      (f.path === "package.json" && /"eslintConfig"\s*:/.test(f.content)),
+  );
 }
 
 /** Does the manifest declare this script? Read, never scraped from `npm run`. */
@@ -202,19 +251,36 @@ export async function buildLocally(
       lines.push("", `[karant] install failed with exit ${install.code}; nothing further was run.`);
       return { state: "failed", phase: "install", exitCode: install.code, log: lines.join("\n"), reason: null };
     }
+    /*
+      LINT IS REPORTED AND DOES NOT DECIDE.
 
-    /* Lint first: it is faster and its errors are usually the same ones the
-       build will stop on, reported more legibly. */
-    if (declares(files, "lint")) {
+      It ran first and stopped everything on a non-zero exit, so a project whose
+      lint was unhappy never reached `npm run build` — and the build is the
+      signal that matters. Worse, the failure was usually not about the code at
+      all: see `hasEslintConfig`.
+
+      So lint runs where it can, its output goes in the log, and the BUILD
+      decides. A style complaint must not send the loop back to rewrite working
+      code.
+    */
+    if (!declares(files, "lint")) {
+      lines.push("", "[karant] no lint script declared, skipping");
+    } else if (!hasEslintConfig(files)) {
+      lines.push(
+        "",
+        "[karant] a lint script is declared but this project carries no ESLint",
+        "         configuration. `next lint` would open an interactive prompt and",
+        "         fail for a reason unrelated to the code, so it was not run.",
+      );
+    } else {
       lines.push("", "$ npm run lint");
       const lint = await run("npm", ["run", "lint"], dir, BUILD_TIMEOUT_MS);
       lines.push(lint.out);
-      if (lint.code !== 0) {
-        lines.push("", `[karant] lint failed with exit ${lint.code}.`);
-        return { state: "failed", phase: "lint", exitCode: lint.code, log: lines.join("\n"), reason: null };
-      }
-    } else {
-      lines.push("", "[karant] no lint script declared, skipping");
+      lines.push(
+        "",
+        "[karant] lint exited " + lint.code +
+          (lint.code === 0 ? "" : " — reported, but the build decides the outcome."),
+      );
     }
 
     if (!declares(files, "build")) {
