@@ -87,7 +87,6 @@
     "repo-checks": "node --no-warnings scripts/s16-repo-checks.mts",
     "buildability-checks": "node --no-warnings scripts/s17-buildability-checks.mts",
     "v2-requirements-checks": "node --no-warnings scripts/s18-v2-requirements-checks.mts",
-    "runner-checks": "node --no-warnings --env-file=.env.local scripts/s15-runner-checks.mts",
     "v2-loop-checks": "node --no-warnings scripts/s9-v2-loop-checks.mts"
   },
   "dependencies": {

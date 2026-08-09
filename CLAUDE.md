@@ -79,14 +79,13 @@ supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen a
                                        nobody ever wrote down. It is TWENTY-NINE, as
                                        `<line>.<decision>`, and guards keeps it in
                                        step with v2-model.ts
-runner/index.mjs                       the reference runner. TWO containers: install
-                                       with network, build and test with NONE.
-                                       THE FACTORY (v1) STILL USES IT; Factory V2
-                                       does not — see local-build.ts
-src/lib/factory/local-build.ts         V2 builds in Karant's OWN process, at station
-                                       9. Refused on Vercel, off outside development,
-                                       and the refusal is REPORTED. No container, so
-                                       it runs registry scripts as whoever started it
+src/lib/factory/local-build.ts         BOTH factories build in Karant's OWN process
+                                       — V2 at station 9, the Factory at gate 5.
+                                       Refused on Vercel, off outside development, and
+                                       the refusal is REPORTED. No container, so it
+                                       runs registry scripts as whoever started it.
+                                       The runner it replaced is DELETED; RUNNER.md
+                                       section 0 says why and what to restore
 scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
 scripts/guards.mjs                     the static guards six acceptance boxes promise
 scripts/build-mermaid-bundle.mjs       DERIVES tools/mermaid.min.js in prebuild, and

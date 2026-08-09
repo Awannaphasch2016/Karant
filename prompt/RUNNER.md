@@ -31,12 +31,21 @@ that is not `NODE_ENV=development`. A refusal is REPORTED, never silent.
 that the software is correct, and `guards`' `build-result-is-not-a-verdict`
 enforces that in the copy.
 
-**What still stands:** everything below, and the `runners` / `runner_jobs`
-schema, `0049`–`0053`, `0059`, the daemon in `runner/`, and the Factory's
-gate-5 dispatch. **The Factory (v1) still uses it.** If a customer wants
-isolated execution — generated code that cannot reach their filesystem — this
-is still the design, and §11's sandbox gate is still the answer for anybody who
-cannot run a container.
+**Superseded EVERYWHERE as of the same day.** The Factory's gate-5 dispatch was
+the last caller and now builds the same way, so the daemon, `/api/runner/*`,
+the admin registration panel and `runner-checks` are DELETED. Nothing in the
+application queues a `runner_jobs` row any more.
+
+**The schema stays** — `0049`–`0053` and `0059` are applied history and
+rewriting that is worse than carrying unused tables. **And so does everything
+below**, because the design is still correct: it is the answer for a customer
+who needs generated code that cannot reach their filesystem, and §11's sandbox
+gate is still the answer for one who cannot run a container. Reinstating it is
+a matter of restoring deleted files against a schema that never went away.
+
+What replaced it is strictly weaker in isolation and strictly stronger in
+existing. That trade was made deliberately and is recorded here so nobody has
+to guess whether it was noticed.
 
 ---
 

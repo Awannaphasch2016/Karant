@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
 import { advanceGate, sendBack, goBack } from "../actions";
-import { dispatchToRunner } from "../dispatch-actions";
+import { buildAtGateFive } from "../dispatch-actions";
 import { GATES, gateLabelKey } from "@/lib/factory/config";
 
 /**
@@ -41,7 +41,6 @@ export function GateCard({
   atEnd,
   canBuildPackage,
   openedGates,
-  job,
 }: {
   runId: string;
   stage: number;
@@ -56,8 +55,6 @@ export function GateCard({
   canBuildPackage: boolean;
   /** Gates already opened, so a person can only go back somewhere they have been. */
   openedGates: number[];
-  /** The most recent runner job for this run, if one was ever sent. */
-  job: { state: string; reported: number } | null;
 }) {
   const t = useT();
   const router = useRouter();
@@ -170,27 +167,28 @@ export function GateCard({
             )}
 
             {/*
-              THE ONE PLACE SOMETHING REALLY IS HAPPENING ELSEWHERE.
+              THE ONE PLACE SOMETHING REALLY RUNS.
 
               Everywhere else in this product an idle indicator would be a lie —
-              nothing advances until a person presses. A dispatched job is the
-              exception: a machine has it, and saying so is true. The label
-              still refuses the obvious shorthand, because Karant is not running
-              anything and must not imply it is.
+              nothing advances until a person presses. This is the exception:
+              `npm install`, `npm run lint` and `npm run build` genuinely
+              execute while the button is disabled, which can take a minute on a
+              cold install.
+
+              It used to queue a job for a runner nobody ever registered, so its
+              honest outcome was "awaiting a runner", for ever. The label still
+              refuses the obvious shorthand: a zero exit is what those commands
+              returned, not a statement that the artifact is correct.
             */}
             {stage === 5 && (
-              job && (job.state === "queued" || job.state === "claimed") ? (
-                <span className="k-chip k-chip-stale">{t("factory.awaitingRunner")}</span>
-              ) : (
-                <button
-                  type="button"
-                  className="k-btn-ghost px-3 py-2 text-sm"
-                  disabled={pending || !canAdvance}
-                  onClick={() => act(() => dispatchToRunner(runId))}
-                >
-                  {pending ? t("factory.sending") : t("factory.sendToRunner")}
-                </button>
-              )
+              <button
+                type="button"
+                className="k-btn-ghost px-3 py-2 text-sm"
+                disabled={pending || !canAdvance}
+                onClick={() => act(() => buildAtGateFive(runId))}
+              >
+                {pending ? t("factory.building") : t("factory.buildItHere")}
+              </button>
             )}
           </>
         )}

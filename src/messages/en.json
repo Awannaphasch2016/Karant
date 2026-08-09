@@ -184,10 +184,7 @@
       "attachFailed": "The attachment could not be saved: {error}",
       "noSuchGate": "There is no gate to go back to.",
       "eventFailed": "The run's history could not be written, so nothing was changed: {error}",
-      "noRunner": "No runner is registered for this organisation, so there is nothing to send this to. An admin can register one under Access control.",
-      "nothingToRun": "This run has produced nothing to execute yet. Open gate 4 first.",
-      "dispatchFailed": "The job could not be sent to a runner: {error}",
-      "sandboxStale": "The only runners here are managed sandboxes, and this organisation has not agreed to the current sub-processor notice. An admin can read and agree under Access control."
+      "nothingToRun": "This run has produced nothing to execute yet. Open gate 4 first."
     },
     "downloadPackage": "Download folder (.zip)",
     "packageNote": "A git-ready folder: README.md, .gitignore, validation-report.md, the deliverable under output/, and the working papers under docs/.",
@@ -225,10 +222,9 @@
     "goingBack": "Going back…",
     "goBackWarns": "Anything produced at or after that gate is deleted. The gate log keeps the record.",
     "editBrief": "Edit the brief",
-    "sendToRunner": "Send to a runner",
-    "sending": "Sending…",
-    "awaitingRunner": "Waiting on a runner",
-    "runnerNever": "Karant is not running this. A machine you operate is."
+    "runnerNever": "Karant is not running this. A machine you operate is.",
+    "buildItHere": "Build it",
+    "building": "Building…"
   },
   "common": {
     "cancel": "Cancel",

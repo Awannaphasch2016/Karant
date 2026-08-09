@@ -23,7 +23,7 @@ import {
 import { MAX_EXECUTE_ITERATIONS, MAX_REWORK_LAPS } from "@/lib/factory/v2-loop";
 import { isSafeFolderName } from "@/lib/factory/key";
 import { Ribbon } from "./Ribbon";
-import { BuildPanel } from "./BuildPanel";
+import { BuildPanel } from "@/components/BuildPanel";
 
 /**
  * The Grand Unified Human Work Model, walkable.

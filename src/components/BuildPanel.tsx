@@ -2,10 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/provider";
-import { readBuild } from "./build-actions";
+import { readBuild } from "@/app/(app)/build-actions";
 
 /**
  * The terminal — what `npm run lint` and `npm run build` actually printed.
+ *
+ * Shared by the Factory and Factory V2. Both build the same way now, in
+ * Karant's own process, and two panels drifting apart would be two answers to
+ * "did it build".
  *
  * -----------------------------------------------------------------------------
  * IT SHOWS A LOG OR IT SHOWS A REASON. IT NEVER SHOWS NOTHING

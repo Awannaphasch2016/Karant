@@ -10,7 +10,7 @@ import {
   type WorkflowType,
 } from "@/lib/factory/v2-model";
 import { Ribbon } from "../Ribbon";
-import { BuildPanel } from "../BuildPanel";
+import { BuildPanel } from "@/components/BuildPanel";
 import { TestMatrix } from "../TestMatrix";
 
 /**
