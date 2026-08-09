@@ -163,12 +163,30 @@ output types when they are product lines. `documentation` fits.)*
 A label derived from what a segment produced. Drives the dot ribbon and
 `run_events.function_id`. **Authorises nothing.**
 
-Also referenced but never defined anywhere in the repo: `asks.decision_point`,
-described in `0001` as "the closed 17-value vocabulary from the
-workflow/decision-point table". The column has **no `CHECK`**, so the
-vocabulary is not enforced and the table it refers to does not exist in
-`prompt/`. Flagged here rather than invented — someone needs to either write it
-down or drop the reference.
+~~Also referenced but never defined anywhere in the repo: `asks.decision_point`~~
+**Written down and enforced, 2026-08-09 — `0060`.**
+
+`0001` described it as "the closed 17-value vocabulary from the
+workflow/decision-point table". Two things were wrong with that. The table did
+not exist; and **it is not seventeen, it is twenty-nine** — counted from the
+source model itself and independently from `src/lib/factory/v2-model.ts`, which
+encodes it. The two agree value for value.
+
+The stored form is `<production line>.<decision>`, which is what
+`supabase/seed.sql` has always written and what `find_precedent` needs: it keys
+on this column to answer "have we decided this before?", and an approval on a
+code review is not the same question as an approval anywhere else. Each
+decision belongs to exactly one line, so the compound form adds no ambiguity.
+
+NULL stays legal and means "no decision point applies" — `karant_raise_loop_ask`
+leaves it null because a stalled Execute loop is not one of the twenty-nine
+decisions a person makes on a production line, and picking the nearest would be
+inventing a classification to satisfy a column.
+
+`0001`'s comment is left as it was: rewriting applied history is worse than a
+stale comment one file away from the constraint that corrects it. The
+correction lives on the column, where anybody reading the live schema meets it.
+`npm run guards` keeps the CHECK and `v2-model.ts` in step.
 
 ---
 
@@ -671,7 +689,8 @@ rather than in conversation.
 
 - Whether `.docx` ships at all, and if so whether §9 is solved first.
 - What happens to a run whose gate ask hits its 72-hour `deadline`.
-- The 17-value `decision_point` vocabulary: write it down or drop the reference.
+- ~~The 17-value `decision_point` vocabulary: write it down or drop the reference.~~
+  **Done, `0060`** — and it is twenty-nine, not seventeen. See section 4.
 - Whether every role gets all six production lines. `incident_response` and
   `code_review` on a live client system are not obviously junior work, and
   `runs` has no clearance column today. Gating them would be new policy.

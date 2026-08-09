@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
-import { getT } from "@/lib/i18n/dictionary";
+import { getT, labelOrRaw } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
 
@@ -58,13 +58,26 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
       <h1 className="text-xl sm:text-2xl font-bold" lang="th">
         {(ask.headline as string) ?? t("asks.untitled")}
       </h1>
+      {/* A machine value, never Thai — see the note on /asks. Labelled from
+          the same vocabulary the V2 chooser uses, raw when unrecognised. */}
       {ask.decision_point && (
-        <p className="text-sm k-muted mt-1" lang="th">{ask.decision_point as string}</p>
+        <p className="text-sm k-muted mt-1">
+          {labelOrRaw(
+            t,
+            `factoryV2.decision.${(ask.decision_point as string).split(".").pop()}`,
+            ask.decision_point as string,
+          )}
+        </p>
       )}
 
       <section className="k-card p-4 mt-5">
         <h2 className="font-semibold text-sm">{t("askDetail.whyStopped")}</h2>
-        <p className="text-sm mt-1" lang="th">{(ask.reason as string) ?? "—"}</p>
+        {/* `reason` is one of seven machine values from 0001, never Thai. */}
+        <p className="text-sm mt-1">
+          {ask.reason
+            ? labelOrRaw(t, `asks.reason.${ask.reason as string}`, ask.reason as string)
+            : "—"}
+        </p>
         {Array.isArray(ask.risk_keys) && (ask.risk_keys as string[]).length > 0 && (
           <div className="flex gap-1.5 flex-wrap mt-2">
             {(ask.risk_keys as string[]).map((r) => (

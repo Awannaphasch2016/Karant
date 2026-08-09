@@ -1009,7 +1009,16 @@
     },
     "by": "by {when}",
     "open": "Open",
-    "untitled": "Untitled escalation"
+    "untitled": "Untitled escalation",
+    "reason": {
+      "missing_document": "A document that would answer this was never uploaded",
+      "ambiguous_scope": "The scope is ambiguous",
+      "document_conflict": "Two documents disagree",
+      "budget": "The budget would be exceeded",
+      "loop": "The work stopped making progress",
+      "agent_requested": "The agent asked for a person",
+      "risk": "The risk needs a person"
+    }
   },
   "source": {
     "back": "← Back to the project",

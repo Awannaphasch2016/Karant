@@ -428,6 +428,62 @@ try {
 }
 
 /*
+  ONE DECISION-POINT VOCABULARY, IN TWO FILES.
+
+  `0060` puts a CHECK on `asks.decision_point` and `decisions.decision_point`;
+  `v2-model.ts` carries the same vocabulary as the decisions each production
+  line stops at. Two places holding one list is two places that drift, and this
+  is the third time in this repository — `WORKFLOW_ROWS` against 0055's CHECK
+  and the bundle path rules against the key rules were the first two.
+
+  The drift is silent in the worst direction: add a decision to a line in
+  TypeScript, and the run walks to it, stops a person there, and the database
+  refuses to record the ask — at the moment somebody is waiting to answer it.
+
+  Compared as SETS. Order is the model's and is not a correctness property.
+*/
+try {
+  const modelSrc = readFileSync(join(ROOT, "src/lib/factory/v2-model.ts"), "utf8");
+  const sql = readFileSync(join(ROOT, "supabase/migrations/0060_decision_points.sql"), "utf8");
+
+  /* Each workflow block, so a decision is paired with the line it belongs to —
+     the stored value is `line.decision` and a bare id would compare clean while
+     being wrong. */
+  const fromModel = new Set();
+  for (const block of modelSrc.split(/\n  \{/)) {
+    const line = block.match(/id:\s*"([a-z_]+)",/);
+    if (!line) continue;
+    for (const m of block.matchAll(/\{\s*id:\s*"([a-z_]+)",\s*at:/g)) {
+      fromModel.add(`${line[1]}.${m[1]}`);
+    }
+  }
+
+  const fromSql = new Set(
+    [...sql.matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map((m) => m[1]),
+  );
+
+  const missingInSql = [...fromModel].filter((v) => !fromSql.has(v));
+  const missingInModel = [...fromSql].filter((v) => !fromModel.has(v));
+
+  if (fromModel.size === 0 || fromSql.size === 0) {
+    report("decision-point-vocabulary", "SKIP",
+      `Could not read both lists: ${fromModel.size} from the model, ${fromSql.size} from 0060.`);
+  } else if (missingInSql.length === 0 && missingInModel.length === 0) {
+    report("decision-point-vocabulary", "PASS",
+      `${fromModel.size} decision points, identical in v2-model.ts and 0060's CHECK`);
+  } else {
+    report("decision-point-vocabulary", "FAIL",
+      [
+        missingInSql.length ? `in the model, NOT in 0060: ${missingInSql.join(", ")}` : "",
+        missingInModel.length ? `in 0060, NOT in the model: ${missingInModel.join(", ")}` : "",
+        "      A line that stops at a decision the database refuses fails when somebody is waiting to answer it.",
+      ].filter(Boolean).join(String.fromCharCode(10) + "      "));
+  }
+} catch (e) {
+  report("decision-point-vocabulary", "SKIP", `Could not compare: ${e.message}`);
+}
+
+/*
   A RUNNER RESULT MUST NAME WHO EXECUTED IT, AND WHEN.
 
   RUNNER.md section 7: Karant executes nothing, so every sentence about a

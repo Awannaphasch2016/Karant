@@ -12,7 +12,7 @@ file that is missing. That behaviour is not a feature. It is the product.**
 
 | File | What it is | When |
 |---|---|---|
-| `prompt/SPRINTS.md` | **Execution order.** Ten sprints (S0–S9), acceptance criteria each | Start of any work session |
+| `prompt/SPRINTS.md` | **Execution order.** Eleven sprints (S0–S10), acceptance criteria each | Start of any work session |
 | `prompt/PHASE-1.md` | Reference spec — what to build and why each decision went that way | Before touching an area |
 | `prompt/karant-flow.html` | The same thing as diagrams, including C4 at four levels | To orient |
 | `prompt/FACTORY.md` | The Software Factory — six production lines, eleven stations, eight human gates. Two thirds of it documents live code that had no spec | Before touching `runs`, `asks`, `/agents` or anything multi-org |
@@ -75,6 +75,10 @@ supabase/migrations/0057_wants_claude_md  per-run CLAUDE.md choice. Header recor
 supabase/migrations/0058_output_name   the folder name a PERSON typed, with the CHECK
 supabase/migrations/0059_runner_log    a runner may NOT name the object Karant reads
                                        back. 0049 took p_log_key verbatim. Read it
+supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen and
+                                       nobody ever wrote down. It is TWENTY-NINE, as
+                                       `<line>.<decision>`, and guards keeps it in
+                                       step with v2-model.ts
 runner/index.mjs                       the reference runner. TWO containers: install
                                        with network, build and test with NONE
 scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
@@ -102,6 +106,8 @@ src/lib/factory/config.ts              rows · stations · gates. Copies of CHEC
 src/lib/factory/engine.ts              what opening each gate DOES. Gates 2 and 4 cost
 src/lib/factory/assert.ts              what Validate can honestly claim. Read the nfc note
 src/lib/factory/key.ts                 workflow-output keys. NOT in r2/sign.ts, so it is testable
+src/lib/factory/v2-requirements.ts     an obligation quoted VERBATIM from the request,
+                                       or dropped. There is no document behind a brief
 src/lib/factory/buildability.ts        what can be known about generated code WITHOUT
                                        running it. It can say "this is wrong"; it can
                                        NEVER say "this builds". Read the header
@@ -159,6 +165,16 @@ matched nothing, so a project with a working `build` script was reported as
 having none and the job PASSED BY DOING NOTHING. A green run that ran nothing is
 the worst answer a runner can give; the manifest is parsed instead. Both found
 by running it, 2026-08-08.
+
+**A CHECK CANARY THAT UPDATES ZERO ROWS TESTS NOTHING.** 0060's constraint was
+canaried with `update asks set decision_point = $1 where id = (select id from
+asks limit 1)` — and `asks` was empty, so every statement affected no rows,
+evaluated no constraint, and reported all six values as ACCEPTED including
+`feature_development.made_up`. It looked like a CHECK that did not work; it was
+a canary that did not run. Re-done with real INSERTs inside a rolled-back
+transaction, it refuses a bare id, an unknown decision, a decision paired with
+the wrong line, an empty string and the uppercased form. Verify the canary
+touched a row before believing what it says about the constraint.
 
 **If a task appears to require changing a policy in `0001`–`0038`, stop and
 raise it.** Those encode decisions that took a full review to reach.
