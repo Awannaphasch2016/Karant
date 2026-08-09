@@ -305,3 +305,15 @@ export function stationNoteName(station: number): string {
 export function archivePathForNote(filename: string): string {
   return `docs/${filename.slice(STATION_NOTE_PREFIX.length)}`;
 }
+
+/**
+ * `station-03-interpret.md` -> 3. The inverse of `stationNoteName`.
+ *
+ * Returns 0 rather than throwing on anything that is not a station note: the
+ * caller is deciding which header a file carries, and a name it cannot read
+ * must fall through to the default rather than fail the whole archive.
+ */
+export function stationOfNote(filename: string): number {
+  const m = filename.match(/^station-(\d{2})-/);
+  return m ? Number(m[1]) : 0;
+}

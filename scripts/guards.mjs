@@ -1050,12 +1050,24 @@ function draftBannerRule() {
   const why =
     "The AI-draft banner must be one string. CLAUDE.md is the authority; src/lib/ai/draft-banner.ts must match it exactly.";
 
+  /*
+    TWO BLOCKS NOW, AND BOTH ARE PINNED.
+
+    A single fenced block was enough until `local-build.ts` made Karant execute
+    something: on a run that built, "not run" is ambiguous and "It cannot
+    execute code" is false. This guard could not see that — it compares CLAUDE.md
+    against the constant, and the two still agreed while both were wrong. So the
+    second banner is now checked the same way, and a THIRD block or a missing one
+    is a failure rather than something the first match quietly skips.
+  */
   const claude = readFileSync("CLAUDE.md", "utf8");
-  const m = claude.match(/```\r?\n(⚠ AI draft[\s\S]*?)\r?\n```/);
-  if (!m) {
-    return report(id, "FAIL", `${why}\n      No fenced AI-draft block found in CLAUDE.md.`);
+  const blocks = [...claude.matchAll(/```\r?\n(⚠ AI draft[\s\S]*?)\r?\n```/g)]
+    .map((x) => x[1].replace(/\r/g, "").trim());
+  if (blocks.length !== 2) {
+    return report(id, "FAIL",
+      `${why}\n      CLAUDE.md holds ${blocks.length} fenced AI-draft block(s); expected 2 ` +
+      "(the draft banner, then the one for a run Karant built).");
   }
-  const spec = m[1].replace(/\r/g, "").trim();
 
   const bannerPath = "src/lib/ai/draft-banner.ts";
   if (!existsSync(bannerPath)) {
@@ -1063,26 +1075,47 @@ function draftBannerRule() {
   }
   const src = readFileSync(bannerPath, "utf8");
 
-  /* Rebuild the constant from its literal parts rather than importing it — a
-     guard that imports the thing it checks inherits whatever that module does. */
-  const lit = src.match(/AI_DRAFT_BANNER\s*=\s*([\s\S]*?);/);
-  if (!lit) return report(id, "FAIL", `${why}\n      Could not find the AI_DRAFT_BANNER literal.`);
-  const pieces = [...lit[1].matchAll(/"([^"]*)"/g)].map((x) =>
-    x[1].split(String.fromCharCode(92) + "n").join(String.fromCharCode(10)),
-  );
-  const actual = pieces.join("").trim();
+  /* Rebuild each constant from its literal parts rather than importing it — a
+     guard that imports the thing it checks inherits whatever that module does.
+     `(?![_A-Z])` so `AI_DRAFT_BANNER` does not match `AI_DRAFT_BANNER_BUILT`. */
+  const literalOf = (name) => {
+    const lit = src.match(new RegExp(`${name}(?![_A-Z])\\s*=\\s*([\\s\\S]*?);`));
+    if (!lit) return null;
+    return [...lit[1].matchAll(/"([^"]*)"/g)]
+      .map((x) => x[1].split(String.fromCharCode(92) + "n").join(String.fromCharCode(10)))
+      .join("")
+      .trim();
+  };
 
-  if (actual !== spec) {
-    return report(id, "FAIL",
-      `${why}\n      CLAUDE.md: ${JSON.stringify(spec)}\n      constant : ${JSON.stringify(actual)}`);
+  const wanted = [
+    ["AI_DRAFT_BANNER", blocks[0]],
+    ["AI_DRAFT_BANNER_BUILT", blocks[1]],
+  ];
+  for (const [name, spec] of wanted) {
+    const actual = literalOf(name);
+    if (actual === null) {
+      return report(id, "FAIL", `${why}\n      Could not find the ${name} literal.`);
+    }
+    if (actual !== spec) {
+      return report(id, "FAIL",
+        `${why}\n      ${name}\n      CLAUDE.md: ${JSON.stringify(spec)}\n      constant : ${JSON.stringify(actual)}`);
+    }
   }
 
-  /* And it has to be USED — a constant nobody renders is not a banner. */
+  /* And each has to be USED — a constant nobody renders is not a banner. */
   const users = ALL_FILES.filter(
     (f) => !f.endsWith("draft-banner.ts") && readFileSync(f, "utf8").includes("AI_DRAFT_BANNER"),
   );
   if (!users.length) {
     return report(id, "FAIL", `${why}\n      Nothing imports AI_DRAFT_BANNER, so no banner is rendered.`);
+  }
+  const builtUsers = ALL_FILES.filter(
+    (f) => !f.endsWith("draft-banner.ts") && readFileSync(f, "utf8").includes("AI_DRAFT_BANNER_BUILT"),
+  );
+  if (!builtUsers.length) {
+    return report(id, "FAIL",
+      `${why}\n      Nothing imports AI_DRAFT_BANNER_BUILT, so a run that BUILT still ships the ` +
+      "banner saying Karant cannot execute code.");
   }
 
   /*
@@ -1104,7 +1137,9 @@ function draftBannerRule() {
       `${why}\n      The wording is retyped instead of imported.`, retyped);
   }
 
-  report(id, "PASS", `${why}\n      Matches CLAUDE.md verbatim; rendered by ${users.length} file(s).`);
+  report(id, "PASS",
+    `${why}\n      Both blocks match CLAUDE.md verbatim; rendered by ${users.length} file(s), ` +
+    `${builtUsers.length} of which can also emit the built form.`);
 }
 draftBannerRule();
 

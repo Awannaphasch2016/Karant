@@ -12,6 +12,7 @@ import {
   stationNoteName,
   STATION_NOTE_PREFIX,
   archivePathForNote,
+  stationOfNote,
 } from "@/lib/factory/v2-model";
 import { callModel } from "@/lib/ai/client";
 import { resolveModel } from "@/lib/ai/catalogue";
@@ -36,7 +37,9 @@ import {
 import { buildZip } from "@/lib/factory/zip";
 import { workflowOutputKey, toSafeStem, isSafeFolderName } from "@/lib/factory/key";
 import { ARCHIVE_MEDIA_TYPE, mediaTypeFor } from "@/lib/factory/formats";
-import { composeRepo } from "@/lib/factory/v2-repo";
+import {
+  composeRepo, summariseBuildLog, type RepoBuild, type RepoNote,
+} from "@/lib/factory/v2-repo";
 import { buildLocally, buildFailureItem, type BuildOutcome } from "@/lib/factory/local-build";
 import {
   applyLoopTurn,
@@ -1589,6 +1592,45 @@ export async function packageRun(input: {
   const notes = (allFiles ?? []).filter((f) => (f.filename as string).startsWith(STATION_NOTE_PREFIX));
 
   /*
+    -------------------------------------------------------------------------
+    WHAT THE ARCHIVE HAS TO SAY ABOUT ITSELF, READ BACK FROM THE RUN'S HISTORY
+    -------------------------------------------------------------------------
+
+    Two facts the composed README and the station notes cannot get right on
+    their own, and both were wrong in shipped archives:
+
+    · WHETHER A BUILD RAN. `local-build.ts` executes here, so the archive of
+      run `14cf1399` carried `build.log` at its root — `next build`, exit 0 —
+      beside a README stating nothing had been built by anybody. The banner and
+      the evidence were in the same folder.
+    · WHICH STATIONS A PERSON WROTE. Since `correctStation`, a note may be
+      somebody's own words, and heading it "AI draft" misattributes a human
+      decision to a model.
+
+    The correction comes from `run_events` — the run's own record rather than
+    anything a model said about itself, the principle `asks.reason` states. The
+    BUILD is read out of `build.log` further down instead, and deliberately:
+    the log IS the artifact, its last line is written by `local-build.ts`, and
+    a second source would be a second thing to keep in step. It also means a
+    run packed before any of this existed still describes itself correctly,
+    because its log is right there in the archive.
+  */
+  const { data: history } = await supabase
+    .from("run_events")
+    .select("function_id, payload, ts")
+    .eq("run_id", input.runId)
+    .eq("type", "gate.reopened")
+    .order("ts");
+
+  const correctedAt = new Map<number, string>();
+  for (const e of history ?? []) {
+    const payload = (e.payload ?? {}) as Record<string, unknown>;
+    if (payload.corrected === true && e.function_id != null) {
+      correctedAt.set(Number(e.function_id), String(e.ts).slice(0, 10));
+    }
+  }
+
+  /*
     What the person typed, or the line's name. `toSafeStem` is only reached by
     the FALLBACK, which is derived and therefore sanitised; a stored
     `output_name` was validated on the way in by the action and by 0058's
@@ -1602,7 +1644,7 @@ export async function packageRun(input: {
      than fits comfortably in one action's arguments, and the bytes in storage
      are the ones the archive should contain. */
   const deliverables: { path: string; content: string }[] = [];
-  const docs: { path: string; content: string }[] = [];
+  const docs: RepoNote[] = [];
   for (const f of [...stored, ...notes]) {
     const res = await fetch(downloadUrl(f.r2_key as string, f.filename as string, "text/plain"));
     if (!res.ok) {
@@ -1610,9 +1652,27 @@ export async function packageRun(input: {
     }
     const content = await res.text();
     const name = f.filename as string;
-    if (name.startsWith(STATION_NOTE_PREFIX)) docs.push({ path: archivePathForNote(name), content });
-    else deliverables.push({ path: name, content });
+    if (name.startsWith(STATION_NOTE_PREFIX)) {
+      docs.push({
+        path: archivePathForNote(name),
+        content,
+        correctedAt: correctedAt.get(stationOfNote(name)) ?? null,
+      });
+    } else {
+      deliverables.push({ path: name, content });
+    }
   }
+
+  /*
+    WHETHER KARANT EXECUTED ANYTHING, READ OUT OF THE LOG IT WROTE.
+
+    `local-build.ts` ends its log with `[karant] build exited N`, or with the
+    reason it stopped earlier. Parsing that is reading a FILE rather than
+    trusting a claim, and it is the same file the reader will open — so the
+    README cannot describe a build the log contradicts.
+  */
+  const buildLog = deliverables.find((f) => f.path === "build.log") ?? null;
+  const build: RepoBuild | null = buildLog ? summariseBuildLog(buildLog.content) : null;
 
   /*
     THE DELIVERABLES ARE THE ROOT.
@@ -1633,6 +1693,7 @@ export async function packageRun(input: {
     runId: input.runId,
     deliverables,
     notes: docs,
+    build,
   });
 
   const archiveName = `${stem}.zip`;

@@ -724,6 +724,7 @@ export type Database = {
           last_error: string | null
           mime: string | null
           org_id: string
+          origin: string
           page_count: number | null
           parent_archive_id: string | null
           project_id: string
@@ -757,6 +758,7 @@ export type Database = {
           last_error?: string | null
           mime?: string | null
           org_id: string
+          origin?: string
           page_count?: number | null
           parent_archive_id?: string | null
           project_id: string
@@ -790,6 +792,7 @@ export type Database = {
           last_error?: string | null
           mime?: string | null
           org_id?: string
+          origin?: string
           page_count?: number | null
           parent_archive_id?: string | null
           project_id?: string
@@ -2865,6 +2868,7 @@ export type Database = {
           source_key: string
         }[]
       }
+      runner_job_log: { Args: { p_job_id: string }; Returns: string }
       runner_job_source: { Args: { p_job_id: string }; Returns: string }
       runner_post_result: {
         Args: {

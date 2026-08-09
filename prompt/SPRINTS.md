@@ -4487,6 +4487,90 @@ kind a compiler can never report.
 
 ---
 
+## S12 — Saying true things about a product that changed
+
+Prompted by one question — *does Factory V2 align with the concept of a
+Software Factory?* — and the answer was partly, in ways nobody had written
+down. Three findings, all verified against shipped archives rather than
+reasoned about.
+
+### The banner was false, and the guard could not see it
+
+- [x] The archive of run `14cf1399` carried **`build.log` at its root** —
+      `npm install`, `next build`, `Compiled successfully`, `[karant] build
+      exited 0` — beside a README reading *"Nothing here was installed, built,
+      started or exercised, by Karant or by anybody else"* and *"It cannot
+      execute code"*. The evidence and the denial in one folder
+- [x] **`ai-draft-banner-verbatim` passed throughout.** It compares `CLAUDE.md`
+      against the constant, and the two agreed — they were consistently wrong,
+      because `local-build.ts` had changed what the product does. A verbatim
+      check cannot reach this class of failure
+- [x] `AI_DRAFT_BANNER_BUILT`, chosen per run by whether a build was ATTEMPTED
+      (a failed build still means Karant executed something). It asserts **no
+      outcome**: a run can build several times before packaging and can be
+      packed at the rework ceiling with a failing build
+- [x] read out of `build.log` rather than a `run_events` row — the first
+      attempt used an event **Factory V2 has never written**, so it would have
+      reported "no build" on every run while the log sat in the archive. The
+      log also lets a run packed before today describe itself correctly
+- [x] `## What was NOT checked` is now three different truths — no build, built,
+      built and failed — each naming what a green build does not prove
+- [x] **every `docs/*.md` carries a header**, which none of them did: eight
+      AI-written analyses used to leave the building as unlabelled prose. And a
+      station a PERSON rewrote says so instead, because stamping "AI draft" on
+      their words is the same misattribution pointing the other way
+- [x] `repo-checks` **51**, up from 29; the guard now pins BOTH blocks and was
+      canaried by breaking one character and watching it go red
+- [x] proved end to end on run `704994d6`: built banner in the README, the
+      corrected station note attributed to a person and dated, model notes
+      carrying the built banner, and **no file anywhere in the archive denying
+      the build beside it**
+
+### FACTORY.md did not know Factory V2 existed
+
+- [x] Grepped: zero hits for `Factory V2`, `factory-v2` or `local-build` in 772
+      lines that own the word "factory". The same failure that file was written
+      to fix one level up
+- [x] **§17** — the two machines, side by side. The Factory is a document line
+      with human **authority** (`run_gates`, agent cage, `opened_by =
+      auth.uid()`); V2 is a software line with human **stops** (`run_events`).
+      By §2's own definition a V2 run passes through no gates at all
+- [x] so the interface may say a person decided, and may not say a gate was
+      opened. The delivered README said *"a person decided at every gate"* and
+      now says decision point
+- [x] §1's "Karant cannot qualify and never will" and §8's "validate can never
+      mean compiling anything" both **amended in place** — they were true of
+      the environment and have been read as being about the product
+- [x] whether V2's stops should become real gates is now in §15, *what this
+      document does not decide*: `run_gates.stage` is 1–8 and V2 has 11
+      stations, so it is a schema decision, not a copy change
+
+### §9 was unsolved, and V2 ships more of what §9 is about
+
+- [x] **`0061`.** Karant's own output, downloaded and re-uploaded, was
+      retrievable AND quotable — `cite.ts` would have rendered an AI-drafted
+      sentence as evidence with a resolvable anchor, which §9 calls the
+      product's worst failure mode arriving through a new door
+- [x] the signal is **the banner in the text**, not §9's proposed R2 key prefix:
+      nobody ingests by key, and `composeRepo` prepends the banner so the hash
+      no longer matches the stored artifact. The hash rule is kept for the
+      narrower case, scoped by `org_id`
+- [x] an AFTER INSERT **statement** trigger with a transition table, so the
+      decision does not depend on chunk 0 being inserted first — that is a
+      property of a loop, not of the schema. Existing rows reclassified in the
+      same migration
+- [x] `provenance-checks` **16**, behavioural and rolled back, **canaried by
+      disabling the trigger** and watching the same document come back quotable
+      — so every other PASS is the trigger and not a column default
+
+### What this sprint proved, in one line
+
+Three statements the product was making about itself were false, and **not one
+of them was caught by a check** — they were caught by asking whether the thing
+still matched the idea.
+
+---
+
 ## Standing rules for every sprint
 
 **Never mark a criterion done without running it.** A checkbox ticked from

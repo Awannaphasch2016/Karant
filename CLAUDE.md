@@ -15,7 +15,7 @@ file that is missing. That behaviour is not a feature. It is the product.**
 | `prompt/SPRINTS.md` | **Execution order.** Eleven sprints (S0–S10), acceptance criteria each | Start of any work session |
 | `prompt/PHASE-1.md` | Reference spec — what to build and why each decision went that way | Before touching an area |
 | `prompt/karant-flow.html` | The same thing as diagrams, including C4 at four levels | To orient |
-| `prompt/FACTORY.md` | The Software Factory — six production lines, eleven stations, eight human gates. Two thirds of it documents live code that had no spec | Before touching `runs`, `asks`, `/agents` or anything multi-org |
+| `prompt/FACTORY.md` | The Software Factory — six production lines, eleven stations, eight human gates. Two thirds of it documents live code that had no spec. **§17 is the one to read first if you touch Factory V2**: it is a SECOND machine, with stops rather than gates, and the document did not know it existed until 2026-08-09 | Before touching `runs`, `asks`, `/agents` or anything multi-org |
 | `prompt/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
 
 `SPRINTS.md` tells you what is next. `PHASE-1.md` tells you why. Do not
@@ -75,6 +75,10 @@ supabase/migrations/0057_wants_claude_md  per-run CLAUDE.md choice. Header recor
 supabase/migrations/0058_output_name   the folder name a PERSON typed, with the CHECK
 supabase/migrations/0059_runner_log    a runner may NOT name the object Karant reads
                                        back. 0049 took p_log_key verbatim. Read it
+supabase/migrations/0061_generated_not_citable  FACTORY.md §9, closed. Karant's OWN
+                                       output, re-uploaded, was quotable as evidence.
+                                       A STATEMENT trigger, so the decision does not
+                                       depend on chunk 0 arriving first
 supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen and
                                        nobody ever wrote down. It is TWENTY-NINE, as
                                        `<line>.<decision>`, and guards keeps it in
@@ -181,6 +185,21 @@ running the rule against a hand-fixed copy, not by reading it. While fixing it:
 **`tailwind-no-config` was failing every Tailwind 4 project**, which needs no
 config file at all. Neither had reached production, which is the only reason
 neither had already cost money.
+
+**A BANNER DOES NOT HAVE TO DRIFT TO BECOME FALSE. THE PRODUCT CAN MOVE
+UNDERNEATH IT.** `ai-draft-banner-verbatim` compares `CLAUDE.md` against
+`draft-banner.ts` character for character, and it passed the whole time the
+archive of run `14cf1399` carried `build.log` at its root — `next build`, exit
+0 — beside a README reading *"Nothing here was installed, built, started or
+exercised"* and *"It cannot execute code"*. The two texts agreed with each
+other; both were wrong, because `local-build.ts` had made Karant execute
+things. **A verbatim check cannot see this class of failure at all.** So there
+are two banners now, `AI_DRAFT_BANNER` and `AI_DRAFT_BANNER_BUILT`, chosen per
+run by whether a build was attempted — read out of `build.log`, not from an
+event, so a run packed before any of this still describes itself correctly.
+Every `docs/*.md` carries one too, and a station a PERSON rewrote says so
+instead: labelling their words an AI draft is the same misattribution pointing
+the other way.
 
 **A NON-CHECKING STATION MUST REPORT ABSENT, NOT ZERO.** Every station returned
 through one path, so Confirm reported `blocking: 0` after Verify had reported
@@ -575,6 +594,31 @@ Every generated `.md` and every completed run card carries:
 Karant reads documents and proposes approaches. It cannot execute code.
 ```
 
+**EXCEPT where Karant executed something, and then that banner is a lie.**
+`local-build.ts` runs `npm install` and `npm run build` in Karant's own process,
+so on such a run "not run" is ambiguous and "It cannot execute code" is false.
+Measured on run `14cf1399`, 2026-08-09: the delivered archive carried
+`build.log` at its root showing `next build` exit 0, **beside a README saying
+nothing had been built by anybody**. The banner had not drifted — the product
+changed underneath it, and `ai-draft-banner-verbatim` could not see it, because
+this file and the constant still agreed with each other while both were wrong.
+
+Those runs carry the second banner instead:
+
+```
+⚠ AI draft · not tested · not reviewed
+Karant ran a build for this, on the machine Karant itself was running on — see
+build.log for what it printed. Nobody has used it, no test suite exists, and a
+build that exits 0 is not evidence the software is correct or that the request
+was met.
+```
+
+It asserts **no outcome**, because a run can build several times before it is
+packaged and can be packaged at the rework ceiling with a failing build. Any
+wording claiming success would be false in both cases, and false in the
+flattering direction. Both blocks are pinned to `src/lib/ai/draft-banner.ts`
+character for character by `npm run guards`.
+
 ---
 
 ## Commands
@@ -608,9 +652,11 @@ npm run zip-checks     # 15 — the ZIP WRITER, read back by src/lib/ingest/zip.
                        #   Thai paths, CRC-32 check value, refusals
 npm run requirements-checks # 17 — clause -> requirement -> test attachment, and
                        #   0048. Generated tests NEVER land in test_cases
-npm run repo-checks    # 29 — the folder a run hands over: deliverables at the ROOT,
-                       #   README/.gitignore collisions keep BOTH sides, and "how to
-                       #   run" derived from the manifest rather than assumed
+npm run repo-checks    # 51 — the folder a run hands over: deliverables at the ROOT,
+                       #   README/.gitignore collisions keep BOTH sides, "how to run"
+                       #   derived from the manifest rather than assumed, and what the
+                       #   archive says about ITSELF — the banner follows whether
+                       #   Karant actually built, read out of build.log
 npm run runner-checks  # 31 — 0049 + 0059, BEHAVIOURAL. The ceiling AND the cage
 npm run buildability-checks # 73 — what reading generated code can prove. CANARIED
                        #   against run 7450ad44 in BOTH states: reports the repo that
@@ -622,6 +668,11 @@ npm run runner-checks  # 20 — 0049, BEHAVIOURAL. The ceiling AND the cage, and
                        #   forged runner claim proving it buys nothing
 npm run factory-checks # 27 — now includes the writes that silently did nothing
                        #   until 0051. Counts rowCount, not just absence of error
+npm run provenance-checks # 16 — 0061, BEHAVIOURAL and rolled back. Karant's own
+                       #   output is never quotable; a client's document is untouched;
+                       #   a banner in the LAST chunk still un-quotes the whole
+                       #   document; and the trigger is disabled on purpose to prove
+                       #   every other PASS was the trigger and not a column default
 npm run connect-checks # 70 — MCP connections, join requests, the agent cage,
                        #   RLS policies, CROSS-TENANT isolation for both new tables,
                        #   and 0054's expiry: reason precedence, the column grants,
