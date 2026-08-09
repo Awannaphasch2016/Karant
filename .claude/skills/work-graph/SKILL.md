@@ -58,7 +58,7 @@ These bind every mode that ever writes (none in this slice):
 - Every written issue or comment carries the AI-draft banner and the full
   label shape from `docs/agents/issue-labels.md` (provisional while #25 is
   Proposed). The proposer's own `[name]-approve` goes on at filing.
-- `blocked-by:N` only for edges a human has confirmed; inferred edges are
-  advisory prose in the body.
+- A dependency edge is stored (per tracker-ops) only when a human has
+  confirmed it; inferred edges are advisory prose in the body.
 - Re-running the same input proposes zero writes — classification against the
   live graph is what makes intake idempotent.
