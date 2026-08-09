@@ -7,7 +7,7 @@ description: "Front door to the Nordize/karant issue graph. Use when the user pa
 
 One door, four modes. Every tracker touch goes through the planner below, and
 every tracker command lives in [tracker-ops.md](tracker-ops.md) — no mode
-names `gh` or a label string itself.
+runs a tracker command or spells a label string itself.
 
 ## The planner — always run this first
 
