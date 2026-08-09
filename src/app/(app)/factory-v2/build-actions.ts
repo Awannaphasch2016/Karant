@@ -2,106 +2,67 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { downloadUrl } from "@/lib/factory/engine";
+import { buildAvailability } from "@/lib/factory/local-build";
 
 /**
- * What a runner reported for one run — read, never asserted.
+ * The build log for one run, read back from storage.
  *
  * -----------------------------------------------------------------------------
- * THE LOG IS FETCHED ON THE SERVER, AND THE KEY NEVER REACHES THE BROWSER
+ * WHY THIS IS NOT A RUNNER JOB ANY MORE
  * -----------------------------------------------------------------------------
  *
- * `runner_jobs.log_key` is an R2 object key. A key is not a capability — the
- * signed URL is — but handing one to a browser puts a value in a DOM that only
- * the server has any business holding, and every other read path in this
- * product signs on the server for the same reason.
+ * It used to read `runner_jobs` and report `queued` — a state that stayed
+ * `queued` for ever unless somebody registered a runner and left a daemon
+ * running. Nobody ever did, so every finished run carried a panel explaining at
+ * length that nothing had happened and nothing would.
  *
- * RLS decides visibility: `runner_jobs_sel` (0049) is
- * `run.project_id = any(visible_project_ids())`, so this returns nothing for a
- * run the caller cannot see, and there is no second copy of that rule here.
+ * The build now runs at station 9, in the Karant process itself, wherever that
+ * process has a filesystem. So there is no queue, no claim, no daemon, and no
+ * credential — just a log, or an honest sentence about why there is none.
  *
  * -----------------------------------------------------------------------------
- * A MISSING LOG IS A REPORTED FACT, NOT AN EMPTY PANEL
+ * THREE ANSWERS, NEVER TWO
  * -----------------------------------------------------------------------------
  *
- * `logMissing` separates "the runner stored nothing" from "the fetch failed".
- * They look identical on screen and have completely different fixes, and this
- * product's whole discipline is that absence is reported as absence.
+ *   a log        something was built and this is what it said
+ *   a reason     nothing was built, and this is why — on Vercel, always
+ *   nothing      no build has been attempted yet on this run
+ *
+ * The middle one is the one that matters. An empty panel and "this deployment
+ * cannot build anything" look identical if the second is not written down.
  */
-export type BuildState = {
-  jobId: string;
-  state: string;
-  runnerLabel: string | null;
-  exitCode: number | null;
-  phase: string | null;
-  lastError: string | null;
-  endedAt: string | null;
-  /** Null when there is nothing to show; a string when there is. */
+export type BuildLog = {
+  /** The captured output, or null when no build has produced any. */
   log: string | null;
-  /** A key was recorded and the object could not be read. */
-  logMissing: boolean;
+  /** Why no build ran here. Null when one did. */
+  unavailable: string | null;
 };
 
-export async function readBuild(runId: string): Promise<BuildState | null> {
+export async function readBuild(runId: string): Promise<BuildLog | null> {
   const supabase = await createClient();
 
-  /*
-    The newest job for this run. A run can be packed more than once — going back
-    a gate repacks — and the panel is about the latest attempt. `.limit(1)` and
-    not `.maybeSingle()`: that helper ERRORS on two rows rather than returning
-    the newer one, which is the wrong call on any table a stage can write twice.
-  */
   const { data: rows } = await supabase
-    .from("runner_jobs")
-    .select("id, state, summary, log_key, last_error, ended_at, runner_id")
+    .from("workflow_artifacts")
+    .select("r2_key")
     .eq("run_id", runId)
-    .order("created_at", { ascending: false })
+    .eq("filename", "build.log")
     .limit(1);
 
-  const job = rows?.[0];
-  if (!job) return null;
+  const availability = buildAvailability();
+  const unavailable = availability.available ? null : availability.reason;
 
-  /*
-    The runner's LABEL, so the panel can name who executed this. Karant did not,
-    and RUNNER.md section 7 requires every claim to name the machine. A separate
-    query because `runners` is admin-readable only — a person who can see the
-    run may not be able to see the runner, and that is a narrower answer rather
-    than an error.
-  */
-  let runnerLabel: string | null = null;
-  if (job.runner_id) {
-    const { data: runner } = await supabase
-      .from("runners").select("label").eq("id", job.runner_id).limit(1);
-    runnerLabel = (runner?.[0]?.label as string) ?? null;
+  const key = rows?.[0]?.r2_key as string | undefined;
+  if (!key) {
+    /* No log yet. On a machine that cannot build, say so — otherwise the panel
+       is blank and blankness reads as "fine". */
+    return unavailable ? { log: null, unavailable } : null;
   }
 
-  const summary = (job.summary ?? {}) as {
-    exitCode?: number; phase?: string; log?: boolean;
-  };
-
-  let log: string | null = null;
-  let logMissing = false;
-  if (job.log_key) {
-    try {
-      const res = await fetch(downloadUrl(job.log_key as string, "build.log", "text/plain"));
-      if (res.ok) log = await res.text();
-      else logMissing = true;
-    } catch {
-      logMissing = true;
-    }
-  } else if (summary.log === false) {
-    /* The runner told us the upload failed. Different from "no key yet". */
-    logMissing = true;
+  try {
+    const res = await fetch(downloadUrl(key, "build.log", "text/plain"));
+    if (!res.ok) return { log: null, unavailable };
+    return { log: await res.text(), unavailable };
+  } catch {
+    return { log: null, unavailable };
   }
-
-  return {
-    jobId: job.id as string,
-    state: job.state as string,
-    runnerLabel,
-    exitCode: typeof summary.exitCode === "number" ? summary.exitCode : null,
-    phase: typeof summary.phase === "string" ? summary.phase : null,
-    lastError: (job.last_error as string | null) ?? null,
-    endedAt: (job.ended_at as string | null) ?? null,
-    log,
-    logMissing,
-  };
 }

@@ -212,11 +212,6 @@ export function FactoryV2({
   const [storedFiles, setStoredFiles] = useState<string[]>([]);
   const [repo, setRepo] = useState<{ filename: string; url: string; bytes: number } | null>(null);
   const [packing, setPacking] = useState(false);
-  /* Why no build was queued, when one could not be. Printed rather than
-     swallowed: queuing needs clearance >= 20, so a junior who may legitimately
-     start a run cannot dispatch one, and a missing panel would read as a
-     product that forgot rather than a permission that held. */
-  const [queueError, setQueueError] = useState<string | null>(null);
   /*
     Seconds since this station started calling a model.
 
@@ -576,7 +571,6 @@ export function FactoryV2({
       setPacking(false);
       if (!r.ok) { setError(r.message); return; }
       setRepo({ filename: r.filename, url: r.url, bytes: r.bytes });
-      setQueueError(r.queueError);
     });
   }, [runId, done]);
 
@@ -1314,12 +1308,6 @@ export function FactoryV2({
                   <a href={repo.url} className="k-btn px-3.5 py-2 text-sm mt-2.5 inline-block">
                     {t("factoryV2.downloadRepo")}
                   </a>
-                  {queueError && (
-                    <p className="text-xs mt-2.5 px-3 py-2 rounded leading-relaxed"
-                       style={{ background: "var(--stale-bg)", color: "var(--stale)" }}>
-                      {t("factoryV2.build.notQueued", { reason: queueError })}
-                    </p>
-                  )}
                 </>
               ) : (
                 <>
@@ -1339,9 +1327,9 @@ export function FactoryV2({
             be never, if nobody runs a daemon. That is the honest state and the
             panel prints it rather than spinning.
           */}
-          {runId && repo && (
+          {runId && (
             <div className="mt-4">
-              <BuildPanel runId={runId} />
+              <BuildPanel runId={runId} live />
             </div>
           )}
 

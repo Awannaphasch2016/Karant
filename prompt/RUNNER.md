@@ -8,6 +8,38 @@ this one is a design for review. Every schema fragment is a draft.
 
 ---
 
+## 0. Superseded for Factory V2, 2026-08-09
+
+**Factory V2 no longer uses a runner.** It runs `npm run lint` and
+`npm run build` in Karant's own process, at station 9, on whatever machine
+Karant is running on — `src/lib/factory/local-build.ts`.
+
+Why the change: nobody ever registered a runner. Every V2 run therefore carried
+a panel reading *"queued — nothing has run and nothing will"*, which is an
+accurate sentence about a feature that had never once worked. The registration
+ceremony — an ordinary account for the machine, added as a junior with no
+projects, a `krnr_v1` token — was the friction that stopped it happening, and
+the isolation it bought was not being paid for by anybody.
+
+**The trade is stated plainly.** There is no container now, so `npm install`
+runs registry scripts and the generated code runs as whoever started Karant.
+That is a reasonable call on a developer's own laptop and it is the call this
+project has made; it is refused outright on Vercel, and off by default anywhere
+that is not `NODE_ENV=development`. A refusal is REPORTED, never silent.
+
+**What is unchanged:** §7. A zero exit says what some commands returned, never
+that the software is correct, and `guards`' `build-result-is-not-a-verdict`
+enforces that in the copy.
+
+**What still stands:** everything below, and the `runners` / `runner_jobs`
+schema, `0049`–`0053`, `0059`, the daemon in `runner/`, and the Factory's
+gate-5 dispatch. **The Factory (v1) still uses it.** If a customer wants
+isolated execution — generated code that cannot reach their filesystem — this
+is still the design, and §11's sandbox gate is still the answer for anybody who
+cannot run a container.
+
+---
+
 ## Provenance
 
 | claim | how it was established |

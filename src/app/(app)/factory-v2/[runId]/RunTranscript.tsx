@@ -167,8 +167,8 @@ export async function RunTranscript({
           whether any machine has run it. Renders nothing when Plan wrote none. */}
       <TestMatrix runId={runId} />
 
-      {/* What a machine that is not Karant did with this repository, if
-          anything did. Renders nothing when no build was ever queued. */}
+      {/* What `npm run lint` and `npm run build` printed, if they ran. Not
+          polled here: a finished run's log cannot change. */}
       <BuildPanel runId={runId} />
 
       <section>

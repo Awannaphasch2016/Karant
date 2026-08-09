@@ -37,6 +37,7 @@ import { buildZip } from "@/lib/factory/zip";
 import { workflowOutputKey, toSafeStem, isSafeFolderName } from "@/lib/factory/key";
 import { ARCHIVE_MEDIA_TYPE, mediaTypeFor } from "@/lib/factory/formats";
 import { composeRepo } from "@/lib/factory/v2-repo";
+import { buildLocally, buildFailureItem, type BuildOutcome } from "@/lib/factory/local-build";
 import {
   applyLoopTurn,
   MAX_EXECUTE_ITERATIONS,
@@ -551,6 +552,17 @@ export type StationResult =
       checked?: boolean;
       /** Extensions present that no rule reads, e.g. `.py`. */
       uncheckedKinds?: string[];
+      /**
+       * What a compiler said, when one ran.
+       *
+       * `skipped` is a THIRD state and not a quiet success: on Vercel nothing
+       * can be built, and `buildReason` carries why so the interface can say it
+       * rather than showing an empty panel.
+       */
+      buildState?: "ok" | "failed" | "skipped";
+      buildPhase?: "install" | "lint" | "build" | "none";
+      buildExit?: number;
+      buildReason?: string;
     }
   | { ok: false; message: string };
 
@@ -661,6 +673,8 @@ export async function runStation(input: {
     understands, or nothing found because it understands none of it.
   */
   let coverage: Coverage | null = null;
+  /* What a compiler said, when one ran. Null at every station but Verify. */
+  let build: BuildOutcome | null = null;
   let verifyBlock = "";
   const isVerifyStation = stationId === "verify";
 
@@ -727,7 +741,39 @@ export async function runStation(input: {
     if (stored.length > 0) {
       findings = checkBuildability(stored);
       coverage = assessCoverage(stored);
+
+      /*
+        =====================================================================
+        AND THEN IT IS ACTUALLY BUILT
+        =====================================================================
+
+        `checkBuildability` reads the files and can say "this is wrong". It can
+        never say "this builds" — only a compiler can, and now one does, on the
+        machine hosting Karant. On Vercel `buildLocally` refuses and says why;
+        the refusal is REPORTED, because a build that did not happen must not
+        look like a build that found nothing.
+
+        Before the model call on purpose: Verify's whole job is to check the
+        artifact, and it should be reading `next build`'s own output rather
+        than forming an opinion about source it cannot run.
+      */
+      build = await buildLocally(stored);
+      const buildSays =
+        build.state === "skipped"
+          ? "No build was run. " + (build.reason ?? "")
+          : "`npm " + (build.phase === "install" ? "install" : "run " + build.phase) +
+            "` exited " + String(build.exitCode) + " — " +
+            (build.state === "ok"
+              ? "the commands returned zero. That is what those commands reported; it is not a statement that the code is correct."
+              : "it FAILED. The end of its output:") +
+            (build.state === "failed"
+              ? NEWLINE + build.log.split(NEWLINE).filter((l) => l.trim()).slice(-25).join(NEWLINE)
+              : "");
+
       verifyBlock =
+        NEWLINE + NEWLINE +
+        "What ACTUALLY happened when this was built on a real machine. Not a model's " +
+        "opinion — a compiler's exit code:" + NEWLINE + buildSays +
         NEWLINE + NEWLINE +
         "What reading the stored files found. This was produced by static analysis, " +
         "not by a model, so treat it as fact:" + NEWLINE +
@@ -995,6 +1041,58 @@ export async function runStation(input: {
     to be able to tell which half was produced by reading the files and which
     was produced by a model. The heading says so.
   */
+  /*
+    THE LOG IS AN ARTIFACT, so it survives a refresh and rides in the archive.
+    Replaced rather than appended: a run builds more than once when the loop
+    sends it back, and two logs for one run is two answers to "did it build".
+  */
+  if (build && build.log) {
+    try {
+      const logName = "build.log";
+      const put = await putArtifact(run.org_id as string, input.runId, logName, build.log);
+      await supabase.from("workflow_artifacts")
+        .delete().eq("run_id", input.runId).eq("filename", logName);
+      await supabase.from("workflow_artifacts").insert({
+        org_id: run.org_id,
+        run_id: input.runId,
+        stage: gateForStation(input.station),
+        filename: logName,
+        media_type: "text/plain; charset=utf-8",
+        byte_size: put.bytes,
+        sha256: put.sha256,
+        r2_key: put.r2Key,
+      });
+    } catch (err) {
+      console.error("factory_v2: build log not stored", err instanceof Error ? err.message : err);
+    }
+  }
+
+  /*
+    A FAILED BUILD IS WORK, and it goes in the channel Execute already reads.
+
+    The compiler's own words, verbatim and from the END of the log — that is
+    where the error is. Pattern-matching for something error-shaped would find
+    nothing on a webpack failure and report silence, which reads as success.
+  */
+  if (build && build.state === "failed") {
+    const existing: OpenItem[] = Array.isArray(run.open_items) ? (run.open_items as OpenItem[]) : [];
+    const text = buildFailureItem(build);
+    /* Deduplicated by phase, so the same failing build across two laps does not
+       stack two near-identical walls of log on the list. */
+    const already = existing.some((o) => o.text.startsWith("`npm run " + build!.phase + "`")
+      || o.text.startsWith("`npm install`"));
+    if (!already) {
+      const { error: openError } = await supabase
+        .from("runs")
+        .update({ open_items: [...existing, { id: `b${existing.length + 1}`, text }] })
+        .eq("id", input.runId)
+        .select("id");
+      if (openError) {
+        console.error("factory_v2: build failure not recorded as an open item", openError.message);
+      }
+    }
+  }
+
   const planBlock = testNote.length ? NEWLINE + testNote.join(NEWLINE) + NEWLINE : "";
 
   const noteText = coverage === null
@@ -1292,7 +1390,17 @@ export async function runStation(input: {
       card said nothing, because station 10 reported "0 problems" after station
       9 had reported one. Absent and clean are different facts.
     */
-    blocking: isVerifyStation ? blockingOf(findings).length : undefined,
+    /*
+      A FAILED BUILD COUNTS AS BLOCKING, alongside anything the reader found.
+      It is the strongest signal available: a compiler refused it.
+    */
+    blocking: isVerifyStation
+      ? blockingOf(findings).length + (build?.state === "failed" ? 1 : 0)
+      : undefined,
+    buildState: build?.state,
+    buildPhase: build?.phase,
+    buildExit: build?.exitCode ?? undefined,
+    buildReason: build?.reason ?? undefined,
     /*
       FALSE means nothing was READ, not that nothing was WRONG.
 
@@ -1336,10 +1444,6 @@ export type PackageResult =
       filename: string;
       url: string;
       bytes: number;
-      /** The queued build, if one could be queued. Null is not a failure. */
-      queued: string | null;
-      /** Why no build was queued. Printed rather than swallowed. */
-      queueError: string | null;
     }
   | { ok: false; message: string };
 
@@ -1452,54 +1556,9 @@ export async function packageRun(input: {
     return { ok: false, message: t("factoryV2.error.artifactRow", { error: rowError.message }) };
   }
 
-  /*
-    ===========================================================================
-    QUEUE A BUILD. KARANT STILL EXECUTES NOTHING.
-    ===========================================================================
-
-    A row in `runner_jobs` is a REQUEST, not an execution. Whether anything
-    happens depends on a daemon somebody runs on their own hardware, and it may
-    not exist — in which case the job stays `queued` and the panel says exactly
-    that. RUNNER.md section 8: absence of a runner must read as absence of a
-    runner, never as a pass.
-
-    Not fatal, in either direction. The archive is already stored and
-    downloadable; failing to queue a build must not take that away, and the
-    reason is returned so the page can print it rather than silently offering
-    nothing. Queuing needs clearance >= 20 (0049), so a junior who may start a
-    run legitimately cannot dispatch one, and that refusal is a sentence rather
-    than a missing panel.
-  */
-  let queued: string | null = null;
-  let queueError: string | null = null;
-  {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      queueError = t("factoryV2.error.noOrg");
-    } else {
-      const { data: job, error: jobError } = await supabase
-        .from("runner_jobs")
-        .insert({
-          org_id: run.org_id,
-          run_id: input.runId,
-          source_key: r2Key,
-          created_by: user.id,
-        })
-        .select("id");
-      /* PostgREST reports an RLS-refused write as a SUCCESS affecting zero
-         rows, so both halves are checked. A refused INSERT usually raises; the
-         empty-array case is the one that reads as success. */
-      if (jobError) queueError = jobError.message;
-      else if (!job?.length) queueError = t("factoryV2.error.queueRefused");
-      else queued = job[0].id as string;
-    }
-  }
-
   revalidatePath("/factory-v2");
   return {
     ok: true,
-    queued,
-    queueError,
     filename: archiveName,
     url: downloadUrl(r2Key, archiveName, ARCHIVE_MEDIA_TYPE),
     bytes: archive.byteLength,

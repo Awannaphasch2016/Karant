@@ -1,0 +1,287 @@
+import "server-only";
+import { spawn } from "node:child_process";
+import { mkdtemp, rm, mkdir, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+/**
+ * Running `npm run lint && npm run build` on the machine Karant is running on.
+ *
+ * =============================================================================
+ * THIS IS NOT A HOLE IN "KARANT EXECUTES NOTHING". IT IS THAT RULE, RESTATED
+ * =============================================================================
+ *
+ * `CLAUDE.md` says the DEPLOYED product has no execution environment, and that
+ * is still exactly true: Vercel gives a function a read-only filesystem, no npm
+ * toolchain, and tens of seconds. `npm install` for a Next.js project writes
+ * ~300 MB and takes a minute. It cannot happen there and this module refuses to
+ * try.
+ *
+ * What changed is that a developer running `npm run dev` is NOT on Vercel. That
+ * process has a real filesystem, a real npm, and no timeout — so on that
+ * machine, and only there, the build can actually run.
+ *
+ * -----------------------------------------------------------------------------
+ * IT RUNS CODE A MODEL WROTE, AS WHOEVER STARTED KARANT
+ * -----------------------------------------------------------------------------
+ *
+ * There is no container here. `npm install` executes `postinstall` scripts from
+ * the registry — arbitrary code by strangers — and then the generated code runs.
+ * All of it with the privileges of the process hosting Karant.
+ *
+ * On a developer's own laptop, deciding that is acceptable is a reasonable call
+ * and it is the call this project has made. On a shared server it is not, which
+ * is why enabling it needs a deliberate act rather than an absent variable:
+ *
+ *   development   on by default — you are the person who typed `npm run dev`
+ *   anything else OFF, unless KARANT_LOCAL_BUILD=1 is set on purpose
+ *   Vercel        refused outright, whatever the variables say
+ *
+ * The refusal is REPORTED, never silent. A build that did not happen must not
+ * look like a build that found nothing wrong — that is the same error as
+ * reporting absence of a clause as absence of an obligation.
+ */
+
+/** Long enough for a cold `npm install`; short enough not to hang a run. */
+const INSTALL_TIMEOUT_MS = Number(process.env.KARANT_BUILD_INSTALL_MS ?? 5 * 60 * 1000);
+const BUILD_TIMEOUT_MS = Number(process.env.KARANT_BUILD_TIMEOUT_MS ?? 5 * 60 * 1000);
+/** The tail is what carries the error, so the head is what gets dropped. */
+const MAX_LOG_CHARS = 120_000;
+
+export type BuildOutcome = {
+  /** `ok` · `failed` · `skipped` — never a bare boolean, because there are three. */
+  state: "ok" | "failed" | "skipped";
+  /** Which phase decided it: install, lint, build, or none. */
+  phase: "install" | "lint" | "build" | "none";
+  exitCode: number | null;
+  log: string;
+  /** Why nothing ran, when `state` is `skipped`. Always set in that case. */
+  reason: string | null;
+};
+
+/**
+ * Whether this process may build at all, and why not when it may not.
+ *
+ * Returns the REASON rather than a boolean, so the interface can print it. "No
+ * build ran" and "no build ran because this is Vercel" are different facts, and
+ * a person looking at an empty panel deserves the second one.
+ */
+export function buildAvailability(): { available: true } | { available: false; reason: string } {
+  /* Vercel sets this on every deployment. Refused first and unconditionally:
+     no combination of other variables should be able to talk this into trying,
+     because it cannot work and the failure would be a confusing timeout. */
+  if (process.env.VERCEL) {
+    return {
+      available: false,
+      reason:
+        "This deployment runs on Vercel, which has a read-only filesystem, no npm and " +
+        "a short execution limit. Nothing can be built here. Download the repository " +
+        "and run it yourself — the README carries the commands.",
+    };
+  }
+  if (process.env.KARANT_LOCAL_BUILD === "0") {
+    return { available: false, reason: "Local building is switched off (KARANT_LOCAL_BUILD=0)." };
+  }
+  if (process.env.KARANT_LOCAL_BUILD === "1") return { available: true };
+  if (process.env.NODE_ENV === "development") return { available: true };
+  return {
+    available: false,
+    reason:
+      "Local building is off outside development. It runs model-written code and " +
+      "registry install scripts as this process — set KARANT_LOCAL_BUILD=1 only on a " +
+      "machine where that is acceptable.",
+  };
+}
+
+function run(
+  command: string,
+  args: string[],
+  cwd: string,
+  timeoutMs: number,
+): Promise<{ code: number | null; out: string }> {
+  return new Promise((resolve) => {
+    /*
+      `shell: true` on Windows, because `npm` is `npm.cmd` there and spawning it
+      without a shell fails with ENOENT — which reads as "npm is not installed"
+      on a machine where it plainly is.
+    */
+    const child = spawn(command, args, {
+      cwd,
+      shell: process.platform === "win32",
+      env: {
+        ...process.env,
+        /* Colour codes in a log rendered as text are noise. */
+        NO_COLOR: "1",
+        FORCE_COLOR: "0",
+        CI: "1",
+      },
+    });
+
+    let out = "";
+    const take = (d: Buffer) => {
+      out += d.toString();
+      if (out.length > MAX_LOG_CHARS) out = out.slice(-MAX_LOG_CHARS);
+    };
+    child.stdout?.on("data", take);
+    child.stderr?.on("data", take);
+
+    const timer = setTimeout(() => {
+      child.kill();
+      out += `\n[karant] killed after ${Math.round(timeoutMs / 1000)}s\n`;
+    }, timeoutMs);
+
+    child.on("error", (e) => {
+      clearTimeout(timer);
+      resolve({ code: -1, out: `${out}\n[karant] could not start ${command}: ${e.message}\n` });
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code, out });
+    });
+  });
+}
+
+/** Does the manifest declare this script? Read, never scraped from `npm run`. */
+function declares(files: readonly { path: string; content: string }[], script: string): boolean {
+  const manifest = files.find((f) => f.path === "package.json");
+  if (!manifest) return false;
+  try {
+    const parsed = JSON.parse(manifest.content) as { scripts?: Record<string, string> };
+    return Boolean(parsed.scripts?.[script]);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Write the files to a temporary directory, install, lint, build, and report.
+ *
+ * The directory is removed afterwards WHATEVER happens. A failed build leaves
+ * its log, not 300 MB of node_modules in the user's temp folder for every run
+ * they have ever done.
+ */
+export async function buildLocally(
+  files: readonly { path: string; content: string }[],
+): Promise<BuildOutcome> {
+  const availability = buildAvailability();
+  if (!availability.available) {
+    return { state: "skipped", phase: "none", exitCode: null, log: "", reason: availability.reason };
+  }
+  if (!files.some((f) => f.path === "package.json")) {
+    return {
+      state: "skipped",
+      phase: "none",
+      exitCode: null,
+      log: "",
+      reason:
+        "There is no package.json, so there is nothing to install or build. That is not a " +
+        "defect — it is a project of a kind these commands do not apply to.",
+    };
+  }
+
+  const dir = await mkdtemp(join(tmpdir(), "karant-build-"));
+  const lines: string[] = [];
+  try {
+    for (const f of files) {
+      const dest = join(dir, f.path);
+      await mkdir(dirname(dest), { recursive: true });
+      await writeFile(dest, f.content, "utf8");
+    }
+
+    lines.push(`[karant] ${files.length} file(s) written to a temporary directory`, "");
+
+    lines.push("$ npm install --no-audit --no-fund --ignore-scripts");
+    /*
+      `--ignore-scripts` because this is the phase with network access, and a
+      `postinstall` hook is arbitrary code from the registry. It is the one
+      protection available without a container and it costs nothing.
+    */
+    const install = await run("npm", ["install", "--no-audit", "--no-fund", "--ignore-scripts"], dir, INSTALL_TIMEOUT_MS);
+    lines.push(install.out);
+    if (install.code !== 0) {
+      lines.push("", `[karant] install failed with exit ${install.code}; nothing further was run.`);
+      return { state: "failed", phase: "install", exitCode: install.code, log: lines.join("\n"), reason: null };
+    }
+
+    /* Lint first: it is faster and its errors are usually the same ones the
+       build will stop on, reported more legibly. */
+    if (declares(files, "lint")) {
+      lines.push("", "$ npm run lint");
+      const lint = await run("npm", ["run", "lint"], dir, BUILD_TIMEOUT_MS);
+      lines.push(lint.out);
+      if (lint.code !== 0) {
+        lines.push("", `[karant] lint failed with exit ${lint.code}.`);
+        return { state: "failed", phase: "lint", exitCode: lint.code, log: lines.join("\n"), reason: null };
+      }
+    } else {
+      lines.push("", "[karant] no lint script declared, skipping");
+    }
+
+    if (!declares(files, "build")) {
+      lines.push("", "[karant] no build script declared, so nothing was built.");
+      return {
+        state: "skipped",
+        phase: "none",
+        exitCode: null,
+        log: lines.join("\n"),
+        reason: "The manifest declares no `build` script, so there is no build to run.",
+      };
+    }
+
+    lines.push("", "$ npm run build");
+    const build = await run("npm", ["run", "build"], dir, BUILD_TIMEOUT_MS);
+    lines.push(build.out);
+    lines.push("", `[karant] build exited ${build.code}`);
+    return {
+      state: build.code === 0 ? "ok" : "failed",
+      phase: "build",
+      exitCode: build.code,
+      log: lines.join("\n"),
+      reason: null,
+    };
+  } catch (e) {
+    lines.push("", `[karant] the build could not be attempted: ${e instanceof Error ? e.message : String(e)}`);
+    return { state: "failed", phase: "none", exitCode: null, log: lines.join("\n"), reason: null };
+  } finally {
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+/**
+ * The compiler's own words, turned into work the loop can act on.
+ *
+ * DELIBERATELY THE TAIL, and deliberately whole lines. A build failure's useful
+ * part is at the end, and an error split across lines means nothing on its own —
+ * so this takes the last stretch verbatim rather than pattern-matching for
+ * something that looks like an error. A regex that hunts for `error TS` would
+ * find nothing on a webpack failure, and silence would read as "no problem".
+ */
+export function buildFailureItem(outcome: BuildOutcome): string {
+  const lines = outcome.log.split("\n").filter((l) => l.trim());
+
+  /*
+    THE TAIL IS THE FLOOR, NOT THE ANSWER.
+
+    Measured on a real failure: `next build` ends with twenty lines of React
+    internals and `webpack://` frames, and the sentence that says WHAT went
+    wrong is hundreds of lines earlier. Feeding the loop the tail alone handed
+    Execute a stack trace and no error.
+
+    So the summary is ADDED to the tail rather than replacing it. A marker this
+    misses costs nothing — the tail is still there — which is the only safe
+    shape for a pattern that guesses where an error starts.
+  */
+  const MARKER = /(?:^|\s)(?:error|failed to compile|type error|module not found|syntaxerror|referenceerror|typeerror)\b/i;
+  const first = lines.findIndex((l) => MARKER.test(l) && !l.includes("webpack://"));
+  const summary = first === -1 ? [] : lines.slice(first, first + 12);
+
+  const tail = lines.slice(-20);
+  const body = summary.length
+    ? [...summary, "…", ...tail].join("\n")
+    : tail.join("\n");
+
+  return (
+    `\`npm run ${outcome.phase}\` failed with exit ${outcome.exitCode}. ` +
+    `Fix what it reports and change nothing else:\n${body}`
+  );
+}

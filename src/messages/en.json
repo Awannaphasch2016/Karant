@@ -1726,17 +1726,13 @@
     "defectsRemain": "{n} problem(s) that would stop a build are still open. They were found by reading the files; nothing here was installed, built or started, so this is a floor and not a ceiling.",
     "stationQueued": "Nothing produced here",
     "build": {
-      "heading": "Build, on a machine that is not Karant",
-      "onRunner": "runner {label}",
-      "exit": "exit {code}",
+      "heading": "Build — `npm run lint` and `npm run build`",
       "hide": "Hide log",
       "show": "Show log",
-      "queuedNote": "Queued. Nothing has run yet, and nothing will until a runner claims this job — if nobody is running one, it stays here. Karant has no execution environment and cannot run it.",
-      "claimedNote": "Runner {label} is running it now. Karant is not; it is reading what that machine reports.",
-      "reportedNote": "Reported by runner {label} at {when}. Karant did not execute this and cannot verify that the machine told the truth — the exit code below is what those commands returned, not a statement that the code is correct.",
-      "noLogYet": "No output yet.",
-      "logMissing": "The runner recorded no log for this job, or it could not be read. What happened is therefore unknown rather than fine.",
-      "notQueued": "No build was queued: {reason}. The repository is still downloadable."
+      "passed": "exit 0",
+      "failed": "failed",
+      "ranNote": "The output below is what those commands printed on the machine running Karant. `exit 0` means the commands returned zero — it does not mean the code does what was asked, and nobody has used it.",
+      "waiting": "Not built yet. It runs at Verify, once there are files to build."
     },
     "notChecked": "NOTHING WAS CHECKED. Every rule Karant has for reading generated code is for JavaScript, TypeScript, Next.js or Tailwind, and this project is none of them. No problems were reported because none could be looked for — that is the absence of a check, not the absence of a problem.",
     "checkedClean": "Read and nothing found: no unresolved import, no undeclared dependency, no missing framework wiring. Nothing was installed or compiled, so a type error or a wrong algorithm would pass this unnoticed.",
