@@ -507,24 +507,101 @@ export function blockingOf(findings: readonly Finding[]): Finding[] {
 }
 
 /**
- * The findings as prose, for a station note somebody will read.
+ * WHAT THIS MODULE ACTUALLY LOOKED AT.
  *
- * Says what was checked when nothing was found, because an empty list and a
- * check that never ran look identical otherwise — and this module's whole
- * value is being specific about which of the two happened.
+ * -----------------------------------------------------------------------------
+ * SILENCE IS THE FAILURE THIS EXISTS TO PREVENT
+ * -----------------------------------------------------------------------------
+ *
+ * Every rule above is about JavaScript, TypeScript, Next.js and Tailwind. Hand
+ * this a Python service or a Go binary and it finds nothing — not because
+ * nothing is wrong, but because no rule here can read a single line of it. The
+ * empty finding list that comes back is INDISTINGUISHABLE from the empty list a
+ * clean Next.js project produces.
+ *
+ * That is precisely the error this product exists to refuse: reporting absence
+ * of a finding as absence of a problem. It was sitting inside the module built
+ * to prevent it, which is the only reason it is worth this much prose.
+ *
+ * So coverage is reported as a first-class fact, beside the findings, and every
+ * sentence this module writes names what it read and what it could not.
  */
-export function describeFindings(findings: readonly Finding[]): string[] {
-  if (findings.length === 0) {
-    return [
-      "No unresolved import, undeclared dependency or missing framework wiring was",
-      "found by reading the files. That is not a statement that this builds: nothing",
-      "here has been installed, compiled or started, and a type error, a wrong",
-      "algorithm or a missing peer dependency would all pass this unnoticed.",
-    ];
+export type Coverage = {
+  /** What it recognised and therefore checked, in plain words. */
+  recognised: string[];
+  /** File extensions present that no rule here understands, e.g. `.py`. */
+  unchecked: string[];
+  /** Nothing was recognised. An empty finding list here means NOTHING. */
+  blind: boolean;
+};
+
+/**
+ * Code this module cannot read.
+ *
+ * A list of what it does NOT understand rather than a catch-all "anything
+ * else", because a `.md`, a `.yml` or a `.gitignore` being unread is not a gap
+ * worth reporting — nobody expects a build check to read a readme. A `.py` is.
+ */
+const FOREIGN_CODE = new Set([
+  ".py", ".go", ".rs", ".rb", ".php", ".java", ".kt", ".swift", ".cs", ".c",
+  ".cpp", ".cc", ".h", ".hpp", ".ex", ".exs", ".scala", ".clj", ".hs", ".dart",
+  ".lua", ".pl", ".r", ".jl", ".zig", ".vb", ".fs",
+]);
+
+export function assessCoverage(files: readonly SourceFile[]): Coverage {
+  const present = new Set(files.map((f) => f.path));
+  const manifest = files.find((f) => f.path === "package.json");
+
+  let deps: Set<string> = new Set();
+  if (manifest) {
+    const parsed = parseJsonc(manifest.content);
+    if (parsed && typeof parsed === "object") {
+      for (const key of ["dependencies", "devDependencies", "peerDependencies"]) {
+        const block = (parsed as Record<string, unknown>)[key];
+        if (block && typeof block === "object") for (const n of Object.keys(block)) deps.add(n);
+      }
+    }
   }
+
+  const recognised: string[] = [];
+  if (manifest) recognised.push("a Node manifest — imports resolved against its dependencies");
+  if (present.has("tsconfig.json") || present.has("jsconfig.json")) {
+    recognised.push("a TypeScript config — path aliases followed");
+  }
+  if (files.some((f) => CODE.test(f.path))) {
+    recognised.push("JavaScript/TypeScript sources — every import checked");
+  }
+  if (deps.has("next")) recognised.push("Next.js — entry point, root layout and client components");
+  if (deps.has("tailwindcss")) recognised.push("Tailwind — config, PostCSS and the stylesheet's import");
+
+  const unchecked = [...new Set(
+    files
+      .map((f) => {
+        const dot = f.path.lastIndexOf(".");
+        return dot > 0 ? f.path.slice(dot).toLowerCase() : "";
+      })
+      .filter((ext) => FOREIGN_CODE.has(ext)),
+  )].sort();
+
+  return { recognised, unchecked, blind: recognised.length === 0 };
+}
+
+/**
+ * The findings AND the coverage, as prose for a station note somebody reads.
+ *
+ * It always says what was read and what was not. An empty finding list over a
+ * project this module cannot parse is not a clean bill, and the difference has
+ * to be on the page rather than in the reader's head.
+ */
+export function describeReport(
+  findings: readonly Finding[],
+  coverage: Coverage,
+): string[] {
+  const out: string[] = [];
+
   const blocking = findings.filter((f) => f.severity === "blocking");
   const advisory = findings.filter((f) => f.severity === "advisory");
-  const out: string[] = [];
+
   if (blocking.length) {
     out.push(`${blocking.length} problem(s) that would stop a build:`, "");
     for (const f of blocking) out.push(`- ${f.message}`);
@@ -535,9 +612,49 @@ export function describeFindings(findings: readonly Finding[]): string[] {
     for (const f of advisory) out.push(`- ${f.message}`);
     out.push("");
   }
+
+  /*
+    THE BLIND CASE COMES FIRST AND IS UNMISTAKABLE. A reader who skims must not
+    be able to come away thinking the project was examined and found sound.
+  */
+  if (coverage.blind) {
+    out.unshift(
+      "NOTHING HERE WAS CHECKED.",
+      "",
+      "No rule in this module understands a project of this shape — every check it",
+      "has is for JavaScript, TypeScript, Next.js or Tailwind. An empty list above",
+      "is the absence of a CHECK, not the absence of a problem, and it is not a",
+      "statement that anything works.",
+      "",
+    );
+    return out;
+  }
+
+  if (!blocking.length && !advisory.length) {
+    out.push(
+      "No unresolved import, undeclared dependency or missing framework wiring was",
+      "found by reading the files.",
+      "",
+    );
+  }
+
+  out.push("What was read:", "");
+  for (const r of coverage.recognised) out.push(`- ${r}`);
+  out.push("");
+
+  if (coverage.unchecked.length) {
+    out.push(
+      `What was NOT read: ${coverage.unchecked.join(", ")} file(s). No rule here`,
+      "reads them, so nothing above says anything at all about that part of this",
+      "repository.",
+      "",
+    );
+  }
+
   out.push(
     "Found by reading the files, not by building them. Nothing here has been",
-    "installed or compiled, so this list is a floor and not a ceiling.",
+    "installed or compiled, so this is a floor and not a ceiling: a type error, a",
+    "wrong algorithm or a missing peer dependency would all pass unnoticed.",
   );
   return out;
 }

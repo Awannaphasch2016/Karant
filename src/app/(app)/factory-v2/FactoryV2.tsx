@@ -271,6 +271,16 @@ export function FactoryV2({
   const [laps, setLaps] = useState(0);
   const [reworking, setReworking] = useState(false);
   const [defects, setDefects] = useState(0);
+  /*
+    Did the checker understand this project at all?
+
+    NULL until something has been read. FALSE means every rule it has is for a
+    stack this is not — so "0 problems" would be a sentence about nothing. The
+    completion card says which of the two happened rather than showing a count
+    that means different things on different runs.
+  */
+  const [checked, setChecked] = useState<boolean | null>(null);
+  const [uncheckedKinds, setUncheckedKinds] = useState<string[]>([]);
 
   /*
     A RESUMED RUN STARTS PAUSED.
@@ -457,6 +467,8 @@ export function FactoryV2({
         exact thing it exists to report.
       */
       if (r.blocking !== undefined) setDefects(r.blocking);
+      if (r.checked !== undefined) setChecked(r.checked);
+      if (r.uncheckedKinds) setUncheckedKinds(r.uncheckedKinds);
       if (
         r.blocking && r.blocking > 0 &&
         FUNCTION_IDS[station - 1] === "verify" &&
@@ -563,6 +575,8 @@ export function FactoryV2({
     setLaps(0);
     setReworking(false);
     setDefects(0);
+    setChecked(null);
+    setUncheckedKinds([]);
 
     /*
       The walk begins immediately and the insert races alongside it, rather than
@@ -1015,12 +1029,30 @@ export function FactoryV2({
           <p className="k-muted text-sm mt-1.5 leading-relaxed">
             {t("factoryV2.doneLede", { n: steps.length, d: workflow.decisions.length })}
           </p>
-          {defects > 0 && (
+          {/*
+            THREE STATES, NOT TWO. Defects found · checked and nothing found ·
+            not checked at all. The third used to render exactly like the
+            second, which is this product's cardinal error committed by the one
+            module written to prevent it.
+          */}
+          {checked === false ? (
+            <p className="text-xs mt-3 px-3 py-2 rounded leading-relaxed"
+               style={{ background: "var(--stale-bg)", color: "var(--stale)" }}>
+              {t("factoryV2.notChecked")}
+            </p>
+          ) : defects > 0 ? (
             <p className="text-xs mt-3 px-3 py-2 rounded leading-relaxed"
                style={{ background: "var(--crit-bg)", color: "var(--crit)" }}>
               {t("factoryV2.defectsRemain", { n: defects })}
             </p>
-          )}
+          ) : checked === true ? (
+            <p className="k-muted text-xs mt-3 px-3 py-2 rounded leading-relaxed"
+               style={{ background: "var(--paper)" }}>
+              {uncheckedKinds.length
+                ? t("factoryV2.checkedPartly", { kinds: uncheckedKinds.join(", ") })
+                : t("factoryV2.checkedClean")}
+            </p>
+          ) : null}
           <div className="mt-3">
             <div className="k-mono text-[11px] tracking-wider uppercase k-muted mb-1.5">
               {t("factoryV2.decisionsMade")}

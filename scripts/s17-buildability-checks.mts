@@ -27,7 +27,7 @@
  *
  * Run: npm run buildability-checks
  */
-import { checkBuildability, blockingOf, describeFindings, parseJsonc } from "../src/lib/factory/buildability.ts";
+import { checkBuildability, blockingOf, assessCoverage, describeReport, parseJsonc } from "../src/lib/factory/buildability.ts";
 
 let passed = 0;
 let failed = 0;
@@ -240,19 +240,76 @@ check("an unparseable package.json is reported",
 check("an unparseable tsconfig.json is reported",
   has([{ path: "package.json", content: "{}" }, { path: "tsconfig.json", content: "{ oops" }], "tsconfig-unparseable"));
 
+console.log("\nWhat it READ, and what it will not pretend to have read\n");
+
+/*
+  THE FAILURE THIS SECTION EXISTS FOR.
+
+  Every rule in this module is about JavaScript, TypeScript, Next.js and
+  Tailwind. Hand it a Python service and it finds nothing — not because nothing
+  is wrong, but because it cannot read a line of it. The empty list that comes
+  back is IDENTICAL to the empty list a clean Next.js project produces.
+
+  That is this product's cardinal error — absence of a finding reported as
+  absence of a problem — and it was sitting inside the module written to
+  prevent it.
+*/
+const python: F[] = [
+  { path: "main.py", content: "import requests" },
+  { path: "requirements.txt", content: "requests==2.31.0" },
+  { path: "README.md", content: "# service" },
+];
+const pyCoverage = assessCoverage(python);
+check("a Python project reports that NOTHING was checked",
+  pyCoverage.blind && checkBuildability(python).length === 0,
+  "no findings AND no coverage — the two facts must travel together");
+check("...and its prose leads with it, in capitals",
+  describeReport(checkBuildability(python), pyCoverage)[0] === "NOTHING HERE WAS CHECKED.",
+  "a reader who skims must not come away thinking it was examined and found sound");
+check("...and never claims the absence of a problem",
+  !/no (?:problem|defect|issue)/i.test(describeReport(checkBuildability(python), pyCoverage).join(" ")));
+
+check("CANARY: a Next.js project is NOT blind",
+  !assessCoverage(fixed).blind,
+  assessCoverage(fixed).recognised.length + " thing(s) recognised");
+check("...and it names each of them",
+  assessCoverage(fixed).recognised.join(" | ").includes("Next.js")
+    && assessCoverage(fixed).recognised.join(" | ").includes("Tailwind"),
+  assessCoverage(fixed).recognised.join(" · "));
+
+/* A MIXED repository is the dangerous middle: real coverage of one half and
+   none of the other, which reads as full coverage unless it says otherwise. */
+const mixed: F[] = [...fixed, { path: "worker/train.py", content: "import torch" }];
+const mixedCoverage = assessCoverage(mixed);
+check("a mixed repository names what it did NOT read",
+  !mixedCoverage.blind && mixedCoverage.unchecked.join(",") === ".py",
+  JSON.stringify(mixedCoverage.unchecked));
+check("...and says so in the prose",
+  describeReport(checkBuildability(mixed), mixedCoverage).join(" ").includes("What was NOT read: .py"));
+check("CANARY: a pure Next.js project has nothing unread to report",
+  assessCoverage(fixed).unchecked.length === 0);
+check("CANARY: a .md or .yml is not reported as unread code",
+  assessCoverage([...fixed,
+    { path: "notes.md", content: "x" },
+    { path: "ci.yml", content: "x" },
+  ]).unchecked.length === 0,
+  "nobody expects a build check to read a readme");
+
 console.log("\nWhat it says, and refuses to say\n");
 
-const clean = describeFindings([]).join(" ");
-check("an empty result says what was checked, not that it builds",
-  clean.includes("not a statement that this builds") && !/\bbuilds\b(?!:)/.test(clean.replace("not a statement that this builds", "")),
-  "an empty list and a check that never ran look identical otherwise");
-check("...and it names what would slip through",
-  clean.includes("type error") && clean.includes("wrong"));
+const clean = describeReport([], assessCoverage(fixed)).join(" ");
+check("a clean result still says what would slip through",
+  clean.includes("type error") && clean.includes("floor and not a ceiling"));
 check("a described finding leads with the count",
-  describeFindings(checkBuildability(shipped)).join(" ").includes("1 problem(s) that would stop a build"));
-check("CANARY: no wording here claims a build succeeded",
-  !/\b(all tests? pass|build succeeded|production[- ]ready|fully tested|verified working)\b/i
-    .test([...describeFindings([]), ...describeFindings(checkBuildability(shipped))].join(" ")),
+  describeReport(checkBuildability(shipped), assessCoverage(shipped)).join(" ")
+    .includes("1 problem(s) that would stop a build"));
+check("CANARY: no wording anywhere claims a build succeeded",
+  !/(all tests? pass|build succeeded|production[- ]ready|fully tested|verified working)/i
+    .test([
+      ...describeReport([], assessCoverage(fixed)),
+      ...describeReport(checkBuildability(shipped), assessCoverage(shipped)),
+      ...describeReport(checkBuildability(python), pyCoverage),
+    ].join(" ")),
   "the same phrases scripts/guards.mjs refuses in src/");
 
 console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);

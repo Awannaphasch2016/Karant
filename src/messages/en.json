@@ -1726,6 +1726,9 @@
       "noLogYet": "No output yet.",
       "logMissing": "The runner recorded no log for this job, or it could not be read. What happened is therefore unknown rather than fine.",
       "notQueued": "No build was queued: {reason}. The repository is still downloadable."
-    }
+    },
+    "notChecked": "NOTHING WAS CHECKED. Every rule Karant has for reading generated code is for JavaScript, TypeScript, Next.js or Tailwind, and this project is none of them. No problems were reported because none could be looked for — that is the absence of a check, not the absence of a problem.",
+    "checkedClean": "Read and nothing found: no unresolved import, no undeclared dependency, no missing framework wiring. Nothing was installed or compiled, so a type error or a wrong algorithm would pass this unnoticed.",
+    "checkedPartly": "Read and nothing found in the parts Karant can read. It does not read {kinds} files, so nothing above says anything at all about that part of this repository."
   }
 }

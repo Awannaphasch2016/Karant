@@ -18,7 +18,14 @@ import { resolveModel } from "@/lib/ai/catalogue";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
 import { putArtifact, putBytes, downloadUrl } from "@/lib/factory/engine";
 import { validateBundle, type ProposedFile } from "@/lib/factory/bundle";
-import { checkBuildability, blockingOf, describeFindings, type Finding } from "@/lib/factory/buildability";
+import {
+  checkBuildability,
+  blockingOf,
+  assessCoverage,
+  describeReport,
+  type Finding,
+  type Coverage,
+} from "@/lib/factory/buildability";
 import { V2_BUNDLE_SYSTEM, CLAUDE_MD_INSTRUCTION } from "@/lib/factory/v2-bundle";
 import { buildZip } from "@/lib/factory/zip";
 import { workflowOutputKey, toSafeStem, isSafeFolderName } from "@/lib/factory/key";
@@ -434,6 +441,15 @@ export type StationResult =
        * A non-zero count at Verify is what sends the run back to Execute.
        */
       blocking?: number;
+      /**
+       * Whether the checker understood this project AT ALL.
+       *
+       * False means every rule it has is for a stack this is not, so an empty
+       * finding list says nothing whatever. Undefined means no check ran here.
+       */
+      checked?: boolean;
+      /** Extensions present that no rule reads, e.g. `.py`. */
+      uncheckedKinds?: string[];
     }
   | { ok: false; message: string };
 
@@ -536,6 +552,14 @@ export async function runStation(input: {
   /* Set by Execute from the bundle it just wrote, and by Verify from what is
      actually in storage. Empty at every other station. */
   let findings: Finding[] = [];
+  /*
+    WHAT THE CHECKER ACTUALLY READ. Null where it never ran.
+
+    Kept beside the findings because an empty list means two completely
+    different things depending on it: nothing found in a project the module
+    understands, or nothing found because it understands none of it.
+  */
+  let coverage: Coverage | null = null;
   let verifyBlock = "";
   const isVerifyStation = stationId === "verify";
   if (isVerifyStation) {
@@ -556,11 +580,12 @@ export async function runStation(input: {
 
     if (stored.length > 0) {
       findings = checkBuildability(stored);
+      coverage = assessCoverage(stored);
       verifyBlock =
         NEWLINE + NEWLINE +
         "What reading the stored files found. This was produced by static analysis, " +
         "not by a model, so treat it as fact:" + NEWLINE +
-        describeFindings(findings).join(NEWLINE) +
+        describeReport(findings, coverage).join(NEWLINE) +
         NEWLINE + NEWLINE + "The files actually in storage:" + NEWLINE +
         stored.map((f) => "  " + f.path).join(NEWLINE);
     }
@@ -641,12 +666,12 @@ export async function runStation(input: {
     to be able to tell which half was produced by reading the files and which
     was produced by a model. The heading says so.
   */
-  const noteText = findings.length === 0 && !isVerifyStation
+  const noteText = coverage === null
     ? call.text
     : call.text + NEWLINE + NEWLINE +
       "---" + NEWLINE + NEWLINE +
       "## What reading the files found" + NEWLINE + NEWLINE +
-      describeFindings(findings).join(NEWLINE) + NEWLINE;
+      describeReport(findings, coverage).join(NEWLINE) + NEWLINE;
 
   try {
     const noteName = stationNoteName(input.station);
@@ -822,6 +847,7 @@ export async function runStation(input: {
       judgement call is how a loop rewrites working code.
     */
     findings = checkBuildability(bundle.files);
+    coverage = assessCoverage(bundle.files);
     const blocking = blockingOf(findings);
 
     /* One copy of the stopping condition, in v2-loop.ts, where it can be driven
@@ -918,6 +944,8 @@ export async function runStation(input: {
       openItems: nextOpen.map((o) => o.text),
       askRaised,
       blocking: blocking.length,
+      checked: coverage ? !coverage.blind : undefined,
+      uncheckedKinds: coverage?.unchecked ?? undefined,
     };
   }
 
@@ -934,6 +962,15 @@ export async function runStation(input: {
       9 had reported one. Absent and clean are different facts.
     */
     blocking: isVerifyStation ? blockingOf(findings).length : undefined,
+    /*
+      FALSE means nothing was READ, not that nothing was WRONG.
+
+      Without it the interface has only a count, and zero-because-clean is
+      indistinguishable from zero-because-unreadable — the exact confusion this
+      change exists to remove.
+    */
+    checked: coverage ? !coverage.blind : undefined,
+    uncheckedKinds: coverage?.unchecked ?? undefined,
     usd: call.vendorCostUsd ?? 0,
     charged: usage.charged,
     files: files.length ? files.map((f) => f.path) : undefined,
