@@ -224,7 +224,8 @@
     "editBrief": "Edit the brief",
     "runnerNever": "Karant is not running this. A machine you operate is.",
     "buildItHere": "Build it",
-    "building": "Building…"
+    "building": "Building…",
+    "nothingToBuild": "Nothing to build here. This gate produced a self-contained page — no package.json, so `npm run build` has nothing to do. That is the Factory working as designed, not a defect."
   },
   "common": {
     "cancel": "Cancel",

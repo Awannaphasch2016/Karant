@@ -40,6 +40,7 @@ export function GateCard({
   hasFailures,
   atEnd,
   canBuildPackage,
+  canBuild,
   openedGates,
 }: {
   runId: string;
@@ -53,6 +54,9 @@ export function GateCard({
   atEnd: boolean;
   /** Finished, but with no archive — a run from before gate 7 packed one. */
   canBuildPackage: boolean;
+  /** Whether stage 4 produced a `package.json`. Without one there is nothing
+      `npm run build` could do, and the control is not offered. */
+  canBuild: boolean;
   /** Gates already opened, so a person can only go back somewhere they have been. */
   openedGates: number[];
 }) {
@@ -181,14 +185,20 @@ export function GateCard({
               returned, not a statement that the artifact is correct.
             */}
             {stage === 5 && (
-              <button
-                type="button"
-                className="k-btn-ghost px-3 py-2 text-sm"
-                disabled={pending || !canAdvance}
-                onClick={() => act(() => buildAtGateFive(runId))}
-              >
-                {pending ? t("factory.building") : t("factory.buildItHere")}
-              </button>
+              canBuild ? (
+                <button
+                  type="button"
+                  className="k-btn-ghost px-3 py-2 text-sm"
+                  disabled={pending || !canAdvance}
+                  onClick={() => act(() => buildAtGateFive(runId))}
+                >
+                  {pending ? t("factory.building") : t("factory.buildItHere")}
+                </button>
+              ) : (
+                <span className="k-muted text-xs leading-relaxed">
+                  {t("factory.nothingToBuild")}
+                </span>
+              )
             )}
           </>
         )}

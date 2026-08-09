@@ -126,6 +126,20 @@ export default async function RunPage({
   const gates = gateRows ?? [];
   const stage = gates.length ? Number(gates[0].stage) : 1;
   const artifacts = (artifactRows ?? []).map(toArtifact);
+  /*
+    IS THERE ANYTHING TO BUILD?
+
+    `BUNDLE_SYSTEM` forbids a build step — "no bundler, no package manager …
+    plain HTML, CSS and JavaScript only" — because the Factory's deliverable is
+    opened from `file://`, possibly with no internet. So a Factory artifact
+    normally has NO package.json, and `npm run build` has nothing to do.
+
+    Measured on run 484ffffd: gate 5 offered "Build it", and pressing it
+    returned "there is no package.json" as a red banner whose own text said
+    "that is not a defect". An action that cannot apply should not be offered
+    at all, and the reason belongs on the gate rather than after the click.
+  */
+  const canBuild = artifacts.some((a) => a.stage === 4 && a.filename === "package.json");
   const verbose = (prefs?.guidance ?? "full") === "full";
 
   /*
@@ -282,6 +296,7 @@ export default async function RunPage({
         hasFailures={failed.length > 0}
         atEnd={stage >= GATE_COUNT}
         canBuildPackage={canBuildPackage}
+        canBuild={canBuild}
         openedGates={[...new Set(gates.map((g) => Number(g.stage)))].sort((a, b) => a - b)}
       />
 
