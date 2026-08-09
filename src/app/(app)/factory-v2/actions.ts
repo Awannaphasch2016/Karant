@@ -278,6 +278,101 @@ export async function recordDecision(
   return { ok: true };
 }
 
+/**
+ * =============================================================================
+ * CONFIRM SENDS IT BACK
+ * =============================================================================
+ *
+ * The source model calls station 10 "Confirm — accept it, or send it back. This
+ * is a person putting their name to it." Only half of that existed: a person
+ * could accept, and had no way to refuse. A gate with one button is not a gate.
+ *
+ * -----------------------------------------------------------------------------
+ * THE REASON IS REQUIRED, AND IT IS THE ENTIRE VALUE
+ * -----------------------------------------------------------------------------
+ *
+ * "Do it again" is what the ceiling exists to stop — a loop with no new
+ * information runs until the budget is gone producing variations. So the reason
+ * is mandatory and becomes an OPEN ITEM, which is the one channel Execute
+ * already reads and already has to close. A person's sentence enters the loop
+ * on exactly the same footing as a defect the checker found.
+ *
+ * `0001` says the model may CLOSE an item but may not edit or remove one. A
+ * person ADDING one is the other half of that rule and is what this writes.
+ *
+ * -----------------------------------------------------------------------------
+ * `gate.reopened` ALREADY EXISTED
+ * -----------------------------------------------------------------------------
+ *
+ * It is in `run_events`' live type CHECK and nothing had ever written one. This
+ * is what it was for: the audit line that says a human refused, when, and why —
+ * distinct from `gate.opened`, so a reader counting approvals cannot
+ * accidentally count a rejection among them.
+ */
+export type SendBackResult = { ok: true } | { ok: false; message: string };
+
+export async function sendBack(
+  runId: string,
+  station: number,
+  reason: string,
+): Promise<SendBackResult> {
+  const t = await getT();
+  const supabase = await createClient();
+
+  const text = reason.trim();
+  if (!text) return { ok: false, message: t("factoryV2.error.reasonRequired") };
+
+  const { data: run, error: runError } = await supabase
+    .from("runs")
+    .select("org_id, client_id, open_items")
+    .eq("id", runId)
+    .maybeSingle();
+  if (runError || !run) {
+    return { ok: false, message: t("factoryV2.error.sendBackFailed", { error: runError?.message ?? "" }) };
+  }
+
+  const existing: OpenItem[] = Array.isArray(run.open_items) ? (run.open_items as OpenItem[]) : [];
+  /*
+    A human item is marked as one. `h` rather than `i`, so a reader of the list
+    can tell an obligation a person added from one a model reported about its
+    own work — and so a future rule can decline to let a model close it.
+  */
+  const next: OpenItem[] = [
+    ...existing,
+    { id: `h${existing.length + 1}`, text: text.slice(0, 500) },
+  ];
+
+  const { data: updated, error: updateError } = await supabase
+    .from("runs")
+    .update({ open_items: next })
+    .eq("id", runId)
+    .select("id");
+  if (updateError) {
+    return { ok: false, message: t("factoryV2.error.sendBackFailed", { error: updateError.message }) };
+  }
+  /* PostgREST reports an RLS refusal as a success affecting zero rows, and
+     advancing a run needs clearance >= 20 (0003) — so a junior who may start a
+     run cannot send one back, and that must be a sentence rather than silence. */
+  if (!updated?.length) {
+    return { ok: false, message: t("factoryV2.error.advanceRefused") };
+  }
+
+  const { error: eventError } = await supabase.from("run_events").insert({
+    org_id: run.org_id,
+    client_id: run.client_id,
+    run_id: runId,
+    type: "gate.reopened",
+    function_id: station,
+    payload: { source: "factory_v2", reason: text.slice(0, 2000) },
+  });
+  if (eventError) {
+    return { ok: false, message: t("factoryV2.error.sendBackFailed", { error: eventError.message }) };
+  }
+
+  revalidatePath("/agents");
+  return { ok: true };
+}
+
 /** Close the run. `done` is one of `runs.status`'s six values from 0001. */
 export async function finishRun(runId: string): Promise<StepResult> {
   const t = await getT();

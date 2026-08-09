@@ -1655,7 +1655,9 @@
       "loopStateFailed": "The open-item list could not be saved, so the loop stopped rather than repeating blind: {error}",
       "askFailed": "A person could not be asked about the stalled loop: {error}",
       "badFolderName": "A folder name may use letters, numbers, dot, dash and underscore, may not start with a dot or a dash, may not contain a space or `..`, and is at most 60 characters.",
-      "queueRefused": "The database refused to queue a build. Queuing one needs senior clearance or above — you can start a run, but not dispatch it."
+      "queueRefused": "The database refused to queue a build. Queuing one needs senior clearance or above — you can start a run, but not dispatch it.",
+      "reasonRequired": "Say what has to change. A send-back with no reason gives the next pass nothing it did not already have.",
+      "sendBackFailed": "The run could not be sent back: {error}"
     },
     "stationWorking": "Working…",
     "stationOutput": "What this station produced",
@@ -1734,6 +1736,13 @@
       "title": "Request → obligation → test",
       "lede": "{requirements} obligation(s) quoted word for word from what you asked for, with {tests} acceptance test(s) written from them. There is no document behind these — the request is the source, and each quote is verbatim from it.",
       "ranOn": "on {label}, {when}"
-    }
+    },
+    "sendBack": "Send it back",
+    "sendBackReason": "What has to change?",
+    "sendBackPlaceholder": "the history panel is missing entirely",
+    "sendBackHint": "Required. It becomes an open item, so the next Execute pass has something it did not have before — sending work back with no reason is what the pass ceiling exists to stop.",
+    "sendBackConfirm": "Send it back to Execute",
+    "sendBackSpent": "Rework has been used {max} times on this run. Sending it back again would spend passes on a loop that has not converged — this one needs a person, not another attempt.",
+    "cancel": "Cancel"
   }
 }

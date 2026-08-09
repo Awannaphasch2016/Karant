@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { startRun, advance, recordDecision, finishRun, runStation, packageRun } from "./actions";
+import { startRun, advance, recordDecision, finishRun, runStation, packageRun, sendBack } from "./actions";
 import { useT } from "@/lib/i18n/provider";
 import {
   FUNCTION_IDS,
@@ -281,6 +281,18 @@ export function FactoryV2({
   */
   const [checked, setChecked] = useState<boolean | null>(null);
   const [uncheckedKinds, setUncheckedKinds] = useState<string[]>([]);
+  /*
+    Confirm's other half. The source model calls station 10 "accept it, or send
+    it back", and only accepting existed — a gate with one button is not a gate.
+
+    The reason is held here until it is sent, because it is REQUIRED: "do it
+    again" with no new information is what the ceiling exists to stop, and a
+    person's sentence entering the open-item list is the one thing that gives
+    the next Execute pass something it did not already have.
+  */
+  const [sendBackOpen, setSendBackOpen] = useState(false);
+  const [sendBackReason, setSendBackReason] = useState("");
+  const [sendingBack, setSendingBack] = useState(false);
 
   /*
     A RESUMED RUN STARTS PAUSED.
@@ -336,6 +348,10 @@ export function FactoryV2({
     workflow && current && modelStations(workflow).includes(current.n),
   );
   const isExecuteStation = current !== null && FUNCTION_IDS[current.n - 1] === "execute";
+  const isConfirmStation = current !== null && FUNCTION_IDS[current.n - 1] === "confirm";
+  /* Send-back needs somewhere to send it. A line with no Execute produced no
+     artifact, so refusing one would have nothing to act on. */
+  const hasExecute = steps.some((s) => s.n === EXECUTE_STATION);
   /*
     Execute is held open across passes. Every other station is finished the
     moment it has produced, so `outputs` alone decides them; Execute is finished
@@ -573,6 +589,8 @@ export function FactoryV2({
     setExecuteDone(false);
     setStalled(false);
     setLaps(0);
+    setSendBackOpen(false);
+    setSendBackReason("");
     setReworking(false);
     setDefects(0);
     setChecked(null);
@@ -999,6 +1017,96 @@ export function FactoryV2({
                 ))}
               </ul>
               <p className="k-muted text-[11px] mt-2.5 leading-relaxed">{t("factoryV2.gateProposed")}</p>
+
+              {/*
+                ACCEPT, OR SEND IT BACK — and only where there is something to
+                send back to. A line with no Execute has produced no artifact,
+                so "send it back" would have nowhere to go.
+              */}
+              {isConfirmStation && hasExecute && (
+                <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--line)" }}>
+                  {laps >= MAX_REWORK_LAPS ? (
+                    <p className="k-muted text-[11px] leading-relaxed">
+                      {t("factoryV2.sendBackSpent", { max: MAX_REWORK_LAPS })}
+                    </p>
+                  ) : !sendBackOpen ? (
+                    <button
+                      type="button"
+                      className="k-btn-ghost text-xs px-3 py-1.5"
+                      onClick={() => setSendBackOpen(true)}
+                    >
+                      {t("factoryV2.sendBack")}
+                    </button>
+                  ) : (
+                    <div className="space-y-2">
+                      <label className="block">
+                        <span className="text-xs font-bold">{t("factoryV2.sendBackReason")}</span>
+                        <textarea
+                          className="k-select w-full px-3 py-2 text-sm mt-1"
+                          rows={2}
+                          value={sendBackReason}
+                          placeholder={t("factoryV2.sendBackPlaceholder")}
+                          onChange={(e) => setSendBackReason(e.target.value)}
+                        />
+                        <span className="k-muted text-[11px] leading-relaxed">
+                          {t("factoryV2.sendBackHint")}
+                        </span>
+                      </label>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <button
+                          type="button"
+                          className="k-btn text-xs px-3 py-1.5"
+                          disabled={!sendBackReason.trim() || sendingBack}
+                          onClick={() => {
+                            if (!runId || !current) return;
+                            setSendingBack(true);
+                            void sendBack(runId, current.n, sendBackReason.trim()).then((r) => {
+                              setSendingBack(false);
+                              if (!r.ok) { setError(r.message); return; }
+                              /* Same route Verify takes, and the same ceiling.
+                                 A human refusal and a checker finding both go
+                                 back to Execute through one path, because two
+                                 would be two things to keep in step. */
+                              setLaps((l) => l + 1);
+                              setReworking(true);
+                              setExecuteDone(false);
+                              setSendBackOpen(false);
+                              setSendBackReason("");
+                              setOutputs((o) => {
+                                const next = { ...o };
+                                for (const s of steps) if (s.n >= EXECUTE_STATION) delete next[s.n];
+                                return next;
+                              });
+                              setRecorded((rec) => {
+                                /* The decisions at and after Execute are being
+                                   re-taken, so they are un-recorded. Leaving
+                                   them ticked would walk the run straight past
+                                   the gate the person just refused. */
+                                const next = { ...rec };
+                                for (const s of steps) {
+                                  if (s.n < EXECUTE_STATION) continue;
+                                  for (const d of s.decisions) delete next[d];
+                                }
+                                return next;
+                              });
+                              setStep(steps.findIndex((s) => s.n === EXECUTE_STATION));
+                            });
+                          }}
+                        >
+                          {t(sendingBack ? "factoryV2.starting" : "factoryV2.sendBackConfirm")}
+                        </button>
+                        <button
+                          type="button"
+                          className="k-btn-ghost text-xs px-3 py-1.5"
+                          onClick={() => { setSendBackOpen(false); setSendBackReason(""); }}
+                        >
+                          {t("factoryV2.cancel")}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
