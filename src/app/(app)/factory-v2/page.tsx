@@ -34,10 +34,20 @@ export const dynamic = "force-dynamic";
  * the top rather than in a footer nobody scrolls to.
  */
 /**
- * Thirty, matching `/projects/[id]`. Not a number worth being different about —
- * the pager is the same pager and a reader should not have to relearn it.
+ * Ten.
+ *
+ * It was thirty, matching `/projects/[id]`, and the pager consequently rendered
+ * NOTHING: this organisation has 27 runs, so there was one page, and
+ * `pageCount > 1` hid the control. The list then looked complete without ever
+ * saying it was — which is the same question a truncated list raises, arrived
+ * at from the other direction.
+ *
+ * A run is a much heavier row than a document — a brief, a status, a spend, a
+ * timestamp and two buttons — so ten of them is already a long page. Different
+ * from `/projects/[id]` on purpose, and the reason is written here rather than
+ * left as an unexplained discrepancy between two files.
  */
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 10;
 
 /** `runs.status` from 0001. These three mean the run is over. */
 const TERMINAL = new Set(["done", "failed", "abandoned"]);
