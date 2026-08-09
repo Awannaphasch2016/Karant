@@ -374,6 +374,112 @@ export async function sendBack(
   return { ok: true };
 }
 
+/**
+ * =============================================================================
+ * A PERSON CORRECTS A STATION, AND EVERYTHING AFTER IT IS REBUILT
+ * =============================================================================
+ *
+ * Confirm could already refuse the whole run. This is the finer instrument: a
+ * reader who sees Interpret misread the request should be able to fix THAT,
+ * rather than reject eleven stations of work because the third one was wrong.
+ *
+ * -----------------------------------------------------------------------------
+ * THE EDIT REPLACES THE STATION. IT IS NOT ADVICE TO A MODEL
+ * -----------------------------------------------------------------------------
+ *
+ * The corrected text becomes the station's output, stored over its note. The
+ * run then rewinds to the station BEFORE it — so on the way forward it passes
+ * through the corrected one without calling a model again (a station with
+ * output does not re-run) and REBUILDS everything downstream from the
+ * correction.
+ *
+ * That is the difference between this and asking a model to try again: the
+ * interpretation is now the person's, verbatim, and Decide, Plan and Execute
+ * are re-derived from what they actually meant. Re-running the station would
+ * throw their words away and produce a second guess.
+ *
+ * -----------------------------------------------------------------------------
+ * `gate.reopened`, THE SAME EVENT A REFUSAL WRITES
+ * -----------------------------------------------------------------------------
+ *
+ * Because it is the same act at a finer grain: a human rejecting machine output
+ * and sending the run backwards. Anybody counting approvals must not find this
+ * among them.
+ */
+export type CorrectResult = { ok: true } | { ok: false; message: string };
+
+export async function correctStation(
+  runId: string,
+  station: number,
+  text: string,
+): Promise<CorrectResult> {
+  const t = await getT();
+  const supabase = await createClient();
+
+  const body = text.trim();
+  if (!body) return { ok: false, message: t("factoryV2.error.correctionEmpty") };
+
+  const { data: run, error: runError } = await supabase
+    .from("runs")
+    .select("org_id, client_id")
+    .eq("id", runId)
+    .maybeSingle();
+  if (runError || !run) {
+    return { ok: false, message: t("factoryV2.error.correctFailed", { error: runError?.message ?? "" }) };
+  }
+
+  /*
+    Stored over the station's own note, so a resume reads the CORRECTION rather
+    than what the model said. Delete-then-insert for the same reason Execute
+    does it: one filename, one row, or the archive carries the station twice.
+  */
+  try {
+    const noteName = stationNoteName(station);
+    const put = await putArtifact(run.org_id as string, runId, noteName, body);
+    const { error: clearError } = await supabase
+      .from("workflow_artifacts")
+      .delete().eq("run_id", runId).eq("filename", noteName);
+    if (clearError) {
+      return { ok: false, message: t("factoryV2.error.correctFailed", { error: clearError.message }) };
+    }
+    const { error: rowError } = await supabase.from("workflow_artifacts").insert({
+      org_id: run.org_id,
+      run_id: runId,
+      stage: gateForStation(station),
+      filename: noteName,
+      media_type: "text/markdown; charset=utf-8",
+      byte_size: put.bytes,
+      sha256: put.sha256,
+      r2_key: put.r2Key,
+    });
+    if (rowError) {
+      return { ok: false, message: t("factoryV2.error.correctFailed", { error: rowError.message }) };
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      message: t("factoryV2.error.correctFailed", {
+        error: err instanceof Error ? err.message : String(err),
+      }),
+    };
+  }
+
+  const { error: eventError } = await supabase.from("run_events").insert({
+    org_id: run.org_id,
+    client_id: run.client_id,
+    run_id: runId,
+    type: "gate.reopened",
+    function_id: station,
+    payload: { source: "factory_v2", corrected: true, chars: body.length },
+  });
+  if (eventError) {
+    return { ok: false, message: t("factoryV2.error.correctFailed", { error: eventError.message }) };
+  }
+
+  revalidatePath("/agents");
+  return { ok: true };
+}
+
 /** Close the run. `done` is one of `runs.status`'s six values from 0001. */
 export async function finishRun(runId: string): Promise<StepResult> {
   const t = await getT();

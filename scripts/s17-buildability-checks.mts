@@ -295,14 +295,293 @@ check("CANARY: a .md or .yml is not reported as unread code",
   ]).unchecked.length === 0,
   "nobody expects a build check to read a readme");
 
+console.log("\nshadcn/ui — the half a CLI writes and a model forgets\n");
+
+/*
+  ---------------------------------------------------------------------------
+  THE FIXTURE IS RUN 764fce10, REDUCED
+  ---------------------------------------------------------------------------
+
+  The brief said "NextJS (TypeScript) and shadcn ui". What came back had
+  `components/ui/button.tsx` styled with bg-primary, border-input, ring-ring
+  and ring-offset-background, a `tailwind.config.ts` reading
+  `theme: { extend: {} }`, a `globals.css` with no `:root` block, and no
+  `components.json`. `npm install && npm run build` exited 0 and printed
+  "Compiled successfully" — an undefined Tailwind colour is not an error, it
+  emits nothing — so every button rendered bare.
+
+  The same pair as the top of this file: it MUST fire on this, and it MUST fall
+  silent on the same repository with the generated half restored.
+*/
+const SHADCN_DEPS = {
+  dependencies: {
+    react: "^18", "react-dom": "^18", next: "^14",
+    "class-variance-authority": "^0.7", clsx: "^2", "tailwind-merge": "^2",
+  },
+  devDependencies: { typescript: "^5", tailwindcss: "^3.4.3", postcss: "^8", autoprefixer: "^10" },
+};
+const BUTTON = [
+  "import * as React from 'react'",
+  "import { cva } from 'class-variance-authority'",
+  "import { cn } from '@/lib/utils'",
+  "const buttonVariants = cva(",
+  "  'inline-flex ring-offset-background focus-visible:ring-ring',",
+  "  { variants: { variant: {",
+  "      default: 'bg-primary text-primary-foreground',",
+  "      destructive: 'bg-destructive text-destructive-foreground',",
+  "      outline: 'border border-input bg-background hover:text-accent-foreground',",
+  "      secondary: 'bg-secondary text-secondary-foreground',",
+  "  } } })",
+  "export const Button = (p: React.ButtonHTMLAttributes<HTMLButtonElement>) =>",
+  "  <button className={cn(buttonVariants())} {...p} />",
+].join("\n");
+
+const shadcnBase: F[] = [
+  { path: "package.json", content: JSON.stringify({ name: "calc", scripts: { build: "next build" }, ...SHADCN_DEPS }) },
+  { path: "tsconfig.json", content: JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { "@/*": ["./*"] } } }) },
+  { path: "postcss.config.js", content: "module.exports = { plugins: { tailwindcss: {}, autoprefixer: {} } };" },
+  { path: "app/layout.tsx", content: "import './globals.css'\nexport default function L({children}:{children:React.ReactNode}){return <html><body>{children}</body></html>}" },
+  { path: "app/page.tsx", content: "import { Button } from '@/components/ui/button'\nexport default function P(){return <Button>go</Button>}" },
+  { path: "lib/utils.ts", content: "import { clsx } from 'clsx'\nimport { twMerge } from 'tailwind-merge'\nexport function cn(...i: unknown[]) { return twMerge(clsx(i)) }" },
+  { path: "components/ui/button.tsx", content: BUTTON },
+];
+const shadcnShipped: F[] = [
+  ...shadcnBase,
+  { path: "tailwind.config.ts", content: "import type { Config } from 'tailwindcss'\nconst config: Config = { content: ['./app/**/*.tsx'], theme: { extend: {} }, plugins: [] }\nexport default config" },
+  { path: "app/globals.css", content: "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n\n* { margin: 0; }\n" },
+];
+
+check("the shipped shadcn repo is reported: its colour tokens are undefined",
+  has(shadcnShipped, "shadcn-tokens-undefined"),
+  "run 764fce10 — built green, rendered unstyled");
+check("and it is reported for having no components.json",
+  has(shadcnShipped, "shadcn-no-components-json"));
+check("the token finding is blocking, so the loop is asked to fix it",
+  blockingOf(checkBuildability(shadcnShipped)).some((f) => f.id === "shadcn-tokens-undefined"));
+check("the message names a token that is actually missing",
+  checkBuildability(shadcnShipped).find((f) => f.id === "shadcn-tokens-undefined")!
+    .message.includes("primary"));
+check("and says why a green build proves nothing here",
+  /emits nothing|build succeeds/.test(
+    checkBuildability(shadcnShipped).find((f) => f.id === "shadcn-tokens-undefined")!.message));
+
+/* The generated half restored, and NOTHING else changed. */
+const TOKENS_CONFIG = [
+  "import type { Config } from 'tailwindcss'",
+  "const config: Config = { content: ['./app/**/*.tsx'], theme: { extend: { colors: {",
+  "  background: 'hsl(var(--background))', foreground: 'hsl(var(--foreground))',",
+  "  border: 'hsl(var(--border))', input: 'hsl(var(--input))', ring: 'hsl(var(--ring))',",
+  "  primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },",
+  "  secondary: { DEFAULT: 'hsl(var(--secondary))', foreground: 'hsl(var(--secondary-foreground))' },",
+  "  destructive: { DEFAULT: 'hsl(var(--destructive))', foreground: 'hsl(var(--destructive-foreground))' },",
+  "  accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },",
+  "} } }, plugins: [] }",
+  "export default config",
+].join("\n");
+const TOKENS_CSS = [
+  "@tailwind base;", "@tailwind components;", "@tailwind utilities;", "",
+  "@layer base { :root {",
+  "  --background: 0 0% 100%; --foreground: 222 47% 11%;",
+  "  --border: 214 32% 91%; --input: 214 32% 91%; --ring: 222 47% 11%;",
+  "  --primary: 222 47% 11%; --primary-foreground: 210 40% 98%;",
+  "  --secondary: 210 40% 96%; --secondary-foreground: 222 47% 11%;",
+  "  --destructive: 0 84% 60%; --destructive-foreground: 210 40% 98%;",
+  "  --accent: 210 40% 96%; --accent-foreground: 222 47% 11%;",
+  "} }",
+].join("\n");
+const shadcnFixed: F[] = [
+  ...shadcnBase,
+  { path: "tailwind.config.ts", content: TOKENS_CONFIG },
+  { path: "app/globals.css", content: TOKENS_CSS },
+  { path: "components.json", content: JSON.stringify({ style: "default", tailwind: { config: "tailwind.config.ts", css: "app/globals.css" }, aliases: { components: "@/components" } }) },
+];
+
+check("CANARY: the same repo with the generated half restored is silent",
+  !ids(shadcnFixed).some((id) => id.startsWith("shadcn-")),
+  ids(shadcnFixed).join(", ") || "no findings at all");
+check("CANARY: and nothing else fires on it either",
+  ids(shadcnFixed).length === 0, ids(shadcnFixed).join(", ") || "clean");
+
+/*
+  THE BUG THIS PAIR FOUND, KEPT AS A CHECK.
+
+  The first matcher refused to count `hsl(var(--primary-foreground))` as
+  declaring `primary-foreground`, because the character before the name is a
+  dash. That is the form shadcn actually ships, so a correctly fixed repository
+  still earned four blocking findings — caught by running the canary rather
+  than by reading the regex.
+*/
+check("a token declared only as `var(--x-foreground)` counts as declared",
+  !has([
+    ...shadcnBase,
+    { path: "tailwind.config.ts", content: TOKENS_CONFIG },
+    { path: "app/globals.css", content: TOKENS_CSS },
+    { path: "components.json", content: "{}" },
+  ], "shadcn-tokens-undefined"),
+  "a dash precedes the name, which the first draft treated as a word boundary");
+
+/*
+  And the nested form has no textual occurrence at all: written with literal
+  colours, `primary: { DEFAULT: '#111', foreground: '#fff' }` declares
+  `primary-foreground` while containing no such string. A checker that missed
+  this would fire on every hand-written palette.
+*/
+check("a nested literal palette declares its `-foreground` pair",
+  !has([
+    ...shadcnBase,
+    { path: "tailwind.config.ts", content: "export default { theme: { extend: { colors: { background: '#fff', foreground: '#000', border: '#eee', input: '#eee', ring: '#111', primary: { DEFAULT: '#111', foreground: '#fff' }, secondary: { DEFAULT: '#eee', foreground: '#111' }, destructive: { DEFAULT: '#c00', foreground: '#fff' }, accent: { DEFAULT: '#eee', foreground: '#111' } } } } }" },
+    { path: "app/globals.css", content: "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n" },
+    { path: "components.json", content: "{}" },
+  ], "shadcn-tokens-undefined"),
+  "no `primary-foreground` string exists anywhere in that config");
+
+console.log("\nWhen the shadcn rules must stand down\n");
+
+check("CANARY: a components/ui folder with no token classes is not shadcn",
+  !ids([
+    { path: "package.json", content: JSON.stringify({ name: "x", ...SHADCN_DEPS }) },
+    { path: "postcss.config.js", content: "module.exports = {}" },
+    { path: "tailwind.config.ts", content: "export default { content: [] }" },
+    { path: "app/globals.css", content: "@tailwind base;" },
+    { path: "app/layout.tsx", content: "import './globals.css'\nexport default function L(){return <html><body/></html>}" },
+    { path: "components/ui/box.tsx", content: "export const Box = () => <div className='p-4 bg-slate-100' />" },
+  ]).some((id) => id.startsWith("shadcn-")),
+  "organising components under ui/ is not a claim about a library");
+
+check("CANARY: token classes with no components/ui folder are somebody's own palette",
+  !ids([
+    { path: "package.json", content: JSON.stringify({ name: "x", ...SHADCN_DEPS }) },
+    { path: "postcss.config.js", content: "module.exports = {}" },
+    { path: "tailwind.config.ts", content: "export default { content: [] }" },
+    { path: "app/globals.css", content: "@tailwind base;" },
+    { path: "app/layout.tsx", content: "import './globals.css'\nexport default function L(){return <html><body className='bg-primary'/></html>}" },
+  ]).some((id) => id.startsWith("shadcn-")),
+  "one signal is not enough to demand a components.json");
+
+check("CANARY: a plugin may define the palette, so the rule stands down",
+  !has([
+    ...shadcnBase,
+    { path: "tailwind.config.ts", content: "import daisyui from 'daisyui'\nexport default { content: [], theme: { extend: {} }, plugins: [daisyui] }" },
+    { path: "app/globals.css", content: "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n" },
+    { path: "components.json", content: "{}" },
+  ], "shadcn-tokens-undefined"),
+  "daisyUI ships primary/secondary/accent — reading a plugin's palette is out of reach");
+
+console.log("\nThe CSS variables behind the tokens\n");
+
+check("a config mapping var(--x) that no stylesheet defines is reported",
+  has([
+    ...shadcnBase,
+    { path: "tailwind.config.ts", content: TOKENS_CONFIG },
+    { path: "app/globals.css", content: "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n" },
+    { path: "components.json", content: "{}" },
+  ], "shadcn-css-variables-undefined"),
+  "the utility is generated, resolves to hsl() and the browser drops it");
+check("CANARY: it is silent once :root defines them",
+  !has(shadcnFixed, "shadcn-css-variables-undefined"));
+check("it has its own id, not folded into the token finding",
+  checkBuildability([
+    ...shadcnBase,
+    { path: "tailwind.config.ts", content: TOKENS_CONFIG },
+    { path: "app/globals.css", content: "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n" },
+    { path: "components.json", content: "{}" },
+  ]).filter((f) => f.id.startsWith("shadcn-")).length === 1,
+  "two routes to the same invisible result, two fixes");
+
+console.log("\nTailwind 4, which needs no config file\n");
+
+const V4_DEPS = {
+  dependencies: { react: "^18", "react-dom": "^18", next: "^15", clsx: "^2", "tailwind-merge": "^2", "class-variance-authority": "^0.7" },
+  devDependencies: { typescript: "^5", tailwindcss: "^4.0.0", "@tailwindcss/postcss": "^4" },
+};
+const v4Base: F[] = [
+  { path: "package.json", content: JSON.stringify({ name: "v4", scripts: { build: "next build" }, ...V4_DEPS }) },
+  { path: "tsconfig.json", content: JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { "@/*": ["./*"] } } }) },
+  { path: "postcss.config.mjs", content: "export default { plugins: { '@tailwindcss/postcss': {} } }" },
+  { path: "app/layout.tsx", content: "import './globals.css'\nexport default function L({children}:{children:React.ReactNode}){return <html><body>{children}</body></html>}" },
+  { path: "app/page.tsx", content: "import { Button } from '@/components/ui/button'\nexport default function P(){return <Button>go</Button>}" },
+  { path: "lib/utils.ts", content: "import { clsx } from 'clsx'\nimport { twMerge } from 'tailwind-merge'\nexport function cn(...i: unknown[]) { return twMerge(clsx(i)) }" },
+  { path: "components/ui/button.tsx", content: BUTTON },
+  { path: "components.json", content: "{}" },
+];
+const V4_THEME = [
+  '@import "tailwindcss";', "",
+  "@theme {",
+  "  --color-background: #fff; --color-foreground: #111;",
+  "  --color-border: #eee; --color-input: #eee; --color-ring: #111;",
+  "  --color-primary: #111; --color-primary-foreground: #fff;",
+  "  --color-secondary: #eee; --color-secondary-foreground: #111;",
+  "  --color-destructive: #c00; --color-destructive-foreground: #fff;",
+  "  --color-accent: #eee; --color-accent-foreground: #111;",
+  "}",
+].join("\n");
+
+check("CANARY: a v4 project with no tailwind.config is not reported for missing one",
+  !has([...v4Base, { path: "app/globals.css", content: V4_THEME }], "tailwind-no-config"),
+  "v4 moved configuration into CSS — this rule would have cost a paid pass");
+check("CANARY: and it is silent on the tokens, which @theme declares",
+  !has([...v4Base, { path: "app/globals.css", content: V4_THEME }], "shadcn-tokens-undefined"));
+check("a v4 project whose @theme declares nothing IS reported",
+  has([...v4Base, { path: "app/globals.css", content: '@import "tailwindcss";\n' }], "shadcn-tokens-undefined"));
+check("and that message names @theme, not theme.extend.colors",
+  checkBuildability([...v4Base, { path: "app/globals.css", content: '@import "tailwindcss";\n' }])
+    .find((f) => f.id === "shadcn-tokens-undefined")!.message.includes("@theme"),
+  "the wrong fix in the message sends the loop to a file v4 does not read");
+check("a v3 project with no tailwind.config is still reported",
+  has([
+    { path: "package.json", content: JSON.stringify({ name: "x", devDependencies: { tailwindcss: "^3.4.3", postcss: "^8" } }) },
+    { path: "postcss.config.js", content: "module.exports = {}" },
+    { path: "app/globals.css", content: "@tailwind base;\n" },
+    { path: "app/layout.tsx", content: "import './globals.css'\nexport default function L(){return <html><body/></html>}" },
+  ], "tailwind-no-config"),
+  "the v4 exemption must not switch the rule off for everybody");
+
+console.log("\nasChild, which does nothing without Slot\n");
+
+const SLOT_BASE: F[] = [
+  { path: "package.json", content: JSON.stringify({ name: "s", dependencies: { react: "^18", "@radix-ui/react-slot": "^1" } }) },
+];
+check("asChild with nothing importing Slot is reported",
+  has([
+    { path: "package.json", content: JSON.stringify({ name: "s", dependencies: { react: "^18" } }) },
+    { path: "components/ui/button.tsx", content: "export const Button = ({ asChild, ...p }: { asChild?: boolean }) => <button {...p} />" },
+  ], "aschild-without-slot"),
+  "the prop is accepted and ignored, so the element wraps its child");
+check("CANARY: silent when Slot is imported",
+  !has([
+    ...SLOT_BASE,
+    { path: "components/ui/button.tsx", content: "import { Slot } from '@radix-ui/react-slot'\nexport const Button = ({ asChild, ...p }: { asChild?: boolean }) => { const C = asChild ? Slot : 'button'; return <C {...p} /> }" },
+  ], "aschild-without-slot"));
+check("CANARY: silent when nothing uses asChild at all",
+  !has(shadcnFixed, "aschild-without-slot"));
+
+console.log("\nWhat the coverage note says about all this\n");
+
+check("coverage names shadcn when both signals are present",
+  assessCoverage(shadcnShipped).recognised.some((r) => r.includes("shadcn")));
+check("CANARY: it does not name shadcn on a plain Tailwind project",
+  !assessCoverage(fixed).recognised.some((r) => r.includes("shadcn")),
+  "claiming a component library was examined when no rule had anything to read");
+check("CANARY: no shadcn message claims anything was built or verified",
+  !/(all tests? pass|build succeeded|production[- ]ready|fully tested|verified working|this builds)/i
+    .test(checkBuildability(shadcnShipped).map((f) => f.message).join(" ")));
+
 console.log("\nWhat it says, and refuses to say\n");
 
 const clean = describeReport([], assessCoverage(fixed)).join(" ");
 check("a clean result still says what would slip through",
   clean.includes("type error") && clean.includes("floor and not a ceiling"));
+/* The heading used to promise "would stop a build", which was false of
+   `tailwind-sheet-not-imported` and is false of every shadcn rule below: they
+   compile perfectly and deliver an unstyled page. Corrected 2026-08-09, and
+   asserted here so the wording cannot drift back. */
 check("a described finding leads with the count",
   describeReport(checkBuildability(shipped), assessCoverage(shipped)).join(" ")
-    .includes("1 problem(s) that would stop a build"));
+    .includes("1 problem(s) that must be fixed"));
+check("the heading does NOT claim every finding stops a build",
+  !describeReport(checkBuildability(shipped), assessCoverage(shipped)).join(" ")
+    .includes("would stop a build"),
+  "a green build would then read as proof the findings were spurious");
 check("CANARY: no wording anywhere claims a build succeeded",
   !/(all tests? pass|build succeeded|production[- ]ready|fully tested|verified working)/i
     .test([

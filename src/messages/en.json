@@ -1663,7 +1663,9 @@
       "badFolderName": "A folder name may use letters, numbers, dot, dash and underscore, may not start with a dot or a dash, may not contain a space or `..`, and is at most 60 characters.",
       "queueRefused": "The database refused to queue a build. Queuing one needs senior clearance or above — you can start a run, but not dispatch it.",
       "reasonRequired": "Say what has to change. A send-back with no reason gives the next pass nothing it did not already have.",
-      "sendBackFailed": "The run could not be sent back: {error}"
+      "sendBackFailed": "The run could not be sent back: {error}",
+      "correctionEmpty": "Write the corrected version first. Saving an empty step would delete what this station produced and put nothing in its place.",
+      "correctFailed": "The correction could not be saved: {error}"
     },
     "stationWorking": "Working…",
     "stationOutput": "What this station produced",
@@ -1719,8 +1721,8 @@
     "outputNamePlaceholder": "my-calculator",
     "outputNameHint": "Optional. Names the folder inside the download and the archive itself. Letters, numbers, dot, dash and underscore — no spaces. Blank uses the production line's name.",
     "reworkLap": "Rework {n} of {max}",
-    "reworkNote": "Verify read the stored files and found {n} problem(s) that would stop a build. They are on the open list and Execute is running again. This was found by reading, not by building — nothing here has been installed or compiled.",
-    "defectsRemain": "{n} problem(s) that would stop a build are still open. They were found by reading the files; nothing here was installed, built or started, so this is a floor and not a ceiling.",
+    "reworkNote": "Verify read the stored files and found {n} problem(s) that must be fixed. They are on the open list and Execute is running again. This was found by reading, not by building — nothing here has been installed or compiled, and some of these compile perfectly and still deliver a page that does not work.",
+    "defectsRemain": "{n} problem(s) that must be fixed are still open. They were found by reading the files; nothing here was installed, built or started, so this is a floor and not a ceiling — and a finding here can survive a green build.",
     "stationQueued": "Nothing produced here",
     "build": {
       "heading": "Build — `npm run lint` and `npm run build`",
@@ -1751,6 +1753,9 @@
     "attachSize": "{kb} KB",
     "attachRemove": "Remove",
     "attachHeading": "Attached to this run",
-    "attachWorking": "Storing and reading them. Nothing is sent to a model until this finishes."
+    "attachWorking": "Storing and reading them. Nothing is sent to a model until this finishes.",
+    "correct": "Incorrect — edit it myself",
+    "correctSave": "Save and rebuild from here",
+    "correctHint": "Your text replaces this step. The run goes back to {back}, walks through your version without asking a model again, and rebuilds every step after it from what you wrote."
   }
 }

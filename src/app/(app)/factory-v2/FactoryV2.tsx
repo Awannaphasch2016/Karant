@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { startRun, advance, recordDecision, finishRun, runStation, packageRun, sendBack } from "./actions";
+import {
+  startRun, advance, recordDecision, finishRun, runStation, packageRun, sendBack, correctStation,
+} from "./actions";
 /* The Factory's attach path, reused rather than rebuilt: it stores under the
    run's own prefix, extracts with the SAME code that reads the corpus, and
    records a file that yielded nothing AS having yielded nothing. */
@@ -311,6 +313,25 @@ export function FactoryV2({
   const [pending, setPending] = useState<File[]>([]);
   const [attaching, setAttaching] = useState(false);
   const [attached, setAttached] = useState<{ name: string; note: string | null }[]>([]);
+  /*
+    ---------------------------------------------------------------------------
+    CORRECTING A STATION, RATHER THAN REJECTING THE RUN
+    ---------------------------------------------------------------------------
+
+    Confirm can already refuse everything. This is the finer instrument: a
+    reader who sees Interpret misread the request fixes THAT, instead of
+    throwing away eleven stations because the third was wrong.
+
+    The edited text BECOMES the station's output. The run then rewinds to the
+    station before it, and on the way forward passes through the corrected one
+    without calling a model — a station that already has output does not re-run
+    — so Decide, Plan and Execute are re-derived from what the person actually
+    meant. Re-running it instead would discard their words and produce a second
+    guess, which is not what "I have fixed this" means.
+  */
+  const [editing, setEditing] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
 
   /*
     A RESUMED RUN STARTS PAUSED.
@@ -612,6 +633,8 @@ export function FactoryV2({
     setSendBackOpen(false);
     setSendBackReason("");
     setAttached([]);
+    setEditing(null);
+    setDraft("");
     setAttaching(false);
     setReworking(false);
     setDefects(0);
@@ -1088,6 +1111,90 @@ export function FactoryV2({
                   </p>
                 </div>
               )}
+              {/*
+                OFFERED WHERE A CORRECTION CAN DO SOMETHING: a station that has
+                produced something, that is not the last one, and that is not
+                Execute — Execute has its own loop and its output is a file set,
+                not prose a person edits in a textarea.
+              */}
+              {outputs[current.n] !== undefined && !isExecuteStation && step < steps.length - 1 && (
+                editing === current.n ? (
+                  <div className="mb-2.5 space-y-2">
+                    <textarea
+                      className="k-select w-full px-3 py-2 text-[12.5px] k-mono"
+                      rows={12}
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                    />
+                    <p className="k-muted text-[11px] leading-relaxed">
+                      {t("factoryV2.correctHint", {
+                        back: t(functionLabelKey(steps[step - 1]?.fn ?? current.fn)),
+                      })}
+                    </p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        className="k-btn text-xs px-3 py-1.5"
+                        disabled={!draft.trim() || saving}
+                        onClick={() => {
+                          if (!runId || !current) return;
+                          const station = current.n;
+                          const text = draft.trim();
+                          setSaving(true);
+                          void correctStation(runId, station, text).then((r) => {
+                            setSaving(false);
+                            if (!r.ok) { setError(r.message); return; }
+                            setEditing(null);
+                            /*
+                              The correction is kept and everything AFTER it is
+                              dropped, so the walk rebuilds from it. Clearing
+                              this station too would re-run the model and throw
+                              the person's words away.
+                            */
+                            setOutputs((o) => {
+                              const next = { ...o, [station]: text };
+                              for (const s of steps) if (s.n > station) delete next[s.n];
+                              return next;
+                            });
+                            setRecorded((rec) => {
+                              const next = { ...rec };
+                              for (const s of steps) {
+                                if (s.n <= station) continue;
+                                for (const d of s.decisions) delete next[d];
+                              }
+                              return next;
+                            });
+                            setExecuteDone(false);
+                            setDefects(0);
+                            setChecked(null);
+                            /* Back one station, so the corrected one is walked
+                               through on the way forward rather than skipped. */
+                            setStep(Math.max(0, step - 1));
+                          });
+                        }}
+                      >
+                        {t(saving ? "factoryV2.starting" : "factoryV2.correctSave")}
+                      </button>
+                      <button
+                        type="button"
+                        className="k-btn-ghost text-xs px-3 py-1.5"
+                        onClick={() => { setEditing(null); setDraft(""); }}
+                      >
+                        {t("factoryV2.cancel")}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="k-btn-ghost text-xs px-3 py-1.5 mb-2"
+                    onClick={() => { setEditing(current.n); setDraft(outputs[current.n] ?? ""); }}
+                  >
+                    {t("factoryV2.correct")}
+                  </button>
+                )
+              )}
+
               {outputs[current.n] !== undefined ? (
                 <>
                   <pre
@@ -1151,6 +1258,7 @@ export function FactoryV2({
                     <button
                       type="button"
                       className="k-btn-ghost text-xs px-3 py-1.5"
+                      style={{ color: "var(--crit)", borderColor: "var(--crit)" }}
                       onClick={() => setSendBackOpen(true)}
                     >
                       {t("factoryV2.sendBack")}
@@ -1174,6 +1282,7 @@ export function FactoryV2({
                         <button
                           type="button"
                           className="k-btn text-xs px-3 py-1.5"
+                          style={{ background: "var(--crit)", borderColor: "var(--crit)", color: "#fff" }}
                           disabled={!sendBackReason.trim() || sendingBack}
                           onClick={() => {
                             if (!runId || !current) return;

@@ -99,6 +99,116 @@ const SPECIFIER =
 const CSS_IMPORT = /@import\s+(?:url\(\s*)?["']([^"'\n)]+)["']/g;
 
 /**
+ * =============================================================================
+ * shadcn/ui, AND WHY A MODEL CANNOT PRODUCE IT FROM MEMORY
+ * =============================================================================
+ *
+ * shadcn/ui is not a package. `npx shadcn init` GENERATES the wiring — a
+ * `components.json`, a block of CSS custom properties under `:root`, and a
+ * `theme.extend.colors` map pointing at them — and `npx shadcn add button`
+ * copies a component in. Execute cannot run a CLI, so a model asked for shadcn
+ * writes the half it has read a thousand times, `button.tsx`, and omits the
+ * generated half that gives its class names any meaning.
+ *
+ * Run 764fce10 is the measurement, 2026-08-09. The brief said "NextJS
+ * (TypeScript) and shadcn ui". What came back:
+ *
+ *   components/ui/button.tsx   uses bg-primary, text-primary-foreground,
+ *                              border-input, ring-ring, ring-offset-background,
+ *                              bg-destructive, bg-secondary, bg-accent …
+ *   tailwind.config.ts         theme: { extend: {} }        ← defines none of them
+ *   app/globals.css            @tailwind + a reset          ← no :root variables
+ *   components.json            absent
+ *
+ * `npm install && npm run build` exited **0** and printed *Compiled
+ * successfully*, because an undefined Tailwind class is not a compile error —
+ * it emits nothing. Every button on that page renders unstyled, and the only
+ * signal anybody gets is that it looks wrong.
+ *
+ * That is the exact failure shape this module exists for: decidable by reading,
+ * invisible to a build. So it is checked here rather than left to the compiler,
+ * which has already been asked and already said yes.
+ */
+const SHADCN_TOKENS = [
+  "background", "foreground", "card", "card-foreground", "popover",
+  "popover-foreground", "primary", "primary-foreground", "secondary",
+  "secondary-foreground", "muted", "muted-foreground", "accent",
+  "accent-foreground", "destructive", "destructive-foreground",
+  "border", "input", "ring",
+] as const;
+
+/**
+ * A utility built on one of those tokens, e.g. `bg-primary`.
+ *
+ * The token alternation is LONGEST-FIRST so `text-primary-foreground` is read
+ * as the `primary-foreground` token and not as `primary` with a stray suffix —
+ * they are different keys and reporting the wrong one sends the fix to the
+ * wrong line. `ring-offset` precedes `ring` for the same reason.
+ *
+ * None of these are Tailwind built-ins: stock Tailwind has no `primary`, no
+ * `background`, no `input`. Seeing one is therefore proof that SOMETHING was
+ * expected to define it, which is what makes the check safe to run at all.
+ */
+const TOKEN_UTILITY = new RegExp(
+  "\\b(?:bg|text|border|ring-offset|ring|divide|outline|fill|stroke|from|via|to|placeholder|caret|decoration|shadow)-(" +
+    [...SHADCN_TOKENS].sort((a, b) => b.length - a.length).join("|") +
+    ")\\b",
+  "g",
+);
+
+/** `var(--foo)` inside a Tailwind config's colour values. */
+const CSS_VAR_REF = /var\(\s*--([A-Za-z0-9_-]+)\s*\)/g;
+
+/**
+ * Is this token declared anywhere the config could see it?
+ *
+ * Deliberately TEXTUAL. A `tailwind.config.ts` is TypeScript — it can compute
+ * its colours, spread a shared object, or import them from another file — so
+ * there is no parse that is both correct and cheap. Every form below errs
+ * towards saying "declared", which is the safe direction: a missed defect costs
+ * a reader ten minutes, and a false blocking finding costs a paid Execute pass
+ * rewriting something that was already right.
+ *
+ * -----------------------------------------------------------------------------
+ * THREE FORMS, AND THE FIRST DRAFT ONLY HAD ONE
+ * -----------------------------------------------------------------------------
+ *
+ * A single "does the word appear, not glued to another word" test looks
+ * sufficient and is not. shadcn declares the paired tokens as CSS variables —
+ * `foreground: "hsl(var(--primary-foreground))"` — where the character before
+ * the name is a DASH, so a guard excluding dashes rejects the very form the
+ * library ships. Running the canary against a correctly fixed copy of run
+ * 764fce10 reported four tokens still missing, which is how it was found rather
+ * than shipped.
+ *
+ * And the nested form has no textual occurrence at all. Written with literal
+ * colours,
+ *
+ *     primary: { DEFAULT: "#111", foreground: "#fff" }
+ *
+ * declares `primary-foreground` while containing no such string anywhere — so
+ * head-and-tail is checked separately, or every hand-written palette earns a
+ * blocking finding it does not deserve.
+ */
+function configDeclaresToken(configText: string, token: string): boolean {
+  /* `primary:` or `"primary":` — an object key. */
+  const asKey = (name: string) =>
+    new RegExp(`(?:^|[^\\w-])["']?${name}["']?\\s*:`).test(configText);
+  /* `var(--primary-foreground)` — the shadcn idiom. A dash may precede it. */
+  const asVar = (name: string) => new RegExp(`--${name}(?![\\w-])`).test(configText);
+
+  if (asKey(token) || asVar(token)) return true;
+
+  const dash = token.indexOf("-");
+  if (dash > 0) {
+    const head = token.slice(0, dash);
+    const tail = token.slice(dash + 1);
+    if ((asKey(head) || asVar(head)) && asKey(tail)) return true;
+  }
+  return false;
+}
+
+/**
  * JSON with comments and trailing commas — what a `tsconfig.json` may legally
  * contain, and what `JSON.parse` refuses.
  *
@@ -438,13 +548,47 @@ export function checkBuildability(files: readonly SourceFile[]): Finding[] {
   }
 
   // ------------------------------------------------------------- Tailwind
+  /*
+    TAILWIND 4 NEEDS NO CONFIG FILE, AND `tailwind-no-config` USED TO FAIL IT.
+
+    v4 moved configuration into CSS: `@import "tailwindcss"` and a `@theme`
+    block, with `tailwind.config.js` optional. So that rule reported every
+    legitimate v4 project as broken — a blocking finding, fed straight into the
+    Execute loop, which would have spent a paid pass adding a file v4 does not
+    read. Found while writing the shadcn rules below, 2026-08-09; no v4 project
+    had reached the checker yet, which is the only reason it had not cost
+    anything.
+
+    Two signals, either one sufficient: the declared version, and the CSS idiom.
+    A project pinned to `^4` that still writes `@tailwind base` is caught by the
+    second being absent, and vice versa.
+
+    Hoisted out of the Tailwind block because the shadcn rules need both — where
+    a token must be DECLARED differs between the two majors.
+  */
+  const tailwindConfigPath = [...present].find((p) => /^tailwind\.config\.[cm]?[jt]s$/.test(p));
+  const tailwindVersion = ((): string => {
+    for (const key of ["dependencies", "devDependencies", "peerDependencies"]) {
+      const block = manifest?.[key];
+      if (block && typeof block === "object") {
+        const v = (block as Record<string, unknown>)["tailwindcss"];
+        if (typeof v === "string") return v;
+      }
+    }
+    return "";
+  })();
+  const isTailwindV4 =
+    /^[^0-9]*4(?:\.|$)/.test(tailwindVersion) ||
+    styles.some((s) => /@import\s+["']tailwindcss["']/.test(s.content) && !/@tailwind\b/.test(s.content));
+
   if (deps.has("tailwindcss")) {
-    const config = [...present].find((p) => /^tailwind\.config\.[cm]?[jt]s$/.test(p));
+    const config = tailwindConfigPath;
     const postcss = [...present].find((p) => /^postcss\.config\.[cm]?[jt]s$/.test(p))
       ?? [...present].find((p) => /^postcss\.config\.json$/.test(p));
     const sheet = styles.find((s) => /@tailwind\b|@import\s+["']tailwindcss["']/.test(s.content));
+    const isV4 = isTailwindV4;
 
-    if (!config) {
+    if (!config && !isV4) {
       add({
         id: "tailwind-no-config",
         severity: "blocking",
@@ -495,6 +639,158 @@ export function checkBuildability(files: readonly SourceFile[]): Finding[] {
           message: `\`${sheet.path}\` holds the Tailwind directives and no file imports it, so no styling reaches the page. Import it from the root layout or entry.`,
         });
       }
+    }
+  }
+
+  // ------------------------------------------------------------- shadcn/ui
+  /*
+    THE PROJECT HAS TO BE CLAIMING TO BE shadcn BEFORE ANY OF THIS RUNS.
+
+    Two independent signals, both required: a component under `components/ui/`,
+    and at least one utility built on the token vocabulary. Either alone is
+    innocent — a `components/ui/` folder is an ordinary way to organise
+    components, and someone may define a `primary` colour having never heard of
+    shadcn. Together they are what `npx shadcn add` leaves behind.
+
+    Everything below is then about the half that CLI generates and a model
+    forgets. Nothing here asks whether the component is good.
+  */
+  const uiFiles = code.filter((f) => /^(?:src\/)?components\/ui\//.test(f.path));
+  const tokenUses = new Map<string, string[]>();
+  for (const f of code) {
+    const found = [...new Set([...f.content.matchAll(TOKEN_UTILITY)].map((m) => m[1]))];
+    if (found.length) tokenUses.set(f.path, found);
+  }
+  const looksShadcn = uiFiles.length > 0 && tokenUses.size > 0;
+
+  if (looksShadcn) {
+    const configText = tailwindConfigPath ? byPath.get(tailwindConfigPath)! : "";
+    /*
+      A PLUGIN CAN DEFINE THESE NAMES, AND THEN NONE OF IT IS MISSING.
+
+      daisyUI ships `primary`, `secondary`, `accent` and more as a plugin, so a
+      config that loads one may legitimately declare nothing itself. Reading a
+      plugin's palette is out of reach here, so the honest move is to stand
+      down: a check that cannot see the answer must not report one.
+    */
+    const hasPlugin =
+      /\bdaisyui\b/.test(configText) ||
+      /plugins\s*:\s*\[\s*[^\]\s]/.test(configText) ||
+      [...deps].some((d) => /^daisyui$|^@?tailwind.*plugin|plugin$/.test(d));
+
+    /* v3 declares tokens in the JS config; v4 declares them as `--color-x`
+       inside a CSS `@theme` block. Asking the wrong one is a false finding. */
+    const styleText = styles.map((s) => s.content).join(NL);
+    const declared = (token: string): boolean =>
+      isTailwindV4
+        ? new RegExp(`--color-${token}\\s*:`).test(styleText)
+        : configDeclaresToken(configText, token);
+
+    const missing = new Set<string>();
+    for (const tokens of tokenUses.values()) {
+      for (const token of tokens) if (!declared(token)) missing.add(token);
+    }
+
+    if (!hasPlugin && missing.size) {
+      /*
+        THE ONE THAT SHIPPED. An undefined Tailwind colour emits NO CSS — not a
+        warning, not a fallback, nothing — so the build stays green and every
+        component styled with it renders bare. Blocking, because the deliverable
+        is visibly wrong and the fix is a block of config.
+      */
+      const shown = [...missing].sort().slice(0, 8);
+      const where = [...tokenUses.entries()]
+        .filter(([, ts]) => ts.some((t) => missing.has(t)))
+        .map(([p]) => p);
+      add({
+        id: "shadcn-tokens-undefined",
+        severity: "blocking",
+        file: tailwindConfigPath ?? (isTailwindV4 ? (styles[0]?.path ?? "") : "tailwind.config.ts"),
+        message:
+          `${where[0]}${where.length > 1 ? ` and ${where.length - 1} other file(s)` : ""} use the shadcn colour ` +
+          `token(s) \`${shown.join("`, `")}\`${missing.size > shown.length ? ` and ${missing.size - shown.length} more` : ""}, ` +
+          `and ${isTailwindV4 ? "no `@theme` block declares them as `--color-*`" : "`" + (tailwindConfigPath ?? "tailwind.config.ts") + "` declares none of them"}. ` +
+          "Tailwind emits nothing for an undefined colour, so the build succeeds and the components render unstyled. " +
+          (isTailwindV4
+            ? "Declare each one in `@theme`."
+            : "Add them under `theme.extend.colors`, mapped to CSS variables in the shadcn way — `primary: { DEFAULT: \"hsl(var(--primary))\", foreground: \"hsl(var(--primary-foreground))\" }`."),
+      });
+    }
+
+    /*
+      THE OTHER HALF OF THE SAME WIRING: a config may map `hsl(var(--primary))`
+      correctly and no stylesheet ever define `--primary`. The utility is then
+      generated, resolves to `hsl()`, and the browser discards the declaration —
+      the same invisible result by a different route, so it gets its own id
+      rather than being folded into the one above.
+    */
+    if (!isTailwindV4 && configText) {
+      const referenced = [...new Set([...configText.matchAll(CSS_VAR_REF)].map((m) => m[1]))];
+      const undefinedVars = referenced.filter(
+        (name) => !new RegExp(`--${name}\\s*:`).test(styleText),
+      );
+      if (undefinedVars.length) {
+        const shown = undefinedVars.sort().slice(0, 8);
+        add({
+          id: "shadcn-css-variables-undefined",
+          severity: "blocking",
+          file: styles[0]?.path ?? "",
+          message:
+            `\`${tailwindConfigPath}\` maps colours to \`${shown.map((v) => `--${v}`).join("`, `")}\`` +
+            `${undefinedVars.length > shown.length ? ` and ${undefinedVars.length - shown.length} more` : ""}, ` +
+            "and no stylesheet defines them. The utilities are generated but resolve to an invalid colour, " +
+            "which the browser drops silently. Define them under `:root` (and under `.dark`, if a dark theme is offered).",
+        });
+      }
+    }
+
+    /*
+      `components.json` IS WHAT MAKES THE NEXT COMPONENT POSSIBLE.
+
+      It is not read at build time, and this is still blocking — the same
+      standing as `tailwind-sheet-not-imported`, which also builds fine and
+      still delivers something that does not work. Without it `npx shadcn add
+      dialog` cannot run in the handed-over repository, so the deliverable is a
+      copy of two shadcn files rather than a project anybody can carry on with.
+    */
+    if (!present.has("components.json")) {
+      add({
+        id: "shadcn-no-components-json",
+        severity: "blocking",
+        file: "components.json",
+        message:
+          `\`${uiFiles[0].path}\` is a shadcn/ui component and there is no \`components.json\`, so \`npx shadcn add …\` ` +
+          "cannot run in this repository and no further component can be installed. Add it, naming the style, the " +
+          "Tailwind config and stylesheet paths, and the `@/*` aliases actually used here.",
+      });
+    }
+  }
+
+  /*
+    `asChild` IS A RADIX Slot IDIOM AND DOES NOTHING WITHOUT IT.
+
+    Checked repo-wide rather than inside the shadcn block: the prop is
+    meaningful wherever Slot is, and a component that accepts it while
+    forwarding to a plain `<button>` silently ignores it — `<Button asChild><Link
+    /></Button>` then renders a button wrapping an anchor, which is invalid HTML
+    and a real bug that no compiler mentions.
+
+    If the package IS imported but undeclared, `undeclared-dependency` has
+    already said so, and this stays quiet rather than saying it twice.
+  */
+  const importsSlot = code.some((f) => /@radix-ui\/react-slot/.test(f.content));
+  if (!importsSlot) {
+    const user = code.find((f) => /\basChild\b/.test(f.content));
+    if (user) {
+      add({
+        id: "aschild-without-slot",
+        severity: "blocking",
+        file: user.path,
+        message:
+          `\`${user.path}\` uses \`asChild\`, and nothing in this repository imports \`@radix-ui/react-slot\`. ` +
+          "Without `Slot` the prop is accepted and ignored, so the element renders as itself and wraps its child. " +
+          "Import `Slot`, add `@radix-ui/react-slot` to dependencies, and render it when `asChild` is set — or drop the prop.",
+      });
     }
   }
 
@@ -574,6 +870,23 @@ export function assessCoverage(files: readonly SourceFile[]): Coverage {
   if (deps.has("next")) recognised.push("Next.js — entry point, root layout and client components");
   if (deps.has("tailwindcss")) recognised.push("Tailwind — config, PostCSS and the stylesheet's import");
 
+  /*
+    Reported only when the shadcn rules could actually have fired, on the same
+    two signals `checkBuildability` requires. Listing it because the project
+    merely has Tailwind would tell a reader their component library was examined
+    when no rule had anything to look at.
+  */
+  /* Through `matchAll`, never `TOKEN_UTILITY.test`. A /g/ regex carries
+     `lastIndex` between calls, so `.test` across a list of files starts each
+     one part-way through the previous match and misses real hits — a bug that
+     reads as intermittent and would make this line untrustworthy. */
+  const usesTokens = files.some(
+    (f) => CODE.test(f.path) && [...f.content.matchAll(TOKEN_UTILITY)].length > 0,
+  );
+  if ([...present].some((p) => /^(?:src\/)?components\/ui\//.test(p)) && usesTokens) {
+    recognised.push("shadcn/ui — colour tokens, the CSS variables behind them, and the component registry");
+  }
+
   const unchecked = [...new Set(
     files
       .map((f) => {
@@ -602,8 +915,17 @@ export function describeReport(
   const blocking = findings.filter((f) => f.severity === "blocking");
   const advisory = findings.filter((f) => f.severity === "advisory");
 
+  /*
+    "MUST BE FIXED", NOT "WOULD STOP A BUILD" — the old wording was false.
+
+    `tailwind-sheet-not-imported` and `shadcn-tokens-undefined` both compile
+    perfectly and deliver a page with no styling on it, so a heading promising
+    that everything under it stops a build described the list wrongly in the
+    exact direction that matters: a reader who then saw the build go green
+    would conclude the findings were spurious. Corrected 2026-08-09.
+  */
   if (blocking.length) {
-    out.push(`${blocking.length} problem(s) that would stop a build:`, "");
+    out.push(`${blocking.length} problem(s) that must be fixed:`, "");
     for (const f of blocking) out.push(`- ${f.message}`);
     out.push("");
   }

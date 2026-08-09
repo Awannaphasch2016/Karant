@@ -115,7 +115,9 @@ src/lib/factory/v2-requirements.ts     an obligation quoted VERBATIM from the re
                                        or dropped. There is no document behind a brief
 src/lib/factory/buildability.ts        what can be known about generated code WITHOUT
                                        running it. It can say "this is wrong"; it can
-                                       NEVER say "this builds". Read the header
+                                       NEVER say "this builds". Read the header — and
+                                       the shadcn rules, which catch a repository that
+                                       COMPILES CLEANLY and renders unstyled
 src/lib/factory/v2-repo.ts             the folder a V2 run hands over. Deliverables at the
                                        root, docs/ beside them, README composed
 src/lib/factory/v2-bundle.ts           V2's Execute prompt. The stack is the request
@@ -153,6 +155,32 @@ do?" answers from what it INTENDED. `src/lib/factory/buildability.ts` reads the
 files instead, and what it finds becomes an open item — but note what it still
 cannot say: **an empty finding list is not "this builds"**, and every message in
 that module is phrased as a defect found rather than a verdict.
+
+**A LIBRARY SET UP BY A CLI ARRIVES HALF-BUILT, AND IT BUILDS GREEN.**
+shadcn/ui is not a package — `npx shadcn init` GENERATES `components.json`, the
+`theme.extend.colors` map and the `:root` custom properties, and `npx shadcn add`
+copies the component in. Execute runs no command, so a model asked for shadcn
+writes the half it has read a thousand times, `button.tsx`, and omits the half
+that gives those class names meaning. Run 764fce10, measured 2026-08-09:
+`bg-primary`, `border-input`, `ring-ring` and `ring-offset-background` against
+`theme: { extend: {} }` and a stylesheet with no `:root` — and **`npm install &&
+npm run build` exited 0 and printed `Compiled successfully`**, because an
+undefined Tailwind colour is not an error, it emits nothing. Every button
+rendered bare. A UI checkbox would not have helped; the intent was already
+unmistakable. Four rules in `buildability.ts` catch it, gated on TWO signals
+(`components/ui/*` **and** a token utility) so a project that merely organises
+components that way is left alone, and standing down entirely where a plugin such
+as daisyUI could be supplying the palette.
+
+**AND THE CANARY CAUGHT THE RULE'S OWN FALSE POSITIVE.** The first matcher
+refused to count `hsl(var(--primary-foreground))` as declaring
+`primary-foreground` — the character before the name is a dash, which the
+word-boundary guard excluded — so a CORRECTLY fixed repository still earned four
+blocking findings, each of which would have spent a paid Execute pass. Found by
+running the rule against a hand-fixed copy, not by reading it. While fixing it:
+**`tailwind-no-config` was failing every Tailwind 4 project**, which needs no
+config file at all. Neither had reached production, which is the only reason
+neither had already cost money.
 
 **A NON-CHECKING STATION MUST REPORT ABSENT, NOT ZERO.** Every station returned
 through one path, so Confirm reported `blocking: 0` after Verify had reported
@@ -584,9 +612,11 @@ npm run repo-checks    # 29 — the folder a run hands over: deliverables at the
                        #   README/.gitignore collisions keep BOTH sides, and "how to
                        #   run" derived from the manifest rather than assumed
 npm run runner-checks  # 31 — 0049 + 0059, BEHAVIOURAL. The ceiling AND the cage
-npm run buildability-checks # 34 — what reading generated code can prove. CANARIED
+npm run buildability-checks # 73 — what reading generated code can prove. CANARIED
                        #   against run 7450ad44 in BOTH states: reports the repo that
                        #   failed `next build`, silent on the same repo three lines later
+                       #   — and against 764fce10, which BUILT GREEN and rendered
+                       #   unstyled, silent once the shadcn half a CLI writes is back
 npm run bundle-checks  # 28 — multi-file output: path escape, dangling <script src>
 npm run runner-checks  # 20 — 0049, BEHAVIOURAL. The ceiling AND the cage, and a
                        #   forged runner claim proving it buys nothing
