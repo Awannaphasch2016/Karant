@@ -28,7 +28,20 @@
  * An unknown value is a schema change, and inventing wording for it hides that.
  */
 
-/** `runs.workflow_row` — 0001_init.sql:401. Order is the floor's row order. */
+/**
+ * `runs.workflow_row` — the CHECK, widened from six to ten by `0055`.
+ *
+ * Order is the floor's row order, so the original six keep their positions and
+ * the four added lines follow. They are separated below because the distinction
+ * is real and load-bearing: the first six are software delivery and the Factory
+ * runs them end to end; the last four come from the same model and have never
+ * been exercised by an actual run.
+ *
+ * `db-checks` check 9 compares this array against the LIVE constraint, reading
+ * `pg_constraint` rather than the migration file — a migration written and
+ * never applied would otherwise agree with itself perfectly. The file header
+ * says a copy drifts; this is the copy it was talking about.
+ */
 export const WORKFLOW_ROWS = [
   "requirement_discovery",
   "documentation",
@@ -36,6 +49,12 @@ export const WORKFLOW_ROWS = [
   "code_review",
   "bug_fixing",
   "incident_response",
+  /* 0055 — the non-software lines. Same eleven stations, same three-decision
+     shape; what differs is that nothing has run one yet. */
+  "project_coordination",
+  "customer_support",
+  "accounting_finance",
+  "sales_deal_closing",
 ] as const;
 
 export type WorkflowRow = (typeof WORKFLOW_ROWS)[number];
@@ -99,3 +118,30 @@ export function gateLabelKey(stage: number): string {
 export function currentGate(rows: readonly { stage: number }[]): number {
   return rows.length ? rows[0].stage : 1;
 }
+
+/**
+ * `t()` keys for the eleven stations, in `runs.current_function` order.
+ *
+ * Lived as a private copy in `/agents/page.tsx`, and a second copy appeared in
+ * the run detail page the day it was written — with the wrong prefix, which
+ * rendered `agents.fn.continue` on screen where a station name belonged. A key
+ * that does not resolve prints itself, so the bug is visible; the next one
+ * might not be.
+ *
+ * NOT the same keys as `factoryV2.function.*`. Those describe what a function
+ * IS, for somebody meeting the model; these are short labels for a ribbon. Two
+ * audiences, two strings, one list of eleven.
+ */
+export const STATION_LABEL_KEYS = [
+  "agents.function.trigger",
+  "agents.function.perceive",
+  "agents.function.interpret",
+  "agents.function.reconstruct",
+  "agents.function.evaluate",
+  "agents.function.decide",
+  "agents.function.plan",
+  "agents.function.execute",
+  "agents.function.verify",
+  "agents.function.confirm",
+  "agents.function.continue",
+] as const;

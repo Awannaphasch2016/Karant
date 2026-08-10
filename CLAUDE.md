@@ -12,10 +12,10 @@ file that is missing. That behaviour is not a feature. It is the product.**
 
 | File | What it is | When |
 |---|---|---|
-| `prompt/SPRINTS.md` | **Execution order.** Ten sprints (S0–S9), acceptance criteria each | Start of any work session |
+| `prompt/SPRINTS.md` | **Execution order.** Eleven sprints (S0–S10), acceptance criteria each | Start of any work session |
 | `prompt/PHASE-1.md` | Reference spec — what to build and why each decision went that way | Before touching an area |
 | `prompt/karant-flow.html` | The same thing as diagrams, including C4 at four levels | To orient |
-| `prompt/FACTORY.md` | The Software Factory — six production lines, eleven stations, eight human gates. Two thirds of it documents live code that had no spec | Before touching `runs`, `asks`, `/agents` or anything multi-org |
+| `prompt/FACTORY.md` | The Software Factory — six production lines, eleven stations, eight human gates. Two thirds of it documents live code that had no spec. **§17 is the one to read first if you touch Factory V2**: it is a SECOND machine, with stops rather than gates, and the document did not know it existed until 2026-08-09 | Before touching `runs`, `asks`, `/agents` or anything multi-org |
 | `prompt/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
 
 `SPRINTS.md` tells you what is next. `PHASE-1.md` tells you why. Do not
@@ -67,6 +67,29 @@ supabase/migrations/0049_runners       the ceiling AND the cage. Read the header
 supabase/migrations/0054_mcp_expiry    per-connection expiry. NULL is never. mcp_heartbeat
                                        returns a REASON, and the header says what expiry
                                        does not reach
+supabase/migrations/0055_workflow_rows_ten  the CHECK widened from six lines to ten
+supabase/migrations/0056_raise_loop_ask  a stalled loop raises its OWN ask. authenticated
+                                       has no INSERT on asks and must not get one
+supabase/migrations/0057_wants_claude_md  per-run CLAUDE.md choice. Header records the
+                                       measurement that no column grant was needed
+supabase/migrations/0058_output_name   the folder name a PERSON typed, with the CHECK
+supabase/migrations/0059_runner_log    a runner may NOT name the object Karant reads
+                                       back. 0049 took p_log_key verbatim. Read it
+supabase/migrations/0061_generated_not_citable  FACTORY.md §9, closed. Karant's OWN
+                                       output, re-uploaded, was quotable as evidence.
+                                       A STATEMENT trigger, so the decision does not
+                                       depend on chunk 0 arriving first
+supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen and
+                                       nobody ever wrote down. It is TWENTY-NINE, as
+                                       `<line>.<decision>`, and guards keeps it in
+                                       step with v2-model.ts
+src/lib/factory/local-build.ts         BOTH factories build in Karant's OWN process
+                                       — V2 at station 9, the Factory at gate 5.
+                                       Refused on Vercel, off outside development, and
+                                       the refusal is REPORTED. No container, so it
+                                       runs registry scripts as whoever started it.
+                                       The runner it replaced is DELETED; RUNNER.md
+                                       section 0 says why and what to restore
 scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
 scripts/guards.mjs                     the static guards six acceptance boxes promise
 scripts/build-mermaid-bundle.mjs       DERIVES tools/mermaid.min.js in prebuild, and
@@ -92,6 +115,17 @@ src/lib/factory/config.ts              rows · stations · gates. Copies of CHEC
 src/lib/factory/engine.ts              what opening each gate DOES. Gates 2 and 4 cost
 src/lib/factory/assert.ts              what Validate can honestly claim. Read the nfc note
 src/lib/factory/key.ts                 workflow-output keys. NOT in r2/sign.ts, so it is testable
+src/lib/factory/v2-requirements.ts     an obligation quoted VERBATIM from the request,
+                                       or dropped. There is no document behind a brief
+src/lib/factory/buildability.ts        what can be known about generated code WITHOUT
+                                       running it. It can say "this is wrong"; it can
+                                       NEVER say "this builds". Read the header — and
+                                       the shadcn rules, which catch a repository that
+                                       COMPILES CLEANLY and renders unstyled
+src/lib/factory/v2-repo.ts             the folder a V2 run hands over. Deliverables at the
+                                       root, docs/ beside them, README composed
+src/lib/factory/v2-bundle.ts           V2's Execute prompt. The stack is the request
+src/app/(app)/factory-v2/              Factory V2 — the eleven stations, walkable
 src/lib/factory/zip.ts                 the ZIP WRITER. STORE-only, no dependency. .docx needs it too
 src/lib/org/                           config (pure pickOrg) · current (getCurrentOrg)
 ```
@@ -106,6 +140,93 @@ is always true. Unit fixtures could not catch it: they build chunks by hand with
 a real `id`, so the code under test saw a shape production never produced. Only
 the live function can say what the live function returns — `db-checks` check 8
 now compares `pg_proc.proargnames` against what the file reads.
+
+**A STATION THAT VERIFIES NOTHING IS WORSE THAN ONE THAT IS ABSENT.** Factory
+V2's `modelStations()` returned the decision stations plus Execute, so station 9
+**Verify** was never called on any line: the ribbon lit it, `run_events` recorded
+`segment.done` against it, and the run reported it as walked. It was found only
+when `checkBuildability` was wired into it and never fired once on a real run.
+An interface that reports a check as done is worse than one that never offered
+it, because the reader stops looking. 2026-08-08.
+
+**AND ONLY A FILE CAN SAY WHAT A FILE CONTAINS.** Run 7450ad44 produced a
+Next.js project whose open-item list came back EMPTY while `app/page.tsx`
+imported through `@/` and `tsconfig.json` declared no `paths`. `next build`
+failed with two `Module not found` errors; adding `"baseUrl": "."` and
+`"paths": { "@/*": ["./*"] }` made it exit 0 and `next start` answer 200. The
+loop could not have found that, because a model asked "is there anything left to
+do?" answers from what it INTENDED. `src/lib/factory/buildability.ts` reads the
+files instead, and what it finds becomes an open item — but note what it still
+cannot say: **an empty finding list is not "this builds"**, and every message in
+that module is phrased as a defect found rather than a verdict.
+
+**A LIBRARY SET UP BY A CLI ARRIVES HALF-BUILT, AND IT BUILDS GREEN.**
+shadcn/ui is not a package — `npx shadcn init` GENERATES `components.json`, the
+`theme.extend.colors` map and the `:root` custom properties, and `npx shadcn add`
+copies the component in. Execute runs no command, so a model asked for shadcn
+writes the half it has read a thousand times, `button.tsx`, and omits the half
+that gives those class names meaning. Run 764fce10, measured 2026-08-09:
+`bg-primary`, `border-input`, `ring-ring` and `ring-offset-background` against
+`theme: { extend: {} }` and a stylesheet with no `:root` — and **`npm install &&
+npm run build` exited 0 and printed `Compiled successfully`**, because an
+undefined Tailwind colour is not an error, it emits nothing. Every button
+rendered bare. A UI checkbox would not have helped; the intent was already
+unmistakable. Four rules in `buildability.ts` catch it, gated on TWO signals
+(`components/ui/*` **and** a token utility) so a project that merely organises
+components that way is left alone, and standing down entirely where a plugin such
+as daisyUI could be supplying the palette.
+
+**AND THE CANARY CAUGHT THE RULE'S OWN FALSE POSITIVE.** The first matcher
+refused to count `hsl(var(--primary-foreground))` as declaring
+`primary-foreground` — the character before the name is a dash, which the
+word-boundary guard excluded — so a CORRECTLY fixed repository still earned four
+blocking findings, each of which would have spent a paid Execute pass. Found by
+running the rule against a hand-fixed copy, not by reading it. While fixing it:
+**`tailwind-no-config` was failing every Tailwind 4 project**, which needs no
+config file at all. Neither had reached production, which is the only reason
+neither had already cost money.
+
+**A BANNER DOES NOT HAVE TO DRIFT TO BECOME FALSE. THE PRODUCT CAN MOVE
+UNDERNEATH IT.** `ai-draft-banner-verbatim` compares `CLAUDE.md` against
+`draft-banner.ts` character for character, and it passed the whole time the
+archive of run `14cf1399` carried `build.log` at its root — `next build`, exit
+0 — beside a README reading *"Nothing here was installed, built, started or
+exercised"* and *"It cannot execute code"*. The two texts agreed with each
+other; both were wrong, because `local-build.ts` had made Karant execute
+things. **A verbatim check cannot see this class of failure at all.** So there
+are two banners now, `AI_DRAFT_BANNER` and `AI_DRAFT_BANNER_BUILT`, chosen per
+run by whether a build was attempted — read out of `build.log`, not from an
+event, so a run packed before any of this still describes itself correctly.
+Every `docs/*.md` carries one too, and a station a PERSON rewrote says so
+instead: labelling their words an AI draft is the same misattribution pointing
+the other way.
+
+**A NON-CHECKING STATION MUST REPORT ABSENT, NOT ZERO.** Every station returned
+through one path, so Confirm reported `blocking: 0` after Verify had reported
+one, and the completion card under-reported the exact thing it exists to report.
+Absent and clean are different facts, and a shared return shape is where they
+get conflated.
+
+**`--read-only` DENIES npm A WRITABLE HOME, AND IT PRESENTS AS A BROKEN
+REPOSITORY.** The runner's container had only `/tmp` writable, so `npm install`
+died with *"Log files were not written due to an error writing to the
+directory: /root/.npm/_logs"* and exited non-zero on a project that installs
+perfectly well. `HOME` and `npm_config_cache` point inside the tmpfs now. And
+**`npm run`'s listing must not be scraped to detect a script** — grepping it
+matched nothing, so a project with a working `build` script was reported as
+having none and the job PASSED BY DOING NOTHING. A green run that ran nothing is
+the worst answer a runner can give; the manifest is parsed instead. Both found
+by running it, 2026-08-08.
+
+**A CHECK CANARY THAT UPDATES ZERO ROWS TESTS NOTHING.** 0060's constraint was
+canaried with `update asks set decision_point = $1 where id = (select id from
+asks limit 1)` — and `asks` was empty, so every statement affected no rows,
+evaluated no constraint, and reported all six values as ACCEPTED including
+`feature_development.made_up`. It looked like a CHECK that did not work; it was
+a canary that did not run. Re-done with real INSERTs inside a rolled-back
+transaction, it refuses a bare id, an unknown decision, a decision paired with
+the wrong line, an empty string and the uppercased form. Verify the canary
+touched a row before believing what it says about the constraint.
 
 **If a task appears to require changing a policy in `0001`–`0038`, stop and
 raise it.** Those encode decisions that took a full review to reach.
@@ -181,8 +302,38 @@ and the symptom is NOTHING: an MCP server that dies during startup is a silent
 red dot in Cline and a missing entry in Claude Desktop, so it reads as "Karant
 is broken" rather than "that command is not a real command". Until it is
 published the snippets point at a clone, and `mcp/` needs its own `npm install`
-because it is not hoisted to the root. Publishing is the fix; the clone
-instructions are the honest interim.
+because it is not hoisted to the root.
+
+**AND IT MUST NOT BE PUBLISHED PUBLICLY. KARANT IS PRIVATELY LICENSED.**
+Recorded 2026-08-07, and it corrects advice given earlier the same day: the
+recommendation was "publish it public, the code carries no secret", which was
+true about credentials and wrong about the question. `mcp/index.mjs` holds no
+key — it reads the token and URLs from the environment — but *carries no secret*
+is not *licensed for public distribution*, and `npm publish --access public` puts
+the source in a registry that mirrors, caches and indexes it. **npm unpublish is
+heavily restricted after 72 hours**, so that is close to irreversible.
+
+Deferred, not abandoned. When it happens it is a **private scoped package** (a
+paid npm org) or a private registry — and note what that costs, because it is
+the reason the clone route is not obviously worse: a private package puts an
+`npm login` back in front of every colleague, which is the friction publishing
+was meant to remove. The clone instructions are the honest interim and may turn
+out to be the honest permanent.
+
+`mcp/package.json` carries `"private": true`, so the constraint is enforced and
+not merely written down. Two things about verifying it:
+
+- **`npm publish --dry-run` DOES NOT EXERCISE THE GUARD.** It prints
+  `+ @karant/mcp@0.1.0` and exits 0, because dry-run never reaches the code that
+  refuses. Anybody checking this the obvious way will conclude the flag does
+  nothing — or worse, that publishing is fine.
+- **The refusal lives in `libnpmpublish`, not in npm's CLI.** npm 11.17.0's own
+  check is `if (workspace && manifest.private)` — workspaces only, and `mcp/` is
+  deliberately not one. What actually stops it is
+  `libnpmpublish/lib/publish.js`, whose FIRST statement is
+  `if (manifest.private) throw … EPRIVATE`, before any network call. Read
+  2026-08-07 rather than assumed; an authenticated publish was not run, because
+  that needs npm credentials.
 
 **Every export from a `"use server"` module must be an async function.** A
 `const` array exported beside the actions builds nothing — `Only async functions
@@ -443,6 +594,31 @@ Every generated `.md` and every completed run card carries:
 Karant reads documents and proposes approaches. It cannot execute code.
 ```
 
+**EXCEPT where Karant executed something, and then that banner is a lie.**
+`local-build.ts` runs `npm install` and `npm run build` in Karant's own process,
+so on such a run "not run" is ambiguous and "It cannot execute code" is false.
+Measured on run `14cf1399`, 2026-08-09: the delivered archive carried
+`build.log` at its root showing `next build` exit 0, **beside a README saying
+nothing had been built by anybody**. The banner had not drifted — the product
+changed underneath it, and `ai-draft-banner-verbatim` could not see it, because
+this file and the constant still agreed with each other while both were wrong.
+
+Those runs carry the second banner instead:
+
+```
+⚠ AI draft · not tested · not reviewed
+Karant ran a build for this, on the machine Karant itself was running on — see
+build.log for what it printed. Nobody has used it, no test suite exists, and a
+build that exits 0 is not evidence the software is correct or that the request
+was met.
+```
+
+It asserts **no outcome**, because a run can build several times before it is
+packaged and can be packaged at the rework ceiling with a failing build. Any
+wording claiming success would be false in both cases, and false in the
+flattering direction. Both blocks are pinned to `src/lib/ai/draft-banner.ts`
+character for character by `npm run guards`.
+
 ---
 
 ## Commands
@@ -476,11 +652,27 @@ npm run zip-checks     # 15 — the ZIP WRITER, read back by src/lib/ingest/zip.
                        #   Thai paths, CRC-32 check value, refusals
 npm run requirements-checks # 17 — clause -> requirement -> test attachment, and
                        #   0048. Generated tests NEVER land in test_cases
+npm run repo-checks    # 51 — the folder a run hands over: deliverables at the ROOT,
+                       #   README/.gitignore collisions keep BOTH sides, "how to run"
+                       #   derived from the manifest rather than assumed, and what the
+                       #   archive says about ITSELF — the banner follows whether
+                       #   Karant actually built, read out of build.log
+npm run runner-checks  # 31 — 0049 + 0059, BEHAVIOURAL. The ceiling AND the cage
+npm run buildability-checks # 73 — what reading generated code can prove. CANARIED
+                       #   against run 7450ad44 in BOTH states: reports the repo that
+                       #   failed `next build`, silent on the same repo three lines later
+                       #   — and against 764fce10, which BUILT GREEN and rendered
+                       #   unstyled, silent once the shadcn half a CLI writes is back
 npm run bundle-checks  # 28 — multi-file output: path escape, dangling <script src>
 npm run runner-checks  # 20 — 0049, BEHAVIOURAL. The ceiling AND the cage, and a
                        #   forged runner claim proving it buys nothing
 npm run factory-checks # 27 — now includes the writes that silently did nothing
                        #   until 0051. Counts rowCount, not just absence of error
+npm run provenance-checks # 16 — 0061, BEHAVIOURAL and rolled back. Karant's own
+                       #   output is never quotable; a client's document is untouched;
+                       #   a banner in the LAST chunk still un-quotes the whole
+                       #   document; and the trigger is disabled on purpose to prove
+                       #   every other PASS was the trigger and not a column default
 npm run connect-checks # 70 — MCP connections, join requests, the agent cage,
                        #   RLS policies, CROSS-TENANT isolation for both new tables,
                        #   and 0054's expiry: reason precedence, the column grants,

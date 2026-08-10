@@ -12,6 +12,8 @@ import { canOpenGate } from "@/lib/auth/clearance";
 import { GateCard } from "./GateCard";
 import { BriefEditor } from "./BriefEditor";
 
+import { BuildPanel } from "@/components/BuildPanel";
+
 export const dynamic = "force-dynamic";
 
 /**
@@ -101,7 +103,7 @@ export default async function RunPage({
 
   const [
     { data: gateRows }, { data: artifactRows }, { data: sw }, { data: prefs },
-    { data: reqRows }, { data: testRows }, { data: attachRows }, { data: jobRows },
+    { data: reqRows }, { data: testRows }, { data: attachRows },
   ] = await Promise.all([
       supabase.from("run_gates").select("stage, opened_at, detail")
         .eq("run_id", runId).order("id", { ascending: false }),
@@ -119,14 +121,25 @@ export default async function RunPage({
       supabase.from("run_attachments")
         .select("id, filename, byte_size, extract_note, extracted_text")
         .eq("run_id", runId).order("created_at"),
-      supabase.from("runner_jobs")
-        .select("id, state, summary, last_error, ended_at")
-        .eq("run_id", runId).order("created_at", { ascending: false }).limit(1),
     ]);
 
   const gates = gateRows ?? [];
   const stage = gates.length ? Number(gates[0].stage) : 1;
   const artifacts = (artifactRows ?? []).map(toArtifact);
+  /*
+    IS THERE ANYTHING TO BUILD?
+
+    `BUNDLE_SYSTEM` forbids a build step — "no bundler, no package manager …
+    plain HTML, CSS and JavaScript only" — because the Factory's deliverable is
+    opened from `file://`, possibly with no internet. So a Factory artifact
+    normally has NO package.json, and `npm run build` has nothing to do.
+
+    Measured on run 484ffffd: gate 5 offered "Build it", and pressing it
+    returned "there is no package.json" as a red banner whose own text said
+    "that is not a defect". An action that cannot apply should not be offered
+    at all, and the reason belongs on the gate rather than after the click.
+  */
+  const canBuild = artifacts.some((a) => a.stage === 4 && a.filename === "package.json");
   const verbose = (prefs?.guidance ?? "full") === "full";
 
   /*
@@ -283,19 +296,17 @@ export default async function RunPage({
         hasFailures={failed.length > 0}
         atEnd={stage >= GATE_COUNT}
         canBuildPackage={canBuildPackage}
+        canBuild={canBuild}
         openedGates={[...new Set(gates.map((g) => Number(g.stage)))].sort((a, b) => a - b)}
-        job={
-          jobRows?.[0]
-            ? {
-                state: String(jobRows[0].state),
-                reported: Number(
-                  (jobRows[0].summary as { reported?: number } | null)?.reported ?? 0,
-                ),
-              }
-            : null
-        }
       />
 
+
+      {/* What `npm run lint` and `npm run build` printed, once gate 5 has run
+          them. The same panel Factory V2 uses — two would drift, and drifting
+          is two answers to "did it build". */}
+      <div className="mt-6">
+        <BuildPanel runId={runId} />
+      </div>
 
       {/* At Draft, and only at Draft. Going back to gate 1 without this was a
           dead end: the card offered Continue and nothing else. */}

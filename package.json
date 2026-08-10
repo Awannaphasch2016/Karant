@@ -84,7 +84,11 @@
     "gate-engine-checks": "node --no-warnings scripts/s11-gate-engine-checks.mts",
     "requirements-checks": "node --no-warnings --env-file=.env.local scripts/s13-requirements-checks.mts",
     "bundle-checks": "node --no-warnings scripts/s14-bundle-checks.mts",
-    "runner-checks": "node --no-warnings --env-file=.env.local scripts/s15-runner-checks.mts"
+    "repo-checks": "node --no-warnings scripts/s16-repo-checks.mts",
+    "provenance-checks": "node --no-warnings scripts/s19-provenance-checks.mts",
+    "buildability-checks": "node --no-warnings scripts/s17-buildability-checks.mts",
+    "v2-requirements-checks": "node --no-warnings scripts/s18-v2-requirements-checks.mts",
+    "v2-loop-checks": "node --no-warnings scripts/s9-v2-loop-checks.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

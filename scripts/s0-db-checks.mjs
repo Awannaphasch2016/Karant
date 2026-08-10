@@ -30,6 +30,7 @@
  *   4. The extensions the schema depends on are actually installed.
  */
 
+import { readFile } from 'node:fs/promises'
 import pg from 'pg'
 
 // Loads .env.local. Must come before any process.env read below.
@@ -475,6 +476,52 @@ try {
               `${f.fn} is missing: ${EXPECTED_SEARCH_COLUMNS.filter((c) => !f.outs.includes(c)).join(', ')}\n` +
               `  it returns: ${f.outs.join(', ')}`)
             .join('\n'),
+  )
+
+  // -------------------------------------------------------------------------
+  // 9. WORKFLOW_ROWS matches the live CHECK on runs.workflow_row
+  //
+  // `src/lib/factory/config.ts` holds a copy of this list, and its own header
+  // says a copy drifts. This is the check that catches it, and it reads the
+  // constraint from `pg_constraint` rather than from the migration file — a
+  // migration that was written and never applied would otherwise agree with
+  // itself perfectly.
+  //
+  // The failure is not cosmetic in either direction. A value in Postgres and
+  // not in TypeScript renders RAW on the floor, because `isKnownRow` refuses to
+  // guess a label. A value in TypeScript and not in Postgres offers a
+  // production line on screen whose run is rejected at insert — and 0055 exists
+  // precisely because four such lines were in the model and not the schema.
+  // -------------------------------------------------------------------------
+  /* A plain path, not new URL(): line 39 shadows the global URL with the
+     connection string, so `new URL(...)` throws 'URL is not a constructor'.
+     npm runs this from the repo root. */
+  const configSrc = await readFile('src/lib/factory/config.ts', 'utf8')
+  const tsRows = [...(configSrc.match(/export const WORKFLOW_ROWS = \[([\s\S]*?)\] as const;/)?.[1] ?? '')
+    .matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort()
+
+  const { rows: wfCheck } = await client.query(`
+    select pg_get_constraintdef(oid) as def
+      from pg_constraint
+     where conrelid = 'runs'::regclass and conname = 'runs_workflow_row_check'`)
+  const dbRows = [...(wfCheck[0]?.def ?? '').matchAll(/'([a-z_]+)'/g)]
+    .map((m) => m[1]).sort()
+
+  const onlyDb = dbRows.filter((r) => !tsRows.includes(r))
+  const onlyTs = tsRows.filter((r) => !dbRows.includes(r))
+
+  record(
+    9,
+    'WORKFLOW_ROWS matches the live CHECK on runs.workflow_row',
+    wfCheck.length === 1 && dbRows.length > 0 && onlyDb.length === 0 && onlyTs.length === 0,
+    wfCheck.length !== 1
+      ? 'runs_workflow_row_check not found — 0055 may not be applied.'
+      : onlyDb.length === 0 && onlyTs.length === 0
+        ? `${dbRows.length} production lines, both lists agree.`
+        : [
+            onlyDb.length ? `in Postgres, not in config.ts: ${onlyDb.join(', ')} — the floor would render these RAW` : '',
+            onlyTs.length ? `in config.ts, not in Postgres: ${onlyTs.join(', ')} — a run on these is rejected at insert` : '',
+          ].filter(Boolean).join('\n'),
   )
 
   await client.query('rollback')

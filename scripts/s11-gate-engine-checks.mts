@@ -16,7 +16,7 @@
  *
  * Run: npm run gate-engine-checks
  */
-import { workflowOutputKey, isSafeArtifactName, toSafeStem } from "../src/lib/factory/key.ts";
+import { workflowOutputKey, isSafeArtifactName, isSafeArtifactPath, isSafeFolderName, toSafeStem } from "../src/lib/factory/key.ts";
 import { parseInputs } from "../src/lib/factory/inputs.ts";
 import { runAssertions, requiredStringsFrom, allPassed } from "../src/lib/factory/assert.ts";
 import { substitute, mediaTypeFor, isFactoryArchive, ARCHIVE_MEDIA_TYPE } from "../src/lib/factory/formats.ts";
@@ -44,7 +44,6 @@ check("a plain name builds an org-scoped key",
 for (const [label, name] of [
   ["traversal", "../../other-org/secret.txt"],
   ["a bare ..", "..txt"],
-  ["a forward slash", "a/b.txt"],
   ["a backslash", "a\\b.txt"],
   ["a leading dot", ".hidden.txt"],
   ["no extension", "greeting"],
@@ -60,6 +59,40 @@ for (const [label, name] of [
 check("refuses a space before the extension", throws(() => workflowOutputKey(ORG, RUN, "greeting .html")),
   '"greeting .html" — typed by a person, accepted until it was not');
 check("...and any other whitespace", !isSafeArtifactName("a\tb.md") && !isSafeArtifactName("a b.md"));
+
+/* -------------------------------------------------------------------------
+   A DERIVED PATH MAY HAVE DIRECTORIES. A TYPED NAME MAY NOT.
+
+   `refuses a forward slash` used to sit in the list above, and it was wrong in
+   a way that stopped a real run: `validateBundle` accepts four segments deep
+   because an application has a `css/` directory, while this refused every one
+   of them. A live run died at "Refusing to build a workflow key from an unsafe
+   filename: css/styles.css" — a path that was never unsafe. 2026-08-08.
+
+   The rule is split, not weakened. The NAME rule still refuses a slash, which
+   is what guards a filename a person typed; the PATH rule adds a narrow
+   directory grammar and hands the last segment straight back to it.
+   ------------------------------------------------------------------------- */
+for (const good of ["css/styles.css", "index.html", "js/app/main.js", "src/app/components/ui/forms/Input.tsx"]) {
+  check(`accepts the derived path ${good}`, isSafeArtifactPath(good)
+    && workflowOutputKey(ORG, RUN, good) === `workflow-output/${ORG}/${RUN}/${good}`);
+}
+for (const [label, bad] of [
+  ["traversal inside a path", "css/../../x.js"],
+  ["a traversal tail", "css/styles.css/../../../x.html"],
+  ["an absolute path", "/etc/passwd"],
+  ["a hidden file in a directory", "dir/.hidden.js"],
+  ["a directory with no file extension", "noext/file"],
+  ["more than six segments", "a/b/c/d/e/f/g.js"],
+  ["whitespace anywhere in it", "css/my file.css"],
+] as const) {
+  check(`refuses ${label}`, throws(() => workflowOutputKey(ORG, RUN, bad)), JSON.stringify(bad));
+}
+/* CANARY. If this ever passes, the two rules have been merged and a form that
+   takes a filename will accept a directory. */
+check("CANARY: the TYPED-name rule still refuses a slash",
+  !isSafeArtifactName("css/styles.css"),
+  "isSafeArtifactName guards what a person typed and must not learn about paths");
 
 check("refuses a malformed org id", throws(() => workflowOutputKey("not-a-uuid", RUN, "a.txt")));
 check("refuses a malformed run id", throws(() => workflowOutputKey(ORG, "nope", "a.txt")));
@@ -87,6 +120,36 @@ check("a Thai filename reduces to something safe, never to nothing",
 check("CANARY: a clean stem is left alone",
   toSafeStem("report-2026.md") === "report-2026",
   "if this mangled a good name, the checks above would pass for the wrong reason");
+
+console.log("\nThe folder name a person typed\n");
+
+/* VALIDATED, not sanitised — CLAUDE.md's split. Somebody is at a keyboard and
+   can be told which character is wrong; repairing it silently would hand them
+   a download named something they did not ask for. The same predicate runs in
+   the form, in `startRun`, and as 0058's CHECK. */
+for (const good of ["my-app", "csv_totals.v2", "a", "Repo-2026", "x".repeat(60)]) {
+  check(`accepts ${JSON.stringify(good.slice(0, 20))}`, isSafeFolderName(good));
+}
+for (const [label, bad] of [
+  ["a space", "my app"],
+  ["a slash", "my/app"],
+  ["traversal", "../etc"],
+  ["a leading dot", ".hidden"],
+  ["a leading dash", "-leading"],
+  ["a doubled dot anywhere", "a..b"],
+  ["61 characters", "x".repeat(61)],
+  ["nothing at all", ""], // guard-allow:no-empty-tail-separator — a fixture, not a splitter ladder
+  ["a Thai name", "คำ"],
+] as const) {
+  check(`refuses ${label}`, !isSafeFolderName(bad), JSON.stringify(bad.slice(0, 20)));
+}
+/* The archive is `<folder>.zip`, so a name this accepts must survive the rule
+   that names the FILE. If the two ever disagree, a name the form accepted
+   throws at pack time — with no field to attach the error to. */
+check("CANARY: an accepted folder name yields an accepted archive name",
+  ["my-app", "csv_totals.v2", "Repo-2026"].every((n) => isSafeArtifactName(`${n}.zip`)),
+  "isSafeFolderName and isSafeArtifactName must agree about the stem");
+
 
 console.log("\nThe brief a person typed\n");
 

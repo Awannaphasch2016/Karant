@@ -503,7 +503,8 @@ export type ComponentId =
   | "vision_caption"
   | "table_extract"
   | "embedding"
-  | "answer";
+  | "answer"
+  | "factory_v2";
 
 export interface AiComponent {
   id: ComponentId;
@@ -541,6 +542,43 @@ export interface AiComponent {
 }
 
 export const AI_COMPONENTS: readonly AiComponent[] = [
+  {
+    id: "factory_v2",
+    /*
+      `step` cross-references prompt/karant-agents.html, and this component is
+      not in it — the workflow agent came from the Grand Unified Human Work
+      Model, not the ingest pipeline. Saying "V2" is honest about that; putting
+      a plausible number here would point a reader at a step that says something
+      else.
+    */
+    step: "V2",
+    label: "Workflow Agent",
+    purpose:
+      "Runs a production line's eleven cognitive stations for one brief, and stops at the decision points a person owns — three of eleven on Feature Development. It drafts; it executes nothing. Whatever it produces has not been built, run or tested, and the run card says so.",
+    capability: "text",
+    /*
+      Sonnet rather than Haiku or Opus. The stations that call a model are the
+      reasoning ones — interpret a brief, weigh trade-offs, propose an approach —
+      which Haiku is thin for, and Opus prices per station across eleven of them.
+      An org that disagrees changes it in /admin; that is what this row is for.
+    */
+    defaultModelId: "openrouter-claude-sonnet-5",
+    /*
+      READY as of the station calls landing. It was `not_ready` while the picker
+      stored a choice nothing spent — marking it ready then would have claimed a
+      path that was not wired, and `assertReady` exists so that claim is enforced
+      at the point of spend rather than rendered in a UI.
+
+      What it is ready TO DO is draft. It still runs nothing.
+    */
+    readiness: "ready",
+    /*
+      Null, not a guess. Nothing has run, so there is no measured figure — and
+      every other number in this file was measured. A plausible estimate here
+      would be the only invented one.
+    */
+    costPerProjectUsd: null,
+  },
   {
     id: "ocr",
     step: "7",
@@ -705,6 +743,34 @@ export function acceptedCapabilities(component: AiComponent): readonly Capabilit
 export function modelAccepted(component: AiComponent, model: Model): boolean {
   const accepted = acceptedCapabilities(component);
   return model.capabilities.some((c) => accepted.includes(c));
+}
+
+/**
+ * Is this a Claude model?
+ *
+ * -----------------------------------------------------------------------------
+ * DERIVED, NEVER A LIST OF IDS
+ * -----------------------------------------------------------------------------
+ *
+ * Factory V2 offers "produce a CLAUDE.md" only when a Claude model is running
+ * the line, and the obvious implementation is a set of ids. That set would be
+ * a fourth place a model id lives, and it would be WRONG the day somebody adds
+ * `claude-opus-6` — silently, by omission, which is the failure mode where the
+ * checkbox greys out for a model that is plainly Claude and nothing explains it.
+ *
+ * Two routes reach the same weights and they do not look alike:
+ *
+ *   direct      provider `anthropic`, apiName `claude-sonnet-5`
+ *   OpenRouter  provider `openrouter`, apiName `anthropic/claude-sonnet-5`
+ *
+ * so the test is the provider OR the vendor prefix on the wire name — both read
+ * off the catalogue row, which is the one place a model is described.
+ *
+ * `apiName` and not `label`: the label is prose for a picker and nothing stops
+ * it being reworded. The wire name is the thing the vendor answers to.
+ */
+export function isClaudeModel(model: Pick<Model, "provider" | "apiName">): boolean {
+  return model.provider === "anthropic" || model.apiName.startsWith("anthropic/");
 }
 
 export function modelsFor(componentId: ComponentId): Model[] {

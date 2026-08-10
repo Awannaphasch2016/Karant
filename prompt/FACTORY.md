@@ -50,6 +50,14 @@ hold to:
 > specification, planning, acceptance criteria — the documents a client signs.
 > The back half runs in the client's own CI, on the client's own hardware.
 
+> **AMENDED 2026-08-09.** That is still the honest position for the deployed
+> product, and the paragraph above about Vercel is still literally true. But
+> **Factory V2 emits a repository and compiles it**, which is the back half, and
+> it does so by running in Karant's own process in development rather than by
+> closing the gap this section calls unclosable. The sentence "Karant cannot
+> qualify and never will" was written about the environment and has been read
+> since as a statement about the product. §17 says what actually exists.
+
 For a Thai government software house that is not a consolation prize. The front
 half is where these projects lose money: a TOR clause nobody traced becomes a
 dispute eighteen months later, and no CI pipeline in the world catches it.
@@ -163,12 +171,30 @@ output types when they are product lines. `documentation` fits.)*
 A label derived from what a segment produced. Drives the dot ribbon and
 `run_events.function_id`. **Authorises nothing.**
 
-Also referenced but never defined anywhere in the repo: `asks.decision_point`,
-described in `0001` as "the closed 17-value vocabulary from the
-workflow/decision-point table". The column has **no `CHECK`**, so the
-vocabulary is not enforced and the table it refers to does not exist in
-`prompt/`. Flagged here rather than invented — someone needs to either write it
-down or drop the reference.
+~~Also referenced but never defined anywhere in the repo: `asks.decision_point`~~
+**Written down and enforced, 2026-08-09 — `0060`.**
+
+`0001` described it as "the closed 17-value vocabulary from the
+workflow/decision-point table". Two things were wrong with that. The table did
+not exist; and **it is not seventeen, it is twenty-nine** — counted from the
+source model itself and independently from `src/lib/factory/v2-model.ts`, which
+encodes it. The two agree value for value.
+
+The stored form is `<production line>.<decision>`, which is what
+`supabase/seed.sql` has always written and what `find_precedent` needs: it keys
+on this column to answer "have we decided this before?", and an approval on a
+code review is not the same question as an approval anywhere else. Each
+decision belongs to exactly one line, so the compound form adds no ambiguity.
+
+NULL stays legal and means "no decision point applies" — `karant_raise_loop_ask`
+leaves it null because a stalled Execute loop is not one of the twenty-nine
+decisions a person makes on a production line, and picking the nearest would be
+inventing a classification to satisfy a column.
+
+`0001`'s comment is left as it was: rewriting applied history is worse than a
+stale comment one file away from the constraint that corrects it. The
+correction lives on the column, where anybody reading the live schema meets it.
+`npm run guards` keeps the CHECK and `v2-model.ts` in step.
 
 ---
 
@@ -360,6 +386,15 @@ wrong *in the way that matters to this product*. `extractPdf()` and
 compiling anything, or confirming a claim is true. Formats and claims Karant
 cannot verify must say so in the generated `README.md`.
 
+> **AMENDED 2026-08-09 — compiling is no longer on that list, in development.**
+> `src/lib/factory/local-build.ts` runs `npm install` and `npm run build` in
+> Karant's own process, at Factory V2's station 9 and at the Factory's gate 5.
+> It refuses on Vercel and says why, so the paragraph above is still true of
+> everything in production — but it is false of a development run, and this
+> section stated it as a property of the product rather than of the
+> environment. **Running a test suite and confirming a claim is true remain
+> off the list, permanently.** §17.
+
 Every generated `.md` and every completed run card carries, unmodified:
 
 ```
@@ -401,6 +436,29 @@ Concretely, and for review rather than as a decision:
   the factory controls, never from anything a model wrote
 
 If this is not solved before `.docx` output ships, do not ship `.docx` output.
+
+> **SOLVED 2026-08-09, in `0061` — and it had already shipped.** Factory V2 has
+> been handing over a ZIP of six to ten AI-written `.md` files for weeks while
+> `citable = false` was set for OCR-without-coordinates and captions and
+> nothing else. The sentence above was written as a condition and read as a
+> plan.
+>
+> The mechanism is not the one proposed here. "Set it from the R2 key prefix
+> and the artifact row" cannot reach the real route: nobody ingests by R2 key —
+> a person downloads the archive, unzips it and uploads `docs/06-decide.md` as
+> an ordinary file, and by then the only evidence is in the bytes. **The bytes
+> carry it**, because every `.md` Karant composes opens with the AI-draft
+> banner. The hash rule is kept as a second, narrower one; it does not fire on
+> the archived copy, because `composeRepo` prepends the banner and that changes
+> the digest.
+>
+> An AFTER INSERT **statement** trigger on `chunks` — so the decision sees every
+> chunk at once and does not depend on chunk 0 arriving first — sets
+> `documents.origin = 'karant_generated'` and forces `citable = false` on every
+> chunk of that document. `cite.ts` already drops an uncitable chunk with the
+> reason `not_citable`. Existing rows were reclassified in the same migration.
+> `npm run provenance-checks` — 16, behavioural, rolled back, and canaried by
+> disabling the trigger and watching the same document come back quotable.
 
 ---
 
@@ -664,14 +722,30 @@ rather than in conversation.
    silently dropped everything below `src/app/(app)/mcp/`. The four it hid were
    the four that matter most: two write `org_id` into a row, and two choose an
    R2 key prefix. A truncated search reads exactly like an exhaustive one.
+5. **"Karant cannot qualify and never will" was about the ENVIRONMENT, and has
+   been read as being about the product.** §1. Factory V2 emits a repository
+   and compiles it — the back half — by running in Karant's own process in
+   development. Vercel is unchanged and the refusal there is explicit. §17.
+6. **§8's "validate can never mean compiling anything" is false in
+   development.** Corrected in place, 2026-08-09. Running a test suite and
+   confirming a claim is true remain permanently off that list.
+7. **This document did not know Factory V2 existed.** Two live subsystems
+   sharing the word "factory", and no paragraph reconciling them, for as long
+   as V2 has been running. §17. That is the same failure this file was written
+   to fix one level up — `runs.workflow_row` and `runs.current_function` were
+   live, encoded in `0001`, wired to a UI, and undocumented.
 
 ---
 
 ## 15. What this document does not decide
 
+- **Whether Factory V2's stops should become real gates.** §17. It needs a
+  `run_gates.stage` that can express 11 stations, and that is a schema change
+  to a table whose cage has no escape clause.
 - Whether `.docx` ships at all, and if so whether §9 is solved first.
 - What happens to a run whose gate ask hits its 72-hour `deadline`.
-- The 17-value `decision_point` vocabulary: write it down or drop the reference.
+- ~~The 17-value `decision_point` vocabulary: write it down or drop the reference.~~
+  **Done, `0060`** — and it is twenty-nine, not seventeen. See section 4.
 - Whether every role gets all six production lines. `incident_response` and
   `code_review` on a live client system are not obviously junior work, and
   `runs` has no clearance column today. Gating them would be new policy.
@@ -746,6 +820,78 @@ build an archive, store it through a presigned PUT, read it back, parse it with
 `src/lib/ingest/zip.ts`, delete it. Byte-for-byte identical.
 
 ---
+
+## 17. Factory V2 is a second machine, and this document did not know it existed
+
+Written 2026-08-09, prompted by a question that should have been asked months
+earlier: *does Factory V2 align with the concept of a Software Factory?*
+Grepping this file for `Factory V2`, `factory-v2` or `local-build` returned
+**nothing**, in 772 lines that own the word "factory". Two live subsystems, one
+vocabulary, and no paragraph reconciling them.
+
+### They are not the same machine
+
+| | **the Factory** (§§1–16) | **Factory V2** |
+|---|---|---|
+| route | `/factory/[orgSlug]` | `/factory-v2` |
+| unit of progress | 8 **gates** | 11 **stations** |
+| authority | `run_gates` — agent cage, clearance ≥ 20, `opened_by = auth.uid()` | none. `run_events`, typed `gate.opened` |
+| emits | documents — `.md`, `.html`, and the ZIP tier | **a repository**, plus `docs/` |
+| verification | assert properties of the artifact (§8) | `buildability.ts` reads the files, then `npm install && npm run build` actually runs |
+
+### V2 has stops, not gates, and the word is load-bearing
+
+§2 spends its whole length distinguishing a LABEL from an AUTHORITY, and ends:
+
+> A gate is opened by a human, or it is not opened.
+
+**Factory V2 never writes `run_gates`.** `recordDecision` inserts a `run_events`
+row and its header says why: writing a gate from that page would mean a
+demonstration surface could open a Factory gate, and 0047 gave that table the
+only agent cage in the schema with no escape clause.
+
+That was the right call and it has a consequence nobody wrote down: **by this
+document's own definition, a V2 run passes through no gates at all.** Its stops
+are real — RLS refuses the advance below clearance 20, and the refusal is
+reported rather than swallowed — but they are on the label side of §2's line.
+
+So: **the interface may say a person decided; it may not say a gate was
+opened.** The delivered `README.md` said "a person decided at every gate the
+line carries" until this section was written, and now says decision point. If
+V2's stops are ever to become gates, `run_gates.stage` is 1–8 and V2 has 11
+stations — the mapping does not exist, and inventing one would corrupt the
+Factory's own audit meaning. That is a schema decision, not a copy change.
+
+### What V2 does have, measured against §1's four properties
+
+| property | the Factory | Factory V2 |
+|---|---|---|
+| raw-material inspection | the coverage gate, before retrieval | **no.** The raw material is a sentence somebody typed. `v2-requirements.ts` quotes obligations verbatim from the brief or drops them — there is no document behind a brief |
+| provenance on every unit | `cite.ts` | partial. Every station note is stored and travels in the archive, and since 2026-08-09 each one says whether a model or a person wrote it |
+| a fuse | budget, `no_progress_iterations`, `open_items` | yes — plus `MAX_REWORK_LAPS` on the Execute↔Verify loop |
+| scoped material | RLS | yes |
+
+Three of four. The missing one is the first, and it is the one §1 calls the
+thing that makes this a factory rather than a chat wrapper.
+
+### §9 was unsolved for V2, which ships more of what §9 is about
+
+§9 says a factory artifact ingested back into a project becomes quotable
+evidence, and ends: *"If this is not solved before `.docx` output ships, do not
+ship `.docx` output."* V2 ships a ZIP containing six to ten AI-written `.md`
+files, and nothing linked a factory artifact to `citable = false` — grepped
+2026-08-09, the flag was set for OCR-without-coordinates and captions and
+nothing else.
+
+**Closed the same day, in `0061`.** The signal is the AI-draft banner in the
+text, because that is what survives the download-unzip-upload route a person
+actually takes. See the amendment in §9.
+
+### The honest one-line position
+
+**The Factory is a document line with human authority. Factory V2 is a
+software line with human stops.** Both are real, neither is the other, and
+until this section existed the product used one word for both.
 
 ```
 ⚠ AI draft · not run · not tested · not reviewed

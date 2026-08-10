@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getT } from "@/lib/i18n/dictionary";
+import { getT, labelOrRaw } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
 
@@ -95,8 +95,25 @@ export default async function AsksPage() {
                   <p className="mt-1.5 font-semibold" lang="th">
                     {(a.headline as string) ?? t("asks.untitled")}
                   </p>
+                  {/*
+                    NOT `lang="th"`. A decision point is a machine value —
+                    `feature_development.design_tradeoffs` — and marking ASCII
+                    as Thai tells a screen reader to pronounce it as Thai. The
+                    headline above may genuinely be Thai; this never is.
+
+                    Labelled through the SAME 29 strings the V2 chooser uses,
+                    and printing the raw value when a build has not heard of it:
+                    an unlisted value is a schema change, and inventing wording
+                    for it would hide that. CLAUDE.md.
+                  */}
                   {a.decision_point && (
-                    <p className="text-sm k-muted mt-0.5" lang="th">{a.decision_point as string}</p>
+                    <p className="text-sm k-muted mt-0.5">
+                      {labelOrRaw(
+                        t,
+                        `factoryV2.decision.${(a.decision_point as string).split(".").pop()}`,
+                        a.decision_point as string,
+                      )}
+                    </p>
                   )}
                 </li>
               );
