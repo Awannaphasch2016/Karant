@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/dictionary";
+import { BUILD_LOG_NAME, MEDIA_TYPES } from "@/lib/factory/formats";
 import { putArtifact } from "@/lib/factory/engine";
 import { presignedGet } from "@/lib/factory/read";
 import { buildLocally, buildAvailability } from "@/lib/factory/local-build";
@@ -90,15 +91,15 @@ export async function buildAtGateFive(runId: string): Promise<DispatchResult> {
   */
   if (outcome.log) {
     try {
-      const put = await putArtifact(run.org_id as string, runId, "build.log", outcome.log);
+      const put = await putArtifact(run.org_id as string, runId, BUILD_LOG_NAME, outcome.log);
       await supabase.from("workflow_artifacts")
-        .delete().eq("run_id", runId).eq("filename", "build.log");
+        .delete().eq("run_id", runId).eq("filename", BUILD_LOG_NAME);
       await supabase.from("workflow_artifacts").insert({
         org_id: run.org_id,
         run_id: runId,
         stage: 5,
-        filename: "build.log",
-        media_type: "text/plain; charset=utf-8",
+        filename: BUILD_LOG_NAME,
+        media_type: MEDIA_TYPES[".log"],
         byte_size: put.bytes,
         sha256: put.sha256,
         r2_key: put.r2Key,
