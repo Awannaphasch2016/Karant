@@ -724,6 +724,7 @@ export type Database = {
           last_error: string | null
           mime: string | null
           org_id: string
+          origin: string
           page_count: number | null
           parent_archive_id: string | null
           project_id: string
@@ -757,6 +758,7 @@ export type Database = {
           last_error?: string | null
           mime?: string | null
           org_id: string
+          origin?: string
           page_count?: number | null
           parent_archive_id?: string | null
           project_id: string
@@ -790,6 +792,7 @@ export type Database = {
           last_error?: string | null
           mime?: string | null
           org_id?: string
+          origin?: string
           page_count?: number | null
           parent_archive_id?: string | null
           project_id?: string
@@ -1912,6 +1915,7 @@ export type Database = {
           no_progress_iterations: number
           open_items: Json
           org_id: string
+          output_name: string | null
           pending_ask_id: string | null
           project_id: string
           prompt: string
@@ -1920,6 +1924,7 @@ export type Database = {
           status: string
           tokens_in: number
           tokens_out: number
+          wants_claude_md: boolean
           workflow_row: string | null
         }
         Insert: {
@@ -1936,6 +1941,7 @@ export type Database = {
           no_progress_iterations?: number
           open_items?: Json
           org_id: string
+          output_name?: string | null
           pending_ask_id?: string | null
           project_id: string
           prompt: string
@@ -1944,6 +1950,7 @@ export type Database = {
           status?: string
           tokens_in?: number
           tokens_out?: number
+          wants_claude_md?: boolean
           workflow_row?: string | null
         }
         Update: {
@@ -1960,6 +1967,7 @@ export type Database = {
           no_progress_iterations?: number
           open_items?: Json
           org_id?: string
+          output_name?: string | null
           pending_ask_id?: string | null
           project_id?: string
           prompt?: string
@@ -1968,6 +1976,7 @@ export type Database = {
           status?: string
           tokens_in?: number
           tokens_out?: number
+          wants_claude_md?: boolean
           workflow_row?: string | null
         }
         Relationships: [
@@ -2650,6 +2659,13 @@ export type Database = {
       karant_extraction_lease: { Args: never; Returns: string }
       karant_lock_down_routines: { Args: never; Returns: number }
       karant_max_attempts: { Args: never; Returns: number }
+      karant_raise_loop_ask: {
+        Args: { p_run_id: string }
+        Returns: {
+          already_open: boolean
+          ask_id: string
+        }[]
+      }
       karant_runner_id: { Args: never; Returns: string }
       karant_search: {
         Args: {
@@ -2852,6 +2868,7 @@ export type Database = {
           source_key: string
         }[]
       }
+      runner_job_log: { Args: { p_job_id: string }; Returns: string }
       runner_job_source: { Args: { p_job_id: string }; Returns: string }
       runner_post_result: {
         Args: {

@@ -8,6 +8,47 @@ this one is a design for review. Every schema fragment is a draft.
 
 ---
 
+## 0. Superseded for Factory V2, 2026-08-09
+
+**Factory V2 no longer uses a runner.** It runs `npm run lint` and
+`npm run build` in Karant's own process, at station 9, on whatever machine
+Karant is running on — `src/lib/factory/local-build.ts`.
+
+Why the change: nobody ever registered a runner. Every V2 run therefore carried
+a panel reading *"queued — nothing has run and nothing will"*, which is an
+accurate sentence about a feature that had never once worked. The registration
+ceremony — an ordinary account for the machine, added as a junior with no
+projects, a `krnr_v1` token — was the friction that stopped it happening, and
+the isolation it bought was not being paid for by anybody.
+
+**The trade is stated plainly.** There is no container now, so `npm install`
+runs registry scripts and the generated code runs as whoever started Karant.
+That is a reasonable call on a developer's own laptop and it is the call this
+project has made; it is refused outright on Vercel, and off by default anywhere
+that is not `NODE_ENV=development`. A refusal is REPORTED, never silent.
+
+**What is unchanged:** §7. A zero exit says what some commands returned, never
+that the software is correct, and `guards`' `build-result-is-not-a-verdict`
+enforces that in the copy.
+
+**Superseded EVERYWHERE as of the same day.** The Factory's gate-5 dispatch was
+the last caller and now builds the same way, so the daemon, `/api/runner/*`,
+the admin registration panel and `runner-checks` are DELETED. Nothing in the
+application queues a `runner_jobs` row any more.
+
+**The schema stays** — `0049`–`0053` and `0059` are applied history and
+rewriting that is worse than carrying unused tables. **And so does everything
+below**, because the design is still correct: it is the answer for a customer
+who needs generated code that cannot reach their filesystem, and §11's sandbox
+gate is still the answer for one who cannot run a container. Reinstating it is
+a matter of restoring deleted files against a schema that never went away.
+
+What replaced it is strictly weaker in isolation and strictly stronger in
+existing. That trade was made deliberately and is recorded here so nobody has
+to guess whether it was noticed.
+
+---
+
 ## Provenance
 
 | claim | how it was established |
@@ -187,7 +228,7 @@ API key, or any customer credential.
 
 | rule | why |
 |---|---|
-| **No network egress** from the container by default | a calculator does not need the internet; `npm install` hits a pinned internal mirror or a vendored lockfile |
+| **No network egress while generated code RUNS** — see the amendment below | model-written code with internet access inside a customer network is the thing this design exists to avoid |
 | **Disposable per job** | no shared volume, no reused container, no cache that one job can poison for the next |
 | **Hard wall-clock and memory caps** | a killed job is a *result* — `failed`, with the output so far — never a hang |
 | **One job shape only**: install · typecheck · test · report | no deploys, no migrations, no shell. The moment it does arbitrary things you operate a remote code execution service inside your clients' networks |
@@ -196,6 +237,45 @@ API key, or any customer credential.
 **Non-negotiable:** the runner is not a general-purpose agent. If a future
 requirement needs it to do something else, that is a new job type with its own
 review, not a flag on this one.
+
+### Amendment, 2026-08-08 — the install phase has network, the run phase does not
+
+This section originally said *no network egress from the container*, full stop,
+and §12 listed the consequence as undecided. It had to be decided, because
+`--network=none` with `npm install --offline` and no warm cache cannot resolve
+`next`, `react` or anything else — so a generated repository could never
+install, and **every job failed at step one for a reason that had nothing to do
+with the code**.
+
+The job now runs as two disposable containers:
+
+| phase | network | what it does |
+|---|---|---|
+| 1 install | **on**, plus `--ignore-scripts` | resolves dependencies into a named volume. `--ignore-scripts` matters precisely because this is the phase with egress: a `postinstall` hook is arbitrary code from the registry |
+| 2 build + test | **`--network=none`** | `npm run build`, then `npm test`, over the tree phase 1 produced |
+
+**What §6 was protecting is intact: model-written code never executes with
+network access.** What changed is that *resolving* a dependency is no longer
+treated as the same act as *running* one. Vendoring remains safer and remains
+more work; this is the honest interim and it is written here rather than
+discovered later in a flag.
+
+Two things were measured while building it, and both are container flags rather
+than anything about the code:
+
+- **`--read-only` denies npm a writable home.** `npm install` fails with
+  *"Log files were not written due to an error writing to the directory:
+  /root/.npm/_logs"* and exits non-zero on a project that installs perfectly
+  well. `HOME` and `npm_config_cache` now point inside the tmpfs.
+- **`npm run` output must not be scraped to detect a script.** Grepping that
+  listing matched nothing, so a project with a working `build` script was
+  reported as having none and the job passed **by doing nothing at all**. A
+  green run that ran nothing is the worst answer a runner can give. The
+  manifest is parsed instead.
+
+Verified 2026-08-08 against the repository from run `7450ad44`: phase 1
+installed 106 packages, phase 2 ran `next build` to exit 0 with
+`--network=none` and `--read-only`.
 
 ---
 
@@ -420,8 +500,10 @@ generated suite and a delivered one can be read side by side.
 ## 12. What this document does not decide
 
 - Which container image, and who maintains its pinned toolchain.
-- Whether `npm install` is allowed at all, or whether the factory must vendor
-  dependencies into the archive. Vendoring is safer and more work.
+- ~~Whether `npm install` is allowed at all, or whether the factory must vendor
+  dependencies into the archive.~~ **Decided 2026-08-08** — install has network
+  and `--ignore-scripts`, execution has none. See the amendment in §6. Vendoring
+  is still the safer answer and is still more work.
 - What happens to a job whose run is deleted mid-flight.
 - Whether a runner may be shared across orgs. **Default no** — one runner, one
   org, until somebody argues otherwise with a threat model.
@@ -447,9 +529,16 @@ generated suite and a delivered one can be read side by side.
    `npm run runner-checks`: 20/20, behavioural. Neither `0001`–`0038` item was
    needed after all: §11b moved generated tests to `run_tests`, which 0048
    already grants a runner somewhere to write.
-3. **The reference runner (D)**, and `runner-checks` alongside it: a real job
-   claimed by a real runner principal, a forged GUC proving it buys nothing, and
-   a canary that a legitimate claim still succeeds.
+3. ~~**The reference runner (D)**~~ **Written 2026-08-08.** `runner/index.mjs`
+   claims, downloads, executes in two phases, uploads its log and posts back.
+   `0059` added `runner_job_log()` because 0049's `runner_post_result` accepted
+   a `p_log_key` VERBATIM — a runner could have named an object in another
+   org's namespace and had Karant sign a read of it and render it as this job's
+   log. The key is derived from the job's own org and run now, and
+   `runner_post_result` no longer writes it at all.
+   **Not yet exercised end to end:** registering a runner needs an ordinary
+   account for the machine, which nobody has created. The two container phases
+   were verified directly against a real generated repository.
 4. ~~**The sandbox transport (B)**~~ Gated 2026-08-07, `0053`. Same
    `runner_jobs`; `runner_claim_job` refuses a `sandbox` runner outright unless
    the org has acknowledged, and dispatch additionally requires the CURRENT
@@ -457,7 +546,12 @@ generated suite and a delivered one can be read side by side.
    integration against an account nobody has is speculation, and the half that
    matters is the gate. `runner-checks` proves a sandbox is refused
    unacknowledged and claims once agreed.
-5. **The honesty amendment**, in the same change as 3 — never after.
+5. ~~**The honesty amendment**~~ **Shipped with 3, 2026-08-08.** `no-overclaim`
+   gained the runner-era vocabulary — *it builds*, *compiles cleanly*, *runs
+   correctly*, *tests are green*. And a second guard,
+   `runner-result-names-who`, catches the opposite failure that no word list
+   can: copy that is technically neutral and still attributes the result to
+   nobody. Both canaried.
 6. **Gate 5 goes asynchronous**, and the matrix lands on `/factory`.
 
 Step 1 is where to start, and it is worth shipping even if steps 2–5 never

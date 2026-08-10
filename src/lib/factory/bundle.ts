@@ -63,8 +63,22 @@ export type ValidatedBundle = {
 };
 
 /** One directory deep is a real layout; five is a model padding. */
-const MAX_DEPTH = 4;
-const MAX_FILES = 40;
+/*
+  RAISED FROM 4 AND 40 ON 2026-08-08, for a real project rather than a page.
+
+  Those numbers fitted the Factory's deliverable — a document, or a small
+  self-contained page. Factory V2 produces a REPOSITORY, and an ordinary
+  Next.js layout goes deeper and wider than that: `src/app/components/ui/x.tsx`
+  is five segments, and a project with config, styles, components and tests
+  passes forty files without padding.
+
+  Still bounded, and for the same reason as before: the depth stops a model
+  burying an object where nobody will look for it, and the count stops one brief
+  producing an archive nobody will read. What changed is the shape being
+  produced, not the intent.
+*/
+const MAX_DEPTH = 6;
+const MAX_FILES = 80;
 /** Generous for hand-written source, small enough that one file cannot blow the archive. */
 const MAX_FILE_BYTES = 256 * 1024;
 
