@@ -29,9 +29,9 @@ any mode has run.
 
 | Mode | State | Procedure |
 |---|---|---|
-| `intake` | built — proposes only; the write step ships next slice | [intake.md](intake.md) |
-| `frontier` | not built. Say exactly that; never improvise an answer | — |
-| `render` | not built. Say exactly that | — |
+| `intake` | built — full spine: propose → confirm → write | [intake.md](intake.md) |
+| `frontier` | built — read-only | [frontier.md](frontier.md) |
+| `render` | built — runs last in any writing plan | [render.md](render.md) |
 | `sweep` | deferred by design (spec: Nordize/karant#49) | — |
 
 ## The four-way classification

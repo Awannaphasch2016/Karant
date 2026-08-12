@@ -1,9 +1,9 @@
-# intake — brain-dump in, classified proposal out
+# intake — brain-dump in, confirmed graph changes out
 
-Turns unstructured input into proposed graph changes. **This slice ends at the
-printed proposal — the proposal IS the deliverable.** The confirm-and-write
-steps ship next slice; until then, a request to "just file it" gets the
-proposal plus one line saying the write step is not built yet.
+Turns unstructured input into graph changes that a sponsor has approved item
+by item. The proposal (step 5) is always produced; steps 6–7 run only when a
+sponsor is present to confirm — no sponsor in the conversation means the run
+ends at the proposal, stated plainly.
 
 ## Steps
 
@@ -24,3 +24,13 @@ proposal plus one line saying the write step is not built yet.
 5. **Print the proposal table.** One row per item: item → verdict → evidence.
    Done when: every step-2 item appears in exactly one row, drops included —
    a silent drop is the one output this mode must never produce.
+6. **The confirm gate.** Present the itemised screen to the sponsor: per
+   writable item, its destination, exact labels, and match evidence. The
+   sponsor OKs, edits, or vetoes **per item**; silence is not consent, and a
+   partial OK writes only the OK'd items. Done when: every writable item has
+   an explicit verdict from the sponsor.
+7. **Write, then prove.** Execute each confirmed item through the write
+   operations in [tracker-ops.md](tracker-ops.md), pasting each op's output.
+   Then re-read the graph and show that every written item now classifies as
+   covered — the idempotency proof, run in the same sitting. Done when: output
+   pasted for every write, and the re-read table shows zero would-be writes.

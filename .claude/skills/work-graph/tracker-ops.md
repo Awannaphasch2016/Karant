@@ -5,10 +5,10 @@ operations; nothing outside this file runs `gh` or spells a label string.
 A substrate migration (Linear, Asana, native GH dependencies) rewrites this
 file and only this file.
 
-**This slice ships read operations only. There is no write operation in this
-file; the write set (`create_issue`, `comment`, `set_labels`) arrives with the
-confirm gate in the next slice.** A mode asked to write states that and prints
-its proposal instead.
+Write operations exist below, and **every one of them is reachable only from
+intake step 6 — after the confirm gate has an itemised human OK.** An op never
+decides; it executes a confirmed item. A mode that has no confirmed item has
+no business on this half of the file.
 
 ## Read operations
 
@@ -32,6 +32,34 @@ The dependency edges. Edges are `blocked-by:N` labels on the *blocked* issue
 Extract from `read_open_issues` output: every label matching `blocked-by:(\d+)`
 on issue M is an edge M ← N. An edge naming a closed or missing issue is
 reported as stale, never silently followed.
+
+## Write operations — confirmed items only
+
+### create_issue
+The body file carries the AI-draft banner first; labels are the full shape
+from `docs/agents/issue-labels.md` including the sponsor's own approve:
+```bash
+gh issue create --repo Nordize/karant --title "<title>" \
+  --body-file <file> --label "<durable>" --label "proposal" \
+  --label "needs-info" --label "<name>-comment" --label "<sponsor>-approve"
+```
+Paste the returned URL — a write claimed without its output did not happen.
+
+### comment
+Body file carries the banner first:
+```bash
+gh issue comment <N> --repo Nordize/karant --body-file <file>
+```
+
+### set_labels
+Add and remove in the same breath where a state flip requires it (rule 3 of
+the label standard):
+```bash
+gh issue edit <N> --repo Nordize/karant --add-label "<a>" --remove-label "<b>"
+```
+
+An edge is written only when the confirm screen showed it as human-confirmed;
+`blocked-by:<N>` on the blocked issue is how this substrate stores it.
 
 ## Vocabulary
 
