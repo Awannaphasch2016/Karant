@@ -1,0 +1,45 @@
+# Binding: pocock-v0
+
+Execution layer: the Matt Pocock skill suite in `.claude/skills/`
+(installed 2026-08-06 by `/setup-matt-pocock-skills`).
+
+Every skill carries its execution mode per BINDING.md rule 5: `invoke`
+(agent-invocable, called via the Skill tool) or `reference` (human-only,
+executed by reading the skill's files — whole directory, contracts honored,
+side effects wait at the HUMAN checkpoints). No `tool` mappings yet.
+
+| Transition | Execute with | Entry needs | Must hand back |
+|---|---|---|---|
+| INTENT → ACCEPTANCE_DEFINED | `/grilling` (invoke) for ambiguity · `/to-spec` (reference) to synthesize · `/loop-me` (reference) for recurring workflows | the raw request + repo context | written criteria + seams the user has confirmed |
+| ACCEPTANCE_DEFINED → CANDIDATE | `/implement` (reference), which uses `/tdd` (invoke) at the agreed seams · `/prototype` (invoke) for design questions | accepted spec or tickets + seams | the artifact, with each slice's failing-then-passing test |
+| CANDIDATE → VERIFIED | `/tdd` (invoke) full-suite run · `/code-review` (invoke) standards + spec axes · `/diagnosing-bugs` (invoke) Phase 1 loop for bugs | artifact + the pre-agreed check | the command and its pasted output, red or green |
+| VERIFIED → ACCEPTED | HUMAN | decision-ready brief: what was produced, the evidence, the risks | the decision, on record |
+| any state → INTENT (UNSETTLED) | HUMAN | which criterion broke, what showed it, and whether the halt covers work in flight, already accepted, or only planned | the amended criterion or the cancellation, on record |
+| VERIFIED → CANDIDATE (refused: evidence) | HUMAN | the refusal plus the specific objection to the evidence | the objection, carried into the next attempt |
+| any state → MEASURED (dropped) | HUMAN | the refusal plus why the work is no longer wanted, and what already exists that others may still rely on | the ledger row, with the drop reason recorded |
+| VERIFIED → BOUNDARY_CLASSIFIED | `/diagnosing-bugs` (invoke) Phase 6 post-mortem · `/wait-what` (reference) | the retry budget spent on the same kind of red | the named failure mode + the runs supporting it |
+| BOUNDARY_CLASSIFIED → DECOMPOSED | `/improve-codebase-architecture` (reference) · `/codebase-design` (invoke) for the seam vocabulary | the named boundary | the new sub-loop + why this boundary earns a split |
+| DECOMPOSED → ACCEPTANCE_DEFINED | `/domain-modeling` (invoke) for vocabulary · `/to-tickets` (reference) to split | the sub-loop | per-sub-loop acceptance criteria |
+| MEASURED → INTENT | `/triage` (reference) to pick the next unit · `/handoff` (reference) to pass one on | the ledger row written | the next unit, or a clean handoff |
+
+## Duties beyond transitions (BINDING.md rule 6)
+
+| Duty | Execute with | Entry needs | Must hand back |
+|---|---|---|---|
+| HUMAN-brief rendering | `/explain-visually` (invoke) → published page via the Artifact tool | what was produced, the evidence, the risks, the named ask (one-reply answerable), the named decider | the page URL + the ask restated in one line |
+| Shared ground-truth view refresh | `/work-graph render` (invoke) — the skill's render mode owns the rebuild-and-republish procedure | live tracker state + what the closing unit changed | the published URL + new as-of stamp; if the unit touched neither graph nor plan: the stamped skip in its ledger row instead |
+
+## Known non-uniformities
+
+Read these before authoring a replacement layer — a swap must cover these
+contracts, not just these names:
+
+- `/tdd` requires seams agreed **before** it runs; it will not pick them alone.
+- `/diagnosing-bugs` refuses to hypothesize without an already-run red-capable
+  command — entry to CANDIDATE → VERIFIED via this skill is gated hard.
+- `/to-spec` publishes to the issue tracker and applies `ready-for-agent`
+  itself — under reference mode, that publish step waits at a HUMAN checkpoint.
+- `/code-review` needs a fixed point (ref) to diff against; supply it at entry.
+- Reference-mode skills with sibling files (`/triage`'s AGENT-BRIEF.md and
+  OUT-OF-SCOPE.md, `/tdd`'s tests.md and mocking.md) are read as whole
+  directories, not just SKILL.md.
