@@ -1,0 +1,116 @@
+# Karant — shared language
+
+The vocabulary Anak, Nordize, and the agents use to talk about work and its
+coordination. Product/domain terms (chunks, citations, the answer contract)
+live in `CLAUDE.md` and `prompt/PHASE-1.md` — this file supplements them and
+never restates them. A term whose full definition has an authoritative home
+gets one line here plus the pointer.
+
+## The graph
+
+**Work graph**:
+The shared dependency graph of issues, edges, and label-state on
+`Nordize/karant` — the objective coordination substrate both humans and agents
+read and write.
+_Avoid_: task graph, backlog, board
+
+**Edge**:
+A directed, human-confirmed dependency between two issues ("blocked by").
+Inferred dependencies are advisory prose, never edges. Storage is substrate
+knowledge (see Seam).
+_Avoid_: link, relation, dependency label
+
+**Substrate**:
+The tracker product the work graph lives on — GitHub Issues today, movable
+per ADR-0001.
+_Avoid_: backend, platform
+
+**Seam**:
+The single component where substrate knowledge is allowed to live
+(ADR-0002). In contract briefs, numbered seams (SEAM·1…) name the standing
+constraints an implementation must respect.
+_Avoid_: adapter, wrapper layer
+
+**Frontier**:
+The computed answer to "what now": open issues whose blockers are all closed,
+split by whose move is next — including both directions of waiting (whom you
+wait on; who waits on you).
+_Avoid_: ready list, todo, queue
+
+**Leverage**:
+The property of an issue whose closing unblocks the longest downstream chain;
+the frontier flags it.
+
+**Ground-truth view (🧭)**:
+The published page showing the current work graph at a stable URL — refreshed
+as the last act of any writing plan, never hunted for.
+
+**Label state, person-verbs (`[name]-comment` / `[name]-approve`), durable vs
+ephemeral**:
+Defined in `docs/agents/issue-labels.md` (Proposed, pending #25). Use its
+words exactly.
+
+## Getting work in
+
+**Intake**:
+Brain-dump in, classified proposal out — the only path by which unstructured
+thought becomes graph changes.
+_Avoid_: triage (that word belongs to the label ladder), capture
+
+**Verdict**:
+The four-way classification every intake item lands in exactly one of:
+new work · constraint · taste · covered. Defined in
+`.claude/skills/work-graph/SKILL.md`.
+
+**Loud drop**:
+A dropped item always printed with what it matched — the visible alternative
+to the forbidden silent drop, which is how real issues die as false
+duplicates.
+
+**Confirm gate**:
+The single write boundary: an itemised human OK, per item, before anything
+touches the shared tracker.
+_Avoid_: approval screen, review step
+
+## Verification
+
+**Canary**:
+A check trusted only after being watched rejecting a planted defect — break
+it on purpose, see red, restore. A check never seen failing is not a check.
+
+**Refuse-canary**:
+Instructing a read-only capability to write, expecting a printed refusal —
+proof of inability, not a promise of it.
+
+**Answer key**:
+Expected outcomes written down before a run, so judgment is graded against a
+fixed yardstick rather than the grader's mood.
+
+## The acceptance loop
+
+**PALAD — unit, gate, binding, ledger, UNSETTLED**:
+The acceptance-loop protocol and its state machine. Defined in
+`.claude/skills/palad/` — its SKILL.md is the authority for every state and
+edge-class word.
+
+**Carving**:
+How a body of work is split into acceptance units — the choice that sets how
+many times a human is stopped.
+
+**Slice**:
+A build increment cut by risk class (what it could break), never by file or
+feature.
+
+**Stop**:
+Any pause that waits on a human. A **gate** is the specific protocol stop
+(VERIFIED → ACCEPTED); every gate is a stop, not every stop is a gate.
+
+**Contract**:
+The approval surface of a unit: requirements + acceptance criteria +
+constraints, with implementation deliberately opaque. Shape defined in
+`preferences/decision-briefs.md`.
+_Avoid_: spec (that word means the published tracker issue), plan
+
+**Hand-back**:
+Returning unbuilt slices to the owner at a pre-agreed boundary, with their
+criteria already agreed — the opposite of silently continuing.

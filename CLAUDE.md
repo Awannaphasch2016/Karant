@@ -346,3 +346,48 @@ target from the URL's text; compare refs.
 - **Correct the record out loud.** If a fact in `PHASE-1.md` or `SPRINTS.md`
   turns out to be wrong, fix the document in the same change — several errors in
   this spec survived because they were only ever mentioned in conversation.
+
+---
+
+## Agent skills
+
+Added 2026-08-06 by `/setup-matt-pocock-skills`. The 35 skills under
+`.claude/skills/` are written to work in any repo, so they carry no knowledge of
+this one. These three files are how they learn it — each skill says the tracker
+and label vocabulary "should have been provided to you", and this section is the
+provision.
+
+Nothing here overrides the sections above. Where a skill's default workflow
+disagrees with `SPRINTS.md` or with anything in **Non-negotiables**, this file
+wins and the disagreement gets said out loud rather than resolved quietly.
+
+### Issue tracker
+
+Issues live in GitHub Issues on `Nordize/karant`, reached through the `gh` CLI.
+Every agent-written issue or comment carries the AI-draft banner from **Never
+claim completion**. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical triage roles under their own names — `needs-triage`,
+`needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Only `wontfix`
+exists on the repo today; the other four are created on first use, which is
+expected. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context — one `CONTEXT.md` and `docs/adr/` at the root, created
+2026-08-12 by `/domain-modeling`. `CONTEXT.md` holds the work-graph and
+collaboration vocabulary (the product vocabulary stays in `PHASE-1.md` and
+`SPRINTS.md`, which it supplements and never restates); `docs/adr/` opens with
+the substrate decision and its seam. `prompt/DECISION-anthropic-direct-key.md`
+is an ADR in everything but location — reconcile rather than duplicate if a
+later ADR touches model access. See `docs/agents/domain.md`.
+
+### Preferences
+
+`preferences/` holds the user's durable taste — style, document shape,
+ergonomics. Before producing a document, diagram, or page, check its index
+(`preferences/README.md`) and apply any file covering that kind of work.
+Presentation only: nothing there overrides this file. Capture a new one with
+`/preference`.
