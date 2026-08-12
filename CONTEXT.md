@@ -86,6 +86,33 @@ proof of inability, not a promise of it.
 Expected outcomes written down before a run, so judgment is graded against a
 fixed yardstick rather than the grader's mood.
 
+## Addressing
+
+How things get short, objectable names in briefs and discussion. The point of
+an ID is that "S2·A4 differs" replaces a paragraph of pointing.
+
+**Stable IDs** (fixed for a whole build):
+`R*n*` — the Work Graph OS requirements (R1–R7). ·
+`SEAM·*n*` — a numbered standing constraint in a contract. ·
+`S*n*` — a slice; `S*n*·A*m*` — acceptance criterion *m* of slice *n*. ·
+`#N` — a tracker issue, the only IDs Nordize shares without context. ·
+`ADR-000N` — a decision record in `docs/adr/`.
+
+**Page-scoped IDs** (meaningful only on the brief that defines them, freely
+reused by the next one):
+`Q*n*` — a grill-round question. ·
+`D*n*` — a dump item in a test run. ·
+`C*n*` — a checkpoint on an alignment page.
+
+**Stop *n* / gate *n***:
+Positions in a carving. Stop = any human pause; gate = the acceptance
+checkpoint (see The acceptance loop) — numbered together, so a criteria
+exchange can be stop 1 without being a gate.
+
+**Collision to say out loud**: bare A/B/C names PALAD units in the ledger,
+while C also names a carving option — write "unit C" or "carving C" when both
+are in play.
+
 ## The acceptance loop
 
 **PALAD — unit, gate, binding, ledger, UNSETTLED**:
