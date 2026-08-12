@@ -41,6 +41,11 @@ _Avoid_: ready list, todo, queue
 The property of an issue whose closing unblocks the longest downstream chain;
 the frontier flags it.
 
+**Objective / personal boundary**:
+The work graph stores only facts everyone shares (edges, state, milestones);
+priority is personal input feeding computed views, never a stored fact. Lens
+vocabulary is reserved for #48.
+
 **Ground-truth view (🧭)**:
 The published page showing the current work graph at a stable URL — refreshed
 as the last act of any writing plan, never hunted for.
@@ -71,6 +76,39 @@ duplicates.
 The single write boundary: an itemised human OK, per item, before anything
 touches the shared tracker.
 _Avoid_: approval screen, review step
+
+**Sponsor**:
+The human whose confirm a write travels under; every write has exactly one,
+and their approve goes on at filing. Agent identity and delegation vocabulary
+are reserved for #45.
+_Avoid_: author (the drafter may be an agent), owner
+
+## Time and change
+
+**Transition**:
+One label added or removed — the unit of graph change, and the signal stream
+automation consumes (#25 §1). Richer event vocabulary (what a webhook carries,
+ping semantics) is reserved for #46.
+_Avoid_: event, update
+
+**As-of**:
+The moment a view claims to describe.
+_Avoid_: last updated, generated at
+
+**Stale**:
+A view whose as-of predates the latest transition — cured by render, never by
+distrust.
+_Avoid_: outdated, wrong
+
+**Tripwire**:
+A condition paired with a pre-decided route, armed while judgment is clean;
+the future only detects, it never re-decides. Instances: the migration
+triggers, PALAD's retry budget, the destructive-test interlocks.
+_Avoid_: trigger (names only the firing edge, not the armed structure)
+
+**Migration trigger**:
+One of the four tripwires on the substrate decision; the conditions live in
+ADR-0001.
 
 ## Verification
 
