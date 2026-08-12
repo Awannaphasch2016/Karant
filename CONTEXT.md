@@ -50,6 +50,12 @@ vocabulary is reserved for #48.
 The published page showing the current work graph at a stable URL — refreshed
 as the last act of any writing plan, never hunted for.
 
+**Single-owner mode**:
+The current governance phase (ADR-0003): one human owns every graph change,
+and the daily sync — not person-labels — is the channel to the second human.
+Ends when the stabilization tripwires fire; then two-human async begins and
+the person-verb machinery wakes.
+
 **Label state, person-verbs (`[name]-comment` / `[name]-approve`), durable vs
 ephemeral**:
 Defined in `docs/agents/issue-labels.md` (Proposed, pending #25). Use its

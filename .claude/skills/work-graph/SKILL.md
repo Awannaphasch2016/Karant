@@ -34,6 +34,18 @@ any mode has run.
 | `render` | built — runs last in any writing plan | [render.md](render.md) |
 | `sweep` | deferred by design (spec: Nordize/karant#49) | — |
 
+## Not this skill's job
+
+A request matching these gets the pointer, not an improvised answer and not a
+clarifying question:
+
+| Request smells like | Belongs to |
+|---|---|
+| notify / ping / "tell them when…" | the event bridge — Nordize/karant#46 part 3 |
+| priority, deadline ordering, "what first for the demo" | the lens — #48; the graph stores shared facts only |
+| label hygiene at scale, stale-edge cleanup | `sweep` — deferred by design (#49) |
+| reaching the graph from Slack or another surface | the work-graph MCP — #46 part 1 |
+
 ## The four-way classification
 
 Every intake item lands in exactly one:
