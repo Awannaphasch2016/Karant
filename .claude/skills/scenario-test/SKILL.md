@@ -51,7 +51,8 @@ it complements canaries and dry runs, never replaces them.
    instances.
 
 5. **Deliver the report** through `explain-visually` (invoke): one page,
-   verdict up front, a card per scenario with carrier chips beside gap chips,
-   the gap agenda as a table, and a reply protocol so the human can answer by
-   ID. Findings that contradict the subject's own documents are said on the
-   page, not smoothed over.
+   verdict up front, **each scenario as a storyboard behind a grammar panel
+   (per `preferences/decision-briefs.md` — stories are drawn, never
+   narrated)**, the gap agenda as a table, and a reply protocol so the human
+   can answer by ID. Findings that contradict the subject's own documents are
+   said on the page, not smoothed over.

@@ -50,6 +50,10 @@ vocabulary is reserved for #48.
 The published page showing the current work graph at a stable URL — refreshed
 as the last act of any writing plan, never hunted for.
 
+**Owner's desk**:
+The 🧭 view's phase-1 cluster: open proposals whose only gate is the owner's
+decision (single-owner mode). Dissolves when phase 2 wakes the person-verbs.
+
 **Single-owner mode**:
 The current governance phase (ADR-0003): one human owns every graph change,
 and the daily sync — not person-labels — is the channel to the second human.
@@ -116,6 +120,12 @@ _Avoid_: trigger (names only the firing edge, not the armed structure)
 One of the four tripwires on the substrate decision; the conditions live in
 ADR-0001.
 
+**Dogfood**:
+Using the tool on its own real work as the stabilization evidence — feeding
+the tripwires is the point, not a side effect (ADR-0003's phase boundary runs
+on it).
+_Avoid_: testing, trialing
+
 ## Verification
 
 **Canary**:
@@ -129,6 +139,34 @@ proof of inability, not a promise of it.
 **Answer key**:
 Expected outcomes written down before a run, so judgment is graded against a
 fixed yardstick rather than the grader's mood.
+
+**Carrier**:
+The named mechanism, term, or rule that handles a beat of a scenario; a
+"covered" verdict without a named carrier is a mood, not a verdict. Defined
+by the `scenario-test` skill.
+
+**Region**:
+A shared shape across several gaps (e.g. "transitions have no custodian") —
+naming the region is a sharper finding than listing its instances. Same home.
+
+## Briefs and pages
+
+**Split-surface**:
+The failure mode of generated pages: content required to understand or decide
+living on a different surface than the one the reader is on — chat vs page,
+choices vs their reasoning, or a story's state vs the reader's head. Rules
+that retire it live in `preferences/decision-briefs.md`.
+
+**Storyboard**:
+A scenario drawn beat by beat in the page's grammar — state as cards wearing
+their real labels, actors, numbered beats, the carrier marked where the
+system holds, a red dashed box where improvisation starts.
+_Avoid_: walkthrough, narrative (those are the verbal forms it replaces)
+
+**Grammar panel**:
+The how-to-read figure a storyboarded page opens with, defining every mark
+used — the legend rule generalized, so the page reads with zero prior
+context.
 
 ## Addressing
 

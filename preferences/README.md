@@ -1,0 +1,43 @@
+# Preferences
+
+How Karant's own artefacts should look and behave, written down so the next
+person — or the next agent — does not have to guess or re-litigate.
+
+## What belongs here
+
+A **preference** is a durable choice about presentation or ergonomics that is
+not a correctness rule. "Diagrams get an enlarge button" is a preference. "The
+coverage gate runs before retrieval" is not — that is a product invariant and it
+lives in `CLAUDE.md`.
+
+The test: if breaking it produces something that *works but is worse to use*, it
+is a preference. If breaking it produces a wrong answer, a leaked document or a
+failed check, it is not — put that in `CLAUDE.md` or a migration comment.
+
+## Precedence
+
+```
+CLAUDE.md  ─────────────►  wins over everything here
+prompt/SPRINTS.md · PHASE-1.md  ─────►  win on scope, ordering and rationale
+preferences/  ─────►  presentation and ergonomics only
+```
+
+Nothing in this folder overrides a **Non-negotiable**. Where a preference and a
+rule appear to disagree, the rule wins and the disagreement gets said out loud
+rather than resolved quietly.
+
+## Index
+
+| File | Covers |
+|---|---|
+| [decision-briefs.md](decision-briefs.md) | Pages that ask for a decision — single surface, per-figure color legends, and contract-not-plan content: requirements + criteria, implementation opaque |
+| [diagrams.md](diagrams.md) | Architecture diagrams — C4 at four levels, mermaid, and the enlarge control |
+| [html-encoding.md](html-encoding.md) | Every standalone HTML file starts with `<meta charset="utf-8">`, and why its absence hides |
+| [secrets.md](secrets.md) | Doppler is the source of environment and secrets — no `.env.local`; the 24-script `--env-file` migration it requires |
+| [self-describing-references.md](self-describing-references.md) | Never make the reader resolve an index you invented — name options, spell out counts |
+
+## Changing one
+
+Edit the file and say so in the change. A preference that is silently reversed
+is worse than one that was never written down, because the next reader will
+assume the file is current.
