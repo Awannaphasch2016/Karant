@@ -28,7 +28,7 @@ These are on disk, reviewed, and correct. Read them before writing anything.
 | `supabase/migrations/0003_roles.sql` | 5-role ladder, clearance vs assignment, `ask_required_rank()` |
 | `supabase/migrations/0004_admin.sql` | Permission management, last-owner guard, permission audit trail |
 | `supabase/seed.sql` | Demo data from three real Thai corpora, built to demonstrate the coverage gate |
-| `scripts/rls-test.mjs` | **23** isolation invariants, of which only 16 have ever been run — see `README.md` §"Running the isolation suite". **Destructive** — it inserts into `auth.users` and deletes orgs. **Corrected 2026-08-04**: this said 12, and said the suite "runs only against `karant-test`". Both are stale. The count grew 12 → 16 → 23, and the dedicated `karant-test` project was **cut on 2026-08-01** — the estate is `karant-stage` and `karant-prod`, so the suite runs against the project development uses, which is why the four interlocks are load-bearing |
+| `scripts/rls-test.mjs` | **23** isolation invariants, all 23 run — **23/23 on 2026-08-06**, see `README.md` §"Running the isolation suite". **Destructive** — it inserts into `auth.users` and deletes orgs. **Corrected 2026-08-04**: this said 12, and said the suite "runs only against `karant-test`". Both were stale. The count grew 12 → 16 → 23, and the dedicated `karant-test` project was **cut on 2026-08-01** — the estate is `karant-stage` and `karant-prod`, so the suite runs against the project development uses, which is why the four interlocks are load-bearing |
 | `mcp/index.mjs` | MCP server, 7 tools, stdio transport |
 | `skills/karant-review/SKILL.md` | The playbook layer that pairs with the MCP tools |
 | `src/app/(app)/admin/` | Permission dashboard (admin + owner only) |
@@ -279,16 +279,27 @@ a real project on supabase.com. This removes a Windows/WSL2 dependency and means
 what you test against is what production actually is — but it changes several
 workflows, so read this section before touching the database.
 
-**Three projects, created up front:**
+**Two projects:**
 
 | Project | Purpose | Who connects |
 |---|---|---|
-| `karant-dev` | Day-to-day development. Seed data lives here. Disposable. | Everyone |
-| `karant-test` | **`rls-test.mjs` only.** The script creates and deletes fixture users and orgs. | CI |
+| `karant-stage` | Day-to-day development, seed data, **and `rls-test.mjs`**. Disposable. | Everyone, CI |
 | `karant-prod` | Real customer data. Migrations only, never a reset. | Deploy pipeline |
 
-`rls-test.mjs` must never point at `karant-dev` or `karant-prod`. It inserts into
-`auth.users` and deletes orgs.
+**CORRECTED 2026-08-13.** This table said **three**, adding a dedicated
+`karant-test` for `rls-test.mjs`, and instructed that the suite *"must never
+point at `karant-dev` or `karant-prod`"*. The dedicated test project was **cut
+on 2026-08-01** — see SPRINTS.md S1, where the decision is struck through and
+recorded — so that instruction became not merely stale but **backwards**: the
+suite now necessarily runs against the project development uses, and a reader
+following it would read the correct setup as a misconfiguration.
+
+That is the whole reason the interlocks are FOUR rather than two, and why the
+production refusal has no override. With a dedicated test project there was one
+right target and two wrong ones; with stage and prod there is exactly one thing
+that must never happen. `rls-test.mjs` still inserts into `auth.users` and
+deletes orgs — what changed is that ceremony, not caution, is what keeps it off
+`karant-prod`.
 
 **Region.** Choose `ap-southeast-1` (Singapore) — the nearest to Thailand. It is
 still cross-border, which is open question 4 in §13. Choose deliberately: moving
@@ -302,7 +313,7 @@ supabase db push                           # applies 0001 → 0004 in order
 ```
 
 Seed data is **not** applied by `db push`. Apply it explicitly, and only to
-`karant-dev`:
+`karant-stage`:
 
 ```bash
 psql "$DIRECT_URL" -f supabase/seed.sql
@@ -949,7 +960,7 @@ and images during `classify`, and ask the user to confirm above a threshold.
 ## 12. Acceptance criteria
 
 Phase 1 is done when every box below is checked and demonstrable on a freshly
-provisioned `karant-dev` project (`supabase db push` applying `0001`→`0005`,
+provisioned `karant-stage` project (`supabase db push` applying `0001`→`0005`,
 then `psql -f seed.sql`).
 
 **One caveat about the seed.** `seed.sql` writes `embedding = NULL` throughout,

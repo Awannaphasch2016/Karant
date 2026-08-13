@@ -386,10 +386,13 @@ flowchart TB
 
     <div class="note warn">
       <b>Supabase is hosted. There is no local database and no Docker.</b>
-      Three projects on supabase.com — <code>karant-dev</code> (seeded, disposable),
-      <code>karant-test</code> (the isolation suite only; it creates and deletes users),
-      <code>karant-prod</code> (migrations only, never a reset). Schema goes on with
-      <code>supabase db push</code>; seed data is applied separately with <code>psql</code>.
+      Two projects on supabase.com — <code>karant-stage</code> (development, seed data
+      <b>and</b> the isolation suite; disposable) and <code>karant-prod</code> (migrations
+      only, never a reset). A dedicated <code>karant-test</code> was cut on 2026-08-01, so
+      the suite that creates and deletes users runs against the project development uses —
+      which is why its four interlocks are load-bearing rather than ceremonial. Schema goes
+      on with <code>supabase db push</code>; seed data is applied separately with
+      <code>psql</code>.
       Region <code>ap-southeast-1</code>. For scripts use the <b>session pooler on port 5432</b> —
       the transaction pooler on 6543 rejects <code>SET LOCAL ROLE</code>, and the direct
       connection is IPv6-only without the paid add-on.

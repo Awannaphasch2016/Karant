@@ -206,8 +206,8 @@ gantt
 
     <div class="lbl">ทำอะไร</div>
     <ul class="do">
-      <li>สร้าง 3 โปรเจกต์บน Supabase Cloud — <code>karant-dev</code> · <code>karant-test</code> · <code>karant-prod</code> region <code>ap-southeast-1</code> · <b>ไม่มี Docker ไม่มี local stack</b></li>
-      <li><code>supabase db push</code> รัน <code>0001</code>→<code>0005</code> · seed เฉพาะ dev</li>
+      <li>สร้าง 2 โปรเจกต์บน Supabase Cloud — <code>karant-stage</code> · <code>karant-prod</code> region <code>ap-southeast-1</code> · <b>ไม่มี Docker ไม่มี local stack</b> <i>(เดิมเขียนว่า 3 โปรเจกต์ โดยมี <code>karant-test</code> แยกไว้สำหรับชุดทดสอบ isolation — ตัดออกเมื่อ 2026-08-01 ชุดทดสอบจึงรันบนโปรเจกต์เดียวกับที่ใช้พัฒนา)</i></li>
+      <li><code>supabase db push</code> รัน <code>0001</code>→<code>0005</code> · seed เฉพาะ stage</li>
       <li>Next.js บน Vercel Pro + Fluid Compute deploy วันแรก</li>
       <li>Auth: <code>@supabase/ssr</code> · middleware · <code>getUser()</code> ห้าม <code>getSession()</code></li>
       <li><b>ตัดสินใจและทำ agent-token</b> — user token + GUC <code>karant.claims</code> หรือ HS256 เดิม แล้วเขียนไว้ว่าเลือกอันไหนเพราะอะไร</li>
@@ -218,8 +218,8 @@ gantt
     <div class="lbl">เกณฑ์ปิดงาน</div>
     <ul class="ac">
       <li><code>supabase db push</code> รัน <code>0001</code>→<code>0005</code> ผ่านบนโปรเจกต์<b>ใหม่เอี่ยม</b> โดยไม่ต้องแตะ SQL editor เลย</li>
-      <li class="hard"><code>npm run rls-test</code> — <b>12/12</b> บน <code>karant-test</code> ผ่าน session pooler</li>
-      <li>สคริปต์เทสต์ปฏิเสธ port 6543 · ปฏิเสธถ้าไม่มี <code>KARANT_ALLOW_DESTRUCTIVE_TEST=1</code> · ปฏิเสธ connection string ที่ไม่ใช่ test</li>
+      <li class="hard"><code>npm run rls-test</code> — <b>23/23</b> บน <code>karant-stage</code> ผ่าน session pooler <i>(รันจริงแล้ว 23/23 เมื่อ 2026-08-06)</i></li>
+      <li>สคริปต์เทสต์ปฏิเสธถ้าไม่ครบทั้ง <b>4 ด่าน</b> — ปฏิเสธ port 6543 · ปฏิเสธถ้าไม่มี <code>KARANT_ALLOW_DESTRUCTIVE_TEST=1</code> · ปฏิเสธถ้า ref ปลายทางตรงกับ <code>KARANT_PROD_PROJECT_REF</code> (ไม่มีทางข้าม) · ปฏิเสธถ้า <code>KARANT_TEST_PROJECT_REF</code> ไม่<b>ตรงกับ</b> ref ปลายทาง <i>(เดิมเขียนว่า "ปฏิเสธ connection string ที่ไม่ใช่ test" ซึ่งเป็นไปไม่ได้ — connection string ของ Supabase มีแต่ ref ไม่มีชื่อโปรเจกต์)</i></li>
       <li>ทุกตารางใน <code>public</code> มี <code>relrowsecurity = true</code> <i>(invariant 1)</i></li>
       <li class="hard">junior มองไม่เห็น <code>cost_sheet</code> <b>ทั้งตัวเอกสารและ chunk ของมัน</b> <i>(8)</i></li>
       <li>senior เห็นแค่โครงการที่ได้รับมอบหมาย · manager เห็นทั้ง org <i>(9)</i></li>
