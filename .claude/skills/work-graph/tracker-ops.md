@@ -58,6 +58,14 @@ the label standard):
 gh issue edit <N> --repo Nordize/karant --add-label "<a>" --remove-label "<b>"
 ```
 
+### close_issue
+Close reason is mandatory — dependents branch on it (amendment A3):
+```bash
+gh issue close <N> --repo Nordize/karant --reason completed   # premise held
+gh issue close <N> --repo Nordize/karant --reason "not planned"  # premise died
+```
+Ephemeral labels come off in the same act (rule 5).
+
 An edge is written only when the confirm screen showed it as human-confirmed;
 `blocked-by:<N>` on the blocked issue is how this substrate stores it.
 
