@@ -34,7 +34,7 @@ any mode has run.
 | `intake` | built — full spine: propose → confirm → write | [intake.md](intake.md) |
 | `frontier` | built — read-only | [frontier.md](frontier.md) |
 | `render` | built — runs last in any writing plan | [render.md](render.md) |
-| `sweep` | deferred by design (spec: Nordize/karant#49) | — |
+| `sweep` | proposed as Nordize/karant#57 — undecided | — |
 
 ## Not this skill's job
 
@@ -45,7 +45,7 @@ clarifying question:
 |---|---|
 | notify / ping / "tell them when…" | the event bridge — Nordize/karant#46 part 3 |
 | priority, deadline ordering, "what first for the demo" | the lens — #48; the graph stores shared facts only |
-| label hygiene at scale, stale-edge cleanup | `sweep` — deferred by design (#49) |
+| label hygiene at scale, stale-edge cleanup | `sweep` — proposed, #57 |
 | reaching the graph from Slack or another surface | the work-graph MCP — #46 part 1 |
 
 ## The four-way classification
