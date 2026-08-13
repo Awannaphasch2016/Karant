@@ -41,6 +41,12 @@ _Avoid_: ready list, todo, queue
 The property of an issue whose closing unblocks the longest downstream chain;
 the frontier flags it.
 
+**Explicit state**:
+State is always stored, never implied by absence — a missing label is a
+detectable violation, not a meaning. Explicit beats implicit because it is
+discoverable, teachable, and changeable (amendment A2; rule 6's principle).
+_Avoid_: convention, "everyone knows"
+
 **Objective / personal boundary**:
 The work graph stores only facts everyone shares (edges, state, milestones);
 priority is personal input feeding computed views, never a stored fact. Lens
@@ -139,6 +145,11 @@ proof of inability, not a promise of it.
 **Answer key**:
 Expected outcomes written down before a run, so judgment is graded against a
 fixed yardstick rather than the grader's mood.
+
+**Read-time validation**:
+Every read of the graph validates its shape before any interaction —
+violations surface in the read's output, repairs route through the confirm
+gate. The custodian of transitions in a pull world (ADR-0004, amendment A4).
 
 **Carrier**:
 The named mechanism, term, or rule that handles a beat of a scenario; a

@@ -18,7 +18,9 @@ runs a tracker command or spells a label string itself.
    - "refresh / update the view" → `render`
    - nothing detected + declarative content → assume `intake`; nothing
      detected + a question → ask the user, in one line, which mode they meant.
-2. **Close** over the rules: any write-mode in the plan appends `render` last.
+2. **Close** over the rules: any write-mode in the plan appends `render` last —
+   a courtesy that warms the cache, never a dependency. The view is
+   authoritative because it was reconstructed, not because a plan ran.
 3. **Print the plan** as one ordered line, then run it. An explicit mode
    (`/work-graph intake …`) skips detection but still prints.
 
@@ -60,6 +62,16 @@ Every intake item lands in exactly one:
 Low confidence → **covered-or-dropped side**, said out loud. An over-eager
 extractor that turns musing into issues is the failure mode that kills
 trackers; a visible drop costs one read line to rescue.
+
+## Reads validate
+
+Every read of the graph — intake's first step, `frontier`, `render` —
+validates its shape before any interaction, per the standard's amendment A4
+(`docs/agents/issue-labels.md`): explicit state present on open proposals,
+no stale edges, no unknown person-verbs; suspicious verb additions checked
+against the tracker's timeline. Violations appear in the read's output;
+repairs are proposed writes through the confirm gate, never silent fixes.
+The read path is the custodian of transitions (ADR-0004).
 
 ## Write invariants
 
