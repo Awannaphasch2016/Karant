@@ -20,6 +20,7 @@ side effects wait at the HUMAN checkpoints). No `tool` mappings yet.
 | VERIFIED → BOUNDARY_CLASSIFIED | `/diagnosing-bugs` (invoke) Phase 6 post-mortem · `/wait-what` (reference) | the retry budget spent on the same kind of red | the named failure mode + the runs supporting it |
 | BOUNDARY_CLASSIFIED → DECOMPOSED | `/improve-codebase-architecture` (reference) · `/codebase-design` (invoke) for the seam vocabulary | the named boundary | the new sub-loop + why this boundary earns a split |
 | DECOMPOSED → ACCEPTANCE_DEFINED | `/domain-modeling` (invoke) for vocabulary · `/to-tickets` (reference) to split | the sub-loop | per-sub-loop acceptance criteria |
+| ACCEPTED → MEASURED | **not bound** — protocol-internal; appending the ledger row is the protocol's own act, so no execution layer resolves it. Stated rather than omitted, so a reader can tell deliberate silence from a gap | — | — |
 | MEASURED → INTENT | `/triage` (reference) to pick the next unit · `/handoff` (reference) to pass one on | the ledger row written | the next unit, or a clean handoff |
 
 ## Duties beyond transitions (BINDING.md rule 6)
@@ -27,7 +28,9 @@ side effects wait at the HUMAN checkpoints). No `tool` mappings yet.
 | Duty | Execute with | Entry needs | Must hand back |
 |---|---|---|---|
 | HUMAN-brief rendering | `/explain-visually` (invoke) → published page via the Artifact tool | what was produced, the evidence, the risks, the named ask (one-reply answerable), the named decider | the page URL + the ask restated in one line |
-| Shared ground-truth view refresh | `/work-graph render` (invoke) — the skill's render mode owns the rebuild-and-republish procedure | live tracker state + what the closing unit changed | the published URL + new as-of stamp; if the unit touched neither graph nor plan: the stamped skip in its ledger row instead |
+| Shared view, reconstructed on demand | `/work-graph render` (invoke) — rebuilds the objective half from the tracker and reads the narrative half from its home below. Built 2026-08-09 | who is asking, and which halves they need | the rendering with its as-of stamp |
+| The plan's durable home | `docs/plan.md` (tool) — the narrative half, which nothing can reconstruct from the tracker | the change a closing unit made to the plan | the updated file |
+| Cache of the last rendering | Artifact tool (tool): `work-graph-ground-truth.html` at <https://claude.ai/code/artifact/ba107910-26bb-4ea9-95b6-80db65e0477d> (favicon 🧭, stable) — a snapshot to look at, never a source | a completed reconstruction | the published URL + its as-of stamp |
 
 ## Known non-uniformities
 
