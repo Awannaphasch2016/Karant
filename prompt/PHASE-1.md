@@ -964,15 +964,32 @@ covers them.
 
 - [ ] `npm run build` — TypeScript strict, zero errors
 - [ ] `supabase db push` applies `0001` → `0004` cleanly against a brand-new hosted project, with no manual SQL-editor steps
-- [ ] `npm run rls-test` — **23/23 pass**, over the session pooler.
-      **REDRAFTED 2026-08-04** from *"12/12 pass, run against `karant-test`"*.
-      The suite has grown twice since that was written — 12 → 16 (the agent-cage
-      invariants) → 23 (chunk writer 17–19, coverage gate 20–21,
-      classification-as-security 22–23) — and the last recorded run is **16/16 on
-      2026-07-31**, so this box is open on 7 invariants that have never executed,
-      not merely on a re-run. `karant-test` was cut on 2026-08-01; the target is
-      `karant-stage`
-- [ ] The test script refuses to run unless `KARANT_ALLOW_DESTRUCTIVE_TEST=1` is set, refuses a port-6543 pooler URL, and refuses a connection string with no `test` marker unless `KARANT_TEST_PROJECT_REF` acknowledges it — note the marker check is a *string* check, so a project literally named `karant-test` is the only thing that makes it automatic
+- [x] `npm run rls-test` — **23/23 pass**, over the session pooler.
+      **REDRAFTED 2026-08-04** from *"12/12 pass, run against `karant-test`"*,
+      and **CLOSED 2026-08-06**. The suite grew twice since that was written —
+      12 → 16 (the agent-cage invariants) → 23 (chunk writer 17–19, coverage
+      gate 20–21, classification-as-security 22–23) — and for two days this box
+      was open on 7 invariants that had never executed, not merely on a re-run.
+      They were run on 2026-08-06: **23/23**, both interlocks supplied
+      per-command rather than from `.env.local`, with a before/after census
+      showing nothing outside the fixtures was touched. **The evidence for this
+      tick is that recorded run — SPRINTS.md §"Invariants 17–23 have now been
+      run" — not a reading of the file.** `karant-test` was cut on 2026-08-01;
+      the target is `karant-stage`
+- [ ] The test script refuses unless all **four** interlocks hold: `DIRECT_URL`
+      is not the port-6543 transaction pooler; `KARANT_ALLOW_DESTRUCTIVE_TEST=1`;
+      the target ref does **not** equal `KARANT_PROD_PROJECT_REF` (no flag, no
+      override, on purpose); and `KARANT_TEST_PROJECT_REF` **equals** the target
+      ref rather than merely being present.
+      **CORRECTED 2026-08-13.** This box described *three* guards, the third
+      being "a *string* check, so a project literally named `karant-test` is the
+      only thing that makes it automatic". A Supabase session-pooler string
+      carries the project REF and never the project NAME, so that `/test/i` grep
+      could never match and renaming a project would not have changed the
+      connection string — the check could not pass and its remedy did not exist,
+      so the only way through was always the override. Replaced by the ref
+      comparisons above. Never infer the target from the URL's text; compare
+      refs
 - [x] No secret VALUE reaches the client bundle. Grepping for env-var *names* in
       `.next/static` proves nothing — Next.js inlines only `NEXT_PUBLIC_*`, so
       the name never appears anyway.
