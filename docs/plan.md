@@ -37,32 +37,81 @@ the daily sync is the Nordize channel until #55 fires.
 | **The standard runs amended A1–A4** | Triage-as-action, explicit owner-state (bare `proposal` is a violation), close-reason branch for dependents, validating reads. Adopted solo, reviewed at the daily sync. |
 | **Governance in phases** | ADR-0003: single-owner now; two-human async when #55's five conditions hold; the wake-up procedure is pre-written in #55 itself. |
 | **Consensus is per-unit configuration** | Who accepts and by what rule are agreed with the target before the outcome is known. Default: unanimous to accept. |
+| **v1 completion is about output shape, not more operations** | Decided 2026-08-13. The remaining work toward "finished" runs through #60 (narrate the graph): issues are a storage normal form, atomising is lossy, and every list-shaped view makes the reader reassemble the problem. Under definition B — trustworthy in daily use — a delivered tool whose output shape defeats its purpose is defective, not incomplete. |
+| **The label standard is adopted; #25 is closed** | 2026-08-13. It had been a stale record, not a live gate — the system was worked out privately, stabilised in use, and amended A1–A4 before the tracker caught up. `docs/agents/issue-labels.md` Status → Adopted; §5 migration run (5 unused labels deleted, `dev workflow` → `dev-workflow`, `blocked-by:25` garbage-collected). `Anak_audit` held — it is worn by #15/#16/#18 and deleting it strips data. #46 and #48 unblocked to the desk; #24 left open rather than closed on an agent's reading. |
+| **Narrate is what the front door IS** | 2026-08-13, answering #60's open question. Not a fifth mode: intake, frontier, render and sweep become plumbing underneath a door you meet with a problem rather than a mode name. Restructures `/work-graph` — more than three files, so a written plan comes first per the working agreement. |
+| **Index codes: declare all, then stop minting** | 2026-08-13, answering #61. Complete `CONTEXT.md` → Addressing so existing records stay decodable, and spell things out in new prose ("amendment 4", not `A4`). The declaration is a decoder for legacy usage, not a licence. Plus the missing rule: a page-scoped ID never enters a durable record. |
+| **Three smaller calls** | 2026-08-13. `/ask-anak` per-person for now (#58) — good enough to settle while single-owner holds. Proposed edges appear **inline** on the confirm screen, one keystroke to reject (#59) — a separate opt-in section means nobody looks. Sweep stays **outside** v1 (#57) — #49 deferred it deliberately and pulling it in reopens a closed scope. |
+| **Relations are inferred at read time** | Sparse edges are the reason to narrate, not a blocker on it. §4 already names prose as the input inference runs on; the stored `blocked-by` set is only the confirmed subset. Narration generates candidates, #59's confirm gate ratchets them into storage — a human reading and nodding is cheaper edge supply than remembering to type labels. |
 | **Tooling choices** | Braintrust and Ragas for evaluation, Mixedbread for retrieval, Snyk for scanning, Devin Cloud alongside HumanLayer and Factory.ai in the agent bake-off. |
 
 ## What comes next
 
 1. **Feed #55** — real dumps, frontier-over-memory mornings, honest reds if
-   any silent drop or false duplicate ever appears.
-2. **Work the desk down** — eleven undecided proposals wear explicit
+   any silent drop or false duplicate ever appears. **Condition 4 (the veto,
+   exercised in anger) is the only one that will not accrue by waiting**: the
+   W7 batch went through wholesale, and a blanket OK is not a veto.
+2. **Work the desk down** — thirteen undecided proposals wear explicit
    `needs-info + anak-comment`; each needs one owner verdict. #22 (~10 min)
    remains the best minutes-to-leverage trade on the board.
 3. **Daily sync items** — #53's memory-tool call (client-data boundary);
    walk Nordize through `CONTEXT.md` and the A1–A4 amendments.
-4. **Owner options, no urgency** — adopt #25 solo (releases #24 #46 #48 and
-   runs the §5 migration); decide #57 (sweep) when its queue starts biting;
-   the `-doing` participation verb is drafted and parked awaiting filing.
+4. **Done 2026-08-13** — #25 adopted and closed, migration run, #46/#48
+   unblocked. Still parked: the `-doing` participation verb, drafted and
+   unfiled (a new person-verb needs a proposal). Still held: `Anak_audit`
+   deletion, and the `needs-triage` label object at zero usage.
+5. **The v1 completion path (W8, 2026-08-13)** — #60, narrate the graph. This
+   is where work toward v1 completion continues, per the decision above. One
+   architectural question is open and carried as `needs-info`: a fifth mode
+   beside intake/frontier/render/sweep, or the thing the front door is *for*,
+   with those modes demoted to plumbing. The existing modes are all
+   tracker-shaped; this one is problem-shaped, which is a different axis.
+   Constraint that makes it safe: confidence is marked in the prose — a
+   relation the graph does not store is rendered as a visible inference, never
+   as fact. Both errors made reading this board on 2026-08-13 were narrative
+   errors, not label errors.
+6. **Also new from W7 (2026-08-13)** — #58, an ask-the-owner channel: docs answer
+   first, the owner is escalated to only for what the docs cannot cover, and
+   the answer is written back so the next asker does not need him. #59, intake
+   proposing candidate `blocked-by` edges into the confirm gate that already
+   exists. Both wear the undecided-desk shape; each carries one genuine open
+   question (naming/routing; rejection cost).
 
 ## Open questions
 
-- **Partial acceptance.** "The changes are fine, the naming isn't" fits none
-  of the three refusal routes. Likely the first thing a real refusal surfaces.
+- ~~**Partial acceptance.**~~ Answered 2026-08-13: it is a carving error, not
+  a missing route. "The changes are fine, the naming isn't" means the work was
+  always two units; it now routes to DECOMPOSED, the state that already exists
+  for "this should have been more than one unit". No new state, one new
+  transition. Still unfired — no real refusal has been partly a yes yet.
 - **Nordize has not yet been a decider**, only a reader. Everything about
   multi-party acceptance — and the phase-2 wake-up itself — is designed and
   unproven until #55 fires and the first migrated item crosses his confirm.
-- **Concurrency is re-opened, not solved.** The single-session assumption
-  broke the day it was declared; two sessions have already written within an
-  hour of each other. The graph's guards held both times; vocabulary and
-  coordination machinery for it remain deliberately unbuilt.
+- **Prose can contradict labels, and nothing detects it** (found 2026-08-13).
+  A cold frontier read reported "#25 is waiting on Nordize" and recommended
+  chasing him. The labels said no such thing — #25 wears `anak-approve` alone,
+  and there are zero `nordize-*` labels on the board. The wait lived in body
+  *prose*: #25's "Open for @Nordize" phase-2 language, repeated by #46 naming a
+  `nordize-comment` that does not exist. §4 already rules on this ("if a
+  rendering and the labels disagree, the labels are right"), and A4's validating
+  reads check labels, not text — so the one contradiction that actually misled a
+  reader is the one nothing looks at. Candidate sweep job; recorded on #25.
+- **The graph is edge-starved, and that is a supply problem.** 7 stored edges
+  across 32 open issues; 21 issues carry none. Every derived view — clusters,
+  queues, leverage, and any goal-scoped "what do I need to finish X" — is
+  computed from edges, so a sparse graph returns confident answers built on
+  almost nothing. Nothing has ever *proposed* an edge; #59 is the fix at intake
+  time, with graph-wide backfill left to #57.
+- **Concurrency needs a sentence, not machinery** (reframed 2026-08-13). The
+  single-session assumption broke the day it was declared and two sessions
+  have written within an hour of each other; the graph's guards held both
+  times. But the earlier reading — that the protocol lacked coordination
+  machinery — was wrong twice over: those collisions came from two sessions
+  sharing one checkout rather than working on branches, and file isolation is
+  version control's job with merging out of scope. What is actually missing is
+  the protocol saying so, the way it already declines cross-unit ordering by
+  name. Concurrent writes to the shared tracker are the one part that does not
+  dissolve, and they belong to the work graph's confirm gate.
 
 ---
 

@@ -17,6 +17,7 @@ side effects wait at the HUMAN checkpoints). No `tool` mappings yet.
 | any state → INTENT (UNSETTLED) | HUMAN | which criterion broke, what showed it, and whether the halt covers work in flight, already accepted, or only planned | the amended criterion or the cancellation, on record |
 | VERIFIED → CANDIDATE (refused: evidence) | HUMAN | the refusal plus the specific objection to the evidence | the objection, carried into the next attempt |
 | any state → MEASURED (dropped) | HUMAN | the refusal plus why the work is no longer wanted, and what already exists that others may still rely on | the ledger row, with the drop reason recorded |
+| VERIFIED → DECOMPOSED (refused: partly) | HUMAN | the refusal plus which part is accepted and which is not | two units named, and which existing artifact and evidence belong to each |
 | VERIFIED → BOUNDARY_CLASSIFIED | `/diagnosing-bugs` (invoke) Phase 6 post-mortem · `/wait-what` (reference) | the retry budget spent on the same kind of red | the named failure mode + the runs supporting it |
 | BOUNDARY_CLASSIFIED → DECOMPOSED | `/improve-codebase-architecture` (reference) · `/codebase-design` (invoke) for the seam vocabulary | the named boundary | the new sub-loop + why this boundary earns a split |
 | DECOMPOSED → ACCEPTANCE_DEFINED | `/domain-modeling` (invoke) for vocabulary · `/to-tickets` (reference) to split | the sub-loop | per-sub-loop acceptance criteria |
