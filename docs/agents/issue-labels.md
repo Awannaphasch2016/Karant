@@ -1,9 +1,18 @@
 # Issue labels
 
-**Status: Proposed** — awaiting `anak-approve` + `nordize-approve` on
-[Nordize/karant#25](https://github.com/Nordize/karant/issues/25). Until both
-land, the migration below does not run and the old labels stay. #24 holds the
-superseded earlier discussion.
+**Status: Adopted** — 2026-08-13. The standard was worked out in private
+working sessions rather than in the tracker thread, stabilised in daily use,
+and amended four times (A1–A4, below) before the record caught up.
+[Nordize/karant#25](https://github.com/Nordize/karant/issues/25) is **closed as
+completed**; the migration in §5 has run. Phase 2 — person-verbs waking for two
+humans — is armed separately as tripwire #55 and is not gated on this file.
+
+**#25 was a stale record, not a live gate**, and that mattered: its body still
+read "Open for @Nordize" long after the labels said otherwise, and on
+2026-08-13 an automated read followed that prose over the labels and reported a
+blocker that did not exist. §4 already rules that the labels win; A4's
+validating reads check labels, not body text. **A prose-vs-label contradiction
+has no detector** — recorded as a candidate sweep job (#57).
 
 Applies to every label an agent or a human touches on `Nordize/karant` issues.
 
@@ -67,7 +76,7 @@ carries the specifics). A new verb is a proposal, not an ad-hoc label.
    outside proposals, where it means "nothing pending from me". This
    dissolved a trade rule 4 had accepted: on a proposal, absence no longer
    conflates "hasn't looked" with "looked and objects". Scope note (amended
-   with §4): rule 6 applies to issues in the *Awaiting-agreement cluster* —
+   with §4): rule 6 applies to issues in the *Undecided* cluster —
    a proposal that is `blocked-by` another issue is Blocked, not deciding,
    and carries no person-labels until unblocked.
 
@@ -103,24 +112,59 @@ The **work graph** is rendered from labels alone: issues grouped into
 Cluster derivation, in precedence order:
 
 ```
-closed / wontfix          → Terminal
-blocked-by present        → Blocked
-proposal + needs-info     → Awaiting agreement
-ready-for-*               → Ready
-otherwise                 → Dormant (no pending request)
+closed / wontfix           → Terminal
+blocked-by present         → Blocked
+needs-info + [owner]-comment → Undecided
+ready-for-*                → Ready
+[owner]-approve            → Settled
+no row matched             → UNCLASSIFIED — the derivation has no row for
+                             this shape. Report it; never absorb it.
 ```
 
 No cluster is ever a label; if a rendering and the labels disagree, the
 labels are right and the renderer has a bug.
+
+**There is deliberately no catch-all row** (amended 2026-08-13). The ladder
+used to end `otherwise → Dormant (no pending request)`, which quietly absorbed
+every shape it did not cover and reported an issue as idle when the truth was
+that the derivation could not classify it. That **contradicts A2 in this same
+document**: absence never carries state, and a shape with no matching row is a
+detectable gap, not a meaning. Not-knowing is declared, never guessed.
+
+`UNCLASSIFIED` names the *ladder's* failure rather than the issue's — the
+issue is not in a strange state, the derivation is missing a row. Two things
+land there by design: an issue whose owner-state is absent or doubled (an A2
+violation, which the old catch-all hid), and an issue wearing a label the
+ladder has not been taught. **Introducing a new state label therefore carries
+a required follow-up: teach this ladder.** That coupling always existed; it
+was simply silent.
+
+The Undecided row keys on `needs-info` + a person-comment, **not on
+`proposal`**. The `proposal` requirement was a leftover from when this cluster
+meant *awaiting agreement on a proposal*; undecided-on-the-owner's-desk applies
+to any topic, and a `bug` can wait on a verdict too. The first live run of this
+ladder surfaced #63 — a bug in exactly that shape — as `UNCLASSIFIED`, which is
+the loud-not-knowing design catching a real misclassification within seconds of
+existing. Blocked issues also wear `needs-info` without a person-comment, and
+Blocked is matched first, so the rows do not collide.
+
+`Settled` sits **below** `ready-for-*` on purpose. An issue wearing both
+`[owner]-approve` and a ready label is settled *and* takeable, and "takeable"
+is the more useful thing to tell a reader — putting Settled higher would hide
+work someone could pick up.
+
+Under A2 no open issue legitimately falls through: explicit state means every
+open issue matches a row. `Dormant` was a pre-A2 concept that outlived the
+two-person world it described.
 
 Diagrams (decision tree + state machine, enlargeable):
 <https://claude.ai/code/artifact/8a1a7012-aa10-44db-8227-68c922ce2a14> — note
 the artifact is private to Anak's claude.ai account until shared from the
 page's menu; the same state machine renders as mermaid inside #25 itself.
 
-## Phase-1 amendments — 2026-08-12, single-owner mode (ADR-0003)
+## Phase-1 amendments — 2026-08-12, single-owner phase (ADR-0003)
 
-Adopted solo under single-owner mode; Nordize reviews at the daily sync.
+Adopted solo under single-owner phase; Nordize reviews at the daily sync.
 Four amendments, from the tagging-system scenario test and the discussion it
 fed:
 
@@ -130,7 +174,7 @@ fed:
   An issue born outside the skill is detected as *untriaged* by read-time
   validation (A4) — a derived verdict at read time, never a stored label.
 - **A2 · Explicit owner-state.** Rule 6's total-state principle, applied in
-  single-owner form (the W5 relabel had accidentally suspended it): every
+  single-owner form (an earlier relabel batch had accidentally suspended it): every
   open, unblocked `proposal` wears exactly one of `needs-info +
   anak-comment` (undecided — on the owner's desk) or `anak-approve`
   (direction settled). Bare `proposal` is a **violation, not a meaning**:
@@ -154,12 +198,30 @@ fed:
 The custodian question these answer: in a pull-based world, **the read path
 is the custodian of transitions** (ADR-0004).
 
-## 5. Migration — gated on the approvals
+## 5. Migration — RUN 2026-08-13
 
-Delete `good first issue`, `help wanted`, `invalid`, `duplicate`,
-`documentation`, `Anak_audit`. Rename `dev workflow` → `dev-workflow`. Convert
-`needs for upcoming demo` to a milestone. `docs/agents/triage-labels.md` needs
-no remapping — every string the skills consume survives.
+Executed at #25's close. What happened, against what was planned:
+
+- **Deleted** `good first issue`, `help wanted`, `invalid`, `duplicate`,
+  `documentation` — all measured at zero issues, so no data was stripped.
+- **Deleted** `needs for upcoming demo`. It was planned as a *conversion to a
+  milestone*; it was worn by zero issues, so there was nothing to convert and
+  an empty milestone would have been ceremony. Say so rather than record a
+  conversion that did not happen.
+- **Renamed** `dev workflow` → `dev-workflow` (propagates automatically).
+- **Deleted** `blocked-by:25` under §4's garbage-collection rule — an edge
+  label no issue wears gets deleted, and #25's close removed the last three.
+- **`Anak_audit` was NOT deleted.** The plan cut it as provenance, but it is
+  worn by #15, #16 and #18, and deleting a label strips it from those issues
+  permanently. Held pending an explicit owner decision — the one item here that
+  destroys data rather than tidying.
+- **`needs-triage` still exists as a label at zero usage.** A1 retired it from
+  the inventory; the label object was left in place rather than deleted, since
+  A1 governs the vocabulary and this section governs the migration. Deleting it
+  is a follow-up, not a silent extra.
+
+`docs/agents/triage-labels.md` needed no remapping — every string the skills
+consume survived, as predicted.
 
 ## 6. Where this file sits, and how maturity is tracked
 
@@ -188,7 +250,7 @@ The standard is being *operated* on the live backlog as a demonstration
 while #25 stays open; every application is provisional until Nordize's
 approve lands.
 
-Amended 2026-08-12 under single-owner mode: A1–A4 above (triage-as-action,
+Amended 2026-08-12 under single-owner phase: A1–A4 above (triage-as-action,
 explicit owner-state, close-reason branch, validating reads), adopted solo
 per ADR-0003 and carried to the daily sync for Nordize's review. The A2
 relabel and the tripwire filings run as a confirmed write batch; A4 lands in

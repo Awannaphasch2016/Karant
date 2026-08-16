@@ -15,15 +15,25 @@ Updated at the close of any unit of work that changed the plan.
 
 ## Current focus
 
-**Dogfood.** The work-graph tool is complete and accepted — planner, intake
-with the sponsor confirm gate, frontier, render (spec #49, closed completed
-2026-08-13; sweep spun out to #57). The phase now is using it on real work:
-every genuine brain-dump through intake, frontier instead of memory each
-morning, renders on demand. That usage is the evidence — the phase-2 wake-up
-tripwire (#55) arms five conditions on it, and firing them is what brings
-Nordize's backlog into the shared graph.
+**work-graph v1 is complete** (2026-08-13). Planner, intake behind the sponsor
+confirm gate, frontier, render — over three seam files hiding two substrates,
+with `npm run seam-check` and `npm run vocab-check` guarding both and each
+canaried. Spec #49 is closed; its final comment records what shipped, what
+hardened after the close, and what is deliberately out.
 
-Governance is **single-owner mode** (ADR-0003): Anak owns every graph change;
+A day of dogfooding found the defects that closing pass fixed: a seam claimed
+by placement rather than substitution, a validator that could not fail in the
+direction that mattered, an unnamed second substrate, and a cluster ladder
+whose catch-all reported unclassifiable issues as idle. None of them was
+visible from reading; all surfaced from use.
+
+**The phase now is still dogfood** — every genuine brain-dump through intake,
+frontier instead of memory, renders on demand. That usage is the evidence the
+phase-2 wake-up tripwire (#55) consumes, and firing it is what brings Nordize's
+backlog into the shared graph. **Next capability is #60**, decided and planned,
+not started.
+
+Governance is **single-owner phase** (ADR-0003): Anak owns every graph change;
 the daily sync is the Nordize channel until #55 fires.
 
 ## Decisions taken
@@ -42,6 +52,9 @@ the daily sync is the Nordize channel until #55 fires.
 | **Narrate is what the front door IS** | 2026-08-13, answering #60's open question. Not a fifth mode: intake, frontier, render and sweep become plumbing underneath a door you meet with a problem rather than a mode name. Restructures `/work-graph` — more than three files, so a written plan comes first per the working agreement. |
 | **Index codes: declare all, then stop minting** | 2026-08-13, answering #61. Complete `CONTEXT.md` → Addressing so existing records stay decodable, and spell things out in new prose ("amendment 4", not `A4`). The declaration is a decoder for legacy usage, not a licence. Plus the missing rule: a page-scoped ID never enters a durable record. |
 | **Three smaller calls** | 2026-08-13. `/ask-anak` per-person for now (#58) — good enough to settle while single-owner holds. Proposed edges appear **inline** on the confirm screen, one keystroke to reject (#59) — a separate opt-in section means nobody looks. Sweep stays **outside** v1 (#57) — #49 deferred it deliberately and pulling it in reopens a closed scope. |
+| **Seams are defined by substitution, and there are three** | 2026-08-13. The tracker seam split by permission — `read-ops.md` (reads + the concept→label vocabulary, opened by every mode) and `write-ops.md` (opened by `intake` alone), so a read-only mode's write-inability is structural rather than asserted. `publish-ops.md` names a second substrate nobody had named: the publishing host. Procedures speak concepts; the seam translates, which is what makes ADR-0001's one-file migration promise true rather than aspirational. |
+| **Documented checks become commands or the claim goes** | 2026-08-13. `npm run seam-check` (six patterns, three seam files) and `npm run vocab-check` (the seam's label spelling against the adopted standard's inventory). ADR-0002 had called an unrunnable grep "trusted"; ADR-0001's four migration triggers were prose nothing checked, now armed as tripwire #64. Every check canaried — and `vocab-check` failed its own first canary, going green on a planted defect because it read only backticked tokens and missed the `--label` templates where the original drift actually lived. |
+| **Not-knowing is declared, never guessed** | 2026-08-13. The cluster ladder's `otherwise → Dormant` row absorbed every shape it could not classify and reported those issues as idle — contradicting the explicit-state amendment inside the same document, which says absence never carries state. The ladder now ends in `UNCLASSIFIED`, naming the *derivation's* missing row rather than inventing a state for the issue. `Dormant` is gone: under explicit state no open issue legitimately falls through. Its first live run immediately surfaced a real misclassification, and the fix — keying Undecided on `needs-info` + a person-comment rather than on `proposal` — came from that. Cost, accepted: introducing a state label now carries a required follow-up, teach the ladder. That coupling always existed and was simply silent. |
 | **Relations are inferred at read time** | Sparse edges are the reason to narrate, not a blocker on it. §4 already names prose as the input inference runs on; the stored `blocked-by` set is only the confirmed subset. Narration generates candidates, #59's confirm gate ratchets them into storage — a human reading and nodding is cheaper edge supply than remembering to type labels. |
 | **PALAD v1 is complete** | 2026-08-13. Judged against four conditions: text written and accepted ✓, contract validates ✓ (two full six-rule passes, isolation canaried each time), every fireable path fired ✓, layer durable — **partly**. Three criteria carried to v2 as #62 rather than left in the ledger: the protocol text is untracked while its ledger is committed (`7e0d300`, resolves with #27); the multi-decider rule has never fired because single-owner governance means no second decider exists (arms with #55); the partly-yes refusal split has never fired and cannot be scheduled. Closing on three-of-four with the fourth tracked beats holding v1 open on conditions gated outside the work. |
 | **Tooling choices** | Braintrust and Ragas for evaluation, Mixedbread for retrieval, Snyk for scanning, Devin Cloud alongside HumanLayer and Factory.ai in the agent bake-off. |
@@ -51,7 +64,7 @@ the daily sync is the Nordize channel until #55 fires.
 1. **Feed #55** — real dumps, frontier-over-memory mornings, honest reds if
    any silent drop or false duplicate ever appears. **Condition 4 (the veto,
    exercised in anger) is the only one that will not accrue by waiting**: the
-   W7 batch went through wholesale, and a blanket OK is not a veto.
+   2026-08-13 batches went through wholesale, and a blanket OK is not a veto.
 2. **Work the desk down** — thirteen undecided proposals wear explicit
    `needs-info + anak-comment`; each needs one owner verdict. #22 (~10 min)
    remains the best minutes-to-leverage trade on the board.
@@ -61,7 +74,13 @@ the daily sync is the Nordize channel until #55 fires.
    unblocked. Still parked: the `-doing` participation verb, drafted and
    unfiled (a new person-verb needs a proposal). Still held: `Anak_audit`
    deletion, and the `needs-triage` label object at zero usage.
-5. **The v1 completion path (W8, 2026-08-13)** — #60, narrate the graph. This
+5. **New 2026-08-13 (afternoon)** — **#64**, the substrate-migration tripwire
+   (ADR-0001's four triggers, armed rather than remembered). **#65**,
+   doc-to-doc drift with no general detector: one source, many restatements,
+   nothing binding them — the label case is now closed by `vocab-check`, but
+   PALAD's `SKILL.md` → `BINDING.md` and `CONTEXT.md`'s glossary → skills are
+   the same shape with no detector. Building it once serves all three.
+6. **The v1 completion path (2026-08-13)** — #60, narrate the graph. This
    is where work toward v1 completion continues, per the decision above. One
    architectural question is open and carried as `needs-info`: a fifth mode
    beside intake/frontier/render/sweep, or the thing the front door is *for*,
@@ -71,7 +90,7 @@ the daily sync is the Nordize channel until #55 fires.
    relation the graph does not store is rendered as a visible inference, never
    as fact. Both errors made reading this board on 2026-08-13 were narrative
    errors, not label errors.
-6. **Also new from W7 (2026-08-13)** — #58, an ask-the-owner channel: docs answer
+7. **Also new (2026-08-13, morning)** — #58, an ask-the-owner channel: docs answer
    first, the owner is escalated to only for what the docs cannot cover, and
    the answer is written back so the next asker does not need him. #59, intake
    proposing candidate `blocked-by` edges into the confirm gate that already

@@ -26,10 +26,25 @@ per ADR-0001.
 _Avoid_: backend, platform
 
 **Seam**:
-The single component where substrate knowledge is allowed to live
-(ADR-0002). In contract briefs, numbered seams (SEAM·1…) name the standing
-constraints an implementation must respect.
-_Avoid_: adapter, wrapper layer
+A boundary you can substitute across without editing on this side. The test is
+substitution, never cohesion and never placement — a component can sit in
+exactly the right place and still fail it (ADR-0002).
+_Avoid_: adapter, wrapper — neither word implies substitutability
+_Collision_: in contract briefs, numbered seams (SEAM·1…) name the standing
+constraints an implementation must respect. Bare "seam" means the boundary.
+
+**Layer**:
+A stratum in a global ordering of the system: membership is exclusive and
+dependencies run one way. A layer boundary may or may not also be a seam, and
+breaking a seam leaves the layering intact — which is why such breaks read as
+correct on inspection.
+_Avoid_: tier; using "layer" as a synonym for seam
+
+**Mode**:
+One named procedure of a skill, chosen by its planner — `/work-graph` has
+intake, frontier, render and sweep. The skill runs a mode; a participant is
+never "in" one.
+_Avoid_: subcommand, state, phase (a phase is arrived at; a mode is chosen)
 
 **Frontier**:
 The computed answer to "what now": open issues whose blockers are all closed,
@@ -44,7 +59,8 @@ the frontier flags it.
 **Explicit state**:
 State is always stored, never implied by absence — a missing label is a
 detectable violation, not a meaning. Explicit beats implicit because it is
-discoverable, teachable, and changeable (amendment A2; rule 6's principle).
+discoverable, teachable, and changeable — the explicit-owner-state amendment,
+applying rule 6's principle in single-owner form.
 _Avoid_: convention, "everyone knows"
 
 **Objective / personal boundary**:
@@ -52,15 +68,20 @@ The work graph stores only facts everyone shares (edges, state, milestones);
 priority is personal input feeding computed views, never a stored fact. Lens
 vocabulary is reserved for #48.
 
-**Ground-truth view (🧭)**:
-The published page showing the current work graph at a stable URL — refreshed
-as the last act of any writing plan, never hunted for.
+**Shared view (🧭)**:
+The page showing the work graph at a stable URL, in two halves: the objective
+half reconstructed from the substrate on demand, the narrative half read from
+its own durable home. Any published copy is a **cache** — free to read,
+stamped with its as-of, never a source; if it and the records disagree the
+records win.
+_Avoid_: ground-truth view (the substrate is the ground truth, not the page),
+dashboard
 
 **Owner's desk**:
 The 🧭 view's phase-1 cluster: open proposals whose only gate is the owner's
-decision (single-owner mode). Dissolves when phase 2 wakes the person-verbs.
+decision (the single-owner phase). Dissolves when phase 2 wakes the person-verbs.
 
-**Single-owner mode**:
+**Single-owner phase**:
 The current governance phase (ADR-0003): one human owns every graph change,
 and the daily sync — not person-labels — is the channel to the second human.
 Ends when the stabilization tripwires fire; then two-human async begins and
@@ -68,8 +89,8 @@ the person-verb machinery wakes.
 
 **Label state, person-verbs (`[name]-comment` / `[name]-approve`), durable vs
 ephemeral**:
-Defined in `docs/agents/issue-labels.md` (Proposed, pending #25). Use its
-words exactly.
+Defined in `docs/agents/issue-labels.md` (**Adopted**, 2026-08-13; #25 closed
+completed and its migration run). Use its words exactly.
 
 ## Getting work in
 
@@ -94,9 +115,10 @@ touches the shared tracker.
 _Avoid_: approval screen, review step
 
 **Sponsor**:
-The human whose confirm a write travels under; every write has exactly one,
-and their approve goes on at filing. Agent identity and delegation vocabulary
-are reserved for #45.
+The human whose confirm a write travels under; every write has exactly one.
+What state a newly filed proposal wears is the explicit-owner-state amendment's
+to say, not this entry's — read it in `docs/agents/issue-labels.md`. Agent
+identity and delegation vocabulary are reserved for #45.
 _Avoid_: author (the drafter may be an agent), owner
 
 ## Time and change
@@ -213,9 +235,45 @@ The acceptance-loop protocol and its state machine. Defined in
 `.claude/skills/palad/` — its SKILL.md is the authority for every state and
 edge-class word.
 
+**Unit**:
+The span of work that one acceptance ranges over — one set of acceptance
+criteria in, one decision out. Not defined by size, duration, or file count;
+if part of it could sensibly be accepted alone, it is two units.
+_Avoid_: task, ticket, story, item
+
 **Carving**:
 How a body of work is split into acceptance units — the choice that sets how
-many times a human is stopped.
+many times a human is stopped. The protocol says how a unit *splits* under
+repeated failure and nothing about how one is first carved; that is judgement,
+exercised when criteria are agreed.
+
+**Decider**:
+A named person whose decision the unit's acceptance rule counts. Distinct from
+**Sponsor**, which is whose confirm a *write* travels under — a unit may have
+several deciders, a write has exactly one sponsor.
+_Avoid_: approver, authority, reviewer
+
+**Acceptance rule**:
+What counts as acceptance for one unit — agreed alongside the criteria, before
+the outcome is known, which is what stops it being tuned to fit a wanted
+answer. Default: unanimous. Silence never counts under any rule.
+_Avoid_: consensus policy, voting rule
+
+**Refusal**:
+A no at a gate. Always carries its reason, because the reason is the routing:
+disbelieved evidence returns to drafting, wrong criteria void the agreement,
+and no-longer-wanted drops the unit.
+_Avoid_: rejection, veto
+
+**Drop**:
+Ending a unit deliberately without accepting it — straight to the ledger with
+the reason recorded. Not an erasure: a dropped unit still had a traversal.
+_Avoid_: cancel, abandon, wontfix (that word belongs to the label ladder)
+
+**Durable evidence**:
+Evidence someone who was not present could later find — a file, a published
+page, a ledger row. Anything living only in a conversation stops existing when
+the conversation does, so a state resting on it was never really held.
 
 **Slice**:
 A build increment cut by risk class (what it could break), never by file or

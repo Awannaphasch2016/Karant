@@ -1,6 +1,8 @@
 ---
-status: proposed — adoption criteria agreed 2026-08-09 (PALAD ledger row
-"substrate decision"); awaiting the #25-style two-approve conjunction
+status: accepted 2026-08-13 — adoption criteria agreed 2026-08-09 (PALAD ledger
+row "substrate decision"); the two-approve conjunction it waited on is moot,
+since #25 closed completed and the standard is Adopted under single-owner phase
+(ADR-0003)
 ---
 
 # GitHub Issues is the work-graph substrate — with written migration triggers
@@ -18,3 +20,12 @@ triggers replace it — repeated plumbing breakage, a notification failure
 costing real coordination, work outgrowing repo-shape, either person reverting
 to manual follow-ups. If one fires, the comparison page is re-read and the
 decision reopened; the seam (ADR-0002) is what keeps that reopening cheap.
+
+**Armed 2026-08-13 as tripwire #64.** The four triggers above spent five days
+as prose nothing checked — the same defect ADR-0002 carried, where a boundary
+check was described, run once by hand, called "trusted", and never became a
+command. The conditions and the pre-decided route now live in #64, where a
+read can check them. **This ADR keeps the reasoning**: the comparison, and why
+GitHub was chosen over Linear and Asana anyway. A tripwire detects; it cannot
+tell a future reader whether a firing is one the original analysis already
+considered and dismissed.
