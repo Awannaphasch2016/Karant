@@ -13,11 +13,219 @@
     "members": "Members & roles",
     "admin": "Access control",
     "signOut": "Sign out",
-    "notBuilt": "Not built yet — lands in sprint {sprint}"
+    "notBuilt": "Not built yet — lands in sprint {sprint}",
+    "mcp": "MCP Integration",
+    "factory": "Factory",
+    "factoryV2": "Factory V2"
   },
   "language": {
     "label": "Language",
     "switchTo": "Switch language to {language}"
+  },
+  "org": {
+    "switcherLabel": "Organisation",
+    "switchFailed": "Could not read your memberships. Reload and try again.",
+    "notAMember": "You are no longer a member of that organisation."
+  },
+  "factory": {
+    "title": "Software factory",
+    "lede": "Every organisation you belong to, and what is on each factory floor.",
+    "band": {
+      "open": "{count} on the floor · nothing advances until someone presses",
+      "idle": "Nothing on the floor",
+      "closed": "Closed for maintenance"
+    },
+    "waitingOnYou": "{count} waiting on you",
+    "onTheFloor": "{count} on the floor",
+    "metric": {
+      "onFloor": "On the floor",
+      "waiting": "Waiting on you",
+      "spend": "Spent on open runs"
+    },
+    "section": {
+      "byProject": "Runs by project",
+      "lines": "Production lines",
+      "history": "Finished runs"
+    },
+    "noRuns": "Nothing is on this floor. A run starts from a project.",
+    "runCount": "{count} run(s)",
+    "needsYou": "Needs you",
+    "lineIdle": "idle",
+    "lineWorking": "working",
+    "unnamedProject": "Untitled project",
+    "gate": {
+      "position": "Gate {stage} of {total}",
+      "draft": "Draft",
+      "review": "Review",
+      "prebuild": "Prebuild",
+      "build": "Build",
+      "validate": "Validate",
+      "release": "Release",
+      "document": "Document",
+      "monitor": "Monitor",
+      "unknown": "Unknown gate"
+    },
+    "row": {
+      "requirement_discovery": "Requirement discovery",
+      "documentation": "Documentation",
+      "feature_development": "Feature development",
+      "code_review": "Code review",
+      "bug_fixing": "Bug fixing",
+      "incident_response": "Incident response",
+      "project_coordination": "Project coordination",
+      "customer_support": "Customer support",
+      "accounting_finance": "Accounting / finance",
+      "sales_deal_closing": "Sales / deal closing"
+    },
+    "artifact": "The document",
+    "bytes": "{count} bytes",
+    "download": "Download",
+    "checksRan": "{count} checks ran",
+    "expectedActual": "expected {expected}, got {actual}",
+    "alsoProduced": "Also produced",
+    "gateLog": "Gate log",
+    "gateLogNote": "Append-only. A gate that was opened is a record of what a person did, and there is no path to edit or remove one.",
+    "costsMoney": "costs money",
+    "cannotRun": "Karant reads and writes documents. It cannot run code, run tests, build, or deploy — every check here is about what a file contains, never about whether what it says is correct.",
+    "validateFailed": "A check did not pass. Read which one below, then either change your input or let Karant try again.",
+    "finished": "Finished",
+    "working": "Working…",
+    "continueTo": "Continue to {gate}",
+    "fixTheInput": "Fix the input",
+    "clearanceTooLow": "Senior and above can advance a run",
+    "onlyYou": "Nothing moves until you press",
+    "assert": {
+      "nonEmpty": "The file is not empty",
+      "contains": "Contains the text your brief asked for",
+      "noPlaceholder": "No placeholder was left unfilled",
+      "nfc": "Text normalised once — NFC, never NFKC",
+      "codepoints": "Characters counted by codepoint, not UTF-16 unit",
+      "roundTrip": "The bytes read back identically",
+      "extension": "The filename ends in a format Karant can write",
+      "saraAm": "ำ is one character, not an NFKC-decomposed pair",
+      "grounded": "Every traced requirement is quoted verbatim",
+      "bundleNotEmpty": "The application has at least one file",
+      "bundleEntry": "There is a file to open first",
+      "bundleNothingDropped": "Every proposed file was kept",
+      "bundleReferencesResolve": "Every script and stylesheet points at a file that exists",
+      "bundleSelfContained": "Nothing reaches the network — it works offline",
+      "bundleNoPlaceholder": "No placeholder was left unfilled"
+    },
+    "help": {
+      "draft": {
+        "purpose": "Your brief is written down and nothing has run yet. This step costs nothing.",
+        "you": "Check the brief and the filename. Continue, and Karant will read your brief and write back what it understood."
+      },
+      "review": {
+        "purpose": "Karant read your brief and wrote back what it thinks you asked for, as a short spec.",
+        "you": "Read the spec. If it matches what you meant, continue. If it does not, start a new run with a clearer brief."
+      },
+      "prebuild": {
+        "purpose": "The plan lists exactly what Validate will check later — written down before any money is spent producing the document.",
+        "you": "Read what will be checked. Continue when the bar looks right to you."
+      },
+      "build": {
+        "purpose": "Karant writes the document. This is the step that costs the most.",
+        "you": "Nothing to decide here — this gate opens once the file exists. Continue to have it checked."
+      },
+      "validate": {
+        "purpose": "Karant checked what the file contains against your brief. It did not run the file, and it cannot.",
+        "you": "If every check passed, continue. If one failed, send it back and change your input."
+      },
+      "release": {
+        "purpose": "The file becomes downloadable. It has existed since Build; this gate is where a person agrees it is right.",
+        "you": "Download it and read it. Continue when you are happy to keep it."
+      },
+      "document": {
+        "purpose": "A README is written beside the file recording the brief, the inputs, what was checked, and what could not be.",
+        "you": "Continue to close the run."
+      },
+      "monitor": {
+        "purpose": "The run is finished. Everything it produced stays on this page.",
+        "you": "Nothing left to do."
+      }
+    },
+    "start": {
+      "open": "+ Start a run",
+      "project": "Project",
+      "line": "Production line",
+      "brief": "What do you want?",
+      "briefPlaceholder": "Write a greeting that says \"Hello {NAME}\"",
+      "briefHint": "Put any exact wording in quotes — Karant turns quoted text into a check the document has to pass.",
+      "filename": "Output file",
+      "filenamePlaceholder": "greeting.txt",
+      "filenameHint": ".txt, .md and .html today. .docx and .pdf are not built yet.",
+      "inputs": "Your inputs",
+      "inputsPlaceholder": "NAME=Ploy",
+      "inputsHint": "One NAME=value per line. Anything else on the line is ignored.",
+      "submit": "Start",
+      "starting": "Starting…",
+      "costNote": "Drafting costs nothing. Review and Build call a model.",
+      "attach": "Attach files (optional)",
+      "attachHint": "A sketch, a schema, a sample of the data — detail a sentence cannot carry. Up to 4 MB each."
+    },
+    "error": {
+      "promptTooShort": "Say a little more about what you want — at least a sentence.",
+      "promptTooLong": "That brief is too long. Keep it under 4000 characters.",
+      "badFilename": "That filename cannot be used. No slashes, no leading dot, and it must end in an extension.",
+      "unsupportedFormat": "Karant can write .txt, .md and .html today. .docx needs a ZIP writer and .pdf needs an embedded Thai font — neither exists yet.",
+      "unknownRow": "That production line does not exist.",
+      "projectUnavailable": "That project is not available to you.",
+      "startFailed": "The run could not be started: {error}",
+      "gateRefused": "The database refused to open that gate: {error}",
+      "runUnavailable": "That run is not available to you.",
+      "noNextGate": "There is no gate after this one.",
+      "noModel": "No model is configured for generation. An admin can choose one under Access control.",
+      "artifactUnreadable": "The stored file could not be read back, so it cannot be checked. Press again.",
+      "filenameSpace": "A filename cannot contain spaces. Try greeting.html rather than greeting .html.",
+      "tracedFailed": "The traced requirements could not be saved: {error}",
+      "noFile": "No file was received.",
+      "attachmentTooBig": "That file is larger than 4 MB. Upload it into the project instead — attachments carry detail, not a corpus.",
+      "attachFailed": "The attachment could not be saved: {error}",
+      "noSuchGate": "There is no gate to go back to.",
+      "eventFailed": "The run's history could not be written, so nothing was changed: {error}",
+      "nothingToRun": "This run has produced nothing to execute yet. Open gate 4 first."
+    },
+    "downloadPackage": "Download folder (.zip)",
+    "packageNote": "A git-ready folder: README.md, .gitignore, validation-report.md, the deliverable under output/, and the working papers under docs/.",
+    "historyTruncated": "Showing the {count} most recent. Older runs stay in the database and keep their artifacts.",
+    "status": {
+      "done": "done",
+      "failed": "failed",
+      "abandoned": "abandoned"
+    },
+    "buildPackage": "Build the folder — reopens this run at gate 7",
+    "matrix": {
+      "title": "Clause → requirement → test",
+      "lede": "{requirements} requirement(s) traced from your documents, with {tests} acceptance test(s) written from them. Every quote below is verbatim from a file you uploaded.",
+      "uncovered": "{count} with no test",
+      "untestable": "{count} untestable as written",
+      "notRun": "{count} not run",
+      "noTest": "No test was proposed for this requirement.",
+      "notRunNote": "None of these have been run. Karant has no execution environment — it wrote the tests and cannot execute them. A person, or your own CI, has to run them before any of these say anything about whether the software works."
+    },
+    "result": {
+      "pass": "passed",
+      "fail": "failed",
+      "blocked": "blocked",
+      "not_run": "not run",
+      "unknown": "unknown"
+    },
+    "appFiles": "{count} files in this application",
+    "entryFile": "open this first",
+    "attachments": "Attachments",
+    "attach": "Attach files",
+    "attaching": "Attaching…",
+    "detach": "Remove",
+    "noText": "no text could be read",
+    "goBack": "Go back to {gate}",
+    "goingBack": "Going back…",
+    "goBackWarns": "Anything produced at or after that gate is deleted. The gate log keeps the record.",
+    "editBrief": "Edit the brief",
+    "runnerNever": "Karant is not running this. A machine you operate is.",
+    "buildItHere": "Build it",
+    "building": "Building…",
+    "nothingToBuild": "Nothing to build here. This gate produced a self-contained page — no package.json, so `npm run build` has nothing to do. That is the Factory working as designed, not a defect."
   },
   "common": {
     "cancel": "Cancel",
@@ -25,7 +233,8 @@
     "delete": "Delete",
     "back": "Back",
     "loading": "Loading…",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "edit": "Edit"
   },
   "auth": {
     "signIn": {
@@ -467,7 +676,7 @@
     "none": "No members yet. You are the only person in this organisation.",
     "onlyStrong": "You are the only member.",
     "onlyRest": "This list is complete — nobody is hidden from it.",
-    "onlyNote": "There is no invite flow yet; it lands with the rest of the multi-user surface. To add someone today: invite them from the Supabase dashboard (Authentication → Users → Invite), have them confirm the email, then add them to this org and set their role here.",
+    "onlyNote": "There is no invite flow yet, so a new person is created in the Supabase dashboard (Authentication → Users → Invite). Once they confirm the email, add them below and set their role here.",
     "noteSelfLead": "You cannot change your own role — the policy excludes",
     "noteSelfRest": ". If yours needs changing, another owner has to do it.",
     "noteManager": "Manager and above see every project in the organisation regardless of assignment, so the project picker only appears for senior and junior.",
@@ -495,6 +704,42 @@
       "all": "all",
       "close": "Close",
       "assign": "Assign"
+    },
+    "add": {
+      "heading": "Add someone to this organisation",
+      "lede": "Type the address they registered with. There is no list to pick from on purpose — one Supabase project holds every client of this product, so a directory of addable people would be a directory of other software houses' staff.",
+      "email": "Email address",
+      "emailPlaceholder": "them@example.com",
+      "role": "Role",
+      "submit": "Add to organisation",
+      "submitting": "Adding…",
+      "added": "{email} was added as {role}.",
+      "alreadyMember": "{email} is already a member of this organisation.",
+      "notAvailable": "No account is available to add with that address. They may not have confirmed their invite email yet, or the address may belong to a different organisation.",
+      "notAdmin": "Only an admin or an owner can add someone. The database refuses it, not this page.",
+      "badRole": "That is not a valid role.",
+      "refusedRole": "You cannot grant a role above your own.",
+      "failed": "Could not add that person: {error}",
+      "inviteFirst": "They need a Karant account first. Invite them from the Supabase dashboard (Authentication → Users → Invite) and have them confirm the email, then add them here."
+    },
+    "requests": {
+      "heading": "Requests to join",
+      "none": "No one is waiting.",
+      "lede": "People who named this organisation's slug and are waiting for a decision. Approve only someone you recognise — anyone can guess a slug, which is why this queue exists.",
+      "requested": "Asked {when}",
+      "role": "Join as",
+      "approve": "Approve",
+      "approving": "Approving…",
+      "deny": "Deny",
+      "denying": "Denying…",
+      "approved": "{email} was added as {role}.",
+      "denied": "That request was denied.",
+      "notFound": "That request is no longer pending.",
+      "notAdmin": "Only an admin or an owner can decide this.",
+      "refusedRole": "You cannot grant a role above your own.",
+      "badRole": "That is not a valid role.",
+      "alreadyElsewhere": "That person joined another organisation while the request was waiting, so it was denied.",
+      "failed": "That request could not be decided: {error}"
     }
   },
   "usage": {
@@ -642,7 +887,39 @@
     "orgPlaceholder": "e.g. Acme Software Co., Ltd.",
     "creating": "Creating…",
     "submit": "Create organisation and continue",
-    "footer": "The organisation is the boundary around all of your data. Every document, project and answer lives inside exactly one, and that boundary is enforced by row-level security in the database — not by this page."
+    "footer": "The organisation is the boundary around all of your data. Every document, project and answer lives inside exactly one, and that boundary is enforced by row-level security in the database — not by this page.",
+    "choose": {
+      "create": "Create a new organisation",
+      "join": "Join one that already exists",
+      "createHint": "You become its owner and can invite everyone else.",
+      "joinHint": "Someone there approves you before you can see anything."
+    },
+    "join": {
+      "heading": "Join an existing organisation",
+      "lede": "Ask a colleague for the organisation's short name — its slug. There is no list to choose from: one Karant deployment serves many software houses, and a directory of them would be a customer list.",
+      "slug": "Organisation slug",
+      "slugPlaceholder": "e.g. acme-software",
+      "note": "Anything the approver should know (optional)",
+      "notePlaceholder": "e.g. new QA lead, starting Monday — Ploy asked me to join",
+      "submit": "Send request",
+      "submitting": "Sending…",
+      "sent": "Request sent. An admin or owner of that organisation decides — you will see nothing here until they do.",
+      "sentNote": "If the slug was wrong, this page will say the same thing. Check it with your colleague if nobody responds.",
+      "alreadyMember": "You already belong to an organisation.",
+      "refused": "This account cannot request to join.",
+      "notSignedIn": "Your session expired — sign in again.",
+      "failed": "The request could not be sent: {error}",
+      "slugRequired": "Enter the organisation slug first."
+    },
+    "pending": {
+      "heading": "Waiting for approval",
+      "body": "You asked to join {slug}. An admin or owner there decides — nothing is visible to you until they do.",
+      "sentAt": "Sent {when}",
+      "withdraw": "Withdraw request",
+      "withdrawing": "Withdrawing…",
+      "orCreate": "Or create your own organisation instead",
+      "sameEitherWay": "If that slug was wrong, this screen looks exactly the same. Check it with your colleague if nobody responds."
+    }
   },
   "agents": {
     "title": "Running agents",
@@ -692,6 +969,26 @@
       "verify": "Verify",
       "confirm": "Confirm",
       "continue": "Continue"
+    },
+    "backToList": "All running agents",
+    "stop": {
+      "label": "Stop",
+      "stopping": "Stopping…",
+      "confirm": "Stop this run? It leaves the running list and cannot be resumed. Anything it already produced stays downloadable, and anything already sent to a model has already been billed.",
+      "failed": "The run could not be stopped: {error}",
+      "refused": "This run could not be stopped. Either it had already finished, or stopping one needs senior clearance or above."
+    },
+    "detail": {
+      "station": "Station",
+      "spend": "Spend",
+      "started": "Started",
+      "ended": "Ended",
+      "artifacts": "Files it produced",
+      "noArtifacts": "No files were stored for this run.",
+      "download": "Download",
+      "events": "What it did",
+      "noEvents": "No events were recorded for this run.",
+      "open": "Open"
     }
   },
   "asks": {
@@ -709,7 +1006,16 @@
     },
     "by": "by {when}",
     "open": "Open",
-    "untitled": "Untitled escalation"
+    "untitled": "Untitled escalation",
+    "reason": {
+      "missing_document": "A document that would answer this was never uploaded",
+      "ambiguous_scope": "The scope is ambiguous",
+      "document_conflict": "Two documents disagree",
+      "budget": "The budget would be exceeded",
+      "loop": "The work stopped making progress",
+      "agent_requested": "The agent asked for a person",
+      "risk": "The risk needs a person"
+    }
   },
   "source": {
     "back": "← Back to the project",
@@ -999,5 +1305,457 @@
     "notConfigured": "Bot verification is not configured on the server (TURNSTILE_SECRET_KEY is unset).",
     "completeFirst": "Complete the bot-verification challenge before submitting.",
     "unreachable": "Could not reach the bot-verification service. Try again in a moment."
+  },
+  "mcp": {
+    "title": "MCP Integration",
+    "lede": "Connect Claude Code, Claude Desktop, Cline, Cursor or Windsurf to this corpus. A connection carries your own access — the same role, the same projects, the same refusals you get in this browser.",
+    "who": {
+      "heading": "What a connection of yours can reach",
+      "org": "Organisation",
+      "role": "Role",
+      "clearance": "Clearance",
+      "projects": "Projects visible to you",
+      "note": "Change your role and every existing connection changes with it, immediately. Nothing is baked into the token — the database decides at query time."
+    },
+    "tools": {
+      "heading": "The tools this connection can use",
+      "available": "available to you",
+      "restricted": "your role cannot use this",
+      "whoami": "Who this connection belongs to — org, role, clearance.",
+      "listProjects": "Every project this connection can reach.",
+      "checkCoverage": "The coverage gate: which documents are missing before a question can be answered.",
+      "search": "Search across projects, Thai segmented, with citation anchors.",
+      "getDecisions": "Decisions the team has already recorded.",
+      "getDocument": "Read one document in order.",
+      "addNote": "Write down knowledge that lives in no file.",
+      "listRuns": "What is on the factory floor, and which gate each run waits at.",
+      "listRequirements": "Clause to requirement to test, for one run, with every quote verbatim.",
+      "getTestResults": "Which tests have actually run, and which machine reported each verdict.",
+      "findPrecedent": "Whether the team already decided this, and the reason they gave."
+    },
+    "create": {
+      "heading": "New connection",
+      "lede": "Name it after the machine or the client you will paste it into. If you ever need to revoke one, the name is how you will know which.",
+      "label": "Name",
+      "labelPlaceholder": "e.g. work laptop · Cline",
+      "password": "Your password",
+      "passwordNote": "Asked again because this issues a long-lived credential. It creates a separate session, so it will not sign you out of this browser.",
+      "submit": "Create connection",
+      "submitting": "Creating…"
+    },
+    "issued": {
+      "heading": "Copy this now — it is shown once",
+      "note": "Karant does not keep a copy you can read back. If you lose it, revoke the connection and make another.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "done": "I have copied it"
+    },
+    "clients": {
+      "heading": "Where to paste it",
+      "claudeCode": "Claude Code",
+      "claudeDesktop": "Claude Desktop",
+      "cline": "Cline / VS Code",
+      "cursor": "Cursor",
+      "windsurf": "Windsurf",
+      "configPath": "Config file",
+      "restartNote": "Restart the client fully after editing — quitting the window is not enough for Claude Desktop.",
+      "localNote": "Karant's MCP server is not on npm yet, so the command points at a clone: replace the path with wherever you checked the repository out, and run npm install inside its mcp folder first — that folder has its own dependencies and is not covered by an install at the root.",
+      "pathLabel": "Where you cloned Karant",
+      "pathPlaceholder": "D:/github/karant",
+      "pathHint": "For example D:/github/karant — the folder that contains mcp/. Leave it blank and the snippets below carry a placeholder you must replace by hand.",
+      "pathSet": "The snippets below now point at this folder. Copy any of them as they are.",
+      "pathInfo": "The folder you cloned the Karant repository into, on the machine that will run the MCP client. It is the folder containing mcp/ — for example D:/github/karant. Backslashes are fine; they are converted for you."
+    },
+    "list": {
+      "heading": "Your connections",
+      "none": "No connections yet.",
+      "created": "Created {when}",
+      "lastUsed": "Last used {when}",
+      "neverUsed": "Never used",
+      "revoked": "Revoked {when}",
+      "active": "active",
+      "revokedChip": "revoked",
+      "revoke": "Revoke",
+      "revoking": "Revoking…",
+      "revokeConfirm": "Revoke this connection? The client using it stops working within the hour, and cannot be restarted without a new one."
+    },
+    "error": {
+      "noOrg": "This account does not belong to an organisation yet, so there is nothing to connect to.",
+      "badPassword": "That password was not accepted. Nothing was created.",
+      "labelRequired": "Give the connection a name first.",
+      "createFailed": "The connection could not be created: {error}",
+      "revokeFailed": "The connection could not be revoked: {error}",
+      "revokeGone": "That connection was already revoked.",
+      "captcha": "The verification challenge was not completed, so your password was never checked. Complete it and try again — this is not a problem with your password."
+    },
+    "expiry": {
+      "heading": "How long it lasts",
+      "body": "You choose when a connection stops being accepted, and it cannot be changed afterwards — issue a new one instead. The client refreshes its own access every hour and reports back here, so an expiry or a revoke reaches a machine you no longer have within the hour. A client that cannot reach Karant stops working rather than carrying on unsupervised.",
+      "limits": "What it does not do: the credential can still be used against the database directly by anyone who takes it apart, until you next open this page, which is when Karant ends that session for real. Expiry protects a laptop that leaves with an honest client on it. It is not a defence against a stolen token.",
+      "label": "Stops working after",
+      "days30": "30 days",
+      "days90": "90 days",
+      "days365": "1 year",
+      "never": "Never",
+      "neverNote": "A connection with no expiry works until you revoke it.",
+      "expiresOn": "Expires {when}",
+      "expiresInDays": "Expires in {days} days",
+      "expiresToday": "Expires today",
+      "expired": "Expired"
+    },
+    "prompts": {
+      "heading": "Ready-made requests",
+      "lede": "Typed as a slash command in clients that support them. Each one is a message template, not a tool — it runs nothing, and it carries the order the tools are meant to be called in, which is the part nothing else enforces.",
+      "answerFromCorpus": "Answer a question from the documents, or say plainly what is missing. Runs the coverage gate first.",
+      "whatIsMissing": "Find out whether a question can be answered at all, and name the files that would answer it. Does not answer it.",
+      "priorDecision": "Check whether the team already decided this, and the reason they gave at the time.",
+      "traceRequirement": "Clause to requirement to test for one run, with every quotation verbatim, separating traced from proposed.",
+      "testStatus": "Which tests have actually run, on which machine and commit — and what a pass does not prove.",
+      "orientProject": "Bring somebody up to speed on a project, including what could not be established.",
+      "support": "Not every client shows prompts. Claude Code lists them as /karant:name; others may not surface them at all. Their absence costs nothing — the tools above work the same either way."
+    }
+  },
+  "runner": {
+    "heading": "Runners",
+    "lede": "A machine you operate that executes generated code. Karant never runs it — a runner does, and Karant records what it reported and names it.",
+    "setup": "Before registering: create an ordinary account for the machine, then add it to this organisation as a junior with no projects. That narrowness is what keeps the corpus out of reach, so it is checked here rather than assumed.",
+    "label": "Name",
+    "labelHint": "Name it after the machine. If you revoke one, this is how you will know which.",
+    "email": "The runner account's email",
+    "password": "That account's password",
+    "register": "Register runner",
+    "registering": "Registering…",
+    "revoke": "Revoke",
+    "tokenOnce": "Copy this now. It is shown once and cannot be shown again.",
+    "none": "No runner is registered. Every generated test will stay “not run” until one is.",
+    "revoked": "revoked",
+    "lastSeen": "last seen {when}",
+    "never": "never seen",
+    "error": {
+      "labelRequired": "Give the runner a name.",
+      "emailRequired": "The runner account's email is required.",
+      "notAdmin": "Only an admin or owner can register a runner.",
+      "notAMember": "{email} is not a member of this organisation. Add them under Members & roles first.",
+      "mustBeJunior": "A runner's account must be a junior, and that one is {role}. A runner inherits everything its account can reach, so this is what keeps the corpus out of reach.",
+      "mustHaveNoProjects": "That account is assigned to {count} project(s). A runner's account must be assigned to none — otherwise it can read those projects' documents.",
+      "badCredentials": "That email and password were not accepted.",
+      "registerFailed": "The runner could not be registered: {error}",
+      "sandboxNotAcknowledged": "Nobody at this organisation has agreed to a managed sandbox executing its code. Read the notice and agree before registering one."
+    },
+    "sandbox": {
+      "heading": "Managed sandbox",
+      "body": "A self-hosted runner executes on hardware you operate and nothing leaves your network. A managed sandbox does not.",
+      "acknowledge": "I understand, and I agree on behalf of this organisation",
+      "acknowledged": "Agreed {when}",
+      "transport": "Where it runs",
+      "selfHosted": "A machine I operate",
+      "managedSandbox": "A managed sandbox (third party)"
+    }
+  },
+  "factoryV2": {
+    "title": "Factory V2",
+    "eyebrow": "The Grand Unified Human Work Model",
+    "lede": "Every workflow is a subset and sequence of eleven universal cognitive functions. Pick a line, then walk it — the run stops at every point where a person has to decide.",
+    "notRun": "This is a real run: it is saved, it appears on Running agents, and it spends money. What it does NOT do is execute anything — Karant has no filesystem and no shell, so the code it writes is never installed, built, run or tested by anybody.",
+    "chooseHeading": "Choose a workflow",
+    "chooseLede": "Ten lines, each a different subset of the same eleven functions.",
+    "functionsHeading": "The eleven universal cognitive functions",
+    "usesCount": "{n} of 11 functions",
+    "decisionCount": "{n} human decision point(s)",
+    "inFactory": "live production line",
+    "notInFactory": "not a production line yet",
+    "start": "Start the run",
+    "restart": "Start again",
+    "back": "Choose another workflow",
+    "stepOf": "Step {i} of {n}",
+    "skipped": "not used by this workflow",
+    "gateHeading": "A person decides here",
+    "gateLede": "This step cannot advance on its own. Record the decision to continue.",
+    "gateProposed": "Proposed placement — the source model names the decision, not the function it belongs to.",
+    "decide": "Record decision & continue",
+    "done": "Workflow complete",
+    "doneLede": "You walked {n} functions and passed {d} human decision point(s). Nothing was executed and nothing was stored.",
+    "decisionsMade": "Decisions recorded",
+    "pending": "Pending",
+    "current": "Current",
+    "complete": "Done",
+    "notInFactoryNote": "This line is not in `runs.workflow_row` — the CHECK in 0001 names six, and this is not one of them. It can be walked here; it cannot yet be run.",
+    "function": {
+      "trigger": {
+        "name": "Trigger",
+        "desc": "Something happens that requires action."
+      },
+      "perceive": {
+        "name": "Perceive",
+        "desc": "Gather raw information from the world."
+      },
+      "interpret": {
+        "name": "Interpret",
+        "desc": "Make sense of what was perceived."
+      },
+      "reconstruct": {
+        "name": "Reconstruct Context",
+        "desc": "Build the bigger picture and relevant context."
+      },
+      "evaluate": {
+        "name": "Evaluate",
+        "desc": "Assess the situation against goals, rules, and context."
+      },
+      "decide": {
+        "name": "Decide",
+        "desc": "Choose a path or determine the next action."
+      },
+      "plan": {
+        "name": "Plan",
+        "desc": "Define how the decision will be executed."
+      },
+      "execute": {
+        "name": "Execute",
+        "desc": "Take action and produce output (recursive)."
+      },
+      "verify": {
+        "name": "Verify",
+        "desc": "Check results for accuracy and quality."
+      },
+      "confirm": {
+        "name": "Confirm",
+        "desc": "Confirm outcomes and accept results."
+      },
+      "continue": {
+        "name": "Continue",
+        "desc": "Decide whether to repeat, iterate, or move on."
+      }
+    },
+    "workflow": {
+      "bug_fixing": {
+        "name": "Bug Fixing",
+        "desc": "Identify, analyze, and resolve a defect in the system."
+      },
+      "feature_development": {
+        "name": "Feature Development",
+        "desc": "Design and build a new feature from idea to release."
+      },
+      "code_review": {
+        "name": "Code Review",
+        "desc": "Review code changes for quality, security, and correctness."
+      },
+      "incident_response": {
+        "name": "Incident Response",
+        "desc": "Respond to and resolve a production incident."
+      },
+      "requirement_discovery": {
+        "name": "Requirement Discovery",
+        "desc": "Understand needs and define the right solution."
+      },
+      "documentation": {
+        "name": "Documentation",
+        "desc": "Create and maintain documentation for users or developers."
+      },
+      "project_coordination": {
+        "name": "Project Coordination",
+        "desc": "Plan, track, and coordinate work across a team or project."
+      },
+      "customer_support": {
+        "name": "Customer Support",
+        "desc": "Resolve customer issues and provide accurate solutions."
+      },
+      "accounting_finance": {
+        "name": "Accounting / Finance",
+        "desc": "Record, analyze, and report financial transactions."
+      },
+      "sales_deal_closing": {
+        "name": "Sales / Deal Closing",
+        "desc": "Identify opportunities, engage, propose, and close deals."
+      }
+    },
+    "decision": {
+      "root_cause_unclear": "Root cause unclear",
+      "fix_approach_uncertain": "Fix approach uncertain",
+      "risky_change_approval": "Risky change approval",
+      "requirements_scope": "Requirements & scope",
+      "design_tradeoffs": "Design & trade-offs",
+      "release_readiness": "Release readiness",
+      "risk_impact_judgment": "Risk / impact judgment",
+      "approval_rejection": "Approval / rejection",
+      "severity_priority": "Severity & priority",
+      "mitigation_strategy": "Mitigation strategy",
+      "communication_closure": "Communication & closure",
+      "need_validation": "Need validation",
+      "solution_approach": "Solution approach",
+      "what_not_to_build": "What not to build",
+      "audience_scope": "Audience & scope",
+      "accuracy_completeness": "Accuracy & completeness",
+      "publish_update_decision": "Publish / update decision",
+      "priorities_resources": "Priorities & resources",
+      "risk_dependency": "Risk & dependency handling",
+      "scope_timeline_changes": "Scope / timeline changes",
+      "escalate_or_resolve": "Escalate or resolve",
+      "compensation_decisions": "Compensation decisions",
+      "sensitive_case_handling": "Sensitive case handling",
+      "exception_handling": "Exception handling",
+      "policy_compliance": "Policy / compliance decisions",
+      "approve_reports": "Approve reports",
+      "qualification_judgment": "Qualification judgment",
+      "pricing_terms_approval": "Pricing / terms & approval",
+      "close_or_walk_away": "Close or walk away"
+    },
+    "briefLabel": "What do you want done?",
+    "briefHint": "Optional. Whatever you type here is carried through every step, so the walk is about your work rather than the model in the abstract. It is never sent anywhere.",
+    "briefPlaceholder": "help me generate a calculator app with Next.js and TailwindCSS",
+    "briefHeading": "The request",
+    "askHeading": "What this step asks of it",
+    "ask": {
+      "trigger": "A request has arrived. Record what prompted it, who is asking, and by when.",
+      "perceive": "Gather the raw material — existing code, documents, constraints, prior art. Nothing is judged yet.",
+      "interpret": "Say what is actually being asked for, in your own words, and name every place the request is ambiguous.",
+      "reconstruct": "Assemble what surrounds it: the stack already in use, the conventions, and what this would touch.",
+      "evaluate": "Weigh it against goals, rules and constraints. What is in scope, what is out, and what is risky.",
+      "decide": "Choose the approach — and say plainly what you are choosing not to do.",
+      "plan": "Break the decision into steps somebody else could carry out and check.",
+      "execute": "Produce the output. Karant drafts it; nothing here is run, built or tested.",
+      "verify": "Check the output against the requirement, and name what you could not check.",
+      "confirm": "Accept it, or send it back. This is a person putting their name to it.",
+      "continue": "Repeat, iterate, or close the work and move on."
+    },
+    "running": "Running",
+    "paused": "Paused",
+    "waiting": "Waiting for you",
+    "pause": "Pause",
+    "resume": "Resume",
+    "autoNote": "This runs on its own through all {total} steps. It stops {n} times — only where a person has to decide.",
+    "projectLabel": "Which project",
+    "projectHint": "A run belongs to a project — that is what decides who can see it. Only projects you are assigned to are listed.",
+    "noProjects": "You are not assigned to any project, so a run has nowhere to live. Ask an administrator to assign you.",
+    "modelLabel": "Which model runs it",
+    "modelHint": "Defaults to what your organisation chose in Access control, under “Which AI runs at each step”. Changing it here applies to this run only.",
+    "modelHeld": "This step is not ready: {reason}",
+    "starting": "Starting…",
+    "runLive": "This run is live",
+    "runLiveNote": "It exists in the database and is visible on Running agents while it works. Leave this page and you can pick it back up from there — nothing is lost.",
+    "viewAgents": "Open Running agents",
+    "error": {
+      "unknownLine": "That production line is not one of the ten.",
+      "briefRequired": "Describe what you want done first.",
+      "projectRequired": "Choose a project for this run.",
+      "noOrg": "You are not a member of an organisation.",
+      "projectGone": "That project could not be read. It may have been removed, or you may no longer be assigned to it.",
+      "startFailed": "The run could not be started: {error}",
+      "badStation": "That is not one of the eleven stations.",
+      "advanceFailed": "The run could not be moved on: {error}",
+      "advanceRefused": "The database refused to advance this run. Moving a run on needs senior clearance or above — you can start one, but not advance it.",
+      "decisionFailed": "The decision could not be recorded: {error}",
+      "decisionRefused": "The database refused to record that decision. Recording one needs senior clearance or above.",
+      "finishFailed": "The run could not be closed: {error}",
+      "stationFailed": "That station could not run: {error}",
+      "budgetSpent": "This run has reached its budget. Nothing further was sent to a model.",
+      "noModel": "No model is configured for the workflow agent.",
+      "modelHeld": "The workflow agent is not ready: {reason}",
+      "meterFailed": "The spend could not be recorded, so the call was stopped rather than billed silently: {error}",
+      "bundleTruncated": "The repository was cut off at {tokens} tokens. Ask for something smaller, or split the brief.",
+      "bundleUnusable": "The model did not return a usable file list.",
+      "bundleEmpty": "No file survived validation. Try again, or change the brief.",
+      "artifactRow": "The file was stored but could not be recorded: {error}",
+      "storeFailed": "{file} could not be stored, so the run stopped rather than reporting half a repository: {error}",
+      "packageFailed": "The repository could not be packed: {error}",
+      "loopCapped": "Execute reached its ceiling of {n} passes and stopped.",
+      "loopStateFailed": "The open-item list could not be saved, so the loop stopped rather than repeating blind: {error}",
+      "askFailed": "A person could not be asked about the stalled loop: {error}",
+      "badFolderName": "A folder name may use letters, numbers, dot, dash and underscore, may not start with a dot or a dash, may not contain a space or `..`, and is at most 60 characters.",
+      "queueRefused": "The database refused to queue a build. Queuing one needs senior clearance or above — you can start a run, but not dispatch it.",
+      "reasonRequired": "Say what has to change. A send-back with no reason gives the next pass nothing it did not already have.",
+      "sendBackFailed": "The run could not be sent back: {error}",
+      "correctionEmpty": "Write the corrected version first. Saving an empty step would delete what this station produced and put nothing in its place.",
+      "correctFailed": "The correction could not be saved: {error}"
+    },
+    "stationWorking": "Working…",
+    "stationOutput": "What this station produced",
+    "draftNote": "A draft. It was written, not run — nothing here was installed, built, executed or tested. The text is stored, so you can leave this page and come back to it.",
+    "spend": "Spent so far: ${usd}",
+    "packaging": "Packing the repository…",
+    "repoReady": "Repository ready — {kb} KB",
+    "repoNote": "The deliverables at the root, `docs/` beside them, and a README with the commands read off the project's own package.json — all inside one folder, so `git init && git add . && git commit` is the whole workflow at the other end.",
+    "downloadRepo": "Download the repository",
+    "filesStored": "{n} file(s) stored",
+    "historyHeading": "Earlier runs",
+    "historyLede": "Every V2 run on this organisation, newest first. The repository stays downloadable; the station notes are inside it.",
+    "historyEmpty": "No runs yet.",
+    "historyNoFiles": "no files stored",
+    "iteration": "Pass {n} of {max}",
+    "openItems": "Still open",
+    "loopDone": "Nothing left open.",
+    "loopStalled": "Two passes closed nothing, so a person has been asked. The run is waiting on Waiting on you.",
+    "backToStart": "Start a new run",
+    "resuming": "Picking up where it stopped",
+    "resumeRun": "Resume this run",
+    "loopAsk": {
+      "headline": "Execute stopped making progress with {n} item(s) still open"
+    },
+    "working": "Working… {seconds}s",
+    "loopCeiling": "Reached {n} passes",
+    "loopCeilingNote": "Execute is allowed {n} passes per run and has used them all. Anything still open below was not finished — the run carries on and packages what was built. Start a fresh run if the rest matters.",
+    "viewRun": "Open this run",
+    "pager": {
+      "aria": "Earlier runs pagination",
+      "range": "{from}–{to} of {total}",
+      "previous": "← Previous",
+      "next": "Next →",
+      "page": "Page {page} of {total}"
+    },
+    "transcript": {
+      "eyebrow": "A run that has finished",
+      "readOnly": "This run is over, so there is nothing to press. Everything below was read back from the database and from storage — it is what the run actually produced, not a replay.",
+      "stationsHeading": "What each station did",
+      "noNote": "This station stored nothing. Either it does not call a model, or the run ended before it got here.",
+      "decided": "Decided: {what}",
+      "notDecided": "Never decided: {what}",
+      "filesHeading": "Files it produced ({n})",
+      "bytes": "{n} bytes",
+      "download": "Download",
+      "ranBetween": "Started {from}, ended {to}",
+      "startedAt": "Started {at}"
+    },
+    "claudeMd": "Also produce a CLAUDE.md",
+    "claudeMdHint": "Instructions for Claude Code at the root of the generated repository — the stack, the commands, where things live, and what not to assume.",
+    "claudeMdOnlyClaude": "Only offered when a Claude model is running the line. CLAUDE.md is Claude Code's instruction file; in a repository nobody opens with it, the file is clutter with a confident name.",
+    "outputNameLabel": "Output folder name",
+    "outputNamePlaceholder": "my-calculator",
+    "outputNameHint": "Optional. Names the folder inside the download and the archive itself. Letters, numbers, dot, dash and underscore — no spaces. Blank uses the production line's name.",
+    "reworkLap": "Rework {n} of {max}",
+    "reworkNote": "Verify read the stored files and found {n} problem(s) that must be fixed. They are on the open list and Execute is running again. This was found by reading, not by building — nothing here has been installed or compiled, and some of these compile perfectly and still deliver a page that does not work.",
+    "defectsRemain": "{n} problem(s) that must be fixed are still open. They were found by reading the files; nothing here was installed, built or started, so this is a floor and not a ceiling — and a finding here can survive a green build.",
+    "stationQueued": "Nothing produced here",
+    "build": {
+      "heading": "Build — `npm run lint` and `npm run build`",
+      "hide": "Hide log",
+      "show": "Show log",
+      "passed": "exit 0",
+      "failed": "failed",
+      "ranNote": "The output below is what those commands printed on the machine running Karant. `exit 0` means the commands returned zero — it does not mean the code does what was asked, and nobody has used it.",
+      "waiting": "Not built yet. It runs at Verify, once there are files to build."
+    },
+    "notChecked": "NOTHING WAS CHECKED. Every rule Karant has for reading generated code is for JavaScript, TypeScript, Next.js or Tailwind, and this project is none of them. No problems were reported because none could be looked for — that is the absence of a check, not the absence of a problem.",
+    "checkedClean": "Read and nothing found: no unresolved import, no undeclared dependency, no missing framework wiring. Nothing was installed or compiled, so a type error or a wrong algorithm would pass this unnoticed.",
+    "checkedPartly": "Read and nothing found in the parts Karant can read. It does not read {kinds} files, so nothing above says anything at all about that part of this repository.",
+    "matrix": {
+      "title": "Request → obligation → test",
+      "lede": "{requirements} obligation(s) quoted word for word from what you asked for, with {tests} acceptance test(s) written from them. There is no document behind these — the request is the source, and each quote is verbatim from it.",
+      "ranOn": "on {label}, {when}"
+    },
+    "sendBack": "Send it back",
+    "sendBackReason": "What has to change?",
+    "sendBackPlaceholder": "the history panel is missing entirely",
+    "sendBackHint": "Required. It becomes an open item, so the next Execute pass has something it did not have before — sending work back with no reason is what the pass ceiling exists to stop.",
+    "sendBackConfirm": "Send it back to Execute",
+    "sendBackSpent": "Rework has been used {max} times on this run. Sending it back again would spend passes on a loop that has not converged — this one needs a person, not another attempt.",
+    "cancel": "Cancel",
+    "attachAdd": "Attach files",
+    "attachHint": "Optional. A schema, a layout sketch, a sample of the data — detail a sentence cannot carry. Text is read out of each file and carried into every step that reads the request. Up to 4 MB each; a file with no readable text is kept and reported as having contributed none.",
+    "attachSize": "{kb} KB",
+    "attachRemove": "Remove",
+    "attachHeading": "Attached to this run",
+    "attachWorking": "Storing and reading them. Nothing is sent to a model until this finishes.",
+    "correct": "Incorrect — edit it myself",
+    "correctSave": "Save and rebuild from here",
+    "correctHint": "Your text replaces this step. The run goes back to {back}, walks through your version without asking a model again, and rebuilds every step after it from what you wrote."
   }
 }

@@ -3573,6 +3573,1004 @@ clean until you plant something and watch it find that.**
 
 ---
 
+## S8 — Getting people and machines in, without a DBA
+
+**APPLIED AND VERIFIED 2026-08-06** against `karant-stage`, via
+`npm run db:push && npm run db:types`. `npm run connect-checks` — 19 checks —
+passes, `db-checks` still 9/9, `verify` green. The section below was written
+while it was unapplied; the boxes are ticked only because a command was run.
+
+### Why both halves of this sprint exist
+
+Two dead ends found the same week, both with the same shape: the database
+already allowed the thing, and no interface reached it.
+
+- **`KARANT_MCP_ACCESS_TOKEN` was a Supabase access token pasted by hand.** It
+  expires in about an hour. Measured 2026-08-06: the one in the repo had been
+  dead for 2,485 minutes and `mcp-checks` failed six of ten. The failure mode is
+  the dangerous part — a stale token does not error, it returns EMPTY, so an AI
+  client reports "this project has no documents" about a fully indexed corpus.
+- **`/admin/members` could not add a member.** 0004 gave `org_members` an INSERT
+  policy in 2026-07 and nothing ever called it. The page's own empty state said
+  "add them to this org and set their role here", and *here* had no such
+  control. The only working path was SQL typed as `postgres`, which carries
+  BYPASSRLS — the credential this schema exists to avoid needing.
+
+### 0039 — self-service MCP credentials
+
+- [x] `mcp_connections`, RLS enabled AND forced, agent barred by a RESTRICTIVE
+      policy, `refresh_token` unreadable — `has_column_privilege('authenticated',
+      …,'refresh_token','SELECT')` returns **false**, with a canary proving
+      `label` still returns true so a whole-table revoke cannot masquerade as a
+      pass
+- [x] `mcp_heartbeat()` / `mcp_revoke()` — `authenticated` only, zero anon
+      EXECUTE surviving `karant_lock_down_routines()`, both SECURITY DEFINER
+      with `search_path` pinned
+- [x] heartbeat behaviour proven against forged claims in a rolled-back
+      transaction: a live connection reports not-revoked and persists the
+      ROTATED token; an unknown id and a revoked row both report revoked; and
+      the two canaries that matter — **another user's heartbeat is reported
+      revoked rather than honoured, and it cannot overwrite the stored token**
+- [x] `/mcp` page, panel, actions, nav entry, 72 keys in both dictionaries
+- [x] `mcp/index.mjs` accepts `krnt_v1.…`, refreshes on a 2-minute margin,
+      heartbeats after every refresh and exits on `revoked`. Verified: a
+      malformed token is refused by reason, a missing one names the new
+      variable, and the legacy path still handshakes and lists all seven tools
+
+**The exchange-endpoint design was written and abandoned on a measurement.** A
+`krnt_…` token posted to an endpoint needs a lookup function callable by `anon`,
+and `db-checks` check 7 asserts ZERO anon EXECUTE grants on anything we own —
+a door 0008, 0009 and 0011 were spent closing. Reopening it for convenience was
+not on the table, so the exchange moved to where a session already exists: the
+MCP server refreshes against Supabase directly and CHECKS IN as the signed-in
+user. The constraint made revocation stronger — a client that cannot reach
+Karant cannot refresh, so it fails closed rather than running unsupervised. The
+cost is that a revoke bites within the hour rather than instantly.
+
+Re-authentication is required to issue one, for a reason beyond step-up:
+Supabase rotates refresh tokens within a session family, so handing the MCP
+server the BROWSER's token would have the two rotating against each other, and
+the symptom is the person being signed out of the web app an hour after pairing
+a laptop.
+
+### 0040 — adding a member from the UI
+
+- [x] `org_add_member_by_email()`, restating 0004's predicate because SECURITY
+      DEFINER runs as the owner and the policy would not otherwise apply
+- [x] `AddMemberForm` on `/admin/members`, role list filtered to what the caller
+      may actually grant
+- [x] `members.onlyNote` corrected — it described a control that did not exist
+
+**There is no picker, and that is the feature.** 0007 restricts `profiles` to
+people who already share an org with you, because a profile carries an email
+address and one Supabase project holds every client of this product. A dropdown
+of addable users would be a directory of other software houses' staff.
+`not_available` therefore covers no-such-account, unconfirmed-invite AND
+belongs-to-another-org as one answer; separating them would leak "does this
+person have a Karant account, and where do they work" one guess at a time.
+
+### 0041 — the bug 0039 shipped, and the check that found it
+
+0039 called `revoke select (refresh_token)` "the load-bearing line of this file"
+and was right about the stakes and wrong about the mechanism. It ran
+
+```sql
+grant select, insert, update, delete on mcp_connections to authenticated;
+revoke select (refresh_token) on mcp_connections from authenticated;
+```
+
+A table-level `GRANT SELECT` covers every column. A column-level `REVOKE` only
+narrows COLUMN grants — it cannot punch a hole in a table-level one. Postgres
+accepted both statements, `db push` reported success, and **a live refresh token
+was readable by `authenticated` through PostgREST**. Any XSS on any page would
+have been a permanent account takeover rather than a session-length one — the
+exact outcome 0039's comment said it prevented.
+
+Found within minutes, and only because the first thing written after the push
+was a check that asks the database rather than the migration:
+
+```
+has_column_privilege('authenticated','mcp_connections','refresh_token','SELECT')
+  -> true    before 0041
+  -> false   after
+```
+
+0041 revokes the table-level grants and enumerates the readable columns instead,
+so the secret is excluded by never being included. UPDATE is narrowed the same
+way to `label` and `revoked_at`, so a client cannot clobber its own credential.
+
+**This is "reviewed is not runs" with one more turn of the screw: a migration
+that RUNS is still not a migration that DID WHAT IT SAID.** The only evidence
+that counted came from asking the database afterwards.
+
+- [x] `npm run connect-checks` — 19 checks, two of them canaries whose failure
+      would mean the revoke hit the whole table
+
+### 0042 / 0043 — join requests
+
+**APPLIED AND VERIFIED 2026-08-06.** `npm run connect-checks` — 32 checks, all
+passing, thirteen of them for this feature and five of those canaries.
+
+A newcomer signs in and picks one of two doors instead of being handed the one
+that makes an empty second tenant.
+
+- [x] `org_join_requests` — RLS enabled and forced, agent barred, SELECT
+      column-enumerated (0041's habit, cheaper than the incident), and a PARTIAL
+      unique index so a denial does not block a second attempt. The commonest
+      reason for a denial is that the admin did not recognise the name yet
+- [x] **No INSERT or UPDATE policy for the request itself.** An INSERT policy
+      would need the requester to supply `org_id`, and knowing an `org_id` means
+      first resolving a slug — the exact lookup this design withholds. Writes go
+      through two functions; only `withdrawn` is reachable by policy
+- [x] `org_request_join()` answers **`sent` whether or not the slug exists**.
+      Proven: a real slug returns `sent` and creates a pending row; a
+      nonexistent one returns `sent` and creates nothing. Facts about YOURSELF
+      are still distinguished — `already_member` leaks nobody
+- [x] `org_pending_join_requests()` — a function, not a view, because 0007
+      restricts `profiles` to people who already share an org and a pending
+      requester by definition does not. Gated on the same predicate as
+      approving, so seeing the queue and acting on it are one permission
+- [x] `org_decide_join()` — **admin and owner only.** Restates 0004's two rules
+      because SECURITY DEFINER runs as the owner and the INSERT policy on
+      `org_members` does not apply. Managers were proposed as approvers and
+      declined; 0004 stands unamended
+- [x] Onboarding offers create-or-join and shows a waiting state instead of the
+      form once a request is in flight; `/admin/members` carries the queue with
+      a role picker filtered to what the approver may actually grant
+
+### The bug 0042 shipped, and why calling a function is the only real check
+
+0042 used `set search_path = ''` — every reference schema-qualified, which is
+the strict and apparently correct posture. It failed on the first call:
+
+```
+ERROR 42883: function karant_claims() does not exist
+  SQL function "is_agent" during inlining
+```
+
+Postgres INLINES a simple `LANGUAGE sql` function, and **an inlined body is
+parsed in the CALLER's search_path**. `is_agent()` is one line that calls
+`karant_claims()` unqualified — correct everywhere except inside a function with
+no search_path. Writing `public.is_agent()` does not help: the qualification
+resolves the call, and it is the body that then fails.
+
+Measured across the helpers this schema uses:
+
+```
+can_manage_permissions  sql  search_path=public, pg_temp  -> not inlined, fine
+karant_clearance        sql  search_path=public, pg_temp  -> not inlined, fine
+is_org_member           sql  search_path=public, pg_temp  -> not inlined, fine
+role_rank               sql  (none)  -> inlined, but its body calls nothing
+is_agent                sql  (none)  -> inlined, body calls karant_claims()   <-
+```
+
+**A `search_path = ''` function may not call a SQL helper that has no SET clause
+of its own.** 0043 moves `org_request_join` to `public, pg_temp`, which is what
+0001 and 0004 already use for definer functions that lean on helpers.
+
+### Why the pairing round-trip cannot be tested headlessly — measured
+
+Every layer below the UI is verified: schema, column grants, SECURITY DEFINER
+predicates, RLS policies, enumeration-resistance, cross-tenant isolation. The one
+untested link is the chain itself — a real session, packed into `krnt_v1.…`,
+unpacked by `mcp/index.mjs`, refreshed, heartbeated, and answering a tool call.
+
+That was attempted rather than assumed. A throwaway org, user (bcrypt password
+via `pgcrypto`) and membership were created, and sign-in refused:
+
+```
+POST /auth/v1/token?grant_type=password
+  400 captcha_failed — "captcha protection: request disallowed (no captcha_token found)"
+```
+
+**Supabase captcha protection covers sign-IN, not only sign-up.** No Turnstile
+token can be produced outside a browser, and the only ways around it are both
+refused here: the admin API needs the service-role key, and disabling captcha
+means weakening a live project's auth posture to make a test pass.
+
+Worth knowing for later: `grant_type=refresh_token` is NOT captcha-gated —
+measured separately, it answers `400 Refresh token is not valid` rather than
+`captcha_failed`. So the refresh-and-heartbeat half is reachable from a script
+the moment ONE valid refresh token exists; only minting the first session needs
+a browser.
+
+If this ever needs to run in CI, the route is Turnstile's always-pass test keys
+(`1x00000000000000000000AA`) on a separate Supabase project — not on this one.
+
+**The fixture cleaned itself up, and that was checked rather than trusted:** 0
+rows left behind, and `org_members` still carries its 6 enabled triggers, which
+the teardown disables and re-enables. A leaked auth user would be worse than a
+failed test.
+
+### Invariants 17–23 have now been run — 23/23
+
+`rls-test.mjs` defined 23 and the last recorded run was **16/16 on 2026-07-31**.
+Seventeen through twenty-three were written after that run and had never been
+executed once — defined, invoked from `main()`, and unexercised. A written test
+nobody has run is a claim, not evidence, and this repository says so about
+everything else.
+
+Run 2026-08-06 with both interlocks supplied per-command, never from
+`.env.local`: **23/23 passed.** Nothing needed fixing, which is the outcome
+worth recording precisely because it was not knowable beforehand.
+
+What 17–23 cover, and why they are not redundant with `connect-checks`:
+
+| | |
+|---|---|
+| 17–19 | `write_document_chunks` — converges on re-run and drops surplus ordinals; refuses a `char_length` mismatch and unsegmented Thai (`22023`); an agent write and a cross-org write both `42501` |
+| 20 | the coverage gate answers all four states **and closes the `ready=TRUE` trap** — a project with no commercial documents where `check_coverage().ready` is `true` while a commercial question is still refused |
+| 21 | the gate refuses a project the caller cannot see — a gate that answered would leak the project's shape |
+| 22–23 | classification sets sensitivity, **never overwrites a human label**, and cannot be run across a tenant boundary |
+
+**The blast radius was measured, not assumed.** The suite deletes by fixed UUID —
+two test orgs (`0a000000-…`, `0b000000-…`) and six test users — and truncates
+nothing. A census of everything it should not touch was taken before and after:
+2 orgs · 5 projects · 57 documents · 3,124 chunks · 272 ledger rows · 6 enabled
+triggers on `org_members`, **all unchanged**. The trigger count is in there
+because the script disables three triggers during teardown, and a crash between
+disable and enable would leave the schema quietly weakened.
+
+### Cross-tenant isolation, for the doors 0039–0045 added
+
+A stranger who belongs to no organisation is the easy case — they hold no
+permission anywhere, so almost any policy refuses them. The case this product is
+SOLD on is an ADMIN OF ANOTHER SOFTWARE HOUSE, who legitimately holds
+`can_manage_permissions` in their own tenant and must hold nothing in yours.
+
+`connect-checks` now builds a whole second tenant inside a rolled-back
+transaction — its own org, its own owner — and attempts every door from inside
+it. The first assertion is that the fixture is NOT INERT: the rival really does
+hold `can_manage_permissions` in their own org. Without that, every refusal
+below could be passing because the fixture holds no power at all, and the suite
+would read as proof of isolation while proving nothing.
+
+- [x] cannot see our `mcp_connections`
+- [x] cannot read our join queue, by table OR through
+      `org_pending_join_requests()`
+- [x] **cannot approve someone into our organisation** — `not_admin`, and no
+      membership row appears afterwards
+- [x] **cannot add themselves to our organisation** via
+      `org_add_member_by_email()` — the other door into a tenant, and the one
+      that would be easiest to forget
+- [x] the whole rival tenant rolls back, leaving nothing behind
+
+### The tests were weaker than their own labels — corrected
+
+`connect-checks` connects through `DIRECT_URL`, which authenticates as
+`postgres`. That role carries **BYPASSRLS**. Setting `request.jwt.claims`
+impersonates a user for `auth.uid()` and leaves every policy switched off.
+
+So everything asserted about the SECURITY DEFINER functions was honest — they
+enforce with an explicit predicate and would pass with RLS disabled — and
+**nothing had ever exercised the RLS policies on the two new tables**, while
+labels like "a stranger reads nothing" implied otherwise.
+
+Measured before fixing, on a real `mcp_connections` row:
+
+```
+stranger, claims only  -> 1 row   RLS not applied
+stranger, role assumed -> 0 rows  RLS applied, correctly hidden
+```
+
+The policies were right. The test was not testing them.
+
+- [x] `asUser` now does `set_config('role','authenticated',true)` as well as the
+      claims, and puts the role back afterwards so setup statements keep theirs
+- [x] seven policy-level checks added, with savepoints because two of them
+      EXPECT a permission error and an aborted transaction would poison the rest
+- [x] the two that matter most prove 0041 at the layer a real request hits:
+      **not even the owner can `select refresh_token`**, and cannot `update` it
+      either — both `permission denied for table mcp_connections`
+
+**The general rule, now in CLAUDE.md:** a check that reaches Postgres as
+`postgres` and sets only the claims is testing functions, not policies. It is
+the same failure as a green check on a dead code path — it cannot fail for the
+reason its name gives.
+
+### 0045 — the enumeration hole 0042's own test could not see
+
+0042 makes `org_request_join()` answer `sent` for a slug that exists and one
+that does not, and `connect-checks` proved exactly that. The check was correct
+and it measured the wrong moment.
+
+A correct slug also created a pending row, and `join_req_sel_own` lets the
+requester read their own rows. So the RESPONSE was identical and the resulting
+STATE was not:
+
+```
+guess a slug -> revisit /onboarding
+  "Waiting for approval"   -> that organisation exists
+  the join form again      -> it does not
+```
+
+Withdraw, repeat, and one account walks the namespace of a product whose
+customer list is the thing being protected.
+
+- [x] a row is written for EVERY request, `org_id` NULL when nothing matched.
+      The waiting screen is identical either way
+- [x] an unresolved row is invisible to every approver —
+      `org_pending_join_requests()` filters on `org_id = p_org_id` and NULL
+      matches no organisation. Canaried
+- [x] one pending request PER PERSON, not per organisation. The old partial
+      index was `(org_id, user_id)`, and NULL never equals NULL in a unique
+      index, so unresolved rows would not have deduplicated at all
+- [x] the waiting screen names the SLUG THE PERSON TYPED, never the
+      organisation. An earlier version tried to name the org and could not:
+      `orgs` is member-only (0001) and the embedded join returned NULL every
+      time — measured. Fetching it with a definer function would have worked and
+      would have re-opened this hole
+- [x] `connect-checks` now asserts the resulting STATE, not the return value.
+      That is the check that would have caught this
+
+**The lesson is narrower than "test more".** The property was "these two cases
+are indistinguishable", and the test asserted it about the one surface that was
+easy to assert about. Ask where else the difference could show up — a row, a
+screen, a timing, a second request — before believing a response-level check
+proved a system-level property.
+
+### 0044 — `is_agent()` gets its own SET clause
+
+Raised in 0043, decided 2026-08-06, done here. It edits a function 0001 defines
+and 66 call sites across 25 migrations depend on, so it is its own migration and
+0001 stays the record of what originally shipped. `create or replace` keeps the
+OID; every policy references the same function afterwards.
+
+**The cost was measured, not assumed** — 0003 says of a neighbouring function
+"PERFORMANCE NOTE — measure this, do not assume it", and losing inlining touches
+every query because `is_agent()` sits in a RESTRICTIVE policy on nearly every
+table. 12 runs each, as an authenticated user, median:
+
+```
+                  inlinable    with SET
+count chunks       417.9 ms    440.5 ms   +22.6  +5.4%
+count documents    254.4 ms    261.6 ms   + 7.2  +2.8%
+list projects      252.9 ms    258.0 ms   + 5.1  +2.0%
+```
+
+Reproducible — the minimums track the medians within 3 ms. About 250 ms of each
+figure is the round trip to a remote pooled database, so the server-side share
+is smaller than it looks, and it is still a real cost on every RLS-filtered read.
+
+- [x] the cage still answers correctly: `false` for a plain user, `true` for a
+      principal carrying a `run_id`. Both canaried — a version that always
+      returned false would switch the cage off while every policy stayed present
+      and looked correct
+- [x] a `search_path = ''` function can now call `is_agent()`, proved with a
+      throwaway `pg_temp` probe rather than by reasoning about it
+
+**This is the second time in two days that a migration applied cleanly and did
+not do what it said** — 0039's column revoke was the first. Both were caught by
+checks that ASK THE DATABASE rather than read the DDL, and 0042's was caught
+only because `connect-checks` calls each new function instead of asserting it
+exists. Asserting existence would have passed.
+
+---
+
+---
+
+## S9 — The Software Factory, and the runner that does not exist yet
+
+**APPLIED AND VERIFIED 2026-08-06/07** against `karant-stage` via
+`npm run db:push && npm run db:types`. Migrations `0046`–`0051`. Six new check
+suites — `org-checks` 15, `factory-checks` 27, `gate-engine-checks` 40,
+`zip-checks` 15, `requirements-checks` 17, `bundle-checks` 28, `runner-checks`
+20 — plus `db-checks` 9/9, `plan-checks` 50, `messages-checks` 8, `guards` 19,
+typecheck clean. Every box below was ticked from a command, and several were
+ticked only after the check that would have caught the bug was written.
+
+`prompt/FACTORY.md` is the reference for this sprint. `prompt/RUNNER.md` is the
+design for the half that is NOT built. Read those; this section is the record of
+what happened.
+
+### Why this sprint exists
+
+**Two thirds of it was already in the schema and nobody had written it down.**
+`runs.workflow_row` holds six values — the production lines — and
+`runs.current_function` holds eleven, wired to a dot ribbon on `/agents`.
+Grepped 2026-08-06: **zero hits in `PHASE-1.md` and zero in this file.** A
+concept designed, encoded in a `CHECK` constraint, wired to a UI, and never
+described. `FACTORY.md` is where it now lives.
+
+**And the database had been multi-org since `0001` while the app had never
+believed it.** `org_members` has primary key `(org_id, user_id)` and
+`karant_whoami()` returns one row per membership with no `LIMIT`. Twelve call
+sites took `whoami?.[0]` from a function with no `ORDER BY`, so "row zero" was
+whatever Postgres returned. The worst wrote `ai_settings` for an arbitrary org
+while `0006`'s append-only audit recorded it as deliberate.
+
+### 0046 — multi-org prerequisites
+
+- [x] `run_events.type` gains `gate.opened`; constraint name read from
+      `pg_constraint`, not guessed
+- [x] `visible_project_ids(uuid)` as an **overload** — the zero-argument version
+      is referenced by policies and was left untouched
+- [x] `karant_whoami()` ordered on `(o.name, o.id)` — name alone is not enough,
+      two orgs may share one — and calling the overload so each row reports its
+      OWN project count instead of the union repeated N times
+- [x] no `SET search_path` added to `karant_whoami()`: it is not SECURITY
+      DEFINER, so `0044`'s hazard does not apply, and adding one defeats
+      inlining at a cost `0044` measured rather than assumed
+- [x] `karant-org` cookie and `getCurrentOrg()`, modelled on `getLocale()`.
+      **The cookie carries no authority** — `pickOrg` narrows it against
+      `karant_whoami()`'s rows exactly as `asLocale()` narrows to `en`
+- [x] all **twelve** row-zero sites converted, and the four union counts
+      (`asks` badge, projects, clients, connections)
+- [x] the three API routes take their org from the **project or document row**,
+      not the cookie. A request naming a project is a request about that
+      project's org: that is a fact, the cookie is a preference, and they can
+      disagree
+
+**"Six call sites" was wrong; there are twelve.** The grep behind that number
+ended in `| head`, which truncated at ten lines. The four it hid were the four
+that mattered: two write `org_id` into a row and two choose an R2 key prefix.
+**A truncated search reads exactly like an exhaustive one.**
+
+### 0047 — the factory's own objects
+
+- [x] `run_gates` — the eight human gates. **The only table in this schema whose
+      agent cage has NO escape clause**, and that difference is the entire
+      reason it is not a column on `runs`
+- [x] `runs.stage` deliberately does not exist. `0008` grants table-level UPDATE
+      on `runs` and its cage lets an agent write its own run, so the column
+      would have been model-writable — `current_function` with fewer values,
+      and decoration
+- [x] `workflow_artifacts` with **column-level UPDATE** on `(validation,
+      validated_ok)` only: a table grant would leave the policy as the only
+      thing between a caller and rewriting `sha256` on a released artifact
+- [x] `factory_switch` + audit. **Not in `ai_settings`**, whose `CHECK` requires
+      `model_id ~ '^[a-z0-9][a-z0-9._-]{1,63}$'` — storing `'off'` there is a
+      lie the shape check happens to permit
+- [x] `factory_is_open()` read by `run_gates`' INSERT **policy**, so maintenance
+      refuses in the database. A band that only recolours lets a stale tab start
+      work
+- [x] `user_preferences.guidance`, **not** `profiles.guidance`: `0007` revokes
+      write on that table on purpose
+- [x] behavioural: a senior CAN open a gate; an agent cannot even on its own
+      run; a junior cannot; nobody opens one in another person's name; none can
+      while the factory is closed — each with a canary, in a rolled-back
+      transaction
+
+### 0048 — traced requirements and generated tests
+
+- [x] `run_requirements` + `run_tests`, `result` defaulting to `'not_run'`
+- [x] **not** `test_cases`/`traceability`, which `RUNNER.md` first specified.
+      Those hold what the CORPUS says; a generated row there is `FACTORY.md` §9
+      through a different door. `write_test_cases()` also opens with a delete on
+      `document_id`, so generating into it would have destroyed extracted rows
+- [x] `run_tests.result` shares `test_cases.result`'s five values, verified
+      against `pg_constraint`
+- [x] `expected` is not updatable after a verdict; only `result`, `ran_at`,
+      `ran_by`, `output_excerpt` are grantable
+- [x] gate 3 traces from the corpus and writes one test per requirement.
+      Uncovered requirements are **returned, not swallowed**; `UNTESTABLE`
+      counts apart from covered, because that is a finding about the client's
+      document
+
+### 0049 — runners
+
+- [x] `runners`, `runner_jobs`, `is_runner()`, `runner_claim_job`,
+      `runner_post_result`, `reap_stale_runner_jobs`
+- [x] **the ceiling** — a runner's member is `junior` with no project
+      assignments, so `visible_project_ids()` returns `{}` and the corpus is
+      unreachable EVEN IF THE CAGE IS NEVER ENGAGED
+- [x] **the cage** — a forged `runner_id` claim makes an owner who could see a
+      job see nothing. It only ever subtracts
+- [x] a person cannot write a job result by hand. `14 tests passed` must name
+      the machine that reported it
+- [x] the queue copied from `0015`: `for update skip locked`, oldest first,
+      `karant_max_attempts()`, a reaper
+
+### 0050 / 0051 — attachments, going back, and three silent writes
+
+- [x] `run_attachments` — never chunked, never embedded, never retrieved, never
+      quotable. Text via `extractDocument`, and a file yielding none says so
+- [x] going back deletes everything at or after the target gate and says so
+      before it is pressed; `gate.reopened` marks which visits were a change of
+      mind
+- [x] `run_events` gains an INSERT policy and grant. **It had neither from
+      `0001` until `0051`, and the table held ZERO ROWS across the database** —
+      every `gate.opened` since `0046` was discarded, and an audit trail was
+      `0046`'s entire justification
+- [x] `workflow_artifacts` gains DELETE. Without it, going back destroyed
+      nothing while the interface reported that it had
+- [x] the checks **count `rowCount`**, canaried by revoking both grants and
+      watching them go red
+
+### What using it found that no check did
+
+Nine defects, all mine, none caught by 246 passing checks:
+
+| found | why no check saw it |
+|---|---|
+| Downloads did nothing — R2 serves `application/xml` with no Content-Type, and `<a download>` is ignored cross-origin | a browser behaviour, not a code path |
+| `greeting .html` accepted | a space is a legal filename character |
+| "Download folder" returned `README.md` | the button keyed on the STAGE, not the artifact's TYPE |
+| Repacking threw a crash page | a derived name inherited a legacy filename the new rule refused |
+| `.maybeSingle()` — twice | errors on multiple rows; an application writes three |
+| **Gate 4 invented SOW clauses** while 17 traced requirements sat in the database, and Validate passed it with seven green ticks | every check asked what the file CONTAINS, none asked whether it was grounded |
+| `run_events` / `workflow_artifacts` writes | **PostgREST reports a write RLS refused as a success affecting zero rows** |
+| The attachment PUT signed `bytes.toString("binary")` and sent the buffer | the one that DID surface, because it was not a database write |
+
+The fabricated document is the one to remember. **It is the failure this product
+exists to prevent, produced by this product, and rendered as a pass.** Gate 4
+now builds FROM the traced requirements and gate 5 asserts each clause appears
+verbatim — 17 checks that would have caught it.
+
+### Proved by running it
+
+- [x] `GIT Conf`, a real Thai government SOW: **17 requirements traced, 17 tests
+      written**, every citation resolving to a real chunk and every quote found
+      verbatim in it, 3 flagged untestable. Eight gates, `$0.0788`
+- [x] a calculator: three files from one brief, **7 × 8 = 56** in a browser,
+      `$0.0181`, no runner involved
+- [x] an attachment carrying three requirements absent from the brief —
+      `Nordize Calculator`, `√`, `%` — all three in the build
+- [x] the archive opens in the ingest reader, in Python's `zipfile` with every
+      CRC valid, and in a browser that downloaded it
+
+### Deliberately NOT built
+
+- **`RUNNER.md` steps 3–6** — the daemon, the sandbox transport, the honesty
+  amendment, gate 5 going asynchronous. Until these land every verdict reads
+  `not_run` and the banner stays as it is. **The sandbox transport is a column
+  value and nothing else**
+- **`.docx` / `.pdf` output.** The ZIP writer exists, so `.docx` is mostly OOXML
+  scaffolding — but `FACTORY.md` §9 is unsolved. A generated `.docx` ingested
+  back into a project is an AI draft `cite.ts` would quote as a client's
+  evidence. **Do not start it first**
+- **A cost estimate before gate 3.** 5¢ on GIT Conf; not 5¢ on a bigger corpus
+- **A join between `test_cases` and `run_tests`.** They share a vocabulary on
+  purpose and nothing uses it yet
+
+---
+
+## S10 — Factory V2, and a runner that finally executes something
+
+**APPLIED AND VERIFIED 2026-08-08/09** against `karant-stage` via
+`npm run db:push && npm run db:types`. Migrations `0055`–`0060`. Three new check
+suites — `repo-checks` 29, `buildability-checks` 46, `v2-requirements-checks`
+19 — plus `runner-checks` 31, `gate-engine-checks` 66, `bundle-checks` 33,
+`guards` 25, `messages-checks` 8, `db-checks` 10, typecheck and build clean.
+
+**Read `prompt/FACTORY.md` §15 and `prompt/RUNNER.md` first.** This is the
+record of what happened, and §6 of RUNNER.md was AMENDED by this sprint — see
+"The runner executes, and Karant still does not" below.
+
+### Why this sprint exists
+
+The customer brought a model of their own: the **Grand Unified Human Work
+Model**, which claims every workflow is a SUBSET and a SEQUENCE of eleven
+universal cognitive functions, and that the places a person must decide are a
+separate axis from the functions themselves. Ten production lines, twenty-nine
+decision points.
+
+Karant already had eleven `current_function` values from `0001` and six
+`workflow_row` values. The model is the same eleven, and ten lines rather than
+six. So this sprint is mostly Karant discovering it had been building the
+customer's model without having been told what it was.
+
+**And it is the sprint where the product stopped only drafting.** Not because
+Karant executes anything — it does not and this sprint did not change that —
+but because a runner on somebody else's hardware now can, and Karant records
+what that machine reported and names it.
+
+### 0055 — ten production lines
+
+- [x] `runs.workflow_row`'s CHECK widened from six values to ten
+- [x] canaried live: all four new lines accepted, `not_a_line` refused by
+      `runs_workflow_row_check`
+
+### 0056 — a stalled loop raises its own ask
+
+`authenticated` has SELECT and UPDATE on `asks` and **no INSERT**, by design:
+`0001` says every field on an ask is computed by orchestrator code from an
+observable property of the run, never asserted by whoever is asking. A browser
+session inserting one would be the fabrication route that grant was withheld to
+prevent.
+
+- [x] `karant_raise_loop_ask(p_run_id)`, SECURITY DEFINER — org, client,
+      project, reason and headline all DERIVED from the run
+- [x] refuses a run that has not stalled: `no_progress_iterations >= 2` is read
+      from the row, not claimed by the caller
+- [x] idempotent — a run already `blocked_ask` returns the ask it has
+- [x] canaried live, **each case in its own transaction**: a shared one aborts
+      on the first refusal and every later statement reports "transaction is
+      aborted" instead of the refusal under test
+
+### 0057 · 0058 — what a person chose, on the run
+
+- [x] `runs.wants_claude_md` — produce a `CLAUDE.md` at the repository root.
+      Offered only for Claude models, and the predicate is DERIVED from the
+      catalogue (`provider === "anthropic" || apiName.startsWith("anthropic/")`),
+      never a list of ids that would be silently wrong the day a model is added
+- [x] no column grant was needed, and that was **measured** rather than
+      assumed — `pg_attribute.attacl` is null for every column of `runs` and
+      `relacl` reads `authenticated=arwm`, so the grant is table-level. 0041 is
+      the standing warning that these do not compose the way they look
+- [x] `runs.output_name` — the folder the repository comes out under, with a
+      CHECK matching `isSafeFolderName`. VALIDATED, not repaired: somebody is at
+      a keyboard and can be told which character is wrong
+- [x] canaried live: `my-app` · `csv_totals.v2` · NULL accepted; `my app` ·
+      `../etc` · `.hidden` · `-leading` · `a..b` · 61 chars · empty refused
+
+### 0059 — the runner may not name the object Karant reads back
+
+`0049`'s `runner_post_result` wrote `log_key = p_log_key` **verbatim**, and that
+key is later signed and rendered to a person. A runner could have posted
+`workflow-output/<another org>/<their run>/secret.txt` and had Karant serve it
+inside the interface, labelled as this job's log.
+
+- [x] `runner_job_log()` DERIVES the key from the job's own org and run and
+      reserves it in the statement that returns it, under 0052's guard
+- [x] `runner_post_result` no longer writes `log_key` at all; the parameter is
+      kept for existing callers and its comment says it is ignored
+- [x] `runner-checks` 31
+
+### 0060 — the decision-point vocabulary, written down
+
+`FACTORY.md` had flagged this since it was written: `asks.decision_point`,
+described in `0001` as "the closed 17-value vocabulary from the
+workflow/decision-point table", with no CHECK and no such table anywhere.
+
+- [x] **It is not seventeen. It is twenty-nine** — counted from the source model
+      and independently from `v2-model.ts`, which agree value for value
+- [x] stored as `<line>.<decision>`, which `seed.sql` has always written and
+      which `find_precedent` needs: an approval on a code review is not the same
+      question as an approval anywhere else
+- [x] CHECK on both `asks` and `decisions`; NULL stays legal and means "no
+      decision point applies"
+- [x] canaried live with REAL INSERTS. The first canary used an UPDATE against
+      a table with **zero rows**, so it affected nothing and reported every
+      value as accepted — a check that could not fail, caught only because all
+      six cases "passed"
+- [x] `guards` compares the CHECK against `v2-model.ts` as SETS, canaried by
+      renaming one decision in TypeScript alone
+
+### The eleven stations, walkable and paid for
+
+- [x] Ten lines, eleven stations, the decisions each line carries
+- [x] The run advances ITSELF and stops only where a person decides — Feature
+      Development stops three times out of eleven, which is the model's claim
+      demonstrated rather than described. A workflow that pauses everywhere is
+      indistinguishable from one that pauses nowhere
+- [x] A station that calls a model holds the run while it does
+- [x] Model chosen per run from the same catalogue `/admin` uses
+- [x] Every station's note stored to R2 — `run_events.payload` is capped at 8 KB
+      by `0001` and Execute alone produced 8,303 characters
+- [x] `/factory-v2/[runId]` resumes a live run from the database and R2, never
+      from a browser. One run was found stuck at station 8 with money spent
+      against it and no way to reach it
+- [x] a FINISHED run renders a transcript instead, with nothing to press.
+      Disabling the Resume button would not have been enough: the effects drive
+      the run and key off `paused`, which a person can clear
+
+### Execute loops, and stopping is the dangerous part
+
+- [x] `open_items` and `no_progress_iterations` — columns `0001` created for
+      this and nothing had ever used
+- [x] the model is shown items by ID and can CLOSE one; there is no field
+      through which it could reword or delete one, so the invariant holds by
+      shape rather than by a check somebody has to remember
+- [x] two passes closing nothing → the run stops and asks a person
+- [x] the ceiling is a NORMAL ENDING, not an error — it put a red banner over
+      work that had completed perfectly well, and the counter read "Pass 6 of 5"
+- [x] `v2-loop-checks` 15, driven through the stall and the ceiling without
+      paying a vendor to reach them
+
+### What can be known about generated code WITHOUT running it
+
+Run `7450ad44` produced a Next.js project that did not build: `@/` imports and a
+tsconfig with no `paths`. Three lines fixed it. **A loop could not have found
+that** — every pass is handed the same prompt, and a model asked "is anything
+left?" answers from what it INTENDED.
+
+- [x] `buildability.ts` reads the FILES: unresolved relative and aliased
+      imports, undeclared dependencies, Next.js entry and `"use client"`,
+      Tailwind config, PostCSS and whether the stylesheet is imported at all
+- [x] blocking findings become open items, so Execute fixes its own defects
+- [x] **it says what it did NOT read.** Every rule is for JavaScript,
+      TypeScript, Next.js or Tailwind; a Python project produced an empty
+      finding list indistinguishable from a clean bill. That is this product's
+      cardinal error committed inside the module written to prevent it. Three
+      states on the completion card now, where there were two
+- [x] `buildability-checks` 46, canaried in BOTH directions — against the real
+      repository from `7450ad44` broken and fixed, and by making coverage claim
+      it understood everything
+
+**A FALSE BLOCKING FINDING COSTS MONEY, and one shipped.** The stylesheet rule
+followed only relative imports, so a layout saying `import "@/globals.css"` was
+reported as importing nothing and Execute spent four passes and $0.11 rewriting
+a correct file. One resolver now handles both, and the exact shape is a
+regression check.
+
+### Verify and Confirm can both send it back
+
+- [x] **Verify was never called on any line.** `modelStations()` returned the
+      decision stations plus Execute, so station 9 was walked past in about a
+      second: the ribbon lit it, `run_events` recorded it, and nothing happened
+      there. A station that verifies nothing is worse than one that is absent
+- [x] Verify reads what is in STORAGE, not Execute's account of it
+- [x] blocking findings route the run back to Execute, bounded at two laps
+- [x] **Confirm can refuse**, which is the other half of what the model calls
+      station 10. The reason is MANDATORY and becomes an open item — "do it
+      again" with no new information is what the ceiling exists to stop
+- [x] `gate.reopened` existed in `run_events`' type CHECK and nothing had ever
+      written one. This is what it was for
+- [x] verified end to end: step 10 → step 8, "Rework 1 of 2", the reason in the
+      event payload, and the walk afterwards reads 8 → 9 → 10 so the person is
+      asked again
+
+### The repository a run hands over
+
+- [x] deliverables at the ROOT, `docs/` beside them, everything inside one
+      folder the person names. `output/package.json` is not a Node project
+- [x] README.md and .gitignore are COMPOSED — at the root they can now collide
+      with what the model wrote, and both sides are kept
+- [x] "How to run" is DERIVED from that project's own `package.json` scripts. A
+      project with `start` and no `dev` is told `start`; one with no scripts is
+      told there is no command rather than handed an invented one
+- [x] `repo-checks` 29, canaried by re-introducing the `output/` prefix, an
+      overwriting collision and a dropped model README
+
+### Request → obligation → test → verdict
+
+- [x] Plan writes acceptance tests, so `runner_post_result` has something to
+      attach a `TC-nn` verdict to. `0048` built this chain for the Factory in
+      August and V2 was never wired into it
+- [x] the obligation is quoted VERBATIM from the request and dropped if it is
+      not there. A model asked for obligations will produce "the system must be
+      secure" from a request that says nothing of the kind, and a test derived
+      from an invented obligation passes while certifying something nobody
+      asked for
+- [x] `citations` and `tor_clauses` empty and visibly so — there is no document
+      behind a typed request, and a fabricated citation would be the worst thing
+      this path could write
+- [x] the matrix renders WITHOUT `lang="th"`: the Factory's is right to assert
+      it, a typed request is whatever language the person used
+- [x] `v2-requirements-checks` 19, canaried by disabling containment — the
+      invented obligation, an added clause and an inserted negation all went red
+
+### The runner executes, and Karant still does not
+
+`RUNNER.md` steps 3 and 5. **§6 is amended by this sprint** and the amendment is
+recorded there, in the same change, as that document required.
+
+- [x] the reference daemon claims, downloads, executes, uploads its log, reports
+- [x] **TWO containers.** §6 said no network egress and §12 listed the
+      consequence as undecided — `--network=none` with `npm install --offline`
+      and no cache cannot resolve `next`, so every job failed at step one for a
+      reason that had nothing to do with the code. Install has network and
+      `--ignore-scripts`; build and test have `--network=none`. What §6
+      protected is intact: **model-written code never executes with network
+      access**
+- [x] the log is uploaded BEFORE the result is posted — posting first leaves a
+      window on every crash where a job reports `failed` with no reason
+- [x] a terminal panel on the run page, and `queued` reads as `queued`: if
+      nobody runs a daemon it stays there and says so rather than spinning
+- [x] **the honesty amendment shipped in the same change**, never after.
+      `no-overclaim` gained the runner-era vocabulary, and
+      `runner-result-names-who` catches the opposite failure no word list can —
+      copy that is technically neutral and attributes the result to nobody
+- [x] both phases verified against the real repository from `7450ad44`: 106
+      packages installed, then `next build` to exit 0 under `--network=none
+      --read-only`. The phase-2 command was run through `spawn` as the daemon
+      ASSEMBLES it, because the quoting is the part that breaks
+- [x] two defects found only by running it: `--read-only` denies npm a writable
+      home, and scraping `npm run`'s listing to detect a script matched nothing
+      — so a project with a working `build` script was reported as having none
+      and **the job passed by doing nothing**
+
+### NOT DONE, and it is the item that decides the rest
+
+- [ ] **A runner has never claimed a job.** Registering one needs an ordinary
+      account for the machine, added to the org as a `junior` with no projects —
+      that narrowness is the ceiling, and it is what makes the whole design safe
+      whether or not the cage ever engages. Nobody has created that account, so
+      every job sits `queued` and the panel says exactly that.
+
+      Until it happens, "ready to run" is unproven PER RUN. The two container
+      phases are proven; the claim path is not.
+- [ ] The checker knows Node, Next.js and Tailwind only. It now SAYS so, which
+      is the difference between a gap and a lie, but a Python or Go repository
+      gets no checking at all.
+- [ ] Sonnet for Execute. Haiku produced malformed JSON on a calculator brief at
+      16k tokens — a real ceiling on how large a project V2 can emit. Held
+      deliberately: the project is in development and Haiku is the cheap loop.
+
+### What this sprint proved, in one line
+
+A brief walked eleven stations, three human gates, a checker that reads files, a
+rework lap, and a repository that **built to exit 0 in a container with no
+network**. Karant executed none of it. Docker did, on this machine, and every
+sentence in the interface says so.
+
+---
+
+## S11 — Correcting a station, and the library a CLI writes
+
+Two things a person could not do, and one class of defect the checker could not
+see. Both found by USING the product, neither by a suite.
+
+### The station a person can correct
+
+Confirm could already refuse the whole run. There was nothing between that and
+accepting: a reader who saw Interpret misread the request had to throw away
+eleven stations because the third was wrong.
+
+- [x] `correctStation(runId, station, text)` — the edited text **replaces** the
+      station's output, stored over its note by delete-then-insert. It is not
+      advice handed to a model. Offered on every station that produces prose,
+      never on Execute (its output is a file set with its own loop) and never on
+      the last one (nothing downstream to rebuild)
+- [x] the run rewinds ONE station and walks forward THROUGH the corrected one
+      without calling a model — a station that already has output does not
+      re-run — so the correction costs nothing and everything after it is
+      re-derived from what the person actually meant
+- [x] `gate.reopened` with `corrected: true`, the same event a refusal writes,
+      because it is the same act at a finer grain. Anybody counting approvals
+      must not find it among them
+- [x] verified end to end on run `2a1dc109`, Haiku, $0.0135. The database shows
+      ONE `segment.done` per corrected station and no second model call; the
+      delivered archive carries the human text verbatim in `docs/03-interpret.md`
+      and `docs/06-decide.md`; and Execute **obeyed** the corrected decision —
+      "one file, no framework, no package.json" produced exactly `index.html`
+- [x] Confirm's "Send it back" is red, and it goes to **station 8, Execute** —
+      not station 1. Same path Verify takes on a defect, same rework ceiling
+
+### shadcn/ui, or: a green build that is still wrong
+
+Run `764fce10` asked for "NextJS (TypeScript) and shadcn ui" and got a
+`components/ui/button.tsx` styled with `bg-primary`, `border-input`, `ring-ring`
+and `ring-offset-background`, a `tailwind.config.ts` reading
+`theme: { extend: {} }`, a `globals.css` with no `:root`, and no
+`components.json`. **`npm install && npm run build` exited 0 and printed
+`Compiled successfully`** — an undefined Tailwind colour is not an error, it
+emits nothing — so every button rendered bare.
+
+It is not a model failing. **shadcn/ui is a CLI, not a package**: `npx shadcn
+init` GENERATES the token map, the CSS variables and the registry file. Execute
+runs no command, so a model writes the half it has read a thousand times and
+omits the half that gives those class names any meaning. A checkbox would not
+have helped — the intent was already unmistakable.
+
+- [x] four rules in `buildability.ts`, all gated on TWO signals (a component
+      under `components/ui/` **and** a token utility in use), because either
+      alone is innocent:
+      `shadcn-tokens-undefined` · `shadcn-css-variables-undefined` ·
+      `shadcn-no-components-json` · `aschild-without-slot`
+- [x] the rules **stand down** where they cannot see the answer: a config
+      loading daisyUI may legitimately declare nothing itself, and reading a
+      plugin's palette is out of reach
+- [x] `V2_BUNDLE_SYSTEM` gained the general rule — a library whose setup is a
+      generator has no generator here — with shadcn's four required pieces named
+- [x] **a false positive found by the canary, not by review.** The first matcher
+      refused to count `hsl(var(--primary-foreground))` as declaring
+      `primary-foreground`, because the character before it is a dash — the form
+      shadcn actually ships. A correctly fixed repository still earned four
+      blocking findings. Three declaration forms now: key, CSS variable, and
+      head-plus-tail for `primary: { DEFAULT: "#111", foreground: "#fff" }`,
+      which declares `primary-foreground` while containing no such string
+- [x] **`tailwind-no-config` was failing every Tailwind 4 project**, found while
+      writing the above. v4 moved configuration into CSS and needs no config
+      file, so that blocking finding would have spent a paid pass adding a file
+      v4 does not read. No v4 project had reached the checker yet, which is the
+      only reason it had not already cost anything
+- [x] **"problem(s) that would stop a build" was false and is corrected** to
+      "must be fixed", in `describeReport` and in both dictionaries.
+      `tailwind-sheet-not-imported` and every shadcn rule compile perfectly and
+      deliver an unstyled page — a reader who saw the build go green would have
+      concluded the findings were spurious
+- [x] `buildability-checks` **73**, up from 46, canaried against run `764fce10`
+      in both states: fires as shipped, silent on the same repository with the
+      generated half restored
+- [x] **verified on a real run of the same brief.** Run `14cf1399`, Haiku,
+      $0.1295, three Execute passes driven by the checker. The delivered project
+      has `components.json`, all nineteen colour tokens mapped, `:root` **and**
+      `.dark` variable blocks, and `next build` **exited 0** — this time with the
+      classes actually resolving
+
+### Not done
+
+- [ ] The checker still knows Node, Next.js, Tailwind and now shadcn. A Python
+      or Go repository gets no checking at all, and says so.
+- [ ] It still cannot say "this builds". Every message is a defect found; an
+      empty list is the absence of a check, never a verdict.
+- [ ] Sonnet for Execute. Held deliberately — the project is in development and
+      Haiku is the cheap loop.
+
+### What this sprint proved, in one line
+
+A person can now correct a station instead of rejecting a run, and the checker
+catches a defect that **compiles cleanly and ships broken** — which is the only
+kind a compiler can never report.
+
+---
+
+## S12 — Saying true things about a product that changed
+
+Prompted by one question — *does Factory V2 align with the concept of a
+Software Factory?* — and the answer was partly, in ways nobody had written
+down. Three findings, all verified against shipped archives rather than
+reasoned about.
+
+### The banner was false, and the guard could not see it
+
+- [x] The archive of run `14cf1399` carried **`build.log` at its root** —
+      `npm install`, `next build`, `Compiled successfully`, `[karant] build
+      exited 0` — beside a README reading *"Nothing here was installed, built,
+      started or exercised, by Karant or by anybody else"* and *"It cannot
+      execute code"*. The evidence and the denial in one folder
+- [x] **`ai-draft-banner-verbatim` passed throughout.** It compares `CLAUDE.md`
+      against the constant, and the two agreed — they were consistently wrong,
+      because `local-build.ts` had changed what the product does. A verbatim
+      check cannot reach this class of failure
+- [x] `AI_DRAFT_BANNER_BUILT`, chosen per run by whether a build was ATTEMPTED
+      (a failed build still means Karant executed something). It asserts **no
+      outcome**: a run can build several times before packaging and can be
+      packed at the rework ceiling with a failing build
+- [x] read out of `build.log` rather than a `run_events` row — the first
+      attempt used an event **Factory V2 has never written**, so it would have
+      reported "no build" on every run while the log sat in the archive. The
+      log also lets a run packed before today describe itself correctly
+- [x] `## What was NOT checked` is now three different truths — no build, built,
+      built and failed — each naming what a green build does not prove
+- [x] **every `docs/*.md` carries a header**, which none of them did: eight
+      AI-written analyses used to leave the building as unlabelled prose. And a
+      station a PERSON rewrote says so instead, because stamping "AI draft" on
+      their words is the same misattribution pointing the other way
+- [x] `repo-checks` **51**, up from 29; the guard now pins BOTH blocks and was
+      canaried by breaking one character and watching it go red
+- [x] proved end to end on run `704994d6`: built banner in the README, the
+      corrected station note attributed to a person and dated, model notes
+      carrying the built banner, and **no file anywhere in the archive denying
+      the build beside it**
+
+### FACTORY.md did not know Factory V2 existed
+
+- [x] Grepped: zero hits for `Factory V2`, `factory-v2` or `local-build` in 772
+      lines that own the word "factory". The same failure that file was written
+      to fix one level up
+- [x] **§17** — the two machines, side by side. The Factory is a document line
+      with human **authority** (`run_gates`, agent cage, `opened_by =
+      auth.uid()`); V2 is a software line with human **stops** (`run_events`).
+      By §2's own definition a V2 run passes through no gates at all
+- [x] so the interface may say a person decided, and may not say a gate was
+      opened. The delivered README said *"a person decided at every gate"* and
+      now says decision point
+- [x] §1's "Karant cannot qualify and never will" and §8's "validate can never
+      mean compiling anything" both **amended in place** — they were true of
+      the environment and have been read as being about the product
+- [x] whether V2's stops should become real gates is now in §15, *what this
+      document does not decide*: `run_gates.stage` is 1–8 and V2 has 11
+      stations, so it is a schema decision, not a copy change
+
+### §9 was unsolved, and V2 ships more of what §9 is about
+
+- [x] **`0061`.** Karant's own output, downloaded and re-uploaded, was
+      retrievable AND quotable — `cite.ts` would have rendered an AI-drafted
+      sentence as evidence with a resolvable anchor, which §9 calls the
+      product's worst failure mode arriving through a new door
+- [x] the signal is **the banner in the text**, not §9's proposed R2 key prefix:
+      nobody ingests by key, and `composeRepo` prepends the banner so the hash
+      no longer matches the stored artifact. The hash rule is kept for the
+      narrower case, scoped by `org_id`
+- [x] an AFTER INSERT **statement** trigger with a transition table, so the
+      decision does not depend on chunk 0 being inserted first — that is a
+      property of a loop, not of the schema. Existing rows reclassified in the
+      same migration
+- [x] `provenance-checks` **16**, behavioural and rolled back, **canaried by
+      disabling the trigger** and watching the same document come back quotable
+      — so every other PASS is the trigger and not a column default
+
+### What this sprint proved, in one line
+
+Three statements the product was making about itself were false, and **not one
+of them was caught by a check** — they were caught by asking whether the thing
+still matched the idea.
+
+---
+
 ## Standing rules for every sprint
 
 **Never mark a criterion done without running it.** A checkbox ticked from

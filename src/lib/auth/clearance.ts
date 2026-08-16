@@ -73,6 +73,22 @@ export const canCreateProject = (clearance: number): boolean =>
   clearance >= CLEARANCE.MANAGER;
 
 /**
+ * May this user open a Software Factory gate?
+ *
+ * Mirrors `run_gates_ins` in 0047, whose `with check` requires
+ * `karant_clearance(org_id) >= 20` alongside `opened_by = auth.uid()`, a
+ * visible run, and `factory_is_open(org_id)`.
+ *
+ * Presentation only, and the gap between this and the policy is deliberate:
+ * this knows one of the four conditions. A senior who presses while the factory
+ * is closed, or an agent that calls the action directly, is refused by Postgres
+ * — and the cage on `run_gates` has no escape clause, which is the whole reason
+ * the gate is not a column on `runs`.
+ */
+export const canOpenGate = (clearance: number): boolean =>
+  clearance >= CLEARANCE.SENIOR;
+
+/**
  * Does this user see every project in the org, or only assigned ones?
  *
  * Mirrors the `role_rank(m.role) >= 30` branch of `visible_project_ids()`.

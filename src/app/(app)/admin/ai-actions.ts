@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentOrg } from "@/lib/org/current";
 import {
   COMPONENTS_BY_ID,
   MODELS_BY_ID,
@@ -150,8 +151,19 @@ export async function setComponentModel(
 
   const supabase = await createClient();
 
-  const { data: whoami } = await supabase.rpc("karant_whoami");
-  const orgId = whoami?.[0]?.org_id;
+  /*
+    `whoami?.[0]?.org_id` until 2026-08-06, and this was the worst of the six
+    sites that read it. `karant_whoami()` returns one row per membership and had
+    no ORDER BY, so an owner of three orgs could change the model here and have
+    it land on whichever row Postgres returned first — while 0006's append-only
+    audit recorded it faithfully as a deliberate act on that org.
+
+    The cookie decides which org the reader is looking at; it decides nothing
+    about whether they may change it. `set_ai_model_acknowledged` enforces that
+    itself, and refuses below if they may not.
+  */
+  const { current } = await getCurrentOrg();
+  const orgId = current?.org_id;
   if (!orgId) return { ok: false, message: t("act.ai.noOrg") };
 
   /*
@@ -188,8 +200,10 @@ export async function clearComponentModel(componentId: string): Promise<Result> 
   }
 
   const supabase = await createClient();
-  const { data: whoami } = await supabase.rpc("karant_whoami");
-  const orgId = whoami?.[0]?.org_id;
+  /* Same reason as setComponentModel above — a delete aimed by row zero would
+     clear a setting on an org the reader was not looking at. */
+  const { current } = await getCurrentOrg();
+  const orgId = current?.org_id;
   if (!orgId) return { ok: false, message: t("act.ai.noOrg") };
 
   const { error } = await supabase

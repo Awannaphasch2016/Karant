@@ -18,9 +18,10 @@ output this system can produce, so it never has two answer states. It has three:
 
 ---
 
-## Status — 2026-08-04
+## Status — 2026-08-06
 
-Phase 1, end of S6. **112 of 121 acceptance boxes.** Everything that makes this
+Phase 1, end of S8. **112 of 121 acceptance boxes** at the end of S6; S7 and S8
+added since and are recorded in `prompt/SPRINTS.md`. Everything that makes this
 a product is built and tested against the real corpus. **Nothing is deployed to
 production** — `karant-prod` does not exist, by choice.
 
@@ -31,8 +32,8 @@ of clicking. See `prompt/SPRINTS.md` for each, with its evidence.
 
 | | |
 |---|---|
-| Schema `0001`–`0038` | ✅ applied · 31 tables, RLS on all |
-| Tenant isolation | ⚠️ **23 invariants defined** · last recorded run **16/16, 2026-07-31** — 17–23 have never been run |
+| Schema `0001`–`0045` | ✅ applied · 33 tables, RLS on all |
+| Tenant isolation | ✅ **23/23**, run 2026-08-06 — 17–23 executed for the first time, all passed |
 | Agent principal | ✅ user token + `karant.claims` GUC (`0010`) |
 | `anon` / `PUBLIC` reach | ✅ nothing we own (`0008`, `0009`, `0011`) |
 | Ingestion, free path | ✅ `.docx` `.xlsx` `.pptx` text-layer `.pdf` code email |
@@ -42,6 +43,9 @@ of clicking. See `prompt/SPRINTS.md` for each, with its evidence.
 | Citations | ✅ validated against retrieved passages; unresolvable ones dropped |
 | Generated documents | ✅ build plan · sprint plan — both self-contained, diagrams render |
 | MCP server | ✅ 7 tools · **Claude Code and Cline**, both connected |
+| MCP credentials | ✅ self-service, revocable per connection, never expire (`0039`–`0041`) |
+| Getting people in | ✅ request-to-join with approval · add-by-email (`0040`, `0042`–`0045`) |
+| Interface language | ✅ EN / TH, every string in `src/messages/` |
 | Auth | ✅ sign-in · sign-up · password reset · Turnstile |
 | Corpus indexed | 56 documents · **3,123 chunks · 0 unembedded** · 4 projects |
 
@@ -74,32 +78,41 @@ npm run env-check                # validates every variable, live
 read-only probes against Supabase, Postgres, R2 and Cloudflare. It never writes,
 never spends, and never prints a secret. A `SKIP` is never counted as a pass.
 
-Two variables are easy to get wrong, and both were, on this machine:
+Three variables sit one word apart, and none falls back to another:
 
-**`SUPABASE_ACCESS_TOKEN` and `KARANT_MCP_ACCESS_TOKEN` are different
-credentials.** The first is the Supabase CLI's management PAT (`sbp_…`) and
-serves `db:types` and `db:push`. The second is a signed-in **user's**
-`access_token` — a JWT — and is the reason every RLS policy applies to the MCP
-server. They shared a name until 2026-08-04, which meant the MCP server could
+| variable | what it is | serves |
+|---|---|---|
+| `KARANT_MCP_TOKEN` | `krnt_v1.…`, issued by a person for themselves on **/mcp**. Does not expire | the MCP server |
+| `KARANT_MCP_ACCESS_TOKEN` | a signed-in user's `access_token` — a JWT, ~1 hour | the MCP server, legacy |
+| `SUPABASE_ACCESS_TOKEN` | the Supabase CLI's management PAT, `sbp_…` | `db:types` · `db:push` |
+
+The last two shared a name until 2026-08-04, which meant the MCP server could
 never start: PostgREST rejected the PAT with `Expected 3 parts in JWT`, six times
-per run, and three acceptance boxes sat unticked for weeks as a result. There is
-no fallback between them, deliberately. The user token expires in about an hour.
+per run, and three acceptance boxes sat unticked for weeks as a result.
 
-To get one: sign in to the app, then run this in the browser console — it copies
-the token straight to the clipboard, avoiding the truncation that DevTools'
-cookie table causes on a value this long.
+**Prefer `KARANT_MCP_TOKEN`, and the reason is a failure mode rather than
+convenience.** An expired user token does not error. The server starts, all seven
+tools list, and every query returns *no rows* because RLS filters them — so an AI
+client reports "this project has no documents" about a corpus that is fully
+indexed. That is the same class of error as reporting the absence of a clause as
+the absence of an obligation, arriving through a different door. Measured
+2026-08-06: 2,485 minutes dead, `mcp-checks` failing six of ten, nothing anywhere
+saying why.
 
-```js
-copy(JSON.parse(atob(decodeURIComponent(
-  document.cookie.match(/sb-<project-ref>-auth-token=([^;]+)/)[1]
-).replace(/^base64-/, ''))).access_token)
-```
+A connection refreshes itself and reports back to Karant on every refresh, which
+is what lets **Revoke** reach a laptop nobody can walk over to — and it fails
+**closed**: a client that cannot reach Karant stops rather than running
+unsupervised. Issue one under **MCP Integration** in the app; it is shown once.
 
-**Use your own project ref.** A browser holds one such cookie per project, and a
-generic match takes whichever comes first — measured: it took a four-day-expired
-token from an unrelated project, and every MCP tool then failed with PostgREST's
-`No suitable key or wrong key type`, which names no cause. `mcp/README.md` §3 has
-the full procedure.
+`npm run env-check` validates all three and, once a connection exists, stops
+reporting a stale legacy token as a failure — it is then dead configuration
+rather than a broken credential.
+
+Extracting a legacy `KARANT_MCP_ACCESS_TOKEN` by hand is still documented in
+`mcp/README.md` §3, including the trap: a browser holds one session cookie **per
+project**, and a generic match takes whichever comes first — measured, it took a
+four-day-expired token from an unrelated project and every MCP tool then failed
+with PostgREST's `No suitable key or wrong key type`, which names no cause.
 
 **`JWT_SECRET` must not be present.** A symmetric HS256 secret for this project
 can mint a `service_role` token, which carries `BYPASSRLS` and switches off every
@@ -110,7 +123,7 @@ than the banned key*. `env-check` fails if it appears. See
 Then:
 
 ```bash
-npm run db:push      # apply migrations 0001 -> 0038
+npm run db:push      # apply migrations 0001 -> 0045
 npm run db:types     # generate src/lib/supabase/database.types.ts
 npm run dev
 ```
@@ -125,21 +138,25 @@ Every count below was read from a run, not from memory.
 |---|---|
 | `npm run dev` | Next.js dev server |
 | `npm run verify` | thai → zip → ingest → guards → typecheck → build → bundle scan |
-| `npm run env-check` | validate `.env.local` — **28 passed · 0 failed · 6 skipped** |
+| `npm run env-check` | validate `.env.local` — the count moves with what is configured locally |
 | `npm run guards` | static guards — **19 · 0 · 4** (`:bundle` after a build — **20 · 0 · 3**) |
 | `npm run typecheck` | TypeScript strict, zero errors |
 | `npm run thai-checks` | **7** Thai invariants, zero dependencies, no network |
 | `npm run zip-checks` | **2** — UTF-8 flag and central-directory handling |
 | `npm run ingest-checks` | **91** — extraction, classification, xlsx records |
-| `npm run gate-checks` | **31** — the coverage gate |
+| `npm run gate-checks` | the coverage gate. **31 static + 3 live per project**, so it grows with the corpus |
 | `npm run cite-checks` | **18** — citation validation, five drop reasons |
 | `npm run answer-checks` | **38** — the answer contract, orchestration stubbed |
 | `npm run plan-checks` | **50** — the generated build and sprint plans |
 | `npm run export-checks` | **15** — provenance appendix, tamper detection |
 | `npm run mcp-checks` | **10** read-only · **12** with `--write` — the MCP server over the wire |
 | `npm run db-checks` | **9** read-only checks against the live schema |
+| `npm run clearance-checks` | **6** — the role ladder against the live database |
+| `npm run router-checks` | **13** — question routing and suggestion keys |
+| `npm run drain-resume-checks` | **13** — the ingest drain resumes rather than re-extracting |
+| `npm run connect-checks` | **55** — MCP connections, join requests, the agent cage, RLS policies, cross-tenant isolation |
 | `npm run http-checks` | middleware + open-redirect (needs `npm run dev`) |
-| `npm run db:push` | apply migrations `0001` → `0038` |
+| `npm run db:push` | apply migrations `0001` → `0045` |
 | `npm run db:types` | regenerate database types |
 | `npm run mcp:inspect` | MCP Inspector — do this before wiring into any AI client |
 | `npm run rls-test` | **destructive.** 23 isolation invariants — see below |

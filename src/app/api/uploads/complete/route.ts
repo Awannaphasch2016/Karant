@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentOrg } from "@/lib/org/current";
 import { objectKey, signedRequest } from "@/lib/r2/sign";
 import { getT } from "@/lib/i18n/dictionary";
 
@@ -28,9 +29,11 @@ import { getT } from "@/lib/i18n/dictionary";
  * So a client CAN store bytes under a hash that is not theirs. The blast radius
  * is bounded and worth stating precisely:
  *
- *   - NOT cross-tenant. The key is `{org_id}/{sha256}` with `org_id` taken from
- *     `karant_whoami()`, and `documents_sha_unique` is `(org_id, sha256)`. One
- *     org cannot reach into another's namespace or dedupe against its content.
+ *   - NOT cross-tenant. The key is `{org_id}/{sha256}` with `org_id` read off
+ *     the PROJECT row under RLS — it was `karant_whoami()` until 2026-08-06,
+ *     which picked an arbitrary membership once anyone belonged to two orgs —
+ *     and `documents_sha_unique` is `(org_id, sha256)`. One org cannot reach
+ *     into another's namespace or dedupe against its content.
  *   - Within one org it is self-harm: a member could poison a future upload of
  *     a real file into deduping against their garbage.
  *
@@ -101,20 +104,31 @@ export async function POST(request: NextRequest) {
 
   const supabase = await createClient();
 
-  const { data: whoami, error: whoamiError } = await supabase.rpc("karant_whoami");
-  if (whoamiError) return bad(`Could not read your permissions: ${whoamiError.message}`, 401);
-  const me = whoami?.[0];
+  /*
+    Still read, because `created_by` below needs the caller's id and because
+    belonging to no org at all is a 403 rather than a null column. What it no
+    longer supplies is the ORG — see below.
+  */
+  const { current: me, error: whoamiError } = await getCurrentOrg();
+  if (whoamiError) return bad(`Could not read your permissions: ${whoamiError}`, 401);
   if (!me) return bad(t("api.noOrg"), 403);
-  const orgId: string = me.org_id;
 
   // Same check as /init: the database decides, this reads its answer.
   const { data: project, error: projectError } = await supabase
     .from("projects")
-    .select("id")
+    .select("id, org_id")
     .eq("id", projectId)
     .maybeSingle();
   if (projectError) return bad(`Could not read the project: ${projectError.message}`);
   if (!project) return bad(t("api.projectUnavailable"), 403);
+
+  /*
+    THE ORG COMES FROM THE PROJECT, not from the membership row. Same change and
+    same reasoning as /init on 2026-08-06 — and it matters more here, because
+    this route writes the `documents` row whose `(org_id, project_id)` composite
+    FK is what would have caught the mismatch, loudly and late.
+  */
+  const orgId: string = project.org_id;
 
   const key = objectKey(orgId, sha256);
 

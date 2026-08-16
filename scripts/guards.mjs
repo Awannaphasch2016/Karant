@@ -271,6 +271,310 @@ grepRule({
   `scripts/` and `mcp/` remain out of scope: the first holds the corpus fixtures
   that prove segmentation works, the second the U+0E33 explanation.
 */
+
+/*
+  THE PAGE THAT LISTS THE TOOLS AND THE SERVER THAT REGISTERS THEM.
+
+  `/mcp` shows a person what their connection can do. That table lived in
+  `McpPanel.tsx` and the tools lived in `mcp/index.mjs`, and nothing kept them
+  in step — the page cannot import from `mcp/`, which is a separate module
+  tree with its own node_modules.
+
+  Measured 2026-08-07: the server registered ELEVEN tools and the page listed
+  seven, under a heading that said "The seven tools". Neither number was
+  wrong when it was written.
+
+  Both directions matter and neither is cosmetic:
+    on the server, not on the page  — a capability nobody is told they have
+    on the page, not on the server  — a promise the connection cannot keep,
+                                      discovered by an AI client at 11pm
+*/
+try {
+  const serverSrc = readFileSync(join(ROOT, "mcp/index.mjs"), "utf8");
+  const panelSrc = readFileSync(join(ROOT, "src/app/(app)/mcp/McpPanel.tsx"), "utf8");
+
+  const registered = [...serverSrc.matchAll(/registerTool\(\s*['"]([a-z_]+)['"]/g)]
+    .map((m) => m[1]).sort();
+  const listed = [...panelSrc.matchAll(/name:\s*"(karant_[a-z_]+)"/g)]
+    .map((m) => m[1]).sort();
+
+  if (!registered.length || !listed.length) {
+    report("mcp-tools-match", "SKIP",
+      "Could not read both lists — mcp/index.mjs or McpPanel.tsx did not parse.");
+  } else {
+    const missingFromPage = registered.filter((t) => !listed.includes(t));
+    const missingFromServer = listed.filter((t) => !registered.includes(t));
+    const detail = missingFromPage.length || missingFromServer.length
+      ? [
+          missingFromPage.length ? `on the server, not on /mcp: ${missingFromPage.join(", ")}` : "",
+          missingFromServer.length ? `on /mcp, not on the server: ${missingFromServer.join(", ")}` : "",
+        ].filter(Boolean).join(" · ")
+      : `${registered.length} tools, both lists agree`;
+
+    report("mcp-tools-match",
+      missingFromPage.length || missingFromServer.length ? "FAIL" : "PASS",
+      detail);
+  }
+} catch (e) {
+  report("mcp-tools-match", "SKIP", `Could not compare: ${e.message}`);
+}
+
+/*
+  THE SAME PROBLEM ONE FLOOR UP: /mcp lists the PROMPTS too.
+
+  `mcp-tools-match` exists because the page said seven while the server
+  registered eleven, and nothing but somebody remembering kept them aligned —
+  McpPanel.tsx cannot import from `mcp/`, a separate module tree with its own
+  node_modules. Prompts arrived with exactly the same seam on the day they were
+  added, so they get the same guard rather than waiting to drift first.
+
+  Both directions, and neither is cosmetic:
+    on the server, not on the page  — a slash command nobody is told exists
+    on the page, not on the server  — a `/karant:…` that does not resolve, found
+                                      by somebody who read this page and typed it
+*/
+try {
+  const serverSrc = readFileSync(join(ROOT, "mcp/index.mjs"), "utf8");
+  const panelSrc = readFileSync(join(ROOT, "src/app/(app)/mcp/McpPanel.tsx"), "utf8");
+
+  const registered = [...serverSrc.matchAll(/registerPrompt\(\s*['"]([a-z_]+)['"]/g)]
+    .map((m) => m[1]).sort();
+  /* Scoped to the PROMPTS array. An unscoped `name:` match also swallows the
+     TOOLS array two declarations above, and the guard then reports every tool
+     as a missing prompt — noise that would get it muted inside a week. */
+  const promptsBlock = panelSrc.match(/const PROMPTS = \[([\s\S]*?)\] as const;/)?.[1] ?? "";
+  const listed = [...promptsBlock.matchAll(/name:\s*"([a-z_]+)"/g)]
+    .map((m) => m[1]).sort();
+
+  if (!registered.length || !listed.length) {
+    report("mcp-prompts-match", "SKIP",
+      `Could not read both lists — server=${registered.length} page=${listed.length}`);
+  } else {
+    const missingFromPage = registered.filter((x) => !listed.includes(x));
+    const missingFromServer = listed.filter((x) => !registered.includes(x));
+    const detail = missingFromPage.length || missingFromServer.length
+      ? [
+          missingFromPage.length ? `on the server, not on /mcp: ${missingFromPage.join(", ")}` : "",
+          missingFromServer.length ? `on /mcp, not on the server: ${missingFromServer.join(", ")}` : "",
+        ].filter(Boolean).join(" · ")
+      : `${registered.length} prompts, both lists agree`;
+
+    report("mcp-prompts-match",
+      missingFromPage.length || missingFromServer.length ? "FAIL" : "PASS", detail);
+  }
+} catch (e) {
+  report("mcp-prompts-match", "SKIP", `Could not compare: ${e.message}`);
+}
+
+/*
+  EVERY KEY THE V2 MODEL DERIVES MUST EXIST IN BOTH DICTIONARIES.
+
+  `messages-checks` compares en.json against th.json. That catches a key added
+  to one and not the other — and is blind, by construction, to a key deleted
+  from BOTH. Parity holds perfectly over two identically broken files.
+
+  Which is exactly what happened: adding the loop strings REPLACED
+  `factoryV2.ask` instead of merging into it, taking all eleven station
+  guidance strings with it. Both dictionaries lost them, messages-checks stayed
+  green, and the page rendered the literal `factoryV2.ask.execute` where a
+  sentence belonged.
+
+  A grep for `t("…")` would not have found it either: these keys are BUILT —
+  `factoryV2.ask.${id}` — so the only way to check them is to enumerate the ids
+  the model defines and ask the dictionary for each one.
+*/
+try {
+  const modelSrc = readFileSync(join(ROOT, "src/lib/factory/v2-model.ts"), "utf8");
+  const en = JSON.parse(readFileSync(join(ROOT, "src/messages/en.json"), "utf8"));
+  const th = JSON.parse(readFileSync(join(ROOT, "src/messages/th.json"), "utf8"));
+
+  const functionIds = [...(modelSrc.match(/export const FUNCTION_IDS = \[([\s\S]*?)\] as const;/)?.[1] ?? "")
+    .matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+  const workflowIds = [...modelSrc.matchAll(/^\s{4}id: "([a-z_]+)",$/gm)].map((m) => m[1]);
+  const decisionIds = [...modelSrc.matchAll(/\{ id: "([a-z_]+)", at:/g)].map((m) => m[1]);
+
+  const wanted = [
+    ...functionIds.flatMap((id) => [
+      `factoryV2.function.${id}.name`,
+      `factoryV2.function.${id}.desc`,
+      `factoryV2.ask.${id}`,
+    ]),
+    ...workflowIds.flatMap((id) => [
+      `factoryV2.workflow.${id}.name`,
+      `factoryV2.workflow.${id}.desc`,
+    ]),
+    ...decisionIds.map((id) => `factoryV2.decision.${id}`),
+  ];
+
+  const lookup = (obj, path) =>
+    path.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), obj);
+
+  const missing = wanted.filter((k) => typeof lookup(en, k) !== "string"
+    || typeof lookup(th, k) !== "string");
+
+  if (!functionIds.length || !workflowIds.length) {
+    report("v2-message-keys", "SKIP",
+      `Could not read the model: ${functionIds.length} functions, ${workflowIds.length} workflows.`);
+  } else {
+    report("v2-message-keys", missing.length === 0 ? "PASS" : "FAIL",
+      missing.length === 0
+        ? `${wanted.length} derived keys, all present in en and th`
+        : `missing from a dictionary: ${missing.slice(0, 12).join(", ")}` +
+          (missing.length > 12 ? ` (+${missing.length - 12} more)` : "") +
+          "\n      A built key that is absent renders ITSELF on the page.");
+  }
+} catch (e) {
+  report("v2-message-keys", "SKIP", `Could not compare: ${e.message}`);
+}
+
+/*
+  ONE DECISION-POINT VOCABULARY, IN TWO FILES.
+
+  `0060` puts a CHECK on `asks.decision_point` and `decisions.decision_point`;
+  `v2-model.ts` carries the same vocabulary as the decisions each production
+  line stops at. Two places holding one list is two places that drift, and this
+  is the third time in this repository — `WORKFLOW_ROWS` against 0055's CHECK
+  and the bundle path rules against the key rules were the first two.
+
+  The drift is silent in the worst direction: add a decision to a line in
+  TypeScript, and the run walks to it, stops a person there, and the database
+  refuses to record the ask — at the moment somebody is waiting to answer it.
+
+  Compared as SETS. Order is the model's and is not a correctness property.
+*/
+try {
+  const modelSrc = readFileSync(join(ROOT, "src/lib/factory/v2-model.ts"), "utf8");
+  const sql = readFileSync(join(ROOT, "supabase/migrations/0060_decision_points.sql"), "utf8");
+
+  /* Each workflow block, so a decision is paired with the line it belongs to —
+     the stored value is `line.decision` and a bare id would compare clean while
+     being wrong. */
+  const fromModel = new Set();
+  for (const block of modelSrc.split(/\n  \{/)) {
+    const line = block.match(/id:\s*"([a-z_]+)",/);
+    if (!line) continue;
+    for (const m of block.matchAll(/\{\s*id:\s*"([a-z_]+)",\s*at:/g)) {
+      fromModel.add(`${line[1]}.${m[1]}`);
+    }
+  }
+
+  const fromSql = new Set(
+    [...sql.matchAll(/'([a-z_]+\.[a-z_]+)'/g)].map((m) => m[1]),
+  );
+
+  const missingInSql = [...fromModel].filter((v) => !fromSql.has(v));
+  const missingInModel = [...fromSql].filter((v) => !fromModel.has(v));
+
+  if (fromModel.size === 0 || fromSql.size === 0) {
+    report("decision-point-vocabulary", "SKIP",
+      `Could not read both lists: ${fromModel.size} from the model, ${fromSql.size} from 0060.`);
+  } else if (missingInSql.length === 0 && missingInModel.length === 0) {
+    report("decision-point-vocabulary", "PASS",
+      `${fromModel.size} decision points, identical in v2-model.ts and 0060's CHECK`);
+  } else {
+    report("decision-point-vocabulary", "FAIL",
+      [
+        missingInSql.length ? `in the model, NOT in 0060: ${missingInSql.join(", ")}` : "",
+        missingInModel.length ? `in 0060, NOT in the model: ${missingInModel.join(", ")}` : "",
+        "      A line that stops at a decision the database refuses fails when somebody is waiting to answer it.",
+      ].filter(Boolean).join(String.fromCharCode(10) + "      "));
+  }
+} catch (e) {
+  report("decision-point-vocabulary", "SKIP", `Could not compare: ${e.message}`);
+}
+
+/*
+  AN EXIT CODE IS NOT A VERDICT ABOUT THE SOFTWARE.
+
+  This guard used to require the finished-job string to name the MACHINE and
+  the TIME, because a remote runner reported the result and Karant had no
+  standing to speak for it. Factory V2 no longer builds that way — it runs
+  `npm run lint` and `npm run build` in Karant's own process, on a machine the
+  person is sitting at — so "who" stopped being the interesting question.
+
+  What survives is the part that was never about the runner: RUNNER.md section
+  7's rule that a green result says what some COMMANDS returned and never
+  whether the code does what was asked. `no-overclaim` catches the banned
+  phrasings; this catches the copy going quiet about the distinction, which no
+  word list can.
+*/
+try {
+  const en = JSON.parse(readFileSync(join(ROOT, "src/messages/en.json"), "utf8"));
+  const th = JSON.parse(readFileSync(join(ROOT, "src/messages/th.json"), "utf8"));
+  const bad = [];
+
+  for (const [lang, dict] of [["en", en], ["th", th]]) {
+    const s = dict?.factoryV2?.build?.ranNote;
+    if (typeof s !== "string" || !s.trim()) {
+      bad.push(`${lang}: factoryV2.build.ranNote is missing`);
+      continue;
+    }
+    /* `exit 0` is a literal and survives translation, so it is checkable in
+       both. The disclaimer is pattern-matched in English only: messages-checks
+       already refuses an absent or empty Thai value, and a Thai regex here
+       would be a guard about wording rather than about meaning. */
+    if (!s.includes("exit 0")) bad.push(`${lang}: never names the exit code it is talking about`);
+  }
+
+  if (!/does not mean/i.test(en?.factoryV2?.build?.ranNote ?? "")) {
+    bad.push("en: does not separate a zero exit from the code being correct");
+  }
+
+  report("build-result-is-not-a-verdict", bad.length === 0 ? "PASS" : "FAIL",
+    bad.length === 0
+      ? "the build note names the exit code and refuses to call it correctness"
+      : bad.join("; ") + [
+          "",
+          "      A green exit rendered without that distinction is the sentence a client acts on.",
+        ].join(String.fromCharCode(10)));
+} catch (e) {
+  report("build-result-is-not-a-verdict", "SKIP", `Could not read the dictionaries: ${e.message}`);
+}
+
+/*
+  THREE FILES NAME THE MERMAID BUNDLE, AND NOTHING KEPT THEM IN STEP.
+
+    scripts/build-mermaid-bundle.mjs   WRITES it, in prebuild
+    next.config.ts                     TRACES it into the deployment
+    src/lib/answer/mermaid-asset.ts    READS it at runtime
+
+  Rename it in one and every generated plan silently loses its charts: the
+  renderer is simply absent, `loadMermaid()` returns undefined, and the document
+  prints its diagrams as mermaid SOURCE with a polite note. Nothing errors. The
+  build is green. It looks like a design choice.
+
+  That is not a hypothetical — it is what shipped, by a different route: the file
+  was gitignored and hand-made, so the trace in next.config.ts pointed at
+  something no deployment had. Measured 2026-08-07 on two real plans.
+
+  So the three paths are compared, by string, every run.
+*/
+try {
+  const buildSrc = readFileSync(join(ROOT, "scripts/build-mermaid-bundle.mjs"), "utf8");
+  const configSrc = readFileSync(join(ROOT, "next.config.ts"), "utf8");
+  const assetSrc = readFileSync(join(ROOT, "src/lib/answer/mermaid-asset.ts"), "utf8");
+
+  const written = buildSrc.match(/const OUT = "([^"]+)"/)?.[1];
+  const traced = configSrc.match(/"\.\/(tools\/[A-Za-z0-9._-]+)"/)?.[1];
+  /* mermaid-asset.ts builds the path with path.join("tools", "mermaid.min.js"). */
+  const readParts = assetSrc.match(/path\.join\(process\.cwd\(\),\s*"([^"]+)",\s*"([^"]+)"\)/);
+  const read = readParts ? `${readParts[1]}/${readParts[2]}` : undefined;
+
+  if (!written || !traced || !read) {
+    report("mermaid-bundle-path", "SKIP",
+      `Could not read all three: written=${written} traced=${traced} read=${read}`);
+  } else {
+    const agree = written === traced && written === read;
+    report("mermaid-bundle-path", agree ? "PASS" : "FAIL",
+      agree
+        ? `${written} — written, traced and read all name the same file`
+        : `DRIFT: build writes ${written} · next.config traces ${traced} · runtime reads ${read}. ` +
+          `Charts would degrade to source with no error anywhere.`);
+  }
+} catch (e) {
+  report("mermaid-bundle-path", "SKIP", `Could not compare: ${e.message}`);
+}
+
 grepRule({
   id: "no-thai-in-ui",
   why: "Thai in src/ is a hard-coded label. Translations belong in src/messages/, which is excluded; everywhere else still fails.",
@@ -746,12 +1050,24 @@ function draftBannerRule() {
   const why =
     "The AI-draft banner must be one string. CLAUDE.md is the authority; src/lib/ai/draft-banner.ts must match it exactly.";
 
+  /*
+    TWO BLOCKS NOW, AND BOTH ARE PINNED.
+
+    A single fenced block was enough until `local-build.ts` made Karant execute
+    something: on a run that built, "not run" is ambiguous and "It cannot
+    execute code" is false. This guard could not see that — it compares CLAUDE.md
+    against the constant, and the two still agreed while both were wrong. So the
+    second banner is now checked the same way, and a THIRD block or a missing one
+    is a failure rather than something the first match quietly skips.
+  */
   const claude = readFileSync("CLAUDE.md", "utf8");
-  const m = claude.match(/```\r?\n(⚠ AI draft[\s\S]*?)\r?\n```/);
-  if (!m) {
-    return report(id, "FAIL", `${why}\n      No fenced AI-draft block found in CLAUDE.md.`);
+  const blocks = [...claude.matchAll(/```\r?\n(⚠ AI draft[\s\S]*?)\r?\n```/g)]
+    .map((x) => x[1].replace(/\r/g, "").trim());
+  if (blocks.length !== 2) {
+    return report(id, "FAIL",
+      `${why}\n      CLAUDE.md holds ${blocks.length} fenced AI-draft block(s); expected 2 ` +
+      "(the draft banner, then the one for a run Karant built).");
   }
-  const spec = m[1].replace(/\r/g, "").trim();
 
   const bannerPath = "src/lib/ai/draft-banner.ts";
   if (!existsSync(bannerPath)) {
@@ -759,26 +1075,47 @@ function draftBannerRule() {
   }
   const src = readFileSync(bannerPath, "utf8");
 
-  /* Rebuild the constant from its literal parts rather than importing it — a
-     guard that imports the thing it checks inherits whatever that module does. */
-  const lit = src.match(/AI_DRAFT_BANNER\s*=\s*([\s\S]*?);/);
-  if (!lit) return report(id, "FAIL", `${why}\n      Could not find the AI_DRAFT_BANNER literal.`);
-  const pieces = [...lit[1].matchAll(/"([^"]*)"/g)].map((x) =>
-    x[1].split(String.fromCharCode(92) + "n").join(String.fromCharCode(10)),
-  );
-  const actual = pieces.join("").trim();
+  /* Rebuild each constant from its literal parts rather than importing it — a
+     guard that imports the thing it checks inherits whatever that module does.
+     `(?![_A-Z])` so `AI_DRAFT_BANNER` does not match `AI_DRAFT_BANNER_BUILT`. */
+  const literalOf = (name) => {
+    const lit = src.match(new RegExp(`${name}(?![_A-Z])\\s*=\\s*([\\s\\S]*?);`));
+    if (!lit) return null;
+    return [...lit[1].matchAll(/"([^"]*)"/g)]
+      .map((x) => x[1].split(String.fromCharCode(92) + "n").join(String.fromCharCode(10)))
+      .join("")
+      .trim();
+  };
 
-  if (actual !== spec) {
-    return report(id, "FAIL",
-      `${why}\n      CLAUDE.md: ${JSON.stringify(spec)}\n      constant : ${JSON.stringify(actual)}`);
+  const wanted = [
+    ["AI_DRAFT_BANNER", blocks[0]],
+    ["AI_DRAFT_BANNER_BUILT", blocks[1]],
+  ];
+  for (const [name, spec] of wanted) {
+    const actual = literalOf(name);
+    if (actual === null) {
+      return report(id, "FAIL", `${why}\n      Could not find the ${name} literal.`);
+    }
+    if (actual !== spec) {
+      return report(id, "FAIL",
+        `${why}\n      ${name}\n      CLAUDE.md: ${JSON.stringify(spec)}\n      constant : ${JSON.stringify(actual)}`);
+    }
   }
 
-  /* And it has to be USED — a constant nobody renders is not a banner. */
+  /* And each has to be USED — a constant nobody renders is not a banner. */
   const users = ALL_FILES.filter(
     (f) => !f.endsWith("draft-banner.ts") && readFileSync(f, "utf8").includes("AI_DRAFT_BANNER"),
   );
   if (!users.length) {
     return report(id, "FAIL", `${why}\n      Nothing imports AI_DRAFT_BANNER, so no banner is rendered.`);
+  }
+  const builtUsers = ALL_FILES.filter(
+    (f) => !f.endsWith("draft-banner.ts") && readFileSync(f, "utf8").includes("AI_DRAFT_BANNER_BUILT"),
+  );
+  if (!builtUsers.length) {
+    return report(id, "FAIL",
+      `${why}\n      Nothing imports AI_DRAFT_BANNER_BUILT, so a run that BUILT still ships the ` +
+      "banner saying Karant cannot execute code.");
   }
 
   /*
@@ -800,7 +1137,9 @@ function draftBannerRule() {
       `${why}\n      The wording is retyped instead of imported.`, retyped);
   }
 
-  report(id, "PASS", `${why}\n      Matches CLAUDE.md verbatim; rendered by ${users.length} file(s).`);
+  report(id, "PASS",
+    `${why}\n      Both blocks match CLAUDE.md verbatim; rendered by ${users.length} file(s), ` +
+    `${builtUsers.length} of which can also emit the built form.`);
 }
 draftBannerRule();
 
@@ -827,7 +1166,7 @@ grepRule({
     "The deployed product cannot build, test or deploy anything (CLAUDE.md). A UI string or generated artifact claiming it did is false in the direction a client acts on.",
   scope: ["src/", "mcp/"],
   pattern:
-    /\b(all tests? (?:pass|passed|passing)|tests? (?:pass|passed) (?:successfully|cleanly)|build (?:succeeded|successful|passed)|successfully built|ready for production|production[- ]ready|fully tested|verified working|deployed successfully)\b/i,
+    /\b(all tests? (?:pass|passed|passing)|tests? (?:pass|passed) (?:successfully|cleanly)|build (?:succeeded|successful|passed)|successfully built|ready for production|production[- ]ready|fully tested|verified working|deployed successfully|it builds|builds (?:fine|cleanly|without errors)|compiles (?:fine|cleanly|successfully)|runs correctly|tests? are green|the build is green)\b/i,
 });
 
 for (const r of results) {

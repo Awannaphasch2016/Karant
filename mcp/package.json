@@ -2,6 +2,8 @@
   "name": "@karant/mcp",
   "version": "0.1.0",
   "description": "Karant MCP server — expose a software house's engineering corpus to any MCP-capable AI client",
+  "private": true,
+  "_private": "Karant is privately licensed. npm publish refuses while this is true, which is the point: publishing is close to irreversible (npm unpublish is heavily restricted after 72 hours) and a public registry mirrors, caches and indexes whatever it receives. Nothing here is secret — the token and URLs come from the environment — but carrying no secret is not the same as being licensed for public distribution. When it is published it goes to a PRIVATE scoped package or a private registry, and removing this line is how that becomes a decision somebody made rather than a command somebody ran. See CLAUDE.md.",
   "type": "module",
   "bin": {
     "karant-mcp": "./index.mjs"

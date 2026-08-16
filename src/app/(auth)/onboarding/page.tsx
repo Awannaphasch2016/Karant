@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { OnboardingForm } from "./OnboardingForm";
 import { SignOutButton } from "./SignOutButton";
+import { PendingRequest } from "./PendingRequest";
 import { getT } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,20 @@ export default async function OnboardingPage() {
   // would create a second one and orphan the first.
   if (memberships.length > 0 && !error) redirect("/projects");
 
+  /*
+    A request already in flight. Shown INSTEAD of the form, because offering
+    "create an organisation" to someone waiting on one is how a second, empty
+    tenant gets made by a person who thinks nothing happened.
+
+    `org_my_join_request()` rather than a table read with a join to `orgs`: that
+    join returned NULL every time, because `orgs` is readable only by members and
+    a pending requester is not one. The function returns the slug they typed and
+    deliberately does NOT return `org_id` — whether it resolved is the fact 0045
+    withholds.
+  */
+  const { data: pendingRows } = await supabase.rpc("org_my_join_request");
+  const waiting = (pendingRows as { id: string; requested_slug: string; created_at: string }[] | null)?.[0];
+
   return (
     <main className="min-h-screen px-4 py-6">
       <div className="max-w-md mx-auto">
@@ -47,7 +62,17 @@ export default async function OnboardingPage() {
           <SignOutButton />
         </div>
 
-        <OnboardingForm email={user.email ?? ""} />
+        {waiting ? (
+          <div className="k-card p-7">
+            <PendingRequest
+              requestId={waiting.id}
+              slug={waiting.requested_slug}
+              createdAt={waiting.created_at}
+            />
+          </div>
+        ) : (
+          <OnboardingForm email={user.email ?? ""} />
+        )}
 
         {error && (
           <p className="k-muted text-xs mt-4 text-center">
