@@ -1,0 +1,255 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extraction benchmark — hand-rolled vs Docling, LiteParse, Unstructured</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page:      #f9f9f7;  --surface: #fcfcfb;
+    --ink:       #0b0b0b;  --ink-2:   #52514e;  --muted: #898781;
+    --grid:      #e1e0d9;  --baseline:#c3c2b7;  --ring: rgba(11,11,11,0.10);
+    --t-ours:    #2a78d6;  --t-docling: #eb6834; --t-liteparse: #1baf7a; --t-unstructured: #eda100;
+    --st-good:   #0ca30c;  --st-warn: #fab219;  --st-serious: #ec835a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page:      #0d0d0d;  --surface: #1a1a19;
+      --ink:       #ffffff;  --ink-2:   #c3c2b7;  --muted: #898781;
+      --grid:      #2c2c2a;  --baseline:#383835;  --ring: rgba(255,255,255,0.10);
+      --t-ours:    #3987e5;  --t-docling: #d95926; --t-liteparse: #199e70; --t-unstructured: #c98500;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page:      #0d0d0d;  --surface: #1a1a19;
+    --ink:       #ffffff;  --ink-2:   #c3c2b7;  --muted: #898781;
+    --grid:      #2c2c2a;  --baseline:#383835;  --ring: rgba(255,255,255,0.10);
+    --t-ours:    #3987e5;  --t-docling: #d95926; --t-liteparse: #199e70; --t-unstructured: #c98500;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 62rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 1.7rem; line-height: 1.25; margin: 0.2rem 0 0.4rem; }
+  h2 { font-size: 1.2rem; margin: 2.4rem 0 0.6rem; }
+  p, li { color: var(--ink-2); }
+  strong { color: var(--ink); }
+  .meta { color: var(--muted); font-size: 0.85rem; }
+  .note {
+    border: 1px solid var(--ring); border-left: 3px solid var(--t-ours);
+    background: var(--surface); border-radius: 6px; padding: 0.7rem 1rem; font-size: 0.9rem;
+  }
+  .themebtn {
+    float: right; margin-top: 0.4rem; font: inherit; font-size: 0.8rem;
+    background: var(--surface); color: var(--ink-2);
+    border: 1px solid var(--ring); border-radius: 6px; padding: 0.25rem 0.7rem; cursor: pointer;
+  }
+  /* ---- stat tiles ---- */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.8rem; margin: 1.4rem 0; }
+  .tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 0.85rem 1rem; }
+  .tile .v { font-size: 1.7rem; font-weight: 650; line-height: 1.15; }
+  .tile .l { font-size: 0.83rem; color: var(--ink-2); margin-top: 0.15rem; }
+  /* ---- charts ---- */
+  figure { margin: 1.2rem 0 0; background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 1rem 1.2rem 1.1rem; }
+  figcaption { font-weight: 600; color: var(--ink); margin-bottom: 0.15rem; }
+  .sub { font-size: 0.83rem; color: var(--muted); margin-bottom: 0.9rem; }
+  .row { display: grid; grid-template-columns: 8.5rem 1fr; align-items: center; gap: 0.6rem; margin: 0.45rem 0; }
+  .row .name { font-size: 0.88rem; color: var(--ink-2); text-align: right; }
+  .track { position: relative; height: 22px; }
+  .track::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--baseline); }
+  .bar {
+    position: absolute; top: 0; bottom: 0; left: 0; border-radius: 0 4px 4px 0; min-width: 2px;
+  }
+  .bar span, .stack span {
+    position: absolute; left: 100%; top: 50%; transform: translateY(-50%);
+    padding-left: 0.45rem; font-size: 0.82rem; color: var(--ink); white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .stack { display: flex; height: 22px; gap: 2px; }
+  .seg { position: relative; height: 100%; }
+  .seg:first-child { border-radius: 4px 0 0 4px; }
+  .seg:last-child { border-radius: 0 4px 4px 0; }
+  .seg .inlbl {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 0.78rem; color: #0b0b0b; font-variant-numeric: tabular-nums;
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.7rem; font-size: 0.82rem; color: var(--ink-2); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 0.35rem; }
+  /* ---- tables ---- */
+  .tblwrap { overflow-x: auto; margin: 0.8rem 0; }
+  table { border-collapse: collapse; font-size: 0.86rem; min-width: 100%; }
+  th, td { padding: 0.42rem 0.7rem; text-align: left; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  td { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  td:first-child { color: var(--ink); }
+  .good { color: var(--st-good); font-weight: 600; }
+  .bad  { color: var(--st-serious); font-weight: 600; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 0.4rem; vertical-align: baseline; }
+  code { font-size: 0.85em; background: var(--surface); border: 1px solid var(--ring); border-radius: 4px; padding: 0.05em 0.35em; }
+  [lang="th"] { line-height: 1.9; }
+</style>
+<main>
+  <button class="themebtn" id="themebtn" aria-label="Toggle light or dark theme">Theme</button>
+  <p class="meta">Karant · docs/research · 2026-08-06</p>
+  <h1>Extraction benchmark — hand-rolled vs Docling, LiteParse, Unstructured OSS</h1>
+  <p class="note">AI-authored. Every number on this page comes from an executed command, named in
+  <a href="#provenance">Provenance</a>. Not yet human-reviewed. Corpus: 18 public Thai government
+  documents (<code>bench-corpus/INVENTORY.md</code>) — 7 text-layer PDFs, 3 scanned, 2 edge-case PDFs,
+  4 DOCX, 2 XLSX. All tools ran with <strong>OCR off</strong>: this measures the free extraction
+  path only; scanned pages are <em>supposed</em> to be declined.</p>
+
+  <div class="tiles">
+    <div class="tile"><div class="v">65<span style="color:var(--muted)">/65</span></div>
+      <div class="l">our anchors re-slice to their exact chunk text (self-check)</div></div>
+    <div class="tile"><div class="v bad">90%</div>
+      <div class="l">of a Thai price workbook silently dropped by Unstructured, exit 0</div></div>
+    <div class="tile"><div class="v">109×</div>
+      <div class="l">Docling slower than ours across the 8 text-layer PDFs (782 s vs 7.2 s)</div></div>
+    <div class="tile"><div class="v good">0</div>
+      <div class="l">tool-introduced Unicode defects, any tool (NFC, ำ, Thai digits, U+FFFD)</div></div>
+  </div>
+
+  <h2>Verdict</h2>
+  <p>Nothing here replaces the hand-rolled extractors where the citation contract binds. Two of
+  three candidates failed in exactly the silent ways <code>CLAUDE.md</code> predicts, and the third
+  (LiteParse) is a PDF engine only. Two cheap adoptions are worth considering: <strong>LiteParse as a
+  CI cross-check</strong> on <code>pdf.ts</code> (Dice ≥ 0.97 per text-layer file, runs in Node, $0),
+  and <strong>Docling as the recovery parser</strong> for <code>citable = false</code> content, where
+  the offset contract does not bind.</p>
+
+  <h2>Speed — 8 text-layer PDFs, total wall time</h2>
+  <figure>
+    <figcaption>Total extraction time, lower is better</figcaption>
+    <div class="sub">Same 8 PDFs (≈130 pages) per tool · seconds · single CPU, no GPU</div>
+    <div class="row"><div class="name">ours (pdfjs)</div><div class="track">
+      <div class="bar" style="width:0.92%;background:var(--t-ours)" title="ours: 7.2 s total"><span>7.2 s</span></div></div></div>
+    <div class="row"><div class="name">LiteParse</div><div class="track">
+      <div class="bar" style="width:1.15%;background:var(--t-liteparse)" title="LiteParse: 9.0 s total"><span>9.0 s</span></div></div></div>
+    <div class="row"><div class="name">Unstructured</div><div class="track">
+      <div class="bar" style="width:14.7%;background:var(--t-unstructured)" title="Unstructured: 114.8 s total"><span>114.8 s</span></div></div></div>
+    <div class="row"><div class="name">Docling</div><div class="track">
+      <div class="bar" style="width:100%;background:var(--t-docling)" title="Docling: 782.2 s total"><span style="left:auto;right:0.45rem;padding-left:0;color:#0b0b0b">782.2 s</span></div></div></div>
+  </figure>
+  <p>Docling runs a layout model on every page — 6 minutes for one 30-page e-bidding document
+  against 0.6 s for ours. LiteParse (pdfium) is the only tool in our speed class.</p>
+
+  <h2>Citation viability — can a quote from the tool's output be anchored?</h2>
+  <figure>
+    <figcaption>Sampled Thai elements locating in the reference text</figcaption>
+    <div class="sub">Sampled elements (≥20 chars, ≥5 Thai) across the 8 text-layer PDFs ·
+      exact = verbatim <code>indexOf</code> hit · whitespace-only = matches after collapsing spaces · lost = unlocatable</div>
+    <div class="row"><div class="name">ours</div>
+      <div class="stack" title="ours: 65/65 anchors exact (methodology: declared offsets re-sliced, not sampling)">
+        <div class="seg" style="width:100%;background:var(--st-good)"><div class="inlbl">100% by anchor · 65/65</div></div>
+      </div></div>
+    <div class="row"><div class="name">LiteParse</div>
+      <div class="stack" title="LiteParse: exact 80.5%, whitespace-only 13.0%, lost 6.5% (n=1,457)">
+        <div class="seg" style="width:80.5%;background:var(--st-good)"><div class="inlbl">80.5%</div></div>
+        <div class="seg" style="width:13.0%;background:var(--st-warn)"><div class="inlbl">13.0</div></div>
+        <div class="seg" style="width:6.5%;background:var(--st-serious)"></div>
+      </div></div>
+    <div class="row"><div class="name">Unstructured</div>
+      <div class="stack" title="Unstructured: exact 48.6%, whitespace-only 7.7%, lost 43.7% (n=1,445)">
+        <div class="seg" style="width:48.6%;background:var(--st-good)"><div class="inlbl">48.6%</div></div>
+        <div class="seg" style="width:7.7%;background:var(--st-warn)"></div>
+        <div class="seg" style="width:43.7%;background:var(--st-serious)"><div class="inlbl">43.7% lost</div></div>
+      </div></div>
+    <div class="row"><div class="name">Docling</div>
+      <div class="stack" title="Docling: exact 36.5%, whitespace-only 56.0%, lost 7.5% (n=1,126)">
+        <div class="seg" style="width:36.5%;background:var(--st-good)"><div class="inlbl">36.5%</div></div>
+        <div class="seg" style="width:56.0%;background:var(--st-warn)"><div class="inlbl">56.0% ws-only</div></div>
+        <div class="seg" style="width:7.5%;background:var(--st-serious)"></div>
+      </div></div>
+    <div class="legend">
+      <span><i style="background:var(--st-good)"></i>exact</span>
+      <span><i style="background:var(--st-warn)"></i>whitespace-only</span>
+      <span><i style="background:var(--st-serious)"></i>lost</span>
+    </div>
+  </figure>
+  <div class="tblwrap"><table>
+    <tr><th>tool</th><th>exact</th><th>whitespace-only</th><th>lost</th><th>n sampled</th></tr>
+    <tr><td><i class="swatch" style="background:var(--t-ours)"></i>ours</td><td>65 (100% by anchor)</td><td>—</td><td>0</td><td>65 anchors</td></tr>
+    <tr><td><i class="swatch" style="background:var(--t-liteparse)"></i>LiteParse</td><td>1,173 (80.5%)</td><td>189 (13.0%)</td><td>95 (6.5%)</td><td>1,457</td></tr>
+    <tr><td><i class="swatch" style="background:var(--t-unstructured)"></i>Unstructured</td><td>702 (48.6%)</td><td>111 (7.7%)</td><td>632 (43.7%)</td><td>1,445</td></tr>
+    <tr><td><i class="swatch" style="background:var(--t-docling)"></i>Docling</td><td>411 (36.5%)</td><td>631 (56.0%)</td><td>84 (7.5%)</td><td>1,126</td></tr>
+  </table></div>
+  <p>A "lost" element can never anchor a citation — <code>cite.ts</code> would drop the quote.
+  Docling's DOCX path is the exception worth naming: 406 of 407 DOCX elements located verbatim;
+  it is its PDF markdown reconstruction that reorders text.</p>
+
+  <h2>The disqualifier — XLSX content recovered</h2>
+  <figure>
+    <figcaption>Thai characters extracted from the SNRU reference-price workbook <span lang="th">(ราคากลาง)</span></figcaption>
+    <div class="sub">Reference: our extraction, 31,492 Thai chars · LiteParse not applicable (needs LibreOffice→PDF conversion)</div>
+    <div class="row"><div class="name">Docling</div><div class="track">
+      <div class="bar" style="width:100%;background:var(--t-docling)" title="Docling: 32,798 Thai chars"><span style="left:auto;right:0.45rem;padding-left:0;color:#0b0b0b">32,798</span></div></div></div>
+    <div class="row"><div class="name">ours</div><div class="track">
+      <div class="bar" style="width:96.0%;background:var(--t-ours)" title="ours: 31,492 Thai chars"><span>31,492</span></div></div></div>
+    <div class="row"><div class="name">Unstructured</div><div class="track">
+      <div class="bar" style="width:12.2%;background:var(--t-unstructured)" title="Unstructured: 4,006 Thai chars — ~90% dropped, exit 0, no warning"><span>4,006 — <strong>~90% silently dropped, exit 0</strong></span></div></div></div>
+  </figure>
+  <p>This is the failure the product exists to prevent: a price table that would answer
+  <em>"the documents do not state a reference price."</em> No error, no warning, no exit code.</p>
+
+  <h2>Headline comparison</h2>
+  <div class="tblwrap"><table>
+    <tr><th></th>
+      <th><i class="swatch" style="background:var(--t-ours)"></i>ours</th>
+      <th><i class="swatch" style="background:var(--t-docling)"></i>Docling</th>
+      <th><i class="swatch" style="background:var(--t-liteparse)"></i>LiteParse</th>
+      <th><i class="swatch" style="background:var(--t-unstructured)"></i>Unstructured OSS</th></tr>
+    <tr><td>PDF fidelity vs ours (Dice)</td><td>—</td><td>0.89–0.98</td><td class="good">0.98–1.00</td><td>0.91–0.94</td></tr>
+    <tr><td>Native DOCX/XLSX</td><td>yes</td><td>yes</td><td class="bad">no — LibreOffice→PDF</td><td>yes</td></tr>
+    <tr><td>Scanned-PDF behaviour</td><td class="good">declines, says why</td><td>empty, silent</td><td>empty, silent</td><td>empty, silent</td></tr>
+    <tr><td>Corrupt-CMap PDF flagged</td><td class="good">yes, per run</td><td>no</td><td>no</td><td>no</td></tr>
+    <tr><td>Offsets into original file</td><td class="good">by construction</td><td>own items only</td><td>bbox only</td><td>bbox only</td></tr>
+    <tr><td>Runtime</td><td>Node</td><td>Python + torch (1.5 GB)</td><td>Node (pdfium)</td><td>Python (3.8 GB)</td></tr>
+    <tr><td>License / cost</td><td>—</td><td>MIT, $0</td><td>Apache-2.0, $0</td><td>Apache-2.0, $0</td></tr>
+  </table></div>
+
+  <h2>Corpus finding — <span lang="th">ำ</span> is encoded inconsistently in the wild</h2>
+  <p>The BOI TOR encodes <em>every</em> <span lang="th">ำ</span> (SARA AM) as the decomposed pair
+  <span lang="th">◌ํ + า</span> — 712 occurrences, zero composed — while most other documents use
+  composed U+0E33. NFC preserves both (the decomposition is compatibility-only), so verbatim
+  citation matching requires preserving whichever form the document used. All tools tested do;
+  anything that NFKC-normalizes would break every one of those quotes. The existing NFKC ban now
+  has corpus evidence behind it.</p>
+
+  <h2>What this does not measure</h2>
+  <ul>
+    <li><strong>OCR quality</strong> — out of scope by design; the scanned files only test refusal
+      behaviour. The paid-path benchmark (Azure DI Read vs the current gate, Marker/Surya locally)
+      is a separate round.</li>
+    <li><strong>True CER</strong> — fidelity is char-trigram Dice against <em>our</em> extraction:
+      agreement, not correctness. A tool reading text we miss scores <em>lower</em>. Correctness
+      needs the hand-transcribed golden set (open S0 box).</li>
+    <li><strong>Hosted APIs</strong> (LlamaParse, Reducto, Azure DI) — need keys, and documents
+      leave the machine; only ever this public corpus, never client files.</li>
+  </ul>
+
+  <h2 id="provenance">Provenance</h2>
+  <div class="tblwrap"><table>
+    <tr><th>step</th><th>command</th><th>result</th></tr>
+    <tr><td>corpus</td><td><code>bench-corpus/</code> + <code>INVENTORY.md</code></td><td>18 public docs, sources listed per file</td></tr>
+    <tr><td>ours</td><td><code>node --no-warnings scripts/bench-extract-ours.mts bench-corpus</code></td><td>19 extracted · 0 failed</td></tr>
+    <tr><td>LiteParse</td><td><code>node bench-tools/adapters/liteparse_dump.mjs bench-corpus</code></td><td>12 ok · 7 LibreOffice-missing</td></tr>
+    <tr><td>Docling</td><td><code>…venv-docling/bin/python bench-tools/adapters/docling_dump.py bench-corpus</code></td><td>19 ok (after opencv→headless swap)</td></tr>
+    <tr><td>Unstructured</td><td><code>…venv-unstructured/bin/python bench-tools/adapters/unstructured_dump.py bench-corpus</code></td><td>18 ok · 1 (.md, missing extra)</td></tr>
+    <tr><td>comparison</td><td><code>node --no-warnings scripts/bench-compare.mts</code></td><td><code>bench-out/REPORT.md</code> (full per-file tables)</td></tr>
+  </table></div>
+  <p class="meta">Longer write-up: <code>docs/research/extraction-benchmark-2026.md</code> ·
+  landscape research: <code>docs/research/extraction-tooling-2026.md</code></p>
+</main>
+<script>
+  const btn = document.getElementById("themebtn");
+  btn.addEventListener("click", () => {
+    const r = document.documentElement;
+    const dark = r.dataset.theme === "dark" ||
+      (!r.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+    r.dataset.theme = dark ? "light" : "dark";
+  });
+</script>
+
+
