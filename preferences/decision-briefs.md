@@ -16,8 +16,12 @@ the page, and everything about one question lives in one block:
   when a figure earns its place — the figure *inside the same block*;
 - a question that needs no figure says why in its own block, so the reader
   never scrolls elsewhere to decide;
-- the page states the reply protocol: what a minimal reply looks like, and
-  that **silence on a question means the marked default is taken**;
+- the page states **what silence means** — an unanswered question takes its
+  marked default. That is the only reply-side fact worth printing, because it
+  is a commitment the reader cannot infer and it changes what not answering
+  does. **Do not print instructions on how to phrase a reply.** The reader is
+  not learning an interface; any phrasing is understood, and a box explaining
+  how to type reads as hand-holding. One line inline, never a panel;
 - chat carries only the link, a one-line status of what changed since the last
   publish, and the reply format. Nothing decision-relevant lives only in chat.
 
@@ -90,6 +94,53 @@ missing the image the author had.
 - Scope guard: this rule covers narrative/scenario content. Criteria tables,
   scoreboards, and agendas stay structured text — drawing a table is
   decoration, not information.
+
+## Orient, then define, then ask
+
+A block that asks a human to decide is read in three passes, and it must
+supply all three or the reader supplies the missing one by guessing:
+
+1. **Situation** — *what is this about?* The topic, the discussion or finding
+   that produced this question, and what turns on the answer. Two or three
+   sentences, before any definition. Without it the reader is handed a
+   glossary for a book whose title they were never told.
+2. **Objects** — *what do these words mean?* The things involved, what each
+   one is, how they relate.
+3. **Problem, then options** — only now.
+
+Skipping the first pass is the subtler failure, because the block still looks
+complete: the terms are all defined and the choices are all listed, and the
+reader still cannot say why they are being asked. Observed 2026-08-13, one
+revision after the terms were fixed: *"we know what every word/concept means,
+but there is not enough context for human to reconstruct."*
+
+**A block that asks a human to decide says what it is talking about** — the
+objects involved, what each one is, how they relate — and only then names the
+options. Every term the block uses is established *on this page*, even if it
+was coined on an earlier one, because the reader is here and not there.
+
+- **Options are named in terms of the objects, never in coinages.** "Re-carve"
+  and "a fourth door" mean nothing to someone who was not in the conversation
+  that invented them; "split the unit into two, one accepted and one refused"
+  needs no prior context.
+- **An abstraction gets an instance.** "A superseded row cannot point forward"
+  is a shape; "unit C was accepted today, and if a discovery next week
+  invalidates it, row C still reads ACCEPTED" is a thing that happened to a
+  named row. Give the shape, then one instance from this project.
+- **Answer the question the reader will ask.** If an option raises an obvious
+  worry — does this add a loop, does this cost a rewrite — the answer belongs
+  in the block, not in a reply to the question afterwards.
+
+The test: cover the option names and read the block. Can someone who has never
+seen this project say what the situation is and what each option would do? If
+not, the block is asking them to guess and calling it a decision.
+
+Stated by Anak on 2026-08-13, after reading one block ten times without
+resolving it: *"this page needs human judgement, you don't want human to
+guess… decompose things using metaphysics to identify things like objects,
+relationship, properties, etc. then declare clearly what each are and how its
+related."* Two blocks failed this on the same page — one named two coinages
+with neither defined, the other described three gaps entirely in abstractions.
 
 ## Color is legend-bound
 

@@ -34,7 +34,7 @@ rather than resolved quietly.
 | [diagrams.md](diagrams.md) | Architecture diagrams — C4 at four levels, mermaid, and the enlarge control |
 | [html-encoding.md](html-encoding.md) | Every standalone HTML file starts with `<meta charset="utf-8">`, and why its absence hides |
 | [secrets.md](secrets.md) | Doppler is the source of environment and secrets — no `.env.local`; the 24-script `--env-file` migration it requires |
-| [self-describing-references.md](self-describing-references.md) | Never make the reader resolve an index you invented — name options, spell out counts |
+| [self-describing-references.md](self-describing-references.md) | Never make the reader resolve a reference — name options, spell out counts, and link anything that lives off the page |
 
 ## Changing one
 
