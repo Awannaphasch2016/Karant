@@ -6,7 +6,8 @@ description: "Front door to the Nordize/karant issue graph. Use when the user pa
 # /work-graph
 
 One door, four modes. Every tracker touch goes through the planner below, and
-every tracker command lives in [tracker-ops.md](tracker-ops.md) — no mode
+every tracker command lives in the seam — [read-ops.md](read-ops.md) and
+[write-ops.md](write-ops.md) — no mode
 runs a tracker command or spells a label string itself.
 
 ## The planner — always run this first
@@ -34,7 +35,7 @@ any mode has run.
 | `intake` | built — full spine: propose → confirm → write | [intake.md](intake.md) |
 | `frontier` | built — read-only | [frontier.md](frontier.md) |
 | `render` | built — runs last in any writing plan | [render.md](render.md) |
-| `sweep` | proposed as Nordize/karant#57 — undecided | — |
+| `sweep` | **outside v1** by decision (2026-08-13); proposed as Nordize/karant#57, build undecided | — |
 
 ## Not this skill's job
 
@@ -67,22 +68,33 @@ trackers; a visible drop costs one read line to rescue.
 
 Every read of the graph — intake's first step, `frontier`, `render` —
 validates its shape before any interaction, per the standard's amendment A4
-(`docs/agents/issue-labels.md`): explicit state present on open proposals,
-no stale edges, no unknown person-verbs; suspicious verb additions checked
-against the tracker's timeline. Violations appear in the read's output;
-repairs are proposed writes through the confirm gate, never silent fixes.
+(`docs/agents/issue-labels.md`): **exactly one** owner-state on every open
+unblocked proposal — neither zero nor both — no stale edges, no unknown
+person-verbs; suspicious verb additions checked against the tracker's
+timeline. *"Exactly one" is load-bearing and was learned the hard way:* a
+validator that only tested "at least one" reported the graph clean while an
+issue wearing **both the undecided and the settled state** sat in it
+(#62, 2026-08-13).
+
+Violations appear in the read's output; repairs are proposed writes through
+the confirm gate, never silent fixes.
 The read path is the custodian of transitions (ADR-0004).
 
 ## Write invariants
 
-These bind every mode that ever writes (none in this slice):
+These bind every mode that ever writes:
 
 - Nothing writes without an itemised human confirm showing each item's
   destination, labels, and match evidence; per-item veto.
 - Every written issue or comment carries the AI-draft banner and the full
-  label shape from `docs/agents/issue-labels.md` (provisional while #25 is
-  Proposed). The proposer's own `[name]-approve` goes on at filing.
-- A dependency edge is stored (per tracker-ops) only when a human has
+  label shape from `docs/agents/issue-labels.md` (**Adopted** 2026-08-13).
+- **A new proposal wears exactly one owner-state, never both.** The two
+  states, and why the two-person form collapses into a choice under
+  single-owner phase, are the explicit-owner-state amendment's to define —
+  read it in `docs/agents/issue-labels.md`; the strings live in the seam.
+- **No state passes between modes.** Each re-reads the live graph, so a mode
+  never trusts what another mode saw.
+- A dependency edge is stored (per the seam) only when a human has
   confirmed it; inferred edges are advisory prose in the body.
 - Re-running the same input proposes zero writes — classification against the
   live graph is what makes intake idempotent.
