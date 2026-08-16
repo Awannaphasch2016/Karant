@@ -1,0 +1,64 @@
+---
+name: explain-visually
+description: Generate a published HTML page of diagrams so a human can understand explained info visually. Use when the user asks to "explain visually", wants a diagram or explainer page for a concept, comparison, flow, or architecture, or wants to see an idea as a picture.
+---
+
+# Explain visually
+
+Turn an explanation into a published page of diagrams the reader can absorb at
+a glance. This skill is an orchestrator: it holds the sequence and the house
+style. The diagramming and page-design knowledge lives in the referenced
+skills — point at them, never restate them.
+
+**Scope carve-out:** Karant's own C4 architecture documents are the one visual
+job this skill does not do — those go through `preferences/diagrams.md` and
+`tools/build-flow-doc.mjs` (mermaid). Everything else visual lands here.
+
+## Sequence
+
+1. **Load the know-how before writing any HTML.** Invoke `artifact-design`
+   (the page) and `artifact-diagramming` (the figures) — or `dataviz` in place
+   of the latter when the content is quantities rather than mechanisms. These
+   are harness-provided; if one is unavailable in the current harness, say so
+   and continue with the template below rather than improvising page rules.
+
+2. **Check `preferences/README.md`** and apply every file covering this kind
+   of work. Two are already implemented by the template — keep them intact:
+   `html-encoding.md` (`<meta charset="utf-8">` on line 1) and `diagrams.md`
+   (the Enlarge control: zoom at pointer, drag pan, `+`/`−`/`0`, Escape,
+   button as a sibling of the figure, clone-not-move).
+
+3. **Start from [templates/page-skeleton.html](templates/page-skeleton.html)**
+   — tokens for both themes, typography, figure wrapper, and the Enlarge
+   overlay, ready to fill. The house visual language, consistent across the
+   whole series of pages:
+
+   | Token | Means |
+   |---|---|
+   | `--palad` (indigo) | the user's concept / protocol / primary subject |
+   | `--skill` (teal) | the counterpart system / execution / success |
+   | `--warn` (amber) | tension, gap, missing, future, swappable |
+   | `--red` | failure, retry, the red state |
+
+   Serif display headings, system sans body, mono for code and skill names.
+
+4. **Author the page.** Lead with the verdict — the first block answers the
+   question the user brought. Each section: kicker, heading, prose that earns
+   the figure, then the figure. **One figure, one claim**, and the figcaption
+   states that claim in a sentence. Draw every figure as hand-authored inline
+   SVG per the loaded know-how; put explanatory sentences in captions, not
+   inside drawings. **Every reference to something off the page carries its
+   address inline** — a URL for another published page or a tracker issue, a
+   path for a file or a skill — and points into it where possible (which
+   figure, which section). A page that cites several gathers them once at the
+   foot, one line of description each; see
+   `preferences/self-describing-references.md`. The footer keeps the AI-draft
+   banner and names what is unverified.
+
+5. **Deliver.** Publish with the Artifact tool — pick a favicon emoji for the
+   topic and keep it stable across redeploys of the same page — then open the
+   URL with `"$BROWSER" <url>`. A page the user never sees is not delivered.
+
+Done when the opened link is in the user's hands, the page carries charset,
+Enlarge, and the banner, and every figure makes exactly the one claim its
+caption states.
