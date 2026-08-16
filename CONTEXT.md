@@ -2,9 +2,9 @@
 
 The vocabulary Anak, Nordize, and the agents use to talk about work and its
 coordination. Product/domain terms (chunks, citations, the answer contract)
-live in `CLAUDE.md` and `prompt/PHASE-1.md` — this file supplements them and
-never restates them. A term whose full definition has an authoritative home
-gets one line here plus the pointer.
+live in `CLAUDE.md`, `prompt/PHASE-1.md` and `prompt/FACTORY.md` — this file
+supplements them and never restates them. A term whose full definition has an
+authoritative home gets one line here plus the pointer.
 
 ## The graph
 
@@ -292,3 +292,86 @@ _Avoid_: spec (that word means the published tracker issue), plan
 **Hand-back**:
 Returning unbuilt slices to the owner at a pre-agreed boundary, with their
 criteria already agreed — the opposite of silently continuing.
+
+## The factory
+
+Vocabulary that arrived with the `origin/main` merge (2026-08-16). Full
+definitions live in `prompt/FACTORY.md`; these are the one-liners plus the
+pointer, and the collisions.
+
+**The two factories**:
+Two machines, not two versions. **The Factory** (`/factory/[orgSlug]`) advances
+through gates and emits documents; **Factory V2** (`/factory-v2`) advances
+through stations and emits a repository. They share a database table, a
+vocabulary, and half a route name. `FACTORY.md` §17.
+_Avoid_: "the factory" unqualified when both are in play
+
+**Production line**:
+A kind of work a run performs — bug fixing, code review, feature development.
+Ten of them.
+_Avoid_: workflow, workflow type, row (the column is `workflow_row`; the
+concept is a line)
+
+**Station**:
+One of the eleven positions a line may walk, from trigger to continue. A label,
+never authority.
+_Collision to say out loud_: the documents say **station**, the code says
+**function** — `FUNCTION_IDS`, `runs.current_function`, the
+`factoryV2.function.*` message keys. One concept, two words; the column name is
+`0001`-era and does not move. Prefer *station* in prose.
+
+**Decision point**:
+A named place in a line where human judgement belongs, and what kind. Stored as
+`<line>.<decision>`; twenty-nine of them, fixed by migration `0060`. A
+classification, **not** an enforcement — what makes the judgement binding is
+which machine it happens on.
+_Avoid_: approval, checkpoint
+
+**Run**:
+One traversal of one production line for one project.
+
+**Ask**:
+A question raised *by* a run that a person must answer before it continues.
+Distinct from a decision point, which names where a question belongs; an ask is
+an instance of one being posed.
+
+**Gate** *(factory sense)*:
+A `run_gates` row — the Factory's authority to advance. The only table in the
+schema whose agent cage has no escape clause, so "a gate is opened by a human,
+or it is not opened" is enforced by Postgres rather than by an `if`.
+_Collision to say out loud_: **PALAD also uses gate and stop** (see The
+acceptance loop), with the same shape — gate is the special stop — and a
+different referent. A PALAD gate accepts *work between people*; a Factory gate
+advances *a run inside the product*. Say "PALAD gate" or "Factory gate" when
+both are in play.
+
+**Stop** *(V2 sense)*:
+A halt in a V2 run. Real — RLS refuses the advance below clearance 20 and the
+refusal is reported — but it writes `run_events`, never `run_gates`, so by
+`FACTORY.md` §2's own definition **a V2 run passes through no gates at all**.
+The word is load-bearing precisely because it is not "gate".
+
+## The DSL
+
+Terms from `docs/adr/0005-parity-first-dsl-adoption.md`, which is their home.
+
+**Semantic model**:
+The model that carries the meaning; the language is a thin veneer that
+populates it. Fowler's term, adopted deliberately — for a typed builder the
+builder *is* the population mechanism, with no parser between the two.
+_Avoid_: AST, schema, IR
+
+**Parity**:
+The derived model deep-equals the literal it replaces, for every existing
+production line. The finish line that lets a DSL be proved before anything
+depends on it — and the reason the refactor is a deletion rather than a
+rewrite.
+_Avoid_: equivalence, compatibility
+
+**Organization operation logic**:
+How an organization operates — what work exists, what states it moves through,
+who may decide, what evidence a decision needs. The layer the DSL expresses,
+above infrastructure (durable execution, queues, transport, persistence), which
+it may never name.
+_Avoid_: business logic — too narrow, and in most codebases it means domain
+rules inside one application
