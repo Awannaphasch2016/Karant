@@ -1,0 +1,175 @@
+<title>Karant — Env Delivery: The Decision Tree</title>
+
+<style>
+  :root {
+    --ink:#0E1D21; --ink-2:#26383D; --muted:#5F7377; --line:#D6DEDE;
+    --ground:#F4F7F6; --card:#FFFFFF; --accent:#0C6B6D; --accent-dim:#E2EFEE;
+    --amber:#9A5B00; --amber-dim:#FBF0DC; --red:#9E362B; --red-dim:#FAE7E4;
+    --green:#2C6449; --green-dim:#E2F0E8;
+    --sans:"Sarabun","Leelawadee UI","Noto Sans Thai","Segoe UI",system-ui,sans-serif;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink:#E8EFEE; --ink-2:#B9C9C8; --muted:#83999C; --line:#2A3B3E;
+      --ground:#0B1618; --card:#101F22; --accent:#4FBDB6; --accent-dim:#10312F;
+      --amber:#D99A3C; --amber-dim:#2E2312; --red:#E08277; --red-dim:#331915;
+      --green:#6FBF95; --green-dim:#12291F;
+    }
+  }
+  :root[data-theme="dark"]{--ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;--ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;--amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;--green:#6FBF95;--green-dim:#12291F;}
+  :root[data-theme="light"]{--ink:#0E1D21;--ink-2:#26383D;--muted:#5F7377;--line:#D6DEDE;--ground:#F4F7F6;--card:#FFFFFF;--accent:#0C6B6D;--accent-dim:#E2EFEE;--amber:#9A5B00;--amber-dim:#FBF0DC;--red:#9E362B;--red-dim:#FAE7E4;--green:#2C6449;--green-dim:#E2F0E8;}
+
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.7;-webkit-font-smoothing:antialiased;margin:0;}
+  .wrap{max-width:1120px;margin:0 auto;padding:4rem 1.5rem 6rem;}
+  .mast{border-bottom:2px solid var(--ink);padding-bottom:1.5rem;margin-bottom:3rem;}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.9rem;}
+  h1{font-size:clamp(2rem,4.4vw,3rem);line-height:1.12;font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin-bottom:.6rem;}
+  .sub{color:var(--muted);max-width:66ch;font-size:1rem;}
+  section{margin-top:4.5rem;}
+  h2{font-size:1.55rem;font-weight:700;letter-spacing:-.01em;padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.4rem;display:flex;align-items:baseline;gap:.75rem;}
+  h2 .num{font-family:var(--mono);font-size:.78rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:.1rem .4rem;flex:none;}
+  .lede{color:var(--muted);max-width:70ch;margin:.9rem 0 2rem;}
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem 1rem;overflow-x:auto;margin:1.5rem 0;}
+  .diagram pre.mermaid{background:transparent;border:0;margin:0;}
+  .legend{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0;}
+  .lg{display:inline-flex;align-items:center;gap:.5rem;font-size:.85rem;font-family:var(--mono);}
+  .sw{width:1.05rem;height:1.05rem;border-radius:3px;display:inline-block;border:1.5px solid;}
+  .sw.good{background:#E2F0E8;border-color:#2C6449;}
+  .sw.warn{background:#FBF0DC;border-color:#9A5B00;}
+  .sw.bad{background:#FAE7E4;border-color:#9E362B;}
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:1.2rem 0;background:var(--card);}
+  table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:640px;}
+  th,td{text-align:left;padding:.6rem .8rem;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:0;}
+  td code,.inline{font-family:var(--mono);font-size:.85em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.05em .35em;}
+  .note{margin-top:.6rem;padding:.55rem .75rem .55rem 2.1rem;border-radius:3px;font-size:.89rem;line-height:1.6;position:relative;}
+  .note::before{position:absolute;left:.7rem;top:.5rem;font-weight:700;}
+  .note.warn{background:var(--amber-dim);border-left:2px solid var(--amber);}
+  .note.warn::before{content:"!";color:var(--amber);}
+  .note.ok{background:var(--green-dim);border-left:2px solid var(--green);}
+  .note.ok::before{content:"\2713";color:var(--green);}
+  .foot{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;}
+</style>
+
+<div class="wrap">
+  <header class="mast">
+    <div class="eyebrow">Karant · env delivery · 2026-08-06</div>
+    <h1>What actually loads: the decision tree</h1>
+    <p class="sub">One developer keeps <span class="inline">.env.local</span>, one uses Doppler,
+    and both must work without coordinating. Start at the top with the command you just typed and
+    walk down to the colored outcome. Every branch below was measured on this repo, not inferred.</p>
+  </header>
+
+  <div class="legend">
+    <span class="lg"><span class="sw good"></span> HEALTHY — intended state</span>
+    <span class="lg"><span class="sw warn"></span> WORKS, WATCH IT — legal but has a trap</span>
+    <span class="lg"><span class="sw bad"></span> FAILS — and how it announces itself</span>
+  </div>
+
+  <section>
+    <h2><span class="num">01</span>The tree</h2>
+    <p class="lede">Three questions decide everything: did you wrap the command in
+    <span class="inline">doppler run</span>, does a <span class="inline">.env.local</span> exist on
+    this machine, and is the script one of the 24 that pin <span class="inline">--env-file</span>?
+    The one red-to-green change is the pending flag swap — shown as both branches.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TD
+  START(["You type a command"]) --> QD{"wrapped in<br/>doppler run -- ?"}
+
+  QD -->|"yes"| QSETUP{"doppler setup<br/>done on this machine?"}
+  QSETUP -->|"no"| DERR["doppler errors immediately:<br/>no project selected.<br/>Loud, before anything runs"]:::bad
+  QSETUP -->|"yes"| INJ["Doppler injects its config<br/>into the child's process.env"]
+
+  QD -->|"no"| QFILE1{".env.local<br/>exists?"}
+
+  INJ --> QFLAG{"is it one of the 24 scripts<br/>pinning --env-file=.env.local ?"}
+  QFILE1 -->|"yes"| FLOAD["File loads — via the flag,<br/>or Next's loader, or load-env.mjs.<br/>FILE VALUES ONLY.<br/>Your friend's whole world"]:::good
+  QFILE1 -->|"no"| NOTHING["Nothing loads.<br/>Not fatal by itself —<br/>env-check / the script reports<br/>each blank variable BY NAME"]:::warn
+
+  QFLAG -->|"no<br/>(dev · build · env-check · ~46 others)"| DOPONLY["Doppler values only.<br/>Your intended daily state"]:::good
+  QFLAG -->|"yes"| QSWAP{"flag swap applied?<br/>--env-file-if-exists"}
+
+  QSWAP -->|"not yet (TODAY)"| QFILE2{".env.local exists<br/>anyway?"}
+  QFILE2 -->|"no"| FATAL["node: .env.local: not found<br/>DIES AT THE FLAG —<br/>before your code, before reading<br/>ANY env. Doppler's values sit<br/>unread. Measured 2026-08-06"]:::bad
+  QFILE2 -->|"yes"| SHADOW["Runs. Doppler wins per-variable,<br/>the file fills gaps —<br/>a var living ONLY in the file<br/>works today, vanishes on the<br/>machine without the file"]:::warn
+
+  QSWAP -->|"applied (PROPOSED)"| QFILE3{".env.local exists<br/>anyway?"}
+  QFILE3 -->|"no"| CLEAN["Doppler values only.<br/>The red leaf, cured —<br/>this is the ONE behaviour<br/>the swap changes"]:::good
+  QFILE3 -->|"yes"| SHADOW2["Same as today's collision:<br/>Doppler wins, file fills gaps.<br/>Healthy state: delete the file"]:::warn
+
+  classDef good fill:#E2F0E8,stroke:#2C6449,stroke-width:1.5px,color:#12291F
+  classDef warn fill:#FBF0DC,stroke:#9A5B00,stroke-width:1.5px,color:#3a2600
+  classDef bad  fill:#FAE7E4,stroke:#9E362B,stroke-width:2px,color:#3d130f
+</pre>
+    </div>
+
+    <p class="note ok"><b>The friend's path never touches a decision.</b> No wrapper → file exists →
+    file loads. Two hops, all green, identical before and after the swap. Nothing they do changes,
+    nothing they must install, nothing they need to read past this sentence.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">02</span>Per-variable resolution, once a process is running</h2>
+    <p class="lede">The tree above decides which sources contribute. When BOTH contribute, each
+    variable resolves independently — this is Node's and <span class="inline">@next/env</span>'s
+    shared rule, probed on this machine, not project code.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  V(["variable X needed"]) --> Q1{"in the real environment?<br/>(Doppler injection, shell,<br/>or FOO=bar prefix)"}
+  Q1 -->|"yes"| WIN["that value WINS —<br/>file value ignored.<br/>Probed: PROBE=real beat the file"]:::good
+  Q1 -->|"no"| Q2{"in a loaded<br/>env file?"}
+  Q2 -->|"yes"| FVAL["file value used —<br/>gap filled"]:::good
+  Q2 -->|"no"| BLANK["blank.<br/>env-check: FAIL, named.<br/>Scripts: their own usage error.<br/>Never a silent default"]:::warn
+
+  classDef good fill:#E2F0E8,stroke:#2C6449,stroke-width:1.5px,color:#12291F
+  classDef warn fill:#FBF0DC,stroke:#9A5B00,stroke-width:1.5px,color:#3a2600
+</pre>
+    </div>
+
+    <p class="note warn"><b>The one genuinely sneaky state is amber, not red:</b> a variable that
+    lives ONLY in a forgotten local file keeps working under <span class="inline">doppler run</span>
+    (gap-filling is silent) — until you work from a machine without the file. If you use Doppler,
+    the healthy state is NO file at all; treat <span class="inline">ls .env.local</span> finding
+    one as a question to answer, not noise.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">03</span>Every scenario, one row each</h2>
+    <div class="tw">
+      <table>
+        <thead><tr><th>#</th><th>Wrapper</th><th>File</th><th>Script</th><th>Flag swap</th><th>Outcome</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>—</td><td>yes</td><td>any</td><td>either</td><td>🟩 File only. The friend's row — untouched by everything on this page</td></tr>
+          <tr><td>2</td><td>—</td><td>no</td><td>unflagged</td><td>either</td><td>🟨 Runs env-less; blanks reported by name (this codespace, live)</td></tr>
+          <tr><td>3</td><td>—</td><td>no</td><td>one of the 24</td><td>not yet</td><td>🟥 <code>node: .env.local: not found</code> — dies at the flag</td></tr>
+          <tr><td>4</td><td>—</td><td>no</td><td>one of the 24</td><td>applied</td><td>🟨 Runs env-less; fails loudly at its own validation instead</td></tr>
+          <tr><td>5</td><td>doppler</td><td>no</td><td>unflagged</td><td>either</td><td>🟩 Doppler only. Your daily state for <code>dev</code>, <code>env-check</code>…</td></tr>
+          <tr><td>6</td><td>doppler</td><td>no</td><td>one of the 24</td><td>not yet</td><td>🟥 Same death as #3 — <b>Doppler cannot save it</b>; the flag fires first</td></tr>
+          <tr><td>7</td><td>doppler</td><td>no</td><td>one of the 24</td><td>applied</td><td>🟩 Doppler only. <b>The single row the swap exists to create</b></td></tr>
+          <tr><td>8</td><td>doppler</td><td>yes</td><td>any</td><td>either*</td><td>🟨 Collision: Doppler wins per-variable, file fills gaps. Delete the file</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lede" style="margin-top:.4rem">*Row 8 with an unswapped flagged script survives only because the file exists — remove the file and it becomes row 6.</p>
+
+    <p class="note ok"><b>Reading the table as an approval decision:</b> the swap changes exactly
+    rows 3→4 and 6→7 — two red cells become one loud-amber and one green — and provably cannot
+    touch row 1, because a file that exists loads identically under both flags. That is the entire
+    change under review.</p>
+  </section>
+
+  <p class="foot">⚠ AI draft · not run · not tested · not reviewed — branch behaviours measured
+  2026-08-06 at commit 3501430: the flag death (<span class="inline">npm run upload</span> with no
+  file), the precedence probe (real env beat file), env-check running file-less (this codespace),
+  and <span class="inline">--env-file-if-exists</span> accepted by this Node (v24). The "applied"
+  branches describe the PROPOSED swap, which has not been made. Companions:
+  <span class="inline">karant-doppler-blast.html</span> (what the change touches) ·
+  <span class="inline">preferences/secrets.md</span> (the decision record, pending amendment from
+  "instead of" to "alongside").</p>
+</div>

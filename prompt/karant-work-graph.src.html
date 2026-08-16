@@ -1,0 +1,377 @@
+<title>Karant — Work Graph OS: the gap map</title>
+
+<style>
+  :root {
+    --ink:#0E1D21; --ink-2:#26383D; --muted:#5F7377; --line:#D6DEDE;
+    --ground:#F4F7F6; --card:#FFFFFF; --accent:#0C6B6D; --accent-dim:#E2EFEE;
+    --amber:#9A5B00; --amber-dim:#FBF0DC; --red:#9E362B; --red-dim:#FAE7E4;
+    --green:#2C6449; --green-dim:#E2F0E8;
+    --sans:"Sarabun","Leelawadee UI","Noto Sans Thai","Segoe UI",system-ui,sans-serif;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink:#E8EFEE; --ink-2:#B9C9C8; --muted:#83999C; --line:#2A3B3E;
+      --ground:#0B1618; --card:#101F22; --accent:#4FBDB6; --accent-dim:#10312F;
+      --amber:#D99A3C; --amber-dim:#2E2312; --red:#E08277; --red-dim:#331915;
+      --green:#6FBF95; --green-dim:#12291F;
+    }
+  }
+  :root[data-theme="dark"]{--ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;--ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;--amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;--green:#6FBF95;--green-dim:#12291F;}
+  :root[data-theme="light"]{--ink:#0E1D21;--ink-2:#26383D;--muted:#5F7377;--line:#D6DEDE;--ground:#F4F7F6;--card:#FFFFFF;--accent:#0C6B6D;--accent-dim:#E2EFEE;--amber:#9A5B00;--amber-dim:#FBF0DC;--red:#9E362B;--red-dim:#FAE7E4;--green:#2C6449;--green-dim:#E2F0E8;}
+
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.7;-webkit-font-smoothing:antialiased;margin:0;}
+  .wrap{max-width:1120px;margin:0 auto;padding:4rem 1.5rem 6rem;}
+
+  .mast{border-bottom:2px solid var(--ink);padding-bottom:1.5rem;margin-bottom:3rem;}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.9rem;}
+  h1{font-size:clamp(2rem,4.4vw,3rem);line-height:1.12;font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin-bottom:.6rem;}
+  .sub{color:var(--muted);max-width:62ch;font-size:1rem;}
+
+  section{margin-top:4.5rem;}
+  h2{font-size:1.55rem;font-weight:700;letter-spacing:-.01em;padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.4rem;display:flex;align-items:baseline;gap:.75rem;text-wrap:balance;}
+  h2 .num{font-family:var(--mono);font-size:.78rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:.1rem .4rem;letter-spacing:.04em;flex:none;}
+  .lede{color:var(--muted);max-width:70ch;margin:.9rem 0 2rem;}
+
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem 1rem;overflow-x:auto;margin:1.5rem 0;}
+  .diagram pre.mermaid{background:transparent;border:0;margin:0;}
+
+  .legend{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;font-size:.85rem;color:var(--muted);margin:.2rem 0 1rem;}
+  .legend .key{display:inline-flex;align-items:center;gap:.45rem;}
+  .swatch{width:26px;height:14px;border-radius:3px;background:var(--card);flex:none;}
+  .swatch.have{border:2.5px solid #3F8F63;}
+  .swatch.part{border:2.5px dashed #B8802A;}
+  .swatch.miss{border:2.5px dotted #C8564A;}
+
+  .note{margin-top:.6rem;padding:.55rem .75rem .55rem 2.1rem;border-radius:3px;font-size:.89rem;line-height:1.6;position:relative;}
+  .note::before{position:absolute;left:.7rem;top:.5rem;font-weight:700;font-size:.95em;}
+  .note.warn{background:var(--amber-dim);color:var(--ink);border-left:2px solid var(--amber);}
+  .note.warn::before{content:"!";color:var(--amber);}
+  .note.ok{background:var(--green-dim);color:var(--ink);border-left:2px solid var(--green);}
+  .note.ok::before{content:"\2713";color:var(--green);}
+  .note b{font-weight:700;}
+
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:1.2rem 0;background:var(--card);}
+  table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:560px;}
+  th,td{text-align:left;padding:.62rem .85rem;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:0;}
+  td code{font-family:var(--mono);font-size:.85em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.05em .35em;}
+  .chip{font-family:var(--mono);font-size:.72rem;padding:.18rem .5rem;border-radius:3px;border:1px solid var(--line);white-space:nowrap;}
+  .chip.g{border-color:var(--green);color:var(--green);background:var(--green-dim);}
+  .chip.w{border-color:var(--amber);color:var(--amber);background:var(--amber-dim);}
+  .chip.r{border-color:var(--red);color:var(--red);background:var(--red-dim);}
+
+  .foot{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;}
+</style>
+
+<div class="wrap">
+
+<header class="mast">
+  <div class="eyebrow">Nordize / Karant · internal · 2026-08-08</div>
+  <h1>The work graph OS — what it has, what it still needs</h1>
+  <p class="sub">
+    Today the work graph is GitHub Issues on <code>Nordize/karant</code> wearing the
+    #25 label vocabulary and <code>blocked-by:N</code> edges. The target is fully
+    async collaboration: at any moment, each person and each agent can answer
+    “what should I work on, who waits on me, whom do I wait on” — and every state
+    change pings the person it concerns, in Slack, the moment it happens.
+    This page maps the distance between the two.
+  </p>
+</header>
+
+<section>
+  <h2><span class="num">1</span>The seven requirements</h2>
+  <p class="lede">
+    The bar the system has to clear, written down once so the gap map below has
+    something fixed to point at. R1–R3 are graph semantics, R4 is the event
+    layer, R5 is agent reach, R6 is the human view, R7 is what keeps the other
+    six honest.
+  </p>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>Requirement</th><th>The question it answers</th></tr></thead>
+    <tbody>
+      <tr><td><code>R1</code></td><td>Dependency edges, queryable in both directions</td><td>“What blocks this, and what does this block?”</td></tr>
+      <tr><td><code>R2</code></td><td>A computed ready frontier, per person</td><td>“What should I work on right now?”</td></tr>
+      <tr><td><code>R3</code></td><td>Directed waiting queries</td><td>“Who is waiting on me? Whom am I waiting on, for what?”</td></tr>
+      <tr><td><code>R4</code></td><td>Instant push on every transition</td><td>“Something just unblocked / landed on me — tell me in Slack, now.”</td></tr>
+      <tr><td><code>R5</code></td><td>Agent reach from any device or chat surface</td><td>“Grab everything waiting on me so I can start from here.”</td></tr>
+      <tr><td><code>R6</code></td><td>A morning view of the graph</td><td>“Show me, visually, the subgraph that is waiting on me today.”</td></tr>
+      <tr><td><code>R7</code></td><td>Rules enforced by machinery, not discipline</td><td>“Did the six #25 rules actually hold, or did we just intend them to?”</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="num">2</span>What stands today</h2>
+  <p class="lede">
+    More exists than it feels like — but almost all of it is convention held up
+    by discipline, and none of it pushes. Every question is answered by a human
+    remembering to run <code>gh issue list</code> and read labels.
+  </p>
+  <div class="tw"><table>
+    <thead><tr><th>Piece</th><th>Status</th><th>What it gives · what it lacks</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>GitHub Issues + <code>gh</code> CLI</td>
+        <td><span class="chip g">in use</span></td>
+        <td>The store and the only access path. Scriptable, but pull-only and manual.</td>
+      </tr>
+      <tr>
+        <td>#25 label state machine</td>
+        <td><span class="chip w">written, pending</span></td>
+        <td>Durable topics vs ephemeral state, <code>[name]-comment</code> / <code>[name]-approve</code>,
+            six rules. Carries <code>anak-approve</code>; waits on Nordize. Runs on discipline alone.</td>
+      </tr>
+      <tr>
+        <td><code>blocked-by:N</code> edge labels</td>
+        <td><span class="chip w">convention</span></td>
+        <td>Edges exist (#20→#22, #46→#25, #40→#38 …) but only one direction is stored,
+            nothing computes the closure, and nothing notices an edge pointing at a closed issue.</td>
+      </tr>
+      <tr>
+        <td>Karant MCP server (<code>mcp/</code>, 7 tools)</td>
+        <td><span class="chip g">built</span></td>
+        <td>Corpus retrieval under RLS — proof the MCP pattern works here. Knows nothing about issues.</td>
+      </tr>
+      <tr>
+        <td>Notifications</td>
+        <td><span class="chip r">GitHub defaults</span></td>
+        <td>Email/web, subscription-based, no transition semantics. Nothing reaches Slack.</td>
+      </tr>
+      <tr>
+        <td>Dashboard / graph view</td>
+        <td><span class="chip r">none</span></td>
+        <td>The graph is read by listing labels in a terminal and holding the edges in your head.</td>
+      </tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="num">3</span>The gap map</h2>
+  <p class="lede">
+    Each feature the OS needs, connected to the requirements it satisfies.
+    Solid green = exists and in use. Dashed amber = exists as a written proposal
+    or a convention, not yet machinery. Dotted red = does not exist in any form
+    yet — including two features no issue currently covers.
+  </p>
+  <div class="legend">
+    <span class="key"><span class="swatch have"></span>have</span>
+    <span class="key"><span class="swatch part"></span>written / convention</span>
+    <span class="key"><span class="swatch miss"></span>missing</span>
+  </div>
+  <div class="diagram">
+    <pre class="mermaid">
+flowchart LR
+  subgraph FEAT["Features the OS needs"]
+    direction TB
+    F1["Issue store + gh CLI<br/>GitHub Issues, in use"]
+    F2["#25 state machine<br/>labels as state + person-verbs"]
+    F3["blocked-by:N edges<br/>label convention, one direction"]
+    F4["Work-graph MCP — #46<br/>CRUD + rule enforcement"]
+    F5["Event bridge — #46<br/>label webhooks to Slack DMs"]
+    F6["Ready-frontier query<br/>closure over open edges — no issue yet"]
+    F7["Graph dashboard<br/>morning view — no issue yet"]
+    F8["Edge integrity check<br/>stale blocked-by GC — no issue yet"]
+  end
+  subgraph REQ["Requirements"]
+    direction TB
+    R1["R1 · edges, both directions"]
+    R2["R2 · what now?"]
+    R3["R3 · who waits on whom"]
+    R4["R4 · instant push"]
+    R5["R5 · agents from anywhere"]
+    R6["R6 · morning view"]
+    R7["R7 · enforced rules"]
+  end
+  F3 --> R1
+  F8 --> R1
+  F6 --> R2
+  F6 --> R3
+  F2 --> R3
+  F5 --> R4
+  F1 --> R5
+  F4 --> R5
+  F7 --> R6
+  F4 --> R7
+  classDef have stroke:#3F8F63,stroke-width:2.5px;
+  classDef part stroke:#B8802A,stroke-width:2.5px,stroke-dasharray:7 4;
+  classDef miss stroke:#C8564A,stroke-width:2.5px,stroke-dasharray:2 4;
+  class F1 have;
+  class F2,F3 part;
+  class F4,F5,F6,F7,F8 miss;
+    </pre>
+  </div>
+  <div class="note warn">
+    <b>R2 and R3 have no covering issue.</b> #46 gives agents hands (CRUD) and
+    #25 gives issues state, but nothing yet computes the <i>frontier</i> — the set
+    of issues whose blockers are all closed, split by whose move is next. That
+    query is the daily payoff of the whole system, and today it lives in nobody's
+    backlog. Same for the dashboard (R6) and edge hygiene.
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">4</span>Target architecture</h2>
+  <p class="lede">
+    What the assembled OS looks like. GitHub Issues stays the single store — state
+    is nothing but labels, so every new piece is a reader or writer of labels,
+    and the webhook stream #25 already names becomes the event bus for free.
+  </p>
+  <div class="legend">
+    <span class="key"><span class="swatch have"></span>have</span>
+    <span class="key"><span class="swatch part"></span>written / convention</span>
+    <span class="key"><span class="swatch miss"></span>missing</span>
+  </div>
+  <div class="diagram">
+    <pre class="mermaid">
+flowchart TB
+  subgraph PEOPLE["Humans + their agents, any device"]
+    ANAK["Anak · Claude"]
+    NORD["Nordize · Claude"]
+  end
+  subgraph ACCESS["Access layer"]
+    GH["gh CLI<br/>manual, pull"]
+    WGMCP["Work-graph MCP — #46<br/>CRUD + enforces the six #25 rules"]
+    KBMCP["Knowledge-base MCP — #46<br/>corpus answers from Slack, under RLS"]
+  end
+  subgraph STORE["The store — GitHub Issues, Nordize/karant"]
+    ISSUES["Issues<br/>durable labels = topics"]
+    STATE["Ephemeral labels — #25<br/>state machine + person-verbs"]
+    EDGES["blocked-by:N labels<br/>the dependency edges"]
+  end
+  subgraph DERIVED["Derived views"]
+    FRONTIER["Ready-frontier query<br/>per-person: unblocked + your move"]
+    DASH["Graph dashboard<br/>the morning view"]
+  end
+  subgraph EVENTS["Event layer"]
+    HOOK["GitHub webhooks<br/>label add / remove stream"]
+    BRIDGE["Event bridge<br/>routes transitions to people"]
+    SLACK["Slack DMs<br/>ready · unblocked · comment requested"]
+  end
+  SEC["#45 agent identity + hardening<br/>gates both MCP servers"]
+  ANAK --> WGMCP
+  NORD --> WGMCP
+  ANAK --> GH
+  NORD --> GH
+  GH --> STORE
+  WGMCP --> STORE
+  KBMCP --> CORPUS["Karant corpus<br/>existing 7-tool MCP pattern"]
+  STORE --> HOOK
+  HOOK --> BRIDGE
+  BRIDGE --> SLACK
+  SLACK --> PEOPLE
+  STORE --> FRONTIER
+  FRONTIER --> DASH
+  FRONTIER --> WGMCP
+  SEC -.-> WGMCP
+  SEC -.-> KBMCP
+  classDef have stroke:#3F8F63,stroke-width:2.5px;
+  classDef part stroke:#B8802A,stroke-width:2.5px,stroke-dasharray:7 4;
+  classDef miss stroke:#C8564A,stroke-width:2.5px,stroke-dasharray:2 4;
+  class ISSUES,GH,CORPUS have;
+  class STATE,EDGES,SEC part;
+  class WGMCP,KBMCP,FRONTIER,DASH,HOOK,BRIDGE,SLACK miss;
+    </pre>
+  </div>
+  <div class="note ok">
+    <b>The store never changes.</b> Every missing piece is additive — a wrapper,
+    a listener, or a view over labels that already exist. Nothing here migrates
+    data, and abandoning any one piece leaves the issues exactly as they were.
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">5</span>Build order — the OS's own work graph</h2>
+  <p class="lede">
+    The features, as the dependency graph the OS itself would hold. One human
+    action unblocks nearly everything: Nordize's approve on #25. The #46 MCP is
+    the trunk; the two unfiled features branch off it.
+  </p>
+  <div class="diagram">
+    <pre class="mermaid">
+flowchart LR
+  A25["#25 label standard<br/>waiting: nordize-approve"]
+  A24["#24 agreement signal<br/>closes as superseded"]
+  MCP["Work-graph MCP<br/>#46 part 1"]
+  NOTIFY["Event bridge + Slack<br/>#46 part 3"]
+  KB["Knowledge-base MCP<br/>#46 part 2"]
+  SEC["#45 hardening review"]
+  LENS["#48 priority lens"]
+  FRONT["Ready-frontier query<br/>to file"]
+  DASH["Graph dashboard<br/>to file"]
+  GC["Edge integrity check<br/>to file"]
+  A25 --> A24
+  A25 --> MCP
+  A25 --> NOTIFY
+  A25 --> FRONT
+  MCP --> NOTIFY
+  MCP --> LENS
+  FRONT --> DASH
+  FRONT --> MCP
+  MCP --> GC
+  SEC -.review.-> MCP
+  SEC -.review.-> KB
+  classDef part stroke:#B8802A,stroke-width:2.5px,stroke-dasharray:7 4;
+  classDef miss stroke:#C8564A,stroke-width:2.5px,stroke-dasharray:2 4;
+  class A25,A24,SEC part;
+  class MCP,NOTIFY,KB,LENS,FRONT,DASH,GC miss;
+    </pre>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">6</span>What to file</h2>
+  <p class="lede">
+    Three features have no covering issue. Filing them is the concrete output of
+    this page — each would enter as <code>proposal</code> + <code>needs-info</code>
+    under the #25 conventions, blocked-by:25 like their siblings.
+  </p>
+  <div class="tw"><table>
+    <thead><tr><th>Feature</th><th>Satisfies</th><th>Shape</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>Ready-frontier query</b></td>
+        <td><code>R2</code> <code>R3</code></td>
+        <td>One function over open issues: follow <code>blocked-by:N</code> closure, drop
+            anything with an open blocker, split the rest by whose person-label names the
+            next move. Ships first as a script, then as a tool on the #46 MCP. This is the
+            <code>bd ready</code> of the system.</td>
+      </tr>
+      <tr>
+        <td><b>Graph dashboard</b></td>
+        <td><code>R6</code></td>
+        <td>A rendered view of the frontier + the blocked subgraph per person. Cheapest
+            honest version: a generated HTML page like this one, rebuilt by the event
+            bridge on every transition.</td>
+      </tr>
+      <tr>
+        <td><b>Edge integrity check</b></td>
+        <td><code>R1</code></td>
+        <td>A guard in the spirit of <code>scripts/guards.mjs</code>: every
+            <code>blocked-by:N</code> must point at an existing open issue; closing an
+            issue must clear the label from its dependents (that clearing event is
+            exactly the “you're unblocked” ping).</td>
+      </tr>
+    </tbody>
+  </table></div>
+  <div class="note warn">
+    <b>One decision is buried in the event bridge: where does the listener run?</b>
+    Vercel can host the webhook endpoint, but the deployed product deliberately has
+    no execution environment beyond request handling — if the bridge grows retries
+    or timers, that is the #44 Temporal trigger firing, not a reason to build a
+    queue by hand.
+  </div>
+</section>
+
+<footer class="foot">
+  <p>⚠ AI draft · not run · not tested · not reviewed<br/>
+  Karant reads documents and proposes approaches. It cannot execute code.</p>
+  <p>Sources: issues #20–#29, #38–#48 on <code>Nordize/karant</code> as of
+  2026-08-08 · <code>docs/agents/</code> · the async-collaboration requirements
+  conversation of the same date. Built by <code>tools/build-flow-doc.mjs</code>
+  from <code>prompt/karant-work-graph.src.html</code>.</p>
+</footer>
+
+</div>

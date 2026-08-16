@@ -1,0 +1,285 @@
+<title>Karant — Use Cases</title>
+
+<style>
+  :root {
+    --ink:#0E1D21; --ink-2:#26383D; --muted:#5F7377; --line:#D6DEDE;
+    --ground:#F4F7F6; --card:#FFFFFF; --accent:#0C6B6D; --accent-dim:#E2EFEE;
+    --amber:#9A5B00; --amber-dim:#FBF0DC; --red:#9E362B; --red-dim:#FAE7E4;
+    --green:#2C6449; --green-dim:#E2F0E8;
+    --sans:"Sarabun","Leelawadee UI","Noto Sans Thai","Segoe UI",system-ui,sans-serif;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink:#E8EFEE; --ink-2:#B9C9C8; --muted:#83999C; --line:#2A3B3E;
+      --ground:#0B1618; --card:#101F22; --accent:#4FBDB6; --accent-dim:#10312F;
+      --amber:#D99A3C; --amber-dim:#2E2312; --red:#E08277; --red-dim:#331915;
+      --green:#6FBF95; --green-dim:#12291F;
+    }
+  }
+  :root[data-theme="dark"]{--ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;--ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;--amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;--green:#6FBF95;--green-dim:#12291F;}
+  :root[data-theme="light"]{--ink:#0E1D21;--ink-2:#26383D;--muted:#5F7377;--line:#D6DEDE;--ground:#F4F7F6;--card:#FFFFFF;--accent:#0C6B6D;--accent-dim:#E2EFEE;--amber:#9A5B00;--amber-dim:#FBF0DC;--red:#9E362B;--red-dim:#FAE7E4;--green:#2C6449;--green-dim:#E2F0E8;}
+
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.7;-webkit-font-smoothing:antialiased;margin:0;}
+  .wrap{max-width:1120px;margin:0 auto;padding:4rem 1.5rem 6rem;}
+
+  .mast{border-bottom:2px solid var(--ink);padding-bottom:1.5rem;margin-bottom:3rem;}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.9rem;}
+  h1{font-size:clamp(2rem,4.4vw,3rem);line-height:1.12;font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin-bottom:.6rem;}
+  .sub{color:var(--muted);max-width:62ch;font-size:1rem;}
+
+  section{margin-top:4.5rem;}
+  h2{font-size:1.55rem;font-weight:700;letter-spacing:-.01em;padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.4rem;display:flex;align-items:baseline;gap:.75rem;text-wrap:balance;}
+  h2 .num{font-family:var(--mono);font-size:.78rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:.1rem .4rem;letter-spacing:.04em;flex:none;}
+  .lede{color:var(--muted);max-width:70ch;margin:.9rem 0 2rem;}
+
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem 1rem;overflow-x:auto;margin:1.5rem 0;}
+  .diagram pre.mermaid{background:transparent;border:0;margin:0;}
+
+  .note{margin-top:.6rem;padding:.55rem .75rem .55rem 2.1rem;border-radius:3px;font-size:.89rem;line-height:1.6;position:relative;}
+  .note::before{position:absolute;left:.7rem;top:.5rem;font-weight:700;font-size:.95em;}
+  .note.warn{background:var(--amber-dim);color:var(--ink);border-left:2px solid var(--amber);}
+  .note.warn::before{content:"!";color:var(--amber);}
+  .note.ok{background:var(--green-dim);color:var(--ink);border-left:2px solid var(--green);}
+  .note.ok::before{content:"\2713";color:var(--green);}
+  .note b{font-weight:700;}
+
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:1.2rem 0;background:var(--card);}
+  table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:560px;}
+  th,td{text-align:left;padding:.62rem .85rem;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:0;}
+  td code{font-family:var(--mono);font-size:.85em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.05em .35em;}
+  .chip{font-family:var(--mono);font-size:.72rem;padding:.18rem .5rem;border-radius:3px;border:1px solid var(--line);white-space:nowrap;}
+  .chip.g{border-color:var(--green);color:var(--green);background:var(--green-dim);}
+  .chip.w{border-color:var(--amber);color:var(--amber);background:var(--amber-dim);}
+
+  .foot{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;}
+</style>
+
+<div class="wrap">
+  <header class="mast">
+    <div class="eyebrow">Karant · use cases · 2026-08-06</div>
+    <h1>What a person can do with Karant</h1>
+    <p class="sub">The system from the user's side of the screen: four kinds of actor, and every
+    goal each one can bring to the product. Companion to the C4 set in
+    <span style="font-family:var(--mono);font-size:.85em">karant-flow.html</span> — that answers
+    "how is it built", this answers "what is it for".</p>
+  </header>
+
+  <section>
+    <h2><span class="num">01</span>The whole system, one view</h2>
+    <p class="lede">Three human roles and one machine actor. The roles are a ladder — each row of
+    the diagram inherits everything above it — and the machine actor reaches the same corpus
+    through MCP with a user's own scope, never more.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  ENG["&#128100; Engineer<br/>junior / senior"]
+  MGR["&#128100; Delivery manager"]
+  ADM["&#128100; Admin / Owner"]
+  IDE["&#129302; Coding agent<br/>Claude Code · Cursor, via MCP"]
+
+  subgraph KARANT["KARANT — per-client engineering knowledge layer"]
+    UC1(["Build the corpus<br/>upload files · type notes"])
+    UC2(["Ask a question<br/>get a cited answer, or a refusal"])
+    UC3(["Trace an answer to its source<br/>page · clause · cell"])
+    UC4(["Record and search decisions"])
+    UC5(["Generate draft plans<br/>build plan · sprint plan"])
+    UC6(["Export with provenance"])
+    UC7(["Oversee delivery<br/>approve asks · watch spend · coverage"])
+    UC8(["Run the organisation<br/>members · roles · assignments · AI model"])
+  end
+
+  ENG --> UC1
+  ENG --> UC2
+  ENG --> UC3
+  ENG --> UC4
+  ENG --> UC5
+  MGR --> UC6
+  MGR --> UC7
+  ADM --> UC8
+  IDE --> UC2
+  IDE --> UC4
+
+  MGR -.->|"everything the engineer can"| UC2
+  ADM -.->|"everything the manager can"| UC7
+
+  classDef actor fill:transparent,stroke-width:1.5px
+  class ENG,MGR,ADM,IDE actor
+</pre>
+    </div>
+
+    <p class="note ok"><b>Scope is the product.</b> Every use case below runs inside row-level
+    security: an engineer sees assigned projects only, a manager sees the whole organisation, and
+    the coding agent sees exactly what the person whose token it carries could see. No use case
+    escapes that — it is enforced in the database, not the page.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">02</span>The engineer — building and asking</h2>
+    <p class="lede">The everyday loop. The one thing this diagram insists on: asking has THREE
+    outcomes, not two, and two of them are refusals with names. An answer that cannot cite a page
+    does not get shown.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  ENG["&#128100; Engineer"]
+
+  subgraph CORPUS["Building the corpus"]
+    U1(["Upload files<br/>md · docx · xlsx · pptx · pdf · png · zip …"])
+    U2(["Type a manual note<br/>subject · body · tags"])
+    U3(["Watch a document become ready<br/>uploaded → extracted → embedded"])
+  end
+
+  subgraph ASK["Asking"]
+    A0(["Pick answer language EN / TH<br/>quotes stay verbatim Thai"])
+    A1(["Ask a question"])
+    G{{"coverage gate<br/>runs BEFORE retrieval"}}
+    R1(["ANSWERED<br/>verbatim quote + resolvable anchor"])
+    R2(["SILENT<br/>documents indexed, none address it"])
+    R3(["ABSENT<br/>names the missing file"])
+    S1(["Open the source page<br/>highlighted at the anchor"])
+  end
+
+  ENG --> U1
+  ENG --> U2
+  U1 --> U3
+  ENG --> A1
+  A0 -.-> A1
+  A1 --> G
+  G -->|"corpus can answer"| R1
+  G -->|"corpus is silent"| R2
+  G -->|"file never uploaded"| R3
+  R1 --> S1
+
+  classDef actor fill:transparent,stroke-width:1.5px
+  class ENG actor
+</pre>
+    </div>
+
+    <p class="note warn"><b>The worst output this product can produce</b> is reporting the absence
+    of a clause as the absence of an obligation. That is why SILENT and ABSENT are first-class
+    outcomes the user sees, not error states — and why the gate runs before search, because a
+    system that searches first will always find a reason to answer.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">03</span>The manager and the admin — oversight and control</h2>
+    <p class="lede">Everything here is about money, risk, and who may see what. The manager decides
+    on high-risk asks and watches spend; the admin decides who anyone is.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  MGR["&#128100; Delivery manager"]
+  ADM["&#128100; Admin / Owner"]
+
+  subgraph OVERSIGHT["Delivery oversight"]
+    M1(["Approve or refuse a high-risk ask"])
+    M2(["Watch metered spend<br/>OCR · vision · per-project ledger"])
+    M3(["Read corpus readiness<br/>what is missing, by name"])
+    M4(["Export a deliverable<br/>provenance appendix · tamper-evident"])
+    M5(["See contract values<br/>&#3647; THB across every project"])
+  end
+
+  subgraph ORG["Running the organisation"]
+    O1(["Invite · remove members"])
+    O2(["Set role and clearance<br/>5-role ladder"])
+    O3(["Assign people to projects"])
+    O4(["Choose the AI model<br/>append-only audit of the change"])
+    O5(["Watch running agents<br/>live run dashboard"])
+  end
+
+  MGR --> M1
+  MGR --> M2
+  MGR --> M3
+  MGR --> M4
+  MGR --> M5
+  ADM --> O1
+  ADM --> O2
+  ADM --> O3
+  ADM --> O4
+  ADM --> O5
+  ADM -.->|"inherits"| M1
+
+  classDef actor fill:transparent,stroke-width:1.5px
+  class MGR,ADM actor
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">04</span>The coding agent — the same product, in the IDE</h2>
+    <p class="lede">Not a separate product: seven tools over MCP, carrying a signed-in user's
+    token. It can do a subset of what its human can, and nothing its human cannot.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  IDE["&#129302; Coding agent<br/>in the IDE"]
+  USER["&#128100; The signed-in user<br/>whose token it carries"]
+
+  subgraph MCP["Karant over MCP — 7 tools"]
+    T1(["Ask who am I<br/>org · role · clearance"])
+    T2(["List reachable projects"])
+    T3(["Check coverage before trusting"])
+    T4(["Search the corpus<br/>Thai segmented the same way"])
+    T5(["Read past decisions"])
+    T6(["Fetch a document's chunks"])
+    T7(["Write a note back<br/>the only write it has"])
+  end
+
+  IDE --> T1
+  IDE --> T2
+  IDE --> T3
+  IDE --> T4
+  IDE --> T5
+  IDE --> T6
+  IDE --> T7
+  USER -.->|"scope: exactly this user's,<br/>never more"| MCP
+
+  classDef actor fill:transparent,stroke-width:1.5px
+  class IDE,USER actor
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">05</span>Where each use case lives, and its state</h2>
+    <p class="lede">The map from goal to surface. Two use cases carry open issues filed
+    2026-08-06 — the product works, but the seam shows.</p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Use case</th><th>Actor</th><th>Surface</th><th>State</th></tr></thead>
+        <tbody>
+          <tr><td>Sign up · confirm email · sign in</td><td>everyone</td><td><code>/signup</code> · <code>/login</code></td><td><span class="chip w">issue #15 — confirmation UX</span></td></tr>
+          <tr><td>Create the organisation</td><td>first user</td><td><code>/onboarding</code></td><td><span class="chip g">works</span></td></tr>
+          <tr><td>Create · browse projects, see readiness</td><td>engineer+</td><td><code>/projects</code></td><td><span class="chip g">works</span></td></tr>
+          <tr><td>Upload files</td><td>engineer+</td><td><code>/upload</code></td><td><span class="chip w">issue #16 — wrong default project</span></td></tr>
+          <tr><td>Type a manual note</td><td>engineer+</td><td><code>/upload</code> (manual panel)</td><td><span class="chip g">works</span></td></tr>
+          <tr><td>Ask · three answer states · answer language</td><td>engineer+</td><td><code>/ask</code></td><td><span class="chip g">works</span></td></tr>
+          <tr><td>Open the cited source page</td><td>engineer+</td><td><code>/sources/&lt;doc&gt;</code></td><td><span class="chip g">works</span></td></tr>
+          <tr><td>Record · search decisions</td><td>engineer+</td><td><code>/asks</code> · decisions</td><td><span class="chip g">works</span></td></tr>
+          <tr><td>Draft build · sprint plans</td><td>engineer+</td><td><code>/ask</code> (blueprint · sprint)</td><td><span class="chip g">works — always marked AI draft</span></td></tr>
+          <tr><td>Approve high-risk asks</td><td>manager+</td><td><code>/asks/&lt;id&gt;</code></td><td><span class="chip g">works</span></td></tr>
+          <tr><td>Watch spend</td><td>manager+</td><td><code>/usage</code></td><td><span class="chip g">works</span></td></tr>
+          <tr><td>Export with provenance</td><td>manager+</td><td>export from an ask</td><td><span class="chip g">works — 15 checks</span></td></tr>
+          <tr><td>Members · roles · assignments · AI model</td><td>admin</td><td><code>/admin</code></td><td><span class="chip g">works</span></td></tr>
+          <tr><td>Watch running agents</td><td>admin</td><td><code>/agents</code></td><td><span class="chip g">works</span></td></tr>
+          <tr><td>Everything over MCP</td><td>coding agent</td><td>stdio · 7 tools</td><td><span class="chip w">checks pass; no IDE wired end-to-end yet</span></td></tr>
+          <tr><td>Switch interface language EN / TH</td><td>everyone</td><td>cookie, every page</td><td><span class="chip g">works — S7</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="foot">⚠ AI draft · not run · not tested · not reviewed — drawn from
+  <span style="font-family:var(--mono)">prompt/PHASE-1.md</span>, the S0–S7 acceptance boxes, and the
+  routes under <span style="font-family:var(--mono)">src/app/</span> at commit 3501430. "Works"
+  reflects the 2026-08-04 checkpoint's suite runs, not a fresh browser walkthrough. Karant reads
+  documents and proposes approaches; it cannot execute code.</p>
+</div>
