@@ -98,7 +98,52 @@ reader gets, not about which file implements it.
 
 ---
 
-## 4. Not covered by this preference
+## 4. A one-off diagram is published, not committed
+
+**A diagram drawn to explain, decide or report once is published as an artifact
+and linked. It does not enter the repository.** Committing a diagram is reserved
+for the standing set — the documents `CLAUDE.md` points at to orient a new
+reader, which today means `karant-flow`, `karant-sprints` and `karant-agents`.
+
+The test is lifespan, not subject: *will someone need this in six months to
+understand the system?* A C4 level that answers "how is this built" is standing.
+A picture made to settle one argument, walk one scenario, or report one
+investigation is a one-off, however good it is.
+
+**Why.** A built diagram document is **~3.5 MB**, because the mermaid runtime is
+inlined so the file survives being opened from `file://`. Every rebuild writes a
+fresh blob that no one can review in a diff, and a reader outside the repo
+cannot open it at all without cloning and building. An artifact costs the
+repository nothing, opens on a link, and can be shared with someone who has no
+checkout.
+
+Measured 2026-08-16: `prompt/` held **7.1 MB** of tracked build output across two
+files, beside six ignored siblings — an inconsistent rule that had accumulated
+one decision at a time. The five one-off sources in that folder had **one**
+inbound reference between them.
+
+**The trap this creates.** §2's enlarge control is injected by
+`tools/build-flow-doc.mjs`, and an artifact never runs that tool. A published
+diagram page therefore carries its own equivalent control — §2 says the
+preference is about what the reader gets, not which file implements it. On
+claude.ai the mermaid renderer is native, so the artifact copy is the **source**
+plus a control, not the 3.5 MB build.
+
+**How to check** — the tracked built documents, which should be only the
+standing set:
+
+```bash
+git ls-files 'prompt/*.html' | grep -v '\.src\.html$'
+```
+
+Run 2026-08-16: three files — `karant-agents.html`, `karant-flow.html`,
+`karant-sprints.html`. Whether the last two stay tracked at all is
+[Nordize/karant#69](https://github.com/Nordize/karant/issues/69); a fourth
+appearing without that decision is the drift this check catches.
+
+---
+
+## 5. Not covered by this preference
 
 - **`prompt/karant-agents.html`** holds no diagrams — it is four HTML tables.
   Zoom is not the right control for a table, and it does not get one.
@@ -110,9 +155,16 @@ reader gets, not about which file implements it.
 
 ---
 
-## 5. Status
+## 6. Status
 
 Added 2026-08-06. The build was re-run for both documents and the injected
 script was checked with `node --check`. **The rendered behaviour has not been
 confirmed in a browser** — that needs a human at a keyboard, and until someone
 reports it, treat the visual result as unverified.
+
+§4 added 2026-08-16, after a C4 document for Factory V2 was built into `prompt/`
+at 3.4 MB and then had to be republished as an artifact anyway so a second
+developer could read it without merging a branch. The check in §4 was run before
+recording; the two theme blocks and the enlarge control in the artifact copy were
+`node --check`ed, and its diagrams remain **unverified in a browser** for the same
+reason as above.
