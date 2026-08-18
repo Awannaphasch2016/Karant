@@ -53,3 +53,5 @@ graphify-out/graph.graphml
 graphify-out/cypher.txt
 graphify-out/manifest.json
 graphify-out/obsidian/
+
+prompt/
