@@ -17,6 +17,9 @@ file that is missing. That behaviour is not a feature. It is the product.**
 | `prompt/karant-flow.html` | The same thing as diagrams, including C4 at four levels | To orient |
 | `prompt/FACTORY.md` | The Software Factory — six production lines, eleven stations, eight human gates. Two thirds of it documents live code that had no spec. **§17 is the one to read first if you touch Factory V2**: it is a SECOND machine, with stops rather than gates, and the document did not know it existed until 2026-08-09 | Before touching `runs`, `asks`, `/agents` or anything multi-org |
 | `prompt/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
+| `prompt/cloudflare-runner.md` | **DESIGN, NOT BUILT, NOTHING MEASURED.** A Cloudflare Sandbox as the machine that builds. Reads `RUNNER.md` §6's two containers down to one whose door narrows mid-job, and **§3 refuses a checkbox**: a three-state selector, because an admin decides whether the org may use a sandbox at all and a person then decides per run. §5 is the egress canary that must go red before any of it is believed | Before proposing any sandbox, container or execution vendor |
+| `prompt/workflow-sdk.md` | **DESIGN, NOT BUILT.** How somebody improves what a station *thinks* without touching the machinery that walks the stations. **§2 is the one to read first**: brief, validator and claim ceiling are ONE swappable unit, because swapping a brief without its validator rebuilds the 2026-08-08 bug where a station reported itself done and verified nothing | Before changing a station brief, or adding an override |
+| `prompt/CHAINS.md` | **DESIGN, NOT BUILT.** One request, several production lines walked in order, advancing on its own between human gates and stopping at every one. Inngest with a transactional outbox; Postgres stays the source of truth; the driver is a caged agent that **cannot** open a gate. **§5.1 is the one to read first**: a ten-line chain stops for a human TWENTY-NINE times, counted from `v2-model.ts`, so the chain people will actually run is three or four lines. Also moves the sandbox to station 9 Verify behind a free check, and makes the rework-lap ceiling a per-org setting | Before anyone proposes chaining workflows, a background driver, or a queue |
 
 `SPRINTS.md` tells you what is next. `PHASE-1.md` tells you why. Do not
 re-derive a decision that is already written down — and do not overturn one
@@ -644,8 +647,11 @@ npm run export-checks  # 15 — provenance appendix, tamper detection
 npm run messages-checks # 8 — en.json vs th.json: key parity BOTH ways, placeholders
 npm run org-checks     # 15 — the karant-org cookie narrowing (8 static, incl. a
                        #   canary) plus 0046 in the live schema (7)
-npm run factory-checks # 22 — 0047, BEHAVIOURAL: a real senior, junior, agent and
-                       #   stranger try to open a gate. Rolled back, always
+npm run factory-checks # 27 — 0047, BEHAVIOURAL: a real senior, junior, agent and
+                       #   stranger try to open a gate. Rolled back, always. Includes
+                       #   the writes that silently did nothing until 0051 — it counts
+                       #   rowCount, not just absence of error. Verified 27 on
+                       #   2026-08-13; this entry read 22 and a duplicate read 27
 npm run gate-engine-checks # 32 — the factory's pure logic: object-key traversal,
                        #   input parsing, substitution, every assertion
 npm run zip-checks     # 15 — the ZIP WRITER, read back by src/lib/ingest/zip.ts.
@@ -657,17 +663,18 @@ npm run repo-checks    # 51 — the folder a run hands over: deliverables at the
                        #   derived from the manifest rather than assumed, and what the
                        #   archive says about ITSELF — the banner follows whether
                        #   Karant actually built, read out of build.log
-npm run runner-checks  # 31 — 0049 + 0059, BEHAVIOURAL. The ceiling AND the cage
 npm run buildability-checks # 73 — what reading generated code can prove. CANARIED
                        #   against run 7450ad44 in BOTH states: reports the repo that
                        #   failed `next build`, silent on the same repo three lines later
                        #   — and against 764fce10, which BUILT GREEN and rendered
                        #   unstyled, silent once the shadcn half a CLI writes is back
 npm run bundle-checks  # 28 — multi-file output: path escape, dangling <script src>
-npm run runner-checks  # 20 — 0049, BEHAVIOURAL. The ceiling AND the cage, and a
-                       #   forged runner claim proving it buys nothing
-npm run factory-checks # 27 — now includes the writes that silently did nothing
-                       #   until 0051. Counts rowCount, not just absence of error
+                       #   NOTE: `runner-checks` was listed here TWICE, counted 31
+                       #   and 20, and neither named a command that exists — the
+                       #   suite was deleted with the runner on 2026-08-09. Both
+                       #   entries removed 2026-08-13. RUNNER.md §0 is the record of
+                       #   why, and cloudflare-runner.md §6 Phase 2 says it has to be
+                       #   written again rather than un-skipped
 npm run provenance-checks # 16 — 0061, BEHAVIOURAL and rolled back. Karant's own
                        #   output is never quotable; a client's document is untouched;
                        #   a banner in the LAST chunk still un-quotes the whole
