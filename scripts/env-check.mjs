@@ -177,6 +177,28 @@ if (!prodRef) {
   pass("rls-test production guard", `prod is ${prodRef}; DIRECT_URL is ${urlRef} — rls-test will refuse prod outright`);
 }
 
+/*
+  KARANT_TEST_DB_URL is a GitHub Actions SECRET NAME, not a local variable.
+
+  Nothing in this repository reads process.env.KARANT_TEST_DB_URL. It appears
+  only in .github/workflows/ci.yml, job `rls`, as secrets.KARANT_TEST_DB_URL ->
+  DIRECT_URL. So a value set in .env.local is inert: the destructive suite reads
+  DIRECT_URL and will happily run against whatever THAT points at, while the
+  person who set it believes they have aimed it somewhere.
+
+  That is the failure shape this project keeps paying for — configuration that
+  looks set and is not read. Reported only when present; a blank is the correct
+  state and needs no line.
+*/
+if (env("KARANT_TEST_DB_URL")) {
+  skip(
+    "KARANT_TEST_DB_URL",
+    "set locally, and NOTHING READS IT. It is a GitHub Actions secret name (ci.yml maps it to\n" +
+      "DIRECT_URL for the `rls` job). Locally, rls-test reads DIRECT_URL — so this value aims\n" +
+      "nothing anywhere. Delete the line, and point DIRECT_URL at the project you mean.",
+  );
+}
+
 // ── Things that must never appear ──────────────────────────────────────────
 const forbidden = ["SUPABASE_SERVICE_ROLE_KEY", "DATABASE_URL"];
 const present = forbidden.filter((k) => env(k));
