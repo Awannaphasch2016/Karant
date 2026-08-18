@@ -1,4 +1,5 @@
 import { AI_DRAFT_BANNER, AI_DRAFT_BANNER_BUILT } from "../ai/draft-banner.ts";
+import { BUILD_LOG_NAME } from "./formats.ts";
 
 /**
  * The shape of the folder a run hands over.
@@ -240,7 +241,7 @@ export function noteHeader(note: RepoNote, built: boolean): string {
  * not a passing build, and the honest default is the one that claims least.
  */
 export function summariseBuildLog(log: string): RepoBuild {
-  const base = { logFile: "build.log" as const };
+  const base = { logFile: BUILD_LOG_NAME };
 
   const exited = log.match(/\[karant\] build exited (-?\d+)/);
   if (exited) {
