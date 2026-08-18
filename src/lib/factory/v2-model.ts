@@ -39,6 +39,36 @@
  * screen rather than presented as read from the source.
  */
 
+import { V2_BUNDLE_SYSTEM } from "./v2-bundle";
+
+
+/**
+ * How a V2 write identifies itself in `run_events.payload` and `ai_settings`.
+ *
+ * Spelled out in six places in `factory-v2/actions.ts`, three of them inside a
+ * `payload` object — where a typo does not fail, it just produces an event that
+ * no query for V2 will ever return. The audit trail would look thinner than the
+ * run actually was, and nothing would say why.
+ *
+ * It is also the `component_id` `ai_settings` keys the per-org model choice on,
+ * so the same string decides which model a station calls.
+ */
+export const V2_SOURCE = "factory_v2";
+
+
+/**
+ * The two `workflow_artifacts.stage` values V2 writes by number rather than
+ * through `gateForStation()`.
+ *
+ * `stage` is the FACTORY's gate, 1–8. V2 has eleven stations and no gates, so
+ * where a V2 row lands is a mapping decision, not a lookup — and both of these
+ * were bare numerals at four call sites, including a `.neq("stage", 7)` whose
+ * whole job is to keep the archive out of its own contents. Get that number
+ * wrong and the ZIP packs the previous ZIP, which succeeds.
+ */
+export const DELIVERABLE_STAGE = 4;  // gate 4 Build — where Execute's files sit
+export const ARCHIVE_STAGE = 7;      // gate 7 Document — the handed-over folder
+
 export const FUNCTION_IDS = [
   "trigger",
   "perceive",
@@ -317,3 +347,142 @@ export function stationOfNote(filename: string): number {
   const m = filename.match(/^station-(\d{2})-/);
   return m ? Number(m[1]) : 0;
 }
+
+/**
+ * =============================================================================
+ * WHAT EACH STATION IS ASKED TO DO
+ * =============================================================================
+ *
+ * Moved here from `factory-v2/actions.ts` on 2026-08-09 so that ONE file answers
+ * both halves of "what is this production line": which stations it walks, and
+ * what each of those stations is told. They were two files, and changing a
+ * line's behaviour meant knowing which.
+ *
+ * -----------------------------------------------------------------------------
+ * KEYED BY STATION, NOT BY LINE — AND THAT IS AN OPEN DESIGN QUESTION
+ * -----------------------------------------------------------------------------
+ *
+ * Every line shares these. `incident_response`'s Evaluate is byte-identical to
+ * `code_review`'s Evaluate, and it is arguable they should not be.
+ *
+ * Keying them by line INSTEAD would be worse, not better: ten lines use
+ * `interpret` and nine of them want the same words, so a per-line table is nine
+ * copies to keep in step and one place for them to drift apart. The shape that
+ * would actually work is an OVERRIDE — the station brief by default, and a line
+ * naming its own only where it differs.
+ *
+ * That is not built, deliberately. It needs three decisions nobody has made:
+ * whether an override may replace the brief or only append to it, whether
+ * `guards` must prove every override names a station the line actually uses,
+ * and whether the override belongs in this file or in the database beside the
+ * `runs.workflow_row` CHECK that already governs which lines exist.
+ *
+ * -----------------------------------------------------------------------------
+ * THESE ARE STRINGS, AND THE BUNDLER IS WHY THEY CAN LIVE HERE
+ * -----------------------------------------------------------------------------
+ *
+ * This module is imported by `FactoryV2.tsx`, which is `"use client"`. Prompts
+ * are not secrets, but shipping four kilobytes of them to every browser would
+ * be waste. They are plain `const` exports with no side effects, so they
+ * tree-shake out of the client bundle — verified after the move by grepping the
+ * built client chunks for a distinctive phrase rather than assuming.
+ */
+/** What each station is asked to do. Keyed by station id, not by number. */
+export const STATION_BRIEF: Record<string, string> = {
+  interpret:
+    "State what is actually being asked for, in your own words. Then list every place the request is ambiguous or under-specified, as questions a person must answer. Do not resolve them yourself.",
+  reconstruct:
+    "Assemble the context this work would sit in: the stack implied, the conventions, and what it would touch. Name what you are assuming.",
+  evaluate:
+    "Weigh the request against goals, constraints and risk. Say what is in scope, what is out, and what is risky and why.",
+  decide:
+    "Propose one approach, and say plainly what you are choosing NOT to do, with the trade-off behind each choice.",
+  plan:
+    "Break the approach into ordered steps somebody else could carry out and check. Each step needs a visible finish condition.",
+  /*
+    Execute does NOT use this table. It goes through `V2_BUNDLE_SYSTEM`, because
+    its output is not prose — it is a file list that has to survive
+    `validateBundle` and land in R2 as separate objects.
+
+    Its OWN prompt, not the Factory's. `BUNDLE_SYSTEM` forbids a build step,
+    which is right for a document opened from `file://` and wrong for a
+    repository somebody clones — and reusing it is why a brief asking for
+    Next.js produced plain HTML. See v2-bundle.ts.
+  */
+  verify:
+    "Check the artifact against the request. List what you verified BY READING, and separately list what cannot be verified without running it.",
+  confirm:
+    "Summarise what would ship, and what a person is accepting by approving it. Be specific about what remains unproven.",
+};
+
+export const STATION_SYSTEM = [
+  "You are one station in a human-supervised workflow. You do one station's work and stop.",
+  "",
+  "You produce DRAFTS. You have no filesystem, no shell and no network: you cannot run, build,",
+  "install, deploy or test anything, and no test has been executed. Never write that something",
+  // guard-allow:no-overclaim — this is the SYSTEM PROMPT forbidding the phrase.
+  "works, passes, is tested, or is production-ready. Say what you wrote and what remains unproven.",
+  "",
+  "Be concise and concrete. A person is reading this to make a decision, not to be reassured.",
+].join("\n");
+
+/*
+  =============================================================================
+  EXECUTE LOOPS ON ITSELF
+  =============================================================================
+
+  The source model marks EXECUTE — and only Execute — as recursive. It is the
+  one station that is not finished when it has produced something once: a
+  repository is built by adding to it.
+
+  ---------------------------------------------------------------------------
+  THE DANGEROUS PART IS NOT THE LOOP, IT IS THE STOPPING
+  ---------------------------------------------------------------------------
+
+  A loop that cannot tell progress from motion will run until the budget is
+  gone, producing plausible variations of the same thing. `0001` anticipated
+  this and the columns have been sitting unused ever since:
+
+      open_items    jsonb not null default '[]'
+      no_progress_iterations int not null default 0
+
+  with the comment "Loop detector. The model may CLOSE an item but may not edit
+  or remove one."
+
+  ---------------------------------------------------------------------------
+  THAT INVARIANT IS ENFORCED BY THE SHAPE, NOT BY A CHECK
+  ---------------------------------------------------------------------------
+
+  The list lives on the run. The model never receives it as editable text — it
+  is shown ids and asked which it CLOSED, plus any new work it discovered. There
+  is no field through which it could reword an item or make one vanish, so the
+  rule holds because the contract offers no way to break it. A check would have
+  to be remembered; a shape cannot be forgotten.
+
+  Progress is therefore decidable: an iteration that closed nothing made none.
+  Two of those in a row and the run stops and raises an `ask` with
+  `reason = 'loop'` — a value 0001 defined for this and nothing has used.
+
+  The FIRST iteration is exempt: it has nothing to close because it is what
+  creates the list.
+*/
+
+export const EXECUTE_SYSTEM = [
+  V2_BUNDLE_SYSTEM,
+  "",
+  "THIS STATION RUNS MORE THAN ONCE. Return the JSON object described above with",
+  "two extra keys:",
+  "",
+  '  "closed": string[]  — ids of the open items you FINISHED this turn.',
+  '  "open":   string[]  — work that remains, one short line each. New only.',
+  "",
+  "You are shown the open items by id. You cannot reword one and you cannot",
+  "delete one: close it, or leave it. Claiming to have closed something you did",
+  "not is the one failure this design cannot detect, and a person is reading the",
+  "list.",
+  "",
+  "Return the COMPLETE file set every turn, not a patch. Files you do not",
+  "mention are dropped.",
+  "",
+  "When nothing remains, return an empty `open`.",
+].join("\n");

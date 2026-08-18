@@ -79,3 +79,4 @@ prompt/*.html
 # Issue attachments: PNGs pasted into tracker threads. They belong to the issue,
 # not the repository — the uploader in #20 exists so they stop living on disk.
 issue-image/
+prompt/
