@@ -38,17 +38,8 @@ that drifts downward is a suite quietly losing checks and looks identical on the
 page.** Regenerate this block from a run; do not hand-edit it.
 
 The same session found a fourth, and it is not safe in either direction:
-`rls-test` was described throughout this repository as **16 invariants** while
-the file defines **23**. **Closed in three steps, and the shape of them is worth
-keeping.** The counts were corrected here, in `README.md`, `CLAUDE.md` and
-`PHASE-1.md` on 2026-08-04 — paper only. The seven that had never executed were
-run on 2026-08-06: **23/23**, S1 below. And on 2026-08-13 the last places still
-saying 16 were fixed: `.github/workflows/ci.yml`'s job **name**, which is what
-shows on every PR check list, its skip warning, and the "only 16 have ever been
-run" sentences in `README.md` and `PHASE-1.md` that the 08-06 run had made stale
-in the opposite direction. A number can be wrong for two days because nobody ran
-it, then wrong again for a week because somebody did.
-See `README.md` §"Running the isolation suite" and S1 below.
+`rls-test` is described throughout this repository as **16 invariants**, and the
+file defines **23**. See `README.md` §"Running the isolation suite" and S1 below.
 
 **Nine boxes remain, and not one is blocked on code that can be written and
 verified today:**
@@ -892,22 +883,15 @@ target's ref instead of merely being non-empty.
       13, 14 and 15 red. Invariant 15 gained an `is_agent()` assertion because
       without it the test passed vacuously against a completely dead mechanism.
 
-      ⚠ **This 16/16 was the last recorded run of the suite, and it was not the
-      whole suite.** Seven more invariants were added afterwards without a
+      ⚠ **This 16/16 is the last recorded run of the suite, and it is no longer
+      the whole suite.** Seven more invariants were added afterwards without a
       recorded run — 17–19 the chunk writer (idempotent · refuses bad input ·
       respects tenancy), 20–21 the coverage gate (four states · respects
       tenancy), 22–23 classification as a security operation. `main()` awaits
-      `t1` … `t23`, so a clean run prints **23/23**. Found 2026-08-04; the count
-      was corrected in `README.md`, `CLAUDE.md` and `PHASE-1.md` in the same
-      change, and this line is left at 16/16 because that is what was measured on
-      the date shown.
-
-      **CLOSED 2026-08-06 — 23/23, with 17–23 executed for the first time.** See
-      §"Invariants 17–23 have now been run" below for the output and the
-      before/after census. Two days sat between the count being corrected on
-      paper and the checks actually running, and that gap is the entire
-      distinction this warning existed to draw: correcting a number is not
-      running a test.
+      `t1` … `t23`, so a clean run now prints **23/23**; nothing in this
+      repository has ever printed it. Found 2026-08-04; the count was corrected
+      in `README.md`, `CLAUDE.md` and `PHASE-1.md` in the same change, and this
+      line is left at 16/16 because that is what was measured on the date shown.
 - [x] **S1 item 8 — `usage_ledger` writes with `idempotency_key`.**
       `record_usage()` in `0010`, `src/lib/usage/ledger.ts` app side.
       `usage_ledger` has no INSERT policy for anyone, so the writer is SECURITY
