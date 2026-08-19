@@ -168,3 +168,4 @@ fs.writeFileSync(OUT, injected, 'utf8')
 console.log('wrote', OUT)
 console.log('bytes', injected.length, '(' + (injected.length / 1048576).toFixed(2) + ' MB)')
 console.log('mermaid blocks:', (injected.match(/<pre class="mermaid">/g) || []).length)
+ 
