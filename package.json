@@ -94,6 +94,7 @@
     "v2-loop-checks": "node --no-warnings scripts/s9-v2-loop-checks.mts"
   },
   "dependencies": {
+    "@assistant-ui/react": "^0.15.15",
     "@next/env": "^15.1.0",
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.111.0",
