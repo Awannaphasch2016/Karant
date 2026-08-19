@@ -93,14 +93,44 @@ const ANON =
  * and says what to do, because a config error that names itself costs minutes
  * and one that does not costs weeks.
  */
+/*
+ * KARANT_MCP_TOKEN — the self-service credential, and the one to use.
+ *
+ * `krnt_v1.<base64url>` wrapping a refresh token and the connection id it was
+ * issued against. Unlike an access token it does not expire: this server mints
+ * a fresh JWT from it about once an hour and reports back to Karant each time,
+ * which is what makes "Revoke" on the MCP Integration page reach a machine
+ * nobody can walk over to. 0039.
+ *
+ * KARANT_MCP_ACCESS_TOKEN remains for the hand-pasted route. It still works and
+ * it still dies after an hour — see the warning printed at startup.
+ */
+const PACKED = process.env.KARANT_MCP_TOKEN?.trim()
 const TOKEN = process.env.KARANT_MCP_ACCESS_TOKEN?.trim()
 const CLI_TOKEN = process.env.SUPABASE_ACCESS_TOKEN?.trim()
 
-if (!SUPABASE_URL || !TOKEN || !ANON) {
+/** Unwrap `krnt_v1.<base64url({r,c})>`. Never throws; the caller reports. */
+function unpackKarantToken(raw) {
+  if (!raw?.startsWith('krnt_v1.')) return { error: 'it does not start with krnt_v1.' }
+  try {
+    const json = Buffer.from(raw.slice('krnt_v1.'.length), 'base64url').toString('utf8')
+    const { r, c } = JSON.parse(json)
+    if (typeof r !== 'string' || typeof c !== 'string' || !r || !c) {
+      return { error: 'the decoded token is missing its refresh token or connection id' }
+    }
+    return { refreshToken: r, connectionId: c }
+  } catch {
+    return { error: 'the value after krnt_v1. is not valid base64url JSON — a truncated copy looks exactly like this' }
+  }
+}
+
+if (!SUPABASE_URL || (!TOKEN && !PACKED) || !ANON) {
   const missing = [
     !SUPABASE_URL && 'NEXT_PUBLIC_SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL)',
     !ANON && 'NEXT_PUBLIC_SUPABASE_ANON_KEY (or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)',
-    !TOKEN && 'KARANT_MCP_ACCESS_TOKEN — a signed-in user access token, no fallback exists',
+    !TOKEN && !PACKED &&
+      'KARANT_MCP_TOKEN — issue one on the MCP Integration page in Karant.\n' +
+      '    (KARANT_MCP_ACCESS_TOKEN, a raw user access token, is still accepted and still expires hourly.)',
   ].filter(Boolean)
 
   const hint = !TOKEN && CLI_TOKEN
@@ -162,9 +192,41 @@ function extractUserJwt(raw) {
   return { jwt }
 }
 
-const extracted = extractUserJwt(TOKEN)
+/*
+ * Two credentials, one of which is a JWT and one of which is not.
+ *
+ * The packed token is unwrapped and NOT validated as a JWT — it does not
+ * contain one. Validating it as though it did is how the old code path would
+ * have rejected the new credential with a message about dot-separated parts.
+ */
+const extracted = PACKED ? unpackKarantToken(PACKED) : extractUserJwt(TOKEN)
 
-if (extracted.error || !extracted.jwt || extracted.jwt.startsWith('sbp_') || extracted.jwt.split('.').length !== 3) {
+if (PACKED && extracted.error) {
+  console.error(
+    `KARANT_MCP_TOKEN is not a Karant connection token.
+  ${extracted.error}
+
+` +
+    `Issue one on the MCP Integration page in Karant and copy the whole value.`,
+  )
+  process.exit(1)
+}
+
+if (!PACKED) {
+  /*
+    The old credential still works and is still a trap: when it expires every
+    tool answers with NO ROWS rather than an error, which reads as an empty
+    corpus rather than a dead token. Measured 2026-08-06 — 2,485 minutes dead,
+    six of ten checks failing, and nothing anywhere saying why.
+  */
+  console.error(
+    'Karant MCP: using KARANT_MCP_ACCESS_TOKEN, which expires in about an hour. ' +
+    'When it does, every tool answers with NO ROWS rather than an error, which ' +
+    'reads as an empty corpus. Issue a KARANT_MCP_TOKEN on the MCP Integration page.',
+  )
+}
+
+if (!PACKED && (extracted.error || !extracted.jwt || extracted.jwt.startsWith('sbp_') || extracted.jwt.split('.').length !== 3)) {
   const why = extracted.error
     ? extracted.error
     : extracted.jwt.startsWith('sbp_')
@@ -222,9 +284,139 @@ function decodeRole(key) {
   }
 }
 
+/*
+ * THE SESSION, AND WHY IT REPORTS IN.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY THIS SERVER TALKS TO KARANT AND NOT ONLY TO SUPABASE
+ * ---------------------------------------------------------------------------
+ *
+ * A refresh token can mint access tokens against Supabase forever, with no
+ * involvement from Karant at all. That is convenient and it is exactly why the
+ * heartbeat exists: a credential nobody can call back is a credential nobody
+ * can revoke. So every refresh is followed by `mcp_heartbeat()`, which
+ *
+ *   · returns `revoked` and a `reason` — and this process exits when it sees
+ *     true, so "Revoke" on the MCP Integration page, or an expiry the owner
+ *     chose when they created the connection (0054), reaches a laptop in
+ *     another country within one refresh interval. The reason decides which
+ *     sentence is printed, because "revoked" is the wrong word for a timer;
+ *   · carries the ROTATED refresh token back, because Supabase issues a new one
+ *     on every grant and a stale stored copy would leave the owner unable to
+ *     end the session they are looking at;
+ *   · stamps `last_used_at`, which is how an unrecognised session becomes
+ *     visible to the person who owns it.
+ *
+ * It FAILS CLOSED. A heartbeat that cannot be delivered stops the server rather
+ * than letting it run unsupervised on a token that may already be revoked —
+ * the opposite of the old behaviour, where an expired token produced a server
+ * that answered every question with silence.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY `accessToken` AND NOT A STATIC HEADER
+ * ---------------------------------------------------------------------------
+ *
+ * `global.headers` is captured once at construction. supabase-js calls
+ * `accessToken()` per request instead, so a token that rotates mid-session is
+ * picked up without rebuilding the client or restarting anything.
+ */
+const REFRESH_MARGIN_MS = 120_000
+
+let session = PACKED
+  ? { jwt: null, expiresAt: 0, refreshToken: extracted.refreshToken, connectionId: extracted.connectionId }
+  : { jwt: USER_JWT, expiresAt: Number.POSITIVE_INFINITY, refreshToken: null, connectionId: null }
+
+function stop(reason) {
+  console.error(`Karant MCP stopping: ${reason}`)
+  process.exit(1)
+}
+
+async function heartbeat(jwt, connectionId, refreshToken) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/mcp_heartbeat`, {
+    method: 'POST',
+    headers: {
+      apikey: ANON,
+      Authorization: `Bearer ${jwt}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ p_connection_id: connectionId, p_refresh_token: refreshToken }),
+  })
+  if (!res.ok) throw new Error(`heartbeat returned ${res.status}`)
+  const rows = await res.json()
+  const row = rows?.[0]
+
+  /*
+    An unknown or deleted connection reports stopped — see 0039. `reason`
+    arrived in 0054 and an older database will not send it; defaulting to
+    'revoked' keeps the previous wording rather than printing `undefined` at
+    somebody, and only the wording is at stake because `stopped` is what acts.
+  */
+  return { stopped: row?.revoked !== false, reason: row?.reason ?? 'revoked' }
+}
+
+/*
+  WHY A REASON AND NOT ONE SENTENCE.
+
+  This used to print "this connection has been revoked" for every stop. Told to
+  somebody whose 90 days ran out, that sends them to an administrator to ask
+  what they did wrong — about a connection that behaved exactly as they set it
+  up to. A stop is not an accusation, and the three causes are genuinely
+  different actions for the reader to take.
+*/
+const STOP_REASON = {
+  revoked: 'this connection has been revoked. Issue a new one on the MCP Integration page.',
+  expired:
+    'this connection has reached the expiry it was created with. Nothing is wrong with it — ' +
+    'issue a new one on the MCP Integration page, and choose a longer period if you want.',
+  unknown:
+    'Karant does not recognise this connection. It may have been deleted, or the credential ' +
+    'may belong to a different Karant deployment. Issue a new one on the MCP Integration page.',
+}
+
+async function currentJwt() {
+  if (session.jwt && Date.now() < session.expiresAt - REFRESH_MARGIN_MS) return session.jwt
+  if (!session.refreshToken) return session.jwt
+
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+    method: 'POST',
+    headers: { apikey: ANON, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: session.refreshToken }),
+  })
+  if (!res.ok) {
+    stop(
+      `the connection could not be refreshed (${res.status}). It may have been revoked, ` +
+      `or the token may belong to a different Supabase project. Issue a new one on the ` +
+      `MCP Integration page.`,
+    )
+  }
+  const data = await res.json()
+  if (!data.access_token || !data.refresh_token) stop('the refresh response carried no session')
+
+  session = {
+    ...session,
+    jwt: data.access_token,
+    /* `expires_in` is seconds and Supabase currently sends 3600. */
+    expiresAt: Date.now() + Number(data.expires_in ?? 3600) * 1000,
+    refreshToken: data.refresh_token,
+  }
+
+  let beat
+  try {
+    beat = await heartbeat(session.jwt, session.connectionId, session.refreshToken)
+  } catch (err) {
+    stop(`Karant could not be reached to confirm this connection is still allowed (${err.message}).`)
+  }
+  if (beat.stopped) stop(STOP_REASON[beat.reason] ?? STOP_REASON.revoked)
+
+  return session.jwt
+}
+
 const db = createClient(SUPABASE_URL, ANON, {
-  /* USER_JWT, not TOKEN: the raw variable may have been the cookie blob. */
-  global: { headers: { Authorization: `Bearer ${USER_JWT}` } },
+  /*
+    A rotating token needs a callback; a pasted one does not move, so it is
+    returned as-is and the server behaves exactly as it did before.
+  */
+  accessToken: () => currentJwt(),
   auth: { persistSession: false, autoRefreshToken: false },
 })
 
@@ -735,6 +927,488 @@ server.registerTool(
       `Findable immediately by lexical search · it joins dense search once the worker embeds it`,
     )
   },
+)
+
+
+// --- the factory -----------------------------------------------------------
+//
+// Four READ-ONLY tools. Nothing here starts a run, opens a gate, or spends a
+// penny, and that is a decision rather than an omission: gates exist so a
+// person presses them, and an assistant that could press them would route
+// around the one property the Software Factory is built on.
+//
+// They inherit RLS and the agent cage untouched, so a junior's client sees a
+// junior's runs — the same narrowing every other tool here gets for free.
+
+server.registerTool(
+  'karant_list_runs',
+  {
+    title: 'What is on the factory floor',
+    description:
+      'List Software Factory runs and the gate each one is waiting at. Call this when the ' +
+      'user asks what is in progress, what is waiting on them, or what a project has ' +
+      'produced. NOTHING ADVANCES ON ITS OWN — a run sits at its gate until a person ' +
+      'presses Continue in Karant, and this tool cannot press it.',
+    inputSchema: {
+      state: z
+        .enum(['live', 'finished', 'all'])
+        .optional()
+        .describe('Default `live` — queued, running or waiting. `finished` is done/failed.'),
+    },
+  },
+  async ({ state }) => {
+    const wanted = state ?? 'live'
+    const live = ['queued', 'running', 'blocked_ask']
+
+    let q = db
+      .from('runs')
+      .select('id, status, workflow_row, prompt, spend_usd, budget_usd, created_at, projects(name)')
+      .order('last_event_at', { ascending: false })
+      .limit(40)
+    if (wanted === 'live') q = q.in('status', live)
+    if (wanted === 'finished') q = q.not('status', 'in', `(${live.join(',')})`)
+
+    const { data, error } = await q
+    if (error) return fail(`Query failed: ${error.message}`)
+    if (!data?.length) {
+      return text(
+        wanted === 'live'
+          ? 'Nothing is on the floor. That is an absence of RUNS, not an absence of work — ' +
+            'a run starts from a project in Karant.'
+          : 'No finished runs.',
+      )
+    }
+
+    /* The gate is the LATEST row, never max(stage): a run sent back from a
+       failed Validate is at 3, not still at the furthest gate it reached. */
+    const ids = data.map((r) => r.id)
+    const { data: gates } = await db
+      .from('run_gates')
+      .select('run_id, stage')
+      .in('run_id', ids)
+      .order('id', { ascending: false })
+    const gateOf = new Map()
+    for (const g of gates ?? []) if (!gateOf.has(g.run_id)) gateOf.set(g.run_id, g.stage)
+
+    const NAMES = ['draft', 'review', 'prebuild', 'build', 'validate', 'release', 'document', 'monitor']
+    const lines = data.map((r) => {
+      const stage = gateOf.get(r.id) ?? 1
+      return (
+        `${r.id}\n` +
+        `  ${r.projects?.name ?? '—'} · ${r.workflow_row ?? 'no line'} · ${r.status}\n` +
+        `  gate ${stage}/8 ${NAMES[stage - 1] ?? '?'} · $${Number(r.spend_usd ?? 0).toFixed(4)} of $${Number(r.budget_usd ?? 0).toFixed(2)}\n` +
+        `  ${nfc(String(r.prompt ?? '')).slice(0, 160)}`
+      )
+    })
+    return text(`${data.length} run(s)\n\n${lines.join('\n\n')}`)
+  },
+)
+
+server.registerTool(
+  'karant_list_requirements',
+  {
+    title: 'Clause to requirement to test, for one run',
+    description:
+      'For a Software Factory run: what the client documents OBLIGE, quoted verbatim with ' +
+      'the file each quote came from, and the acceptance test written for each. This is the ' +
+      'chain an acceptance review asks for. A requirement with no test is a GAP and is ' +
+      'reported as one — never omit those when summarising.',
+    inputSchema: {
+      run_id: z.string().uuid().describe('From karant_list_runs.'),
+    },
+  },
+  async ({ run_id }) => {
+    const { data: reqs, error } = await db
+      .from('run_requirements')
+      .select('id, ref, title, quote, area, citations')
+      .eq('run_id', run_id)
+      .order('id')
+    if (error) return fail(`Query failed: ${error.message}`)
+    if (!reqs?.length) {
+      return text(
+        'No requirements were traced for this run. That is an absence of EVIDENCE, not an ' +
+          'absence of obligation — the documents that would state them may not be indexed.',
+      )
+    }
+
+    const { data: tests } = await db
+      .from('run_tests')
+      .select('requirement_id, ref, title, expected, result')
+      .eq('run_id', run_id)
+      .order('id')
+    const forReq = new Map()
+    for (const t of tests ?? []) {
+      forReq.set(t.requirement_id, [...(forReq.get(t.requirement_id) ?? []), t])
+    }
+
+    let uncovered = 0
+    const blocks = reqs.map((r) => {
+      const mine = forReq.get(r.id) ?? []
+      if (!mine.length) uncovered++
+      const src = Array.isArray(r.citations) ? r.citations[0] : null
+      return (
+        `${r.ref} — ${r.title}${r.area ? ` [${r.area}]` : ''}\n` +
+        `  source: ${src?.filename ?? 'unknown'}${typeof src?.page === 'number' ? `, page ${src.page + 1}` : ''}\n` +
+        /* Verbatim, in its own language. A translated quote cannot be matched
+           against the file on disk, and cite.ts would drop it anyway. */
+        `  quote: ${nfc(String(r.quote))}\n` +
+        (mine.length
+          ? mine.map((t) => `  ${t.ref} [${t.result}] ${t.title}\n    expected: ${t.expected ?? ''}`).join('\n')
+          : '  NO TEST — nobody has proposed a way to demonstrate this obligation')
+      )
+    })
+
+    return text(
+      `${reqs.length} requirement(s), ${tests?.length ?? 0} test(s), ${uncovered} with no test.\n\n` +
+        `${blocks.join('\n\n')}\n\n` +
+        'Every quote above is verbatim from a file the client supplied. Reproduce it exactly ' +
+        'and never translate it.',
+    )
+  },
+)
+
+server.registerTool(
+  'karant_get_test_results',
+  {
+    title: 'Which tests have actually been run, and by what',
+    description:
+      'Verdicts for a run\'s acceptance tests, naming the machine that reported each one. ' +
+      'KARANT DOES NOT EXECUTE ANYTHING: a verdict of `not_run` means nothing has run it, and ' +
+      'a pass means a runner outside Karant reported a pass. Never describe a passing suite ' +
+      'as proof the software is correct, or that a contract clause is satisfied.',
+    inputSchema: {
+      run_id: z.string().uuid().describe('From karant_list_runs.'),
+    },
+  },
+  async ({ run_id }) => {
+    const { data, error } = await db
+      .from('run_tests')
+      .select('ref, title, result, ran_at, ran_by, output_excerpt')
+      .eq('run_id', run_id)
+      .order('id')
+    if (error) return fail(`Query failed: ${error.message}`)
+    if (!data?.length) return text('This run has no acceptance tests.')
+
+    const counts = data.reduce((acc, t) => ({ ...acc, [t.result]: (acc[t.result] ?? 0) + 1 }), {})
+    const summary = Object.entries(counts)
+      .map(([k, n]) => `${n} ${k}`)
+      .join(' · ')
+
+    const lines = data.map(
+      (t) =>
+        `${t.ref} [${t.result}] ${t.title}` +
+        (t.ran_by ? `\n  reported by ${t.ran_by}${t.ran_at ? ` at ${t.ran_at}` : ''}` : '') +
+        (t.output_excerpt ? `\n  ${String(t.output_excerpt).slice(0, 200)}` : ''),
+    )
+
+    const nothingRan = data.every((t) => t.result === 'not_run')
+    return text(
+      `${data.length} test(s): ${summary}\n\n${lines.join('\n')}\n\n` +
+        (nothingRan
+          ? 'NONE of these have been run. Karant wrote them and cannot execute them — a person ' +
+            'or a runner outside Karant has to. Do not report them as evidence of anything working.'
+          : 'A verdict above was reported by the machine named beside it. Karant did not run it ' +
+            'and cannot verify what that machine reported.'),
+    )
+  },
+)
+
+server.registerTool(
+  'karant_find_precedent',
+  {
+    title: 'Has this question been decided before',
+    description:
+      'Search past decisions across this client for one already made about a similar question. ' +
+      'Call this BEFORE proposing an approach: a decision the team already took, and the reason ' +
+      'they took it, outranks a fresh suggestion. Returns nothing when there is no precedent, ' +
+      'which is an answer — not a reason to invent one.',
+    inputSchema: {
+      question: z.string().min(3).describe('The decision being faced, in plain words.'),
+      limit: z.number().int().min(1).max(20).optional(),
+    },
+  },
+  async ({ question, limit }) => {
+    /* `decisions_question_trgm` is a FUZZY CANDIDATE index and nothing more:
+       pg_trgm cannot tell Thai tone marks apart — similarity('ค่า','ค้า') is
+       1.0, and those are different words. So this proposes candidates for a
+       person to read; it never claims a match. */
+    const { data, error } = await db
+      .from('decisions')
+      .select('id, question, decision, rationale, decided_at, project_id')
+      .ilike('question', `%${nfc(question).slice(0, 60)}%`)
+      .order('decided_at', { ascending: false })
+      .limit(limit ?? 5)
+
+    if (error) return fail(`Query failed: ${error.message}`)
+    if (!data?.length) {
+      return text(
+        `No past decision matches "${question}".\n\n` +
+          'That is an absence of PRECEDENT, not permission to invent one. Say plainly that the ' +
+          'team has not decided this before, and put the choice to a person.',
+      )
+    }
+
+    const lines = data.map(
+      (d) =>
+        `${d.decided_at ?? 'undated'}\n` +
+        `  Q: ${nfc(String(d.question))}\n` +
+        `  A: ${nfc(String(d.decision ?? ''))}\n` +
+        (d.rationale ? `  why: ${nfc(String(d.rationale)).slice(0, 300)}` : ''),
+    )
+    return text(
+      `${data.length} possible precedent(s), newest first.\n\n${lines.join('\n\n')}\n\n` +
+        'Matched by text similarity, which cannot tell Thai tone marks apart — read them before ' +
+        'relying on one.',
+    )
+  },
+)
+
+// ===========================================================================
+// PROMPTS
+// ===========================================================================
+//
+// A prompt is a message TEMPLATE the client offers a person — `/karant:name` in
+// Claude Code. It is not a tool: it executes nothing, reaches no database, and
+// can do nothing the eleven tools above cannot already do.
+//
+// ---------------------------------------------------------------------------
+// SO WHY HAVE THEM
+// ---------------------------------------------------------------------------
+//
+// Because the ORDER the tools are called in is the product, and nothing in the
+// tool surface enforces it. `karant_check_coverage` runs before retrieval on
+// purpose — a system that searches first and checks second will always find a
+// reason to answer — but a client is free to skip straight to `karant_search`,
+// find three plausible passages, and write a confident paragraph. Every tool
+// behaved. The answer is still the failure this product exists to prevent.
+//
+// A prompt is where that order is written down, once, in the place a person
+// actually starts from.
+//
+// ---------------------------------------------------------------------------
+// NONE OF THEM CAN OPEN A GATE
+// ---------------------------------------------------------------------------
+//
+// Same rule as the tools, for the same reason: gates exist so that a PERSON
+// presses them, and a slash command that opened one would route around the only
+// property the Software Factory is built on. There is no tool to start a run,
+// so there is nothing for a prompt to ask for — but `mcp-checks` asserts the
+// prompt surface as a SET anyway, so adding one becomes a decision somebody
+// argues rather than a line somebody slips in.
+//
+// Each body carries the honesty rules with it. A person reading an answer in
+// Claude Desktop cannot see CLAUDE.md, and the model producing it will not have
+// read this file.
+
+const PROJECT_ARG =
+  'Optional. A project name or fragment. Names are Thai and rarely typed ' +
+  'exactly, so anything close is fine — the model resolves it first.'
+
+server.registerPrompt(
+  'answer_from_corpus',
+  {
+    title: 'Answer from the documents, or say what is missing',
+    description:
+      'Ask a question and get an answer that resolves to a clause in a real file — or a ' +
+      'plain statement that no document in scope says it. Runs the coverage gate first.',
+    argsSchema: { question: z.string().min(1), project: z.string().optional() },
+  },
+  ({ question, project }) => ({
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text:
+            `Answer this question from our client's documents:\n\n${question}\n\n` +
+            (project ? `Limit it to the project matching: ${project}\n\n` : '') +
+            'Work in this order, and do not skip step 1.\n\n' +
+            '1. karant_check_coverage. The gate runs BEFORE retrieval on purpose: a system\n' +
+            '   that searches first and checks second will always find a reason to answer.\n' +
+            '2. karant_search for the passages. If the project was named loosely, resolve it\n' +
+            '   with karant_list_projects first.\n' +
+            '3. karant_get_document when a snippet is ambiguous and you need it in order.\n\n' +
+            'Then give exactly one of three answers, never a fourth:\n\n' +
+            '  ANSWERED  The documents state it. Quote the clause VERBATIM, in the language\n' +
+            '            of the document, and name the file and page.\n' +
+            '  SILENT    Relevant documents are indexed and do not address it. Say so.\n' +
+            '  ABSENT    What would answer this was never uploaded. NAME the file missing.\n\n' +
+            'Never translate a quotation. A translated quote cannot be matched against the\n' +
+            'file it came from, so it stops being evidence. Translate your own prose if the\n' +
+            'reader wants that; reproduce the clause exactly.\n\n' +
+            'Reporting absence of a CLAUSE as absence of an OBLIGATION is the worst output\n' +
+            'this product can produce. If the documents impose no duty, say the documents\n' +
+            'are silent — not that there is no duty.',
+        },
+      },
+    ],
+  }),
+)
+
+server.registerPrompt(
+  'what_is_missing',
+  {
+    title: 'What would we need before we could answer this?',
+    description:
+      'Run the coverage gate and report which documents are absent, without answering the ' +
+      'question. Use before promising a client an answer.',
+    argsSchema: { question: z.string().min(1), project: z.string().optional() },
+  },
+  ({ question, project }) => ({
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text:
+            `Do NOT answer this question. Find out whether it CAN be answered:\n\n${question}\n\n` +
+            (project ? `Project: ${project}\n\n` : '') +
+            'Call karant_check_coverage, and report:\n\n' +
+            '  · what the gate found, and what it did not\n' +
+            '  · the specific files that would answer this and are not in the corpus —\n' +
+            '    by name, so somebody can go and look for them\n' +
+            '  · whether the corpus is silent (indexed and says nothing) or absent\n' +
+            '    (nothing relevant was ever uploaded). Those are different problems with\n' +
+            '    different owners.\n\n' +
+            'If the gate says the question is answerable, say so and stop. Someone asked what\n' +
+            'is missing, not for the answer.',
+        },
+      },
+    ],
+  }),
+)
+
+server.registerPrompt(
+  'prior_decision',
+  {
+    title: 'Has the team already decided this?',
+    description:
+      'Search recorded decisions and precedent before re-deciding something. Reports the ' +
+      'reason given at the time, not just the outcome.',
+    argsSchema: { question: z.string().min(1) },
+  },
+  ({ question }) => ({
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text:
+            `Before anyone decides this again, find out whether it was already decided:\n\n${question}\n\n` +
+            'Call karant_find_precedent, then karant_get_decisions if you need the fuller\n' +
+            'record. Report the decision AND the reason given at the time — a decision\n' +
+            'without its rationale cannot be reconsidered, only obeyed or ignored.\n\n' +
+            'Precedent is matched by text similarity, and trigram similarity CANNOT tell\n' +
+            'Thai tone marks apart: `ค่า` (cost) and `ค้า` (trade) score identically. Read\n' +
+            'each candidate before relying on it.\n\n' +
+            'If nothing matches, say the team has not decided this before and put the choice\n' +
+            'to a person. An absence of precedent is not permission to invent one.',
+        },
+      },
+    ],
+  }),
+)
+
+server.registerPrompt(
+  'trace_requirement',
+  {
+    title: 'Clause to requirement to test, for one run',
+    description:
+      'Show what a factory run claims to build, traced back to the clause each requirement ' +
+      'came from, with every quotation verbatim.',
+    argsSchema: { run: z.string().min(1) },
+  },
+  ({ run }) => ({
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text:
+            `Trace the requirements for this run: ${run}\n\n` +
+            'Use karant_list_runs to resolve it if that is not an id, then\n' +
+            'karant_list_requirements.\n\n' +
+            'For each requirement, show the chain: the clause it came from (quoted exactly,\n' +
+            'with its file), the requirement derived from it, and the tests attached.\n\n' +
+            'Then say plainly which requirements are traced to a clause and which are\n' +
+            'PROPOSED — a requirement nobody can point to a clause for is our suggestion,\n' +
+            'not the client\'s obligation, and typesetting the two the same way is how a\n' +
+            'suggestion becomes something somebody invoices for.',
+        },
+      },
+    ],
+  }),
+)
+
+server.registerPrompt(
+  'test_status',
+  {
+    title: 'Which tests have actually run, and where',
+    description:
+      'Report test results for a run, naming the machine and commit behind each verdict, ' +
+      'and stating plainly what a pass does and does not prove.',
+    argsSchema: { run: z.string().min(1) },
+  },
+  ({ run }) => ({
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text:
+            `Report the test results for this run: ${run}\n\n` +
+            'Call karant_get_test_results.\n\n' +
+            'Karant executes nothing. Anything that ran, ran on a runner Karant does not\n' +
+            'control and cannot audit, so every verdict is a REPORT and must be attributed:\n' +
+            'name the machine, the commit and the time.\n\n' +
+            'Say "not_run" as what it is — nobody has run it — never as a neutral state.\n\n' +
+            'And be exact about what a pass proves. It proves THOSE TESTS PASSED. It does\n' +
+            'not prove the software is correct, and it does not prove the TOR is satisfied.\n' +
+            'Whether a test faithfully tests the clause it was derived from is a human\n' +
+            'judgement nobody has made yet.\n\n' +
+            /*
+              The banned phrase appears below as the thing NOT to write — the same
+              construction CLAUDE.md uses in its own table. Removing it would leave
+              the instruction without the counter-example that makes it land.
+            */
+            'Write "14 of 14 passed on runner hq-01, commit a3f2c91" — never "all tests pass".', // guard-allow:no-overclaim
+        },
+      },
+    ],
+  }),
+)
+
+server.registerPrompt(
+  'orient_project',
+  {
+    title: 'Bring me up to speed on a project',
+    description:
+      'What this project is, what is indexed, what is missing, and what has already been ' +
+      'decided. For picking up work somebody else started.',
+    argsSchema: { project: z.string().optional() },
+  },
+  ({ project }) => ({
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text:
+            (project
+              ? `Bring me up to speed on the project matching: ${project}\n\n`
+              : 'Bring me up to speed on what I can reach here.\n\n') +
+            'Call karant_whoami and karant_list_projects first. What you can see is narrowed\n' +
+            'by role and clearance, so an empty result may mean "not permitted" rather than\n' +
+            '"not there" — and saying the second when the first is true is a lie a person\n' +
+            'will act on. Report which it is.\n\n' +
+            'Then cover: how much of the corpus is indexed, what karant_get_decisions already\n' +
+            'records, and what is on the factory floor via karant_list_runs.\n\n' +
+            'Finish with what you could NOT establish. A briefing that only contains what was\n' +
+            'easy to find reads exactly like a complete one.',
+        },
+      },
+    ],
+  }),
 )
 
 // ---------------------------------------------------------------------------

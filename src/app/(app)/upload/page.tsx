@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentOrg } from "@/lib/org/current";
 import { UploadPanel } from "./UploadPanel";
 import { getT } from "@/lib/i18n/dictionary";
 
@@ -20,13 +21,20 @@ export default async function UploadPage() {
   const supabase = await createClient();
   const t = await getT();
 
-  const { data: whoami } = await supabase.rpc("karant_whoami");
-  const me = whoami?.[0];
+  /* Row zero until 2026-08-06 — see src/lib/org/config.ts. */
+  const { current: me } = await getCurrentOrg();
   if (!me) redirect("/onboarding");
 
+  /*
+    SCOPED TO ONE ORG, and it was not before. RLS limits this to projects the
+    reader may see, so the unfiltered list was never a leak — it was every org's
+    projects in one picker, with nothing on screen saying which was which. Two
+    orgs with a project called "Phase 2" would render two identical options.
+  */
   const { data: projects } = await supabase
     .from("projects")
     .select("id, name")
+    .eq("org_id", me.org_id)
     .order("name");
 
   return (

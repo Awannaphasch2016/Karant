@@ -268,12 +268,13 @@ else {
   check said so accurately on every run for three days while three S6 acceptance
   boxes sat marked "needs a human at a keyboard".
 
-  `mcp/index.mjs` now reads `KARANT_MCP_ACCESS_TOKEN`, with NO fallback to this
-  variable — it refuses to start rather than reach for a credential that cannot
-  work. So the two are separate and each is checked for the shape it needs:
+  `mcp/index.mjs` has NO fallback to this variable — it refuses to start rather
+  than reach for a credential that cannot work. There are now THREE, and none
+  falls back to another:
 
     SUPABASE_ACCESS_TOKEN     the CLI's management PAT — db:types, db:push
-    KARANT_MCP_ACCESS_TOKEN   a signed-in user's access_token — the MCP server
+    KARANT_MCP_TOKEN          krnt_v1.… issued on /mcp — preferred, never expires
+    KARANT_MCP_ACCESS_TOKEN   a user's access_token, ~1 hour — legacy fallback
 */
 if (!mcpToken) {
   skip(
@@ -286,7 +287,7 @@ if (!mcpToken) {
     "SUPABASE_ACCESS_TOKEN",
     `${redact(mcpToken, 8)} — a MANAGEMENT PAT, which is exactly what this variable is for.\n` +
       "Serves `npm run db:types` and `db:push`. The MCP server no longer reads it: since\n" +
-      "2026-08-04 it takes KARANT_MCP_ACCESS_TOKEN, checked separately below.",
+      "takes KARANT_MCP_TOKEN, or KARANT_MCP_ACCESS_TOKEN — both checked below.",
   );
 } else {
   const c = decodeJwt(mcpToken);
@@ -303,7 +304,7 @@ if (!mcpToken) {
         `role=${c.role} — a USER token, but this variable is now the CLI's alone.`,
         "`npm run db:types` expects an sbp_ PAT and will fall back to DIRECT_URL, which starts",
         "a Docker container this project does not have. A user token belongs in",
-        "KARANT_MCP_ACCESS_TOKEN.",
+        "KARANT_MCP_ACCESS_TOKEN — or better, issue a KARANT_MCP_TOKEN on /mcp.",
       ].join("\n"),
     );
   }
@@ -318,10 +319,60 @@ if (!mcpToken) {
   key or wrong key type", which describes signature verification and names no
   cause. Four attempts went past before the claims were simply read.
 */
+/*
+  KARANT_MCP_TOKEN — the credential a person issues for themselves on `/mcp`.
+
+  Checked BEFORE the legacy one, because its presence changes what a stale
+  KARANT_MCP_ACCESS_TOKEN means. Failing on an expired legacy token while a
+  working connection sits beside it would send someone to fix a variable
+  nothing reads.
+
+  The contents are deliberately NOT decoded past the shape. It wraps a live
+  refresh token, and a check that printed any of it — even redacted — would put
+  a credential in a terminal scrollback for no diagnostic gain. Shape, and the
+  connection id, are enough to tell a truncated paste from a real one.
+*/
+const packed = env("KARANT_MCP_TOKEN");
+
+if (!packed) {
+  skip(
+    "KARANT_MCP_TOKEN",
+    "blank — issue one on the MCP Integration page in the app. Without it the MCP\n" +
+    "server falls back to KARANT_MCP_ACCESS_TOKEN, which expires hourly and fails\n" +
+    "SILENTLY: every tool returns no rows, which reads as an empty corpus.",
+  );
+} else if (!packed.startsWith("krnt_v1.")) {
+  fail(
+    "KARANT_MCP_TOKEN",
+    [
+      "does not start with krnt_v1. — this is not a Karant connection token.",
+      "Issue one on the MCP Integration page and copy the whole value.",
+    ].join("\n"),
+  );
+} else {
+  let unpacked = null;
+  try {
+    unpacked = JSON.parse(Buffer.from(packed.slice("krnt_v1.".length), "base64url").toString("utf8"));
+  } catch {
+    /* handled below */
+  }
+  if (!unpacked || typeof unpacked.r !== "string" || typeof unpacked.c !== "string") {
+    fail(
+      "KARANT_MCP_TOKEN",
+      [
+        "the part after krnt_v1. does not decode to a connection.",
+        "A TRUNCATED copy looks exactly like this — copy the whole value.",
+      ].join("\n"),
+    );
+  } else {
+    pass("KARANT_MCP_TOKEN", `connection ${unpacked.c.slice(0, 8)}… — does not expire, revocable on /mcp`);
+  }
+}
+
 const userToken = env("KARANT_MCP_ACCESS_TOKEN");
 
 if (!userToken) {
-  skip("KARANT_MCP_ACCESS_TOKEN", "blank — only the MCP server and `npm run mcp-checks` need it.");
+  skip("KARANT_MCP_ACCESS_TOKEN", "blank — superseded by KARANT_MCP_TOKEN.");
 } else if (userToken.startsWith("sbp_")) {
   fail(
     "KARANT_MCP_ACCESS_TOKEN",
@@ -349,10 +400,29 @@ if (!userToken) {
       ].join("\n"),
     );
   } else if (uc.exp && uc.exp * 1000 < Date.now()) {
-    fail(
-      "KARANT_MCP_ACCESS_TOKEN",
-      `EXPIRED ${new Date(uc.exp * 1000).toISOString()} — Supabase access tokens last about an hour.`,
-    );
+    /*
+      Expired — and whether that MATTERS depends on whether anything still reads
+      it. `mcp/index.mjs` prefers KARANT_MCP_TOKEN and only falls back to this,
+      so with a connection present this is dead configuration rather than a
+      broken one. Reporting it as a failure would send someone to refresh a
+      variable nothing uses, which is how a check trains people to ignore it.
+    */
+    const when = new Date(uc.exp * 1000).toISOString();
+    if (packed) {
+      skip(
+        "KARANT_MCP_ACCESS_TOKEN",
+        `expired ${when}, and UNUSED — KARANT_MCP_TOKEN takes precedence. Safe to delete this line.`,
+      );
+    } else {
+      fail(
+        "KARANT_MCP_ACCESS_TOKEN",
+        [
+          `EXPIRED ${when} — Supabase access tokens last about an hour.`,
+          "It will NOT error at runtime: every tool returns no rows, which an AI client",
+          "reports as an empty corpus. Issue a KARANT_MCP_TOKEN on /mcp instead.",
+        ].join("\n"),
+      );
+    }
   } else {
     const mins = uc.exp ? Math.round((uc.exp * 1000 - Date.now()) / 60000) : null;
     pass("KARANT_MCP_ACCESS_TOKEN", `role=${uc.role}${mins !== null ? ` · expires in ${mins} min` : ""}`);

@@ -83,6 +83,28 @@ export function translateWith(locale: Locale, key: string, vars?: Record<string,
   return typeof hit === "string" ? interpolate(hit, vars) : key;
 }
 
+/**
+ * A DATA VALUE'S LABEL, falling back to the value ITSELF.
+ *
+ * CLAUDE.md: "Data values are not labels … An unknown value prints RAW rather
+ * than a guessed translation: an unlisted status is a schema change, and
+ * inventing wording for it would hide that."
+ *
+ * `translateWith` returns the KEY when a translation is missing, which is right
+ * for a UI string — `projects.title` on screen names what is absent. It is
+ * wrong for a data value: `asks.decisionPoint.some_new_thing` tells a reader
+ * nothing, where `some_new_thing` tells them a value exists that this build
+ * has never heard of, which is the fact worth knowing.
+ */
+export function labelOrRaw(
+  t: Translate,
+  key: string,
+  raw: string,
+): string {
+  const hit = t(key);
+  return hit === key ? raw : hit;
+}
+
 /** For a server component: `const t = await getT()`. */
 export async function getT(): Promise<Translate> {
   const locale = await getLocale();

@@ -383,14 +383,25 @@ const svgCss = `
 </style>
 `
 
-// The source declares no charset — as an artifact the platform's skeleton
-// supplies one, but this standalone file is served bare. Without it a browser
-// falls back to cp1252 and every UTF-8 multi-byte character shatters
-// ("·" -> "Â·", "—" -> "â€”", and Thai becomes unreadable).
-const charset = '<meta charset="utf-8">\n'
+/*
+  DECLARE THE ENCODING, OR EVERY EM DASH BECOMES THREE CHARACTERS.
+
+  These files are written UTF-8 and handed to somebody as a FILE. Opened from
+  disk with no charset declared, a browser falls back to the locale default —
+  measured as windows-1252 on this machine — and `—`, `·`, `⚠` and every Thai
+  glyph render as mojibake. `karant-flow.html` had been doing it since it was
+  first built: its title read "Karant â€" Application Flow".
+
+  It cannot be fixed in the source files, because this tool concatenates them
+  and the first bytes of the output are what a browser sniffs. Served over HTTP
+  a correct `Content-Type` header would hide it, which is exactly why it went
+  unnoticed — the failure only appears on the route these documents are actually
+  delivered by, which is somebody double-clicking the file.
+*/
+const head = '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
 
 const injected =
-  charset + escapeMermaidBlocks(src) + svgCss +
+  head + escapeMermaidBlocks(src) + svgCss +
   '\n\n<script>\n' + mermaidJs + '\n</' + 'script>\n' +
   '<script>\n' + boot + '\n</' + 'script>\n'
 

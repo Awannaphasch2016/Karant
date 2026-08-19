@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentOrg } from "@/lib/org/current";
 import { getT } from "@/lib/i18n/dictionary";
 import { canCreateProject, seesWholeOrg } from "@/lib/auth/clearance";
 import { NewProjectForm, type ClientOption } from "./NewProjectForm";
@@ -73,8 +74,8 @@ export default async function ProjectsPage({
   const t = await getT();
   const supabase = await createClient();
 
-  const { data: whoami } = await supabase.rpc("karant_whoami");
-  const me = whoami?.[0];
+  /* Row zero until 2026-08-06 — see src/lib/org/config.ts. */
+  const { current: me } = await getCurrentOrg();
 
   // The layout already redirects when this is missing. Guarding again rather
   // than asserting: a page that throws on a null row is a 500 where a sentence
@@ -105,9 +106,16 @@ export default async function ProjectsPage({
           .from("projects")
           .select("id, name, slug, status, client_id, contract_value_thb, created_at")
     )
+      /*
+        SCOPED TO ONE ORG, and it was not before. RLS limits these to projects
+        the reader may see, so the unfiltered list was never a leak — it was
+        every org's projects on one page, counted against one PROJECT_LIMIT,
+        so a second org could push the first's projects off the end of the list.
+      */
+      .eq("org_id", me.org_id)
       .order("created_at", { ascending: false })
       .limit(PROJECT_LIMIT + 1),
-    supabase.from("clients").select("id, name").order("name"),
+    supabase.from("clients").select("id, name").eq("org_id", me.org_id).order("name"),
   ]);
 
   if (projectsError) {

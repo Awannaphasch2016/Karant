@@ -85,3 +85,59 @@ export async function bootstrapOrg(name: string): Promise<BootstrapResult> {
     message: t("onboardingError.slugCollision", { attempts: SLUG_ATTEMPTS }),
   };
 }
+
+export type JoinResult = { ok: true } | { ok: false; message: string };
+
+/**
+ * Ask to join an organisation you were told the slug of.
+ *
+ * ---------------------------------------------------------------------------
+ * THE ANSWER IS THE SAME WHETHER OR NOT THAT ORGANISATION EXISTS
+ * ---------------------------------------------------------------------------
+ *
+ * `org_request_join()` returns `sent` for a slug that resolves and for one that
+ * does not, and this passes that through unchanged. One Karant deployment serves
+ * many software houses, so a form that said "no such organisation" would answer
+ * "who else buys this product" to anyone willing to type. The approval queue
+ * absorbs a lucky guess: a pending row an admin does not recognise, which they
+ * deny.
+ *
+ * Same discipline as `requestPasswordReset` — one answer on the success path,
+ * not conditional on anything the database knows about who exists.
+ */
+export async function requestJoin(slug: string, note: string): Promise<JoinResult> {
+  const t = await getT();
+  const wanted = slug.trim();
+  if (!wanted) return { ok: false, message: t("onboarding.join.slugRequired") };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("org_request_join", {
+    p_slug: wanted,
+    p_note: note.trim() || undefined,
+  });
+  if (error) return { ok: false, message: t("onboarding.join.failed", { error: error.message }) };
+
+  const status = (data as { status: string }[] | null)?.[0]?.status ?? "sent";
+  switch (status) {
+    case "sent":
+      return { ok: true };
+    case "already_member":
+      return { ok: false, message: t("onboarding.join.alreadyMember") };
+    case "not_signed_in":
+      return { ok: false, message: t("onboarding.join.notSignedIn") };
+    default:
+      return { ok: false, message: t("onboarding.join.refused") };
+  }
+}
+
+/** Take it back. The only write the RLS policy allows on this table. */
+export async function withdrawJoinRequest(requestId: string): Promise<JoinResult> {
+  const t = await getT();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("org_join_requests")
+    .update({ state: "withdrawn" })
+    .eq("id", requestId);
+  if (error) return { ok: false, message: t("onboarding.join.failed", { error: error.message }) };
+  return { ok: true };
+}

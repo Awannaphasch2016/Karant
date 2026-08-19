@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentOrg } from "@/lib/org/current";
 import { MemberRow } from "../MemberRow";
+import { AddMemberForm } from "../AddMemberForm";
+import { JoinRequests, type JoinRequestRow } from "../JoinRequests";
 import { ROLE_LADDER, CLEARANCE, roleEntry } from "@/lib/auth/clearance";
 import { getT } from "@/lib/i18n/dictionary";
 
@@ -30,16 +33,25 @@ export default async function MembersPage() {
   const supabase = await createClient();
   const t = await getT();
 
-  const { data: whoami } = await supabase.rpc("karant_whoami");
-  const me = whoami?.[0];
+  /* Row zero until 2026-08-06 — see src/lib/org/config.ts. */
+  const { current: me } = await getCurrentOrg();
 
   // Courtesy, not enforcement — org_member_list() returns nothing for anyone
   // else even with this removed.
   if (!me?.can_manage_people) redirect("/projects");
 
-  const [{ data: members }, { data: projects }] = await Promise.all([
+  const [{ data: members }, { data: projects }, { data: joinRequests }] = await Promise.all([
     supabase.rpc("org_member_list"),
     supabase.from("projects").select("id, name").order("name"),
+    /*
+      A function, not a table read: 0007 restricts `profiles` to people who
+      already share an org with you, and a pending requester by definition does
+      not — so the email an approver needs to recognise them by is unreachable
+      through PostgREST. `org_pending_join_requests()` is gated on the same
+      predicate as approving, so seeing the queue and acting on it are one
+      permission rather than two.
+    */
+    supabase.rpc("org_pending_join_requests", { p_org_id: me.org_id }),
   ]);
 
   const rows = members ?? [];
@@ -92,6 +104,13 @@ export default async function MembersPage() {
           </>
         )}
       </p>
+
+      <JoinRequests
+        requests={(joinRequests ?? []) as unknown as JoinRequestRow[]}
+        myClearance={myRank}
+      />
+
+      <AddMemberForm orgId={me.org_id as string} myClearance={myRank} />
 
       {/* --- who is who, at a glance -------------------------------------- */}
       <div className="flex gap-2 flex-wrap mb-4">

@@ -14,7 +14,7 @@ import { createInterface } from "node:readline";
  *   - "The server works in Claude Code **and** one non-Anthropic client"
  *
  * The Inspector is a desktop GUI, so nothing automated can tick that box. But
- * the substance underneath it — do the seven tools exist, and does each answer
+ * the substance underneath it — do the tools exist, and does each answer
  * when called — is testable, and until it is tested the Inspector run is a
  * debugging session rather than a confirmation.
  *
@@ -76,14 +76,33 @@ const allowWrite = process.argv.includes("--write");
 /** Recognisable, so a note that survives a crash can be found and removed. */
 const NOTE_SUBJECT = "MCP wire probe";
 
-const token = (process.env.KARANT_MCP_ACCESS_TOKEN ?? "").trim();
+/*
+  THIS SUITE PREFERRED THE CREDENTIAL THAT EXPIRES, AND SAID SO OUT LOUD.
+
+  It read only `KARANT_MCP_ACCESS_TOKEN` — a raw access token that lasts about
+  an hour — reported on it in the preamble, and told anyone who failed to go
+  and set MORE of it. CLAUDE.md says the opposite and gives the reason: an
+  expired access token does not error, it returns EMPTY, so an AI client
+  reports a fully indexed corpus as having no documents.
+
+  `mcp/index.mjs` has preferred `KARANT_MCP_TOKEN` since 0039. The suite that
+  checks it had not caught up, so it kept steering people back to the one that
+  dies overnight. Corrected 2026-08-07.
+*/
+const connToken = (process.env.KARANT_MCP_TOKEN ?? "").trim();
+const legacyToken = (process.env.KARANT_MCP_ACCESS_TOKEN ?? "").trim();
+const usingConnection = connToken.startsWith("krnt_v1.");
+
+/* What the SERVER will actually use, which is what this suite must report on. */
+const token = usingConnection ? connToken : legacyToken;
 const cliToken = (process.env.SUPABASE_ACCESS_TOKEN ?? "").trim();
 const looksManagement = token.startsWith("sbp_");
-const looksJwt = token.split(".").length === 3;
+const looksJwt = !usingConnection && token.split(".").length === 3;
 
 console.log(
-  `  KARANT_MCP_ACCESS_TOKEN: ${
-    !token ? "\x1b[31mnot set\x1b[0m"
+  `  ${usingConnection ? "KARANT_MCP_TOKEN" : "KARANT_MCP_ACCESS_TOKEN"}: ${
+    usingConnection ? "\x1b[32ma krnt_v1 connection — refreshes itself, does not expire\x1b[0m"
+    : !token ? "\x1b[31mnot set\x1b[0m"
     : looksManagement ? "\x1b[33msbp_… — a MANAGEMENT API token, not a user JWT\x1b[0m"
     : looksJwt ? "\x1b[32ma JWT\x1b[0m"
     : "\x1b[33man unrecognised shape\x1b[0m"
@@ -224,7 +243,9 @@ try {
   if (exited) {
     console.log(`  \x1b[33mSKIP\x1b[0m  the server refused to start — nothing was tested\n\n${exited}\n`);
     console.log(
-      "  Set KARANT_MCP_ACCESS_TOKEN to a signed-in user's access_token and re-run:\n" +
+      "  Issue a connection on /mcp and set KARANT_MCP_TOKEN to the krnt_v1 token.\n" +
+      "  It refreshes itself; an access token lasts about an hour and then returns\n" +
+      "  EMPTY rather than erroring, which reads as a corpus with no documents.\n" +
       "    Supabase Dashboard, or DevTools > Application > Cookies >\n" +
       "    sb-<project-ref>-auth-token  ->  access_token\n",
     );
@@ -240,7 +261,13 @@ try {
   notify("notifications/initialized");
 
   /* --- 2. the seven tools -------------------------------------------------- */
-  const EXPECTED = [
+  /*
+    S6's original seven, plus the four the Software Factory added. Listed
+    apart because they answer different questions of this suite: the first
+    seven are what S6 promised, and a regression in one of those is a broken
+    acceptance box. The factory four are newer and READ-ONLY BY DESIGN.
+  */
+  const S6_SEVEN = [
     "karant_whoami",
     "karant_list_projects",
     "karant_check_coverage",
@@ -249,15 +276,123 @@ try {
     "karant_get_document",
     "karant_add_note",
   ];
+  const FACTORY_FOUR = [
+    "karant_list_runs",
+    "karant_list_requirements",
+    "karant_get_test_results",
+    "karant_find_precedent",
+  ];
+  const EXPECTED = [...S6_SEVEN, ...FACTORY_FOUR];
 
   const listed = await rpc("tools/list");
   const tools = ((listed.result as { tools?: { name: string }[] })?.tools ?? []).map((t) => t.name);
-  check("tools/list returns exactly the seven tools", tools.length === 7, `${tools.length}: ${tools.join(", ")}`);
+  check("tools/list returns exactly the expected tools",
+    tools.length === EXPECTED.length, `${tools.length}: ${tools.join(", ")}`);
+
+  /*
+    NOT A COUNT — a set. An added tool and a renamed one both change the number
+    by zero, and this is the surface an AI client is handed: a tool that quietly
+    disappeared would present as the assistant deciding not to answer.
+  */
+  const unexpected = tools.filter((t) => !EXPECTED.includes(t));
+  check("...and nothing this suite has never heard of",
+    unexpected.length === 0, unexpected.join(", ") || "no strangers");
+
+  /*
+    THE FACTORY TOOLS ARE READ-ONLY, AND THAT IS THE POINT.
+
+    Gates exist so a person presses them. A tool that could start a run or open
+    a gate would let an assistant route around the one property the Software
+    Factory is built on — so the absence of `karant_start_run` and
+    `karant_open_gate` is asserted rather than assumed. Adding either is a
+    design decision, and this is where it gets argued.
+  */
+  const FORBIDDEN = ["karant_start_run", "karant_open_gate", "karant_advance_gate", "karant_dispatch"];
+  const present = FORBIDDEN.filter((t) => tools.includes(t));
+  check("no tool can start a run or open a gate",
+    present.length === 0,
+    present.join(", ") || "a gate is opened by a human, or it is not opened");
   check(
     "every tool S6 names is present, by name",
     EXPECTED.every((t) => tools.includes(t)),
-    EXPECTED.filter((t) => !tools.includes(t)).join(", ") || "all seven",
+    EXPECTED.filter((t) => !tools.includes(t)).join(", ") || `all ${EXPECTED.length}`,
   );
+
+  /* --- 2b. the PROMPT surface ---------------------------------------------
+     A prompt is a message template, so it executes nothing and cannot reach
+     the database. What it CAN do is tell a model which order to work in, and
+     that order is the product: `karant_check_coverage` runs before retrieval
+     because a system that searches first and checks second will always find a
+     reason to answer. A prompt that dropped that step would look identical
+     from the outside and quietly undo the gate.
+
+     Asserted as a SET, for the same reason the tools are: a renamed or
+     vanished prompt changes the count by zero, and the person who lost their
+     `/karant:answer_from_corpus` will conclude the server is broken rather
+     than that somebody edited it.
+  */
+  const EXPECTED_PROMPTS = [
+    "answer_from_corpus",
+    "what_is_missing",
+    "prior_decision",
+    "trace_requirement",
+    "test_status",
+    "orient_project",
+  ];
+
+  const promptList = await rpc("prompts/list");
+  const prompts = ((promptList.result as { prompts?: { name: string }[] })?.prompts ?? [])
+    .map((x) => x.name);
+
+  check("prompts/list returns exactly the expected prompts",
+    prompts.length === EXPECTED_PROMPTS.length, `${prompts.length}: ${prompts.join(", ")}`);
+  check("...and nothing this suite has never heard of",
+    prompts.filter((x) => !EXPECTED_PROMPTS.includes(x)).length === 0,
+    prompts.filter((x) => !EXPECTED_PROMPTS.includes(x)).join(", ") || "no strangers");
+  check("every prompt is present, by name",
+    EXPECTED_PROMPTS.every((x) => prompts.includes(x)),
+    EXPECTED_PROMPTS.filter((x) => !prompts.includes(x)).join(", ")
+      || `all ${EXPECTED_PROMPTS.length}`);
+
+  /*
+    A prompt cannot open a gate because no TOOL can — but a prompt that ASKS for
+    one would ship instructions telling a model to reach for something that does
+    not exist, and the first person to read the failure would file it as a bug
+    against the server rather than as the refusal it is.
+  */
+  const promptBodies: string[] = [];
+  for (const name of prompts) {
+    const got = await rpc("prompts/get", {
+      name,
+      /* Both argument names used across the six. Extra arguments are ignored;
+         a missing REQUIRED one is an error, which is why both are always sent. */
+      arguments: { question: "probe", project: "probe", run: "probe" },
+    });
+    const msgs = (got.result as { messages?: { content?: { text?: string } }[] })?.messages ?? [];
+    const body = msgs.map((m) => m.content?.text ?? "").join("\n");
+    check(`prompts/get ${name} returns a message`, body.length > 0, `${body.length} chars`);
+    promptBodies.push(body);
+  }
+
+  const asksForForbidden = FORBIDDEN.filter((t) => promptBodies.some((b) => b.includes(t)));
+  check("no prompt asks for a tool that could start a run or open a gate",
+    asksForForbidden.length === 0,
+    asksForForbidden.join(", ") || "a gate is opened by a human, or it is not opened");
+
+  /*
+    THE GATE IS NAMED IN THE PROMPTS THAT ANSWER.
+
+    Not in all six — `prior_decision` and `test_status` do not retrieve passages
+    and would be worse for a step that does not apply to them. But a prompt that
+    produces an ANSWER and never mentions the gate has quietly re-ordered the
+    contract, and this is the check that argues about it.
+  */
+  for (const name of ["answer_from_corpus", "what_is_missing"]) {
+    const i = prompts.indexOf(name);
+    check(`${name} calls the coverage gate first`,
+      i >= 0 && promptBodies[i].includes("karant_check_coverage"),
+      i < 0 ? "prompt missing" : "names karant_check_coverage");
+  }
 
   /* --- 3. each tool answers ------------------------------------------------ */
   /*
@@ -401,7 +536,7 @@ try {
       read back out of the tool's own reply rather than guessed, so a change in
       that reply surfaces as "could not clean up" rather than as silent litter.
 
-      The MCP server has no delete tool — `tools/list` returns exactly seven and
+      The MCP server has no delete tool — `tools/list` is asserted as a SET and
       none of them removes anything, which is correct: an AI client should not be
       handed a way to delete a client's documents. So cleanup goes through
       `DIRECT_URL`, the same door `rls-test` and the clearance checks use.
@@ -440,7 +575,7 @@ try {
 
   if (!authenticated) {
     console.log(
-      "\n  \x1b[33mThe seven tools were reached and answered. They answered as NOBODY.\x1b[0m\n" +
+      "\n  \x1b[33mEvery tool was reached and answered. They answered as NOBODY.\x1b[0m\n" +
       "  Every RLS policy resolves `auth.uid()` to null, so empty results here are the\n" +
       "  database being correct, not the server being broken. This run proves the\n" +
       "  transport and the tool surface — it does NOT prove the clearance ladder.",

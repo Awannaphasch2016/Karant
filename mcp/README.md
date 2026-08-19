@@ -52,21 +52,62 @@ psql "$DIRECT_URL" -f ../supabase/seed.sql   # เฉพาะโปรเจก
 
 `DIRECT_URL` ให้ใช้ **session pooler port 5432** ไม่ใช่ transaction pooler 6543
 
-### 3. หา token
+### 3. รับ token
 
 Server ใช้ **token ของผู้ใช้จริง** ไม่ใช่ service role key — เพราะ RLS ต้องทำงาน
 service role มี `BYPASSRLS` ดังนั้นถ้าใช้ policy ทั้งหมดจะถูกข้าม และ MCP server
 จะกลายเป็นช่องโหว่ที่ใหญ่ที่สุดในระบบ
 
-API URL กับ anon key อยู่ที่ Dashboard → Project Settings → API
+API URL กับ publishable key อยู่ที่ Dashboard → Project Settings → API
+
+#### วิธีที่ควรใช้ — สร้างเองจากหน้า MCP Integration
+
+เปิดแอป → เมนู **การเชื่อมต่อ MCP** → ตั้งชื่อการเชื่อมต่อ (เช่น "โน้ตบุ๊กที่ทำงาน")
+→ กรอกรหัสผ่านของคุณอีกครั้ง → กด **สร้างการเชื่อมต่อ**
+
+คุณจะได้ token รูปแบบ `krnt_v1.…` ซึ่ง **แสดงเพียงครั้งเดียว** คัดลอกไปใส่
+`KARANT_MCP_TOKEN` — Karant ไม่ได้เก็บสำเนาที่อ่านย้อนหลังได้ หากทำหาย ให้เพิกถอน
+แล้วสร้างใหม่
+
+สามอย่างที่ต่างจาก token แบบเดิม:
+
+- **ไม่หมดอายุ** server ต่ออายุสิทธิ์เข้าถึงของตัวเองประมาณทุกหนึ่งชั่วโมง
+- **เพิกถอนได้ทีละเครื่อง** กด "เพิกถอน" ในหน้าเดิม เครื่องนั้นจะหยุดทำงานภายในหนึ่ง
+  ชั่วโมง โดยที่คุณไม่ต้องเข้าถึงตัวเครื่องเลย และไม่ทำให้คุณหลุดจากที่อื่น
+- **ใช้สิทธิ์ของคุณเอง** บทบาทและระดับสิทธิ์เดียวกับที่คุณเห็นในเบราว์เซอร์ ถ้าผู้ดูแล
+  เปลี่ยนบทบาทของคุณ การเชื่อมต่อทุกอันเปลี่ยนตามทันที เพราะฐานข้อมูลตัดสินตอนที่มี
+  การค้นหา ไม่ได้ฝังไว้ใน token
+
+**ทำไมต้องกรอกรหัสผ่านอีกครั้ง** ระบบสร้าง *เซสชันแยกต่างหาก* ให้ MCP แทนที่จะใช้
+เซสชันของเบราว์เซอร์ เพราะ Supabase หมุนเวียน refresh token ภายในเซสชันเดียวกัน
+หากใช้ร่วมกัน คุณจะหลุดออกจากเว็บแอปเองในอีกหนึ่งชั่วโมงต่อมา โดยไม่มีอะไรบอกสาเหตุ
+
+**การเชื่อมต่อรายงานกลับมาที่ Karant ทุกครั้งที่ต่ออายุ** นั่นคือเหตุผลที่ "ใช้ล่าสุด"
+เป็นปัจจุบันเสมอ และที่การเพิกถอนไปถึงเครื่องที่คุณไม่ได้ถืออยู่แล้ว หากติดต่อ Karant
+ไม่ได้ server จะ **หยุดทำงาน** แทนที่จะทำงานต่อโดยไม่มีใครกำกับ — ตรงข้ามกับพฤติกรรม
+เดิมที่ token หมดอายุแล้วยังตอบทุกคำถามด้วยผลลัพธ์ว่าง
+
+รายละเอียดใน `supabase/migrations/0039_mcp_connections.sql` และ `0041`
+
+#### วิธีเดิม (ยังใช้ได้) — `KARANT_MCP_ACCESS_TOKEN`
+
+> **อ่านตรงนี้ก่อนเลือกใช้วิธีนี้.** token แบบนี้คือ `access_token` ของผู้ใช้ ซึ่ง
+> **หมดอายุในราวหนึ่งชั่วโมง** และเมื่อหมดอายุ **ไม่มี error ใด ๆ** — server ยังสตาร์ต
+> ได้ tools ยังขึ้นครบเจ็ดตัว และทุกคำถามตอบกลับมาเป็น "ไม่มีข้อมูล" เพราะ RLS กรอง
+> ทุกแถวออก AI client จะรายงานว่า "โครงการนี้ไม่มีเอกสาร" ต่อผู้ใช้อย่างมั่นใจ ทั้งที่
+> คลังเอกสารครบถ้วน
+>
+> วัดจริงเมื่อ 2026-08-06: token ในเครื่องหมดอายุไปแล้ว 2,485 นาที และ
+> `npm run mcp-checks` ล้มเหลว 6 จาก 10 โดยดูเหมือน server พัง
+>
+> เก็บไว้เพื่อความเข้ากันได้กับการตั้งค่าเดิมเท่านั้น สำหรับงานจริงให้ใช้
+> `KARANT_MCP_TOKEN` ด้านบน
 
 สมัครผู้ใช้ที่แอปหรือผ่าน API แล้วผูกเข้า demo org:
 
 ```sql
 select join_demo_org('you@example.com');
 ```
-
-จากนั้นเอา `access_token` มาใส่ `KARANT_MCP_ACCESS_TOKEN` ใน `.env.local`
 
 > **Corrected 2026-08-04 — it is in a COOKIE, not localStorage.**
 >
@@ -75,11 +116,16 @@ select join_demo_org('you@example.com');
 > localStorage is empty and looking there finds nothing.
 >
 > Sign in to the app, then run this in the browser console. It copies the token
-> straight to the clipboard:
+> straight to the clipboard, and handles the chunked form Supabase uses for long
+> sessions (`…-auth-token.0`, `.1`), which the single-cookie pattern misses:
 >
 > ```js
 > copy(JSON.parse(atob(decodeURIComponent(
->   document.cookie.match(/sb-<project-ref>-auth-token=([^;]+)/)[1]
+>   document.cookie.split('; ')
+>     .filter(c => c.startsWith('sb-<project-ref>-auth-token'))
+>     .sort()
+>     .map(c => c.split('=').slice(1).join('='))
+>     .join('')
 > ).replace(/^base64-/, ''))).access_token)
 > ```
 >
@@ -89,27 +135,29 @@ select join_demo_org('you@example.com');
 > project, and every tool then failed with PostgREST's
 > `No suitable key or wrong key type`, which names no cause.
 >
-> Two things that will save you time:
->
-> - **The whole cookie value also works.** `index.mjs` accepts either a bare JWT
->   or the entire `base64-…` blob and pulls `access_token` out of it. What it
->   cannot fix is a TRUNCATED copy — DevTools clips long cookie values in the
->   table view, which is why the console one-liner above is the better route.
-> - **It expires in about an hour.** `npm run env-check` reports how long is
->   left, and refuses a token issued by the wrong project. A stale one does not
->   error loudly: the server starts, the tools answer, and every result is empty.
+> **The whole cookie value also works.** `index.mjs` accepts either a bare JWT or
+> the entire `base64-…` blob and pulls `access_token` out of it. What it cannot
+> fix is a TRUNCATED copy — DevTools clips long cookie values in the table view,
+> which is why the console one-liner above is the better route.
 >
 > `KARANT_MCP_ACCESS_TOKEN` is NOT `SUPABASE_ACCESS_TOKEN`. The latter is the
 > Supabase CLI's management PAT (`sbp_…`) for `db:types` and `db:push`. They
 > shared one name until 2026-08-04, which meant this server could never start.
+> `KARANT_MCP_TOKEN` is a third thing again — a Karant connection token — and
+> none of the three falls back to another, deliberately.
 
 ### 4. ทดสอบก่อนต่อเข้า AI
 
 ```bash
-npm run inspect
+npm run mcp:inspect        # จาก root ของโปรเจกต์
+cd mcp && npm run inspect  # หรือจากในโฟลเดอร์ mcp/
 ```
 
 เปิด MCP Inspector ในเบราว์เซอร์ — กดเรียก tool ทีละตัวดูผลได้ **ทำขั้นนี้ก่อนเสมอ** ดีบั๊กที่นี่ง่ายกว่าไปงมใน Claude Code สิบเท่า
+
+> ทั้งสองคำสั่งมีอยู่จริง แต่คนละที่ — `inspect` อยู่ใน `mcp/package.json` และ
+> `mcp:inspect` อยู่ที่ root เอกสารนี้เคยเขียนแค่ `npm run inspect` เฉย ๆ ซึ่งจะ
+> ล้มเหลวถ้ารันจาก root
 
 ---
 
@@ -136,10 +184,12 @@ npm run inspect
 ```bash
 claude mcp add karant \
   --env NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co \
-  --env NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ... \
-  --env KARANT_MCP_ACCESS_TOKEN=eyJ... \
+  --env NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_... \
+  --env KARANT_MCP_TOKEN=krnt_v1.... \
   -- node D:/github/karant/mcp/index.mjs
 ```
+
+หน้า **การเชื่อมต่อ MCP** ในแอปสร้างคำสั่งนี้ให้พร้อมคัดลอก โดยเติมค่าจริงให้แล้ว
 
 ตรวจด้วย `claude mcp list`
 
@@ -155,8 +205,8 @@ claude mcp add karant \
       "args": ["D:/github/karant/mcp/index.mjs"],
       "env": {
         "NEXT_PUBLIC_SUPABASE_URL": "https://<ref>.supabase.co",
-        "NEXT_PUBLIC_SUPABASE_ANON_KEY": "eyJ...",
-        "KARANT_MCP_ACCESS_TOKEN": "eyJ..."
+        "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_...",
+        "KARANT_MCP_TOKEN": "krnt_v1...."
       }
     }
   }
@@ -170,6 +220,26 @@ claude mcp add karant \
 ### Windsurf / Cline / VS Code
 
 ใช้รูปแบบ `mcpServers` เหมือนกัน ต่างแค่ที่อยู่ไฟล์ config
+
+Cline บน Windows อยู่ที่
+`%APPDATA%\Code\User\globalStorage\saoudrizwan.claude-dev\settings\cline_mcp_settings.json`
+
+อีกวิธีที่สะอาดกว่าคือชี้ไปที่ `.env.local` แทนการใส่ค่าลงใน config โดยตรง — ไม่มี
+ความลับใดอยู่ในไฟล์ config เลย:
+
+```json
+{
+  "mcpServers": {
+    "karant": {
+      "command": "node",
+      "args": ["--env-file=D:/github/karant/.env.local", "D:/github/karant/mcp/index.mjs"]
+    }
+  }
+}
+```
+
+`--env-file` ถูกอ่านตอนโปรเซสเริ่มทำงานเท่านั้น ดังนั้นหลังแก้ `.env.local` ต้องปิด
+เปิด server ใน Cline ใหม่
 
 ---
 
@@ -203,7 +273,9 @@ Server คุยกับ Supabase ด้วย token ของผู้ใช�
 |---|---|
 | host ไม่เห็น server | ใช้ path เต็มของ `node` และของ `index.mjs` — host ไม่ได้ใช้ PATH เดียวกับ terminal คุณ |
 | `Missing config` | env ไม่ได้ถูกส่ง ตรวจ block `env` ใน config |
-| ทุก tool คืนค่าว่าง | token หมดอายุ (ปกติ 1 ชม.) หรือผู้ใช้ยังไม่ได้ผูกกับ org — RLS จะกรองทุกแถวออกเงียบ ๆ ไม่มี error |
+| ทุก tool คืนค่าว่าง | ใช้ `KARANT_MCP_ACCESS_TOKEN` แล้วหมดอายุ (ปกติ 1 ชม.) หรือผู้ใช้ยังไม่ได้ผูกกับ org — RLS กรองทุกแถวออกเงียบ ๆ ไม่มี error **ทางแก้ถาวรคือย้ายไปใช้ `KARANT_MCP_TOKEN`** ซึ่งต่ออายุตัวเองและไม่มีอาการนี้ |
+| server หยุดเอง พร้อมข้อความ `this connection has been revoked` | มีคนกด "เพิกถอน" ในหน้าการเชื่อมต่อ MCP — ตั้งใจให้เป็นแบบนี้ สร้างการเชื่อมต่อใหม่ |
+| server หยุดเอง พร้อมข้อความ `Karant could not be reached` | ติดต่อฐานข้อมูลไม่ได้ตอนต่ออายุ server หยุดแทนที่จะทำงานต่อโดยไม่มีใครกำกับ (fail closed) ตรวจเครือข่ายแล้วเริ่มใหม่ |
 | ค้นภาษาไทยไม่เจอ | เช็คว่า `chunks.text_seg` มีค่า ถ้าเป็น NULL แปลว่า ingest worker ยังไม่ได้ตัดคำ |
 | Claude Desktop ไม่โหลด config | ต้องปิดโปรแกรมให้สนิทก่อนเปิดใหม่ ไม่ใช่แค่ปิดหน้าต่าง |
 
@@ -238,3 +310,28 @@ Server คุยกับ Supabase ด้วย token ของผู้ใช�
 สำหรับ Karant ควรทำ **ทั้งคู่** โดยทำ MCP ก่อน เพราะเป้าหมายที่ตั้งไว้คือ "ใช้ได้กับ AI ทุกตัว" ซึ่ง Skill ทำไม่ได้ แล้วค่อยเพิ่ม Skill ทีหลังเพื่อสอนขั้นตอนการทำงาน เช่น *"ก่อนตอบคำถามเรื่องเงินให้เรียก check_coverage ทุกครั้ง แล้วถ้า ready=false ให้ปฏิเสธพร้อมบอกชื่อไฟล์ที่ขาด"*
 
 ดูตัวอย่าง Skill ที่ `skills/karant-review/SKILL.md`
+
+## The factory tools
+
+Four more, added 2026-08-07 and **all read-only**.
+
+| tool | what it answers |
+|---|---|
+| `karant_list_runs` | what is on the factory floor, and which gate each run waits at |
+| `karant_list_requirements` | clause -> requirement -> test, for one run, with every quote verbatim |
+| `karant_get_test_results` | which tests have actually run, and **which machine reported each verdict** |
+| `karant_find_precedent` | whether the team already decided this, and why |
+
+**None of them can start a run or open a gate, and that is deliberate.** Gates
+exist so a person presses them; a tool that could press one would let an
+assistant route around the one property the Software Factory is built on.
+`mcp-checks` asserts the absence of `karant_start_run` and `karant_open_gate`
+rather than leaving it to be noticed.
+
+Two answer with a caveat attached, because the honest answer needs one:
+
+- `karant_get_test_results` says plainly that `not_run` means nothing has run
+  it, and that a pass was reported by a machine Karant does not control.
+- `karant_find_precedent` matches by text similarity, and `pg_trgm` cannot tell
+  Thai tone marks apart — `similarity('ค่า', 'ค้า')` is 1.0 and those are
+  different words. It proposes candidates; it never claims a match.

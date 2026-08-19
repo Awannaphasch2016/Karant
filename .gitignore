@@ -51,3 +51,32 @@ prompt/*.html
 # Issue attachments: PNGs pasted into tracker threads. They belong to the issue,
 # not the repository — the uploader in #20 exists so they stop living on disk.
 issue-image/
+
+# graphify scratch — intermediate extraction chunks, and two files that embed
+# ABSOLUTE PATHS from whichever machine ran it (`.graphify_python` held
+# C:\Program Files\...\python.exe; `.graphify_detect.json` holds
+# D:\github\karant\... for every file). The skill deletes these at the end of
+# a normal run; they reached git because the last stage was done by hand.
+graphify-out/.graphify_*
+
+# The graph itself is BUILD OUTPUT. It regenerates from the repo on demand, and
+# tracking it added ~3.4 MB to history per run in a diff nobody can review.
+#
+# `manifest.json` is excluded for a different reason, found by opening it: it is
+# keyed by ABSOLUTE paths (`D:\github\karant\...`), so on any other machine —
+# or the same one at a different drive letter — it matches nothing and
+# `--update` re-extracts the whole corpus anyway. It buys no incrementality
+# across a clone and leaks the local layout.
+#
+# GRAPH_REPORT.md and cost.json stay tracked. The report is the part a person
+# actually reads in a diff, and carries no machine paths (checked); cost.json is
+# the cumulative token spend, which is worth keeping honest across runs.
+graphify-out/graph.json
+graphify-out/graph.html
+graphify-out/graph.svg
+graphify-out/graph.graphml
+graphify-out/cypher.txt
+graphify-out/manifest.json
+graphify-out/obsidian/
+
+prompt/

@@ -1,3 +1,5 @@
+import { StopButton } from "./StopButton";
+import { STATION_LABEL_KEYS } from "@/lib/factory/config";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { AutoRefresh } from "./AutoRefresh";
@@ -8,12 +10,7 @@ export const dynamic = "force-dynamic";
 
 // The eleven universal cognitive functions. current_function is a LABEL derived
 // from what a segment produced — it drives this ribbon and authorises nothing.
-const FUNCTION_KEYS = [
-  "agents.function.trigger", "agents.function.perceive", "agents.function.interpret",
-  "agents.function.reconstruct", "agents.function.evaluate", "agents.function.decide",
-  "agents.function.plan", "agents.function.execute", "agents.function.verify",
-  "agents.function.confirm", "agents.function.continue",
-];
+const FUNCTION_KEYS = STATION_LABEL_KEYS;
 
 /**
  * How many runs this page pulls, and how many finished ones it shows.
@@ -157,7 +154,21 @@ function RunCard({ run, t }: { run: any; t: Translate }) {
   const openItems = Array.isArray(run.open_items) ? run.open_items.length : 0;
 
   return (
+    /*
+      The whole card is a link, with Stop lifted OUT of it.
+
+      A button inside an anchor is invalid HTML and behaves differently in every
+      browser — the click either navigates, or stops the run, or both, and which
+      one you get depends on where the pointer landed. So the link wraps the
+      readable part and the control sits beside it.
+    */
     <article className="k-card p-4">
+      <div className="flex items-start justify-between gap-2 flex-wrap mb-1">
+        <Link href={`/agents/${run.id}`} className="text-xs underline k-muted">
+          {t("agents.detail.open")}
+        </Link>
+        <StopButton runId={run.id} status={run.status} />
+      </div>
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap mb-1.5">
