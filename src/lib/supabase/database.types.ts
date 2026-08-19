@@ -185,6 +185,70 @@ export type Database = {
           },
         ]
       }
+      chain_outbox: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          claimed_by: string | null
+          created_at: string
+          failed_at: string | null
+          id: number
+          last_error: string | null
+          org_id: string
+          reason: string
+          run_id: string
+          sent_at: string | null
+        }
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          failed_at?: string | null
+          id?: never
+          last_error?: string | null
+          org_id: string
+          reason: string
+          run_id: string
+          sent_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          failed_at?: string | null
+          id?: never
+          last_error?: string | null
+          org_id?: string
+          reason?: string
+          run_id?: string
+          sent_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chain_outbox_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chain_outbox_org_id_run_id_fkey"
+            columns: ["org_id", "run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "chain_outbox_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chunks: {
         Row: {
           anchor: Json
@@ -1904,6 +1968,7 @@ export type Database = {
         Row: {
           assignee_id: string | null
           budget_usd: number
+          chain_id: string | null
           client_id: string
           created_at: string
           created_by: string | null
@@ -1930,6 +1995,7 @@ export type Database = {
         Insert: {
           assignee_id?: string | null
           budget_usd?: number
+          chain_id?: string | null
           client_id: string
           created_at?: string
           created_by?: string | null
@@ -1956,6 +2022,7 @@ export type Database = {
         Update: {
           assignee_id?: string | null
           budget_usd?: number
+          chain_id?: string | null
           client_id?: string
           created_at?: string
           created_by?: string | null
@@ -2512,6 +2579,21 @@ export type Database = {
       }
       can_manage_permissions: { Args: { check_org: string }; Returns: boolean }
       can_manage_spend: { Args: { check_org: string }; Returns: boolean }
+      chain_outbox_claim: {
+        Args: { p_limit?: number }
+        Returns: {
+          out_attempts: number
+          out_id: number
+          out_org_id: string
+          out_reason: string
+          out_run_id: string
+        }[]
+      }
+      chain_outbox_mark_error: {
+        Args: { p_error: string; p_id: number }
+        Returns: boolean
+      }
+      chain_outbox_mark_sent: { Args: { p_id: number }; Returns: boolean }
       check_coverage: {
         Args: { p_project_id: string }
         Returns: {
@@ -2653,6 +2735,8 @@ export type Database = {
       is_stable_idempotency_key: { Args: { k: string }; Returns: boolean }
       karant_agent_begin: { Args: { p_run_id: string }; Returns: Json }
       karant_captioning_lease: { Args: never; Returns: string }
+      karant_chain_outbox_lease: { Args: never; Returns: string }
+      karant_chain_outbox_max_attempts: { Args: never; Returns: number }
       karant_claims: { Args: never; Returns: Json }
       karant_clearance: { Args: { check_org: string }; Returns: number }
       karant_commercial_doc_types: { Args: never; Returns: string[] }
@@ -2800,6 +2884,11 @@ export type Database = {
         Args: { p_provider: string }
         Returns: boolean
       }
+      reap_orphaned_chains: {
+        Args: { p_idle?: string; p_limit?: number }
+        Returns: number
+      }
+      reap_stale_chain_outbox: { Args: { p_limit?: number }; Returns: number }
       reap_stale_claims: { Args: never; Returns: number }
       reap_stale_runner_jobs: { Args: never; Returns: number }
       record_document_findings: {
