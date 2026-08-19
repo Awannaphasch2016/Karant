@@ -16,6 +16,7 @@ import {
 } from "@/lib/factory/v2-model";
 import { callModel } from "@/lib/ai/client";
 import { resolveModel } from "@/lib/ai/catalogue";
+import { estimateStationUsd } from "@/lib/factory/spend-estimate";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
 import { putArtifact, putBytes, downloadUrl } from "@/lib/factory/engine";
 import { validateBundle, type ProposedFile } from "@/lib/factory/bundle";
@@ -892,23 +893,85 @@ export async function runStation(input: {
     }
   }
 
+  /*
+    THE PROMPT IS BUILT BEFORE THE CALL, NOT INSIDE IT.
+
+    Only so the spend gate below can measure it. Nothing else changed — these
+    are the same two strings that used to be inline arguments.
+  */
+  const system = isExecute
+    ? EXECUTE_SYSTEM + (wantsClaudeMd ? CLAUDE_MD_INSTRUCTION : "")
+    : SYSTEM;
+  const maxTokens = isExecute ? 16000 : 1200;
+  const userContent = isExecute
+    ? "The request:\n" + input.brief + attachmentBlock + "\n\n" + (context ? context + "\n\n" : "") + openBlock
+    : "The request:\n" + input.brief + attachmentBlock + "\n\n" +
+      (context ? context + "\n\n" : "") +
+      "Your station is " + input.station + " — " + stationId + ".\n" + instruction +
+      verifyBlock;
+
+  /*
+    ---------------------------------------------------------------------------
+    THE SPEND GATE. BEFORE THE CALL — a gate consulted afterwards is a log entry.
+    ---------------------------------------------------------------------------
+
+    `runs.budget_usd` was checked above, and it is a PER-RUN fuse. It says
+    nothing about the org: five hundred people each starting runs inside their
+    own $5 ceiling spend an unbounded amount together, and nothing anywhere
+    refuses. `0020` built the ceiling that does — `spend_caps`, `spend_gate`,
+    `orgs.monthly_usd_cap` — and until this call it was reachable from
+    `ocr-run.ts` and `caption-run.ts` and NOWHERE ELSE. `generation` is the
+    expensive kind and it was the one kind not gated.
+
+    Each refusal RETURNS a message rather than throwing, because an unhandled
+    throw in a server action reaches Next as a stack trace where a sentence
+    beside the button belongs.
+
+    FAILING OPEN IS NOT AN OPTION. `ocr-run.ts` says why: spending an unknown
+    amount against an unknown ceiling because Postgres was briefly unavailable
+    is worse than stopping.
+  */
+  let estimate: number;
+  try {
+    estimate = estimateStationUsd(system.length + userContent.length, maxTokens, resolved.model.pricing);
+  } catch (e) {
+    return {
+      ok: false,
+      message: t("factoryV2.error.spendNotEstimable", {
+        model: resolved.model.id,
+        error: e instanceof Error ? e.message : String(e),
+      }),
+    };
+  }
+
+  const { data: gate, error: gateError } = await supabase.rpc("spend_gate", {
+    p_org_id: run.org_id as string,
+    p_kind: "generation",
+    p_estimated_usd: estimate,
+    p_project_id: (run.project_id as string | null) ?? undefined,
+  });
+
+  if (gateError) {
+    return { ok: false, message: t("factoryV2.error.spendGateUnavailable", { error: gateError.message }) };
+  }
+
+  const verdict = gate?.[0];
+  if (!verdict?.allowed) {
+    return {
+      ok: false,
+      message: t("factoryV2.error.spendRefused", {
+        reason: verdict?.reason ?? "refused",
+        estimated: estimate.toFixed(4),
+        headroom: Number(verdict?.headroom ?? 0).toFixed(4),
+      }),
+    };
+  }
+
   const call = await callModel({
     modelId: resolved.model.id,
-    system: isExecute
-      ? EXECUTE_SYSTEM + (wantsClaudeMd ? CLAUDE_MD_INSTRUCTION : "")
-      : SYSTEM,
-    maxTokens: isExecute ? 16000 : 1200,
-    messages: [
-      {
-        role: "user",
-        content: isExecute
-          ? "The request:\n" + input.brief + attachmentBlock + "\n\n" + (context ? context + "\n\n" : "") + openBlock
-          : "The request:\n" + input.brief + attachmentBlock + "\n\n" +
-            (context ? context + "\n\n" : "") +
-            "Your station is " + input.station + " — " + stationId + ".\n" + instruction +
-            verifyBlock,
-      },
-    ],
+    system,
+    maxTokens,
+    messages: [{ role: "user", content: userContent }],
   });
 
   if (!call.ok) {

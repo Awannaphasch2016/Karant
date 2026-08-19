@@ -1665,7 +1665,10 @@
       "reasonRequired": "Say what has to change. A send-back with no reason gives the next pass nothing it did not already have.",
       "sendBackFailed": "The run could not be sent back: {error}",
       "correctionEmpty": "Write the corrected version first. Saving an empty step would delete what this station produced and put nothing in its place.",
-      "correctFailed": "The correction could not be saved: {error}"
+      "correctFailed": "The correction could not be saved: {error}",
+      "spendNotEstimable": "This run cannot be priced before it is made, so it was not made. Model {model}: {error}",
+      "spendGateUnavailable": "The spend ceiling could not be read, so nothing was spent: {error}. Try again — a station is never run against an unknown ceiling.",
+      "spendRefused": "Refused by your organisation's spend ceiling ({reason}). This station was estimated at ${estimated} and ${headroom} remains. An admin can raise the ceiling in the admin area."
     },
     "stationWorking": "Working…",
     "stationOutput": "What this station produced",

@@ -167,6 +167,37 @@ if (!prodRef) {
       "Correct only while karant-prod does not exist. Set it the moment it does — the ref is\n" +
       "not a secret, and a Supabase pooler string carries no project name to infer it from.",
   );
+} else if (!/^[a-z0-9]{20}$/.test(prodRef)) {
+  /*
+    A NON-EMPTY VALUE IS NOT A REF, AND THE BRANCH BELOW REPORTS ONE AS ARMED.
+
+    `KARANT_PROD_PROJECT_REF=karant-prod` is the mistake this catches, and it is
+    the likely one: the variable is named for a PROJECT, the projects are called
+    karant-stage and karant-prod, and typing the name is the obvious thing to do.
+    It is non-empty, so the skip above does not fire. It never equals urlRef, so
+    the fail below cannot fire. The else branch then prints "rls-test will refuse
+    prod outright" in green, for a guard that can never match anything.
+
+    That is the same shape as the interlock this file already documents at
+    length: `if (!/test/i.test(URL))` could not pass either, because a Supabase
+    pooler string carries the ref and never the project name. The lesson was
+    recorded and the adjacent variable was left able to repeat it.
+
+    A ref is twenty lowercase alphanumerics — the subdomain of the Supabase URL.
+    Checking the shape is what makes "set" and "correctly set" one statement.
+
+    (Not the malformed-comment case. `KARANT_PROD_PROJECT_REF=# note` reads as
+    EMPTY through process.env, so it lands on the skip above and reports
+    honestly. Checked 2026-08-19 rather than assumed, after assuming otherwise.)
+  */
+  fail(
+    "rls-test production guard",
+    "KARANT_PROD_PROJECT_REF is set to something that is not a project ref:\n" +
+      `  ${prodRef.slice(0, 60)}${prodRef.length > 60 ? "…" : ""}\n` +
+      "A ref is twenty lowercase alphanumerics, the subdomain of the Supabase URL. Until\n" +
+      "it is one, rls-test's un-overridable refusal cannot match anything and is INACTIVE —\n" +
+      "while this check used to report it GREEN. Blank it, or set the real ref.",
+  );
 } else if (prodRef === urlRef) {
   fail(
     "rls-test production guard",

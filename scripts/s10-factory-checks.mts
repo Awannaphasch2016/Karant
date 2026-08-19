@@ -28,6 +28,7 @@
 import pg from "pg";
 import { readFileSync } from "node:fs";
 import { currentGate, GATES, WORKFLOW_ROWS, LIVE_STATES } from "../src/lib/factory/config.ts";
+import { estimateStationUsd } from "../src/lib/factory/spend-estimate.ts";
 
 let passed = 0;
 let failed = 0;
@@ -338,6 +339,105 @@ try {
     bySt.ok ? "INSERTED — cross-tenant" : "refused");
   const seen = (await c.query(`select count(*)::int as n from run_gates where run_id = $1`, [run])).rows[0].n;
   check("...and cannot even see the gates that exist", seen === 0, `${seen} row(s) visible — must be 0`);
+
+  /* ----------------------------------------------- the spend gate, kind generation */
+  /*
+    CHAINS.md Phase 0. `spend_gate` existed from 0020 and was reachable from
+    ocr-run.ts and caption-run.ts and NOWHERE ELSE — `generation`, the expensive
+    kind, was the one kind not gated. These probe the gate on that kind through
+    the same argument shape runStation now uses: a project id, falling back to
+    the org-wide default cap.
+  */
+  console.log("\n  the spend gate, on kind generation\n");
+
+  const gate = async (estimate: number, projectId: string | null = project) => (await c.query(
+    `select * from spend_gate($1,'generation',$2,$3)`, [org, estimate, projectId])).rows[0];
+
+  const spend = (usd: number, key: string) => c.query(
+    `insert into usage_ledger (org_id,project_id,kind,vendor,units,usd,idempotency_key)
+     values ($1,$2,'generation','openrouter',1000,$3,$4)`, [org, project, usd, key]);
+
+  await beA(senior);
+
+  /* The CANARY first. 0020 reports "no cap configured" DISTINCTLY from allowed,
+     and if this did not answer at all every refusal below would be vacuous. */
+  const noCap = await gate(0.10);
+  check("CANARY: with no cap configured the gate ANSWERS, and allows",
+    noCap.allowed === true && noCap.reason === "no_cap_configured",
+    `allowed=${noCap.allowed} reason=${noCap.reason}`);
+
+  await c.query("reset role");
+  await c.query(
+    `insert into spend_caps (org_id,project_id,kind,cap_usd,updated_by)
+     values ($1,null,'generation',1.00,$2)`, [org, admin]);
+  await beA(senior);
+
+  const under = await gate(0.10);
+  check("a station inside the org-wide cap is allowed",
+    under.allowed === true && under.reason === "within_cap",
+    `reason=${under.reason} headroom=${under.headroom}`);
+
+  const over = await gate(5.00);
+  check("a station whose ESTIMATE exceeds the cap is refused",
+    over.allowed === false && over.reason === "would_exceed_cap",
+    `reason=${over.reason} — 0020 compares against HEADROOM, not the cap`);
+
+  await c.query("reset role");
+  await spend(0.95, `${run}:probe.spent95`);
+  await beA(senior);
+
+  const noRoom = await gate(0.10);
+  check("a station that fits under the cap but NOT in what is left is refused",
+    noRoom.allowed === false && noRoom.reason === "would_exceed_cap",
+    `spent=${noRoom.spent_usd} headroom=${noRoom.headroom} — this is how a budget gets spent several times over`);
+
+  await c.query("reset role");
+  await spend(0.20, `${run}:probe.spent20`);
+  await beA(senior);
+
+  const reached = await gate(0.01);
+  check("once spend has reached the cap, even a penny is refused",
+    reached.allowed === false && reached.reason === "cap_reached",
+    `spent=${reached.spent_usd} reason=${reached.reason}`);
+
+  /* The second CANARY. Without it, every refusal above is satisfied by a gate
+     that simply says no — the same trap the gate section at the top avoids. */
+  await c.query("reset role");
+  await c.query(`update spend_caps set cap_usd = 10.00 where org_id = $1 and kind = 'generation'`, [org]);
+  await beA(senior);
+
+  const raised = await gate(0.10);
+  check("CANARY: ...and the SAME station is allowed once the cap is raised",
+    raised.allowed === true && raised.reason === "within_cap",
+    `it was the ceiling refusing, not a blanket deny`);
+
+  await beA(stranger);
+  const byStranger = await attempt(`select * from spend_gate($1,'generation',0.10,$2)`, [org, project]);
+  check("a stranger cannot read another org's spend through the gate", !byStranger.ok,
+    byStranger.ok ? "ANSWERED — a slow read of how much work a tenant is doing" : "refused");
+
+  /* --------------------------------------------- the estimate, before the call */
+  console.log("\n  what runStation estimates, and when it asks\n");
+
+  let threw = "";
+  try { estimateStationUsd(1000, 1200, undefined); } catch (e) { threw = (e as Error).message; }
+  check("a model with no published price REFUSES to be estimated, rather than returning 0",
+    threw.length > 0,
+    threw ? "throws" : "RETURNED A NUMBER — a zero estimate passes every cap, which is a gate that never fires");
+
+  const priced = { inPerMTok: 1, outPerMTok: 5 };
+  const decision = estimateStationUsd(4000, 1200, priced);
+  const execute = estimateStationUsd(4000, 16000, priced);
+  check("Execute's ceiling estimate exceeds a decision station's",
+    execute > decision,
+    `decision=$${decision.toFixed(4)} execute=$${execute.toFixed(4)} — output dominates, and maxTokens is exact`);
+
+  const src = readFileSync("src/app/(app)/factory-v2/actions.ts", "utf8");
+  const askedAt = src.indexOf('rpc("spend_gate"');
+  const calledAt = src.indexOf("const call = await callModel(");
+  check("runStation asks the gate BEFORE it calls the model",
+    askedAt > 0 && calledAt > 0 && askedAt < calledAt,
+    askedAt < 0 ? "NO spend_gate CALL AT ALL" : `gate@${askedAt} call@${calledAt} — a gate consulted afterwards is a log entry`);
 } catch (e) {
   /*
     An aborted transaction turns every later statement into 25P02, which is a
