@@ -34,11 +34,12 @@ import { serve } from "inngest/next";
 import { inngest } from "@/lib/inngest/client";
 import { platformProbe } from "@/lib/inngest/probe";
 import { concurrencyCanary } from "@/lib/inngest/canary";
+import { deployedProbe } from "@/lib/inngest/deployed-probe";
 
 export const maxDuration = 300;
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
   /* Phase 1 only. `probe.ts` says why it is written to be deleted. */
-  functions: [platformProbe, concurrencyCanary],
+  functions: [platformProbe, concurrencyCanary, deployedProbe],
 });
