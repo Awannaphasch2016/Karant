@@ -91,9 +91,24 @@ try {
   await c.query(`insert into project_members (org_id,project_id,user_id) values ($1,$2,$3),($1,$2,$4),($1,$2,$5)`,
     [org, project, senior, junior, other]);
 
+  /*
+    ONE REAL CHAIN FOR THE FIXTURE.
+
+    This used to write `chain_id = gen_random_uuid()` — a marker pointing at
+    nothing, which was legal until 0065 added the foreign key 0062 promised. The
+    FK failed this suite on its first run after being applied, which is the
+    constraint doing exactly what it is for: the fixture had been modelling a
+    state the schema now says cannot exist.
+  */
+  const fixtureChain = (await c.query(
+    `insert into run_chains (org_id,client_id,project_id,prompt,plan_lines,created_by)
+     values ($1,$2,$3,'fixture chain',array['feature_development'],$4) returning id`,
+    [org, client, project, senior])).rows[0].id;
+
   const mkRun = async (chained: boolean) => (await c.query(
     `insert into runs (org_id,client_id,project_id,prompt${chained ? ",chain_id" : ""})
-     values ($1,$2,$3,'probe'${chained ? ",gen_random_uuid()" : ""}) returning id`, [org, client, project])).rows[0].id;
+     values ($1,$2,$3,'probe'${chained ? ",$4" : ""}) returning id`,
+    chained ? [org, client, project, fixtureChain] : [org, client, project])).rows[0].id;
 
   const chained = await mkRun(true);
   const solo = await mkRun(false);
@@ -339,6 +354,74 @@ try {
   await asPostgres();
   check("a chain that moved after delivery is left alone", await pointers(moved) === mBefore,
     "a later run_event is proof the event was received");
+
+  const stranger2 = await mkUser("chain-probe-stranger2@example.test");
+
+  /* ------------------------------------------------------------------- 0065 */
+  /*
+    run_chains, and the invariant that lets it be the ONLY path.
+
+    CHAINS.md §7: a chain of ONE must behave exactly like a /factory-v2 run.
+    That is what removes the `run` versus `chain` branch, and it is easy to lose
+    the first time somebody adds a "quick run" shortcut.
+  */
+  console.log("\n  run_chains\n");
+
+  const mkChain = async (lines: string[], by = senior) => {
+    await beA(by);
+    const r = await c.query(
+      `insert into run_chains (org_id,client_id,project_id,prompt,plan_lines,created_by)
+       values ($1,$2,$3,'build me something',$4,$5) returning id`,
+      [org, client, project, lines, by]);
+    await asPostgres();
+    return r.rows[0].id;
+  };
+
+  const oneLine = await mkChain(["feature_development"]);
+  check("a chain of ONE is a legal chain", Boolean(oneLine),
+    "the invariant that lets run_chains be the only path");
+
+  await beA(senior);
+  const badPlan = await attempt(
+    `insert into run_chains (org_id,client_id,project_id,prompt,plan_lines,created_by)
+     values ($1,$2,$3,'x',array['not_a_line'],$4)`, [org, client, project, senior]);
+  await asPostgres();
+  check("a plan naming an unknown line is refused", !badPlan.ok,
+    "karant_workflow_rows() is the vocabulary, and guards keeps it in step with 0055 and v2-model.ts");
+
+  await beA(junior);
+  const juniorChain = await attempt(
+    `insert into run_chains (org_id,client_id,project_id,prompt,plan_lines,created_by)
+     values ($1,$2,$3,'x',array['code_review'],$4)`, [org, client, project, junior]);
+  await asPostgres();
+  check("a junior cannot start a chain", !juniorChain.ok,
+    "clearance 20 — starting one spends money, the same bar a gate sets");
+
+  await beA(senior);
+  const notMe = await attempt(
+    `insert into run_chains (org_id,client_id,project_id,prompt,plan_lines,created_by)
+     values ($1,$2,$3,'x',array['code_review'],$4)`, [org, client, project, junior]);
+  await asPostgres();
+  check("nobody starts a chain in another person's name", !notMe.ok,
+    "created_by = auth.uid(), the shape run_gates uses for opened_by");
+
+  await beA(senior);
+  const del = await attempt(`delete from run_chains where id=$1`, [oneLine]);
+  await asPostgres();
+  check("a chain cannot be DELETED by anyone", !del.ok,
+    "no delete policy and no delete grant — `abandoned` is the status for one nobody wants");
+
+  /* The FK 0062 promised and 0065 kept. */
+  const fkRun = await mkRun(true);
+  await asPostgres();
+  const orphanFk = await attempt(`update runs set chain_id = gen_random_uuid() where id=$1`, [fkRun]);
+  check("runs.chain_id cannot point at a chain that does not exist", !orphanFk.ok,
+    "0062 wrote the column as a marker and promised the FK would land with run_chains");
+
+  await beA(stranger2);
+  const seenChains = (await c.query(`select count(*)::int n from run_chains`)).rows[0].n;
+  await asPostgres();
+  check("a stranger sees no chains", seenChains === 0, `${seenChains} visible — must be 0`);
 
   /* ------------------------------------------------------------- isolation */
   console.log("\n  isolation\n");

@@ -1599,6 +1599,75 @@ export type Database = {
           },
         ]
       }
+      run_chains: {
+        Row: {
+          budget_usd: number
+          client_id: string
+          created_at: string
+          created_by: string | null
+          ended_at: string | null
+          id: string
+          obligations: Json
+          org_id: string
+          plan: Json
+          plan_lines: string[]
+          position: number
+          project_id: string
+          prompt: string
+          spend_usd: number
+          status: string
+        }
+        Insert: {
+          budget_usd?: number
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          ended_at?: string | null
+          id?: string
+          obligations?: Json
+          org_id: string
+          plan?: Json
+          plan_lines?: string[]
+          position?: number
+          project_id: string
+          prompt: string
+          spend_usd?: number
+          status?: string
+        }
+        Update: {
+          budget_usd?: number
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          ended_at?: string | null
+          id?: string
+          obligations?: Json
+          org_id?: string
+          plan?: Json
+          plan_lines?: string[]
+          position?: number
+          project_id?: string
+          prompt?: string
+          spend_usd?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "run_chains_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "run_chains_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
       run_events: {
         Row: {
           client_id: string
@@ -2047,6 +2116,13 @@ export type Database = {
           workflow_row?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "runs_chain_id_fkey"
+            columns: ["chain_id"]
+            isOneToOne: false
+            referencedRelation: "run_chains"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "runs_org_id_fkey"
             columns: ["org_id"]
@@ -2791,6 +2867,7 @@ export type Database = {
           visible_projects: number
         }[]
       }
+      karant_workflow_rows: { Args: never; Returns: string[] }
       mcp_heartbeat: {
         Args: { p_connection_id: string; p_refresh_token: string }
         Returns: {

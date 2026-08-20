@@ -19,7 +19,7 @@ file that is missing. That behaviour is not a feature. It is the product.**
 | `prompt/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
 | `prompt/cloudflare-runner.md` | **DESIGN, NOT BUILT, NOTHING MEASURED.** A Cloudflare Sandbox as the machine that builds. Reads `RUNNER.md` §6's two containers down to one whose door narrows mid-job, and **§3 refuses a checkbox**: a three-state selector, because an admin decides whether the org may use a sandbox at all and a person then decides per run. §5 is the egress canary that must go red before any of it is believed | Before proposing any sandbox, container or execution vendor |
 | `prompt/workflow-sdk.md` | **DESIGN, NOT BUILT.** How somebody improves what a station *thinks* without touching the machinery that walks the stations. **§2 is the one to read first**: brief, validator and claim ceiling are ONE swappable unit, because swapping a brief without its validator rebuilds the 2026-08-08 bug where a station reported itself done and verified nothing | Before changing a station brief, or adding an override |
-| `prompt/CHAINS.md` | **PHASES 0-2 BUILT AND EXERCISED; THE REST IS DESIGN.** One request, several production lines walked in order, advancing on its own between human gates and stopping at every one. Inngest with a transactional outbox; Postgres stays the source of truth; the driver is a caged agent that **cannot** open a gate. **§5.1 is the one to read first**: a ten-line chain stops for a human TWENTY-NINE times, counted from `v2-model.ts`, so the chain people will actually run is three or four lines. Also moves the sandbox to station 9 Verify behind a free check, and makes the rework-lap ceiling a per-org setting. §1.4 is the one that surprises people: a run ENDS at a gate and opening it starts a NEW run, because any `waitForEvent` timeout is a decision about how long a person may take | Before anyone proposes chaining workflows, a background driver, or a queue |
+| `prompt/CHAINS.md` | **PHASES 0-3'S SCHEMA BUILT AND EXERCISED; THE WALK IS NOT.** One request, several production lines walked in order, advancing on its own between human gates and stopping at every one. Inngest with a transactional outbox; Postgres stays the source of truth. **THERE IS NO BACKGROUND DRIVER**, and §9 Phase 3 says why: every line's final segment is EMPTY, so a line boundary is always crossed by a PERSON'S request — which also means no principal is needed, and `session.ts` records that none exists. **§5.1 is the one to read first**: a ten-line chain stops for a human TWENTY-NINE times, counted from `v2-model.ts`, so the chain people will actually run is three or four lines. Also moves the sandbox to station 9 Verify behind a free check, and makes the rework-lap ceiling a per-org setting. §1.4 is the one that surprises people: a run ENDS at a gate and opening it starts a NEW run, because any `waitForEvent` timeout is a decision about how long a person may take | Before anyone proposes chaining workflows, a background driver, or a queue |
 
 `SPRINTS.md` tells you what is next. `PHASE-1.md` tells you why. Do not
 re-derive a decision that is already written down — and do not overturn one
@@ -86,6 +86,13 @@ supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen a
                                        nobody ever wrote down. It is TWENTY-NINE, as
                                        `<line>.<decision>`, and guards keeps it in
                                        step with v2-model.ts
+supabase/migrations/0065_run_chains    ONE request, several lines, in order. NO
+                                       CREDENTIAL COLUMN, and that is Phase 3's whole
+                                       finding: every line's final segment is EMPTY, so
+                                       a line boundary is always crossed by a PERSON'S
+                                       request and no background driver is needed. Also
+                                       keeps 0062's promise — runs.chain_id becomes a
+                                       real FK. A chain of ONE is today's product
 supabase/migrations/0063_client_clearance  0003 built the five-role ladder and
                                        never applied it to `clients`, THE PARENT OF
                                        EVERYTHING. Measured 2026-08-19: a JUNIOR with an
@@ -678,7 +685,7 @@ npm run factory-checks # 27 — 0047, BEHAVIOURAL: a real senior, junior, agent 
                        #   the writes that silently did nothing until 0051 — it counts
                        #   rowCount, not just absence of error. Verified 27 on
                        #   2026-08-13; this entry read 22 and a duplicate read 27
-npm run chain-checks   # 24 — 0062 and 0064, BEHAVIOURAL and rolled back. The trigger
+npm run chain-checks   # 31 — 0062, 0064 and 0065, BEHAVIOURAL and rolled back. The trigger
                        #   fires on gate.opened/gate.reopened for a CHAINED run and on
                        #   nothing else — not segment.done, which the driver writes after
                        #   every station, and not a hand-driven /factory-v2 run. A CAGED
