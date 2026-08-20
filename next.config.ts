@@ -68,6 +68,42 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/ask": ["./tools/mermaid.min.js"],
   },
+
+  /*
+    Server Actions verify that the request's Origin matches the host the server
+    believes it is on. In a GitHub Codespace the browser reaches `next dev`
+    through the port-forwarding proxy, so Origin is
+    `https://<codespace>-3000.app.github.dev` while the server sees
+    `localhost:3000` — and every action POST is refused as
+
+      Invalid Server Actions request.
+
+    The page itself renders fine; only form submissions die, which presents as
+    "sign-in is broken" (measured 2026-08-20 on /login, with Turnstile already
+    passing). Codespaces sets CODESPACES=true and the forwarding domain in
+    GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN, so the allowance is derived from
+    the environment that needs it and is undefined everywhere else — Vercel and
+    a plain laptop keep the default same-origin check.
+
+    NOTE the direction, because it is backwards from what you'd write first:
+    the Codespaces proxy REWRITES Origin to `localhost:3000` and carries the
+    real browser host in x-forwarded-host — and Next checks allowedOrigins
+    against Origin. So `localhost:3000` is the entry that does the work here;
+    the wildcard covers a proxy that passes the real origin through. Measured
+    from the dev-server log, 2026-08-20: with only the wildcard, the action
+    still aborted, naming both header values.
+  */
+  experimental: {
+    serverActions:
+      process.env.CODESPACES === "true"
+        ? {
+            allowedOrigins: [
+              "localhost:3000",
+              `*.${process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN ?? "app.github.dev"}`,
+            ],
+          }
+        : undefined,
+  },
 };
 
 export default nextConfig;
