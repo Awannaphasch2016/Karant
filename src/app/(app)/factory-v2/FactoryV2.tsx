@@ -22,6 +22,7 @@ import {
   modelStations,
   type WorkflowType,
 } from "@/lib/factory/v2-model";
+import { stopsFor } from "@/lib/factory/chain-walk";
 import { MAX_EXECUTE_ITERATIONS, MAX_REWORK_LAPS } from "@/lib/factory/v2-loop";
 import { isSafeFolderName } from "@/lib/factory/key";
 import { Ribbon } from "./Ribbon";
@@ -895,8 +896,31 @@ export function FactoryV2({
                 <Ribbon uses={w.uses} />
                 <div className="flex gap-2 flex-wrap mt-2.5">
                   <span className="k-chip">{t("factoryV2.usesCount", { n: w.uses.length })}</span>
+                  {/*
+                    STOPS, NOT DECISIONS — and they are not the same number.
+
+                    This chip counted `w.decisions.length` and called it "human
+                    decision point(s)". True to 0060's vocabulary, and it is not
+                    what a person reads it as: they read "how many times will
+                    this pull me back". Requirement Discovery and Customer
+                    Support each put TWO decisions on `decide` (station 6), so
+                    both cards promised three interruptions and deliver two.
+
+                    Measured 2026-08-19 by chain-walk-checks, and visible on this
+                    page before it was. Where the two differ the chip says both,
+                    because the decision count is still the number 0060 carries
+                    and dropping it would trade one wrong impression for another.
+                  */}
                   <span className="k-chip k-chip-crit">
-                    {t("factoryV2.decisionCount", { n: w.decisions.length })}
+                    {(() => {
+                      const stops = stopsFor({
+                        stations: modelStations(w),
+                        decisions: w.decisions.map((d) => ({ station: functionNumber(d.at), id: d.id })),
+                      }).length;
+                      return stops === w.decisions.length
+                        ? t("factoryV2.stopCount", { n: stops })
+                        : t("factoryV2.stopCountSplit", { n: stops, d: w.decisions.length });
+                    })()}
                   </span>
                 </div>
               </button>

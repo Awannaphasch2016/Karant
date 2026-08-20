@@ -65,6 +65,12 @@ const NAV: NavItem[] = [
     it stops being inert the moment somebody removes it.
   */
   { href: "/factory-v2", labelKey: "nav.factoryV2", show: () => true, sprint: "V2" },
+  /*
+    Same reasoning as Factory V2 above: the list reads rows RLS already scopes,
+    so there is no permission to gate the link on that the database does not
+    already enforce. A chain a person cannot see simply is not in the list.
+  */
+  { href: "/chains", labelKey: "nav.chains", show: () => true, sprint: "V2" },
   { href: "/asks", labelKey: "nav.asks", show: (p) => p.canAnswerAsks, sprint: "S5" },
   { href: "/usage", labelKey: "nav.usage", show: (p) => p.canSeeCosts, sprint: "S6" },
   // Admin and owner only — a manager never sees this link, and would be
@@ -95,6 +101,7 @@ const NAV: NavItem[] = [
  */
 const BUILT = new Set([
   "/factory-v2",
+  "/chains",
   "/projects",
   "/upload",
   "/agents",

@@ -16,7 +16,8 @@
     "notBuilt": "Not built yet — lands in sprint {sprint}",
     "mcp": "MCP Integration",
     "factory": "Factory",
-    "factoryV2": "Factory V2"
+    "factoryV2": "Factory V2",
+    "chains": "Chains"
   },
   "language": {
     "label": "Language",
@@ -1759,6 +1760,57 @@
     "attachWorking": "Storing and reading them. Nothing is sent to a model until this finishes.",
     "correct": "Incorrect — edit it myself",
     "correctSave": "Save and rebuild from here",
-    "correctHint": "Your text replaces this step. The run goes back to {back}, walks through your version without asking a model again, and rebuilds every step after it from what you wrote."
+    "correctHint": "Your text replaces this step. The run goes back to {back}, walks through your version without asking a model again, and rebuilds every step after it from what you wrote.",
+    "stopCount": "{n} stop(s) for a person",
+    "stopCountSplit": "{n} stop(s) · {d} decisions"
+  },
+  "chains": {
+    "title": "Chains",
+    "lede": "One request walked across several production lines, in order. A chain runs on its own between stops and waits for a person at every decision.",
+    "waitingHeading": "Waiting on you ({n})",
+    "noneWaiting": "No chain is waiting on you.",
+    "runningHeading": "Running",
+    "noneRunning": "No chain is running.",
+    "finishedHeading": "Finished",
+    "finishedTruncated": "Showing {shown} of {total}. The rest are in the audit trail, not deleted.",
+    "noPlan": "No plan yet",
+    "open": "Open",
+    "stoppedFor": "stopped {since}",
+    "since": {
+      "minutes": "{n}m ago",
+      "hours": "{n}h ago",
+      "days": "{n}d ago"
+    },
+    "status": {
+      "planning": "Planning",
+      "running": "Running",
+      "blocked": "Waiting on you",
+      "done": "Done",
+      "failed": "Failed",
+      "abandoned": "Abandoned"
+    },
+    "eyebrow": "Chains",
+    "movedAt": "last moved {since}",
+    "backToList": "All chains",
+    "currentLine": "Current line",
+    "notStarted": "Not started",
+    "lineNotStartedNote": "This line has not been started. It begins when the line before it reaches its last stop.",
+    "lineProgress": "line {n} of {total}",
+    "plannedStops": "{n} stop(s) planned",
+    "stopsHere": "stops here",
+    "col": {
+      "station": "Station",
+      "model": "Model",
+      "cost": "Cost",
+      "tokens": "Tokens",
+      "since": "Since previous",
+      "sinceHint": "includes waiting"
+    },
+    "absentNote": "A dash means it was not recorded — not that it was free. Older runs did not track which station spent what.",
+    "gap": {
+      "minutes": "{n}m",
+      "hours": "{n}h",
+      "days": "{n}d"
+    }
   }
 }
