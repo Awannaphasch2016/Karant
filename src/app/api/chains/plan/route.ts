@@ -49,7 +49,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { WORKFLOW_TYPES, modelStations, functionNumber } from "@/lib/factory/v2-model";
 import { stopsFor, decisionCount, type LineShape } from "@/lib/factory/chain-walk";
-import { validatePlan, planStops, planCostBound, type PlannedLine } from "@/lib/factory/chain-plan";
+import {
+  validatePlan, planStops, planCostBound, planNotes, type PlannedLine,
+} from "@/lib/factory/chain-plan";
 import { estimateStationUsd } from "@/lib/factory/spend-estimate";
 import { resolveModel } from "@/lib/ai/catalogue";
 import { MAX_EXECUTE_ITERATIONS, MAX_REWORK_LAPS } from "@/lib/factory/v2-loop";
@@ -120,6 +122,14 @@ async function plan(request: NextRequest) {
   const problems = validatePlan(proposed, known);
 
   /*
+    NOTES ARE NOT PROBLEMS, and they are returned separately so a caller cannot
+    render them alike. §4.3 asked for an adjacency rule; a strict one would have
+    refused §4's own worked plan, so this remarks on a step that goes backwards
+    and leaves the decision at the human stop that follows.
+  */
+  const notes = planNotes(proposed.map((p) => p.line));
+
+  /*
     A plan that does not survive validation is still PRICED, so a person editing
     it sees the consequence of each change rather than a wall. Only the lines
     that are real are counted.
@@ -184,6 +194,9 @@ async function plan(request: NextRequest) {
     if (v) spend = { allowed: v.allowed, reason: v.reason, headroom: Number(v.headroom ?? 0) };
   }
 
+  /* NOTES DO NOT AFFECT `ready`. A plan somebody meant is still ready; the note
+     travels to the person confirming it, which is the only place that can tell
+     an unusual order from a typo. */
   const ready =
     problems.length === 0 &&
     Boolean(coverage?.ready) &&
@@ -206,6 +219,7 @@ async function plan(request: NextRequest) {
         }
       : null,
     problems,
+    notes,
     lines,
     stops: stops.stops,
     decisions: stops.decisions,

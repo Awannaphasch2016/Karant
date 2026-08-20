@@ -149,3 +149,71 @@ export function planCostBound(
 function round4(n: number): number {
   return Math.round(n * 10_000) / 10_000;
 }
+
+/* ---------------------------------------------------------------------------
+   ORDERING — ADVISORY, AND HERE IS WHY IT IS NOT A REFUSAL.
+   ---------------------------------------------------------------------------
+
+   §4.3 asked for "an adjacency rule — which line may follow which", on the
+   grounds that `accounting_finance → incident_response` is a typo somebody will
+   spend an afternoon on. That is true, and a strict matrix is still the wrong
+   instrument. Two things killed it:
+
+     · IT WOULD REFUSE THE DOCUMENT'S OWN EXAMPLE. §4's worked request runs
+       requirement_discovery → feature_development → documentation →
+       sales_deal_closing, which crosses from engineering to commercial. Any
+       matrix tight enough to catch the typo rejects that too.
+     · BACKWARDS IS SOMETIMES RIGHT. `code_review → requirement_discovery` looks
+       reversed and is exactly correct when a review finds the requirement was
+       wrong. A rule that cannot express "unusual but intended" will be worked
+       around, and a validator people route around is worse than none.
+
+   So this NOTES rather than refuses. A note travels to the human stop §4 already
+   requires, where somebody who knows what they meant decides. Problems block;
+   notes inform; they are separate types so a caller cannot conflate them.
+
+   THE LADDER IS A JUDGEMENT AND IS LABELLED AS ONE. It is not derived from
+   anything in the schema — no CHECK, no migration, nothing measured. It is one
+   plausible reading of what these ten lines are for, and the only claim made for
+   it is that going backwards down it is worth a second look. */
+
+/** Where a line sits in the rough order work tends to move. A judgement. */
+const PHASE: Record<string, number> = {
+  project_coordination: 1,   // plan the work
+  requirement_discovery: 2,  // decide what it is
+  incident_response: 3,      // something is on fire
+  bug_fixing: 3,             // fix what is broken
+  feature_development: 3,    // build what is wanted
+  code_review: 4,            // check what was built
+  documentation: 5,          // write it down
+  customer_support: 6,       // put it in front of people
+  sales_deal_closing: 6,     // sell it
+  accounting_finance: 7,     // account for it
+};
+
+export type PlanNote =
+  | { kind: "goes-backwards"; from: string; to: string }
+  | { kind: "unknown-order"; line: string };
+
+/**
+ * Steps in a plan that are worth a second look, and no more than that.
+ *
+ * A note is NEVER a refusal. It exists so the person confirming the plan sees
+ * the thing they might have mistyped, next to everything else they are already
+ * being asked to confirm.
+ */
+export function planNotes(lines: string[]): PlanNote[] {
+  const notes: PlanNote[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const here = PHASE[lines[i]];
+    if (here === undefined) { notes.push({ kind: "unknown-order", line: lines[i] }); continue; }
+    if (i === 0) continue;
+    const before = PHASE[lines[i - 1]];
+    /* Equal is fine — three lines share phase 3, and building a feature after
+       fixing a bug is ordinary. Only a step DOWN the ladder is remarked on. */
+    if (before !== undefined && here < before) {
+      notes.push({ kind: "goes-backwards", from: lines[i - 1], to: lines[i] });
+    }
+  }
+  return notes;
+}

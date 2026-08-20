@@ -16,7 +16,7 @@
 import { WORKFLOW_TYPES, modelStations, functionNumber } from "../src/lib/factory/v2-model.ts";
 import { stopsFor, decisionCount, type LineShape } from "../src/lib/factory/chain-walk.ts";
 import {
-  validatePlan, planStops, planCostBound, MAX_PLAN_LINES, type PlannedLine,
+  validatePlan, planStops, planCostBound, planNotes, MAX_PLAN_LINES, type PlannedLine,
 } from "../src/lib/factory/chain-plan.ts";
 
 let passed = 0;
@@ -131,6 +131,46 @@ check("more lines cost more", planCostBound(all, PER_CALL, 5, 2).ceilingUsd > bo
 check("raising the rework ceiling raises the bound",
   planCostBound(worked, PER_CALL, 5, 4).ceilingUsd > bound.ceilingUsd,
   "§6.4 makes the lap ceiling a per-org setting; the estimate has to follow it");
+
+
+/* ------------------------------------------------------------------ ordering */
+console.log("\n  ordering notes — advisory, never a refusal\n");
+
+check("§4's OWN worked plan raises no note",
+  planNotes(["requirement_discovery","feature_development","documentation","sales_deal_closing"]).length === 0,
+  "engineering to commercial is forward, not backwards — a matrix tight enough to catch the typo would have rejected this");
+
+const typo = planNotes(["accounting_finance","incident_response"]);
+check("the typo §4.3 named IS flagged",
+  typo.some((n) => n.kind === "goes-backwards"),
+  "accounting_finance → incident_response — account for it, then put out a fire");
+
+check("...as a NOTE, so nothing is blocked",
+  validatePlan([{ line: "accounting_finance", quote: "q" }, { line: "incident_response", quote: "q" }],
+    KNOWN).length === 0,
+  "problems block, notes inform — a person who meant it may still proceed");
+
+check("lines in the same phase raise nothing",
+  planNotes(["bug_fixing","feature_development"]).length === 0,
+  "fixing then building is ordinary work, not a mistake");
+
+check("a single-line plan raises nothing",
+  planNotes(["feature_development"]).length === 0, "there is no step to judge");
+
+check("the legitimate backwards case IS flagged, and that is accepted",
+  planNotes(["code_review","requirement_discovery"]).some((n) => n.kind === "goes-backwards"),
+  "a review finding the requirement was wrong is exactly this shape — the note says look, not stop");
+
+check("a line the ladder does not know is reported, not silently skipped",
+  planNotes(["feature_development","not_a_line"]).some((n) => n.kind === "unknown-order"),
+  "a new line added to v2-model and not to PHASE would otherwise pass unremarked");
+
+/* Every line the product knows must sit somewhere on the ladder, or the note
+   above fires for a real line and reads as a defect in the plan rather than a
+   gap in this file. */
+const unplaced = KNOWN.filter((id) => planNotes([id]).some((n) => n.kind === "unknown-order"));
+check("CANARY: all ten known lines are placed on the ladder", unplaced.length === 0,
+  unplaced.length ? `missing: ${unplaced.join(", ")}` : "no line falls through");
 
 /* ------------------------------------------------------ the whole-plan shape */
 console.log("\n  what station 0 would put in front of a person\n");
