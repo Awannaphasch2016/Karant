@@ -50,7 +50,7 @@ function SurfaceBody({
     return (
       <div className="space-y-2">
         <p className="text-sm">{spec.question}</p>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {spec.choices.map((c) => (
             <button
               key={c.id}
@@ -79,7 +79,7 @@ function SurfaceBody({
     return (
       <div className="space-y-2">
         <p className="text-sm">{spec.question}</p>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {spec.cards.map((c) => (
             <button
               key={c.id}
@@ -111,7 +111,7 @@ function SurfaceBody({
         <p className="k-mono text-xs k-card p-2">{spec.finding}</p>
         <p className="text-xs k-muted">{spec.detail}</p>
         <p className="k-mono text-xs k-card p-2">{spec.remediation}</p>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           {spec.actions.map((a) => (
             <button
               key={a.id}
@@ -139,7 +139,7 @@ function SurfaceBody({
         ))}
       </ul>
       <pre className="k-mono text-xs k-card p-2 whitespace-pre-wrap">{spec.banner}</pre>
-      <div className="flex gap-2">
+      <div className="flex gap-2 flex-wrap">
         {spec.actions.map((a) => (
           <button
             key={a.id}
@@ -193,7 +193,7 @@ function SliderBody({
               {value.toLocaleString("en-GB")}
             </span>
           </div>
-          <div className="flex gap-3">
+          <div className="flex gap-3 flex-wrap">
             {spec.chains.map((c) => (
               <label key={c.id} className="text-xs flex items-center gap-1">
                 <input type="radio" name="chain" checked={chain === c.id} onChange={() => setChain(c.id)} />

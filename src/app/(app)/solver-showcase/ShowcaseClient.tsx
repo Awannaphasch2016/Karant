@@ -20,6 +20,7 @@ import { showcaseFor, type ShowcaseStep, type ShowcaseSurface } from "@/lib/dsl/
 import { SHOWCASE_ASKS, SHOWCASE_CLOSING, SUGGESTED_REQUEST } from "./data";
 import type { SurfaceSpec } from "./spec";
 import { SurfaceView } from "./Surfaces";
+import { buildDemoRepo } from "./repo";
 
 const SHOWCASE = showcaseFor<SurfaceSpec>(FEATURE_DEVELOPMENT, {
   asks: SHOWCASE_ASKS,
@@ -41,6 +42,7 @@ export function ShowcaseClient() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [phase, setPhase] = useState<Phase>("idle");
   const [draft, setDraft] = useState(SUGGESTED_REQUEST);
+  const [repo, setRepo] = useState<{ filename: string; url: string; bytes: number } | null>(null);
   const stepRef = useRef(0);
   const seqRef = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
@@ -89,7 +91,28 @@ export function ShowcaseClient() {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [turns.length]);
+  }, [turns.length, repo]);
+
+  /*
+    The archive the run "produced" — built client-side, since this route
+    persists nothing. Runs once, when the closing status has already landed
+    (see showcaseFor's trailing step), and is never re-entered: nothing here
+    ever moves `phase` back off "done".
+  */
+  useEffect(() => {
+    if (phase !== "done") return;
+    const brief = turns.find((t) => t.kind === "user")?.text ?? SUGGESTED_REQUEST;
+    const decisions: { label: string; value: string }[] = [];
+    for (const t of turns) {
+      if (t.kind === "surface" && t.resolution) {
+        decisions.push({ label: t.surface.decisionPoint ?? "interruption remediation", value: t.resolution });
+      }
+    }
+    const { filename, blob } = buildDemoRepo({ brief, decisions });
+    const url = URL.createObjectURL(blob);
+    setRepo({ filename, url, bytes: blob.size });
+    return () => URL.revokeObjectURL(url);
+  }, [phase]);
 
   /*
     The gap panel is engineering telemetry — the whole point for the DSL team,
@@ -123,6 +146,19 @@ export function ShowcaseClient() {
           <TurnRow key={t.seq} turn={t} onResolve={resolve} />
         ))}
         {phase === "advancing" && <p className="text-sm k-muted">factory working…</p>}
+        {repo && (
+          <div className="k-card p-3 space-y-1.5" style={{ borderColor: "var(--verify)" }}>
+            <p className="text-sm font-medium" style={{ color: "var(--verify)" }}>
+              Repository ready ({(repo.bytes / 1024).toFixed(1)} KB)
+            </p>
+            <p className="text-xs k-muted">
+              Generated in your browser for this demo — nothing was uploaded or persisted.
+            </p>
+            <a href={repo.url} download={repo.filename} className="k-btn text-sm inline-block">
+              Download repository
+            </a>
+          </div>
+        )}
         <div ref={endRef} />
       </div>
 
@@ -136,13 +172,20 @@ export function ShowcaseClient() {
           }
         }}
       >
-        <input
-          className="k-card flex-1 px-3 py-2 text-sm"
+        <textarea
+          className="k-card flex-1 px-3 py-2 text-sm resize-none"
+          rows={2}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
           disabled={phase !== "idle"}
         />
-        <button type="submit" className="k-btn text-sm" disabled={phase !== "idle"}>
+        <button type="submit" className="k-btn text-sm px-4" disabled={phase !== "idle"}>
           Send
         </button>
       </form>
