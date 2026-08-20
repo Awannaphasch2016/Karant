@@ -298,6 +298,43 @@ export type ObligationState =
   | "in_progress"      // some have finished, some have not
   | "lines_completed"; // every line claiming it finished. NOT "it was delivered"
 
+/**
+ * Which lines of a plan have finished, from the chain's own bookkeeping.
+ *
+ * `run_chains.position` is the index of the line being worked, so everything
+ * BEFORE it finished. A chain that is `done` has `position === plan.length` and
+ * every line behind it.
+ *
+ * -----------------------------------------------------------------------------
+ * WHY NOT `runs.status`, WHICH IS THE OBVIOUS ANSWER
+ * -----------------------------------------------------------------------------
+ *
+ * Because for a chained run it is a lie of omission. `api/chains/walk` inserts
+ * the run with `status: 'running'` and thereafter writes only
+ * `current_function` — measured 2026-08-20 by reading every `from("runs")` call
+ * in that file. So a chained run's status stays `running` after its line, and
+ * after the whole chain, has finished.
+ *
+ * A closing report keyed on `status === 'done'` would therefore report that
+ * NOTHING ever completed, on every chain, forever — and it would look like a
+ * report working correctly on a chain that had not got far. That is the failure
+ * this codebase keeps finding: a check reading the wrong column confidently.
+ *
+ * `position` is the right source for a second reason beyond the bug: the walk
+ * increments it in the same statement that decides the line is over, so it is
+ * the machine's own record of the decision rather than an inference about it.
+ *
+ * Clamped at both ends. A negative position is nonsense and a position past the
+ * end is what `done` looks like; neither should throw in a report.
+ */
+export function completedLines(
+  planLines: readonly string[],
+  position: number,
+): string[] {
+  const at = Number.isFinite(position) ? Math.floor(position) : 0;
+  return planLines.slice(0, Math.max(0, Math.min(at, planLines.length)));
+}
+
 export type ObligationOutcome = {
   ref: string;
   title: string;

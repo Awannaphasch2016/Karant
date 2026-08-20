@@ -1812,7 +1812,34 @@
       "hours": "{n}h",
       "days": "{n}d"
     },
-    "startNew": "Start a chain"
+    "startNew": "Start a chain",
+    "report": {
+      "heading": "What was asked for",
+      "headingDone": "Closing report",
+      "readOn": "Read on {date}",
+      "neverRead": "Nobody has read this request, so there is no report on what it asks for.",
+      "neverReadWhy": "That is not the same as the request asking for nothing. Station 0 extracts the obligations it can quote, and it was never run on this chain — so what this request obliges is unknown rather than empty.",
+      "readNothingFound": "The request was read, and nothing in it could be quoted as an obligation. That is a finding worth acting on: a request that obliges nothing quotable is one to question before spending on it.",
+      "unaddressedCount": "{n} thing(s) asked for have no production line covering them.",
+      "col": {
+        "obligation": "Asked for",
+        "lines": "Covered by",
+        "state": "State"
+      },
+      "noLine": "nothing covers this",
+      "someFinished": "{done} of {total} finished",
+      "state": {
+        "unaddressed": "not covered",
+        "notStarted": "not started",
+        "inProgress": "part way",
+        "linesCompleted": "lines finished"
+      },
+      "ceiling": "This reports which production lines finished. Whether what they produced meets the obligation is a reading of the output, and nobody has done it. A finished line is not a delivered obligation.",
+      "questionsHeading": "Questions raised before this started ({n})",
+      "questionsNone": "No questions were raised about this request.",
+      "unanchored": "not about anything in the request",
+      "answersUnknown": "Nothing records whether these were answered. A chain may be started with questions outstanding, and this one may have been."
+    }
   },
   "chainsNew": {
     "title": "Start a chain",

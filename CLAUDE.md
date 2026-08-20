@@ -117,6 +117,16 @@ supabase/migrations/0064_orphan_reaper_authority  0062 refused an agent's gate e
                                        behind it can only mean the trigger declined,
                                        because the enqueue is transactional. The reaper
                                        reasons about DELIVERIES now
+supabase/migrations/0068_chain_proposed_at  was this request ever READ? `obligations`
+                                       defaults to `[]`, and that means either
+                                       "read, and nothing is quotable" — a finding —
+                                       or "nobody has looked", which is an absence of
+                                       knowledge. Rendering both alike reports the
+                                       absence of a READING as the absence of an
+                                       OBLIGATION. NOT derived from usage_ledger: that
+                                       row has run_id NULL and function_id NULL, so
+                                       only its idempotency key ties it to the chain,
+                                       and §13.5 forbids reading facts out of those
 supabase/migrations/0067_chain_questions  the column 0065 had no producer for.
                                        Questions are STORED rather than shown
                                        once, because a chain may legitimately
@@ -141,7 +151,13 @@ src/lib/factory/local-build.ts         BOTH factories build in Karant's OWN proc
                                        The runner it replaced is DELETED; RUNNER.md
                                        section 0 says why and what to restore
 scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
-scripts/guards.mjs                     the static guards six acceptance boxes promise
+scripts/guards.mjs                     the static guards six acceptance boxes promise.
+                                       `message-keys-resolve` asks the DICTIONARY for
+                                       what the code asks it for — messages-checks
+                                       compares the two dictionaries against EACH
+                                       OTHER, so a key missing from BOTH passed all
+                                       nine of its checks. Canaried: deleting one key
+                                       from both files left messages-checks 9/0 green
 scripts/build-mermaid-bundle.mjs       DERIVES tools/mermaid.min.js in prebuild, and
                                        EXECUTES it before believing it
 scripts/s8-connect-checks.mjs          proves the credential column is unreadable
@@ -708,7 +724,11 @@ npm run messages-checks # 9 — en.json vs th.json: key parity BOTH ways, placeh
                        #   both languages. The suite was blind because paths() flattens
                        #   the tree to dotted strings, so a flat key and a nested one
                        #   produce the SAME path and every other check compares paths
-npm run chain-obligation-checks # 41 — station 0's paid half, pure. It proves the
+npm run report-seed    # three chains, one per branch of the closing report, so the
+                       #   screen can be LOOKED AT. `-- --clean` removes them. The
+                       #   position is 1 rather than 2 on purpose: at 2 only three of
+                       #   the four states render and `in_progress` is never seen
+npm run chain-obligation-checks # 48 — station 0's paid half, pure. It proves the
                        #   REFUSAL, not the extraction: whether a model finds the four
                        #   obligations is a question about the model. FOUR CANARIES, and
                        #   two caught checks that could not fail — swapping NFC for NFKC

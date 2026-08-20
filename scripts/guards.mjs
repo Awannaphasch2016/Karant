@@ -428,6 +428,72 @@ try {
 }
 
 /*
+  EVERY LITERAL t("…") KEY MUST RESOLVE IN BOTH DICTIONARIES.
+
+  `v2-message-keys` above covers the keys that are BUILT from the model, and its
+  header explains why a grep could not find those. This is the other half: the
+  1,300-odd keys written out literally, which nothing checked at all.
+
+  `messages-checks` compares the two dictionaries against EACH OTHER, so a key
+  that is missing from both — or present in both in an unusable shape — passes
+  every check in that file. Measured 2026-08-20: 54 strings were added as FLAT
+  keys (`"chainsNew.title"` at the top level), `messages-checks` reported 8
+  passed, and every one of them was unreachable because `t()` splits on "." and
+  walks the object. The dictionaries were consistent; they were consistently
+  wrong, and the page would have rendered `chainsNew.title` in both languages.
+
+  `messages-checks` now refuses a dot inside a key, which stops that specific
+  shape. This is the general form: ask the dictionary for what the code actually
+  asks it for. A key that does not resolve renders ITSELF on the page, and that
+  is a defect nobody notices until a customer reads it.
+
+  Only literal keys are checked, because only literal keys are knowable here — a
+  template key is `v2-message-keys`'s problem and it is handled by enumerating
+  the ids rather than by pattern-matching.
+*/
+try {
+  const en = JSON.parse(readFileSync(join(ROOT, "src/messages/en.json"), "utf8"));
+  const th = JSON.parse(readFileSync(join(ROOT, "src/messages/th.json"), "utf8"));
+  const lookup = (obj, path) =>
+    path.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), obj);
+
+  let seen = 0;
+  const unresolvable = [];
+  for (const file of walk(join(ROOT, "src"))) {
+    if (!/\.(ts|tsx)$/.test(file)) continue;
+    const src = readFileSync(file, "utf8");
+    /* `t("…")` and `await t("…")`, single or double quoted. Deliberately not
+       matching a template literal or a variable — see the note above. */
+    for (const m of src.matchAll(/\bt\(\s*["']([^"'`]+)["']/g)) {
+      const key = m[1];
+      seen++;
+      if (typeof lookup(en, key) !== "string" || typeof lookup(th, key) !== "string") {
+        /* `walk` already returns repo-relative POSIX paths — passing one
+           through `relative()` again produced `src\app\(app)\…` with Windows
+           separators, which is not a path anything can click. */
+        unresolvable.push(`${key}  (${file})`);
+      }
+    }
+  }
+
+  if (seen === 0) {
+    /* A regex that matches nothing is a guard that cannot fail — this file has
+       been bitten by exactly that before, when a CRLF assumption made a guard
+       read zero lines and report a confident SKIP. */
+    report("message-keys-resolve", "SKIP",
+      "Found no literal t(\"…\") calls under src/, which cannot be right. The matcher is broken.");
+  } else {
+    report("message-keys-resolve", unresolvable.length === 0 ? "PASS" : "FAIL",
+      unresolvable.length === 0
+        ? `${seen} literal t() keys, all resolve in en and th`
+        : `these render as their own name: ${unresolvable.slice(0, 10).join(", ")}` +
+          (unresolvable.length > 10 ? ` (+${unresolvable.length - 10} more)` : ""));
+  }
+} catch (e) {
+  report("message-keys-resolve", "SKIP", `Could not check: ${e.message}`);
+}
+
+/*
   ONE DECISION-POINT VOCABULARY, IN TWO FILES.
 
   `0060` puts a CHECK on `asks.decision_point` and `decisions.decision_point`;

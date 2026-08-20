@@ -30,7 +30,7 @@
  */
 import {
   validateObligations, validateQuestions, coverObligations, closingReport,
-  chainProposalSystem, MAX_OBLIGATIONS, MAX_QUESTIONS,
+  completedLines, chainProposalSystem, MAX_OBLIGATIONS, MAX_QUESTIONS,
   type ProposedObligation,
 } from "../src/lib/factory/chain-obligations.ts";
 import { validateBriefRequirements } from "../src/lib/factory/v2-requirements.ts";
@@ -321,6 +321,44 @@ check("an unaddressed obligation stays unaddressed after everything runs",
       quote: "please generate me a good document as well", lines: [] }], REQUEST, KNOWN).obligations,
     PLAN, PLAN)[0].state === "unaddressed",
   "the whole chain finishing does not make an unplanned obligation met");
+
+/* --------------------------------------------- which lines actually finished */
+console.log("\n  what has finished, read from the chain's own bookkeeping\n");
+
+check("a chain that has not moved has finished nothing",
+  completedLines(PLAN, 0).length === 0);
+
+check("position N means the first N lines finished",
+  completedLines(PLAN, 2).join() === "requirement_discovery,feature_development",
+  "position is the index of the line being WORKED, so everything before it is done");
+
+check("a finished chain has every line behind it",
+  completedLines(PLAN, PLAN.length).length === PLAN.length,
+  "`done` is position === plan.length");
+
+check("a position past the end does not overrun",
+  completedLines(PLAN, 99).length === PLAN.length,
+  "a report must not throw on a row it did not expect");
+
+check("a negative position is clamped, not treated as from-the-end",
+  completedLines(PLAN, -3).length === 0,
+  "Array.slice(0, -3) would silently drop the LAST three — the flattering direction");
+
+check("a non-numeric position does not produce NaN behaviour",
+  completedLines(PLAN, Number.NaN).length === 0,
+  "jsonb and PostgREST both hand numbers back through JSON, and null is a real possibility");
+
+check("THE COLUMN THIS DELIBERATELY DOES NOT READ",
+  (() => {
+    /* A chained run's `status` stays 'running' for its whole life — the walk
+       writes only `current_function`. A report keyed on it would say nothing
+       ever finished, on every chain, and look like a report working correctly
+       on a chain that had not got far. */
+    const chainedRunStatuses = ["running", "running", "running", "running"];
+    const byStatus = PLAN.filter((_, i) => chainedRunStatuses[i] === "done");
+    return byStatus.length === 0 && completedLines(PLAN, PLAN.length).length === 4;
+  })(),
+  "runs.status says 0 of 4 finished; position says 4 of 4, and position is right");
 
 /* --------------------------------------------------------------- the brief */
 console.log("\n  the brief and its validator are one unit — workflow-sdk.md §2\n");

@@ -213,6 +213,47 @@ async function walk(request: NextRequest) {
 
     if (step.kind === "line-complete") {
       /* Every model station on this line has run. Move to the next line. */
+
+      /*
+        CLOSE THE RUN. It had been left open since the walk was written.
+
+        Measured 2026-08-20: this route inserted a run with `status: 'running'`
+        and thereafter wrote only `current_function`, so a chained run's status
+        stayed `running` for the rest of its life — after its line finished,
+        after the whole chain reached `done`. Two consequences, and the second
+        is the one somebody would have reported as a bug in the wrong place:
+
+          · /agents filters `status in (queued, running, blocked_ask)`, so every
+            finished chained run sat on the running-agents dashboard FOREVER.
+          · anything asking "did this line finish?" of `runs.status` gets `no`
+            on a chain that has finished — which is why `completedLines()` reads
+            `run_chains.position` instead, and says so in its header.
+
+        `current_function` is deliberately NOT advanced to `continue` the way
+        `finishRun` does for a hand-driven V2 run. 0001 calls that column a
+        LABEL derived from what a segment produced, and a chained line never
+        reaches station 11 — `nextStep` returns line-complete once the last
+        MODEL station has run. Writing 11 would claim two stations ran that did
+        not, to make a ribbon look tidy.
+
+        The error is checked. A refused UPDATE comes back as success affecting
+        zero rows, which is exactly how this class of bug hides.
+      */
+      const { data: closed, error: closeError } = await supabase
+        .from("runs")
+        .update({ status: "done", ended_at: new Date().toISOString() })
+        .eq("id", run.id as string)
+        .select("id");
+      if (closeError) {
+        return NextResponse.json({ error: closeError.message }, { status: 500 });
+      }
+      if (!closed || closed.length === 0) {
+        return NextResponse.json(
+          { error: "The finished line's run could not be closed.", line, runId: run.id },
+          { status: 500 },
+        );
+      }
+
       position += 1;
       const finished = position >= lines.length;
       const { error: advError } = await supabase

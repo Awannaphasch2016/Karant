@@ -331,6 +331,16 @@ async function propose(request: NextRequest) {
       plan_lines: keptPlan.map((p) => p.line),
       obligations: obligations.obligations,
       questions: questions.questions,
+      /*
+        0068. WRITTEN IN THE SAME UPDATE AS THE THREE ABOVE, so they cannot
+        disagree — a `proposed_at` without obligations, or obligations without
+        a `proposed_at`, would each be a state no reader could interpret.
+
+        This is what lets the closing report tell "the request was read and
+        states nothing quotable" from "nobody has read it". Both leave
+        `obligations` as `[]`, and only one of them is a finding.
+      */
+      proposed_at: new Date().toISOString(),
     })
     .eq("id", chainId);
   if (writeError) {

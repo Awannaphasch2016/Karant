@@ -39,6 +39,8 @@ import {
   modelStations, functionNumber,
 } from "@/lib/factory/v2-model";
 import { stopsFor } from "@/lib/factory/chain-walk";
+import type { Obligation, Question } from "@/lib/factory/chain-obligations";
+import { ClosingReport } from "./ClosingReport";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +64,21 @@ export default async function ChainDetail({ params }: Params) {
      one that does not exist, and 404 is the right answer to both. */
   const { data: chain } = await supabase
     .from("run_chains")
-    .select("id, prompt, plan_lines, position, status, budget_usd, spend_usd, created_at")
+    /*
+      ONE STRING LITERAL, NOT A CONCATENATION.
+
+      This was split across `+` to fit a comment inside it, and every property
+      access on the result then failed with `does not exist on type
+      GenericStringError`. PostgREST's generated types resolve the row shape
+      from the select string as a LITERAL TYPE; concatenating it widens the
+      argument to `string`, the overload that returns the parsed shape stops
+      matching, and the row degrades to an error type. Comments go above.
+
+      The last three columns are station 0's output. `proposed_at` is 0068, and
+      it is what tells an empty `obligations` array apart from one nobody ever
+      filled — see ClosingReport's header.
+    */
+    .select("id, prompt, plan_lines, position, status, budget_usd, spend_usd, created_at, obligations, questions, proposed_at")
     .eq("id", chainId)
     .maybeSingle();
   if (!chain) notFound();
@@ -246,6 +262,36 @@ export default async function ChainDetail({ params }: Params) {
         that is not there is how a caveat becomes furniture nobody reads.
       */}
       {hasUnrecorded && <p className="k-muted text-xs mt-4">{t("chains.absentNote")}</p>}
+
+      {/*
+        THE CLOSING REPORT — §4.2.
+
+        Rendered on every chain rather than only a finished one. Its states are
+        honest at any point (`not_started`, `in_progress`), and the row that
+        matters most is `unaddressed`, which is knowable BEFORE anything runs.
+        Hiding it until the end would withhold the one finding that is still
+        cheap to act on.
+      */}
+      <ClosingReport
+        /*
+          Cast at the boundary, and this is a promise being made rather than
+          checked — CLAUDE.md's `retrieve.ts` lesson. These two columns are
+          `jsonb`, so PostgREST types them `Json` and there is nothing to narrow
+          them against here. What makes the promise safe is that the ONLY
+          producer is api/chains/propose, which writes exactly what
+          `validateObligations` and `validateQuestions` returned; a row written
+          any other way would be a row written by something that does not exist.
+          The renderer reads only `ref`, `title`, `quote`, `lines`, `question`
+          and `about`, and every one of them tolerates being absent.
+        */
+        obligations={(chain.obligations ?? []) as unknown as Obligation[]}
+        questions={(chain.questions ?? []) as unknown as Question[]}
+        planLines={lines}
+        position={Number(chain.position ?? 0)}
+        proposedAt={(chain.proposed_at as string | null) ?? null}
+        finished={chain.status === "done"}
+        t={t}
+      />
     </div>
   );
 }
