@@ -171,6 +171,8 @@ export async function putBytes(key: string, body: Uint8Array): Promise<void> {
 }
 
 async function generate(input: {
+  /** The caller's authenticated client — recordUsage refuses to guess one. */
+  client: SupabaseClient;
   orgId: string;
   projectId: string;
   runId: string;
@@ -204,6 +206,7 @@ async function generate(input: {
   */
   const usd = result.vendorCostUsd ?? 0;
   await recordUsage({
+    client: input.client,
     orgId: input.orgId,
     projectId: input.projectId,
     runId: input.runId,
@@ -273,6 +276,7 @@ async function traceRequirements(input: {
 
   /* --- what the documents oblige ---------------------------------------- */
   const reqGen = await generate({
+    client: input.supabase,
     orgId: input.orgId, projectId: input.projectId, runId: input.runId,
     stage: 3, step: "stage.3.requirements", modelId: input.modelId,
     system: REQUIREMENTS_SYSTEM,
@@ -300,6 +304,7 @@ async function traceRequirements(input: {
 
   /* --- one acceptance test per obligation -------------------------------- */
   const testGen = await generate({
+    client: input.supabase,
     orgId: input.orgId, projectId: input.projectId, runId: input.runId,
     stage: 3, step: "stage.3.tests", modelId: input.modelId,
     system: TESTS_SYSTEM,
@@ -347,6 +352,8 @@ async function traceRequirements(input: {
  * STORED, never from a variable this request happens to hold.
  */
 async function buildApplication(input: {
+  /** The caller's authenticated client — recordUsage refuses to guess one. */
+  client: SupabaseClient;
   orgId: string;
   projectId: string;
   runId: string;
@@ -368,6 +375,7 @@ async function buildApplication(input: {
     : "";
 
   const gen = await generate({
+    client: input.client,
     orgId: input.orgId, projectId: input.projectId, runId: input.runId,
     stage: input.stage, modelId: input.modelId,
     system: BUNDLE_SYSTEM,
@@ -476,8 +484,13 @@ export async function runStage(input: {
   bundle?: { filename: string; text: string }[];
   /** Gate 5's verdicts, so the archive's report is the real one. */
   assertions?: Assertion[];
-  /** Gate 3 only: needed to sweep the corpus. Nothing else reads it. */
-  supabase?: SupabaseClient;
+  /**
+   * The caller's authenticated client. Gate 3 sweeps the corpus with it, and
+   * every stage meters through it — recordUsage stopped building its own
+   * cookie client the day the first headless run arrived as `anon`. The one
+   * call site always passed it; the `?` was describing who READS it.
+   */
+  supabase: SupabaseClient;
   /**
    * The production line, which decides whether gate 4 writes a DOCUMENT or an
    * APPLICATION.
@@ -542,6 +555,7 @@ export async function runStage(input: {
     /* -------------------------------------------------- 2. Review --------- */
     case 2: {
       const gen = await generate({
+        client: input.supabase,
         orgId, projectId, runId, stage, modelId,
         system: SYSTEM,
         maxTokens: 1500,
@@ -665,6 +679,7 @@ export async function runStage(input: {
       */
       if (input.workflowRow === "feature_development") {
         return buildApplication({
+          client: input.supabase,
           orgId, projectId, runId, stage, modelId,
           prompt: resolvedPrompt, required,
           tracedRows: input.tracedRows ?? [],
@@ -706,6 +721,7 @@ export async function runStage(input: {
         : "";
 
       const gen = await generate({
+        client: input.supabase,
         orgId, projectId, runId, stage, modelId,
         system: SYSTEM,
         maxTokens: traced.length ? 12000 : 4000,
