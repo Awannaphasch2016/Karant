@@ -86,6 +86,21 @@ supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen a
                                        nobody ever wrote down. It is TWENTY-NINE, as
                                        `<line>.<decision>`, and guards keeps it in
                                        step with v2-model.ts
+supabase/migrations/0063_client_clearance  0003 built the five-role ladder and
+                                       never applied it to `clients`, THE PARENT OF
+                                       EVERYTHING. Measured 2026-08-19: a JUNIOR with an
+                                       empty visible_project_ids() deleted a client and
+                                       cascaded away the project, and one delete reaches
+                                       projects, documents, chunks and runs with no soft
+                                       delete anywhere. `clients` also had no agent cage
+supabase/migrations/0064_orphan_reaper_authority  0062 refused an agent's gate event at
+                                       the TRIGGER and reap_orphaned_chains put it back
+                                       fifteen minutes later. run_events has NO ACTOR
+                                       COLUMN, so it never could have told. The fix is
+                                       not an actor column: a gate event with no pointer
+                                       behind it can only mean the trigger declined,
+                                       because the enqueue is transactional. The reaper
+                                       reasons about DELIVERIES now
 supabase/migrations/0062_chain_outbox  the transactional outbox. A trigger on
                                        run_events — NOT run_gates, which V2 refuses to
                                        write, and NOT runs.status. Only gate.opened and
@@ -645,7 +660,7 @@ npm run db:push        # supabase db push — applies 0001 → 0038
 npm run db:types       # regenerate src/lib/supabase/database.types.ts
 npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY
 npm run db-checks      # 9 read-only checks against the live schema
-npm run clearance-checks # 6 · router-checks 13 · drain-resume-checks 13 — all live,
+npm run clearance-checks # 14 · router-checks 13 · drain-resume-checks 13 — all live,
                        #   and all UNDOCUMENTED until 2026-08-06. Run them.
 npm run ingest-checks  # 91 — extraction, classification, xlsx records
 npm run gate-checks    # the coverage gate. The count is DATA-DEPENDENT — 31 static
@@ -663,7 +678,7 @@ npm run factory-checks # 27 — 0047, BEHAVIOURAL: a real senior, junior, agent 
                        #   the writes that silently did nothing until 0051 — it counts
                        #   rowCount, not just absence of error. Verified 27 on
                        #   2026-08-13; this entry read 22 and a duplicate read 27
-npm run chain-checks   # 20 — 0062, BEHAVIOURAL and rolled back. The outbox trigger
+npm run chain-checks   # 24 — 0062 and 0064, BEHAVIOURAL and rolled back. The trigger
                        #   fires on gate.opened/gate.reopened for a CHAINED run and on
                        #   nothing else — not segment.done, which the driver writes after
                        #   every station, and not a hand-driven /factory-v2 run. A CAGED
@@ -672,7 +687,10 @@ npm run chain-checks   # 20 — 0062, BEHAVIOURAL and rolled back. The outbox tr
                        #   exploitable before it was fixed. Both reaper directions are
                        #   canaried — a parked chain is left alone, a LOST enqueue is
                        #   recovered — because a reaper that never enqueues satisfies the
-                       #   negative case on its own
+                       #   negative case on its own. AND THE TWO ARE COMPOSED: what
+                       #   the trigger refuses, the reaper must not restore — they were
+                       #   checked SEPARATELY at first, which is exactly how 0064's hole
+                       #   survived a green suite
 npm run gate-engine-checks # 32 — the factory's pure logic: object-key traversal,
                        #   input parsing, substitution, every assertion
 npm run zip-checks     # 15 — the ZIP WRITER, read back by src/lib/ingest/zip.ts.

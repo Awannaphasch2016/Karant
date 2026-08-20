@@ -243,19 +243,102 @@ try {
   check("a chain whose pointer was delivered is not re-enqueued", parkedAfter === parkedBefore,
     `${parkedBefore} -> ${parkedAfter} for THIS run — a parked chain is the NORMAL steady state, not a fault`);
 
-  /* And the positive case, or the negative one above is satisfied by a reaper
-     that never enqueues anything at all. */
-  const lostRun = await mkRun(true);
+  /*
+    THIS CHECK USED TO ASSERT THE OPPOSITE, AND IT WAS THE HOLE.
+
+    It deleted a pointer, aged the gate event, and required the reaper to write a
+    fresh one — "a person opened a gate and no pointer followed". 0064 removed
+    exactly that behaviour, and the check went red, which is how a superseded
+    assertion should announce itself.
+
+    Two things were wrong with it. The state it simulated cannot occur: the
+    enqueue is transactional, and `chain_outbox` has no DELETE policy or grant,
+    so a pointer cannot go missing while its event survives. And the one way to
+    OBSERVE that state is the trigger having declined — which today means an
+    agent wrote the event. The check was demanding recovery from the only case
+    that must never be recovered.
+
+    The positive case it was reaching for is the delivered-but-never-ran canary
+    further down, which reasons about a delivery this subsystem made rather than
+    about an event a caller wrote.
+  */
+  const declined = await mkRun(true);
   await beA(senior);
-  await gateEvent(lostRun);
+  await gateEvent(declined);
   await asPostgres();
-  await c.query(`delete from chain_outbox where run_id=$1`, [lostRun]);          // the enqueue is lost
-  await c.query(`update run_events set ts = now() - interval '30 minutes' where run_id=$1`, [lostRun]);
+  await c.query(`delete from chain_outbox where run_id=$1`, [declined]);
+  await c.query(`update run_events set ts = now() - interval '30 minutes' where run_id=$1`, [declined]);
   await beA(senior);
   await c.query(`select reap_orphaned_chains('5 minutes', 100)`);
   await asPostgres();
-  check("CANARY: a chain whose enqueue was LOST is re-enqueued", await pointers(lostRun) === 1,
-    `${await pointers(lostRun)} — a person opened a gate and no pointer followed`);
+  check("a gate event with no delivery behind it is NOT re-enqueued", await pointers(declined) === 0,
+    `${await pointers(declined)} — the reaper reasons about deliveries, never about run_events`);
+
+
+  /* ------------------------------------------- the trigger AND the reaper, together */
+  /*
+    THESE TWO CONTROLS WERE TESTED SEPARATELY AND NEVER COMPOSED, AND THAT IS
+    EXACTLY HOW THE HOLE SURVIVED.
+
+    0062 refuses an agent's gate event at the trigger, and that was canaried.
+    reap_orphaned_chains then reconstructed a pointer from the same event
+    fifteen minutes later, because run_events carries no actor column and the
+    old predicate asked only whether a gate event was newer than the last
+    pointer. 0064 repoints it at deliveries. Measured before and after.
+  */
+  console.log("\n  what the trigger refuses, the reaper must not restore\n");
+
+  const ghost = await mkRun(true);
+  await beA(senior, { run: ghost, org, client, project });
+  await attempt(`insert into run_events (org_id,client_id,run_id,type,function_id,payload)
+                 values ($1,$2,$3,'gate.opened',3,'{}')`, [org, client, ghost]);
+  await asPostgres();
+  check("an agent's gate event still produces no pointer", await pointers(ghost) === 0);
+
+  await c.query(`update run_events set ts = now() - interval '30 minutes' where run_id=$1`, [ghost]);
+  await beA(senior);
+  await c.query(`select reap_orphaned_chains('5 minutes', 100)`);
+  await asPostgres();
+  check("...and the orphan reaper does NOT resurrect it", await pointers(ghost) === 0,
+    `${await pointers(ghost)} — this was 1 before 0064`);
+
+  /* The canary. Without it, the check above is satisfied by a reaper that never
+     enqueues anything at all, which is a different outage. */
+  const undelivered = await mkRun(true);
+  await beA(senior);
+  await gateEvent(undelivered);
+  const uClaim = (await c.query(`select * from chain_outbox_claim(10)`)).rows
+    .find((r: { out_run_id: string }) => r.out_run_id === undelivered);
+  if (uClaim) await c.query(`select chain_outbox_mark_sent($1)`, [uClaim.out_id]);
+  await asPostgres();
+  await c.query(`update chain_outbox set sent_at = now() - interval '30 minutes',
+                    created_at = now() - interval '31 minutes' where run_id=$1`, [undelivered]);
+  await c.query(`update run_events set ts = now() - interval '32 minutes' where run_id=$1`, [undelivered]);
+  const uBefore = await pointers(undelivered);
+  await beA(senior);
+  await c.query(`select reap_orphaned_chains('5 minutes', 100)`);
+  await asPostgres();
+  check("CANARY: a DELIVERED event that never ran is still recovered", await pointers(undelivered) === uBefore + 1,
+    `${uBefore} -> ${await pointers(undelivered)} — send() resolving is not the function running`);
+
+  /* And the other direction: proof of receipt must stop it. */
+  const moved = await mkRun(true);
+  await beA(senior);
+  await gateEvent(moved);
+  const mClaim = (await c.query(`select * from chain_outbox_claim(10)`)).rows
+    .find((r: { out_run_id: string }) => r.out_run_id === moved);
+  if (mClaim) await c.query(`select chain_outbox_mark_sent($1)`, [mClaim.out_id]);
+  await asPostgres();
+  await c.query(`update chain_outbox set sent_at = now() - interval '30 minutes',
+                    created_at = now() - interval '31 minutes' where run_id=$1`, [moved]);
+  await c.query(`update run_events set ts = now() - interval '32 minutes' where run_id=$1`, [moved]);
+  await beA(senior);
+  await gateEvent(moved, "segment.done");                       // the function ran
+  const mBefore = await pointers(moved);
+  await c.query(`select reap_orphaned_chains('5 minutes', 100)`);
+  await asPostgres();
+  check("a chain that moved after delivery is left alone", await pointers(moved) === mBefore,
+    "a later run_event is proof the event was received");
 
   /* ------------------------------------------------------------- isolation */
   console.log("\n  isolation\n");
