@@ -1756,6 +1756,11 @@
     "attachWorking": "Storing and reading them. Nothing is sent to a model until this finishes.",
     "correct": "Incorrect — edit it myself",
     "correctSave": "Save and rebuild from here",
-    "correctHint": "Your text replaces this step. The run goes back to {back}, walks through your version without asking a model again, and rebuilds every step after it from what you wrote."
+    "correctHint": "Your text replaces this step. The run goes back to {back}, walks through your version without asking a model again, and rebuilds every step after it from what you wrote.",
+    "api": {
+      "unauthorized": "This endpoint needs an Authorization: Bearer header carrying a signed-in user's access token.",
+      "badJson": "The request body is not valid JSON.",
+      "runGone": "No such run is visible to this caller."
+    }
   }
 }

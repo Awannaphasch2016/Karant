@@ -105,11 +105,20 @@ check("the requirement block shows refs and quotes",
 
 console.log("\n0048, in the live database\n");
 
-const env = Object.fromEntries(
-  readFileSync(".env.local", "utf8").split(/\r?\n/)
-    .filter((l) => l && !l.startsWith("#") && l.includes("="))
-    .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^['"]|['"]$/g, "")]; }),
-) as Record<string, string>;
+/* .env.local when it exists; otherwise the process env — so
+   `doppler run -- npm run <suite>` works with no file on disk. Same
+   precedence as node's --env-file-if-exists: an existing file wins. */
+const env = (() => {
+  try {
+    return Object.fromEntries(
+      readFileSync(".env.local", "utf8").split(/\r?\n/)
+        .filter((l) => l && !l.startsWith("#") && l.includes("="))
+        .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^['"]|['"]$/g, "")]; }),
+    );
+  } catch {
+    return { ...process.env };
+  }
+})() as Record<string, string>;
 
 const c = new pg.Client({ connectionString: env.DIRECT_URL, ssl: { rejectUnauthorized: false } });
 await c.connect();

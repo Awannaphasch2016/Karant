@@ -37,11 +37,20 @@ const check = (name: string, ok: boolean, detail?: string) => {
   else { failed++; problems.push(name); console.log(`  \x1b[31mFAIL\x1b[0m  ${name}${detail ? `  —  ${detail}` : ""}`); }
 };
 
-const env = Object.fromEntries(
-  readFileSync(".env.local", "utf8").split(/\r?\n/)
-    .filter((l) => l && !l.startsWith("#") && l.includes("="))
-    .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^['"]|['"]$/g, "")]; }),
-);
+/* .env.local when it exists; otherwise the process env — so
+   `doppler run -- npm run <suite>` works with no file on disk. Same
+   precedence as node's --env-file-if-exists: an existing file wins. */
+const env = (() => {
+  try {
+    return Object.fromEntries(
+      readFileSync(".env.local", "utf8").split(/\r?\n/)
+        .filter((l) => l && !l.startsWith("#") && l.includes("="))
+        .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^['"]|['"]$/g, "")]; }),
+    );
+  } catch {
+    return { ...process.env };
+  }
+})();
 
 const c = new pg.Client({ connectionString: env.DIRECT_URL, ssl: { rejectUnauthorized: false } });
 await c.connect();

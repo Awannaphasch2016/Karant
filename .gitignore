@@ -27,6 +27,30 @@ tsconfig.tsbuildinfo
 # artifact behind it is a claim, not a measurement.
 
 graphify-out/cache/
+bench-corpus/
+bench-tools/
+bench-out/
+
+# Built HTML in prompt/ — 3.5 MB each, produced by tools/build-flow-doc.mjs from
+# the .src.html beside them, and discarded by the next build. CLAUDE.md says
+# never to hand-edit one. Six such files sat untracked at ~17 MB; ignoring them
+# stops that weight ever entering history.
+#
+# The two currently TRACKED built files (karant-flow.html, karant-sprints.html)
+# stay tracked deliberately, and .gitignore does not untrack them. They are the
+# only in-repo copy of the mermaid runtime: tools/mermaid.min.js is ignored,
+# mermaid is not an npm dependency, and preferences/diagrams.md tells a fresh
+# clone to extract the runtime from the built HTML. Untracking them without
+# first giving mermaid a real supply chain would break the build for anyone
+# cloning — a devDependency plus a one-line builder change, filed separately.
+prompt/*.html
+!prompt/*.src.html
+# karant-agents.html is hand-authored — four HTML tables, no .src, not built.
+!prompt/karant-agents.html
+
+# Issue attachments: PNGs pasted into tracker threads. They belong to the issue,
+# not the repository — the uploader in #20 exists so they stop living on disk.
+issue-image/
 
 # graphify scratch — intermediate extraction chunks, and two files that embed
 # ABSOLUTE PATHS from whichever machine ran it (`.graphify_python` held
@@ -55,28 +79,5 @@ graphify-out/cypher.txt
 graphify-out/manifest.json
 graphify-out/obsidian/
 
-bench-corpus/
-bench-tools/
-bench-out/
-
-# Built HTML in prompt/ — 3.5 MB each, produced by tools/build-flow-doc.mjs from
-# the .src.html beside them, and discarded by the next build. CLAUDE.md says
-# never to hand-edit one. Six such files sat untracked at ~17 MB; ignoring them
-# stops that weight ever entering history.
-#
-# The two currently TRACKED built files (karant-flow.html, karant-sprints.html)
-# stay tracked deliberately, and .gitignore does not untrack them. They are the
-# only in-repo copy of the mermaid runtime: tools/mermaid.min.js is ignored,
-# mermaid is not an npm dependency, and preferences/diagrams.md tells a fresh
-# clone to extract the runtime from the built HTML. Untracking them without
-# first giving mermaid a real supply chain would break the build for anyone
-# cloning — a devDependency plus a one-line builder change, filed separately.
-prompt/*.html
-!prompt/*.src.html
-# karant-agents.html is hand-authored — four HTML tables, no .src, not built.
-!prompt/karant-agents.html
-
-# Issue attachments: PNGs pasted into tracker threads. They belong to the issue,
-# not the repository — the uploader in #20 exists so they stop living on disk.
-issue-image/
 prompt/
+img/

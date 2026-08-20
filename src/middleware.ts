@@ -135,7 +135,12 @@ export const config = {
      * session cookie, so middleware would redirect it to /login and the
      * document would sit in `extracting` until the reaper failed it. Those
      * routes authenticate by HMAC over the raw body instead.
+     *
+     * api/factory-v2/* is excluded for the same shape of reason: a headless
+     * driver carries a bearer token and no cookie, so middleware would redirect
+     * it to /login with the token unread. Every route there verifies the token
+     * itself and fails closed — see src/lib/factory/v2-api.ts.
      */
-    "/((?!_next/static|_next/image|favicon.ico|api/ingest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/ingest|api/factory-v2|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
