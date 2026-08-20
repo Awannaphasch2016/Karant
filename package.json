@@ -84,6 +84,7 @@
     "chain-checks": "node --no-warnings --env-file=.env.local scripts/s11-chain-checks.mts",
     "chain-walk-checks": "node --no-warnings scripts/s12-chain-walk-checks.mts",
     "chain-plan-checks": "node --no-warnings scripts/s13-chain-plan-checks.mts",
+    "chain-obligation-checks": "node --no-warnings scripts/s20-chain-obligation-checks.mts",
     "gate-engine-checks": "node --no-warnings scripts/s11-gate-engine-checks.mts",
     "requirements-checks": "node --no-warnings --env-file=.env.local scripts/s13-requirements-checks.mts",
     "bundle-checks": "node --no-warnings scripts/s14-bundle-checks.mts",

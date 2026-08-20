@@ -117,6 +117,11 @@ supabase/migrations/0064_orphan_reaper_authority  0062 refused an agent's gate e
                                        behind it can only mean the trigger declined,
                                        because the enqueue is transactional. The reaper
                                        reasons about DELIVERIES now
+supabase/migrations/0067_chain_questions  the column 0065 had no producer for.
+                                       Questions are STORED rather than shown
+                                       once, because a chain may legitimately
+                                       start with them outstanding and the
+                                       closing report has to be able to say so
 supabase/migrations/0062_chain_outbox  the transactional outbox. A trigger on
                                        run_events — NOT run_gates, which V2 refuses to
                                        write, and NOT runs.status. Only gate.opened and
@@ -162,6 +167,15 @@ src/lib/factory/assert.ts              what Validate can honestly claim. Read th
 src/lib/factory/key.ts                 workflow-output keys. NOT in r2/sign.ts, so it is testable
 src/lib/factory/v2-requirements.ts     an obligation quoted VERBATIM from the request,
                                        or dropped. There is no document behind a brief
+src/lib/factory/chain-obligations.ts   the same discipline one level up, for a whole
+                                       CHAIN — and the asymmetry is the point: an
+                                       obligation is REFUSED unless verbatim, a question
+                                       is only FLAGGED. An invented obligation gets
+                                       planned for and reported as worked on; a question
+                                       asserts nothing, and the best ones are about what
+                                       the request does NOT say. The closing report never
+                                       says "delivered" — its strongest state is
+                                       `lines_completed`, which names the machine
 src/lib/factory/buildability.ts        what can be known about generated code WITHOUT
                                        running it. It can say "this is wrong"; it can
                                        NEVER say "this builds". Read the header — and
@@ -686,7 +700,22 @@ npm run cite-checks    # 18 — citation validation, five drop reasons
 npm run answer-checks  # 38 — the answer contract, vendor stubbed
 npm run plan-checks    # 50 — the generated build and sprint plans
 npm run export-checks  # 15 — provenance appendix, tamper detection
-npm run messages-checks # 8 — en.json vs th.json: key parity BOTH ways, placeholders
+npm run messages-checks # 9 — en.json vs th.json: key parity BOTH ways, placeholders,
+                       #   and check 2, which exists because 54 strings were added FLAT
+                       #   ("chainsNew.title" at top level) and the suite reported 8
+                       #   passed. t() splits on "." and walks the object, so every one
+                       #   was UNREACHABLE and would have rendered as its own name in
+                       #   both languages. The suite was blind because paths() flattens
+                       #   the tree to dotted strings, so a flat key and a nested one
+                       #   produce the SAME path and every other check compares paths
+npm run chain-obligation-checks # 41 — station 0's paid half, pure. It proves the
+                       #   REFUSAL, not the extraction: whether a model finds the four
+                       #   obligations is a question about the model. FOUR CANARIES, and
+                       #   two caught checks that could not fail — swapping NFC for NFKC
+                       #   turned nothing red, because both sides normalise identically.
+                       #   What NFKC really does was then MEASURED: it ACCEPTS a quote
+                       #   that is not character-for-character in the request, loosening
+                       #   the verbatim claim rather than breaking it
 npm run org-checks     # 15 — the karant-org cookie narrowing (8 static, incl. a
                        #   canary) plus 0046 in the live schema (7)
 npm run factory-checks # 27 — 0047, BEHAVIOURAL: a real senior, junior, agent and

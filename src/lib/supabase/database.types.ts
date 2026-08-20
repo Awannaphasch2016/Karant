@@ -1614,6 +1614,7 @@ export type Database = {
           position: number
           project_id: string
           prompt: string
+          questions: Json
           spend_usd: number
           status: string
         }
@@ -1631,6 +1632,7 @@ export type Database = {
           position?: number
           project_id: string
           prompt: string
+          questions?: Json
           spend_usd?: number
           status?: string
         }
@@ -1648,6 +1650,7 @@ export type Database = {
           position?: number
           project_id?: string
           prompt?: string
+          questions?: Json
           spend_usd?: number
           status?: string
         }

@@ -122,8 +122,15 @@ export default async function ChainsPage() {
         >
           {(me?.org_name as string) ?? t("chains.eyebrow")}
         </div>
-        <h1 className="text-2xl font-bold mt-1">{t("chains.title")}</h1>
-        <p className="k-muted text-sm mt-1 max-w-2xl">{t("chains.lede")}</p>
+        <div className="flex items-end justify-between gap-4 flex-wrap">
+          <div>
+            <h1 className="text-2xl font-bold mt-1">{t("chains.title")}</h1>
+            <p className="k-muted text-sm mt-1 max-w-2xl">{t("chains.lede")}</p>
+          </div>
+          {/* Station 0. Nothing on this page starts a chain — that is a page of
+              its own, because §4.6 gives it one human stop of its own. */}
+          <Link href="/chains/new" className="k-btn shrink-0">{t("chains.startNew")}</Link>
+        </div>
       </header>
 
       {/*

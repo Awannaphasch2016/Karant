@@ -1,0 +1,175 @@
+"use server";
+
+/**
+ * Starting a chain, in two acts that a person separates.
+ *
+ * prompt/CHAINS.md §4.6: station 0 is *one station with ONE human stop*, not
+ * five. `createChain` opens the station; `startChain` is what the person does at
+ * the stop. Everything between them — the coverage gate, the proposal, the
+ * plan, the stop count — happens against a chain that exists and is `planning`,
+ * which is what makes the proposal storable and the cost attributable.
+ *
+ * -----------------------------------------------------------------------------
+ * EVERY EXPORT IS ASYNC, AND THAT IS NOT STYLE
+ * -----------------------------------------------------------------------------
+ *
+ * CLAUDE.md: *"Every export from a `"use server"` module must be an async
+ * function. A `const` array exported beside the actions builds nothing … and
+ * `tsc` has nothing to say about it, so `npm run typecheck` passes and
+ * `npm run build` fails."* Any shared constant belongs in a plain module.
+ *
+ * -----------------------------------------------------------------------------
+ * THESE RETURN. THEY DO NOT THROW
+ * -----------------------------------------------------------------------------
+ *
+ * CLAUDE.md again: *"A throw inside a server action is a crash page, not a
+ * message."* Everything a person can act on comes back as `{ ok: false, message }`
+ * and is rendered beside the button they pressed.
+ */
+import { createClient } from "@/lib/supabase/server";
+import { getT } from "@/lib/i18n/dictionary";
+import { WORKFLOW_TYPES } from "@/lib/factory/v2-model";
+import { validatePlan, MAX_PLAN_LINES } from "@/lib/factory/chain-plan";
+
+export type ActionResult =
+  | { ok: true; chainId: string }
+  | { ok: false; message: string };
+
+/**
+ * Open station 0 on a request somebody typed.
+ *
+ * The chain is created `planning` with NO plan. That is deliberate: a row with
+ * a plan already in it is a row somebody could start without reading, and §4.3's
+ * whole point is that the human confirmation is a real reading.
+ */
+export async function createChain(input: {
+  projectId: string;
+  prompt: string;
+}): Promise<ActionResult> {
+  const t = await getT();
+  try {
+    const supabase = await createClient();
+
+    const prompt = input.prompt.trim();
+    if (!prompt) return { ok: false, message: t("chainsNew.error.promptEmpty") };
+    /* 0065's CHECK is 1..20000. Refused here as well as there, because a
+       constraint violation surfaces as a Postgres error string and this is a
+       sentence beside the box. */
+    if (prompt.length > 20000) {
+      return { ok: false, message: t("chainsNew.error.promptTooLong", { max: 20000 }) };
+    }
+    if (!input.projectId) return { ok: false, message: t("chainsNew.error.noProject") };
+
+    /*
+      `client_id` IS NOT ASKED FOR. It is read from the project, because a chain
+      whose client disagrees with its project is a row 0065's composite foreign
+      key would refuse anyway — and asking a person to pick a client that the
+      project already determines is a way to collect a wrong answer.
+    */
+    const { data: project, error: projectError } = await supabase
+      .from("projects")
+      .select("id, org_id, client_id")
+      .eq("id", input.projectId)
+      .maybeSingle();
+    if (projectError) return { ok: false, message: projectError.message };
+    if (!project) return { ok: false, message: t("chainsNew.error.noProject") };
+
+    const { data: whoami } = await supabase.rpc("karant_whoami");
+    const me = whoami?.[0];
+    if (!me) return { ok: false, message: t("chainsNew.error.noOrg") };
+
+    const { data: created, error } = await supabase
+      .from("run_chains")
+      .insert({
+        org_id: project.org_id as string,
+        client_id: project.client_id as string,
+        project_id: project.id as string,
+        prompt,
+        /* `created_by` is in 0065's INSERT policy WITH CHECK, so it is not
+           optional — a row without it is refused rather than defaulted. */
+        created_by: me.user_id as string,
+      })
+      .select("id")
+      .single();
+
+    /*
+      THE ERROR IS CHECKED. PostgREST reports a write RLS refused as a SUCCESS
+      affecting zero rows for a DELETE and raises for an INSERT — CLAUDE.md
+      records three cases found in one afternoon where the difference was the
+      whole bug. Here `.single()` on a refused insert gives an error, and a
+      clearance below 20 is the likely reason.
+    */
+    if (error) return { ok: false, message: t("chainsNew.error.notCreated", { error: error.message }) };
+    if (!created) return { ok: false, message: t("chainsNew.error.notCreated", { error: "no row" }) };
+
+    return { ok: true, chainId: created.id as string };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/**
+ * Save the plan a person settled on, and let the chain run.
+ *
+ * This is the ONE human stop. Everything before it is reversible and free to
+ * redo; after it, `api/chains/walk` starts spending.
+ */
+export async function startChain(input: {
+  chainId: string;
+  /** Line plus the words that justify it. §4.3 — a line with neither is refused. */
+  plan: { line: string; quote: string }[];
+}): Promise<ActionResult> {
+  const t = await getT();
+  try {
+    const supabase = await createClient();
+    const known = WORKFLOW_TYPES.map((w) => w.id);
+
+    /*
+      VALIDATED HERE TOO, not only in the free route.
+
+      `api/chains/plan` runs `validatePlan` and nothing forces a caller through
+      it. A rule enforced only on the path somebody happens to take is not
+      enforced — the same reason the coverage gate runs in both chain routes.
+    */
+    const problems = validatePlan(input.plan, known);
+    if (problems.length > 0) {
+      return {
+        ok: false,
+        message: t("chainsNew.error.planRefused", {
+          problems: problems.map((p) => ("line" in p ? `${p.kind}: ${p.line}` : p.kind)).join(" · "),
+        }),
+      };
+    }
+    if (input.plan.length > MAX_PLAN_LINES) {
+      return { ok: false, message: t("chainsNew.error.planTooLong", { max: MAX_PLAN_LINES }) };
+    }
+
+    const { data: chain, error: readError } = await supabase
+      .from("run_chains").select("id, status").eq("id", input.chainId).maybeSingle();
+    if (readError) return { ok: false, message: readError.message };
+    if (!chain) return { ok: false, message: t("chainsNew.error.noChain") };
+    if (chain.status !== "planning") {
+      return { ok: false, message: t("chainsNew.error.alreadyStarted", { status: chain.status as string }) };
+    }
+
+    const { data: updated, error } = await supabase
+      .from("run_chains")
+      .update({
+        plan: input.plan,
+        plan_lines: input.plan.map((p) => p.line),
+        status: "running",
+      })
+      .eq("id", input.chainId)
+      /* SELECTED BACK, because an UPDATE that RLS refused returns success with
+         zero rows and would otherwise read as a chain that started. */
+      .select("id");
+    if (error) return { ok: false, message: t("chainsNew.error.notStarted", { error: error.message }) };
+    if (!updated || updated.length === 0) {
+      return { ok: false, message: t("chainsNew.error.notStartedRefused") };
+    }
+
+    return { ok: true, chainId: input.chainId };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : String(err) };
+  }
+}
