@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { downloadUrl } from "@/lib/factory/engine";
 import { buildAvailability } from "@/lib/factory/local-build";
+import { BUILD_LOG_NAME } from "@/lib/factory/formats";
 
 /**
  * The build log for one run, read back from storage.
@@ -45,7 +46,7 @@ export async function readBuild(runId: string): Promise<BuildLog | null> {
     .from("workflow_artifacts")
     .select("r2_key")
     .eq("run_id", runId)
-    .eq("filename", "build.log")
+    .eq("filename", BUILD_LOG_NAME)
     .limit(1);
 
   const availability = buildAvailability();
@@ -59,7 +60,7 @@ export async function readBuild(runId: string): Promise<BuildLog | null> {
   }
 
   try {
-    const res = await fetch(downloadUrl(key, "build.log", "text/plain"));
+    const res = await fetch(downloadUrl(key, BUILD_LOG_NAME, "text/plain"));
     if (!res.ok) return { log: null, unavailable };
     return { log: await res.text(), unavailable };
   } catch {

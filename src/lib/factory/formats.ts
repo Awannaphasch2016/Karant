@@ -23,7 +23,23 @@ export const MEDIA_TYPES: Record<string, string> = {
   ".txt": "text/plain; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
   ".html": "text/html; charset=utf-8",
+  /* Not a format the factory EMITS as a deliverable — `local-build.ts` writes
+     it. Listed so `mediaTypeFor(BUILD_LOG_NAME)` answers, rather than every
+     caller spelling `text/plain; charset=utf-8` out again. */
+  ".log": "text/plain; charset=utf-8",
 };
+
+/**
+ * What `local-build.ts` writes, and what the delivered README points a reader at.
+ *
+ * Named because it was spelled out in EIGHT places across four modules — the
+ * two build actions, the panel that reads it back, and `v2-repo.ts`, which
+ * prints the name into the archive's README as the evidence for a claim about
+ * whether Karant compiled anything. Rename the file at seven of those and the
+ * eighth still tells the reader to open something that is not there, which is
+ * worse than no pointer at all.
+ */
+export const BUILD_LOG_NAME = "build.log";
 
 /**
  * What gate 7 emits.

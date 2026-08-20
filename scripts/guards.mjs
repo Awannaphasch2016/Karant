@@ -39,6 +39,9 @@ const IGNORED_DIRS = new Set([
   // ERR_STRING_TOO_LONG before reaching the end of its own rule list. They also
   // accounted for 102,997 of the 103,716 files walked, so excluding them is the
   // difference between scanning the repository and scanning a machine.
+  // (First added in 5392160; LOST in merge 8f33fa8, which resolved this file to
+  // the pre-fix side — re-applied 2026-08-19. A merge can revert a fix without
+  // a conflict marker in sight; the hang it brought back is how this was found.)
   "bench-corpus", "bench-tools", "bench-out",
 ]);
 

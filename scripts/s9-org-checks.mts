@@ -89,11 +89,20 @@ check("CANARY: pickOrg is not simply returning the first row",
 
 console.log("\n0046, in the live database\n");
 
-const env = Object.fromEntries(
-  readFileSync(".env.local", "utf8").split(/\r?\n/)
-    .filter((l) => l && !l.startsWith("#") && l.includes("="))
-    .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^['"]|['"]$/g, "")]; }),
-);
+/* .env.local when it exists; otherwise the process env — so
+   `doppler run -- npm run <suite>` works with no file on disk. Same
+   precedence as node's --env-file-if-exists: an existing file wins. */
+const env = (() => {
+  try {
+    return Object.fromEntries(
+      readFileSync(".env.local", "utf8").split(/\r?\n/)
+        .filter((l) => l && !l.startsWith("#") && l.includes("="))
+        .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^['"]|['"]$/g, "")]; }),
+    );
+  } catch {
+    return { ...process.env };
+  }
+})();
 
 if (!env.DIRECT_URL) {
   console.log("  \x1b[33mSKIP\x1b[0m  live checks — DIRECT_URL is not set in .env.local");
