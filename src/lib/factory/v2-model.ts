@@ -39,7 +39,7 @@
  * screen rather than presented as read from the source.
  */
 
-import { V2_BUNDLE_SYSTEM } from "./v2-bundle";
+import { V2_BUNDLE_SYSTEM } from "./v2-bundle.ts";
 
 
 /**

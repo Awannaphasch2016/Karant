@@ -92,7 +92,8 @@
     "buildability-checks": "node --no-warnings scripts/s17-buildability-checks.mts",
     "v2-requirements-checks": "node --no-warnings scripts/s18-v2-requirements-checks.mts",
     "v2-loop-checks": "node --no-warnings scripts/s9-v2-loop-checks.mts",
-    "v2:drive": "node --env-file-if-exists=.env.local scripts/v2-drive.mjs"
+    "v2:drive": "node --env-file-if-exists=.env.local scripts/v2-drive.mjs",
+    "dsl-parity-checks": "node --no-warnings scripts/dsl-parity-checks.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",
