@@ -33,6 +33,16 @@ phase-2 wake-up tripwire (#55) consumes, and firing it is what brings Nordize's
 backlog into the shared graph. **Next capability is #60**, decided and planned,
 not started.
 
+**The DSL stream moved from design to measurement** (2026-08-20). The v1 seed
+lives on `anak_dev_dsl` @ `73590f9` — the `line()` builder, `compile()` held to
+`v2-model.ts` by a live parity check (15/15, canaried), type canaries, and a
+judgment-shape projection — and the #71 showcase runs DSL-driven at
+`/solver-showcase`, with everything the org model cannot derive quarantined in
+one labeled file. Dogfooding it measured four instance-layer gaps (multiplicity,
+ordering, shape-per-ask, the 0056 interruption with no vocabulary), filed as
+#73. What remains of #72 there: the step-0 guard rewrites, the import-boundary
+guard, and the flip.
+
 Governance is **single-owner phase** (ADR-0003): Anak owns every graph change;
 the daily sync is the Nordize channel until #55 fires.
 
@@ -96,6 +106,10 @@ the daily sync is the Nordize channel until #55 fires.
    proposing candidate `blocked-by` edges into the confirm gate that already
    exists. Both wear the undecided-desk shape; each carries one genuine open
    question (naming/routing; rejection cost).
+
+8. **New 2026-08-20** — **#73**, the DSL instance layer: four measured places a
+   run pierces the declaration vocabulary. On the desk beside #71 and #72; the
+   three are one stream (demo → v1 build → v2 boundary) and read best together.
 
 ## Open questions
 
