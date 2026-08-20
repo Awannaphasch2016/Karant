@@ -12,7 +12,8 @@
 
 import { Window } from "happy-dom";
 
-const win = new Window({ url: "http://localhost/solver-showcase" });
+/* ?internal=1 — the gap panel hides for client demos; the harness tests it. */
+const win = new Window({ url: "http://localhost/solver-showcase?internal=1" });
 const g = globalThis as Record<string, unknown>;
 g.window = win;
 for (const key of [

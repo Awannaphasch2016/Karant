@@ -91,19 +91,29 @@ export function ShowcaseClient() {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [turns.length]);
 
+  /*
+    The gap panel is engineering telemetry — the whole point for the DSL team,
+    noise for a client. Hidden unless ?internal=1, so the client-facing demo
+    opens straight at the chat while the measurement stays one query param away.
+  */
+  const showInternal =
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("internal") === "1";
+
   return (
     <div className="max-w-3xl mx-auto flex flex-col gap-3">
       {/* The gap, measured by showcaseFor and shown rather than buried. */}
-      <div className="k-card p-3">
-        <p className="text-sm font-medium mb-1">
-          What the organization model could not derive about this scenario ({SHOWCASE.findings.length})
-        </p>
-        <ul className="text-xs k-muted space-y-1">
-          {SHOWCASE.findings.map((f, i) => (
-            <li key={i}>· {f}</li>
-          ))}
-        </ul>
-      </div>
+      {showInternal && (
+        <div className="k-card p-3">
+          <p className="text-sm font-medium mb-1">
+            What the organization model could not derive about this scenario ({SHOWCASE.findings.length})
+          </p>
+          <ul className="text-xs k-muted space-y-1">
+            {SHOWCASE.findings.map((f, i) => (
+              <li key={i}>· {f}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="space-y-2 min-h-64">
         {turns.length === 0 && (
