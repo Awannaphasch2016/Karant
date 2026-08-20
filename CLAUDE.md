@@ -685,6 +685,12 @@ npm run factory-checks # 27 — 0047, BEHAVIOURAL: a real senior, junior, agent 
                        #   the writes that silently did nothing until 0051 — it counts
                        #   rowCount, not just absence of error. Verified 27 on
                        #   2026-08-13; this entry read 22 and a duplicate read 27
+npm run chain-plan-checks # 16 — station 0's arithmetic, PURE. The plan
+                       #   validator (a line that cannot quote the request is
+                       #   refused), the EXACT stop count, and the cost BOUND —
+                       #   floor and ceiling, never averaged, carrying
+                       #   `measured: false` so a caller cannot mistake a bound
+                       #   for an observation
 npm run chain-walk-checks # 36 — the walk's decision, PURE. No database, no
                        #   network, no money: `api/chains/walk` calls a model in
                        #   its loop, so chain-walk.ts holds the part that must not
