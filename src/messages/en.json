@@ -1480,7 +1480,7 @@
     "pending": "Pending",
     "current": "Current",
     "complete": "Done",
-    "notInFactoryNote": "This line is not in `runs.workflow_row` — the CHECK in 0001 names six, and this is not one of them. It can be walked here; it cannot yet be run.",
+    "notInFactoryNote": "This line is not in `runs.workflow_row`'s CHECK, so it can be walked here but not run. Adding one is a migration, not a setting.",
     "function": {
       "trigger": {
         "name": "Trigger",

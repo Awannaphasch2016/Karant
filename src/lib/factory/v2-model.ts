@@ -75,6 +75,25 @@ export type WorkflowType = {
   decisions: DecisionPoint[];
 };
 
+/*
+  inFactory WAS FALSE ON FOUR LINES, AND IT WAS A STALE FACT RATHER THAN A
+  JUDGEMENT.
+
+  The flag drives one border, two chips and a note, and the note said what it
+  meant: "This line is not in `runs.workflow_row` — the CHECK in 0001 names six,
+  and this is not one of them. It can be walked here; it cannot yet be run."
+
+  `0055_workflow_rows_ten.sql` widened that CHECK to ten and names
+  project_coordination, customer_support, accounting_finance and
+  sales_deal_closing explicitly. So the sentence stopped being true, and four
+  cards went on telling people a line could not be run when the database had
+  accepted it since. Corrected 2026-08-19.
+
+  The MECHANISM stays — a line the CHECK does not accept must say so — and
+  `guards`' workflow-row-vocabulary now fails if this list, 0055's CHECK and
+  0065's karant_workflow_rows() ever disagree again. It is the drift itself that
+  was undetectable, not this particular instance of it.
+*/
 export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "bug_fixing",
@@ -138,7 +157,7 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "project_coordination",
     uses: [1, 4, 5, 6, 7, 9, 10, 11],
-    inFactory: false,
+    inFactory: true,
     decisions: [
       { id: "priorities_resources", at: "evaluate" },
       { id: "risk_dependency", at: "decide" },
@@ -148,7 +167,7 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "customer_support",
     uses: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11],
-    inFactory: false,
+    inFactory: true,
     decisions: [
       { id: "escalate_or_resolve", at: "decide" },
       { id: "compensation_decisions", at: "decide" },
@@ -158,7 +177,7 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "accounting_finance",
     uses: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11],
-    inFactory: false,
+    inFactory: true,
     decisions: [
       { id: "exception_handling", at: "evaluate" },
       { id: "policy_compliance", at: "decide" },
@@ -168,7 +187,7 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "sales_deal_closing",
     uses: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-    inFactory: false,
+    inFactory: true,
     decisions: [
       { id: "qualification_judgment", at: "evaluate" },
       { id: "pricing_terms_approval", at: "decide" },
