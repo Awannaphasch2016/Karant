@@ -2414,6 +2414,7 @@ export type Database = {
         Row: {
           created_at: string
           document_id: string | null
+          function_id: number | null
           id: number
           idempotency_key: string
           kind: string
@@ -2428,6 +2429,7 @@ export type Database = {
         Insert: {
           created_at?: string
           document_id?: string | null
+          function_id?: number | null
           id?: never
           idempotency_key: string
           kind: string
@@ -2442,6 +2444,7 @@ export type Database = {
         Update: {
           created_at?: string
           document_id?: string | null
+          function_id?: number | null
           id?: never
           idempotency_key?: string
           kind?: string
@@ -2986,6 +2989,7 @@ export type Database = {
       record_usage: {
         Args: {
           p_document_id?: string
+          p_function_id?: number
           p_idempotency_key: string
           p_kind: string
           p_model?: string

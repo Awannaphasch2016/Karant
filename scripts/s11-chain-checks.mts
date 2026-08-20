@@ -423,6 +423,73 @@ try {
   await asPostgres();
   check("a stranger sees no chains", seenChains === 0, `${seenChains} visible — must be 0`);
 
+
+  /* ------------------------------------------------------------------- 0066 */
+  /*
+    usage_ledger LEARNS WHICH STATION SPENT THE MONEY — and the regressions.
+
+    0066 added `function_id` and had to DROP the ten-argument record_usage first,
+    because a create-or-replace with a longer list makes an OVERLOAD and PostgREST
+    would have gone on calling the old one while the new column stayed empty.
+
+    A first draft of that migration RETYPED 0010's body and silently dropped five
+    guards, including `update runs set spend_usd = spend_usd + p_usd` — without
+    which `runs.budget_usd` is never reached and every budget check in the product
+    passes forever. Nothing failed to catch it; reading 0010 did. These are the
+    permanent version of that reading.
+  */
+  console.log("\n  usage_ledger knows which station spent it\n");
+
+  const uRun = await mkRun(true);
+  await beA(senior);
+  const recorded = await attempt(
+    `select * from record_usage($1,'generation','openrouter',100,0.05,$2,$3,$4,null,'haiku',8::smallint)`,
+    [org, `${uRun}:execute.1`, project, uRun]);
+  await asPostgres();
+  check("a station is recorded against the spend", recorded.ok,
+    recorded.ok ? "" : recorded.error?.slice(0, 90));
+
+  const led = (await c.query(
+    `select function_id, usd from usage_ledger where run_id=$1`, [uRun])).rows[0];
+  check("...and it lands in function_id", Number(led?.function_id) === 8,
+    `function_id=${led?.function_id}`);
+
+  const spent = (await c.query(`select spend_usd from runs where id=$1`, [uRun])).rows[0].spend_usd;
+  check("REGRESSION: runs.spend_usd still accumulates", Number(spent) === 0.05,
+    `${spent} — without this every budget check in the product passes forever`);
+
+  await beA(senior);
+  const unstable = await attempt(
+    `select * from record_usage($1,'generation','openrouter',1,0.01,$2,$3,$4,null,'haiku',3::smallint)`,
+    [org, `${Date.now()}`, project, uRun]);
+  await asPostgres();
+  check("REGRESSION: an unstable idempotency key is still refused", !unstable.ok,
+    unstable.ok ? "ACCEPTED — the guard CLAUDE.md calls non-negotiable is gone" : "refused");
+
+  await beA(senior);
+  const negative = await attempt(
+    `select * from record_usage($1,'generation','openrouter',1,-5,$2,$3,$4,null,'haiku',3::smallint)`,
+    [org, `${uRun}:neg.1`, project, uRun]);
+  const outOfRange = await attempt(
+    `select * from record_usage($1,'generation','openrouter',1,0.01,$2,$3,$4,null,'haiku',99::smallint)`,
+    [org, `${uRun}:bad.1`, project, uRun]);
+  await asPostgres();
+  check("REGRESSION: a negative amount is still refused", !negative.ok);
+  check("a station outside 1..11 is refused", !outOfRange.ok, "0066's own guard");
+
+  await beA(senior);
+  const noStation = await attempt(
+    `select * from record_usage($1,'ocr_page','azure',1,0.01,$2,$3,null,null,'x')`,
+    [org, `${uRun}:ocr.1`, project]);
+  await asPostgres();
+  check("CANARY: spend with NO station still records", noStation.ok,
+    "OCR, captioning and embedding have no station — the column is nullable on purpose");
+
+  const sigs = (await c.query(
+    `select count(*)::int n from pg_proc where proname='record_usage'`)).rows[0].n;
+  check("there is exactly ONE record_usage", sigs === 1,
+    `${sigs} — two would let PostgREST silently keep calling the old one`);
+
   /* ------------------------------------------------------------- isolation */
   console.log("\n  isolation\n");
 

@@ -985,6 +985,10 @@ export async function runStation(input: {
   */
   const usage = await recordUsage({
     orgId: run.org_id as string,
+    /* 0066 — WHICH station spent it. Without this the interface can say a RUN
+       cost $2.05 and never which of its eleven stations did, which is exactly
+       what CHAINS.md §13.2 needs a per-station row for. */
+    functionId: input.station,
     kind: "generation",
     vendor: call.provider,
     units: call.inputTokens + call.outputTokens,
@@ -1044,6 +1048,7 @@ export async function runStation(input: {
         units: reqCall.inputTokens + reqCall.outputTokens, usd: reqCall.vendorCostUsd ?? 0,
         idempotencyKey: usageKey(input.runId, "station_" + input.station + "_requirements"),
         projectId: run.project_id as string, runId: input.runId, model: reqCall.model,
+        functionId: input.station,
       });
 
       const reqParsed = JSON.parse(
@@ -1085,6 +1090,7 @@ export async function runStation(input: {
           units: testCall.inputTokens + testCall.outputTokens, usd: testCall.vendorCostUsd ?? 0,
           idempotencyKey: usageKey(input.runId, "station_" + input.station + "_tests"),
           projectId: run.project_id as string, runId: input.runId, model: testCall.model,
+          functionId: input.station,
         });
 
         const tParsed = JSON.parse(

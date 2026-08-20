@@ -86,6 +86,15 @@ supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen a
                                        nobody ever wrote down. It is TWENTY-NINE, as
                                        `<line>.<decision>`, and guards keeps it in
                                        step with v2-model.ts
+supabase/migrations/0066_usage_by_station  usage_ledger learns WHICH station
+                                       spent it. The ten-arg record_usage is DROPPED
+                                       first — a create-or-replace with a longer list
+                                       makes an OVERLOAD and PostgREST would silently
+                                       keep calling the old one. The body is 0010's
+                                       PATCHED, not retyped: a first draft dropped five
+                                       guards including `spend_usd = spend_usd + p_usd`,
+                                       without which budget_usd is never reached and
+                                       every budget check passes forever
 supabase/migrations/0065_run_chains    ONE request, several lines, in order. NO
                                        CREDENTIAL COLUMN, and that is Phase 3's whole
                                        finding: every line's final segment is EMPTY, so
@@ -700,7 +709,7 @@ npm run chain-walk-checks # 36 — the walk's decision, PURE. No database, no
                        #   put two decisions on station 6 — and it asserts the fact
                        #   Phase 3 rests on: EVERY line's last model station is a
                        #   decision, so nothing runs after the final stop
-npm run chain-checks   # 31 — 0062, 0064 and 0065, BEHAVIOURAL and rolled back. The trigger
+npm run chain-checks   # 39 — 0062, 0064 and 0065, BEHAVIOURAL and rolled back. The trigger
                        #   fires on gate.opened/gate.reopened for a CHAINED run and on
                        #   nothing else — not segment.done, which the driver writes after
                        #   every station, and not a hand-driven /factory-v2 run. A CAGED
