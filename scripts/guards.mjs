@@ -563,6 +563,41 @@ try {
 }
 
 /*
+  NO HARD-CODED CLAIM ABOUT WHICH LINES THE DATABASE ACCEPTS.
+
+  `v2-model.ts` carried `inFactory: boolean` per line, meaning "the CHECK on
+  `runs.workflow_row` accepts this". It went stale for FOUR of ten lines when
+  `0055` widened that CHECK, and four cards went on telling people a line could
+  not be run for months after the database had accepted it.
+
+  Correcting the values was not the fix — a hard-coded fact about the database
+  is what went stale, and re-hard-coding it just resets the clock.
+  `workflow-row-vocabulary` above already requires this list, the CHECK and
+  `karant_workflow_rows()` to be IDENTICAL, which makes `inFactory: false`
+  unreachable beside a passing guard: the field could no longer be anything but
+  `true`, so its border, chips and note were branches nothing could take.
+
+  It is DERIVED now — `isKnownRow()` reads `WORKFLOW_ROWS`, the copy of the
+  CHECK. This guard fails if the declaration comes back, because the next person
+  to add a line will reach for the field they see beside the others.
+*/
+try {
+  const model = readFileSync(join(ROOT, "src/lib/factory/v2-model.ts"), "utf8");
+  const declared = [...model.matchAll(/^\s*inFactory\s*:/gm)].length;
+  if (declared > 0) {
+    report("no-declared-infactory", "FAIL",
+      `v2-model.ts declares \`inFactory\` ${declared} time(s).` + "\n" +
+      "      It is a hard-coded claim about a CHECK, and that is what went stale for four lines\n" +
+      "      when 0055 widened it. Derive it with isKnownRow() from WORKFLOW_ROWS instead.");
+  } else {
+    report("no-declared-infactory", "PASS",
+      "no line declares whether the database accepts it; the UI derives it from WORKFLOW_ROWS");
+  }
+} catch (e) {
+  report("no-declared-infactory", "SKIP", `Could not check: ${e.message}`);
+}
+
+/*
   ONE DECISION-POINT VOCABULARY, IN TWO FILES.
 
   `0060` puts a CHECK on `asks.decision_point` and `decisions.decision_point`;

@@ -25,6 +25,7 @@ import {
 import { stopsFor } from "@/lib/factory/chain-walk";
 import { MAX_EXECUTE_ITERATIONS, MAX_REWORK_LAPS } from "@/lib/factory/v2-loop";
 import { isSafeFolderName } from "@/lib/factory/key";
+import { isKnownRow } from "@/lib/factory/config";
 import { Ribbon } from "./Ribbon";
 import { BuildPanel } from "@/components/BuildPanel";
 
@@ -912,12 +913,19 @@ export function FactoryV2({
                 type="button"
                 onClick={() => choose(w.id)}
                 className="k-card k-card-pick p-4 text-left"
-                style={{ borderLeft: `3px solid var(--${w.inFactory ? "verify" : "stale"})` }}
+                style={{ borderLeft: `3px solid var(--${isKnownRow(w.id) ? "verify" : "stale"})` }}
               >
                 <div className="flex items-baseline gap-2 flex-wrap mb-1">
                   <span className="font-bold text-sm">{t(workflowLabelKey(w.id))}</span>
-                  <span className={`k-chip ${w.inFactory ? "k-chip-verify" : "k-chip-quiet"}`}>
-                    {t(w.inFactory ? "factoryV2.inFactory" : "factoryV2.notInFactory")}
+                  {/*
+                    DERIVED, not declared. `inFactory` was a hard-coded boolean
+                    that went stale for four lines when 0055 widened the CHECK,
+                    and four cards told people a line could not be run for months
+                    after the database had accepted it. `isKnownRow` asks
+                    WORKFLOW_ROWS — the copy of the CHECK — at render.
+                  */}
+                  <span className={`k-chip ${isKnownRow(w.id) ? "k-chip-verify" : "k-chip-quiet"}`}>
+                    {t(isKnownRow(w.id) ? "factoryV2.inFactory" : "factoryV2.notInFactory")}
                   </span>
                 </div>
                 <p className="k-muted text-xs leading-relaxed mb-2.5">{t(workflowDescKey(w.id))}</p>
@@ -992,7 +1000,7 @@ export function FactoryV2({
         <span className={`k-chip ${halted ? "k-chip-crit" : paused ? "k-chip-quiet" : "k-chip-verify"}`}>
           {t(halted ? "factoryV2.waiting" : paused ? "factoryV2.paused" : done ? "factoryV2.complete" : "factoryV2.running")}
         </span>
-        {!workflow.inFactory && (
+        {!isKnownRow(workflow.id) && (
           <span className="k-chip k-chip-quiet">{t("factoryV2.notInFactory")}</span>
         )}
       </div>
@@ -1047,7 +1055,7 @@ export function FactoryV2({
             </a>
           </div>
         )}
-        {!workflow.inFactory && (
+        {!isKnownRow(workflow.id) && (
           <p className="text-xs mt-3 px-3 py-2 rounded leading-relaxed"
              style={{ background: "var(--stale-bg)", color: "var(--stale)" }}>
             {t("factoryV2.notInFactoryNote")}

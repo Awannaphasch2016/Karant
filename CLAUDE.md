@@ -231,7 +231,12 @@ src/app/(app)/admin/                   permission dashboard, join queue, add-by-
 src/app/(app)/mcp/                     self-service MCP connections. Token shown ONCE
 src/app/(app)/agents/                  running-agent dashboard
 src/app/(app)/factory/                 the factory floor. READ-ONLY until the gate pages
-src/lib/factory/config.ts              rows · stations · gates. Copies of CHECKs — see 22
+src/lib/factory/config.ts              rows · stations · gates. Copies of CHECKs — see 22.
+                                       `isKnownRow` is also where the UI now DERIVES whether
+                                       a line is runnable: v2-model carried `inFactory` as a
+                                       hard-coded boolean, it went stale on four of ten when
+                                       0055 widened the CHECK, and correcting the value would
+                                       only have reset the clock
 src/lib/factory/engine.ts              what opening each gate DOES. Gates 2 and 4 cost
 src/lib/factory/assert.ts              what Validate can honestly claim. Read the nfc note
 src/lib/factory/key.ts                 workflow-output keys. NOT in r2/sign.ts, so it is testable
