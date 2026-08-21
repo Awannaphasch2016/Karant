@@ -18,7 +18,7 @@ file that is missing. That behaviour is not a feature. It is the product.**
 | `prompt/FACTORY.md` | The Software Factory — six production lines, eleven stations, eight human gates. Two thirds of it documents live code that had no spec. **§17 is the one to read first if you touch Factory V2**: it is a SECOND machine, with stops rather than gates, and the document did not know it existed until 2026-08-09 | Before touching `runs`, `asks`, `/agents` or anything multi-org |
 | `prompt/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
 | `prompt/cloudflare-runner.md` | **DESIGN, NOT BUILT, NOTHING MEASURED.** A Cloudflare Sandbox as the machine that builds. Reads `RUNNER.md` §6's two containers down to one whose door narrows mid-job, and **§3 refuses a checkbox**: a three-state selector, because an admin decides whether the org may use a sandbox at all and a person then decides per run. §5 is the egress canary that must go red before any of it is believed | Before proposing any sandbox, container or execution vendor |
-| `prompt/workflow-sdk.md` | **DESIGN, NOT BUILT.** How somebody improves what a station *thinks* without touching the machinery that walks the stations. **§2 is the one to read first**: brief, validator and claim ceiling are ONE swappable unit, because swapping a brief without its validator rebuilds the 2026-08-08 bug where a station reported itself done and verified nothing | Before changing a station brief, or adding an override |
+| `prompt/workflow-sdk.md` | **DESIGN, NOT BUILT — and NOT Vercel's Workflow SDK**, which is an unrelated library at `workflow-sdk.dev`; this is `@karant/sdk`. How somebody improves what a station *thinks* without touching the machinery that walks the stations. **§2 is the one to read first**: brief, validator and claim ceiling are ONE swappable unit, because swapping a brief without its validator rebuilds the 2026-08-08 bug where a station reported itself done and verified nothing | Before changing a station brief, or adding an override |
 | `prompt/CHAINS.md` | **PHASES 0-4 BUILT AND EXERCISED, INCLUDING THE WALK AND STATION 0.** **§14 is the URL tree** — every run and chain now has a permanent org-scoped address, and `0069` is what made that possible: `runs` had no column saying WHICH MACHINE produced it, so the two factories were told apart by whether `run_gates` rows existed — ambiguous for a Factory run that has not opened gate 1. One request, several production lines walked in order, advancing on its own between human gates and stopping at every one. Inngest with a transactional outbox; Postgres stays the source of truth. **THERE IS NO BACKGROUND DRIVER**, and §9 Phase 3 says why: every line's final segment is EMPTY, so a line boundary is always crossed by a PERSON'S request — which also means no principal is needed, and `session.ts` records that none exists. **§5.1 is the one to read first**: a ten-line chain carries TWENTY-NINE decision points and stops TWENTY-SEVEN times — two lines put two decisions on one station, and the document said twenty-nine of both until `chain-walk-checks` counted them. Either way the chain people will actually run is three or four lines. Also moves the sandbox to station 9 Verify behind a free check, and makes the rework-lap ceiling a per-org setting. §1.4 is the one that surprises people: a run ENDS at a gate and opening it starts a NEW run, because any `waitForEvent` timeout is a decision about how long a person may take | Before anyone proposes chaining workflows, a background driver, or a queue |
 
 `SPRINTS.md` tells you what is next. `PHASE-1.md` tells you why. Do not
@@ -941,6 +941,45 @@ npm run http-checks    # middleware + open-redirect — needs `npm run dev`
 npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, four interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
 node tools/build-flow-doc.mjs prompt/karant-flow.src.html
+
+# ---------------------------------------------------------------------------
+# THE OTHER TWENTY-TWO SUITES. Named here because they were named NOWHERE.
+# ---------------------------------------------------------------------------
+# Counted 2026-08-21: `package.json` holds 50 `*-checks` scripts and CLAUDE.md
+# mentioned 28. The remaining 22 were the same failure this file records against
+# SPRINTS.md — "six migrations and seven check suites that SPRINTS.md had never
+# heard of" — one level closer to home, and `v2-loop-checks` was among them
+# while being extended to 29 checks the same week.
+#
+# One line each, taken from each script's own header rather than invented. They
+# are not re-described at length above because most predate the Factory and
+# their sprints already document them; what was missing was any way to learn
+# they exist.
+npm run thai-checks             # S0 · the Thai rules that need no database and no vendor
+npm run corpus-checks           # S3 acceptance, against the LIVE INDEXED CORPUS
+npm run spend-checks            # S4 · the spend cap tested as a CAP, not as a table that exists
+npm run reaper-checks           # S4 · the reaper covers BOTH stages, with distinct reasons
+npm run typed-checks            # S4 · typed test-case extraction
+npm run cascade-checks          # S4 · the free CPU filter cascade
+npm run provider-checks         # S4 · a provider adding sub-processors cannot be selected silently
+npm run caption-checks          # S4 · vision captioning
+npm run risk-checks             # S4 · typed risk-register extraction
+npm run correction-checks       # S4 · typed correction / issue register extraction
+npm run artifact-checks         # S4 · persisted extractor artifacts
+npm run defect-checks           # S4 · typed defect extraction
+npm run caption-run-checks      # S4 · the captioning stage: filter, gate, call, meter
+npm run ocr-checks              # S4 · vision transcription of scan-only pages
+npm run cache-checks            # S4 · the extraction cache
+npm run page-gate-checks        # did the cost gate HOLD? pages BILLED reconciled against
+                                #   pages that should have been
+npm run search-isolation-checks # S5 box 10 — cross-CLIENT retrieval blocked server-side
+npm run cropbox-checks          # page geometry: does what we STORED match what a viewer RENDERS?
+npm run anchor-checks           # what a citation resolves to, and what a viewer may draw
+npm run contamination-checks    # another client's material inside this upload
+npm run v2-requirements-checks  # turning a typed request into traced obligations
+npm run v2-loop-checks          # 29 — the Execute loop AND the rework ceiling. `canReworkAgain`
+                                #   counts laps from gate.reopened EXCLUDING corrections, and the
+                                #   canary fails if a free correction is ever billed as a paid lap
 ```
 
 **`mcp/` has its own `node_modules`.** `cd mcp && npm install` — it is not
