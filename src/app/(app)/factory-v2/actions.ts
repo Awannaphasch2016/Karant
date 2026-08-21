@@ -23,6 +23,7 @@ import { putArtifact, putBytes, downloadUrl } from "@/lib/factory/engine";
 import { validateBundle, type ProposedFile } from "@/lib/factory/bundle";
 import {
   checkBuildability,
+  shouldDispatchBuild,
   blockingOf,
   assessCoverage,
   describeReport,
@@ -936,7 +937,23 @@ export async function runStation(input: {
         artifact, and it should be reading `next build`'s own output rather
         than forming an opinion about source it cannot run.
       */
-      build = await buildLocally(stored);
+      /*
+        THE CASCADE, AND IT DELIBERATELY DOES NOT GATE HERE.
+
+        CHAINS.md §9 Phase 5 asks that "blocking findings mean the sandbox never
+        runs". `shouldDispatchBuild` is that decision, and its answer for a FREE
+        build is always yes — the reasoning is in its header and it is not a
+        shortcut: the first shadcn matcher produced four blocking findings
+        against an already-correct repository, and suppressing the compiler on
+        a reading would have removed the only evidence able to refute them.
+
+        Called rather than assumed, so the free path and the future paid path
+        ask the SAME function and cannot drift into two different rules.
+      */
+      const dispatch = shouldDispatchBuild(findings, "free");
+      build = dispatch.dispatch
+        ? await buildLocally(stored)
+        : { state: "skipped" as const, phase: "none" as const, exitCode: null, log: "", reason: dispatch.reason };
       const buildSays =
         build.state === "skipped"
           ? "No build was run. " + (build.reason ?? "")

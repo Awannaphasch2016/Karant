@@ -248,6 +248,51 @@ API key, or any customer credential.
 requirement needs it to do something else, that is a new job type with its own
 review, not a flag on this one.
 
+### Amendment, 2026-08-20 — the job shape is `install · lint · build`
+
+**§12 said there were two shapes. There were three, and two of them were in this
+section.** The table above declares `install · typecheck · test · report`; the
+2026-08-08 amendment below it runs *"`npm run build`, then `npm test`"*; and
+`local-build.ts`, the only thing that has ever actually run, does
+`install · lint · build`. A document disagreeing with itself inside one section
+is how a reader ends up trusting whichever half they read first.
+
+**Decided: `install · lint · build`.** It is what runs today, and the two steps
+being dropped are dropped for reasons rather than for convenience.
+
+| step | kept? | why |
+|---|---|---|
+| **install** | yes | dependencies resolving is a real result. §6 measured 106 packages to exit 0 |
+| **lint** | yes | already runs, and it is skipped when the manifest does not declare it rather than failing a project that has no linter |
+| **build** | yes | the strongest honest signal this product can obtain without running the software. `next build` exit 0 is what `local-build.ts` exists for |
+| ~~typecheck~~ | **no** | subsumed. `next build` runs `tsc` for the framework the factory actually emits, so a separate step reports the same failure twice and, worse, reports it as two independent confirmations |
+| ~~test~~ | **DEFERRED, not dropped** | see below |
+
+**Why `test` is deferred and what would bring it back.** Karant generates the
+tests (`0048`), so running them means running a model's tests against the same
+model's code. `RUNNER.md`'s own build order already names the hazard: *"if the
+generated tests are not faithful to the clauses, a runner just produces
+confidently green nonsense, faster."* Every `run_tests.result` is `not run`
+today, and that is an honest state.
+
+When it returns it must satisfy `CLAUDE.md`'s runner rule at the point of
+reporting: the result names that it was the **generated** suite, on which
+machine, at which commit — *"TC-007, derived from clause 4.2.1, passed. Whether
+it tests the clause faithfully is a human judgement."* A `tests: 14/14` with no
+such qualifier is the single most misleading thing this product could emit.
+
+**The shape is RECORDED, not merely decided.** `JOB_SHAPE` in
+`src/lib/factory/local-build.ts` is the list, and it is written into the first
+lines of `build.log` — which travels in the archive and outlives every screen.
+A reader finding no `npm test` in a log cannot otherwise tell whether the suite
+passed silently, was skipped, or was never part of the job; an absent line
+renders three different facts identically. §12's requirement was *"either they
+converge on one shape, or whatever dispatches a job records which of the two
+ran"* — this does both, because converging today does not stop a second shape
+existing later.
+
+---
+
 ### Amendment, 2026-08-08 — the install phase has network, the run phase does not
 
 This section originally said *no network egress from the container*, full stop,
@@ -550,12 +595,15 @@ Docker design rather than about Cloudflare:
   asked; that is a survey, not a selection. E2B and Modal have not been read to
   the same depth, and a comparison written from one vendor's documentation is
   not a comparison.
-- **Which job shape a runner runs, now that there are two.** §6 says
-  `install · typecheck · test · report`; `local-build.ts` runs `npm run lint`
-  and `npm run build`. Either they converge on one shape, or whatever dispatches
-  a job records which of the two ran — because a result that does not say cannot
-  be read, and §7 exists to stop exactly that. Adding a second shape is a §6
-  amendment, not a flag.
+- ~~**Which job shape a runner runs, now that there are two.**~~ **DECIDED
+  2026-08-20 — and there were THREE, two of them inside §6.** The shape is
+  `install · lint · build`; `typecheck` is subsumed by `build`, and `test` is
+  DEFERRED because running a model's tests against that model's code is close to
+  circular and this document's own build order names the hazard. It is also
+  RECORDED — `JOB_SHAPE` is written into the head of `build.log`, so a result
+  read later says which steps were attempted rather than leaving a reader to
+  infer it from which ones appear. See the amendment in §6. Adding a second
+  shape is still a §6 amendment, not a flag.
 - Whether a runner may be shared across orgs. **Default no** — one runner, one
   org, until somebody argues otherwise with a threat model.
 - How the clause → test → verdict matrix renders. That is a `/factory` design

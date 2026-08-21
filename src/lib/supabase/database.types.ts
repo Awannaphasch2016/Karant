@@ -1123,6 +1123,7 @@ export type Database = {
           monthly_usd_cap: number
           name: string
           plan: string
+          rework_laps: number
           settings: Json
           slug: string
         }
@@ -1132,6 +1133,7 @@ export type Database = {
           monthly_usd_cap?: number
           name: string
           plan?: string
+          rework_laps?: number
           settings?: Json
           slug: string
         }
@@ -1141,6 +1143,7 @@ export type Database = {
           monthly_usd_cap?: number
           name?: string
           plan?: string
+          rework_laps?: number
           settings?: Json
           slug?: string
         }
@@ -1457,6 +1460,41 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "doc_type_labels"
             referencedColumns: ["doc_type"]
+          },
+        ]
+      }
+      rework_laps_audit: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          from_laps: number | null
+          id: number
+          org_id: string
+          to_laps: number
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          from_laps?: number | null
+          id?: never
+          org_id: string
+          to_laps: number
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          from_laps?: number | null
+          id?: never
+          org_id?: string
+          to_laps?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rework_laps_audit_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
           },
         ]
       }

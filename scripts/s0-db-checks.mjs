@@ -626,6 +626,55 @@ try {
           : `every v2 run is a chain of one; RUN_BUDGET_USD = ${tsBudget} matches the column default.`,
   )
 
+  // -------------------------------------------------------------------------
+  // 12. the rework-lap ceiling, and the audit that cannot be forged
+  // -------------------------------------------------------------------------
+  /*
+    0071 / CHAINS.md §6.4. Laps + 1 is the paid-station count, so this column
+    multiplies spend linearly and "an admin typing 50 is a budget in a for loop".
+    Two things are asserted, and the second is the one 0006's precedent demands.
+
+    THE CEILING must not exceed MAX_EXECUTE_ITERATIONS. A rework ceiling above
+    the iteration ceiling lets the slower and more expensive loop outrun the
+    faster one, and both numbers live in v2-loop.ts where nothing but this
+    compares them to the database.
+
+    THE AUDIT must be unforgeable: `rework_laps_audit` gets SELECT and nothing
+    else, so a row can be read and never written, rewritten or removed by a
+    signed-in person. 0006's shape, and the reason a spend multiplier is
+    attributable later.
+  */
+  const { rows: lapCheck } = await client.query(`
+    select pg_get_constraintdef(oid) as def
+      from pg_constraint
+     where conrelid = 'orgs'::regclass and conname = 'orgs_rework_laps_range'`)
+  const lapBounds = [...(lapCheck[0]?.def ?? '').matchAll(/[0-9]+/g)].map((m) => Number(m[0]))
+  const lapCeiling = lapBounds.length ? Math.max(...lapBounds) : NaN
+
+  const loopSrc = await readFile('src/lib/factory/v2-loop.ts', 'utf8')
+  const iterations = Number(loopSrc.match(/MAX_EXECUTE_ITERATIONS = ([0-9]+)/)?.[1] ?? NaN)
+
+  const { rows: auditGrants } = await client.query(`
+    select string_agg(distinct privilege_type, ',' order by privilege_type) as p
+      from information_schema.role_table_grants
+     where table_name = 'rework_laps_audit' and grantee = 'authenticated'`)
+  const grants = auditGrants[0]?.p ?? ''
+
+  record(
+    12,
+    'the rework-lap CHECK is ceilinged by MAX_EXECUTE_ITERATIONS, and its audit is read-only',
+    lapCheck.length === 1 && lapCeiling === iterations && grants === 'SELECT',
+    lapCheck.length !== 1
+      ? 'orgs_rework_laps_range not found — 0071 may not be applied.'
+      : lapCeiling !== iterations
+        ? `the CHECK ceiling is ${lapCeiling} but MAX_EXECUTE_ITERATIONS is ${iterations}` +
+          `\n  a rework ceiling above the iteration ceiling lets the more expensive loop outrun the faster one`
+        : grants !== 'SELECT'
+          ? `authenticated holds ${grants || 'no'} on rework_laps_audit; it must hold SELECT and nothing else` +
+            `\n  an append-only audit a person can INSERT into is an audit that can be forged`
+          : `ceiling ${lapCeiling} = MAX_EXECUTE_ITERATIONS; audit grants are SELECT only.`,
+  )
+
   await client.query('rollback')
 } catch (err) {
   console.error(`\n\x1b[31mA check threw:\x1b[0m ${err.message}\n`)

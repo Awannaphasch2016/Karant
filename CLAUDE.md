@@ -117,6 +117,16 @@ supabase/migrations/0064_orphan_reaper_authority  0062 refused an agent's gate e
                                        behind it can only mean the trigger declined,
                                        because the enqueue is transactional. The reaper
                                        reasons about DELIVERIES now
+supabase/migrations/0071_rework_laps    the per-org rework ceiling, CHAINS.md §6.4.
+                                       Laps + 1 is the PAID-STATION COUNT, so "an
+                                       admin typing 50 is a budget in a for loop".
+                                       CHECK-ceilinged at 5 because v2-loop.ts sets
+                                       MAX_EXECUTE_ITERATIONS = 5 for the other
+                                       cycle and the slower loop must not outrun the
+                                       faster. Audit is 0006's shape: SELECT and
+                                       nothing else, so a row cannot be forged.
+                                       TWO of §6.4's four conditions — the other two
+                                       are a PAGE and the header says so
 supabase/migrations/0070_chains_of_one  §7 always said a chain of ONE *is* a V2
                                        run; this makes it literal. NOT for URLs —
                                        §14 already unified those. It is ONE list,
@@ -215,6 +225,13 @@ src/lib/factory/chain-obligations.ts   the same discipline one level up, for a w
                                        says "delivered" — its strongest state is
                                        `lines_completed`, which names the machine
 src/lib/factory/buildability.ts        what can be known about generated code WITHOUT
+                                       running it — and `shouldDispatchBuild`, which is
+                                       ASYMMETRIC on purpose: a PAID build is refused on
+                                       blocking findings, a FREE one runs anyway. The
+                                       first shadcn matcher produced four blocking
+                                       findings against an ALREADY-CORRECT repo, and a
+                                       cascade would have suppressed the only thing able
+                                       to refute them
                                        running it. It can say "this is wrong"; it can
                                        NEVER say "this builds". Read the header — and
                                        the shadcn rules, which catch a repository that
@@ -763,7 +780,12 @@ npm run env-check      # validate .env.local — shape, then live read-only prob
 npm run db:push        # supabase db push — applies 0001 → 0038
 npm run db:types       # regenerate src/lib/supabase/database.types.ts
 npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY
-npm run db-checks      # 12 read-only checks against the live schema. 11 is 0070:
+npm run db-checks      # 13 read-only checks against the live schema. 12 is 0071:
+                       #   the rework CHECK's ceiling must equal MAX_EXECUTE_ITERATIONS,
+                       #   and rework_laps_audit must hold SELECT and nothing else — an
+                       #   append-only audit a person can INSERT into can be forged.
+                       #   Both halves canaried against the live schema
+                       # 11 is 0070:
                        #   every v2 run is a chain of ONE, and RUN_BUDGET_USD still
                        #   matches runs.budget_usd's live default. NO CHECK enforces
                        #   the first — two statements write the two rows, so a
