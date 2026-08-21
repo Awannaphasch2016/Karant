@@ -48,6 +48,7 @@ import {
   applyLoopTurn,
   MAX_EXECUTE_ITERATIONS,
   type OpenItem,
+  canReworkAgain,
 } from "@/lib/factory/v2-loop";
 import { createHash } from "node:crypto";
 
@@ -399,11 +400,54 @@ export async function sendBack(
 
   const { data: run, error: runError } = await supabase
     .from("runs")
-    .select("org_id, client_id, open_items")
+    .select("org_id, client_id, open_items, orgs(rework_laps)")
     .eq("id", runId)
     .maybeSingle();
   if (runError || !run) {
     return { ok: false, message: t("factoryV2.error.sendBackFailed", { error: runError?.message ?? "" }) };
+  }
+
+  /*
+    ============================================================================
+    THE LAP CEILING, ENFORCED HERE — AND UNTIL 2026-08-21 IT WAS ENFORCED NOWHERE
+    ============================================================================
+
+    `FactoryV2.tsx` held the count in `useState(0)`, rehydrated it from nothing,
+    and hid the button at the limit. This function performed no check at all. So
+    the bound lived in one browser tab and RESET ON RELOAD — press F5 and the
+    ceiling is 2 again, indefinitely — while the comment beside that state said
+    "BOUNDED TWICE".
+
+    CLAUDE.md's rule is the general form: "Hiding a nav link is presentation …
+    Build every page as though the route check did not exist." A hidden button
+    is presentation. This is a SPEND control — laps + 1 is the paid-station
+    count — so presentation is not where it belongs.
+
+    Counted from `run_events`, which is the append-only record 0046 exists for,
+    and read at station entry from the ROW'S OWN ORG rather than a constant —
+    CHAINS.md §6.4: "Read at station entry, from the row's org, never held
+    across a suspend."
+  */
+  const { data: reopenRows, error: reopenError } = await supabase
+    .from("run_events")
+    .select("type, payload")
+    .eq("run_id", runId)
+    .eq("type", "gate.reopened");
+  if (reopenError) {
+    /* REPORTED. Failing open here would restore exactly the hole being closed,
+       and failing closed silently would look like a ceiling nobody set. */
+    return { ok: false, message: t("factoryV2.error.sendBackFailed", { error: reopenError.message }) };
+  }
+
+  const laps = canReworkAgain(
+    reopenRows ?? [],
+    (run.orgs as { rework_laps?: number } | null)?.rework_laps ?? null,
+  );
+  if (!laps.allowed) {
+    return {
+      ok: false,
+      message: t("factoryV2.error.reworkSpent", { used: laps.used, ceiling: laps.ceiling }),
+    };
   }
 
   const existing: OpenItem[] = Array.isArray(run.open_items) ? (run.open_items as OpenItem[]) : [];

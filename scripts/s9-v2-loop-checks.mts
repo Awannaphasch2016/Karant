@@ -17,6 +17,11 @@ import {
   applyLoopTurn,
   MAX_EXECUTE_ITERATIONS,
   MAX_NO_PROGRESS,
+  MAX_REWORK_LAPS,
+  REWORK_LAPS_CEILING,
+  reworkCeiling,
+  reworkLapsUsed,
+  canReworkAgain,
   type OpenItem,
 } from "../src/lib/factory/v2-loop.ts";
 
@@ -148,6 +153,62 @@ console.log("\nFactory V2 — the Execute loop's stopping condition\n");
   check("blank items are dropped rather than stored",
     d.nextOpen.length === 1 && d.nextOpen[0].text === "real");
 }
+
+
+/* ------------------------------------------------ the rework ceiling (0071) */
+console.log("\n  the rework ceiling — a SPEND control, so it is arithmetic and not a hidden button\n");
+
+const sendBack = { type: "gate.reopened", payload: { source: "factory_v2", reason: "fix it" } };
+const correction = { type: "gate.reopened", payload: { source: "factory_v2", corrected: true, chars: 9 } };
+const segment = { type: "segment.done", payload: {} };
+
+check("no events means no laps used", reworkLapsUsed([]) === 0);
+
+check("a send-back counts as a lap", reworkLapsUsed([sendBack]) === 1);
+
+check("THE ONE THAT WOULD BE CONFLATED: a CORRECTION does not",
+  reworkLapsUsed([sendBack, correction, correction]) === 1,
+  "a person rewriting a station costs nothing; counting it would forfeit a paid lap nobody spent");
+
+check("other event types are ignored",
+  reworkLapsUsed([segment, segment, sendBack]) === 1);
+
+check("an org setting of null gets the default",
+  reworkCeiling(null) === MAX_REWORK_LAPS && reworkCeiling(undefined) === MAX_REWORK_LAPS);
+
+check("ZERO is preserved, not treated as unset",
+  reworkCeiling(0) === 0,
+  "no rework is a coherent choice: Verify reports and a person reads it");
+
+check("a setting above the hard ceiling is CLAMPED",
+  reworkCeiling(50) === REWORK_LAPS_CEILING,
+  "§6.4 — an admin typing 50 is a budget in a for loop. The CHECK enforces it; this is the second reader of the same rule");
+
+check("a negative setting cannot invert the ceiling", reworkCeiling(-3) === 0);
+
+check("a non-numeric setting falls back rather than producing NaN",
+  reworkCeiling(Number.NaN) === MAX_REWORK_LAPS,
+  "jsonb and PostgREST both hand numbers back through JSON");
+
+check("the hard ceiling is MAX_EXECUTE_ITERATIONS",
+  REWORK_LAPS_CEILING === MAX_EXECUTE_ITERATIONS,
+  "a rework ceiling above the iteration ceiling lets the slower, more expensive loop outrun the faster one");
+
+check("under the ceiling, another lap is allowed",
+  canReworkAgain([sendBack], 2).allowed === true);
+
+check("AT the ceiling it is refused, and the numbers come back to say so",
+  (() => { const r = canReworkAgain([sendBack, sendBack], 2);
+           return r.allowed === false && r.used === 2 && r.ceiling === 2; })(),
+  "the refusal has to name what was used and what the limit was, or it is unactionable");
+
+check("a ceiling of zero refuses the FIRST lap",
+  canReworkAgain([], 0).allowed === false,
+  "or zero silently means the default and an org that asked for no rework pays for two");
+
+check("CANARY: corrections alone never exhaust the ceiling",
+  canReworkAgain([correction, correction, correction, correction], 2).allowed === true,
+  "if this ever fails, corrections are being billed as laps");
 
 console.log(`\n${passed} passed${failed ? `, \x1b[31m${failed} failed\x1b[0m` : ""}\n`);
 process.exit(failed > 0 ? 1 : 0);

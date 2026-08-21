@@ -588,6 +588,23 @@
       "projectAssigned": "assigned to",
       "projectUnassigned": "unassigned from",
       "note": "Written by a database trigger, not by application code — it cannot be edited or deleted. When a client's security team asks who was granted access to their project and when, this table is the answer."
+    },
+    "rework": {
+      "heading": "How many times a run may be sent back",
+      "why": "Verify can send a run back to Execute to fix what it found. This is how many times. The default is two, meaning three attempts in all — and the reason for two is that anything a model has failed to fix twice, with the exact problem quoted at it both times, is not going to be fixed by asking a third time. It is going to be fixed by a person, and the run should get out of the way and say so.",
+      "cost": "Each send-back is another paid pass through Execute and Verify. At the current setting a run can make {attempts} attempts, so raising this raises what a single run can spend, in proportion.",
+      "label": "Send-backs allowed",
+      "laps": "{n}",
+      "none": "None — Verify reports and stops",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "readOnly": "Only an admin or an owner can change this. Changing it changes what every run in this organisation is allowed to spend.",
+      "audited": "Every change is recorded permanently, with who made it. That record cannot be edited or removed by anyone.",
+      "error": {
+        "range": "Send-backs must be between 0 and {max}.",
+        "noOrg": "You are not in an organisation.",
+        "refused": "That change was refused: {error}"
+      }
     }
   },
   "project": {
@@ -1670,7 +1687,8 @@
       "spendNotEstimable": "This run cannot be priced before it is made, so it was not made. Model {model}: {error}",
       "spendGateUnavailable": "The spend ceiling could not be read, so nothing was spent: {error}. Try again — a station is never run against an unknown ceiling.",
       "spendRefused": "Refused by your organisation's spend ceiling ({reason}). This station was estimated at ${estimated} and ${headroom} remains. An admin can raise the ceiling in the admin area.",
-      "chainRefused": "This run could not be started: {error}. Starting work needs senior clearance — every run now opens a request, and opening one is senior work."
+      "chainRefused": "This run could not be started: {error}. Starting work needs senior clearance — every run now opens a request, and opening one is senior work.",
+      "reworkSpent": "This run has used all {ceiling} of its rework laps ({used} used). Anything a model has failed to fix that many times, with the exact problem quoted at it each time, needs a person rather than another paid pass. The findings are on the open list."
     },
     "stationWorking": "Working…",
     "stationOutput": "What this station produced",

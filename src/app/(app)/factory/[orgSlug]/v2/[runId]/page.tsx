@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getT } from "@/lib/i18n/dictionary";
 import { createClient } from "@/lib/supabase/server";
 import { orgFromSlug, assertSameOrg } from "@/lib/org/slug-scope";
+import { canReworkAgain } from "@/lib/factory/v2-loop";
 import { COMPONENTS_BY_ID, modelsFor, resolveModel, isClaudeModel } from "@/lib/ai/catalogue";
 import { downloadUrl } from "@/lib/factory/engine";
 import { ARCHIVE_MEDIA_TYPE } from "@/lib/factory/formats";
@@ -89,6 +90,21 @@ export default async function RunPage(
     eleven-station view over a run that has eight gates.
   */
   if (run.engine !== "v2") notFound();
+
+  /*
+    The org's rework ceiling and what this run has already used — CHAINS.md
+    §6.4, "read at station entry, from the row's org". `canReworkAgain` is pure
+    and lives in `v2-loop.ts`, so the same arithmetic drives the button here and
+    the refusal in `sendBack` rather than two copies drifting apart.
+  */
+  const { data: reopenRows } = await supabase
+    .from("run_events")
+    .select("type, payload")
+    .eq("run_id", runId)
+    .eq("type", "gate.reopened");
+  const { data: orgSetting } = await supabase
+    .from("orgs").select("rework_laps").eq("id", org.id).maybeSingle();
+  const laps = canReworkAgain(reopenRows ?? [], orgSetting?.rework_laps ?? null);
 
   const workflow = WORKFLOW_TYPES.find((w) => w.id === run.workflow_row);
   if (!workflow) notFound();
@@ -259,6 +275,16 @@ export default async function RunPage(
           projectId: run.project_id as string,
           station: Number(run.current_function ?? workflow.uses[0]),
           pass: Number(run.segment_no ?? 1),
+          /*
+            THE LAP COUNT COMES FROM THE DATABASE, and it used to come from
+            nowhere. `FactoryV2` held it in `useState(0)` and rehydrated it from
+            nothing, so a reload handed the run two fresh rework laps —
+            indefinitely, on a control that multiplies spend. Counted here from
+            `gate.reopened`, and `sendBack` refuses past the ceiling regardless
+            of what this page renders.
+          */
+          lapsUsed: laps.used,
+          lapsCeiling: laps.ceiling,
           openItems,
           outputs,
           spend: Number(run.spend_usd ?? 0),

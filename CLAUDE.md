@@ -117,6 +117,28 @@ supabase/migrations/0064_orphan_reaper_authority  0062 refused an agent's gate e
                                        behind it can only mean the trigger declined,
                                        because the enqueue is transactional. The reaper
                                        reasons about DELIVERIES now
+src/lib/factory/v2-loop.ts             the Execute loop AND the rework ceiling.
+                                       `canReworkAgain` counts laps from
+                                       gate.reopened events, EXCLUDING corrections
+                                       (`corrected: true`) — a person rewriting a
+                                       station costs nothing and must not forfeit a
+                                       paid lap. Until 2026-08-21 the ceiling was
+                                       enforced NOWHERE: the count was useState(0)
+                                       rehydrated from nothing and sendBack checked
+                                       nothing, so a page reload reset a SPEND
+                                       control, forever
+supabase/migrations/0072_set_rework_laps  the ONLY writer of orgs.rework_laps.
+                                       0071 said write access was "whatever orgs
+                                       UPDATE already demands" — measured, that is
+                                       ONE policy (org_read) and ONE grant (SELECT),
+                                       so nothing could write it and the setting was
+                                       configurable in the sense that a column
+                                       existed. A FUNCTION, not an UPDATE policy:
+                                       RLS cannot restrict columns, so a table-level
+                                       grant to change one smallint would also let an
+                                       admin PATCH the slug — part of every run and
+                                       chain URL since §14. Refuses rather than
+                                       clamps: a person typed it
 supabase/migrations/0071_rework_laps    the per-org rework ceiling, CHAINS.md §6.4.
                                        Laps + 1 is the PAID-STATION COUNT, so "an
                                        admin typing 50 is a budget in a for loop".
@@ -824,6 +846,14 @@ npm run egress-canary  # cloudflare-runner.md §5, and NOT YET RUN IN A SANDBOX.
                        #   failed. Collapsing that into "failed" reads a LEAK as a
                        #   clean denial, which is the defect its own self-test
                        #   caught on the first run
+npm run rework-checks  # 9 — 0071 and 0072, BEHAVIOURAL and rolled back. Who may
+                       #   change what a run may spend: owner yes, MANAGER NO (sees
+                       #   every cost line, cannot move the multiplier), caged agent
+                       #   no. 50 is REFUSED not clamped. `orgs` is still read-only,
+                       #   which is why 0072 is a function. And the audit names the
+                       #   CALLER under SECURITY DEFINER — asserted, not assumed.
+                       #   The owner case runs FIRST, or every refusal is satisfied
+                       #   by a function that refuses everything
 npm run report-seed    # three chains, one per branch of the closing report, so the
                        #   screen can be LOOKED AT. `-- --clean` removes them. The
                        #   position is 1 rather than 2 on purpose: at 2 only three of

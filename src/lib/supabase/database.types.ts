@@ -3137,6 +3137,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_rework_laps: {
+        Args: { p_laps: number; p_org_id: string }
+        Returns: number
+      }
       set_spend_cap: {
         Args: {
           p_cap_usd: number

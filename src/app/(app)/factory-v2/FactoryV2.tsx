@@ -117,6 +117,17 @@ export type ResumeState = {
   wantsClaudeMd: boolean;
   /** Empty when nobody chose; the archive then falls back to the line name. */
   outputName: string;
+  /**
+   * Rework laps ALREADY USED, counted from `run_events` — not remembered.
+   *
+   * This was `useState(0)` and rehydrated from nothing, so the ceiling reset on
+   * every page reload while the comment beside it said "BOUNDED TWICE". The
+   * server enforces it now (`sendBack`), and this exists so the button agrees
+   * with the server instead of offering a lap that is about to be refused.
+   */
+  lapsUsed: number;
+  /** This org's ceiling, clamped. `0071` puts the number on the org. */
+  lapsCeiling: number;
 };
 
 export function FactoryV2({
@@ -265,12 +276,29 @@ export function FactoryV2({
     of from a claim. The findings become open items, Execute reopens, and the
     run walks forward again.
 
-    BOUNDED TWICE. `laps` caps how many times this happens, and Execute's own
-    ceiling still caps the passes inside each lap — so a project the checker
-    keeps objecting to ends with the objection on the open list rather than
-    going round until the budget stops it.
+    BOUNDED TWICE — AND FOR A LONG TIME ONE OF THE TWO WAS NOT A BOUND.
+
+    `laps` caps how many times this happens and Execute's own ceiling caps the
+    passes inside each lap. That was true of the second and, until 2026-08-21,
+    false of the first: this count was `useState(0)` rehydrated from nothing and
+    `sendBack` checked nothing, so a page reload handed the run a fresh set of
+    laps, indefinitely, on the control that decides how much a run may spend.
+
+    The bound is the SERVER's now — `sendBack` counts `gate.reopened` events and
+    reads the org's ceiling — and this state is seeded from the database so the
+    button agrees with it rather than offering a lap about to be refused.
   */
-  const [laps, setLaps] = useState(0);
+  /*
+    SEEDED FROM THE DATABASE, not from zero.
+
+    The count is derived from `gate.reopened` events at page load, so a reload
+    no longer hands the run two fresh laps. It stays local state after that only
+    so the button updates without a round trip — the SERVER is the enforcement
+    (`sendBack` refuses past the ceiling), and this is presentation agreeing
+    with it rather than standing in for it.
+  */
+  const [laps, setLaps] = useState(resume?.lapsUsed ?? 0);
+  const lapCeiling = resume?.lapsCeiling ?? MAX_REWORK_LAPS;
   const [reworking, setReworking] = useState(false);
   const [defects, setDefects] = useState(0);
   /*
@@ -531,7 +559,7 @@ export function FactoryV2({
       if (
         r.blocking && r.blocking > 0 &&
         FUNCTION_IDS[station - 1] === "verify" &&
-        laps < MAX_REWORK_LAPS &&
+        laps < lapCeiling &&
         pass < MAX_EXECUTE_ITERATIONS
       ) {
         setLaps((l) => l + 1);
@@ -1080,7 +1108,7 @@ export function FactoryV2({
                   )}
                   {reworking && (
                     <span className="k-chip k-chip-crit">
-                      {t("factoryV2.reworkLap", { n: laps, max: MAX_REWORK_LAPS })}
+                      {t("factoryV2.reworkLap", { n: laps, max: lapCeiling })}
                     </span>
                   )}
                 </div>
@@ -1274,9 +1302,9 @@ export function FactoryV2({
               */}
               {isConfirmStation && hasExecute && (
                 <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--line)" }}>
-                  {laps >= MAX_REWORK_LAPS ? (
+                  {laps >= lapCeiling ? (
                     <p className="k-muted text-[11px] leading-relaxed">
-                      {t("factoryV2.sendBackSpent", { max: MAX_REWORK_LAPS })}
+                      {t("factoryV2.sendBackSpent", { max: lapCeiling })}
                     </p>
                   ) : !sendBackOpen ? (
                     <button
