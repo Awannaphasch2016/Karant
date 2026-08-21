@@ -2409,7 +2409,7 @@ Spec: `PHASE-1.md` §8, §12E
 
       The offsets underneath this are ours, not the API's — recovered as
       `char_start + index within the chunk`, because OpenRouter returns no
-      citation offsets. See `prompt/DECISION-anthropic-direct-key.md`.
+      citation offsets. See `docs/adr/0000-anthropic-direct-key.md`.
 
       The decision note assumed this was out of reach without Anthropic-direct
       character offsets. It is not, and the reason is measured: `pdf_text` chunks
@@ -2682,7 +2682,7 @@ Five findings worth not re-learning:
   extracts attached the model replied *"it is part of your question, not part of
   my source material"* and refused. Route-aware evidence attachment fixed it.
   Re-probed in isolation and reproduced: `HTTP 200`, `citations=0`, model
-  answered from the document. See `prompt/DECISION-anthropic-direct-key.md`.
+  answered from the document. See `docs/adr/0000-anthropic-direct-key.md`.
 - **The ambiguity rule was wrong twice**, and the corpus is why. Refusing a span
   found in more than one PASSAGE dropped 4 of 6 — the test-case workbooks repeat
   expected results down many rows. Refusing one found in more than one DOCUMENT
@@ -3173,7 +3173,7 @@ Spec: `PHASE-1.md` §10, §11, §12G, §12H
       which is the `/asks` work this sprint lists as first to cut. A spend page
       that quietly under-reports is worse than none; someone budgets from it.
 
-- [x] **The build plan is a document, not a summary** — `prompt/karant-flow.html`
+- [x] **The build plan is a document, not a summary** — `docs/diagrams/karant-flow.html`
       is the standard it is measured against, and it now shares the design
       system: masthead, numbered sections, staged rails, callouts that carry
       meaning, dark mode, and **diagrams that render**.
@@ -3959,7 +3959,7 @@ suites — `org-checks` 15, `factory-checks` 27, `gate-engine-checks` 40,
 typecheck clean. Every box below was ticked from a command, and several were
 ticked only after the check that would have caught the bug was written.
 
-`prompt/FACTORY.md` is the reference for this sprint. `prompt/RUNNER.md` is the
+`docs/spec/FACTORY.md` is the reference for this sprint. `docs/spec/RUNNER.md` is the
 design for the half that is NOT built. Read those; this section is the record of
 what happened.
 
@@ -4133,7 +4133,7 @@ suites — `repo-checks` 29, `buildability-checks` 46, `v2-requirements-checks`
 19 — plus `runner-checks` 31, `gate-engine-checks` 66, `bundle-checks` 33,
 `guards` 25, `messages-checks` 8, `db-checks` 10, typecheck and build clean.
 
-**Read `prompt/FACTORY.md` §15 and `prompt/RUNNER.md` first.** This is the
+**Read `docs/spec/FACTORY.md` §15 and `docs/spec/RUNNER.md` first.** This is the
 record of what happened, and §6 of RUNNER.md was AMENDED by this sprint — see
 "The runner executes, and Karant still does not" below.
 

@@ -462,7 +462,7 @@ applyLoopTurn(...)      // pure — decides continue / stop / stall</pre>
       <div class="stage fail">
         <div class="sn">3</div>
         <div><div class="st">Nothing new may shell out</div>
-        <div class="sd"><code>local-build.ts</code> already runs <code>npm install</code> <b>with no container</b>, so registry <code>postinstall</code> scripts and the generated code run with the privileges of whoever started Karant. <code>--ignore-scripts</code> is the one protection available without one. That is a narrow, considered trade; a plugin that adds a second execution path multiplies it. <code>prompt/RUNNER.md</code> keeps the isolated design if you need it.</div></div>
+        <div class="sd"><code>local-build.ts</code> already runs <code>npm install</code> <b>with no container</b>, so registry <code>postinstall</code> scripts and the generated code run with the privileges of whoever started Karant. <code>--ignore-scripts</code> is the one protection available without one. That is a narrow, considered trade; a plugin that adds a second execution path multiplies it. <code>docs/spec/RUNNER.md</code> keeps the isolated design if you need it.</div></div>
       </div>
       <div class="stage fail">
         <div class="sn">4</div>
@@ -493,8 +493,8 @@ applyLoopTurn(...)      // pure — decides continue / stop / stall</pre>
     <div class="note ok">
       <b>Every failure described in this document was measured, not imagined.</b> The run ids are
       real and the archives are still in R2. If something here contradicts the code, the code is
-      right and this document is a bug — <code>prompt/FACTORY.md</code> §17 and
-      <code>prompt/SPRINTS.md</code> S9–S12 are the record of why each decision went the way it
+      right and this document is a bug — <code>docs/spec/FACTORY.md</code> §17 and
+      <code>docs/spec/SPRINTS.md</code> S9–S12 are the record of why each decision went the way it
       did.
     </div>
 

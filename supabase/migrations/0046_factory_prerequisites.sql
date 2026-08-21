@@ -38,7 +38,7 @@
 -- 1. run_events.type — 'gate.opened'
 --
 -- The eight Software Factory gates are the only column in the system that
--- carries authority (prompt/FACTORY.md §2). runs.current_function is a label
+-- carries authority (docs/spec/FACTORY.md §2). runs.current_function is a label
 -- and says so in capitals in 0001; asks.reason is computed by orchestrator code
 -- precisely so a model cannot write it. A gate is opened by a human or it is
 -- not opened — and an audit trail for that had nowhere to live, because this

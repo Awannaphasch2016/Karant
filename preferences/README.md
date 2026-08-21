@@ -18,7 +18,7 @@ failed check, it is not — put that in `CLAUDE.md` or a migration comment.
 
 ```
 CLAUDE.md  ─────────────►  wins over everything here
-prompt/SPRINTS.md · PHASE-1.md  ─────►  win on scope, ordering and rationale
+docs/spec/SPRINTS.md · PHASE-1.md  ─────►  win on scope, ordering and rationale
 preferences/  ─────►  presentation and ergonomics only
 ```
 

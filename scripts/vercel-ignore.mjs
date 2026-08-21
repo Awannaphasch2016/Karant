@@ -8,7 +8,7 @@
  *
  * Two jobs:
  *
- *   1. Skip documentation-only pushes. `prompt/`, `README.md`, `doc/` and the
+ *   1. Skip documentation-only pushes. `docs/`, `README.md`, `doc/` and the
  *      like change often and change nothing that ships. A build costs minutes
  *      and produces a byte-identical bundle.
  *
@@ -28,7 +28,7 @@ const BUILD = 1;
 
 /** Paths that cannot affect the built output. */
 const DOCS_ONLY = [
-  /^prompt\//,
+  /^docs\//,
   /^doc\//,
   /^artifacts\//,
   /^skills\//,

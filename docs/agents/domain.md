@@ -7,9 +7,9 @@ How the engineering skills should consume this repo's domain documentation when 
 This repo carried a domain vocabulary long before these skills arrived, and it does **not** live in `CONTEXT.md`:
 
 - **`CLAUDE.md`** — the operating rules. Auto-loaded; it is the authority. Read it before anything here.
-- **`prompt/SPRINTS.md`** — execution order S0–S7, plus the build log and post-mortems.
-- **`prompt/PHASE-1.md`** — why each decision went the way it did.
-- **`prompt/DECISION-anthropic-direct-key.md`** — a standalone decision record that predates `docs/adr/`. Treat it as an ADR; if a later ADR touches model access, reconcile the two rather than leaving both standing.
+- **`docs/spec/SPRINTS.md`** — execution order S0–S7, plus the build log and post-mortems.
+- **`docs/spec/PHASE-1.md`** — why each decision went the way it did.
+- **`docs/adr/0000-anthropic-direct-key.md`** — a standalone decision record that predates `docs/adr/`. Treat it as an ADR; if a later ADR touches model access, reconcile the two rather than leaving both standing.
 
 Neither `CONTEXT.md` nor `docs/adr/` exists yet. When `/domain-modeling` creates them, they **supplement** the files above and never restate or override them — `CLAUDE.md` says not to re-derive a decision already written down.
 

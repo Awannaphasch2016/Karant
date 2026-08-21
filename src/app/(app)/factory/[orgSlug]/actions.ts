@@ -580,7 +580,7 @@ export async function advanceGate(runId: string, target?: number): Promise<Facto
 /**
  * Send a run back to Prebuild.
  *
- * Gate 5 failing is a FORK, not a wall (`prompt/FACTORY.md` §5). A junior who
+ * Gate 5 failing is a FORK, not a wall (`docs/spec/FACTORY.md` §5). A junior who
  * meets a red screen with no next action files a ticket; one who meets two
  * buttons learns the system. `run_gates` has no unique key on (run_id, stage)
  * precisely so a gate can be opened a second time.

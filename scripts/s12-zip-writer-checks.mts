@@ -11,7 +11,7 @@
  * this module. If IT can read what `buildZip` emits — right paths, right sizes,
  * right CRCs, right encoding flag — the archive is real.
  *
- * This is the same principle `prompt/FACTORY.md` §8 sets out for `.docx` when
+ * This is the same principle `docs/spec/FACTORY.md` §8 sets out for `.docx` when
  * the ZIP tier lands: generate, read back with the ingest extractor, assert the
  * text survived. It is the closest thing to "running a test" available to a
  * product with no execution environment.

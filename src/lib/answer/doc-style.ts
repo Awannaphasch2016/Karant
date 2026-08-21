@@ -5,7 +5,7 @@
  * WHY THIS IS ITS OWN FILE
  * ---------------------------------------------------------------------------
  *
- * `prompt/karant-flow.html` and `prompt/karant-sprints.html` were written by
+ * `docs/diagrams/karant-flow.html` and `docs/diagrams/karant-sprints.html` were written by
  * hand and are the standard the generated documents are measured against. Once
  * there is more than one generator, "the same design system" survives only if
  * there is literally one copy of it — two stylesheets that start identical drift

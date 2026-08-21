@@ -1,7 +1,7 @@
 # HTML encoding
 
 Applies to every standalone HTML file this repo serves or opens directly —
-the artifact-style documents under `prompt/`, anything under `graphify-out/`,
+the artifact-style documents under `docs/diagrams/`, anything under `graphify-out/`,
 and any future page of the same kind.
 
 ---
@@ -67,7 +67,7 @@ current server would mask its absence.
 ```bash
 # every standalone HTML file declares a charset (.src.html excluded —
 # they are build INPUT; the tool supplies the tag to their output)
-for f in prompt/*.html graphify-out/*.html; do
+for f in docs/diagrams/*.html graphify-out/*.html; do
   case "$f" in *.src.html) continue;; esac
   head -c 1024 "$f" | grep -qi "charset" || echo "MISSING: $f"
 done

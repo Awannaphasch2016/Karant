@@ -5,7 +5,7 @@
  * WHAT THIS SUITE IS DEFENDING
  * ---------------------------------------------------------------------------
  *
- * `prompt/RUNNER.md` step 1 exists so the generation can be judged BEFORE an
+ * `docs/spec/RUNNER.md` step 1 exists so the generation can be judged BEFORE an
  * execution environment is built: if the tests are not faithfully attached to
  * the clauses, a runner just produces confidently green nonsense, faster.
  *

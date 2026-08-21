@@ -2,7 +2,7 @@
 -- 0061 — KARANT'S OWN OUTPUT MAY INFORM AN ANSWER. IT MAY NEVER BE QUOTED.
 -- =============================================================================
 --
--- `prompt/FACTORY.md` §9 named this the sharpest risk in that document and it
+-- `docs/spec/FACTORY.md` §9 named this the sharpest risk in that document and it
 -- has been unsolved since:
 --
 --   > A factory artifact is a document. Documents get uploaded into projects.

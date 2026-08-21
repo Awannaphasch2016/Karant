@@ -18,7 +18,7 @@
  * A STRUCTURED RESULT, NEVER A BOOLEAN
  * ---------------------------------------------------------------------------
  *
- * `prompt/FACTORY.md` §5 makes gate 5 a FORK rather than a wall: a failed check
+ * `docs/spec/FACTORY.md` §5 makes gate 5 a FORK rather than a wall: a failed check
  * offers "fix the input" and "let it try again". Neither button can be rendered
  * from a boolean — the card has to name the assertion and show expected against
  * actual, or the junior it was designed for gets a red screen and files a
@@ -223,7 +223,7 @@ export function runAssertions(input: {
  * What they still do not establish is that the application is CORRECT. Karant
  * has no execution environment: it can say the calculator has four files that
  * reference each other properly, and it cannot say the arithmetic is right.
- * That gap is the whole of `prompt/RUNNER.md`.
+ * That gap is the whole of `docs/spec/RUNNER.md`.
  */
 export function bundleAssertions(input: {
   files: readonly { path: string; content: string }[];

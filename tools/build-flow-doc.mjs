@@ -1,4 +1,4 @@
-// Builds prompt/karant-flow.html: the artifact source plus an inlined mermaid
+// Builds docs/diagrams/karant-flow.html: the artifact source plus an inlined mermaid
 // renderer, so the file works from file:// with no network and no sibling files.
 //
 // The artifact on claude.ai renders <pre class="mermaid"> natively; a raw file
