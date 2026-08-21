@@ -815,6 +815,7 @@ await probeR2();
 
 // Cloudflare API token
 async function probeCloudflare() {
+  let verified = false;
   if (!cfToken) return skip("Cloudflare · token verify", "CLOUDFLARE_API_TOKEN blank");
   try {
     const res = await fetch("https://api.cloudflare.com/client/v4/user/tokens/verify", {
@@ -822,6 +823,7 @@ async function probeCloudflare() {
     });
     const body = await res.json().catch(() => ({}));
     if (body?.success && body?.result?.status === "active") {
+      verified = true;
       pass("Cloudflare · token verify", `active${body.result.expires_on ? ` · expires ${body.result.expires_on}` : " · no expiry"}`);
     } else {
       const msg = body?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || `HTTP ${res.status}`;
@@ -831,22 +833,79 @@ async function probeCloudflare() {
     skip("Cloudflare · token verify", `network: ${e.message}`);
   }
 
-  if (!cfAccount) return skip("Cloudflare · Workers AI reachable", "CLOUDFLARE_ACCOUNT_ID blank");
+  if (!cfAccount) return skip("Cloudflare · Workers AI inference", "CLOUDFLARE_ACCOUNT_ID blank");
   try {
+    /*
+      RUN a model. Do not merely LIST them.
+
+      This probe used to read `ai/models/search` and report "token can read the
+      model catalogue". That proves the token carries Workers AI scope and
+      NOTHING ELSE — a catalogue read spends no Neurons, so it answers 200 while
+      the daily budget is exhausted and every real embedding is refused 429.
+      `retrieve.ts` anticipates that exact condition in prose ("a vendor can be
+      down or out of daily budget") and env-check could not see it.
+
+      So it calls what production calls, in production's shape, and asserts the
+      vector WIDTH. A model answering with a different dimensionality would be
+      unstorable at best and, if it were storable, would put rows in a space
+      incomparable with every vector already indexed.
+
+      It costs a few Neurons per run. That is the price of a check that can fail.
+    */
+    const AI_MODEL = "@cf/baai/bge-m3";
+    const AI_DIMS = 1024; // mirrors EMBEDDING_DIMS — see the drift note below
     const res = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/models/search?search=bge-m3&per_page=1`,
-      { headers: { Authorization: `Bearer ${cfToken}` } },
+      `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/run/${AI_MODEL}`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${cfToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ text: ["ทดสอบ"] }), // guard-allow:no-thai-in-ui — corpus language, not a label
+        cache: "no-store",
+      },
     );
     const body = await res.json().catch(() => ({}));
-    if (body?.success) {
-      const found = body.result?.[0]?.name ?? "(no match)";
-      pass("Cloudflare · Workers AI reachable", `token can read the model catalogue · ${found}`);
+    const vec = body?.result?.data?.[0];
+    if (body?.success === true && Array.isArray(vec)) {
+      if (vec.length === AI_DIMS) {
+        pass("Cloudflare · Workers AI inference", `${AI_MODEL} embedded · ${vec.length} dims`);
+      } else {
+        fail(
+          "Cloudflare · Workers AI inference",
+          `${AI_MODEL} returned ${vec.length} dimensions, expected ${AI_DIMS}\n` +
+            "chunks.embedding is vector(1024). A different width cannot be stored; a\n" +
+            "different SPACE at the same width would store fine and match nothing.",
+        );
+      }
+    } else if (res.status === 429) {
+      /*
+        NOT a credential problem, and the old probe had no way to say so. Calling
+        this "invalid token" sends somebody to the dashboard to replace a token
+        that is working perfectly — the daily Neuron allocation refills on its own.
+      */
+      fail(
+        "Cloudflare · Workers AI inference",
+        "429 — the token is VALID and the daily Workers AI budget is spent.\n" +
+          "Nothing to change in .env.local. Ingest holds documents at `chunked` and\n" +
+          "/ask degrades to lexical-only until the window rolls.",
+      );
     } else {
       const msg = body?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || `HTTP ${res.status}`;
-      fail("Cloudflare · Workers AI reachable", `${msg}\nthe token verifies but lacks Workers AI scope on this account`);
+      /*
+        The old wording asserted "the token verifies but ...". It was inherited
+        from the catalogue probe and it is FALSE whenever verify failed too —
+        which is the common case. On 2026-08-21 it printed that sentence
+        directly beneath a FAILING verify line. Two faults, two sentences.
+      */
+      fail(
+        "Cloudflare · Workers AI inference",
+        `${msg}\n` +
+          (verified
+            ? "the token is VALID but carries no Workers AI permission on this account"
+            : "`token verify` failed too — this token is dead, not merely unscoped"),
+      );
     }
   } catch (e) {
-    skip("Cloudflare · Workers AI reachable", `network: ${e.message}`);
+    skip("Cloudflare · Workers AI inference", `network: ${e.message}`);
   }
 }
 await probeCloudflare();
