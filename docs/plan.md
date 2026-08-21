@@ -43,6 +43,13 @@ ordering, shape-per-ask, the 0056 interruption with no vocabulary), filed as
 #73. What remains of #72 there: the step-0 guard rewrites, the import-boundary
 guard, and the flip.
 
+**The UI stream opened 2026-08-21** on `anak_dev_ui`: the product reorganised
+around Company → Project → Workflow → Conversation — two-group sidebar, a
+project workspace with three bands, a conversation route hydrated from
+persisted rows, and one definition of "waiting on you". Plan at
+`docs/ui-redesign/plan.html`. Checks are green; **no run has been walked in a
+browser through the new route yet**, which is the next thing to do.
+
 Governance is **single-owner phase** (ADR-0003): Anak owns every graph change;
 the daily sync is the Nordize channel until #55 fires.
 

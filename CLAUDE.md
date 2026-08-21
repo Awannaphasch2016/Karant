@@ -128,6 +128,12 @@ src/lib/factory/v2-bundle.ts           V2's Execute prompt. The stack is the req
 src/app/(app)/factory-v2/              Factory V2 — the eleven stations, walkable
 src/lib/factory/zip.ts                 the ZIP WRITER. STORE-only, no dependency. .docx needs it too
 src/lib/org/                           config (pure pickOrg) · current (getCurrentOrg)
+src/lib/workflow/attention.ts          ONE definition of "waiting on you" across both
+                                       machines. Derived, never stored — see FACTORY.md §12
+src/lib/workflow/thread.ts             a run's persisted rows → conversation turns. Pure,
+                                       so a reopened tab shows exactly what was written
+src/app/(app)/projects/[id]/           the workspace: Workflows · Documents · Ask tabs,
+                                       and workflows/[runId], the conversation
 ```
 
 **A cast is a promise, not a check.** `retrieve.ts` handed PostgREST rows back as
@@ -652,6 +658,10 @@ npm run zip-checks     # 15 — the ZIP WRITER, read back by src/lib/ingest/zip.
                        #   Thai paths, CRC-32 check value, refusals
 npm run requirements-checks # 17 — clause -> requirement -> test attachment, and
                        #   0048. Generated tests NEVER land in test_cases
+npm run attention-checks # 41 — attentionOf: all three waiting sources and their
+                       #   negatives, both machines. CANARIED on the gate-8 rule
+npm run thread-checks  # 30 — buildThread: ordering, every turn kind, a note-less
+                       #   station still appears. CANARIED by dropping the sort
 npm run repo-checks    # 51 — the folder a run hands over: deliverables at the ROOT,
                        #   README/.gitignore collisions keep BOTH sides, "how to run"
                        #   derived from the manifest rather than assumed, and what the

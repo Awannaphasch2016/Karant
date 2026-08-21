@@ -651,6 +651,32 @@ starts a second run, and then the number is quietly wrong.
 `agents/page.tsx:32` already defines exactly this set as `LIVE_STATES`. Reuse
 it rather than re-deriving it.
 
+### Amendment 2026-08-21 — the routes a person uses now live under the project
+
+The workspace redesign (`docs/ui-redesign/plan.html`, branch `anak_dev_ui`)
+put both machines behind one hierarchy: **Company → Project → Workflow →
+Conversation.** The three routes above still answer, but nothing in the
+sidebar points at them any more.
+
+| route | what it shows |
+|---|---|
+| `/projects/[id]` | the workspace: a **Workflows** tab with three bands — waiting on you · in progress · completed — a **Documents** tab (the old project page, intact) and an **Ask** tab |
+| `/projects/[id]/workflows/[runId]` | one run as a conversation, rebuilt on every load from `run_events`, `asks`, `run_gates` and `workflow_artifacts`. A software-line run is walkable here; a document-line run shows a card that opens `/factory/[orgSlug]/[runId]`, which keeps its gate cards |
+| `/waiting` | every run in the org that is waiting on a person, grouped by project. Replaces `/asks`, which redirects |
+| `/factory-v2/[runId]` | **kept**, linked from the conversation header as "the station view" — the test matrix and build panel are not in the thread yet |
+| `/agents/[runId]` | redirects into the conversation |
+
+**"Waiting on you" has one definition now**, `src/lib/workflow/attention.ts`:
+an open ask; **or** a document-line run whose next gate is unopened; **or** a
+software-line run whose current station carries a decision point with no
+`gate.opened` event naming it. The first was the only one the sidebar badge
+counted before, so the count goes UP the day this ships. The state is derived
+in TypeScript from rows the user can already read — storing it would put a
+column within the agent role's reach, which is what `run_gates` exists to
+prevent. One thing it found: `gate.opened` payloads carry the BARE decision id
+(`v2-run.ts` writes `decisionId` verbatim) while `0060` spells
+`<line>.<decision>`; the helper accepts both.
+
 ### The band must not lie
 
 Nothing runs unattended. There is no daemon and no cron; a user pressing
