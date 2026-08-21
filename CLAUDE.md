@@ -842,6 +842,14 @@ npm run messages-checks # 9 — en.json vs th.json: key parity BOTH ways, placeh
                        #   both languages. The suite was blind because paths() flattens
                        #   the tree to dotted strings, so a flat key and a nested one
                        #   produce the SAME path and every other check compares paths
+npm run inngest-canary # CHAINS.md Phase 1 question 4, and NOT YET FIRED AT CLOUD.
+                       #   Fires N canary events at whatever environment
+                       #   INNGEST_EVENT_KEY names. REFUSES when INNGEST_DEV is set —
+                       #   that is the venue where the question already came back
+                       #   UNANSWERABLE, and asking again there invites the same wrong
+                       #   reading. It does NOT answer the question: the observation is
+                       #   a human counting simultaneous Running rows in the dashboard,
+                       #   because reading it out of an API means guessing at endpoints
 npm run egress-canary  # cloudflare-runner.md §5, and NOT YET RUN IN A SANDBOX.
                        #   Vendor-neutral, node: built-ins only, meant to be copied
                        #   INTO a container. Refuses without --dns-domain; exits 2

@@ -840,6 +840,80 @@ async function probeCloudflare() {
 }
 await probeCloudflare();
 
+// ── Inngest ────────────────────────────────────────────────────────────────
+/*
+  `.env.example` names four failure modes for this integration and says of all
+  four: "None of them errors. 'Nothing happened' is not a diagnosis." That is
+  precisely the class env-check exists for, and it checked none of them.
+
+  What is checkable HERE is the LOCAL configuration only. Whether the deployed
+  app synced, which Inngest environment it landed in, and whether a step ever
+  executed are facts about a deployment and a dashboard — `deployed-probe.ts`
+  exists because "function_count: 2" proves registration and not execution.
+  Those are named below rather than silently omitted.
+*/
+section("Inngest  (CHAINS.md Phase 1)");
+
+const inngestDev = env("INNGEST_DEV");
+const inngestEventKey = env("INNGEST_EVENT_KEY");
+const inngestSigningKey = env("INNGEST_SIGNING_KEY");
+const inngestEnv = env("INNGEST_ENV");
+
+if (inngestDev === "1") {
+  pass("Inngest · dev mode", "INNGEST_DEV=1 — the SDK talks to `npx inngest-cli dev`, not Cloud.");
+
+  /*
+    THE STALE-CREDENTIAL CHECK, and it is not pedantry. `.env.example`: "local
+    dev -> INNGEST_DEV=1 below, and nothing else." Keys left beside it are inert
+    under dev mode, so they cost nothing today and mislead tomorrow: the next
+    person to set INNGEST_DEV=0 silently starts authenticating with whatever was
+    left here, against whichever environment those keys belong to.
+  */
+  const strays = [
+    inngestEventKey ? "INNGEST_EVENT_KEY" : "",
+    inngestSigningKey ? "INNGEST_SIGNING_KEY" : "",
+    inngestEnv ? "INNGEST_ENV" : "",
+  ].filter(Boolean);
+  if (strays.length) {
+    fail("Inngest · no stray Cloud credentials in dev",
+      `${strays.join(", ")} set while INNGEST_DEV=1. Inert now, and they become live the moment
+` +
+      `        somebody clears INNGEST_DEV — pointing at whatever environment they belong to.
+` +
+      `        .env.example: "local dev -> INNGEST_DEV=1 below, and nothing else."`);
+  } else {
+    pass("Inngest · no stray Cloud credentials", "dev mode, and nothing else set. Matches .env.example.");
+  }
+} else {
+  /*
+    Cloud mode locally is a legitimate thing to do deliberately and a very easy
+    thing to do by accident, so it is reported rather than assumed either way.
+  */
+  const missing = [
+    inngestEventKey ? "" : "INNGEST_EVENT_KEY",
+    inngestSigningKey ? "" : "INNGEST_SIGNING_KEY",
+  ].filter(Boolean);
+  if (missing.length) {
+    fail("Inngest · Cloud mode is configured",
+      `INNGEST_DEV is not 1, so the SDK is in Cloud mode, and ${missing.join(" and ")} is unset.
+` +
+      `        Sends will fail and functions will never register. Set INNGEST_DEV=1 for local work.`);
+  } else {
+    pass("Inngest · Cloud mode",
+      `event key ${redact(inngestEventKey)} · signing key ${redact(inngestSigningKey)}` +
+      (inngestEnv ? ` · INNGEST_ENV=${inngestEnv}` : " · INNGEST_ENV unset (branch environment)"));
+  }
+}
+
+/*
+  NOT CHECKABLE FROM HERE, and said out loud rather than left to look like a
+  clean bill of health.
+*/
+skip("Inngest · the deployed app synced and a step RAN",
+  "Registration and execution are different facts — src/lib/inngest/deployed-probe.ts exists\n" +
+  "        because `function_count: 2` proves the first and not the second. Deploy, then watch\n" +
+  "        the cron in the Inngest dashboard. .env.example lists the four ways this fails silently.");
+
 // ---------------------------------------------------------------------------
 
 const failed = results.filter((r) => r.status === "FAIL").length;
