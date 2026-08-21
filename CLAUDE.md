@@ -815,6 +815,15 @@ npm run messages-checks # 9 — en.json vs th.json: key parity BOTH ways, placeh
                        #   both languages. The suite was blind because paths() flattens
                        #   the tree to dotted strings, so a flat key and a nested one
                        #   produce the SAME path and every other check compares paths
+npm run egress-canary  # cloudflare-runner.md §5, and NOT YET RUN IN A SANDBOX.
+                       #   Vendor-neutral, node: built-ins only, meant to be copied
+                       #   INTO a container. Refuses without --dns-domain; exits 2
+                       #   rather than 0 when the evidence is indirect. A DNS
+                       #   lookup has THREE outcomes — NXDOMAIN/NODATA mean a
+                       #   resolver ANSWERED, so egress worked and only the lookup
+                       #   failed. Collapsing that into "failed" reads a LEAK as a
+                       #   clean denial, which is the defect its own self-test
+                       #   caught on the first run
 npm run report-seed    # three chains, one per branch of the closing report, so the
                        #   screen can be LOOKED AT. `-- --clean` removes them. The
                        #   position is 1 rather than 2 on purpose: at 2 only three of
