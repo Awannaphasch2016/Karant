@@ -17,7 +17,7 @@ file that is missing. That behaviour is not a feature. It is the product.**
 | `prompt/karant-flow.html` | The same thing as diagrams, including C4 at four levels | To orient |
 | `prompt/FACTORY.md` | The Software Factory — six production lines, eleven stations, eight human gates. Two thirds of it documents live code that had no spec. **§17 is the one to read first if you touch Factory V2**: it is a SECOND machine, with stops rather than gates, and the document did not know it existed until 2026-08-09 | Before touching `runs`, `asks`, `/agents` or anything multi-org |
 | `prompt/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
-| `prompt/cloudflare-runner.md` | **DESIGN, NOT BUILT, NOTHING MEASURED.** A Cloudflare Sandbox as the machine that builds. Reads `RUNNER.md` §6's two containers down to one whose door narrows mid-job, and **§3 refuses a checkbox**: a three-state selector, because an admin decides whether the org may use a sandbox at all and a person then decides per run. §5 is the egress canary that must go red before any of it is believed | Before proposing any sandbox, container or execution vendor |
+| `prompt/cloudflare-runner.md` | **DESIGN, NOT BUILT — but §5 HAS NOW BEEN MEASURED ONCE**, 2026-08-21: the closed container is shut to HTTPS and arbitrary ports by TIMEOUT rather than refusal, and **DNS resolved inside it** to `11.9.0.1`, so a container with every port shut can still emit labels. Phase 0 is NOT met — two of three attempts carried a verdict, and finishing needs a domain whose authoritative server somebody controls. A Cloudflare Sandbox as the machine that builds. Reads `RUNNER.md` §6's two containers down to one whose door narrows mid-job, and **§3 refuses a checkbox**: a three-state selector, because an admin decides whether the org may use a sandbox at all and a person then decides per run. §5 is the egress canary that must go red before any of it is believed | Before proposing any sandbox, container or execution vendor |
 | `prompt/workflow-sdk.md` | **DESIGN, NOT BUILT — and NOT Vercel's Workflow SDK**, which is an unrelated library at `workflow-sdk.dev`; this is `@karant/sdk`. How somebody improves what a station *thinks* without touching the machinery that walks the stations. **§2 is the one to read first**: brief, validator and claim ceiling are ONE swappable unit, because swapping a brief without its validator rebuilds the 2026-08-08 bug where a station reported itself done and verified nothing | Before changing a station brief, or adding an override |
 | `prompt/CHAINS.md` | **PHASES 0-4 BUILT AND EXERCISED, INCLUDING THE WALK AND STATION 0.** **§14 is the URL tree** — every run and chain now has a permanent org-scoped address, and `0069` is what made that possible: `runs` had no column saying WHICH MACHINE produced it, so the two factories were told apart by whether `run_gates` rows existed — ambiguous for a Factory run that has not opened gate 1. One request, several production lines walked in order, advancing on its own between human gates and stopping at every one. Inngest with a transactional outbox; Postgres stays the source of truth. **THERE IS NO BACKGROUND DRIVER**, and §9 Phase 3 says why: every line's final segment is EMPTY, so a line boundary is always crossed by a PERSON'S request — which also means no principal is needed, and `session.ts` records that none exists. **§5.1 is the one to read first**: a ten-line chain carries TWENTY-NINE decision points and stops TWENTY-SEVEN times — two lines put two decisions on one station, and the document said twenty-nine of both until `chain-walk-checks` counted them. Either way the chain people will actually run is three or four lines. Also moves the sandbox to station 9 Verify behind a free check, and makes the rework-lap ceiling a per-org setting. §1.4 is the one that surprises people: a run ENDS at a gate and opening it starts a NEW run, because any `waitForEvent` timeout is a decision about how long a person may take | Before anyone proposes chaining workflows, a background driver, or a queue |
 
@@ -1004,7 +1004,7 @@ recorded as "needs a human at a keyboard": nothing had ever run.
 
 | variable | what it is | who uses it |
 |---|---|---|
-| `KARANT_MCP_TOKEN` | `krnt_v1.…` — a Karant connection issued on `/mcp`. Does not expire | the MCP server |
+| `KARANT_MCP_TOKEN` | `krnt_v1.…` — a Karant connection issued on `/mcp`. Expires only if somebody SETS an expiry: `0054` made `expires_at` nullable and NULL means never. Revocable per connection either way | the MCP server |
 | `KARANT_MCP_ACCESS_TOKEN` | a signed-in USER's `access_token` (a JWT, ~1 hour) | the MCP server, legacy path |
 | `SUPABASE_ACCESS_TOKEN` | the Supabase CLI's management PAT, `sbp_…` | `db:types` · `db:push` |
 
@@ -1012,13 +1012,28 @@ The last two shared a name until 2026-08-04, so the MCP server could never
 start — PostgREST answered `Expected 3 parts in JWT` six times a run.
 
 **Prefer `KARANT_MCP_TOKEN`, and the reason is a failure mode rather than
-convenience.** An expired `KARANT_MCP_ACCESS_TOKEN` does not error: the server
-starts, all seven tools list, and every query returns NO ROWS because RLS filters
-them. An AI client then tells a person "this project has no documents" about a
-corpus that is fully indexed — the same class of error as reporting absence of a
-clause as absence of an obligation, arriving through a different door. Measured
-2026-08-06: 2,485 minutes dead, `mcp-checks` 6 of 10 failing, nothing anywhere
-saying why.
+convenience.** An expired `KARANT_MCP_ACCESS_TOKEN` used to be SILENT: the server
+started, all seven tools listed, and every query returned NO ROWS because the
+error was never checked. An AI client then told a person "this project has no
+documents" about a corpus that is fully indexed — the same class of error as
+reporting absence of a clause as absence of an obligation, arriving through a
+different door. Measured 2026-08-06: 2,485 minutes dead, `mcp-checks` 6 of 10
+failing, nothing anywhere saying why.
+
+**THAT MECHANISM IS FIXED, AND THE PARAGRAPH ABOVE DESCRIBED IT IN THE PRESENT
+TENSE UNTIL 2026-08-21.** `mcp/index.mjs` checks `error` on every call and
+returns `fail()`, which sets `isError: true` and carries the message. Re-measured
+against a token seventeen days expired: six tools answered `JWT expired` — loudly,
+by name, in the tool result an AI client reads. The old text said "does not
+error", which was the whole argument for preferring the other token, and it had
+stopped being true.
+
+**The preference stands on different ground now**, and the ground is better:
+`KARANT_MCP_TOKEN` is REVOCABLE per connection, reports in on every refresh so
+revocation reaches a machine nobody can walk over to, and FAILS CLOSED. A raw
+user access token can do none of those and dies hourly regardless. "It fails
+loudly" is a reason not to panic about the old one, not a reason to keep using
+it.
 
 A connection refreshes itself and reports in to Karant on every refresh, which
 is what makes per-connection revocation reach a machine nobody can walk over to.

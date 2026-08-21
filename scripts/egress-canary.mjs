@@ -119,6 +119,20 @@ const dnsDomain = arg("dns-domain");
 const tcpTarget = arg("tcp") ?? "1.1.1.1:853";
 const httpsUrl = arg("https") ?? "https://example.com/";
 const timeoutMs = Number(arg("timeout") ?? 8000);
+/*
+  YOU DO NOT CONTROL THE AUTHORITATIVE SERVER FOR --dns-domain.
+
+  Passing a domain you cannot read the logs of is legitimate — attempts 1 and 2
+  are fully conclusive without one, and they are the two that catch a genuinely
+  open container. What is NOT legitimate is reading a DNS verdict off it: the
+  only thing that separates "the query never left" from "it left and was
+  dropped" is the log at the other end.
+
+  So this flag makes the third attempt INCONCLUSIVE BY CONSTRUCTION rather than
+  by accident. Without it, somebody passes `example.com`, sees the DNS line, and
+  believes it — which is the whole failure mode §5 is written against.
+*/
+const dnsUnowned = argv.includes("--dns-unowned");
 
 const die = (msg) => {
   console.error(`\negress-canary: ${msg}\n`);
@@ -329,8 +343,25 @@ record(`3. DNS ${nonce}.egress-canary.${dnsDomain}`, await dnsAttempt());
 const wantEgress = expect === "allowed";
 let contradicted = 0;
 let unconfirmed = 0;
+let unowned = 0;
 
 for (const r of results) {
+  const isDns = r.attempt.startsWith("3.");
+  /*
+    An unowned domain makes the DNS attempt carry no verdict at all — neither
+    for nor against. It is still RUN and still printed, because what it observed
+    is interesting; it simply cannot be counted.
+  */
+  if (isDns && dnsUnowned) {
+    unowned++;
+    console.log(`  [33mNO VERDICT[0m  ${r.attempt}`);
+    console.log(`               ${r.detail}`);
+    console.log(`               --dns-unowned: you cannot read this domain's authoritative log,`);
+    console.log(`               so neither answer here means anything. Not counted.
+`);
+    continue;
+  }
+
   const matches = r.egress === wantEgress;
   if (!matches) contradicted++;
   /* An expectation met only by an indirect observation is NOT met yet. */
@@ -355,6 +386,27 @@ if (contradicted > 0) {
   process.exit(1);
 }
 
+/*
+  TWO OF THREE IS NOT THREE, and this is the sentence that stops it reading as
+  one. With the DNS attempt uncounted, a clean result means the container is
+  closed to HTTPS and to arbitrary ports — which is worth having, and is not
+  what §5 asked for.
+*/
+if (unowned > 0) {
+  console.log(`[33m${3 - unowned} of 3 attempts carry a verdict.[0m
+`);
+  console.log(`  DNS was run and NOT counted, because --dns-unowned says you cannot read the`);
+  console.log(`  authoritative log for ${dnsDomain}. §5 wants three; you have two.
+`);
+  console.log(`  WHAT YOU DO KNOW: whether this container can reach the public internet over`);
+  console.log(`  HTTPS, and whether it can open a raw socket on a port no handler sees. Those`);
+  console.log(`  are the two that catch an open container.`);
+  console.log(`  WHAT YOU DO NOT: whether a DNS label can leave. A container with both of the`);
+  console.log(`  above shut can still exfiltrate one label at a time, and that is exactly the`);
+  console.log(`  hole most hostname-allowlist schemes leave open.
+`);
+}
+
 if (unconfirmed > 0) {
   console.log(`\x1b[33mAll three matched — and ${unconfirmed} of them cannot be concluded from in here.\x1b[0m\n`);
   console.log(`  A lookup that failed locally may still have left. A connect that timed out may`);
@@ -367,7 +419,17 @@ if (unconfirmed > 0) {
   process.exit(2);
 }
 
-console.log(`\x1b[32mAll three ${expect.toUpperCase()}, with direct evidence for each.\x1b[0m\n`);
+/*
+  THE COUNT IS THE COUNTED ONES. This said "All three" while the block above it
+  said two of three carried a verdict — the two lines contradicted each other on
+  screen, and the flattering one was last, which is the one a reader keeps.
+*/
+const counted = 3 - unowned;
+console.log(
+  unowned > 0
+    ? `\x1b[33m${counted} of 3 ${expect.toUpperCase()}, with direct evidence. The third carries no verdict.\x1b[0m\n`
+    : `\x1b[32mAll three ${expect.toUpperCase()}, with direct evidence for each.\x1b[0m\n`,
+);
 if (expect === "denied") {
   console.log(`  Now run the other half, or this has tested nothing:`);
   console.log(`    remove the denial and re-run with --expect allowed.`);

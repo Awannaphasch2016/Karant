@@ -391,8 +391,9 @@ if (!packed) {
   skip(
     "KARANT_MCP_TOKEN",
     "blank — issue one on the MCP Integration page in the app. Without it the MCP\n" +
-    "server falls back to KARANT_MCP_ACCESS_TOKEN, which expires hourly and fails\n" +
-    "SILENTLY: every tool returns no rows, which reads as an empty corpus.",
+    "server falls back to KARANT_MCP_ACCESS_TOKEN, which expires in an HOUR.\n" +
+    "A connection is revocable per machine, reports in on every refresh, and FAILS\n" +
+    "CLOSED. A raw access token does none of that.",
   );
 } else if (!packed.startsWith("krnt_v1.")) {
   fail(
@@ -418,7 +419,15 @@ if (!packed) {
       ].join("\n"),
     );
   } else {
-    pass("KARANT_MCP_TOKEN", `connection ${unpacked.c.slice(0, 8)}… — does not expire, revocable on /mcp`);
+    /* NOT "does not expire". 0054 made `mcp_connections.expires_at` nullable and
+       NULL means never, so expiry is OPTIONAL rather than absent — and this file
+       cannot see which, because the column is in the database and this check reads
+       an env var. Claiming the safe case would be the same shape of error as the
+       token this replaced: a confident sentence about something unobserved. */
+    pass("KARANT_MCP_TOKEN",
+      `connection ${unpacked.c.slice(0, 8)}… — revocable on /mcp, and it fails CLOSED.\n` +
+      "Whether it EXPIRES is a column this check cannot read: 0054 made expires_at\n" +
+      "nullable and NULL means never. mcp_heartbeat returns the reason if it stops.");
   }
 }
 
@@ -471,8 +480,10 @@ if (!userToken) {
         "KARANT_MCP_ACCESS_TOKEN",
         [
           `EXPIRED ${when} — Supabase access tokens last about an hour.`,
-          "It will NOT error at runtime: every tool returns no rows, which an AI client",
-          "reports as an empty corpus. Issue a KARANT_MCP_TOKEN on /mcp instead.",
+          "Every MCP tool now answers `JWT expired` BY NAME — measured 2026-08-21 against",
+          "a token 17 days stale, six of six. It was silent once, returning no rows because",
+          "the error went unchecked, and an AI client called a full corpus empty. That is",
+          "fixed; this is merely broken. Issue a KARANT_MCP_TOKEN on /mcp instead.",
         ].join("\n"),
       );
     }
