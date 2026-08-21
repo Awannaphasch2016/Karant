@@ -83,6 +83,34 @@ check("ALL problems are reported, not just the first",
   validatePlan([{ line: "nope", quote: "" }], KNOWN).length === 2,
   "a planner that learns one fault per paid call pays three times to learn three");
 
+/* ---------------------------------------------- a person picked it themselves */
+console.log("\n  a hand-picked line is justified by the picking\n");
+
+check("a line chosen BY HAND needs no quote",
+  validatePlan([{ line: "feature_development", chosenByHand: true }], KNOWN).length === 0,
+  "the start form takes a brief and a dropdown; there is often no request to quote from");
+
+check("...and that is the ONLY thing it excuses",
+  validatePlan([{ line: "not_a_line", chosenByHand: true }], KNOWN)
+    .every((p) => p.kind === "unknown-line"),
+  "an unknown line is still unknown, however deliberately somebody picked it");
+
+check("CANARY: without the flag, the same entry is still refused",
+  validatePlan([{ line: "feature_development" }], KNOWN)
+    .some((p) => p.kind === "no-justification"),
+  "or the quote rule has been switched off for everybody rather than widened");
+
+check("a hand-picked line still cannot appear twice",
+  validatePlan(
+    [{ line: "code_review", chosenByHand: true }, { line: "code_review", chosenByHand: true }], KNOWN)
+    .some((p) => p.kind === "duplicate-line"));
+
+check("an EMPTY quote plus the flag is accepted; empty quote alone is not",
+  validatePlan([{ line: "documentation", quote: "", chosenByHand: true }], KNOWN).length === 0
+  && validatePlan([{ line: "documentation", quote: "" }], KNOWN)
+       .some((p) => p.kind === "no-justification"),
+  "the flag is the justification, not a defaulted quote");
+
 /* -------------------------------------------------------------------- stops */
 console.log("\n  the stop count is EXACT, and it is not the decision count\n");
 

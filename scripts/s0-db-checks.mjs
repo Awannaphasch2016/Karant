@@ -582,6 +582,50 @@ try {
             ].filter(Boolean).join('\n'),
   )
 
+  // -------------------------------------------------------------------------
+  // 11. every V2 run is a chain of one, and the run budget has not drifted
+  // -------------------------------------------------------------------------
+  /*
+    0070. CHAINS.md §7 always said a chain of ONE is exactly a V2 run; 0070 made
+    it literal. There is deliberately NO CHECK constraint enforcing it — `runs`
+    and `run_chains` are written in two statements and a constraint would refuse
+    the run before its chain could be attached. So the invariant is asserted
+    here, where a violation is REPORTED with a count rather than surfacing as a
+    constraint name inside a server action.
+
+    The second half pins `RUN_BUDGET_USD` against the live column default.
+    `startRun` copies it onto the chain it creates, and a copy that drifts would
+    hand a single run five times the headroom it has always had — silently, in
+    the expensive direction.
+  */
+  const { rows: unchained } = await client.query(`
+    select count(*)::int n from runs where engine = 'v2' and chain_id is null`)
+  const { rows: chainedFactory } = await client.query(`
+    select count(*)::int n from runs where engine = 'factory' and chain_id is not null`)
+
+  const { rows: budgetDefault } = await client.query(`
+    select column_default from information_schema.columns
+     where table_name = 'runs' and column_name = 'budget_usd'`)
+  const dbBudget = Number((budgetDefault[0]?.column_default ?? '').match(/[0-9.]+/)?.[0] ?? NaN)
+
+  const configSrc2 = await readFile('src/lib/factory/config.ts', 'utf8')
+  const tsBudget = Number(
+    configSrc2.match(/export const RUN_BUDGET_USD = ([0-9.]+)/)?.[1] ?? NaN)
+
+  record(
+    11,
+    'every v2 run has a chain, and RUN_BUDGET_USD matches the live default',
+    unchained[0].n === 0 && chainedFactory[0].n === 0 && dbBudget === tsBudget,
+    unchained[0].n !== 0
+      ? `${unchained[0].n} v2 run(s) have no chain — 0070 says every one is a chain of ONE, and /chains silently omits them`
+      : chainedFactory[0].n !== 0
+        ? `${chainedFactory[0].n} FACTORY run(s) carry a chain_id — only v2 is chained`
+        : dbBudget !== tsBudget
+          ? `RUN_BUDGET_USD is ${tsBudget} but runs.budget_usd defaults to ${dbBudget}` +
+            `\n  startRun copies the constant onto the chain it creates, so the drift is a wrong ceiling`
+          : `every v2 run is a chain of one; RUN_BUDGET_USD = ${tsBudget} matches the column default.`,
+  )
+
   await client.query('rollback')
 } catch (err) {
   console.error(`\n\x1b[31mA check threw:\x1b[0m ${err.message}\n`)

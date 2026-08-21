@@ -55,6 +55,41 @@ export type PlanProblem =
 export const MAX_PLAN_LINES = 10;
 
 /**
+ * One line of a plan, and how it earned its place.
+ *
+ * TWO KINDS OF JUSTIFICATION, AND CONFLATING THEM WOULD FABRICATE ONE.
+ *
+ * §4.3's rule is about a MODEL proposing lines: "a line that cannot quote
+ * anything does not go in the plan", which kills the failure where a planner
+ * adds `code_review` because it sounds thorough.
+ *
+ * A person picking `feature_development` off a list has justified it too — by
+ * picking it. There is no quote, because there is often no request to quote
+ * from: `/factory-v2`'s start form takes a brief and a dropdown, not a
+ * paragraph to read. Writing the brief into `quote` to satisfy the validator
+ * would manufacture exactly the evidence §4.3 exists to demand, and the closing
+ * report would later show it as though a model had found it in the request.
+ *
+ * So the two are recorded apart. `quote` means "these words in the request ask
+ * for this line". `chosenByHand` means "a person picked this deliberately, and
+ * that is the whole justification".
+ */
+export type ProposedLine = {
+  line: string;
+  /** Verbatim from the request. Absent when a person chose the line directly. */
+  quote?: string | null;
+  /**
+   * A person picked this line rather than a model proposing it.
+   *
+   * NOT a way around the quote rule. It is only ever set by a path where a
+   * human made the choice at a keyboard — `startRun`'s dropdown — and never by
+   * anything parsing a model's answer. `api/chains/propose` cannot set it: it
+   * builds plan entries from parsed JSON and passes quotes only.
+   */
+  chosenByHand?: boolean;
+};
+
+/**
  * Everything wrong with a proposed plan, at once.
  *
  * §4.3: "a line that cannot quote anything does not go in the plan." That kills
@@ -66,7 +101,7 @@ export const MAX_PLAN_LINES = 10;
  * have said.
  */
 export function validatePlan(
-  proposed: { line: string; quote?: string | null }[],
+  proposed: ProposedLine[],
   knownLines: readonly string[],
 ): PlanProblem[] {
   const problems: PlanProblem[] = [];
@@ -78,7 +113,8 @@ export function validatePlan(
   const seen = new Set<string>();
   for (const entry of proposed) {
     if (!knownLines.includes(entry.line)) problems.push({ kind: "unknown-line", line: entry.line });
-    if (!entry.quote || !entry.quote.trim()) {
+    /* A quote OR a person's deliberate pick. Neither is the refusal. */
+    if (!entry.chosenByHand && (!entry.quote || !entry.quote.trim())) {
       problems.push({ kind: "no-justification", line: entry.line });
     }
     if (seen.has(entry.line)) problems.push({ kind: "duplicate-line", line: entry.line });

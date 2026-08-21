@@ -1669,7 +1669,8 @@
       "correctFailed": "The correction could not be saved: {error}",
       "spendNotEstimable": "This run cannot be priced before it is made, so it was not made. Model {model}: {error}",
       "spendGateUnavailable": "The spend ceiling could not be read, so nothing was spent: {error}. Try again — a station is never run against an unknown ceiling.",
-      "spendRefused": "Refused by your organisation's spend ceiling ({reason}). This station was estimated at ${estimated} and ${headroom} remains. An admin can raise the ceiling in the admin area."
+      "spendRefused": "Refused by your organisation's spend ceiling ({reason}). This station was estimated at ${estimated} and ${headroom} remains. An admin can raise the ceiling in the admin area.",
+      "chainRefused": "This run could not be started: {error}. Starting work needs senior clearance — every run now opens a request, and opening one is senior work."
     },
     "stationWorking": "Working…",
     "stationOutput": "What this station produced",

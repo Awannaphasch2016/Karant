@@ -117,6 +117,19 @@ supabase/migrations/0064_orphan_reaper_authority  0062 refused an agent's gate e
                                        behind it can only mean the trigger declined,
                                        because the enqueue is transactional. The reaper
                                        reasons about DELIVERIES now
+supabase/migrations/0070_chains_of_one  §7 always said a chain of ONE *is* a V2
+                                       run; this makes it literal. NOT for URLs —
+                                       §14 already unified those. It is ONE list,
+                                       station 0 reaching a single run, and one
+                                       ceiling. The clearance bar RISES (runs
+                                       INSERT has no floor, run_chains needs 20)
+                                       and that was MEASURED first: a junior could
+                                       start a run and then not advance it one
+                                       station, so the open INSERT was never a
+                                       capability. Backfill is a LOOP, not a set
+                                       INSERT — pairing 39 chains back to their
+                                       runs on (project, creator, timestamp, line)
+                                       cross-matches, and silently
 supabase/migrations/0069_runs_engine    WHICH MACHINE made this run. Until it
                                        existed the two factories were told apart by
                                        whether run_gates rows existed — correct past
@@ -750,7 +763,14 @@ npm run env-check      # validate .env.local — shape, then live read-only prob
 npm run db:push        # supabase db push — applies 0001 → 0038
 npm run db:types       # regenerate src/lib/supabase/database.types.ts
 npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY
-npm run db-checks      # 11 read-only checks against the live schema. 10 is 0069:
+npm run db-checks      # 12 read-only checks against the live schema. 11 is 0070:
+                       #   every v2 run is a chain of ONE, and RUN_BUDGET_USD still
+                       #   matches runs.budget_usd's live default. NO CHECK enforces
+                       #   the first — two statements write the two rows, so a
+                       #   constraint would refuse the run before its chain exists.
+                       #   BOTH halves canaried, and the second caught the check
+                       #   THROWING on its failure path rather than reporting
+                       # 10 is 0069:
                        #   the CHECK names both machines AND no row contradicts its
                        #   gates — a 'factory' run with none, or a 'v2' run with some,
                        #   means a writer forgot the column and the default filed it

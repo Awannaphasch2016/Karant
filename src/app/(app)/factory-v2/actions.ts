@@ -18,6 +18,7 @@ import { callModel } from "@/lib/ai/client";
 import { resolveModel } from "@/lib/ai/catalogue";
 import { estimateStationUsd } from "@/lib/factory/spend-estimate";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
+import { RUN_BUDGET_USD } from "@/lib/factory/config";
 import { putArtifact, putBytes, downloadUrl } from "@/lib/factory/engine";
 import { validateBundle, type ProposedFile } from "@/lib/factory/bundle";
 import {
@@ -172,9 +173,73 @@ export async function startRun(input: {
 
   const first = stationsFor(input.workflowId)[0] ?? 1;
 
+  /*
+    ------------------------------------------------------------------- 0070
+    EVERY V2 RUN IS A CHAIN OF ONE, and the chain is created FIRST.
+
+    CHAINS.md §7 always said a chain of one IS a V2 run; §15 makes it literal.
+    Three things follow, and none of them is about URLs:
+
+      · `/chains` becomes the single answer to "what is running", instead of the
+        two dashboards this file's own header says a second table would cost.
+      · Station 0 reaches a single run — obligations, clarifying questions and
+        a closing report, none of which a standalone run could ever have.
+      · `run_chains.budget_usd` bounds the request, above the per-run fuse.
+
+    THE CHAIN GOES FIRST because `runs.chain_id` is write-once (0062's trigger)
+    and there is no ordering that lets a run be inserted and then adopted by a
+    chain created afterwards without a window where the run is unclaimed. If the
+    chain is refused, nothing is written at all — which is the failure mode to
+    prefer over a run nobody can find.
+  */
+  const { data: chain, error: chainError } = await supabase
+    .from("run_chains")
+    .insert({
+      org_id: project.org_id,
+      client_id: project.client_id,
+      project_id: project.id,
+      prompt: brief,
+      /*
+        `chosenByHand`, NOT a quote. §4.3 refuses a plan line that cannot quote
+        the request — a rule about a MODEL proposing lines. This person picked
+        one from a dropdown, and there is no request to quote from: the form
+        takes a brief and a choice. Writing the brief into `quote` would
+        manufacture exactly the evidence §4.3 exists to demand, and the closing
+        report would later show it as though a model had found it.
+      */
+      plan: [{ line: input.workflowId, chosenByHand: true }],
+      plan_lines: [input.workflowId],
+      status: "running",
+      /* The chain's ceiling is the run's own, so a single run does not silently
+         acquire 0065's $25 default in place of its $5 fuse. */
+      budget_usd: RUN_BUDGET_USD,
+      created_by: me.user_id as string,
+    })
+    .select("id")
+    .single();
+
+  if (chainError || !chain) {
+    /*
+      REPORTED, NOT SWALLOWED. 0065's INSERT policy needs clearance 20 while
+      `runs` INSERT needs none, so this is the exact point where a junior who
+      could previously press Start is now refused.
+
+      That was measured before it was accepted: a junior could start a run and
+      then not advance it a single station, so the open INSERT was never a
+      capability — it made a stranded row. But this file's own header states the
+      rule that matters here: a refusal "must be REPORTED rather than swallowed,
+      or a junior watches a run sit at station 1 with no explanation."
+    */
+    return {
+      ok: false,
+      message: t("factoryV2.error.chainRefused", { error: chainError?.message ?? "" }),
+    };
+  }
+
   const { data: run, error } = await supabase
     .from("runs")
     .insert({
+      chain_id: chain.id as string,
       org_id: project.org_id,
       client_id: project.client_id,
       project_id: project.id,
