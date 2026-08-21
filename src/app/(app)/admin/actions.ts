@@ -1,60 +1,26 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
-import { getT } from "@/lib/i18n/dictionary";
-
 /**
- * Server actions for the permission dashboard.
+ * Cookie-context bindings for the permission dashboard.
  *
- * Note what is NOT here: a clearance check.
- *
- * That is deliberate, not an oversight. These run with the caller's session, so
- * 0004's policies decide the outcome — a junior invoking changeRole by hand
- * updates zero rows, and the last-owner trigger rejects the transaction no
- * matter who is asking. Re-implementing the rules here would create a second
- * copy that drifts from the first, and the copy in the database is the one that
- * also protects the MCP server, the CLI, and PostgREST.
- *
- * What these DO add is a readable error. RLS refuses by returning rowCount 0,
- * which on its own tells the user nothing.
+ * The operations live in `src/lib/admin/members.ts` now — this file only binds
+ * them (docs/adr/0006-one-door.md). The components keep calling server actions
+ * with the same names and shapes; `app/api/v1/admin/` binds the same module to
+ * a bearer token. Nothing may be added here beyond calling `actionCtx()`: logic
+ * in a wrapper exists for the browser and silently not for the API. The design
+ * commentary — why there is no clearance check, why a status comes back as a
+ * code, why a manager may not approve a join — moved with the code.
  */
 
-type Result = { ok: boolean; message: string };
+import { actionCtx } from "@/lib/api/ctx";
+import * as members from "@/lib/admin/members";
+
+// one-door: src/lib/admin/members.ts
+
+type Result = members.Result;
 
 export async function changeRole(userId: string, role: string): Promise<Result> {
-  const t = await getT();
-  if (!["owner", "manager", "senior", "junior"].includes(role)) {
-    return { ok: false, message: t("act.admin.badRole") };
-  }
-
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("org_members")
-    .update({ role })
-    .eq("user_id", userId)
-    .select("user_id");
-
-  if (error) {
-    // check_violation from the last-owner constraint trigger.
-    if (error.code === "23514" || /no owner/i.test(error.message)) {
-      return {
-        ok: false,
-        message: t("act.admin.lastOwner"),
-      };
-    }
-    return { ok: false, message: t("act.admin.changeFailed", { error: error.message }) };
-  }
-
-  if (!data?.length) {
-    return {
-      ok: false,
-      message: t("act.admin.refused"),
-    };
-  }
-
-  revalidatePath("/admin");
-  return { ok: true, message: t("act.admin.roleChanged") };
+  return members.changeRole(await actionCtx(), userId, role);
 }
 
 export async function setProjectAssignment(
@@ -62,143 +28,22 @@ export async function setProjectAssignment(
   projectId: string,
   assigned: boolean,
 ): Promise<Result> {
-  const t = await getT();
-  const supabase = await createClient();
-
-  if (assigned) {
-    const { data: proj } = await supabase
-      .from("projects")
-      .select("org_id")
-      .eq("id", projectId)
-      .single();
-    if (!proj) return { ok: false, message: t("act.admin.projectGone") };
-
-    const { error } = await supabase
-      .from("project_members")
-      .insert({ org_id: proj.org_id, project_id: projectId, user_id: userId });
-    if (error && error.code !== "23505") {
-      return { ok: false, message: t("act.admin.assignFailed", { error: error.message }) };
-    }
-  } else {
-    const { error } = await supabase
-      .from("project_members")
-      .delete()
-      .eq("project_id", projectId)
-      .eq("user_id", userId);
-    if (error) return { ok: false, message: t("act.admin.unassignFailed", { error: error.message }) };
-  }
-
-  revalidatePath("/admin");
-  return { ok: true, message: assigned ? "Assigned." : "Unassigned." };
+  return members.setProjectAssignment(await actionCtx(), userId, projectId, assigned);
 }
 
-/**
- * Put a person in this organisation, by the address they registered with.
- *
- * ---------------------------------------------------------------------------
- * WHY THE STATUS COMES BACK AS A CODE
- * ---------------------------------------------------------------------------
- *
- * `org_add_member_by_email()` in 0040 answers with one of six words rather than
- * raising, because three of the outcomes are not errors — "already a member" is
- * a fine thing to be — and because the wording belongs in `src/messages/`, in
- * two languages, not in a SQL string.
- *
- * `not_available` deliberately covers no-such-account, unconfirmed-invite AND
- * belongs-to-another-org. Separating them would answer "does this person have a
- * Karant account, and where do they work" to anyone who can guess an address.
- * The copy for it names all three so an admin still knows what to check.
- */
 export async function addMemberByEmail(
   orgId: string,
   email: string,
   role: string,
 ): Promise<Result> {
-  const t = await getT();
-  const address = email.trim();
-
-  const { data, error } = await supabaseRpcAddMember(orgId, address, role);
-  if (error) return { ok: false, message: t("members.add.failed", { error: error.message }) };
-
-  const status = (data as { status: string }[] | null)?.[0]?.status ?? "not_available";
-  const roleKey = `roles.${role}`;
-
-  switch (status) {
-    case "added":
-      revalidatePath("/admin/members");
-      revalidatePath("/admin");
-      return { ok: true, message: t("members.add.added", { email: address, role: t(roleKey) }) };
-    case "already_member":
-      return { ok: false, message: t("members.add.alreadyMember", { email: address }) };
-    case "not_admin":
-      return { ok: false, message: t("members.add.notAdmin") };
-    case "refused_role":
-      return { ok: false, message: t("members.add.refusedRole") };
-    case "bad_role":
-      return { ok: false, message: t("members.add.badRole") };
-    default:
-      return { ok: false, message: t("members.add.notAvailable") };
-  }
+  return members.addMemberByEmail(await actionCtx(), orgId, email, role);
 }
 
-/* Split out so the RPC name appears exactly once. */
-async function supabaseRpcAddMember(orgId: string, email: string, role: string) {
-  const supabase = await createClient();
-  return supabase.rpc("org_add_member_by_email", {
-    p_org_id: orgId,
-    p_email: email,
-    p_role: role,
-  });
-}
-
-/**
- * Approve or deny a request to join this organisation.
- *
- * ---------------------------------------------------------------------------
- * ADMIN AND OWNER. NOT MANAGER.
- * ---------------------------------------------------------------------------
- *
- * Approving a join request IS adding a person, and 0004 says in writing that a
- * manager "still cannot add a person, remove a person, or change anyone's role.
- * Granting access is its own job, held by its own role." Extending approval to
- * managers was proposed on 2026-08-06 and declined, so the rule stands
- * unamended. `org_decide_join()` enforces it with the same
- * `can_manage_permissions()` predicate 0004 uses, so if that threshold ever
- * moves this moves with it — there is no copy of it here.
- */
 export async function decideJoinRequest(
   requestId: string,
   approve: boolean,
   role: string,
   email: string,
 ): Promise<Result> {
-  const t = await getT();
-  const supabase = await createClient();
-
-  const { data, error } = await supabase.rpc("org_decide_join", {
-    p_request_id: requestId,
-    p_approve: approve,
-    p_role: role,
-  });
-  if (error) return { ok: false, message: t("members.requests.failed", { error: error.message }) };
-
-  const status = (data as { status: string }[] | null)?.[0]?.status ?? "not_found";
-  revalidatePath("/admin/members");
-
-  switch (status) {
-    case "approved":
-      return { ok: true, message: t("members.requests.approved", { email, role: t(`roles.${role}`) }) };
-    case "denied":
-      return { ok: true, message: t("members.requests.denied") };
-    case "not_admin":
-      return { ok: false, message: t("members.requests.notAdmin") };
-    case "refused_role":
-      return { ok: false, message: t("members.requests.refusedRole") };
-    case "bad_role":
-      return { ok: false, message: t("members.requests.badRole") };
-    case "already_elsewhere":
-      return { ok: false, message: t("members.requests.alreadyElsewhere") };
-    default:
-      return { ok: false, message: t("members.requests.notFound") };
-  }
+  return members.decideJoinRequest(await actionCtx(), requestId, approve, role, email);
 }

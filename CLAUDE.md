@@ -128,6 +128,18 @@ src/lib/factory/v2-bundle.ts           V2's Execute prompt. The stack is the req
 src/app/(app)/factory-v2/              Factory V2 — the eleven stations, walkable
 src/lib/factory/zip.ts                 the ZIP WRITER. STORE-only, no dependency. .docx needs it too
 src/lib/org/                           config (pure pickOrg) · current (getCurrentOrg)
+src/lib/api/ctx.ts                     THE ONE DOOR — ADR-0006. Ctx for a cookie caller
+                                       (actionCtx) and a bearer caller (apiCtx); every
+                                       operation module takes it, so one function serves
+                                       the browser and a script alike
+src/app/api/v1/                        31 bearer routes over those modules. ONE middleware
+                                       exclusion (api/v1); every route fails closed itself
+src/lib/api/openapi/                   one fragment per feature, merged at /api/v1/openapi.json
+src/lib/factory/v1-run.ts · v1-attach.ts · v1-build.ts   the document line, lifted out of a
+                                       725-line server action. Same functions, now callable
+src/lib/answer/ask.ts · build-blueprint.ts · build-sprint-plan.ts · attachment.ts
+src/lib/admin/members.ts · ai-models.ts · src/lib/mcp/connections.ts
+src/lib/projects/ · src/lib/runs/stop.ts · src/lib/org/onboarding.ts
 src/lib/workflow/attention.ts          ONE definition of "waiting on you" across both
                                        machines. Derived, never stored — see FACTORY.md §12
 src/lib/workflow/thread.ts             a run's persisted rows → conversation turns. Pure,
@@ -438,6 +450,21 @@ RLS is the boundary. Hiding a nav link is presentation; redirecting is courtesy.
 - Policies: `AS RESTRICTIVE` for restrictions, per-command never `FOR ALL`,
   `(select auth.uid())` so the planner hoists it.
 
+### One door — ADR-0006, 2026-08-21
+
+Every operation lives in a module under `src/lib/` that takes a `Ctx` and knows
+nothing about who is calling. It has a bearer route under `src/app/api/v1/`.
+A server action may exist only as a thin wrapper — build the ctx, call the
+module, return — over such a module, and carries `// one-door: src/lib/<module>.ts`.
+The three cookie-writers (`(auth)/actions.ts`, `locale-action.ts`,
+`org-action.ts`) are the named exemption: only a page's own response can set a
+first-party cookie. `npm run guards` `one-door` fails on a thick action, a
+missing marker, or a module no route imports. Stated by Anak: an agent that
+grows its own way in is the colleague who bypasses the team's interface.
+
+The browser still calls the thin actions. That is allowed by the rule and is
+not debt; re-pointing pages at `fetch()` was considered and not adopted.
+
 ### The interface has two languages. The corpus has one.
 
 Three different things, and conflating any two breaks the third.
@@ -667,15 +694,16 @@ npm run repo-checks    # 51 — the folder a run hands over: deliverables at the
                        #   derived from the manifest rather than assumed, and what the
                        #   archive says about ITSELF — the banner follows whether
                        #   Karant actually built, read out of build.log
-npm run runner-checks  # 31 — 0049 + 0059, BEHAVIOURAL. The ceiling AND the cage
 npm run buildability-checks # 73 — what reading generated code can prove. CANARIED
                        #   against run 7450ad44 in BOTH states: reports the repo that
                        #   failed `next build`, silent on the same repo three lines later
                        #   — and against 764fce10, which BUILT GREEN and rendered
                        #   unstyled, silent once the shadcn half a CLI writes is back
 npm run bundle-checks  # 28 — multi-file output: path escape, dangling <script src>
-npm run runner-checks  # 20 — 0049, BEHAVIOURAL. The ceiling AND the cage, and a
-                       #   forged runner claim proving it buys nothing
+npm run runner-checks  # DOES NOT EXIST. Listed here twice until 2026-08-21 with two
+                       #   different counts (20 and 31); no script in package.json, no file
+                       #   under scripts/. The runner it would test was DELETED (RUNNER.md §0).
+                       #   Left as a line so nobody re-adds the claim without adding the suite
 npm run factory-checks # 27 — now includes the writes that silently did nothing
                        #   until 0051. Counts rowCount, not just absence of error
 npm run provenance-checks # 16 — 0061, BEHAVIOURAL and rolled back. Karant's own
@@ -683,7 +711,10 @@ npm run provenance-checks # 16 — 0061, BEHAVIOURAL and rolled back. Karant's o
                        #   a banner in the LAST chunk still un-quotes the whole
                        #   document; and the trigger is disabled on purpose to prove
                        #   every other PASS was the trigger and not a column default
-npm run connect-checks # 70 — MCP connections, join requests, the agent cage,
+npm run connect-checks # 70 — could not START from an unknown date until 2026-08-21:
+                       #   three stray lines outside the env-loader IIFE (SyntaxError). The
+                       #   count above was unverifiable the whole time. Fixed, 70/70 again
+                       # — MCP connections, join requests, the agent cage,
                        #   RLS policies, CROSS-TENANT isolation for both new tables,
                        #   and 0054's expiry: reason precedence, the column grants,
                        #   and a canary proving a FUTURE expiry is still honoured

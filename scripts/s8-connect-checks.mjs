@@ -29,9 +29,6 @@ const env = (() => {
     return { ...process.env };
   }
 })();
-      return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^['"]|['"]$/g, "")];
-    }),
-);
 
 const client = new pg.Client({ connectionString: env.DIRECT_URL, ssl: { rejectUnauthorized: false } });
 await client.connect();

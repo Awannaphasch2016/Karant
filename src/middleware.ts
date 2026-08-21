@@ -140,7 +140,13 @@ export const config = {
      * driver carries a bearer token and no cookie, so middleware would redirect
      * it to /login with the token unread. Every route there verifies the token
      * itself and fails closed — see src/lib/factory/v2-api.ts.
+     *
+     * api/v1/* is excluded because it is the ONE prefix every bearer route
+     * lives under from now on (docs/adr/0006-one-door.md): one matcher edit,
+     * made once, instead of a new exclusion per feature that somebody forgets
+     * and discovers as a 307 to /login. Each route there authenticates through
+     * src/lib/api/ctx.ts apiCtx() and fails closed the same way.
      */
-    "/((?!_next/static|_next/image|favicon.ico|api/ingest|api/factory-v2|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/ingest|api/factory-v2|api/v1|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

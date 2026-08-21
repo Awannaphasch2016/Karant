@@ -1279,7 +1279,8 @@
     "subjectTooShort": "Give the entry a subject of at least 2 characters.",
     "bodyRequired": "An entry needs a body.",
     "noStoredFile": "This document has no stored file.",
-    "noStoredObject": "This document has no stored object to extract."
+    "noStoredObject": "This document has no stored object to extract.",
+    "badPatchAction": "The body must name an action: rename, archive or unarchive."
   },
   "chip": {
     "contract1": "What are the penalty terms for late delivery?",

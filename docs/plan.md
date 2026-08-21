@@ -50,6 +50,12 @@ persisted rows, and one definition of "waiting on you". Plan at
 `docs/ui-redesign/plan.html`. Checks are green; **no run has been walked in a
 browser through the new route yet**, which is the next thing to do.
 
+**One door, 2026-08-21 (ADR-0006).** Every operation now lives in a `Ctx`-taking
+module with a bearer route under `/api/v1`; server actions are thin wrappers and
+the `one-door` guard keeps them so. Lifted in one pass at Anak's decision. The
+routes are typechecked, guard-green and fail closed over HTTP; none has yet been
+driven end to end with a real token.
+
 Governance is **single-owner phase** (ADR-0003): Anak owns every graph change;
 the daily sync is the Nordize channel until #55 fires.
 

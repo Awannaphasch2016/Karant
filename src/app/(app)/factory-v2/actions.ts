@@ -12,9 +12,10 @@
  * lib module that `app/api/factory-v2/` binds to a bearer-token context for
  * headless callers. One copy of the loop, two transports.
  *
- * Nothing may be added here beyond context assembly. Logic added to a wrapper
- * exists for the browser and silently not for the API, which is exactly the
- * drift the extraction removed. The design commentary — why a V2 run is a real
+ * Context assembly itself is `actionCtx()` in `src/lib/api/ctx.ts`, shared
+ * by every thin action. Nothing may be added here beyond calling it. Logic
+ * added to a wrapper exists for the browser and silently not for the API,
+ * which is exactly the drift the extraction removed. The design commentary — why a V2 run is a real
  * `runs` row, why every write is checked, why a browser may not write an ask —
  * moved with the code; read it there.
  *
@@ -22,11 +23,10 @@
  * async function. Type re-exports are erased at build time and are safe.
  */
 
-import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
-import { getCurrentOrg } from "@/lib/org/current";
-import { getT } from "@/lib/i18n/dictionary";
+import { actionCtx as cookieCtx } from "@/lib/api/ctx";
 import * as run from "@/lib/factory/v2-run";
+
+// one-door: src/lib/factory/v2-run.ts
 
 export type {
   StartResult,
@@ -36,15 +36,6 @@ export type {
   CorrectResult,
   PackageResult,
 } from "@/lib/factory/v2-run";
-
-async function cookieCtx(): Promise<run.V2Ctx> {
-  return {
-    supabase: await createClient(),
-    t: await getT(),
-    revalidate: revalidatePath,
-    getOrgId: async () => (await getCurrentOrg()).current?.org_id ?? null,
-  };
-}
 
 export async function startRun(
   input: Parameters<typeof run.startRun>[1],
