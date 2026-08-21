@@ -179,6 +179,10 @@ export async function startRun(input: {
       client_id: project.client_id,
       project_id: project.id,
       mode: "run",
+      /* 0069. The column's DEFAULT is 'factory', matching 0001's shape, so this
+         line is what makes a V2 run a V2 run. Omitting it files V2's work under
+         the other machine. */
+      engine: "v2",
       workflow_row: input.workflowId,
       prompt: brief,
       status: "running",

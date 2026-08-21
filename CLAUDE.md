@@ -19,7 +19,7 @@ file that is missing. That behaviour is not a feature. It is the product.**
 | `prompt/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
 | `prompt/cloudflare-runner.md` | **DESIGN, NOT BUILT, NOTHING MEASURED.** A Cloudflare Sandbox as the machine that builds. Reads `RUNNER.md` §6's two containers down to one whose door narrows mid-job, and **§3 refuses a checkbox**: a three-state selector, because an admin decides whether the org may use a sandbox at all and a person then decides per run. §5 is the egress canary that must go red before any of it is believed | Before proposing any sandbox, container or execution vendor |
 | `prompt/workflow-sdk.md` | **DESIGN, NOT BUILT.** How somebody improves what a station *thinks* without touching the machinery that walks the stations. **§2 is the one to read first**: brief, validator and claim ceiling are ONE swappable unit, because swapping a brief without its validator rebuilds the 2026-08-08 bug where a station reported itself done and verified nothing | Before changing a station brief, or adding an override |
-| `prompt/CHAINS.md` | **PHASES 0-3'S SCHEMA BUILT AND EXERCISED; THE WALK IS NOT.** One request, several production lines walked in order, advancing on its own between human gates and stopping at every one. Inngest with a transactional outbox; Postgres stays the source of truth. **THERE IS NO BACKGROUND DRIVER**, and §9 Phase 3 says why: every line's final segment is EMPTY, so a line boundary is always crossed by a PERSON'S request — which also means no principal is needed, and `session.ts` records that none exists. **§5.1 is the one to read first**: a ten-line chain carries TWENTY-NINE decision points and stops TWENTY-SEVEN times — two lines put two decisions on one station, and the document said twenty-nine of both until `chain-walk-checks` counted them. Either way the chain people will actually run is three or four lines. Also moves the sandbox to station 9 Verify behind a free check, and makes the rework-lap ceiling a per-org setting. §1.4 is the one that surprises people: a run ENDS at a gate and opening it starts a NEW run, because any `waitForEvent` timeout is a decision about how long a person may take | Before anyone proposes chaining workflows, a background driver, or a queue |
+| `prompt/CHAINS.md` | **PHASES 0-4 BUILT AND EXERCISED, INCLUDING THE WALK AND STATION 0.** **§14 is the URL tree** — every run and chain now has a permanent org-scoped address, and `0069` is what made that possible: `runs` had no column saying WHICH MACHINE produced it, so the two factories were told apart by whether `run_gates` rows existed — ambiguous for a Factory run that has not opened gate 1. One request, several production lines walked in order, advancing on its own between human gates and stopping at every one. Inngest with a transactional outbox; Postgres stays the source of truth. **THERE IS NO BACKGROUND DRIVER**, and §9 Phase 3 says why: every line's final segment is EMPTY, so a line boundary is always crossed by a PERSON'S request — which also means no principal is needed, and `session.ts` records that none exists. **§5.1 is the one to read first**: a ten-line chain carries TWENTY-NINE decision points and stops TWENTY-SEVEN times — two lines put two decisions on one station, and the document said twenty-nine of both until `chain-walk-checks` counted them. Either way the chain people will actually run is three or four lines. Also moves the sandbox to station 9 Verify behind a free check, and makes the rework-lap ceiling a per-org setting. §1.4 is the one that surprises people: a run ENDS at a gate and opening it starts a NEW run, because any `waitForEvent` timeout is a decision about how long a person may take | Before anyone proposes chaining workflows, a background driver, or a queue |
 
 `SPRINTS.md` tells you what is next. `PHASE-1.md` tells you why. Do not
 re-derive a decision that is already written down — and do not overturn one
@@ -117,6 +117,15 @@ supabase/migrations/0064_orphan_reaper_authority  0062 refused an agent's gate e
                                        behind it can only mean the trigger declined,
                                        because the enqueue is transactional. The reaper
                                        reasons about DELIVERIES now
+supabase/migrations/0069_runs_engine    WHICH MACHINE made this run. Until it
+                                       existed the two factories were told apart by
+                                       whether run_gates rows existed — correct past
+                                       gate 1, AMBIGUOUS for a Factory run sitting at
+                                       the beginning, which is when somebody is
+                                       watching. The org-scoped URL tree cannot be
+                                       built on that: a route must REFUSE the other
+                                       machine's run, not render the wrong view over
+                                       it. Backfill is a GUESS and says so
 supabase/migrations/0068_chain_proposed_at  was this request ever READ? `obligations`
                                        defaults to `[]`, and that means either
                                        "read, and nothing is quotable" — a finding —
@@ -203,6 +212,18 @@ src/lib/factory/v2-bundle.ts           V2's Execute prompt. The stack is the req
 src/app/(app)/factory-v2/              Factory V2 — the eleven stations, walkable
 src/lib/factory/zip.ts                 the ZIP WRITER. STORE-only, no dependency. .docx needs it too
 src/lib/org/                           config (pure pickOrg) · current (getCurrentOrg)
+                                       · slug-scope (the org in the URL must be the
+                                       org the row belongs to — a person in two orgs
+                                       otherwise opens Acme's run under Globex's name,
+                                       and RLS cannot catch it because they may see
+                                       both). 404, never a redirect
+src/lib/factory/built-runs.ts          WHICH BANNER IS TRUE OF A RUN. v2-repo.ts chose
+                                       per run for the ARCHIVE since 2026-08-09; every
+                                       SCREEN hard-coded "It cannot execute code", and
+                                       so did engine.ts gate 7's README and validation
+                                       report — the finding was recorded against one
+                                       factory and applied to one factory. The source
+                                       is the build.log ARTIFACT ROW, never an event
 ```
 
 **A cast is a promise, not a check.** `retrieve.ts` handed PostgREST rows back as
@@ -691,8 +712,32 @@ was met.
 It asserts **no outcome**, because a run can build several times before it is
 packaged and can be packaged at the rework ceiling with a failing build. Any
 wording claiming success would be false in both cases, and false in the
-flattering direction. Both blocks are pinned to `src/lib/ai/draft-banner.ts`
-character for character by `npm run guards`.
+flattering direction.
+
+**AND A THIRD, FOR A SURFACE LISTING MANY RUNS AT ONCE.** The two above are
+about one run and are chosen by a fact about that run. The factory floor has no
+such fact: it lists twenty runs, three of which Karant may have built. Neither
+of the others can go there — the first asserts "It cannot execute code", false
+the moment one row was built; the second says "for **this**" and "see
+build.log", singular and pointing at a file a list page does not carry.
+
+```
+⚠ AI drafts · not tested · not reviewed
+Each run below says what was done for it. Open one to see whether Karant
+built anything for that run.
+```
+
+It makes no claim about execution in either direction, because any such claim
+would be false for part of a mixed page — and on a list, unlike a card, nothing
+tells the reader which rows it meant. What it does assert holds for every row
+without exception. The alternative was carrying no banner at all, which
+`CLAUDE.md` permits (a floor listing is neither a completed run card nor a
+generated `.md`) and which is still wrong: that is the page shown to clients,
+and removing its last caveat moves this product the one direction it must not
+move.
+
+All three blocks are pinned to `src/lib/ai/draft-banner.ts` character for
+character by `npm run guards`.
 
 ---
 
@@ -705,7 +750,11 @@ npm run env-check      # validate .env.local — shape, then live read-only prob
 npm run db:push        # supabase db push — applies 0001 → 0038
 npm run db:types       # regenerate src/lib/supabase/database.types.ts
 npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY
-npm run db-checks      # 9 read-only checks against the live schema
+npm run db-checks      # 11 read-only checks against the live schema. 10 is 0069:
+                       #   the CHECK names both machines AND no row contradicts its
+                       #   gates — a 'factory' run with none, or a 'v2' run with some,
+                       #   means a writer forgot the column and the default filed it
+                       #   wrong. Canaried by flipping a real row
 npm run clearance-checks # 14 · router-checks 13 · drain-resume-checks 13 — all live,
                        #   and all UNDOCUMENTED until 2026-08-06. Run them.
 npm run ingest-checks  # 91 — extraction, classification, xlsx records

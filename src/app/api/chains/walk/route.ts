@@ -185,7 +185,11 @@ async function walk(request: NextRequest) {
         .insert({
           org_id: chain.org_id, client_id: chain.client_id, project_id: chain.project_id,
           prompt: chain.prompt, workflow_row: line, chain_id: chainId,
-          mode: "run", status: "running",
+          /* 0069. A chained line is walked by Factory V2's station model, so
+             it is a `v2` run that also carries `chain_id`. The two columns
+             answer different questions and neither implies the other: a V2 run
+             may be standalone, and only a V2 run is ever chained. */
+          mode: "run", engine: "v2", status: "running",
         })
         .select("id, workflow_row, current_function, status, spend_usd")
         .single();

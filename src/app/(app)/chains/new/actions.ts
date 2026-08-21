@@ -32,7 +32,17 @@ import { WORKFLOW_TYPES } from "@/lib/factory/v2-model";
 import { validatePlan, MAX_PLAN_LINES } from "@/lib/factory/chain-plan";
 
 export type ActionResult =
-  | { ok: true; chainId: string }
+  /*
+    THE SLUG TRAVELS WITH THE ID.
+
+    CHAINS.md §14 makes every chain live at `/factory/[orgSlug]/chains/[id]`,
+    and the form cannot work the slug out for itself: it lists projects across
+    every org the person can see, so which org a chain lands in is only decided
+    once the project is chosen — and `karant_whoami` returns no slug at all.
+    Returning it here is what lets the caller navigate to the canonical address
+    instead of bouncing off the legacy redirect.
+  */
+  | { ok: true; chainId: string; orgSlug: string | null }
   | { ok: false; message: string };
 
 /**
@@ -68,7 +78,7 @@ export async function createChain(input: {
     */
     const { data: project, error: projectError } = await supabase
       .from("projects")
-      .select("id, org_id, client_id")
+      .select("id, org_id, client_id, orgs(slug)")
       .eq("id", input.projectId)
       .maybeSingle();
     if (projectError) return { ok: false, message: projectError.message };
@@ -102,7 +112,11 @@ export async function createChain(input: {
     if (error) return { ok: false, message: t("chainsNew.error.notCreated", { error: error.message }) };
     if (!created) return { ok: false, message: t("chainsNew.error.notCreated", { error: "no row" }) };
 
-    return { ok: true, chainId: created.id as string };
+    return {
+      ok: true,
+      chainId: created.id as string,
+      orgSlug: (project.orgs as { slug?: string } | null)?.slug ?? null,
+    };
   } catch (err) {
     return { ok: false, message: err instanceof Error ? err.message : String(err) };
   }
@@ -168,7 +182,9 @@ export async function startChain(input: {
       return { ok: false, message: t("chainsNew.error.notStartedRefused") };
     }
 
-    return { ok: true, chainId: input.chainId };
+    /* `startChain` is called with a chain that already exists, so the caller
+       already has its slug from `createChain`. Nulled rather than re-queried. */
+    return { ok: true, chainId: input.chainId, orgSlug: null };
   } catch (err) {
     return { ok: false, message: err instanceof Error ? err.message : String(err) };
   }

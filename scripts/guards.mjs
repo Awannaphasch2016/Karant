@@ -1205,10 +1205,10 @@ function draftBannerRule() {
   const claude = readFileSync("CLAUDE.md", "utf8");
   const blocks = [...claude.matchAll(/```\r?\n(⚠ AI draft[\s\S]*?)\r?\n```/g)]
     .map((x) => x[1].replace(/\r/g, "").trim());
-  if (blocks.length !== 2) {
+  if (blocks.length !== 3) {
     return report(id, "FAIL",
-      `${why}\n      CLAUDE.md holds ${blocks.length} fenced AI-draft block(s); expected 2 ` +
-      "(the draft banner, then the one for a run Karant built).");
+      `${why}\n      CLAUDE.md holds ${blocks.length} fenced AI-draft block(s); expected 3 ` +
+      "(the draft banner, the one for a run Karant built, then the one for a page listing many runs).");
   }
 
   const bannerPath = "src/lib/ai/draft-banner.ts";
@@ -1229,9 +1229,14 @@ function draftBannerRule() {
       .trim();
   };
 
+  /* ORDER IS THE CONTRACT — the blocks are matched positionally against
+     CLAUDE.md. Moving one in the document without moving it here compares the
+     wrong pair, which fails loudly rather than silently; that is what makes
+     positional acceptable at three. */
   const wanted = [
     ["AI_DRAFT_BANNER", blocks[0]],
     ["AI_DRAFT_BANNER_BUILT", blocks[1]],
+    ["AI_DRAFT_BANNER_MANY", blocks[2]],
   ];
   for (const [name, spec] of wanted) {
     const actual = literalOf(name);
@@ -1259,6 +1264,14 @@ function draftBannerRule() {
       `${why}\n      Nothing imports AI_DRAFT_BANNER_BUILT, so a run that BUILT still ships the ` +
       "banner saying Karant cannot execute code.");
   }
+  const manyUsers = ALL_FILES.filter(
+    (f) => !f.endsWith("draft-banner.ts") && readFileSync(f, "utf8").includes("AI_DRAFT_BANNER_MANY"),
+  );
+  if (!manyUsers.length) {
+    return report(id, "FAIL",
+      `${why}\n      Nothing imports AI_DRAFT_BANNER_MANY, so a page listing many runs is either ` +
+      "carrying a per-run banner that is wrong about most of the rows, or carrying none at all.");
+  }
 
   /*
     Nothing in the RUNNING CODE may retype the wording instead of importing it.
@@ -1280,8 +1293,8 @@ function draftBannerRule() {
   }
 
   report(id, "PASS",
-    `${why}\n      Both blocks match CLAUDE.md verbatim; rendered by ${users.length} file(s), ` +
-    `${builtUsers.length} of which can also emit the built form.`);
+    `${why}\n      All three blocks match CLAUDE.md verbatim; rendered by ${users.length} file(s) — ` +
+    `${builtUsers.length} can emit the built form, ${manyUsers.length} the many-run form.`);
 }
 draftBannerRule();
 

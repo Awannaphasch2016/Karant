@@ -87,6 +87,13 @@ export async function buildAtGateFive(runId: string): Promise<DispatchResult> {
     The log is an artifact, so it survives a refresh and travels in the archive.
     Replaced rather than appended — a gate can be built more than once, and two
     logs for one run is two answers to the same question.
+
+    IT DID NOT TRAVEL IN THE ARCHIVE UNTIL 2026-08-20, and this comment is why
+    nobody checked. It is written at `stage: 5` below, and gate 7 assembled its
+    bundle from stages 2, 3 and 4 — so the log was dropped from every archive
+    this factory ever produced, while a comment two lines from the insert said
+    otherwise. `actions.ts` now fetches it by filename and gate 7 packs it at
+    the root, which is where the README's banner tells the reader to look.
   */
   if (outcome.log) {
     try {

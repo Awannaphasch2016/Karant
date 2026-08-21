@@ -88,6 +88,9 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
   const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
   const [prompt, setPrompt] = useState("");
   const [chainId, setChainId] = useState<string | null>(null);
+  /* Learned when the chain is created — the form cannot work it out, because it
+     lists projects across every org and the slug is only settled by the choice. */
+  const [orgSlug, setOrgSlug] = useState<string | null>(null);
 
   const [rows, setRows] = useState<PlanRow[]>(
     WORKFLOW_TYPES.map((w) => ({ line: w.id, quote: "", picked: false, fromModel: false })),
@@ -101,13 +104,22 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
 
   const picked = useMemo(() => rows.filter((r) => r.picked), [rows]);
 
-  /** The chain row has to exist before anything can be attributed to it. */
-  async function ensureChain(): Promise<string | null> {
-    if (chainId) return chainId;
+  /**
+   * The chain row has to exist before anything can be attributed to it.
+   *
+   * RETURNS the slug as well as the id rather than leaving the caller to read
+   * `orgSlug` from state: `setOrgSlug` does not apply within the same tick, so
+   * a caller that created the chain and then read the state variable would get
+   * `null` every time and navigate to the legacy URL on the one path where the
+   * canonical one is certainly known.
+   */
+  async function ensureChain(): Promise<{ id: string; slug: string | null } | null> {
+    if (chainId) return { id: chainId, slug: orgSlug };
     const result = await createChain({ projectId, prompt });
     if (!result.ok) { setMessage(result.message); return null; }
     setChainId(result.chainId);
-    return result.chainId;
+    setOrgSlug(result.orgSlug);
+    return { id: result.chainId, slug: result.orgSlug };
   }
 
   function calculate() {
@@ -139,12 +151,12 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
     setWorking("read");
     startTransition(async () => {
       try {
-        const id = await ensureChain();
-        if (!id) return;
+        const chain = await ensureChain();
+        if (!chain) return;
         const response = await fetch("/api/chains/propose", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ chainId: id }),
+          body: JSON.stringify({ chainId: chain.id }),
         });
         const body = (await response.json()) as ProposeResponse;
         setProposal(body);
@@ -177,14 +189,25 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
     setWorking("start");
     startTransition(async () => {
       try {
-        const id = await ensureChain();
-        if (!id) return;
+        const chain = await ensureChain();
+        if (!chain) return;
         const result = await startChain({
-          chainId: id,
+          chainId: chain.id,
           plan: picked.map((r) => ({ line: r.line, quote: r.quote })),
         });
         if (!result.ok) { setMessage(result.message); return; }
-        router.push(`/chains/${result.chainId}`);
+        /*
+          THE CANONICAL ADDRESS — CHAINS.md §14.
+
+          `/chains/<id>` still resolves, by redirect, but landing somebody on a
+          URL that immediately bounces means the one in their address bar, and
+          the one they copy, is the legacy shape. The fallback is not dead code:
+          a project whose org row could not be read returns a null slug, and
+          bouncing through the redirect is better than not navigating at all.
+        */
+        router.push(chain.slug
+          ? `/factory/${chain.slug}/chains/${result.chainId}`
+          : `/chains/${result.chainId}`);
       } catch (err) {
         setMessage(err instanceof Error ? err.message : String(err));
       } finally {

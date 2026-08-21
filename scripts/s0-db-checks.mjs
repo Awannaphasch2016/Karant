@@ -524,6 +524,64 @@ try {
           ].filter(Boolean).join('\n'),
   )
 
+  // -------------------------------------------------------------------------
+  // 10. runs.engine — the column that says WHICH MACHINE made a run
+  // -------------------------------------------------------------------------
+  /*
+    0069. Until it existed, a Factory run and a V2 run were told apart by
+    whether `run_gates` rows existed — correct for a run past gate 1, and
+    AMBIGUOUS for a Factory run sitting at the beginning, which is exactly when
+    somebody is watching. The URL tree cannot be built on that: a route has to
+    refuse the other machine's run rather than render the wrong view over it.
+
+    Two things are checked, and the second is the one that rots. The CHECK must
+    hold the two values the code writes; and NO ROW may disagree with the
+    evidence — a `factory` run with no gates, or a `v2` run with gates, means a
+    writer forgot the column and the default silently filed it wrong.
+  */
+  const { rows: engCheck } = await client.query(`
+    select pg_get_constraintdef(oid) as def
+      from pg_constraint
+     where conrelid = 'runs'::regclass and conname = 'runs_engine_known'`)
+  const engValues = [...(engCheck[0]?.def ?? '').matchAll(/'([a-z0-9_]+)'/g)]
+    .map((m) => m[1]).sort()
+
+  const { rows: engRows } = await client.query(`
+    select
+      count(*) filter (
+        where engine = 'factory'
+          and not exists (select 1 from run_gates g where g.run_id = r.id)
+      )::int as factory_without_gates,
+      count(*) filter (
+        where engine = 'v2'
+          and exists (select 1 from run_gates g where g.run_id = r.id)
+      )::int as v2_with_gates
+    from runs r`)
+  const bad = engRows[0] ?? { factory_without_gates: 0, v2_with_gates: 0 }
+  const disagree = Number(bad.factory_without_gates) + Number(bad.v2_with_gates)
+
+  record(
+    10,
+    'runs.engine names both machines, and no row contradicts its gates',
+    engCheck.length === 1
+      && engValues.join(',') === 'factory,v2'
+      && disagree === 0,
+    engCheck.length !== 1
+      ? 'runs_engine_known not found — 0069 may not be applied.'
+      : engValues.join(',') !== 'factory,v2'
+        ? `the CHECK allows ${engValues.join(', ')}; expected factory, v2`
+        : disagree === 0
+          ? `${engValues.join(' / ')}; every row agrees with whether it has gates.`
+          : [
+              Number(bad.factory_without_gates)
+                ? `${bad.factory_without_gates} run(s) marked 'factory' have NO gates — a V2 run filed under the other machine, so /factory/<org>/runs/<id> renders eight gates it does not have`
+                : '',
+              Number(bad.v2_with_gates)
+                ? `${bad.v2_with_gates} run(s) marked 'v2' HAVE gates — a Factory run filed as V2`
+                : '',
+            ].filter(Boolean).join('\n'),
+  )
+
   await client.query('rollback')
 } catch (err) {
   console.error(`\n\x1b[31mA check threw:\x1b[0m ${err.message}\n`)

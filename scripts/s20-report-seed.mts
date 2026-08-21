@@ -178,7 +178,11 @@ for (const s of SEEDS) {
 
   const id = inserted.rows[0].id as string;
   console.log(`\x1b[1m${s.label}\x1b[0m`);
-  console.log(`   http://localhost:3000/chains/${id}`);
+  /* THE CANONICAL ADDRESS — CHAINS.md §14. The org-less `/chains/<id>` still
+     resolves, by redirect, but a script that prints URLs for somebody to open
+     should print the one they will end up at rather than the one they bounce
+     off. */
+  console.log(`   http://localhost:3000/factory/${slug}/chains/${id}`);
 
   if (!s.proposedAt) {
     console.log(`   expect: "Nobody has read this request" — NOT an empty table`);

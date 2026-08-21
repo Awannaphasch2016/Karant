@@ -2049,6 +2049,7 @@ export type Database = {
           created_by: string | null
           current_function: number | null
           ended_at: string | null
+          engine: string
           id: string
           last_event_at: string
           mode: string
@@ -2076,6 +2077,7 @@ export type Database = {
           created_by?: string | null
           current_function?: number | null
           ended_at?: string | null
+          engine?: string
           id?: string
           last_event_at?: string
           mode?: string
@@ -2103,6 +2105,7 @@ export type Database = {
           created_by?: string | null
           current_function?: number | null
           ended_at?: string | null
+          engine?: string
           id?: string
           last_event_at?: string
           mode?: string

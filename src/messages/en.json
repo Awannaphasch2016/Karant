@@ -1898,5 +1898,13 @@
       "notStarted": "The chain did not start: {error}",
       "notStartedRefused": "The chain did not start. You may not have the clearance to run one in this project."
     }
+  },
+  "chainLine": {
+    "backToChain": "Back to the chain",
+    "position": "Line {n} of {total}",
+    "notInPlan": "This line is no longer in the plan",
+    "finished": "finished",
+    "eventCount": "{n} recorded event(s) for this line.",
+    "openTranscript": "Open the full station transcript"
   }
 }

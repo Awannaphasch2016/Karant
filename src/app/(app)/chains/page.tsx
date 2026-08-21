@@ -56,6 +56,8 @@ type ChainRow = {
   budget_usd: number;
   spend_usd: number;
   created_at: string;
+  /** For the canonical URL. A chain the reader can see always has one. */
+  orgs: { slug: string } | null;
 };
 
 export default async function ChainsPage() {
@@ -64,7 +66,10 @@ export default async function ChainsPage() {
 
   const { data: chains } = await supabase
     .from("run_chains")
-    .select("id, prompt, plan_lines, position, status, budget_usd, spend_usd, created_at")
+    /* `orgs(slug)` so each row can link to its CANONICAL address. The list is
+       cross-org — it shows every chain the reader can see — so the slug cannot
+       come from a cookie or from whoami, which returns no slug at all. */
+    .select("id, prompt, plan_lines, position, status, budget_usd, spend_usd, created_at, orgs(slug)")
     .order("created_at", { ascending: false })
     .limit(CHAIN_FETCH_LIMIT);
 
@@ -270,7 +275,19 @@ function ChainCard({
             ${spend.toFixed(2)}
             <span className="k-muted"> / ${budget.toFixed(2)}</span>
           </div>
-          <Link href={`/chains/${chain.id}`} className="text-xs underline k-muted">
+          {/*
+            THE CANONICAL ADDRESS, with the org in it.
+
+            `/chains/[chainId]` still resolves — it redirects here — but a list
+            should hand out the real URL rather than one that bounces, or every
+            link a person copies out of this page is the legacy shape.
+          */}
+          <Link
+            href={chain.orgs?.slug
+              ? `/factory/${chain.orgs.slug}/chains/${chain.id}`
+              : `/chains/${chain.id}`}
+            className="text-xs underline k-muted"
+          >
             {t("chains.open")}
           </Link>
         </div>
