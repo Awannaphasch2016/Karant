@@ -548,8 +548,20 @@ try {
 
   const { rows: engRows } = await client.query(`
     select
+      /*
+        ONLY A FINISHED FACTORY RUN. A Factory run that has not opened gate 1
+        legitimately has NO gates — 0069's own header says so: "AMBIGUOUS for a
+        Factory run that has not yet opened gate 1, which is when somebody is
+        watching." The first version asserted that factory implies gates and
+        went red on a real run somebody had just started, which is a check
+        reporting a defect that is not one.
+
+        (No backticks in this comment: it sits inside a JS template literal, and
+        a stray pair terminated the string mid-SQL.)
+      */
       count(*) filter (
         where engine = 'factory'
+          and status in ('done', 'failed')
           and not exists (select 1 from run_gates g where g.run_id = r.id)
       )::int as factory_without_gates,
       count(*) filter (
@@ -562,7 +574,7 @@ try {
 
   record(
     10,
-    'runs.engine names both machines, and no row contradicts its gates',
+    'runs.engine names both machines, and no FINISHED row contradicts its gates',
     engCheck.length === 1
       && engValues.join(',') === 'factory,v2'
       && disagree === 0,
@@ -574,7 +586,7 @@ try {
           ? `${engValues.join(' / ')}; every row agrees with whether it has gates.`
           : [
               Number(bad.factory_without_gates)
-                ? `${bad.factory_without_gates} run(s) marked 'factory' have NO gates — a V2 run filed under the other machine, so /factory/<org>/runs/<id> renders eight gates it does not have`
+                ? `${bad.factory_without_gates} FINISHED run(s) marked 'factory' have no gates — a run cannot reach done or failed without opening one, so this is a V2 run filed under the other machine`
                 : '',
               Number(bad.v2_with_gates)
                 ? `${bad.v2_with_gates} run(s) marked 'v2' HAVE gates — a Factory run filed as V2`
