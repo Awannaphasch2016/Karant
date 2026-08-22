@@ -1,5 +1,6 @@
 import pg from "pg";
 import { createHash, createHmac } from "node:crypto";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * Page geometry: does what we STORED match what a viewer will RENDER?
@@ -217,5 +218,4 @@ check("stored page size agrees with what pdf.js will render",
     !near(612, 595.32), "612 vs 595.32");
 }
 
-console.log(`\n${pass} passed · ${fail} failed\n`);
-process.exit(fail ? 1 : 0);
+summary({ name: "cropbox-checks", passed: pass, failed: fail });

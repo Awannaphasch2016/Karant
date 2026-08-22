@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiCtx } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, type Ctx } from "@/lib/api/ctx";
 import { optionsForComponent } from "@/lib/admin/ai-models";
 
 /**
@@ -8,8 +8,12 @@ import { optionsForComponent } from "@/lib/admin/ai-models";
  * required so the surface has one rule rather than two.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ componentId: string }> }) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { componentId } = await params;
   return NextResponse.json({ ok: true, options: optionsForComponent(componentId) });
 }

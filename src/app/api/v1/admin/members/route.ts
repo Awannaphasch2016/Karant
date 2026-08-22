@@ -1,4 +1,4 @@
-import { apiCtx, readJson, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson, asResponse, type Ctx } from "@/lib/api/ctx";
 import { addMemberByEmail } from "@/lib/admin/members";
 
 /**
@@ -8,10 +8,14 @@ import { addMemberByEmail } from "@/lib/admin/members";
  * cases so the route is not an account oracle.
  */
 export async function POST(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const parsed = await readJson<{ orgId?: string; email?: string; role?: string }>(request);
   if (!parsed.ok) return parsed.response;
   const { orgId, email = "", role = "" } = parsed.body;
-  return asResponse(await addMemberByEmail(auth.ctx, orgId ?? (await auth.ctx.getOrgId()) ?? "", email, role));
+  return asResponse(await addMemberByEmail(ctx, orgId ?? (await ctx.getOrgId()) ?? "", email, role));
 }

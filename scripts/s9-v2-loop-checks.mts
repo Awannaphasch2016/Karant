@@ -19,6 +19,7 @@ import {
   MAX_NO_PROGRESS,
   type OpenItem,
 } from "../src/lib/factory/v2-loop.ts";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -149,5 +150,5 @@ console.log("\nFactory V2 — the Execute loop's stopping condition\n");
     d.nextOpen.length === 1 && d.nextOpen[0].text === "real");
 }
 
-console.log(`\n${passed} passed${failed ? `, \x1b[31m${failed} failed\x1b[0m` : ""}\n`);
-process.exit(failed > 0 ? 1 : 0);
+console.log("");
+summary({ name: "v2-loop-checks", passed, failed });

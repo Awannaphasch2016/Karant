@@ -1,4 +1,4 @@
-import { apiCtx, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, asResponse, type Ctx } from "@/lib/api/ctx";
 import { recalibrate } from "@/lib/projects/recalibrate";
 
 /**
@@ -7,8 +7,12 @@ import { recalibrate } from "@/lib/projects/recalibrate";
  * Embedding is metered to usage_ledger; this costs money.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { id } = await params;
-  return asResponse(await recalibrate(auth.ctx, id));
+  return asResponse(await recalibrate(ctx, id));
 }

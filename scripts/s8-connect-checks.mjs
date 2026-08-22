@@ -10,6 +10,7 @@
  */
 import { readFileSync } from "node:fs";
 import pg from "pg";
+import { summary } from "./lib/summary.mjs";
 
 /* .env.local when it exists; otherwise the process env — so
    `doppler run -- npm run <suite>` works with no file on disk. Same
@@ -34,8 +35,9 @@ const client = new pg.Client({ connectionString: env.DIRECT_URL, ssl: { rejectUn
 await client.connect();
 
 let failed = 0;
+let passed = 0;
 const check = (name, ok, detail) => {
-  if (!ok) failed++;
+  if (ok) passed++; else failed++;
   console.log(`  ${ok ? "\x1b[32mPASS\x1b[0m" : "\x1b[31mFAIL\x1b[0m"}  ${name}${detail ? `  —  ${detail}` : ""}`);
 };
 
@@ -750,6 +752,6 @@ check("a connection cannot be created already expired", bornDead,
   }
 }
 
-console.log(`\n${failed === 0 ? "\x1b[32mall verified\x1b[0m" : `\x1b[31m${failed} failed\x1b[0m`}\n`);
+console.log("");
 await client.end();
-process.exit(failed ? 1 : 0);
+summary({ name: "connect-checks", passed, failed });

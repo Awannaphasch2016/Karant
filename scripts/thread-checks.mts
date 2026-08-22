@@ -10,6 +10,7 @@
  * Run: npm run thread-checks
  */
 import { buildThread, threadMeta, firstSentence, type ThreadRows, type Turn } from "../src/lib/workflow/thread.ts";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -196,6 +197,5 @@ const shuffled = buildThread({ ...done, events: [...done.events].reverse(), arti
 check("CANARY: reversed input rows produce the same ordered thread",
   JSON.stringify(shuffled) === JSON.stringify(turns3));
 
-console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
-process.exit(failed ? 1 : 0);
+summary({ name: "thread-checks", passed, failed });

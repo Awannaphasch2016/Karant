@@ -1,4 +1,4 @@
-import { apiCtx, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, asResponse, type Ctx } from "@/lib/api/ctx";
 import { stopRun } from "@/lib/runs/stop";
 
 /**
@@ -6,8 +6,12 @@ import { stopRun } from "@/lib/runs/stop";
  * interrupt a vendor call already in flight; it stops the next station.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ runId: string }> }) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { runId } = await params;
-  return asResponse(await stopRun(auth.ctx, runId));
+  return asResponse(await stopRun(ctx, runId));
 }

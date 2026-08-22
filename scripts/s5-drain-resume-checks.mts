@@ -1,6 +1,7 @@
 import pg from "pg";
 import { readFileSync } from "node:fs";
 import { shouldResumeAtEmbedding } from "../src/lib/ingest/resume.ts";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * Regression test for the drain deleting paid OCR chunks.
@@ -174,6 +175,5 @@ if (!URL_) {
   await c.end();
 }
 
-console.log(`\n${passed} passed · ${failed} failed`);
 if (failed) { console.log("\nProblems:"); for (const p of problems) console.log(`  · ${p}`); }
-process.exit(failed ? 1 : 0);
+summary({ name: "drain-resume-checks", passed, failed });

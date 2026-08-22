@@ -20,6 +20,7 @@ import { workflowOutputKey, isSafeArtifactName, isSafeArtifactPath, isSafeFolder
 import { parseInputs } from "../src/lib/factory/inputs.ts";
 import { runAssertions, requiredStringsFrom, allPassed } from "../src/lib/factory/assert.ts";
 import { substitute, mediaTypeFor, isFactoryArchive, ARCHIVE_MEDIA_TYPE } from "../src/lib/factory/formats.ts";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -227,7 +228,5 @@ check("a stage-7 README.md is NOT an archive", !isFactoryArchive("text/markdown;
   "the exact row that produced the wrong download");
 check("...and neither is an absent type", !isFactoryArchive(null) && !isFactoryArchive(undefined));
 
-console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
-console.log();
-process.exit(failed ? 1 : 0);
+summary({ name: "gate-engine-checks", passed, failed });

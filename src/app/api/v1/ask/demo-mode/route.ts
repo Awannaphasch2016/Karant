@@ -1,4 +1,4 @@
-import { apiCtx } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, type Ctx } from "@/lib/api/ctx";
 import { NextResponse } from "next/server";
 import { demoModeAvailable } from "@/lib/answer/ask";
 
@@ -8,7 +8,11 @@ import { demoModeAvailable } from "@/lib/answer/ask";
  * is a request, never a grant.
  */
 export async function GET(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   return NextResponse.json({ ok: true, allowed: demoModeAvailable() });
 }

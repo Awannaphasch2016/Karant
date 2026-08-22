@@ -1,4 +1,4 @@
-import { apiCtx, readJson } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson, type Ctx } from "@/lib/api/ctx";
 import { NextResponse } from "next/server";
 import { exportAnswer } from "@/lib/answer/ask";
 
@@ -9,8 +9,12 @@ import { exportAnswer } from "@/lib/answer/ask";
  * never shipped to the page that displays it.
  */
 export async function POST(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
 
   const parsed = await readJson<Parameters<typeof exportAnswer>[0]>(request);
   if (!parsed.ok) return parsed.response;

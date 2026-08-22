@@ -1,4 +1,4 @@
-import { apiCtx, readJson, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson, asResponse, type Ctx } from "@/lib/api/ctx";
 import { decideJoinRequest } from "@/lib/admin/members";
 
 /**
@@ -8,11 +8,15 @@ import { decideJoinRequest } from "@/lib/admin/members";
  * into the confirmation sentence.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const parsed = await readJson<{ approve?: boolean; role?: string; email?: string }>(request);
   if (!parsed.ok) return parsed.response;
   const { id } = await params;
   const { approve = false, role = "", email = "" } = parsed.body;
-  return asResponse(await decideJoinRequest(auth.ctx, id, approve, role, email));
+  return asResponse(await decideJoinRequest(ctx, id, approve, role, email));
 }

@@ -7,6 +7,7 @@
  */
 import { attentionOf, groupByState, decisionAt, STATE_LABEL_KEY, REASON_LABEL_KEY, type WorkflowSummary } from "../src/lib/workflow/attention.ts";
 import { readFileSync } from "node:fs";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -107,5 +108,6 @@ console.log("\nGrouping and labels\n");
   }
 }
 
-console.log(`\n${passed} passed, ${failed} failed\n`);
-if (failed) { console.log("Failed:\n  " + problems.join("\n  ") + "\n"); process.exit(1); }
+console.log("");
+if (failed) console.log("Failed:\n  " + problems.join("\n  ") + "\n");
+summary({ name: "attention-checks", passed, failed });

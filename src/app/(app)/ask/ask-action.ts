@@ -2,7 +2,7 @@
 
 // one-door: src/lib/answer/ask.ts
 
-import { actionCtx } from "@/lib/api/ctx";
+import { buildCtx } from "@/lib/api/ctx";
 import type { OutputLanguage } from "@/lib/answer/answer";
 import {
   ask as askOp,
@@ -27,7 +27,7 @@ export async function ask(
   language?: OutputLanguage,
   attachments?: { name: string; text: string }[],
 ): Promise<AskResult> {
-  const ctx = await actionCtx();
+  const ctx = await buildCtx({ kind: "cookie" });
   return askOp(ctx, { projectIds, question, modelOverride, demo, language, attachments });
 }
 

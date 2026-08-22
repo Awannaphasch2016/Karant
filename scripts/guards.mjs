@@ -25,6 +25,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep, extname, dirname, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { summary } from "./lib/summary.mjs";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const SCAN_BUNDLE = process.argv.includes("--bundle");
@@ -1346,4 +1347,4 @@ if (skipped > 0) {
 }
 console.log("");
 
-process.exit(failed > 0 ? 1 : 0);
+summary({ name: "guards", passed: results.length - failed - skipped, failed, skipped });

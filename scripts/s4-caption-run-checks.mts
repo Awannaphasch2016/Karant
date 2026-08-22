@@ -18,6 +18,7 @@ import { captionDocumentImages } from "../src/lib/ingest/images/caption-run.ts";
 import type { CandidateImage } from "../src/lib/ingest/images/cascade.ts";
 import type { CallResult } from "../src/lib/ai/client.ts";
 import sharp from "sharp";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0, failed = 0;
 const problems: string[] = [];
@@ -305,6 +306,6 @@ check("nothing this suite spent survived — every case rolled back",
 
 await c.end();
 console.log(`\n${"=".repeat(72)}`);
-console.log(`${passed} passed · ${failed} failed`);
-if (failed) { console.log(`\nfailing: ${problems.join(", ")}`); process.exit(1); }
+if (failed) console.log(`failing: ${problems.join(", ")}\n`);
+summary({ name: "caption-run-checks", passed, failed });
 console.log("");

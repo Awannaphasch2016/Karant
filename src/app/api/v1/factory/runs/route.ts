@@ -1,4 +1,4 @@
-import { apiCtx, readJson, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson, asResponse, type Ctx } from "@/lib/api/ctx";
 import { startRun, type StartRunInput } from "@/lib/factory/v1-run";
 
 /**
@@ -9,13 +9,17 @@ import { startRun, type StartRunInput } from "@/lib/factory/v1-run";
  * caller may open a gate; the route decides nothing.
  */
 export async function POST(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
 
   const parsed = await readJson<Partial<StartRunInput>>(request);
   if (!parsed.ok) return parsed.response;
 
-  const result = await startRun(auth.ctx, {
+  const result = await startRun(ctx, {
     projectId: parsed.body.projectId ?? "",
     workflowRow: parsed.body.workflowRow ?? "",
     prompt: parsed.body.prompt ?? "",

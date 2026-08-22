@@ -1,4 +1,4 @@
-import { apiCtx, readJson, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson, asResponse, type Ctx } from "@/lib/api/ctx";
 import { setComponentModel, clearComponentModel } from "@/lib/admin/ai-models";
 
 /**
@@ -11,18 +11,26 @@ import { setComponentModel, clearComponentModel } from "@/lib/admin/ai-models";
 type Params = { params: Promise<{ componentId: string }> };
 
 export async function PUT(request: Request, { params }: Params) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const parsed = await readJson<{ modelId?: string; acknowledgedNoticeVersion?: string }>(request);
   if (!parsed.ok) return parsed.response;
   const { componentId } = await params;
   const { modelId = "", acknowledgedNoticeVersion } = parsed.body;
-  return asResponse(await setComponentModel(auth.ctx, componentId, modelId, acknowledgedNoticeVersion));
+  return asResponse(await setComponentModel(ctx, componentId, modelId, acknowledgedNoticeVersion));
 }
 
 export async function DELETE(request: Request, { params }: Params) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { componentId } = await params;
-  return asResponse(await clearComponentModel(auth.ctx, componentId));
+  return asResponse(await clearComponentModel(ctx, componentId));
 }

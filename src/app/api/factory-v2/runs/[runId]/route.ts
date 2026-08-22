@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiCtx, apiT } from "@/lib/factory/v2-api";
+import { buildCtx, bearerToken, ctxErrorResponse, apiT, type Ctx } from "@/lib/api/ctx";
 import { WORKFLOW_TYPES, modelStations, functionNumber } from "@/lib/factory/v2-model";
 
 /**
@@ -16,10 +16,14 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ runId: string }> },
 ) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { runId } = await params;
-  const { supabase } = auth.ctx;
+  const { supabase } = ctx;
 
   const { data: run, error } = await supabase
     .from("runs")

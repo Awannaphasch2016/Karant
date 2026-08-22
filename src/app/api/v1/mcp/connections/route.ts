@@ -1,4 +1,4 @@
-import { apiCtx, readJson, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson, asResponse, type Ctx } from "@/lib/api/ctx";
 import { createConnection } from "@/lib/mcp/connections";
 import type { TtlDays } from "@/lib/mcp/ttl";
 
@@ -13,8 +13,12 @@ import type { TtlDays } from "@/lib/mcp/ttl";
  * page's list is a read the token's holder can already make through PostgREST.
  */
 export async function POST(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const parsed = await readJson<{
     label?: string;
     password?: string;
@@ -23,5 +27,5 @@ export async function POST(request: Request) {
   }>(request);
   if (!parsed.ok) return parsed.response;
   const { label = "", password = "", captchaToken, ttlDays } = parsed.body;
-  return asResponse(await createConnection(auth.ctx, label, password, captchaToken, ttlDays));
+  return asResponse(await createConnection(ctx, label, password, captchaToken, ttlDays));
 }

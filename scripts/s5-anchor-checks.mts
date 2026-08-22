@@ -2,6 +2,7 @@ import pg from "pg";
 import { createHash, createHmac } from "node:crypto";
 import { resolveAnchor, xlsxFields, locateSpan, highlightCapability } from "../src/lib/answer/anchor.ts";
 import { nfc } from "../src/lib/ingest/normalise.ts";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * Anchors: what a citation resolves to, and what a viewer may draw.
@@ -246,5 +247,4 @@ console.log("\nKarant — anchors\n");
   }
 }
 
-console.log(`\n${pass} passed · ${fail} failed\n`);
-process.exit(fail ? 1 : 0);
+summary({ name: "anchor-checks", passed: pass, failed: fail });

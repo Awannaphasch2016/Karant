@@ -1,4 +1,4 @@
-import { apiCtx, readJson, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson, asResponse, type Ctx } from "@/lib/api/ctx";
 import { goBack } from "@/lib/factory/v1-run";
 
 type Params = { params: Promise<{ runId: string }> };
@@ -9,12 +9,16 @@ type Params = { params: Promise<{ runId: string }> };
  * event records that it was; the gate log keeps every press.
  */
 export async function POST(request: Request, { params }: Params) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { runId } = await params;
 
   const parsed = await readJson<{ target?: number }>(request);
   if (!parsed.ok) return parsed.response;
 
-  return asResponse(await goBack(auth.ctx, runId, Number(parsed.body.target ?? 0)));
+  return asResponse(await goBack(ctx, runId, Number(parsed.body.target ?? 0)));
 }

@@ -95,3 +95,20 @@ dictionary for whoever gives `Ctx` a richer answer.
 Two records corrected on the way: `npm run runner-checks` never existed, and
 `npm run connect-checks` could not start (a syntax error at its head) for an
 unknown period — see CLAUDE.md's command list.
+
+## Amended 2026-08-21 — one builder, and the parameter is the why
+
+`actionCtx()` and `apiCtx(request)` were two builders whose four differences —
+which Supabase client, whose dictionary, a real or no-op `revalidate`, the
+`karant-org` cookie or `org_members` for `getOrgId` — all stem from ONE cause:
+the caller's credential is a cookie or a bearer token. Two unrelated names hid
+that cause. Decided (Anak): **one builder, `buildCtx(credential)`**, where
+`Credential` is `{ kind: "cookie" } | { kind: "bearer"; token: string }` and
+the four fields are derived from `credential.kind` in one place, each with its
+reason beside it. A bad or missing bearer token throws `CtxError` (401, the
+same dictionary sentence) before any query; routes read the header with
+`bearerToken(request)` and answer with `ctxErrorResponse(e)`. The bearer
+branch's behaviour — public key, token verified with `auth.getUser(token)`
+first, no new authority — is unchanged. `src/lib/factory/v2-api.ts`, the
+re-export alias for the ten Factory V2 routes, is deleted; they import
+`src/lib/api/ctx.ts` like every other route. No alias of the old names remains.

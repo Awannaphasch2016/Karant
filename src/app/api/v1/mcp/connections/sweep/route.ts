@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiCtx } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, type Ctx } from "@/lib/api/ctx";
 import { sweepExpiredConnections } from "@/lib/mcp/connections";
 
 /**
@@ -9,7 +9,11 @@ import { sweepExpiredConnections } from "@/lib/mcp/connections";
  * else's.
  */
 export async function POST(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
-  return NextResponse.json({ ok: true, ...(await sweepExpiredConnections(auth.ctx)) });
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
+  return NextResponse.json({ ok: true, ...(await sweepExpiredConnections(ctx)) });
 }

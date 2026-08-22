@@ -1,4 +1,4 @@
-import { apiCtx, readJson, asResponse } from "@/lib/factory/v2-api";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson, asResponse, type Ctx } from "@/lib/api/ctx";
 import { recordDecision } from "@/lib/factory/v2-run";
 
 /**
@@ -12,14 +12,18 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ runId: string }> },
 ) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { runId } = await params;
 
   const parsed = await readJson<{ decisionId?: string; station?: number }>(request);
   if (!parsed.ok) return parsed.response;
 
   return asResponse(
-    await recordDecision(auth.ctx, runId, parsed.body.decisionId ?? "", Number(parsed.body.station ?? 0)),
+    await recordDecision(ctx, runId, parsed.body.decisionId ?? "", Number(parsed.body.station ?? 0)),
   );
 }

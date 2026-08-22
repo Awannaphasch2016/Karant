@@ -15,6 +15,7 @@
  * Run: npm run repo-checks
  */
 import { composeRepo, howToRun, summariseBuildLog } from "../src/lib/factory/v2-repo.ts";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -335,7 +336,5 @@ check("...it carries the built banner instead",
 check("CANARY: a station note in an UNBUILT archive still carries the original",
   contentOf(plain, R + "docs/03-interpret.md").includes("It cannot execute code"));
 
-console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
-console.log();
-process.exit(failed ? 1 : 0);
+summary({ name: "repo-checks", passed, failed });

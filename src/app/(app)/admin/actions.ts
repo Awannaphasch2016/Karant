@@ -6,13 +6,13 @@
  * The operations live in `src/lib/admin/members.ts` now — this file only binds
  * them (docs/adr/0006-one-door.md). The components keep calling server actions
  * with the same names and shapes; `app/api/v1/admin/` binds the same module to
- * a bearer token. Nothing may be added here beyond calling `actionCtx()`: logic
+ * a bearer token. Nothing may be added here beyond calling `buildCtx({ kind: "cookie" })`: logic
  * in a wrapper exists for the browser and silently not for the API. The design
  * commentary — why there is no clearance check, why a status comes back as a
  * code, why a manager may not approve a join — moved with the code.
  */
 
-import { actionCtx } from "@/lib/api/ctx";
+import { buildCtx } from "@/lib/api/ctx";
 import * as members from "@/lib/admin/members";
 
 // one-door: src/lib/admin/members.ts
@@ -20,7 +20,7 @@ import * as members from "@/lib/admin/members";
 type Result = members.Result;
 
 export async function changeRole(userId: string, role: string): Promise<Result> {
-  return members.changeRole(await actionCtx(), userId, role);
+  return members.changeRole(await buildCtx({ kind: "cookie" }), userId, role);
 }
 
 export async function setProjectAssignment(
@@ -28,7 +28,7 @@ export async function setProjectAssignment(
   projectId: string,
   assigned: boolean,
 ): Promise<Result> {
-  return members.setProjectAssignment(await actionCtx(), userId, projectId, assigned);
+  return members.setProjectAssignment(await buildCtx({ kind: "cookie" }), userId, projectId, assigned);
 }
 
 export async function addMemberByEmail(
@@ -36,7 +36,7 @@ export async function addMemberByEmail(
   email: string,
   role: string,
 ): Promise<Result> {
-  return members.addMemberByEmail(await actionCtx(), orgId, email, role);
+  return members.addMemberByEmail(await buildCtx({ kind: "cookie" }), orgId, email, role);
 }
 
 export async function decideJoinRequest(
@@ -45,5 +45,5 @@ export async function decideJoinRequest(
   role: string,
   email: string,
 ): Promise<Result> {
-  return members.decideJoinRequest(await actionCtx(), requestId, approve, role, email);
+  return members.decideJoinRequest(await buildCtx({ kind: "cookie" }), requestId, approve, role, email);
 }

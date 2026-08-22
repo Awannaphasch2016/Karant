@@ -2,7 +2,7 @@
 
 // one-door: src/lib/answer/attachment.ts
 
-import { actionCtx } from "@/lib/api/ctx";
+import { buildCtx } from "@/lib/api/ctx";
 import {
   readAttachment as op,
   type Attachment,
@@ -18,7 +18,7 @@ import {
 export type { Attachment, AttachResult };
 
 export async function readAttachment(form: FormData): Promise<AttachResult> {
-  const ctx = await actionCtx();
+  const ctx = await buildCtx({ kind: "cookie" });
   const file = form.get("file");
   if (!(file instanceof File)) return { ok: false, message: ctx.t("act.attach.noFile") };
   return op(ctx, { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) });

@@ -13,13 +13,16 @@ import type { V2Ctx } from "@/lib/factory/v2-run";
  * The ONE DOOR context — docs/adr/0006-one-door.md.
  *
  * Every operation lives in a caller-agnostic module under `src/lib/` and takes
- * a `Ctx`: `{ supabase, t, revalidate, getOrgId }`. Two things build one —
- * `apiCtx(request)` from a bearer token for `app/api/v1/...`, and
- * `actionCtx()` from the cookie session for a thin server action. The module
- * cannot tell which it was handed, which is the point: one copy of the logic,
- * two transports, nothing that exists for the browser and silently not for
- * the API. The shape was born as `V2Ctx` in `src/lib/factory/v2-run.ts` and
- * is re-exported under the caller-agnostic name rather than duplicated.
+ * a `Ctx`: `{ supabase, t, revalidate, getOrgId }`. ONE thing builds one —
+ * `buildCtx(credential)` — and the parameter names the only thing that differs
+ * between callers: the credential is a COOKIE (a thin server action, the
+ * browser's session) or a BEARER token (`app/api/v1/...`, a headless caller).
+ * Until 2026-08-21 these were two builders (cookie and bearer, named apart), whose
+ * four differences all stem from that one cause; two unrelated names hid it.
+ * The module cannot tell which it was handed, which is the point: one copy of
+ * the logic, two transports, nothing that exists for the browser and silently
+ * not for the API. The shape was born as `V2Ctx` in `src/lib/factory/v2-run.ts`
+ * and is re-exported under the caller-agnostic name rather than duplicated.
  *
  * -----------------------------------------------------------------------------
  * THE TOKEN IS A SIGNED-IN USER'S ACCESS TOKEN, AND RLS IS THE AUTHORITY
@@ -54,59 +57,75 @@ import type { V2Ctx } from "@/lib/factory/v2-run";
 
 export type Ctx = V2Ctx;
 
+/** What the caller presented. The ONE cause behind every field difference below. */
+export type Credential = { kind: "cookie" } | { kind: "bearer"; token: string };
+
 export const apiT: Translate = (key, vars) => translateWith("en", key, vars);
 
-export type ApiAuth =
-  | { ok: true; ctx: Ctx; userId: string }
-  | { ok: false; response: NextResponse };
-
-function unauthorized(): NextResponse {
-  return NextResponse.json(
-    { ok: false, message: apiT("factoryV2.api.unauthorized") },
-    { status: 401 },
-  );
+/** A bearer credential that names nobody. Status 401; the message is the dictionary sentence. */
+export class CtxError extends Error {
+  readonly status = 401 as const;
+  constructor() {
+    super(apiT("factoryV2.api.unauthorized"));
+    this.name = "CtxError";
+  }
 }
 
-export async function apiCtx(request: Request): Promise<ApiAuth> {
+/** The token from an `Authorization: Bearer …` header, or "" when absent. */
+export function bearerToken(request: Request): string {
   const header = request.headers.get("authorization") ?? "";
-  const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length).trim() : "";
-  if (!token) return { ok: false, response: unauthorized() };
+  return header.startsWith("Bearer ") ? header.slice("Bearer ".length).trim() : "";
+}
 
-  const supabase = createBearerClient<Database>(SUPABASE_URL(), SUPABASE_PUBLIC_KEY(), {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
-  const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data?.user) return { ok: false, response: unauthorized() };
-
-  const ctx: Ctx = {
-    supabase,
-    t: apiT,
-    /* There is no Next page cache to invalidate for a headless caller; the app
-       re-reads on navigation. Deliberately a no-op, not a forgotten hook. */
-    revalidate: () => {},
-    getOrgId: async () => {
-      const { data: rows } = await supabase.from("org_members").select("org_id").limit(1);
-      return (rows?.[0]?.org_id as string | undefined) ?? null;
-    },
-  };
-  return { ok: true, ctx, userId: data.user.id };
+/** The 401 JSON for a `CtxError`; null for anything else, so a real fault still throws. */
+export function ctxErrorResponse(e: unknown): NextResponse | null {
+  if (!(e instanceof CtxError)) return null;
+  return NextResponse.json({ ok: false, message: e.message }, { status: e.status });
 }
 
 /**
- * The cookie-session context for a thin server action. The same shape as
- * `apiCtx` builds, assembled from what the browser already carries: the SSR
- * Supabase client (RLS as the signed-in user), the reader's dictionary, the
- * real `revalidatePath`, and the org the `karant-org` cookie narrows to.
- * Lifted from `app/(app)/factory-v2/actions.ts`, where it was `cookieCtx`.
+ * Build the context for one caller. Throws `CtxError` on a missing or
+ * unverifiable bearer token — BEFORE any query, so a bad token is "who are
+ * you" and never "no rows". A cookie caller never throws here: the SSR client
+ * carries whatever session the browser has, and RLS answers for it.
  */
-export async function actionCtx(): Promise<Ctx> {
+export async function buildCtx(credential: Credential): Promise<Ctx> {
+  const bearer = credential.kind === "bearer";
+
+  let supabase: Ctx["supabase"];
+  if (bearer) {
+    if (!credential.token) throw new CtxError();
+    const client = createBearerClient<Database>(SUPABASE_URL(), SUPABASE_PUBLIC_KEY(), {
+      global: { headers: { Authorization: `Bearer ${credential.token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data, error } = await client.auth.getUser(credential.token);
+    if (error || !data?.user) throw new CtxError();
+    supabase = client;
+  } else {
+    supabase = await createCookieClient();
+  }
+
+  /* Every field below differs between the two kinds for the SAME reason — the
+     credential — and each line says how:
+     - supabase: a bearer client carrying the token on every request, or the
+       SSR cookie client; RLS as the signed-in user either way.
+     - t: a machine caller has no locale cookie, so the API answers in English;
+       a browser reader gets the dictionary in the language they chose.
+     - revalidate: a thin action invalidates the Next page cache for real; a
+       headless caller has no page cache, so a no-op — deliberate, not forgotten.
+     - getOrgId: the browser's `karant-org` cookie narrows to one org; a bearer
+       caller has no cookie, so Postgres answers with the membership it sees. */
   return {
-    supabase: await createCookieClient(),
-    t: await getT(),
-    revalidate: revalidatePath,
-    getOrgId: async () => (await getCurrentOrg()).current?.org_id ?? null,
+    supabase,
+    t: bearer ? apiT : await getT(),
+    revalidate: bearer ? () => {} : revalidatePath,
+    getOrgId: bearer
+      ? async () => {
+          const { data: rows } = await supabase.from("org_members").select("org_id").limit(1);
+          return (rows?.[0]?.org_id as string | undefined) ?? null;
+        }
+      : async () => (await getCurrentOrg()).current?.org_id ?? null,
   };
 }
 

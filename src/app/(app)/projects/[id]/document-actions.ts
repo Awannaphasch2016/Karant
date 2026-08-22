@@ -6,7 +6,7 @@
  * route binds the same function to a bearer token (docs/adr/0006-one-door.md).
  */
 
-import { actionCtx } from "@/lib/api/ctx";
+import { buildCtx } from "@/lib/api/ctx";
 import * as mod from "@/lib/projects/documents";
 
 // one-door: src/lib/projects/documents.ts
@@ -17,5 +17,5 @@ export async function deleteDocument(
   documentId: string,
   projectId: string,
 ): Promise<mod.DeleteResult> {
-  return mod.deleteDocument(await actionCtx(), documentId, projectId);
+  return mod.deleteDocument(await buildCtx({ kind: "cookie" }), documentId, projectId);
 }

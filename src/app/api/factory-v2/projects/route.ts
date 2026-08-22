@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiCtx } from "@/lib/factory/v2-api";
+import { buildCtx, bearerToken, ctxErrorResponse, type Ctx } from "@/lib/api/ctx";
 
 /**
  * GET /api/factory-v2/projects — the projects this caller may start a run on.
@@ -8,10 +8,14 @@ import { apiCtx } from "@/lib/factory/v2-api";
  * visible projects; an empty list means the token's user is assigned to none.
  */
 export async function GET(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
 
-  const { data, error } = await auth.ctx.supabase
+  const { data, error } = await ctx.supabase
     .from("projects")
     .select("id, name, status")
     .order("name");

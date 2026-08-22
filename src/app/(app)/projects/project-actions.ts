@@ -9,7 +9,7 @@
  */
 
 import { redirect } from "next/navigation";
-import { actionCtx } from "@/lib/api/ctx";
+import { buildCtx } from "@/lib/api/ctx";
 import * as mod from "@/lib/projects/manage";
 
 // one-door: src/lib/projects/manage.ts
@@ -17,22 +17,22 @@ import * as mod from "@/lib/projects/manage";
 export type { ProjectResult } from "@/lib/projects/manage";
 
 export async function renameProject(projectId: string, name: string): Promise<mod.ProjectResult> {
-  return mod.renameProject(await actionCtx(), projectId, name);
+  return mod.renameProject(await buildCtx({ kind: "cookie" }), projectId, name);
 }
 
 export async function archiveProject(projectId: string): Promise<mod.ProjectResult> {
-  return mod.archiveProject(await actionCtx(), projectId);
+  return mod.archiveProject(await buildCtx({ kind: "cookie" }), projectId);
 }
 
 export async function unarchiveProject(projectId: string): Promise<mod.ProjectResult> {
-  return mod.unarchiveProject(await actionCtx(), projectId);
+  return mod.unarchiveProject(await buildCtx({ kind: "cookie" }), projectId);
 }
 
 export async function deleteProject(
   projectId: string,
   expectedName: string,
 ): Promise<mod.ProjectResult> {
-  const result = await mod.deleteProject(await actionCtx(), projectId, expectedName);
+  const result = await mod.deleteProject(await buildCtx({ kind: "cookie" }), projectId, expectedName);
   if (!result.ok) return result;
   redirect("/projects");
 }

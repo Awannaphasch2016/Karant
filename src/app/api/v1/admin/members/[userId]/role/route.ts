@@ -1,4 +1,4 @@
-import { apiCtx, readJson, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson, asResponse, type Ctx } from "@/lib/api/ctx";
 import { changeRole } from "@/lib/admin/members";
 
 /**
@@ -9,10 +9,14 @@ import { changeRole } from "@/lib/admin/members";
  * the route decides nothing.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ userId: string }> }) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const parsed = await readJson<{ role?: string }>(request);
   if (!parsed.ok) return parsed.response;
   const { userId } = await params;
-  return asResponse(await changeRole(auth.ctx, userId, parsed.body.role ?? ""));
+  return asResponse(await changeRole(ctx, userId, parsed.body.role ?? ""));
 }

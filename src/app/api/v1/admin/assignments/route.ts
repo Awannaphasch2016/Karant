@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiCtx, readJson, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson, asResponse, type Ctx } from "@/lib/api/ctx";
 import { setProjectAssignment, memberProjects } from "@/lib/admin/members";
 
 /**
@@ -12,18 +12,26 @@ import { setProjectAssignment, memberProjects } from "@/lib/admin/members";
  * body and answers [] rather than a 403 to anyone below it.
  */
 export async function PUT(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const parsed = await readJson<{ userId?: string; projectId?: string; assigned?: boolean }>(request);
   if (!parsed.ok) return parsed.response;
   const { userId = "", projectId = "", assigned = true } = parsed.body;
-  return asResponse(await setProjectAssignment(auth.ctx, userId, projectId, assigned));
+  return asResponse(await setProjectAssignment(ctx, userId, projectId, assigned));
 }
 
 export async function GET(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const userId = new URL(request.url).searchParams.get("user") ?? "";
-  const result = await memberProjects(auth.ctx, userId);
+  const result = await memberProjects(ctx, userId);
   return NextResponse.json(result, { status: result.ok ? 200 : 400 });
 }

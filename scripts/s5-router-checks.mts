@@ -1,5 +1,6 @@
 import pg from "pg";
 import { requiredDocTypesFor, type Trigger } from "../src/lib/answer/router.ts";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * The question router: which document types a question rests on.
@@ -177,5 +178,4 @@ const V: Trigger[] = [
   }
 }
 
-console.log(`\n${pass} passed · ${fail} failed\n`);
-process.exit(fail ? 1 : 0);
+summary({ name: "router-checks", passed: pass, failed: fail });

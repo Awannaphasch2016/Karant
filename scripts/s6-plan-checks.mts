@@ -6,6 +6,7 @@ import {
 import { renderBlueprintHtml, type BlueprintInput } from "../src/lib/answer/blueprint.ts";
 import { extractJsonObject, validateRequirements } from "../src/lib/answer/plan-validate.ts";
 import { AI_DRAFT_BANNER } from "../src/lib/ai/draft-banner.ts";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * The generated planning documents — build plan and sprint plan.
@@ -452,5 +453,4 @@ console.log("\n  \x1b[2m--- shared chrome ---\x1b[0m");
     "the toggle must win in both directions");
 }
 
-console.log(`\n${pass} passed · ${fail} failed\n`);
-process.exit(fail === 0 ? 0 : 1);
+summary({ name: "plan-checks", passed: pass, failed: fail });

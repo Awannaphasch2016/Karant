@@ -1,4 +1,4 @@
-import { apiCtx, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, asResponse, type Ctx } from "@/lib/api/ctx";
 import { deleteDocument } from "@/lib/projects/documents";
 
 /**
@@ -10,8 +10,12 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string; documentId: string }> },
 ) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { id, documentId } = await params;
-  return asResponse(await deleteDocument(auth.ctx, documentId, id));
+  return asResponse(await deleteDocument(ctx, documentId, id));
 }

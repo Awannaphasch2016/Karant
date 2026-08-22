@@ -7,7 +7,7 @@
  * bearer token (docs/adr/0006-one-door.md).
  */
 
-import { actionCtx } from "@/lib/api/ctx";
+import { buildCtx } from "@/lib/api/ctx";
 import * as build from "@/lib/factory/v1-build";
 
 // one-door: src/lib/factory/v1-build.ts
@@ -15,5 +15,5 @@ import * as build from "@/lib/factory/v1-build";
 export type { BuildLog } from "@/lib/factory/v1-build";
 
 export async function readBuild(runId: string): Promise<build.BuildLog | null> {
-  return build.readBuild(await actionCtx(), runId);
+  return build.readBuild(await buildCtx({ kind: "cookie" }), runId);
 }

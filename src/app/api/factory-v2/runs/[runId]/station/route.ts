@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiCtx, apiT, readJson, asResponse } from "@/lib/factory/v2-api";
+import { buildCtx, bearerToken, ctxErrorResponse, apiT, readJson, asResponse, type Ctx } from "@/lib/api/ctx";
 import { runStation } from "@/lib/factory/v2-run";
 import { STATION_NOTE_PREFIX, stationOfNote } from "@/lib/factory/v2-model";
 import { downloadUrl } from "@/lib/factory/engine";
@@ -21,10 +21,14 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ runId: string }> },
 ) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { runId } = await params;
-  const { supabase } = auth.ctx;
+  const { supabase } = ctx;
 
   const parsed = await readJson<{ station?: number; modelId?: string | null }>(request);
   if (!parsed.ok) return parsed.response;
@@ -59,7 +63,7 @@ export async function POST(
     if (res.ok) prior.push({ station: note.station, text: await res.text() });
   }
 
-  const result = await runStation(auth.ctx, {
+  const result = await runStation(ctx, {
     runId,
     workflowId: (run.workflow_row as string) ?? "",
     station,

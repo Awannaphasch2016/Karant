@@ -6,12 +6,12 @@
  * The operations live in `src/lib/admin/ai-models.ts` now — this file only
  * binds them (docs/adr/0006-one-door.md); `app/api/v1/admin/ai/` binds the
  * same module to a bearer token. Nothing may be added here beyond calling
- * `actionCtx()`. The commentary — why there is no clearance check, why a held
+ * `buildCtx({ kind: "cookie" })`. The commentary — why there is no clearance check, why a held
  * model cannot be saved, why the acknowledgement cannot be separated from the
  * setting — moved with the code.
  */
 
-import { actionCtx } from "@/lib/api/ctx";
+import { buildCtx } from "@/lib/api/ctx";
 import * as ai from "@/lib/admin/ai-models";
 import type { ProviderId } from "@/lib/ai/catalogue";
 
@@ -24,11 +24,11 @@ export async function setComponentModel(
   modelId: string,
   acknowledgedNoticeVersion?: string,
 ): Promise<Result> {
-  return ai.setComponentModel(await actionCtx(), componentId, modelId, acknowledgedNoticeVersion);
+  return ai.setComponentModel(await buildCtx({ kind: "cookie" }), componentId, modelId, acknowledgedNoticeVersion);
 }
 
 export async function clearComponentModel(componentId: string): Promise<Result> {
-  return ai.clearComponentModel(await actionCtx(), componentId);
+  return ai.clearComponentModel(await buildCtx({ kind: "cookie" }), componentId);
 }
 
 export async function providerEnvStatus(): Promise<Record<ProviderId, boolean>> {

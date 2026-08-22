@@ -656,6 +656,12 @@ character for character by `npm run guards`.
 
 ## Commands
 
+**Every `*-checks` script (and `guards`) ends with ONE line, printed by
+`scripts/lib/summary.mjs`: `SUMMARY <name> <passed>/<total>`, plus `· <n> failed`
+and `· <n> skipped` when non-zero; exit 1 iff failed > 0. A refusal (missing env,
+an interlock) prints NO summary line. Grep stdout for `^SUMMARY `. Decided
+2026-08-21; the per-suite comments below are history and keep their old counts.**
+
 ```bash
 npm run build          # TypeScript strict, zero errors
 npm run verify         # thai + zip + ingest + guards + typecheck + build + bundle

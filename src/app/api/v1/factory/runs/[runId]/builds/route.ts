@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiCtx, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, asResponse, type Ctx } from "@/lib/api/ctx";
 import { buildAtGateFive, readBuild } from "@/lib/factory/v1-build";
 
 type Params = { params: Promise<{ runId: string }> };
@@ -11,10 +11,14 @@ type Params = { params: Promise<{ runId: string }> };
  * A FAILED REQUEST: the log is the answer — read it back with GET.
  */
 export async function POST(request: Request, { params }: Params) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { runId } = await params;
-  return asResponse(await buildAtGateFive(auth.ctx, runId));
+  return asResponse(await buildAtGateFive(ctx, runId));
 }
 
 /**
@@ -23,8 +27,12 @@ export async function POST(request: Request, { params }: Params) {
  * be built here and this is why; `null` no build has been attempted yet.
  */
 export async function GET(request: Request, { params }: Params) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { runId } = await params;
-  return NextResponse.json(await readBuild(auth.ctx, runId));
+  return NextResponse.json(await readBuild(ctx, runId));
 }

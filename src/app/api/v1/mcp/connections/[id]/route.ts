@@ -1,4 +1,4 @@
-import { apiCtx, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, asResponse, type Ctx } from "@/lib/api/ctx";
 import { revokeConnection } from "@/lib/mcp/connections";
 
 /**
@@ -7,8 +7,12 @@ import { revokeConnection } from "@/lib/mcp/connections";
  * the Supabase session; RLS (0039) means only the owner's rows are reachable.
  */
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { id } = await params;
-  return asResponse(await revokeConnection(auth.ctx, id));
+  return asResponse(await revokeConnection(ctx, id));
 }

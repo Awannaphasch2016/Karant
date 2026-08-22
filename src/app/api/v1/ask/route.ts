@@ -1,4 +1,4 @@
-import { apiCtx, readJson } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson, type Ctx } from "@/lib/api/ctx";
 import { NextResponse } from "next/server";
 import { ask, type AskInput } from "@/lib/answer/ask";
 
@@ -12,14 +12,18 @@ import { ask, type AskInput } from "@/lib/answer/ask";
  * A `kind: "error"` result answers 400; the three honest states answer 200.
  */
 export async function POST(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
 
   const parsed = await readJson<Partial<AskInput>>(request);
   if (!parsed.ok) return parsed.response;
   const b = parsed.body;
 
-  const result = await ask(auth.ctx, {
+  const result = await ask(ctx, {
     projectIds: Array.isArray(b.projectIds) ? b.projectIds.map(String) : [],
     question: String(b.question ?? ""),
     modelOverride: b.modelOverride ?? null,

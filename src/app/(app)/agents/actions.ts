@@ -7,7 +7,7 @@
  * token (docs/adr/0006-one-door.md).
  */
 
-import { actionCtx } from "@/lib/api/ctx";
+import { buildCtx } from "@/lib/api/ctx";
 import * as mod from "@/lib/runs/stop";
 
 // one-door: src/lib/runs/stop.ts
@@ -15,5 +15,5 @@ import * as mod from "@/lib/runs/stop";
 export type { StopResult } from "@/lib/runs/stop";
 
 export async function stopRun(runId: string): Promise<mod.StopResult> {
-  return mod.stopRun(await actionCtx(), runId);
+  return mod.stopRun(await buildCtx({ kind: "cookie" }), runId);
 }

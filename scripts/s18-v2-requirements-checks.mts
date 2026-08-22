@@ -24,6 +24,7 @@ import {
   V2_REQUIREMENTS_SYSTEM,
 } from "../src/lib/factory/v2-requirements.ts";
 import { attachTests } from "../src/lib/factory/requirements.ts";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -141,7 +142,5 @@ const block = briefRequirementBlock(good.requirements);
 check("the block shows the ref first, so rule 1 is checkable",
   block.startsWith("REQ-01") && block.includes("quoted from the request:"));
 
-console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
-console.log();
-process.exit(failed ? 1 : 0);
+summary({ name: "v2-requirements-checks", passed, failed });

@@ -22,6 +22,7 @@ import {
   runCascade, entropyBits, hammingHex, dHashFromGrey9x8, pHashFromGrey32,
   type CandidateImage,
 } from "../src/lib/ingest/images/cascade.ts";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0, failed = 0;
 const problems: string[] = [];
@@ -251,6 +252,6 @@ console.log("            SPRINTS.md S4 asks for the per-stage reduction on the r
 console.log("            56-file corpus — that box stays open.");
 
 console.log(`\n${"=".repeat(72)}`);
-console.log(`${passed} passed · ${failed} failed`);
-if (failed) { console.log(`\nfailing: ${problems.join(", ")}`); process.exit(1); }
+if (failed) console.log(`failing: ${problems.join(", ")}\n`);
+summary({ name: "cascade-checks", passed, failed });
 console.log("");

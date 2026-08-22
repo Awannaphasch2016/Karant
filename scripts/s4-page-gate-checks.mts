@@ -1,4 +1,5 @@
 import pg from "pg";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * Did the cost gate actually hold? Reconcile pages BILLED against pages that
@@ -239,7 +240,6 @@ console.log("  ! The Azure figures above are ARITHMETIC, not an invoice.");
 console.log("    The second half of this box — reconciling against the actual");
 console.log("    bill — stays open until Azure has run and been billed.");
 
-console.log(`\n${passed} passed · ${failed} failed`);
 if (failed) { console.log("\nProblems:"); for (const p of problems) console.log(`  · ${p}`); }
 await c.end();
-process.exit(failed ? 1 : 0);
+summary({ name: "page-gate-checks", passed, failed });

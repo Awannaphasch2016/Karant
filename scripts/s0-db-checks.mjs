@@ -35,6 +35,7 @@ import pg from 'pg'
 
 // Loads .env.local. Must come before any process.env read below.
 import './load-env.mjs';
+import { summary } from './lib/summary.mjs'
 
 const URL = process.env.DIRECT_URL
 if (!URL) {
@@ -537,12 +538,6 @@ await client.end()
 const failed = results.filter((r) => r.ok === false).length
 const skipped = results.filter((r) => r.ok === null).length
 
-console.log(
-  `\n${results.length - failed - skipped}/${results.length} passed` +
-    (failed ? `, \x1b[31m${failed} failed\x1b[0m` : '') +
-    (skipped ? `, \x1b[33m${skipped} skipped\x1b[0m` : ''),
-)
-if (skipped) console.log('A skipped check has NOT passed.')
 console.log('')
-
-process.exit(failed > 0 ? 1 : 0)
+if (skipped) console.log('A skipped check has NOT passed.')
+summary({ name: 'db-checks', passed: results.length - failed - skipped, failed, skipped })

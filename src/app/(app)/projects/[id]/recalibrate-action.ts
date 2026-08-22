@@ -7,7 +7,7 @@
  * Embedding is metered there, not here.
  */
 
-import { actionCtx } from "@/lib/api/ctx";
+import { buildCtx } from "@/lib/api/ctx";
 import * as mod from "@/lib/projects/recalibrate";
 
 // one-door: src/lib/projects/recalibrate.ts
@@ -15,9 +15,9 @@ import * as mod from "@/lib/projects/recalibrate";
 export type { RecalibrateResult } from "@/lib/projects/recalibrate";
 
 export async function recalibrate(projectId: string): Promise<mod.RecalibrateResult> {
-  return mod.recalibrate(await actionCtx(), projectId);
+  return mod.recalibrate(await buildCtx({ kind: "cookie" }), projectId);
 }
 
 export async function recalibrateDocument(documentId: string): Promise<mod.RecalibrateResult> {
-  return mod.recalibrateDocument(await actionCtx(), documentId);
+  return mod.recalibrateDocument(await buildCtx({ kind: "cookie" }), documentId);
 }

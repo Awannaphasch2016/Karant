@@ -19,6 +19,7 @@
 import pg from "pg";
 import { readFileSync } from "node:fs";
 import { pickOrg, ORG_COOKIE, type Membership } from "../src/lib/org/config.ts";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -163,7 +164,5 @@ if (!env.DIRECT_URL) {
   }
 }
 
-console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
-console.log();
-process.exit(failed ? 1 : 0);
+summary({ name: "org-checks", passed, failed });

@@ -1,4 +1,4 @@
-import { apiCtx, apiT, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, apiT, asResponse, type Ctx } from "@/lib/api/ctx";
 import { NextResponse } from "next/server";
 import { readAttachment } from "@/lib/answer/attachment";
 
@@ -10,8 +10,12 @@ import { readAttachment } from "@/lib/answer/attachment";
  * passes in `attachments[]` to POST /api/v1/ask.
  */
 export async function POST(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
 
   let file: FormDataEntryValue | null = null;
   try {
@@ -24,5 +28,5 @@ export async function POST(request: Request) {
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  return asResponse(await readAttachment(auth.ctx, { name: file.name, bytes }));
+  return asResponse(await readAttachment(ctx, { name: file.name, bytes }));
 }

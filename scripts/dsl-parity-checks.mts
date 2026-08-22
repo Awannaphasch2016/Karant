@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import { FUNCTION_IDS, WORKFLOW_TYPES } from "../src/lib/factory/v2-model.ts";
 import { STATIONS, compile, surfaces, decisionPointId } from "../src/lib/dsl/core.ts";
 import { DSL_LINES } from "../src/lib/dsl/lines.ts";
+import { summary } from "./lib/summary.mjs";
 
 let pass = 0;
 
@@ -69,4 +70,5 @@ assert.ok(refused, "the parity assertion accepted a perturbed line — it cannot
 pass++;
 console.log("  ok  CANARY: a perturbed line is refused, so the check can fail");
 
-console.log(`\n${pass} passed - 0 failed`);
+console.log("");
+summary({ name: "dsl-parity-checks", passed: pass, failed: 0 });

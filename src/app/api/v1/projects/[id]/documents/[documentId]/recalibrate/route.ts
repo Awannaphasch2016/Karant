@@ -1,4 +1,4 @@
-import { apiCtx, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, asResponse, type Ctx } from "@/lib/api/ctx";
 import { recalibrateDocument } from "@/lib/projects/recalibrate";
 
 /**
@@ -11,8 +11,12 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string; documentId: string }> },
 ) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { documentId } = await params;
-  return asResponse(await recalibrateDocument(auth.ctx, documentId));
+  return asResponse(await recalibrateDocument(ctx, documentId));
 }

@@ -1,4 +1,4 @@
-import { apiCtx, readJson, asResponse } from "@/lib/factory/v2-api";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson, asResponse, type Ctx } from "@/lib/api/ctx";
 import { startRun } from "@/lib/factory/v2-run";
 
 /**
@@ -9,8 +9,12 @@ import { startRun } from "@/lib/factory/v2-run";
  * decides nothing.
  */
 export async function POST(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
 
   const parsed = await readJson<{
     workflowId?: string;
@@ -22,7 +26,7 @@ export async function POST(request: Request) {
   }>(request);
   if (!parsed.ok) return parsed.response;
 
-  const result = await startRun(auth.ctx, {
+  const result = await startRun(ctx, {
     workflowId: parsed.body.workflowId ?? "",
     projectId: parsed.body.projectId ?? "",
     brief: parsed.body.brief ?? "",

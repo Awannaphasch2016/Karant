@@ -1,4 +1,5 @@
 import pg from "pg";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * A junior sees strictly less than a manager, for the same call.
@@ -171,5 +172,4 @@ const { rows: [left] } = await c.query<{ n: string }>(
 check("the test identities left nothing behind", left.n === "0", `${left.n} row(s) remain`);
 
 await c.end();
-console.log(`\n${pass} passed · ${fail} failed\n`);
-process.exit(fail ? 1 : 0);
+summary({ name: "clearance-checks", passed: pass, failed: fail });

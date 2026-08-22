@@ -7,7 +7,7 @@
  * building the context and calling the module.
  */
 
-import { actionCtx } from "@/lib/api/ctx";
+import { buildCtx } from "@/lib/api/ctx";
 import * as mod from "@/lib/projects/create";
 
 // one-door: src/lib/projects/create.ts
@@ -17,5 +17,5 @@ export type { CreateProjectResult } from "@/lib/projects/create";
 export async function createProject(
   input: Parameters<typeof mod.createProject>[1],
 ): Promise<mod.CreateProjectResult> {
-  return mod.createProject(await actionCtx(), input);
+  return mod.createProject(await buildCtx({ kind: "cookie" }), input);
 }

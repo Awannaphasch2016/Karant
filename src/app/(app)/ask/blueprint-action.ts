@@ -2,7 +2,7 @@
 
 // one-door: src/lib/answer/build-blueprint.ts
 
-import { actionCtx } from "@/lib/api/ctx";
+import { buildCtx } from "@/lib/api/ctx";
 import { buildBlueprint as op, type BlueprintResult } from "@/lib/answer/build-blueprint";
 
 /** Thin wrapper — docs/adr/0006-one-door.md. The operation lives in the module. */
@@ -10,5 +10,5 @@ import { buildBlueprint as op, type BlueprintResult } from "@/lib/answer/build-b
 export type { BlueprintResult };
 
 export async function buildBlueprint(projectIds: string[]): Promise<BlueprintResult> {
-  return op(await actionCtx(), projectIds);
+  return op(await buildCtx({ kind: "cookie" }), projectIds);
 }

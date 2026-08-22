@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { apiCtx, apiT, asResponse } from "@/lib/factory/v2-api";
+import { buildCtx, bearerToken, ctxErrorResponse, apiT, asResponse, type Ctx } from "@/lib/api/ctx";
 import { packageRun } from "@/lib/factory/v2-run";
 
 /**
@@ -13,10 +13,14 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ runId: string }> },
 ) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
   const { runId } = await params;
-  const { supabase } = auth.ctx;
+  const { supabase } = ctx;
 
   const { data: run, error } = await supabase
     .from("runs")
@@ -28,7 +32,7 @@ export async function POST(
     return NextResponse.json({ ok: false, message: apiT("factoryV2.api.runGone") }, { status: 404 });
   }
 
-  const result = await packageRun(auth.ctx, {
+  const result = await packageRun(ctx, {
     runId,
     workflowId: (run.workflow_row as string) ?? "",
     brief: (run.prompt as string) ?? "",

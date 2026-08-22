@@ -1,4 +1,4 @@
-import { apiCtx, readJson, asResponse } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson, asResponse, type Ctx } from "@/lib/api/ctx";
 import { requestJoin, withdrawJoinRequest } from "@/lib/org/onboarding";
 
 /**
@@ -8,13 +8,17 @@ import { requestJoin, withdrawJoinRequest } from "@/lib/org/onboarding";
  * adds nothing a caller could use to enumerate customers.
  */
 export async function POST(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
 
   const parsed = await readJson<{ slug?: string; note?: string }>(request);
   if (!parsed.ok) return parsed.response;
 
-  return asResponse(await requestJoin(auth.ctx, parsed.body.slug ?? "", parsed.body.note ?? ""));
+  return asResponse(await requestJoin(ctx, parsed.body.slug ?? "", parsed.body.note ?? ""));
 }
 
 /**
@@ -22,11 +26,15 @@ export async function POST(request: Request) {
  * request; the only write RLS allows on that table.
  */
 export async function DELETE(request: Request) {
-  const auth = await apiCtx(request);
-  if (!auth.ok) return auth.response;
+  let ctx: Ctx;
+  try {
+    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+  } catch (e) {
+    return ctxErrorResponse(e) ?? Promise.reject(e);
+  }
 
   const parsed = await readJson<{ requestId?: string }>(request);
   if (!parsed.ok) return parsed.response;
 
-  return asResponse(await withdrawJoinRequest(auth.ctx, parsed.body.requestId ?? ""));
+  return asResponse(await withdrawJoinRequest(ctx, parsed.body.requestId ?? ""));
 }

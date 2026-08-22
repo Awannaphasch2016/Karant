@@ -1,4 +1,5 @@
 import pg from "pg";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * S5 box 10: "Cross-CLIENT retrieval is blocked server-side — `karant_search`
@@ -239,6 +240,5 @@ if (sameClientPair) {
 await c.query("rollback");
 await c.end();
 
-console.log(`\n${passed} passed · ${failed} failed`);
 if (failed) { console.log("\nProblems:"); for (const p of problems) console.log(`  · ${p}`); }
-process.exit(failed ? 1 : 0);
+summary({ name: "search-isolation-checks", passed, failed });

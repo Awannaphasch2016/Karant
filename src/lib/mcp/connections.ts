@@ -73,7 +73,7 @@ function packToken(refreshToken: string, connectionId: string): string {
  * password will be checked against.
  *
  * The cookie client carries a session, so `auth.getUser()` answers. The bearer
- * client built by `apiCtx` holds NO session (`persistSession: false`) and
+ * client built by `buildCtx({ kind: "bearer" })` holds NO session (`persistSession: false`) and
  * `getUser()` with no argument answers "session missing" — not because the
  * caller is unknown but because the SDK looks in storage. So the fallback asks
  * Postgres, which knows exactly who `auth.uid()` is: `karant_whoami()` for the

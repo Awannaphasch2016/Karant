@@ -8,7 +8,7 @@
  * into the module's typed input; a route parses JSON into the same shape.
  */
 
-import { actionCtx } from "@/lib/api/ctx";
+import { buildCtx } from "@/lib/api/ctx";
 import * as attach from "@/lib/factory/v1-attach";
 
 // one-door: src/lib/factory/v1-attach.ts
@@ -16,9 +16,9 @@ import * as attach from "@/lib/factory/v1-attach";
 export type { AttachResult } from "@/lib/factory/v1-attach";
 
 export async function attachToRun(runId: string, form: FormData): Promise<attach.AttachResult> {
-  return attach.attachToRun(await actionCtx(), runId, await attach.attachmentFromForm(form));
+  return attach.attachToRun(await buildCtx({ kind: "cookie" }), runId, await attach.attachmentFromForm(form));
 }
 
 export async function detachFromRun(attachmentId: string): Promise<attach.DetachResult> {
-  return attach.detachFromRun(await actionCtx(), attachmentId);
+  return attach.detachFromRun(await buildCtx({ kind: "cookie" }), attachmentId);
 }
