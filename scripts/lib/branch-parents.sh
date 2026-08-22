@@ -11,6 +11,10 @@
 #                   parent. Git records ancestry, not "branched from"; only the
 #                   root commit records that.
 # load_worktrees    fills W: W[branch]=path, and D: D[branch]=dirty-count
+# wt_label <branch>  the worktree column: "⑂ name" · "main checkout" · "—" when the
+#                   branch has none, plus "✎n" when n tracked files are modified there.
+#                   By NAME because every path shares a long prefix and the answer —
+#                   can a second session drive this branch? — belongs where it is read.
 # depth_of <b>      hops from develop via recorded parents (develop=0, anak_dev=1, a stream=2)
 # is_proto <b>      true for proto/* — ephemeral, exempt from the two-hop rule
 MAX_DEPTH=2
@@ -47,3 +51,16 @@ load_worktrees(){
 }
 depth_of(){ local b=$1 d=0; while [ -n "${P[$b]:-}" ]; do b=${P[$b]}; d=$((d+1)); done; [ "$b" = develop ] && echo $d || echo "?"; }
 is_proto(){ case "$1" in proto/*) return 0;; *) return 1;; esac; }
+
+MAIN_WT=$(git rev-parse --show-toplevel 2>/dev/null)
+wt_label(){
+  local b=$1 wt
+  if [ -n "${W[$b]:-}" ]; then
+    case "${W[$b]}" in
+      */.claude/worktrees/*) wt="⑂ ${W[$b]##*/.claude/worktrees/}";;
+      *) [ "${W[$b]}" = "$MAIN_WT" ] && wt="main checkout" || wt="${W[$b]}";;
+    esac
+    [ "${D[$b]:-0}" != 0 ] && wt="$wt ✎${D[$b]}"
+  else wt="—"; fi
+  printf '%s' "$wt"
+}

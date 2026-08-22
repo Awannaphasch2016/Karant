@@ -43,9 +43,7 @@ line(){ # <branch> <indent> <marker>
     if [ -n "$win" ]; then flow="$flow  ⚠ ${dep} hops"   # the window's own last line states the rule once
     else flow="$flow  ⚠ ${dep} hops (rule: $MAX_DEPTH — develop › anak_dev › stream)"; fi
   fi
-  if [ -n "${W[$b]:-}" ]; then
-    wt="${W[$b]}"; [ "${D[$b]:-0}" != 0 ] && wt="$wt  ✎ ${D[$b]} uncommitted"
-  else wt="— no worktree"; fi
+  wt=$(wt_label "$b")
   printf '%s%s%s  %s  %s  %s\n' "$(printf '%*s' "$d" '')" "$mark" "$b" "$fp" "$flow" "$wt"
 }
 is_proto(){ case "$1" in proto/*) return 0;; esac; return 1; }
@@ -76,6 +74,8 @@ if [ -n "$win" ]; then
   px=${P[$x]:-}; sib=""
   [ -n "$px" ] && sib=$(for k in "${!P[@]}"; do [ "${P[$k]}" = "$px" ] && [ "$k" != "$x" ] && ! is_proto "$k" && echo "$k"; done | sort | tr '\n' ' ')
   sp "$pad"; echo "siblings of $x: ${sib:-(none)}"
+  par=$(for k in "${!W[@]}"; do echo "$k"; done | sort | tr '\n' ' ')
+  sp "$pad"; echo "own worktree (can run in parallel): ${par:-none}"
   [ "$above" -gt 0 ] && { sp "$pad"; echo "… +$above above the window — the rule is $MAX_DEPTH hops (develop › anak_dev › stream); this chain is deeper"; }
   [ "$below" -gt 0 ] && { sp "$pad"; echo "… +$below below the window"; }
   # ephemeral: proto/* — a declared class, never an error; nearest base shown
@@ -84,8 +84,7 @@ if [ -n "$win" ]; then
     is_proto "$b" || continue
     best="" bestn=-1
     for c in "${!P[@]}" develop; do n=$(git rev-list --count "$(git merge-base "$b" "$(ref_of "$c")" 2>/dev/null || echo HEAD)" 2>/dev/null || echo 0); [ "$n" -gt "$bestn" ] && { bestn=$n; best=$c; }; done
-    wt="${W[$b]:-no worktree}"; [ "${D[$b]:-0}" != 0 ] && wt="$wt ✎"
-    eph="$eph$(sp "$pad")ephemeral: $b ~$best  $wt"$'\n'
+    eph="$eph$(sp "$pad")ephemeral: $b ~$best  $(wt_label "$b")"$'\n'
   done
   [ -n "$eph" ] && printf '%s' "$eph"
   exit 0
@@ -100,7 +99,7 @@ show(){ local b=$1 d=$2; local mark=""; [ "$b" = "$here" ] && mark="★ "
 show "$x" "$d"
 echo
 echo "@ fork point: the lineage root commit where one exists; ~sha = merge-base, the LATEST shared commit, which may be later than the real split"
-echo "+a/-b = commits ahead of / behind the parent · ★ = the branch this checkout is on · ✎ = someone is mid-work in that worktree"
+echo "+a/-b = ahead/behind the parent · ★ = this checkout · ⑂ name = has its own worktree (a second session can drive it) · — = no worktree, main checkout only · ✎n = n uncommitted files there"
 un=(); pr=(); for b in $(git for-each-ref --format='%(refname:short)' refs/heads/); do
   [ "$b" = main ] || [ "$b" = develop ] || [ -n "${P[$b]:-}" ] && continue
   is_proto "$b" && pr+=("$b") || un+=("$b"); done
