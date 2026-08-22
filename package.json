@@ -96,7 +96,9 @@
     "v2:drive": "node --env-file-if-exists=.env.local scripts/v2-drive.mjs",
     "dsl-parity-checks": "node --no-warnings scripts/dsl-parity-checks.mts",
     "new-branch": "scripts/new-branch.sh",
-    "attention-checks": "node --no-warnings scripts/attention-checks.mts"
+    "attention-checks": "node --no-warnings scripts/attention-checks.mts",
+    "merge-parent": "scripts/merge-parent.sh",
+    "lineage": "scripts/lineage.sh"
   },
   "dependencies": {
     "@next/env": "^15.1.0",
