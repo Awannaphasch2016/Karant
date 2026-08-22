@@ -29,6 +29,8 @@ line(){ # <branch> <indent> <marker>
     local pref; pref=$(ref_of "$p")
     git rev-parse -q --verify "$pref" >/dev/null && flow="+$(git rev-list --count "$pref..$ref" 2>/dev/null)/-$(git rev-list --count "$ref..$pref" 2>/dev/null)"
   else fp="(no recorded parent)"; fi
+  local dep; dep=$(depth_of "$b")
+  [ "$dep" != "?" ] && [ "$dep" -gt "$MAX_DEPTH" ] && ! is_proto "$b" && flow="$flow  ⚠ ${dep} hops (rule: $MAX_DEPTH — develop › anak_dev › stream)"
   if [ -n "${W[$b]:-}" ]; then
     wt="${W[$b]}"; [ "${D[$b]:-0}" != 0 ] && wt="$wt  ✎ ${D[$b]} uncommitted"
   else wt="— no worktree"; fi
@@ -45,18 +47,24 @@ show "$x" "$d"
 echo
 echo "@ fork point: the lineage root commit where one exists; ~sha = merge-base, the LATEST shared commit, which may be later than the real split"
 echo "+a/-b = commits ahead of / behind the parent · ★ = the branch this checkout is on · ✎ = someone is mid-work in that worktree"
-un=(); for b in $(git for-each-ref --format='%(refname:short)' refs/heads/); do [ -z "${P[$b]:-}" ] && [ "$b" != main ] && [ "$b" != develop ] && un+=("$b"); done
-if [ ${#un[@]} -gt 0 ]; then
-  echo; echo "unplaced — no recorded parent (suggestion only; record with: git config branch.<b>.parent <p>):"
-  for b in "${un[@]}"; do
-    best="" bestn=-1
+un=(); pr=(); for b in $(git for-each-ref --format='%(refname:short)' refs/heads/); do
+  [ "$b" = main ] || [ "$b" = develop ] || [ -n "${P[$b]:-}" ] && continue
+  is_proto "$b" && pr+=("$b") || un+=("$b"); done
+nearest(){ local b=$1 best="" bestn=-1 c n
     for c in "${!P[@]}" develop; do
       [ "$c" = "$b" ] && continue
       n=$(git rev-list --count "$(git merge-base "$b" "$(ref_of "$c")" 2>/dev/null || echo HEAD)" 2>/dev/null || echo 0)
       [ "$n" -gt "$bestn" ] && { bestn=$n; best=$c; }
     done
-    mb=$(git merge-base "$b" "$(ref_of "$best")" 2>/dev/null)
-    wt="${W[$b]:-— no worktree}"
-    echo "  $b  nearest by merge-base: $best @ $(git rev-parse --short "$mb") $(git log -1 --format=%ad --date=short "$mb")  $wt"
+    local mb; mb=$(git merge-base "$b" "$(ref_of "$best")" 2>/dev/null)
+    echo "$best @ $(git rev-parse --short "$mb") $(git log -1 --format=%ad --date=short "$mb")"; }
+if [ ${#pr[@]} -gt 0 ]; then
+  echo; echo "ephemeral (proto/*) — exempt from the two-hop rule; the result lives in a PR:"
+  for b in "${pr[@]}"; do echo "  $b  off $(nearest "$b")  ${W[$b]:-— no worktree}"; done
+fi
+if [ ${#un[@]} -gt 0 ]; then
+  echo; echo "unplaced — no recorded parent (suggestion only; record with: git config branch.<b>.parent <p>):"
+  for b in "${un[@]}"; do
+    echo "  $b  nearest by merge-base: $(nearest "$b")  ${W[$b]:-— no worktree}"
   done
 fi

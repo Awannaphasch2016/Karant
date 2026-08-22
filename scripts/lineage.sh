@@ -6,7 +6,7 @@
 # Exit 1 if any recorded parent disagrees with the graph.
 set -uo pipefail
 git fetch -q origin --prune 2>/dev/null || true
-declare -A P
+. "$(dirname "$0")/lib/branch-parents.sh"   # MAX_DEPTH, depth_of, is_proto; P is re-filled below
 for b in $(git for-each-ref --format='%(refname:short)' refs/heads/); do
   p=$(git config --get "branch.$b.parent" 2>/dev/null || true)
   [ -z "$p" ] && p=$(git log --format=%B "$b" 2>/dev/null | sed -n 's/^lineage: parent=\([^ ]*\).*/\1/p' | tail -1)
@@ -28,6 +28,8 @@ show(){ local b=$1 d=$2; local p=${P[$b]:-}   # two statements: ${P[$b]} expands
       fi
     else flag=" ? parent $p not found"; fi
   fi
+  local dep; dep=$(depth_of "$b")
+  [ "$dep" != "?" ] && [ "$dep" -gt "$MAX_DEPTH" ] && ! is_proto "$b" && flag="$flag ⚠ $dep hops deep (rule: $MAX_DEPTH)"
   printf '%s%s%s%s\n' "$(printf '%*s' $((d*4)) '')" "$b" "$ahead" "$flag"
   for c in $(for k in "${!P[@]}"; do [ "${P[$k]}" = "$b" ] && echo "$k"; done | sort); do show "$c" $((d+1)); done
 }

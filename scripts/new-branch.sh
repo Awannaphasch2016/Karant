@@ -9,11 +9,25 @@
 # an EMPTY COMMIT at the branch root (in history, shared, survives a clone).
 # scripts/lineage.sh prints the tree and checks both against merge-base.
 #
-# Usage: scripts/new-branch.sh <branch-name> [parent=current branch]
+# THE SHAPE (2026-08-21, stated by Anak): TWO HOPS DEEP, WIDE AT THE LEAVES.
+#   develop › anak_dev › <stream>
+# Every stream is a sibling under anak_dev; none stacks on another. A stream
+# that needs what another stream built waits for that stream to merge up, then
+# merge-parent brings it down — one hop. Stacking was how a six-deep chain grew
+# in one week, where a fix needed five merges to reach the leaf. The exception
+# is proto/<name>: ephemeral, may hang off anything, its result lives in a PR.
+#
+# Usage: scripts/new-branch.sh <branch-name> [parent=anak_dev]
 set -euo pipefail
-name="${1:?usage: scripts/new-branch.sh <branch-name> [parent=current branch]}"
-parent="${2:-$(git branch --show-current)}"
-[ -n "$parent" ] || { echo "refusing: detached HEAD and no parent given" >&2; exit 1; }
+name="${1:?usage: scripts/new-branch.sh <branch-name> [parent=anak_dev]}"
+parent="${2:-anak_dev}"
+case "$name" in
+  proto/*) ;;                                     # ephemeral: any parent
+  anak_dev) [ "$parent" = develop ] || { echo "refusing: anak_dev's parent is develop" >&2; exit 1; } ;;
+  *) [ "$parent" = anak_dev ] || { echo "refusing: $name would be three hops deep (develop › anak_dev › $parent › $name)." >&2
+       echo "  The shape is two hops: streams are siblings under anak_dev. If you need what $parent built," >&2
+       echo "  merge $parent up first, then branch from anak_dev. Prototypes may stack: name it proto/$name" >&2; exit 1; } ;;
+esac
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "refusing: uncommitted tracked changes — commit them, or move them by path" >&2; exit 1
 fi

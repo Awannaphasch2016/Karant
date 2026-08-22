@@ -11,6 +11,9 @@
 #                   parent. Git records ancestry, not "branched from"; only the
 #                   root commit records that.
 # load_worktrees    fills W: W[branch]=path, and D: D[branch]=dirty-count
+# depth_of <b>      hops from develop via recorded parents (develop=0, anak_dev=1, a stream=2)
+# is_proto <b>      true for proto/* — ephemeral, exempt from the two-hop rule
+MAX_DEPTH=2
 declare -A P W D
 load_parents(){
   for b in $(git for-each-ref --format='%(refname:short)' refs/heads/); do
@@ -42,3 +45,5 @@ load_worktrees(){
     esac
   done < <(git worktree list --porcelain)
 }
+depth_of(){ local b=$1 d=0; while [ -n "${P[$b]:-}" ]; do b=${P[$b]}; d=$((d+1)); done; [ "$b" = develop ] && echo $d || echo "?"; }
+is_proto(){ case "$1" in proto/*) return 0;; *) return 1;; esac; }

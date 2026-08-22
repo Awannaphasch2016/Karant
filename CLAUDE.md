@@ -811,6 +811,13 @@ target from the URL's text; compare refs.
 
 ## Working agreement
 
+- **Branches are two hops deep and wide at the leaves — `develop › anak_dev ›
+  <stream>`.** Every stream is a sibling under `anak_dev`; none stacks on
+  another. Need what another stream built? It merges up first, then
+  `merge-parent` brings it down — one hop. `proto/<name>` is the exception:
+  ephemeral, may hang off anything, its result lives in a PR. Stated 2026-08-21
+  after a six-deep chain grew in one week; `new-branch.sh` refuses a third hop
+  and `lineage`/`subtree` flag one.
 - **Plan before building.** Anything touching more than three files gets a
   written plan first.
 - **Never mark a task complete without proving it works.** A checkbox ticked from
