@@ -8,10 +8,19 @@
 # that each have their OWN checkout. A branch with no worktree can only be
 # edited in the main checkout, and a dirty worktree is one somebody is in.
 #
-# Usage: scripts/subtree.sh [branch=current]
+# Usage: scripts/subtree.sh [branch=current] [--window N] [--hook]
+#   --window N  a fixed window around the branch instead of the full family:
+#               N hops up, N hops down, every sibling, and a count for what
+#               falls outside. The window IS the policy — a family kept wide
+#               and shallow fits inside it, and "+3 above" is the chain showing.
+#   --hook      compact: "[family]" prefix, no legend (for session-start)
 set -uo pipefail
 . "$(dirname "$0")/lib/branch-parents.sh"
-x="${1:-$(git branch --show-current)}"; [ -n "$x" ] || { echo "detached HEAD and no branch given" >&2; exit 1; }
+x="" win="" hook=0
+while [ $# -gt 0 ]; do case "$1" in
+  --window) win="$2"; shift 2;; --window=*) win="${1#--window=}"; shift;;
+  --hook) hook=1; shift;; *) x="$1"; shift;; esac; done
+[ -n "$x" ] || x=$(git branch --show-current); [ -n "$x" ] || { echo "detached HEAD and no branch given" >&2; exit 1; }
 git rev-parse -q --verify "$x" >/dev/null || git rev-parse -q --verify "origin/$x" >/dev/null || { echo "no such branch: $x" >&2; exit 1; }
 git fetch -q origin --prune 2>/dev/null || true
 load_parents; load_worktrees
@@ -30,12 +39,57 @@ line(){ # <branch> <indent> <marker>
     git rev-parse -q --verify "$pref" >/dev/null && flow="+$(git rev-list --count "$pref..$ref" 2>/dev/null)/-$(git rev-list --count "$ref..$pref" 2>/dev/null)"
   else fp="(no recorded parent)"; fi
   local dep; dep=$(depth_of "$b")
-  [ "$dep" != "?" ] && [ "$dep" -gt "$MAX_DEPTH" ] && ! is_proto "$b" && flow="$flow  ⚠ ${dep} hops (rule: $MAX_DEPTH — develop › anak_dev › stream)"
+  if [ "$dep" != "?" ] && [ "$dep" -gt "$MAX_DEPTH" ] && ! is_proto "$b"; then
+    if [ -n "$win" ]; then flow="$flow  ⚠ ${dep} hops"   # the window's own last line states the rule once
+    else flow="$flow  ⚠ ${dep} hops (rule: $MAX_DEPTH — develop › anak_dev › stream)"; fi
+  fi
   if [ -n "${W[$b]:-}" ]; then
     wt="${W[$b]}"; [ "${D[$b]:-0}" != 0 ] && wt="$wt  ✎ ${D[$b]} uncommitted"
   else wt="— no worktree"; fi
   printf '%s%s%s  %s  %s  %s\n' "$(printf '%*s' "$d" '')" "$mark" "$b" "$fp" "$flow" "$wt"
 }
+is_proto(){ case "$1" in proto/*) return 0;; esac; return 1; }
+if [ -n "$win" ]; then
+  pre=""; [ $hook = 1 ] && pre="[family] "
+  pad=${#pre}; sp(){ printf '%*s' "$1" ''; }
+  # ancestors, nearest first
+  anc=(); p=${P[$x]:-}; while [ -n "$p" ]; do anc+=("$p"); p=${P[$p]:-}; done
+  above=$(( ${#anc[@]} > win ? ${#anc[@]} - win : 0 ))
+  shown=(); for ((i=${#anc[@]}-1-above; i>=0; i--)); do shown+=("${anc[$i]}"); done
+  first=1; d=0
+  for a in "${shown[@]}"; do
+    if [ $first = 1 ]; then printf '%s' "$pre"; first=0; else sp "$pad"; fi
+    line "$a" "$d" ""; d=$((d+2))
+  done
+  [ $first = 1 ] && printf '%s' "$pre" || sp "$pad"
+  line "$x" "$d" "★ "
+  # descendants to depth win, counting the rest
+  below=0
+  desc(){ local b=$1 dd=$2 depth=$3
+    for c in $(for k in "${!P[@]}"; do [ "${P[$k]}" = "$b" ] && echo "$k"; done | sort); do
+      is_proto "$c" && continue
+      if [ "$depth" -lt "$win" ]; then sp "$pad"; line "$c" "$dd" ""; desc "$c" $((dd+2)) $((depth+1))
+      else below=$((below+1+$(git for-each-ref --format='%(refname:short)' refs/heads/ | while read -r k; do [ "${P[$k]:-}" = "$c" ] && echo 1; done | wc -l))); fi
+    done; }
+  desc "$x" $((d+2)) 0
+  # siblings
+  px=${P[$x]:-}; sib=""
+  [ -n "$px" ] && sib=$(for k in "${!P[@]}"; do [ "${P[$k]}" = "$px" ] && [ "$k" != "$x" ] && ! is_proto "$k" && echo "$k"; done | sort | tr '\n' ' ')
+  sp "$pad"; echo "siblings of $x: ${sib:-(none)}"
+  [ "$above" -gt 0 ] && { sp "$pad"; echo "… +$above above the window — the rule is $MAX_DEPTH hops (develop › anak_dev › stream); this chain is deeper"; }
+  [ "$below" -gt 0 ] && { sp "$pad"; echo "… +$below below the window"; }
+  # ephemeral: proto/* — a declared class, never an error; nearest base shown
+  eph=""
+  for b in $(git for-each-ref --format='%(refname:short)' refs/heads/); do
+    is_proto "$b" || continue
+    best="" bestn=-1
+    for c in "${!P[@]}" develop; do n=$(git rev-list --count "$(git merge-base "$b" "$(ref_of "$c")" 2>/dev/null || echo HEAD)" 2>/dev/null || echo 0); [ "$n" -gt "$bestn" ] && { bestn=$n; best=$c; }; done
+    wt="${W[$b]:-no worktree}"; [ "${D[$b]:-0}" != 0 ] && wt="$wt ✎"
+    eph="$eph$(sp "$pad")ephemeral: $b ~$best  $wt"$'\n'
+  done
+  [ -n "$eph" ] && printf '%s' "$eph"
+  exit 0
+fi
 # spine: ancestors from the root down to X's parent
 spine=(); p=${P[$x]:-}; while [ -n "$p" ]; do spine=("$p" "${spine[@]}"); p=${P[$p]:-}; done
 d=0; for a in "${spine[@]}"; do line "$a" $d "" ; d=$((d+2)); done
@@ -63,7 +117,7 @@ if [ ${#pr[@]} -gt 0 ]; then
   for b in "${pr[@]}"; do echo "  $b  off $(nearest "$b")  ${W[$b]:-— no worktree}"; done
 fi
 if [ ${#un[@]} -gt 0 ]; then
-  echo; echo "unplaced — no recorded parent (suggestion only; record with: git config branch.<b>.parent <p>):"
+  echo; echo "unplaced or ephemeral (proto/*) — no recorded parent; suggestion only, record with: git config branch.<b>.parent <p>:"
   for b in "${un[@]}"; do
     echo "  $b  nearest by merge-base: $(nearest "$b")  ${W[$b]:-— no worktree}"
   done

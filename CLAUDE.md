@@ -665,6 +665,7 @@ an interlock) prints NO summary line. Grep stdout for `^SUMMARY `. Decided
 ```bash
 npm run build          # TypeScript strict, zero errors
 npm run subtree -- [X] # the FAMILY of one branch: ancestors above, every branch below,
+                       #   --window 2 --hook is what the session-start hook prints as [family]
                        #   each with fork point (~ = merge-base, later than the true split once
                        #   a parent was merged), +ahead/-behind, and WHICH WORKTREE holds it —
                        #   two sessions can run in parallel only on branches that each have one
