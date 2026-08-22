@@ -51,7 +51,7 @@ a page whose job is understanding is `explain-visually`.
    | **Key numbers** | A tile row: files, lines, routes, checks, red→green counts. Each number reappears below beside the command that produced it. |
    | **The shape, before and after** | One figure, one claim, with a legend. Show the mechanism only as far as the evidence needs it. |
    | **Inventory** | A table of what moved where: old location → new location, sizes before and after, the public surface (routes, commands, keys). |
-   | **Evidence** | A table, one row per claim: *claim · command · output*. Green text for a pass, with the count; a canary is named as a canary (what was broken, that it went red, that it was restored). |
+   | **Evidence** | A table, one row per claim: *claim · command · output*. For a `*-checks` script the output column is its final `SUMMARY <name> <passed>/<total>` line, quoted verbatim — never a paraphrase, never a bare tick; a line without the total is a script that has not adopted the standard, and the report says so. A canary is named as a canary (what was broken, that it went red, that it was restored). |
    | **Not verified** | What no command proved and a person still has to do — named concretely, with the reason it could not be done here. This section is never empty on a page written by an agent; if it were, say what was run that makes it so. |
    | **Behaviour that changed** | Any deviation from "a verbatim move", written down rather than smoothed over, with where it is recorded (ADR, header comment). |
    | **Found broken on the way** | Things discovered wrong that predate the work — a suite that could not start, a documented command that does not exist — with what was done about each. |
