@@ -98,7 +98,8 @@
     "new-branch": "scripts/new-branch.sh",
     "attention-checks": "node --no-warnings scripts/attention-checks.mts",
     "merge-parent": "scripts/merge-parent.sh",
-    "lineage": "scripts/lineage.sh"
+    "lineage": "scripts/lineage.sh",
+    "subtree": "scripts/subtree.sh"
   },
   "dependencies": {
     "@next/env": "^15.1.0",
