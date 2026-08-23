@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared by scripts/lineage.sh and scripts/subtree.sh. Source it; do not run it.
+# Shared by scripts/lineage.sh and scripts/family.sh. Source it; do not run it.
 #
 # load_parents      fills the associative array P: P[child]=parent, from
 #                   branch.<name>.parent config, else the "lineage:" root commit.

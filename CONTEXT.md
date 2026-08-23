@@ -191,6 +191,50 @@ by the `scenario-test` skill.
 A shared shape across several gaps (e.g. "transitions have no custodian") —
 naming the region is a sharper finding than listing its instances. Same home.
 
+## Branches
+
+**Lineage**:
+The recorded parent relation itself — `branch.<name>.parent` in config and the
+`lineage:` line in a branch's root commit. Git records commit ancestry, not
+"branched from <name>", so lineage is written down or it does not exist. The
+data, never a view of it.
+_Avoid_: ancestry (git's own, which lineage exists because of), history
+
+**Spine**:
+One branch's path of ancestors, up to `develop`. The vertical question — how
+did I get here, and how deep am I. Its length is the two-hop rule's compliance,
+which is why it is never abbreviated on a surface a person reads.
+_Avoid_: lineage path, chain
+
+**Family**:
+One branch's spine PLUS its descendants and siblings — the whole view
+`scripts/family.sh` renders. The horizontal question: who is beside me, and
+where is there a free seat.
+_Avoid_: **subtree** (a subtree is descendants only, everywhere else in
+computing and in the unrelated `git subtree`; the script carried that name
+until 2026-08-23 and it was wrong in the direction that misleads), tree
+
+**Stream**:
+A branch that carries one piece of work, sibling under `anak_dev`. The shape is
+two hops — `develop › anak_dev › stream` — so a stream never stacks on another
+stream; it takes what it needs by merging its parent. `proto/<name>` is the
+declared exception: ephemeral, may hang off anything, and its result lives in a
+pull request rather than in the shape.
+_Avoid_: feature branch, topic branch
+
+**Seat**:
+A branch with its own worktree — what `⑂` marks. The unit of parallel capacity:
+two sessions can run at once only on branches that each have one, so a seat is
+what a worktree buys rather than the worktree itself.
+_Avoid_: worktree (that is the git object; the seat is the capacity)
+
+**Fork point**:
+The commit where a branch left its parent. Recoverable exactly only from a
+`lineage:` root commit; otherwise merge-base is shown and marked `~`, because
+merge-base is the LATEST shared commit and drifts later every time the branch
+merges its parent.
+_Avoid_: base, branch point (both read as exact)
+
 ## Writing for agents
 
 **Age test**:

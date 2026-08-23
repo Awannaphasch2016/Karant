@@ -99,7 +99,7 @@
     "attention-checks": "node --no-warnings scripts/attention-checks.mts",
     "merge-parent": "scripts/merge-parent.sh",
     "lineage": "scripts/lineage.sh",
-    "subtree": "scripts/subtree.sh"
+    "family": "scripts/family.sh"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

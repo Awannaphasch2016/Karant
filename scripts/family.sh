@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The FAMILY of one branch: the spine of ancestors above it, the whole subtree
+# The FAMILY of one branch — the word is load-bearing: the spine of ancestors above it, the whole subtree
 # below it, and for every branch — where it forked from its parent, what has
 # flowed since, and which worktree (if any) holds it. scripts/lineage.sh is the
 # forest from develop and the consistency check; this is the view from X.
@@ -8,7 +8,12 @@
 # that each have their OWN checkout. A branch with no worktree can only be
 # edited in the main checkout, and a dirty worktree is one somebody is in.
 #
-# Usage: scripts/subtree.sh [branch=current] [--window N] [--hook]
+# Renamed from subtree.sh 2026-08-23. A subtree is DESCENDANTS ONLY, everywhere else in
+# computing and in `git subtree` (an unrelated feature). This shows ancestors AND
+# descendants AND siblings, so the old name was wrong in the direction that misleads.
+# CONTEXT.md defines Family; Spine is the upward half alone.
+#
+# Usage: scripts/family.sh [branch=current] [--window N] [--hook]
 #   --window N  a fixed window around the branch instead of the full family:
 #               N hops up, N hops down, every sibling, and a count for what
 #               falls outside. The window IS the policy — a family kept wide
@@ -24,7 +29,7 @@ while [ $# -gt 0 ]; do case "$1" in
 git rev-parse -q --verify "$x" >/dev/null || git rev-parse -q --verify "origin/$x" >/dev/null || { echo "no such branch: $x" >&2; exit 1; }
 # NOT in --hook mode. A session-start hook runs before the human can do anything and is
 # killed by a timeout; `git fetch` reaches the network, so on a slow link the whole family
-# block is replaced by "subtree.sh failed". Observed 2026-08-21: the same call took 1.3s on
+# block is replaced by "family.sh failed". Observed 2026-08-21: the same call took 1.3s on
 # a retry, which is exactly how an intermittent network failure presents — as a broken
 # script. Ahead/behind then read against the last-known remote, which is the right trade for
 # an orientation printed at startup: slightly stale beats absent.

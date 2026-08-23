@@ -31,8 +31,8 @@ say "[where] $where · branch $branch${ab:+ · $ab} · $root"
 # [family]: a fixed window around this branch — 2 hops up, 2 down, every sibling,
 # worktree per branch, "+N above" when the chain is deeper than the rule. Rendered by
 # the repo's own script so the rule lives with the repo; older repos get the spine.
-if [ -x "$root/scripts/subtree.sh" ] && [ -n "$branch" ] && [ "${branch#detached}" = "$branch" ]; then
-  fam=$(cd "$root" && timeout 6 scripts/subtree.sh "$branch" --window 2 --hook 2>/dev/null) || fam="[family] subtree.sh failed — run: npm run subtree"
+if [ -x "$root/scripts/family.sh" ] && [ -n "$branch" ] && [ "${branch#detached}" = "$branch" ]; then
+  fam=$(cd "$root" && timeout 6 scripts/family.sh "$branch" --window 2 --hook 2>/dev/null) || fam="[family] family.sh failed — run: npm run family"
   say "$fam"
 else
   path=$("$(dirname "$0")/lineage-path.sh" "$cwd" "$branch" 2>/dev/null)
