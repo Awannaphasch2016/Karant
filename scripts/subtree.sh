@@ -16,10 +16,10 @@
 #   --hook      compact: "[family]" prefix, no legend (for session-start)
 set -uo pipefail
 . "$(dirname "$0")/lib/branch-parents.sh"
-x="" win="" hook=0
+x="" win="" hook=0 line1=0
 while [ $# -gt 0 ]; do case "$1" in
   --window) win="$2"; shift 2;; --window=*) win="${1#--window=}"; shift;;
-  --hook) hook=1; shift;; *) x="$1"; shift;; esac; done
+  --hook) hook=1; shift;; --line) line1=1; shift;; *) x="$1"; shift;; esac; done
 [ -n "$x" ] || x=$(git branch --show-current); [ -n "$x" ] || { echo "detached HEAD and no branch given" >&2; exit 1; }
 git rev-parse -q --verify "$x" >/dev/null || git rev-parse -q --verify "origin/$x" >/dev/null || { echo "no such branch: $x" >&2; exit 1; }
 # NOT in --hook mode. A session-start hook runs before the human can do anything and is
@@ -28,7 +28,7 @@ git rev-parse -q --verify "$x" >/dev/null || git rev-parse -q --verify "origin/$
 # a retry, which is exactly how an intermittent network failure presents — as a broken
 # script. Ahead/behind then read against the last-known remote, which is the right trade for
 # an orientation printed at startup: slightly stale beats absent.
-[ $hook = 1 ] || git fetch -q origin --prune 2>/dev/null || true
+[ $hook = 1 ] || [ "$line1" = 1 ] || git fetch -q origin --prune 2>/dev/null || true
 load_parents; load_worktrees
 here=$(git branch --show-current)
 
@@ -53,6 +53,37 @@ line(){ # <branch> <indent> <marker>
   printf '%s%s%s  %s  %s  %s\n' "$(printf '%*s' "$d" '')" "$mark" "$b" "$fp" "$flow" "$wt"
 }
 is_proto(){ case "$1" in proto/*) return 0;; esac; return 1; }
+
+# --line: ONE line for a statusline. The spine answers "how did I get here"; this answers
+# "who is beside me, who is below me, and which of them has its own checkout" — the question
+# asked when deciding where to put a second session, which is not a start-of-session question.
+# ⑂ marks a branch with its own worktree: the ones two sessions can drive at once.
+if [ "$line1" = 1 ]; then
+  mark(){ [ -n "${W[$1]:-}" ] && printf '%s⑂' "$1" || printf '%s' "$1"; }
+  out=""
+  p=${P[$x]:-}; [ -n "$p" ] && out="↑$(mark "$p") "
+  out="$out★$(mark "$x")"
+  # children, and a single-child chain collapsed with › so a deep stack is visible as one
+  kids(){ for k in "${!P[@]}"; do [ "${P[$k]}" = "$1" ] && ! is_proto "$k" && echo "$k"; done | sort; }
+  c=$(kids "$x"); n=$(printf '%s' "$c" | grep -c . || true)
+  if [ "$n" = 1 ]; then
+    chain=""; cur=$c
+    while [ -n "$cur" ]; do chain="$chain › $(mark "$cur")"; nx=$(kids "$cur"); [ "$(printf '%s' "$nx" | grep -c . || true)" = 1 ] || break; cur=$nx; done
+    out="$out ↓${chain# › }"
+  elif [ "$n" -gt 1 ]; then
+    out="$out ↓$(echo "$c" | head -2 | while read -r k; do printf '%s ' "$(mark "$k")"; done)"
+    [ "$n" -gt 2 ] && out="$out+$((n-2))"
+  fi
+  sib=""; sn=0
+  if [ -n "$p" ]; then
+    sl=$(for k in "${!P[@]}"; do [ "${P[$k]}" = "$p" ] && [ "$k" != "$x" ] && ! is_proto "$k" && echo "$k"; done | sort)
+    sn=$(printf '%s' "$sl" | grep -c . || true)
+    [ "$sn" -gt 0 ] && sib=$(echo "$sl" | head -2 | while read -r k; do printf '%s ' "$(mark "$k")"; done)
+  fi
+  if [ "$sn" -gt 0 ]; then out="$out  ⇄${sib% }"; [ "$sn" -gt 2 ] && out="$out+$((sn-2))"
+  else out="$out  ⇄—"; fi
+  echo "$out"; exit 0
+fi
 if [ -n "$win" ]; then
   pre=""; [ $hook = 1 ] && pre="[family] "
   pad=${#pre}; sp(){ printf '%*s' "$1" ''; }
