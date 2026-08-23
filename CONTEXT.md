@@ -142,7 +142,8 @@ _Avoid_: outdated, wrong
 A condition paired with a pre-decided route, armed while judgment is clean;
 the future only detects, it never re-decides. Instances: the migration
 triggers, PALAD's retry budget, the destructive-test interlocks.
-_Avoid_: trigger (names only the firing edge, not the armed structure)
+_Avoid_: trigger for the armed structure (a trigger is the event that moves a
+segment; a tripwire is the standing subscription waiting for one)
 
 **Arm**:
 To write down both halves of a tripwire — the condition and its route — before
@@ -230,9 +231,16 @@ _Avoid_: folder, location, storage
 
 **Cadence**:
 What starts a line or a check: a person, now (on demand); something happening
-in the system (on event); or the clock (on schedule). A line holding a
-decision point runs only on demand.
-_Avoid_: trigger, frequency, schedule (names one cadence, not the axis)
+in the system (on event); or the clock (on schedule). Any cadence may start
+any line; none may pass a stop — only a person's answer does that.
+_Avoid_: frequency, schedule (names one cadence, not the axis)
+
+**Trigger**:
+The event that set a segment in motion. Every segment has exactly one; a
+segment with no trigger is a defect, not a default. A person's answer at a
+stop is itself an event, so it can be the trigger of the next segment.
+_Avoid_: cause (every event may name one; a trigger is the one that moved
+THIS segment), start
 
 ## Briefs and pages
 

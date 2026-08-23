@@ -659,7 +659,9 @@ expected. See `docs/agents/triage-labels.md`.
 ### Where writing goes
 
 `docs/agents/storage.md` — the age test (record · rule · procedure ·
-preference · working note) and the shelf each type lives on. This file holds
+preference · working note · tripwire) and the shelf each type lives on.
+`/shelve` runs it on a passage, a file or a folder, and logs every run in
+`docs/record/shelve-runs.md`. This file holds
 rules only; the dated story behind a rule is in `docs/record/lessons.md`, and
 a new lesson is appended there and pointed at from its rule, never written
 here in full. Adopted 2026-08-21.

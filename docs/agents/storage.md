@@ -17,6 +17,7 @@ history; it cannot lie about what would falsify it.
 | the next person running it and it failing | **procedure** | fast | someone runs it and it fails |
 | someone deciding they prefer otherwise | **preference** | on decision | it is reversed out loud |
 | the branch merging | **working note** | at merge | the branch is gone |
+| its condition being met — or the decision it guards being superseded | **tripwire** | when it fires | never; it becomes a record of what was met and when |
 
 The type fixes the maintenance regime: a record is append-only and dated; a
 rule is short and sits beside the check that enforces it (a rule with no
@@ -35,13 +36,19 @@ Location falls out of the answer.
 | **when the reader chooses a style** | preference | `preferences/` | yes | until reversed |
 | **only this branch** | working note | the PR description · an issue comment · `docs/plan.md` "current focus" | no file | until merge |
 | **once, then by link** | one-off report | a published artifact, its URL pasted into the record that needed it | no | the link's |
+| **when its observer looks** | tripwire | wherever the observer can read it — a check script, a hook, a schedule, or a `tripwire` issue read on a cadence; the `tripwire` label on the graph is the register | yes | armed → fired |
 | **me, across sessions** | personal memory | the agent's memory directory | per user | until contradicted — if another engineer would want it, it is a record |
 
 The first shelf is the most expensive in the system: it is paid on every
 call. Only text that passes the *rule* test belongs there. A record on that
 shelf is the single largest avoidable cost in an agent session.
 
-Before adding an eighth row: can placement be decided from the
+The age test applies to a **passage**, not a file: one file may hold several
+types, and the failure the test exists to find is a record-shaped passage on a
+rule-shaped shelf. `/shelve` runs it; every run is logged in
+`docs/record/shelve-runs.md` (§6).
+
+Before adding a ninth row: can placement be decided from the
 "when does it enter context" question alone? If a second question is needed,
 it is a sub-case of a row above.
 
@@ -75,3 +82,14 @@ itemised confirm like any other write.
   already are (`guards`); the rest are listed as rules without checks and are
   candidates.
 - Anything about the product. This is about the writing around it.
+
+## 6. The shelving run log
+
+`/shelve` is the procedure that applies §1 and §2. It is built as a skill
+first and logged like a reference implementation: every run appends one entry
+to `docs/record/shelve-runs.md` — scope, passages seen, the count per type,
+every stop taken and what the person answered, and a one-word felt mark. The
+log is a record (append-only, dated). Its purpose is not to measure the skill
+but to give the vibe a memory: when the skill is later written as a line in
+the DSL, the log is what the line is held against, and the gaps it exposes in
+the DSL are filed, not patched. Decided 2026-08-21.
