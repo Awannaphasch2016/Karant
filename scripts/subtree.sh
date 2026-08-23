@@ -59,27 +59,58 @@ is_proto(){ case "$1" in proto/*) return 0;; esac; return 1; }
 # asked when deciding where to put a second session, which is not a start-of-session question.
 # ⑂ marks a branch with its own worktree: the ones two sessions can drive at once.
 if [ "$line1" = 1 ]; then
+  # ONE structure, not two. The spine already ends with parent → self, so an "↑parent ★self"
+  # beside it printed both twice. ★ is the pivot instead: everything LEFT of it is ancestry,
+  # everything RIGHT is descendants, and position carries the direction no arrow is needed for.
+  #
+  # THE SPINE IS SHOWN IN FULL, deliberately. Abbreviating it hid exactly the hops the two-hop
+  # rule forbids. Under a correct shape the whole thing is three names, so "full" costs nothing
+  # when healthy and the LENGTH is the smell — no ⚠, no threshold, no rule duplicated here.
+  # Measured 2026-08-23: full + folded + merged is 26 columns SHORTER than the abbreviated
+  # version it replaces, because the duplication and the repeated stem cost more than eliding saved.
   mark(){ [ -n "${W[$1]:-}" ] && printf '%s⑂' "$1" || printf '%s' "$1"; }
-  out=""
-  p=${P[$x]:-}; [ -n "$p" ] && out="↑$(mark "$p") "
-  out="$out★$(mark "$x")"
-  # children, and a single-child chain collapsed with › so a deep stack is visible as one
   kids(){ for k in "${!P[@]}"; do [ "${P[$k]}" = "$1" ] && ! is_proto "$k" && echo "$k"; done | sort; }
-  c=$(kids "$x"); n=$(printf '%s' "$c" | grep -c . || true)
-  if [ "$n" = 1 ]; then
-    chain=""; cur=$c
-    while [ -n "$cur" ]; do chain="$chain › $(mark "$cur")"; nx=$(kids "$cur"); [ "$(printf '%s' "$nx" | grep -c . || true)" = 1 ] || break; cur=$nx; done
-    out="$out ↓${chain# › }"
-  elif [ "$n" -gt 1 ]; then
-    out="$out ↓$(echo "$c" | head -2 | while read -r k; do printf '%s ' "$(mark "$k")"; done)"
-    [ "$n" -gt 2 ] && out="$out+$((n-2))"
-  fi
-  sib=""; sn=0
-  if [ -n "$p" ]; then
-    sl=$(for k in "${!P[@]}"; do [ "${P[$k]}" = "$p" ] && [ "$k" != "$x" ] && ! is_proto "$k" && echo "$k"; done | sort)
+  # Ancestors, root-first.
+  anc=(); p=${P[$x]:-}; while [ -n "$p" ]; do anc=("$p" "${anc[@]}"); p=${P[$p]:-}; done
+  # Descendants and siblings, gathered FIRST: the stem must be computed over every segment
+  # that will be DISPLAYED, or a line viewed from the root folds its ancestors and not its
+  # children — which is the same name rendered two different ways on one line.
+  dsc=(); c=$(kids "$x"); kn=$(printf '%s' "$c" | grep -c . || true)
+  if [ "$kn" = 1 ]; then
+    cur=$c; while [ -n "$cur" ]; do dsc+=("$cur"); nx=$(kids "$cur"); [ "$(printf '%s' "$nx" | grep -c . || true)" = 1 ] || break; cur=$nx; done
+  elif [ "$kn" -gt 1 ]; then while read -r k; do [ -n "$k" ] && dsc+=("$k"); done <<< "$(echo "$c" | head -2)"; fi
+  sl=""; sn=0
+  if [ -n "${P[$x]:-}" ]; then
+    sl=$(for k in "${!P[@]}"; do [ "${P[$k]}" = "${P[$x]}" ] && [ "$k" != "$x" ] && ! is_proto "$k" && echo "$k"; done | sort)
     sn=$(printf '%s' "$sl" | grep -c . || true)
-    [ "$sn" -gt 0 ] && sib=$(echo "$sl" | head -2 | while read -r k; do printf '%s ' "$(mark "$k")"; done)
   fi
+  sibs=(); while read -r k; do [ -n "$k" ] && sibs+=("$k"); done <<< "$(echo "$sl" | head -2)"
+  # The stem is folded to "·" only where it is a LITERAL prefix — otherwise two differently
+  # named branches could render identically. The stem must itself be one of the segments.
+  stem=""
+  for cand in "${anc[@]}" "$x" ${dsc[@]+"${dsc[@]}"}; do
+    hits=0; for seg in "${anc[@]}" "$x" ${dsc[@]+"${dsc[@]}"} ${sibs[@]+"${sibs[@]}"}; do case "$seg" in "$cand"_*) hits=$((hits+1));; esac; done
+    [ "$hits" -ge 2 ] && [ ${#cand} -gt ${#stem} ] && stem="$cand"
+  done
+  fold(){ case "$1" in "$stem"_*) [ -n "$stem" ] && printf '·%s' "${1#${stem}_}" || printf '%s' "$1";; *) printf '%s' "$1";; esac; }
+  # Pathological ceiling: past 7 segments the line would wrap and wreck the layout, so elide
+  # the middle — but print the COUNT, so the smell survives the only case where hiding wins.
+  out=""; n=${#anc[@]}
+  if [ "$n" -gt 7 ]; then
+    out="$(mark "${anc[0]}") › +$((n-2)) › $(fold "${anc[$((n-1))]}")$( [ -n "${W[${anc[$((n-1))]}]:-}" ] && printf '⑂')"
+  else
+    for a in "${anc[@]}"; do out="$out$(fold "$a")$( [ -n "${W[$a]:-}" ] && printf '⑂') › "; done
+  fi
+  out="$out★$(fold "$x")$( [ -n "${W[$x]:-}" ] && printf '⑂')"
+  # Descendants continue RIGHTWARD past ★ — no arrow, position says it.
+  if [ "$kn" = 1 ]; then
+    for k in ${dsc[@]+"${dsc[@]}"}; do out="$out › $(fold "$k")$( [ -n "${W[$k]:-}" ] && printf '⑂')"; done
+  elif [ "$kn" -gt 1 ]; then
+    out="$out › "; for k in ${dsc[@]+"${dsc[@]}"}; do out="$out$(fold "$k")$( [ -n "${W[$k]:-}" ] && printf '⑂') "; done
+    out="${out% }"; [ "$kn" -gt 2 ] && out="$out+$((kn-2))"
+  fi
+  # Siblings are the one thing genuinely off the spine — they hang off the parent, sideways.
+  sib=""; for k in ${sibs[@]+"${sibs[@]}"}; do sib="$sib$(fold "$k")$( [ -n "${W[$k]:-}" ] && printf '⑂') "; done
   if [ "$sn" -gt 0 ]; then out="$out  ⇄${sib% }"; [ "$sn" -gt 2 ] && out="$out+$((sn-2))"
   else out="$out  ⇄—"; fi
   echo "$out"; exit 0
