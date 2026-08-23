@@ -22,7 +22,13 @@ while [ $# -gt 0 ]; do case "$1" in
   --hook) hook=1; shift;; *) x="$1"; shift;; esac; done
 [ -n "$x" ] || x=$(git branch --show-current); [ -n "$x" ] || { echo "detached HEAD and no branch given" >&2; exit 1; }
 git rev-parse -q --verify "$x" >/dev/null || git rev-parse -q --verify "origin/$x" >/dev/null || { echo "no such branch: $x" >&2; exit 1; }
-git fetch -q origin --prune 2>/dev/null || true
+# NOT in --hook mode. A session-start hook runs before the human can do anything and is
+# killed by a timeout; `git fetch` reaches the network, so on a slow link the whole family
+# block is replaced by "subtree.sh failed". Observed 2026-08-21: the same call took 1.3s on
+# a retry, which is exactly how an intermittent network failure presents — as a broken
+# script. Ahead/behind then read against the last-known remote, which is the right trade for
+# an orientation printed at startup: slightly stale beats absent.
+[ $hook = 1 ] || git fetch -q origin --prune 2>/dev/null || true
 load_parents; load_worktrees
 here=$(git branch --show-current)
 
