@@ -148,7 +148,32 @@ the drift this check catches.
 
 ---
 
-## 5. Not covered by this preference
+## 5. A legend uses the diagram's own colours, never the page's theme tokens
+
+**The preference:** a legend, a status chip, or any swatch that explains a
+colour *inside a rendered diagram* is painted with the same literal value the
+diagram uses — fixed, not a CSS token that switches with the theme.
+
+**Why.** Mermaid bakes colour into the SVG at render time (`classDef`,
+`UpdateElementStyle`), so a diagram's boxes look the same in light and dark.
+A legend built from the page's theme tokens switches when the theme does, and
+in dark mode it no longer matches the boxes it claims to explain. Measured
+2026-08-21 on the blast-radius C4 page: legend swatches on `var(--new-bg)`
+turned dark green while every "new" box in the diagram stayed `#e7f4ec`. The
+page looked right in light mode, which is the mode it was checked in.
+
+**The rule in one line:** colour that explains a diagram follows the diagram,
+not the page. Say so in a caption under the legend, so the next reader does
+not "fix" the swatches back to tokens.
+
+**The inverse holds too.** If a diagram is drawn to follow the theme — inline
+SVG on `currentColor`, or mermaid with a theme-aware init — then its legend
+uses the same tokens the diagram reads. Either both follow the theme or
+neither does; a mismatch is the bug, whichever direction it runs.
+
+---
+
+## 6. Not covered by this preference
 
 - **`docs/diagrams/karant-agents.html`** holds no diagrams — it is four HTML tables.
   Zoom is not the right control for a table, and it does not get one.
@@ -160,7 +185,7 @@ the drift this check catches.
 
 ---
 
-## 6. Status
+## 7. Status
 
 Added 2026-08-06. The build was re-run for both documents and the injected
 script was checked with `node --check`. **The rendered behaviour has not been
@@ -173,3 +198,6 @@ developer could read it without merging a branch. The check in §4 was run befor
 recording; the two theme blocks and the enlarge control in the artifact copy were
 `node --check`ed, and its diagrams remain **unverified in a browser** for the same
 reason as above.
+
+§5 added 2026-08-21, after the legend on a published blast-radius page was
+checked in light mode only and disagreed with its diagrams in dark.

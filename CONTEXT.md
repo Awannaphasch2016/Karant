@@ -144,6 +144,14 @@ the future only detects, it never re-decides. Instances: the migration
 triggers, PALAD's retry budget, the destructive-test interlocks.
 _Avoid_: trigger (names only the firing edge, not the armed structure)
 
+**Arm**:
+To write down both halves of a tripwire — the condition and its route — before
+the condition can occur, so that meeting it later takes detection and no
+judgement. A tripwire stays armed until its condition is met — at which point
+it becomes a record of what was met and when — or until the decision it guarded
+is superseded.
+_Avoid_: set up, schedule, plan for
+
 **Migration trigger**:
 One of the four tripwires on the substrate decision; the conditions live in
 ADR-0001.
@@ -181,6 +189,50 @@ by the `scenario-test` skill.
 **Region**:
 A shared shape across several gaps (e.g. "transitions have no custodian") —
 naming the region is a sharper finding than listing its instances. Same home.
+
+## Writing for agents
+
+**Age test**:
+Classifying a passage of writing by the event that would make it untrue,
+never by what it calls itself. The answer is one of six types — record,
+standing rule, procedure, preference, working note, tripwire — and the type
+fixes how the passage is kept. Applies to a passage, not a file: one file may
+hold several.
+_Avoid_: doc type, category, content kind
+
+**Record**:
+A passage nothing can make untrue — it could only have been wrong on the day
+it was written. Dated and append-only; corrected by adding, never by editing.
+_Avoid_: history, log, note
+
+**Standing rule**:
+A passage the product can silently make untrue by moving underneath it. Lives
+beside the check that would notice; a standing rule with no check is a record
+wearing a rule's clothes.
+_Avoid_: rule (bare — collides with acceptance rule), policy, guideline
+
+**Procedure**:
+A passage made untrue by the next person running it and failing. Kept alive
+by use and deleted when nobody runs it; a skill's mode is one.
+_Avoid_: how-to, runbook, workflow (that word belongs to the factory)
+
+**Working note**:
+A passage made untrue by the branch merging. Lives on the branch's issue or
+pull request, never in a file on the default branch.
+_Avoid_: scratch, TODO, WIP doc
+
+**Shelf**:
+Where a passage is kept, decided by when it must enter an agent's context —
+every session, when invoked by name, when searched, or once by link. A
+passage on a costlier shelf than its type needs is the waste the age test
+exists to find.
+_Avoid_: folder, location, storage
+
+**Cadence**:
+What starts a line or a check: a person, now (on demand); something happening
+in the system (on event); or the clock (on schedule). A line holding a
+decision point runs only on demand.
+_Avoid_: trigger, frequency, schedule (names one cadence, not the axis)
 
 ## Briefs and pages
 
