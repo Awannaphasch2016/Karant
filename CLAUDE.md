@@ -1040,6 +1040,52 @@ is what makes per-connection revocation reach a machine nobody can walk over to.
 It FAILS CLOSED: a client that cannot reach Karant stops rather than running
 unsupervised. 0039, 0041.
 
+**A CLOUDFLARE TOKEN HAS TWO KINDS AND TWO VERIFY ENDPOINTS, AND ASKING THE
+WRONG ONE ACCUSES A HEALTHY TOKEN.** Cloudflare issues USER-owned tokens (My
+Profile → API Tokens) and ACCOUNT-owned tokens (Manage Account → Account API
+Tokens, prefix `cfat_`). An account-owned token answers `401 · 1000 Invalid API
+Token` at `/user/tokens/verify` however healthy it is — it is not a user
+resource — and verifies at `/accounts/{id}/tokens/verify`, which answers *"This
+API Token is valid and active"*.
+
+`env-check` asked only the user endpoint, so it printed both of these at once:
+
+```
+FAIL  Cloudflare · token verify          1000 Invalid API Token
+PASS  Cloudflare · Workers AI inference  @cf/baai/bge-m3 embedded · 1024 dims
+```
+
+Two probes, the SAME token string, disagreeing on screen — **and the weaker one
+was believed.** The token was declared dead and a replacement was requested that
+was never needed. The real fault was a missing Workers AI permission on a token
+whose secret never changed, because **editing a token's permissions keeps its
+string**: the fixed token ends in the same four characters as the "dead" one.
+Measured 2026-08-21.
+
+**WHEN TWO PROBES DISAGREE, BELIEVE THE ONE THAT DID THE WORK.** A token that has
+just returned a 1024-dimension embedding is not invalid, whatever a metadata
+endpoint says. `probeCloudflare()` asks the account endpoint first when an
+account id exists, fails only when BOTH refuse, and names which kind answered —
+so a reader shown `1000` knows the ENDPOINT was the question, not the token.
+
+**And the catalogue read it replaced could not have caught any of this.** That
+probe called `ai/models/search` and reported *"token can read the model
+catalogue"* — a read that spends no Neurons, so it answers 200 while the daily
+budget is exhausted and every real embedding is refused 429. It RUNS
+`@cf/baai/bge-m3` now and asserts the vector WIDTH against `chunks.embedding`'s
+`vector(1024)`, and a 429 reports *the token is VALID and the budget is spent*
+rather than as a credential fault. Canaried in three directions — a working
+credential, a bogus one, and the width assertion broken on purpose. The 429
+branch is written and HAS NEVER FIRED, because the budget cannot be exhausted on
+demand; it is not claimed as tested.
+
+**`CLOUDFLARE_API_TOKEN` is the embedding provider's credential, so a bad one is
+not only an ingest failure.** `retrieve.ts` embeds the QUERY, and `search_chunks`
+takes a null embedding and runs lexical-only — so `/ask` keeps answering with its
+dense leg missing against a Thai corpus. It is not silent only because
+`embedError` is carried into the answer's provenance. A credential check that
+reports the wrong verdict here does not stop the product; it degrades it quietly.
+
 **`JWT_SECRET` must never be in `.env.local`.** A symmetric HS256 secret for
 this project can mint `{"role":"service_role"}`, which carries `BYPASSRLS` and
 turns off every policy including the agent cage — *a secret that mints the

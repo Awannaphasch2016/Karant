@@ -50,11 +50,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
 import { WORKFLOW_TYPES, workflowLabelKey, workflowDescKey } from "@/lib/factory/v2-model";
-import { createChain, startChain } from "./actions";
+import { modelsFor } from "@/lib/ai/catalogue";
+import {
+  planNotes, orderByPhase, quoteIsInRequest, MAX_PLAN_LINES,
+} from "@/lib/factory/chain-plan";
+import { createChain, startChain, updateChainPrompt } from "./actions";
 
 type Project = { id: string; name: string };
 
-type PlanRow = { line: string; quote: string; picked: boolean; fromModel: boolean };
+type PlanRow = {
+  line: string; quote: string; picked: boolean; fromModel: boolean;
+  /** A REQUEST. `resolveModel` is the authority -- see ModelSelect below. */
+  model: string;
+};
 
 type PlanResponse = {
   ready?: boolean;
@@ -81,6 +89,44 @@ type ProposeResponse = {
   error?: string;
 };
 
+/*
+  THE MARKER IS ENGLISH IN BOTH INTERFACE LANGUAGES, and it is a structural
+  delimiter rather than prose.
+
+  Three reasons, and none of them is convenience. It has to be findable to be
+  REPLACEABLE -- answering twice must rewrite the block, never stack a second
+  one. A marker that changed when the reader switched language would strand the
+  previous block in the request forever. And this text becomes part of the
+  REQUEST, which CLAUDE.md says is never translated and which section 4.2 quotes
+  verbatim.
+
+  Everything before the marker is the words the client actually wrote, and it
+  stays recoverable for exactly that reason.
+*/
+const CLARIFY_MARKER = "\n\n--- Clarifications (answered at the planning stop) ---\n";
+
+/*
+  WHICH MODELS THIS FORM MAY ASK FOR, and which it asks for unless told otherwise.
+
+  `modelsFor` is the catalogue's own filter, so a model that cannot do text on
+  this component never reaches the dropdown. The catalogue module imports
+  NOTHING, which is what makes it safe to pull into a client component.
+
+  The default is Haiku rather than `factory_v2`'s catalogue default. That is a
+  deliberate divergence and worth stating: measured 2026-08-22, the component
+  default is `openrouter-claude-sonnet-5` and NO `ai_settings` row exists for
+  `factory_v2` at all, so every chain was quietly resolving to the most
+  expensive of the three. A chain is eleven stations per line.
+*/
+const FACTORY_MODELS = modelsFor("factory_v2");
+const DEFAULT_MODEL_ID = "openrouter-claude-haiku-4-5";
+
+/** Idempotent: applying answers twice REWRITES the block rather than stacking. */
+function stripClarifications(text: string): string {
+  const at = text.indexOf(CLARIFY_MARKER);
+  return at === -1 ? text : text.slice(0, at);
+}
+
 export function NewChainForm({ projects }: { projects: Project[] }) {
   const t = useT();
   const router = useRouter();
@@ -93,8 +139,38 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
   const [orgSlug, setOrgSlug] = useState<string | null>(null);
 
   const [rows, setRows] = useState<PlanRow[]>(
-    WORKFLOW_TYPES.map((w) => ({ line: w.id, quote: "", picked: false, fromModel: false })),
+    WORKFLOW_TYPES.map((w) => ({
+    line: w.id, quote: "", picked: false, fromModel: false, model: DEFAULT_MODEL_ID,
+  })),
   );
+
+  /*
+    ANSWERS TO STATION 0's QUESTIONS, and the two prompts that bound staleness.
+
+    `savedPrompt` is what the ROW holds; `readPrompt` is what the last paid read
+    actually extracted from. They differ the moment somebody edits, and section
+    4.4 is why editing has to be possible at all -- a question a person cannot
+    answer is a question that may as well not have been asked.
+  */
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  /** Station 0's model. Separate from the lines: reading is one call, not eleven. */
+  const [readModel, setReadModel] = useState(DEFAULT_MODEL_ID);
+  /*
+    WHAT A PERSON WANTS FROM A LINE THE REQUEST DOES NOT ASK FOR.
+
+    Ticking `documentation` against a request that never mentions documents
+    used to produce `no-justification` at Calculate and nothing else -- a
+    refusal naming a problem and offering no route out of it.
+
+    Karant must not write the justification itself. A generated sentence
+    would be manufactured evidence, and the closing report would later show
+    it as though the request had asked. So the PERSON types what they want,
+    it goes into the request in their words, and the quote is taken from
+    those words -- verbatim by construction rather than by promise.
+  */
+  const [wants, setWants] = useState<Record<string, string>>({});
+  const [savedPrompt, setSavedPrompt] = useState("");
+  const [readPrompt, setReadPrompt] = useState<string | null>(null);
 
   const [plan, setPlan] = useState<PlanResponse | null>(null);
   const [proposal, setProposal] = useState<ProposeResponse | null>(null);
@@ -103,6 +179,54 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
   const [working, setWorking] = useState<"calculate" | "read" | "start" | null>(null);
 
   const picked = useMemo(() => rows.filter((r) => r.picked), [rows]);
+
+  /*
+    THE ORDER IS NOW A THING A PERSON SETS, so it is a thing they can get wrong.
+
+    `rows` IS the order -- top to bottom is the sequence the chain walks -- so
+    there is no second field to drift out of step with the list. `planNotes`
+    reads the same phase ladder `orderByPhase` sorts by, which is why the fix
+    button is guaranteed to silence the warning that offered it.
+
+    A note is NEVER a refusal: chain-plan.ts says going backwards is "worth a
+    second look", not wrong. Planning after documenting is unusual, not invalid,
+    so this warns and offers -- it does not block and does not auto-correct.
+  */
+  const orderNotes = useMemo(
+    () =>
+      planNotes(picked.map((r) => r.line)).filter(
+        (n): n is { kind: "goes-backwards"; from: string; to: string } =>
+          n.kind === "goes-backwards",
+      ),
+    [picked],
+  );
+
+  /** Swap with the nearest PICKED neighbour -- stepping onto an unticked line
+      would look like the button had done nothing. */
+  function movePicked(line: string, dir: -1 | 1) {
+    setRows((c) => {
+      const idx = c.findIndex((r) => r.line === line);
+      if (idx < 0) return c;
+      let j = idx + dir;
+      while (j >= 0 && j < c.length && !c[j].picked) j += dir;
+      if (j < 0 || j >= c.length) return c;
+      const next = [...c];
+      next[idx] = c[j];
+      next[j] = c[idx];
+      return next;
+    });
+  }
+
+  /** Re-order the picked lines down the phase ladder, into the slots they
+      already occupy. An unticked line does not move: it is not in the plan. */
+  function fixOrder() {
+    setRows((c) => {
+      const wanted = orderByPhase(c.filter((r) => r.picked).map((r) => r.line));
+      const byLine = new Map(c.map((r) => [r.line, r]));
+      let w = 0;
+      return c.map((r) => (r.picked ? byLine.get(wanted[w++]) ?? r : r));
+    });
+  }
 
   /**
    * The chain row has to exist before anything can be attributed to it.
@@ -119,6 +243,7 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
     if (!result.ok) { setMessage(result.message); return null; }
     setChainId(result.chainId);
     setOrgSlug(result.orgSlug);
+    setSavedPrompt(prompt.trim());
     return { id: result.chainId, slug: result.orgSlug };
   }
 
@@ -133,6 +258,9 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
           body: JSON.stringify({
             projectId,
             plan: picked.map((r) => ({ line: r.line, quote: r.quote })),
+            /* ADVISORY on this route -- see the note in api/chains/plan. It is
+               here so a bad quote surfaces at Calculate, not at Start. */
+            request: prompt,
           }),
         });
         const body = (await response.json()) as PlanResponse;
@@ -153,14 +281,27 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
       try {
         const chain = await ensureChain();
         if (!chain) return;
+        /*
+          THE EDITED REQUEST IS PERSISTED BEFORE IT IS READ.
+
+          `propose` reads the prompt from the ROW, never from this form. Without
+          this, a re-read after an edit would extract obligations from the words
+          the person had just replaced -- and report them as quoted verbatim.
+        */
+        if (prompt.trim() !== savedPrompt) {
+          const saved = await updateChainPrompt({ chainId: chain.id, prompt });
+          if (!saved.ok) { setMessage(saved.message); return; }
+          setSavedPrompt(prompt.trim());
+        }
         const response = await fetch("/api/chains/propose", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ chainId: chain.id }),
+          body: JSON.stringify({ chainId: chain.id, modelId: readModel }),
         });
         const body = (await response.json()) as ProposeResponse;
         setProposal(body);
         if (body.error) { setMessage(body.error); return; }
+        setReadPrompt(prompt.trim());
         /*
           THE MODEL'S PLAN FILLS THE BOXES; IT DOES NOT REPLACE THEM.
 
@@ -193,7 +334,9 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
         if (!chain) return;
         const result = await startChain({
           chainId: chain.id,
-          plan: picked.map((r) => ({ line: r.line, quote: r.quote })),
+          /* The model travels WITH the line. `api/chains/walk` reads it back out
+             of the stored plan -- it passed `modelId: null` until 2026-08-22. */
+          plan: picked.map((r) => ({ line: r.line, quote: r.quote, model: r.model })),
         });
         if (!result.ok) { setMessage(result.message); return; }
         /*
@@ -218,8 +361,63 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
 
   const canCalculate = Boolean(projectId) && picked.length > 0 && !busy;
   const canRead = Boolean(projectId) && prompt.trim().length > 0 && !busy;
+  /*
+    THE PROPOSAL BELOW IS ABOUT WORDS THAT MAY NO LONGER BE THERE.
+
+    Obligations were quoted verbatim from the request AS READ. Edit it and every
+    quote on screen may no longer appear in it -- `chain-plan.ts` refuses a line
+    that cannot quote the request, so starting would fail at the validator with
+    a message about quotes rather than about the edit that caused it.
+  */
+  const stale = Boolean(proposal) && readPrompt !== null && readPrompt !== prompt.trim();
+  /*
+    ONE COMPOSER, TWO ENTRY POINTS.
+
+    Answers to station 0`s questions and justifications for hand-picked lines
+    are the same thing -- words a person added at the planning stop -- and they
+    share one block. Written by two functions they would CLOBBER each other:
+    the block is rewritten whole every time, so whichever ran last would erase
+    the other`s work with no error and no sign on screen.
+  */
+  function clarificationLines(): string[] {
+    const out: string[] = [];
+    for (const q of proposal?.questions ?? []) {
+      const a = (answers[q.ref] ?? "").trim();
+      if (a) out.push("- " + q.question + " " + a);
+    }
+    for (const r of rows) {
+      const w = (wants[r.line] ?? "").trim();
+      /* The sentence goes in UNLABELLED. Prefixing it with the translated line
+         name would put interface language into the REQUEST, which is the
+         client`s document and is never translated. */
+      if (r.picked && w) out.push("- " + w);
+    }
+    return out;
+  }
+
+  const canApplyAnswers = clarificationLines().length > 0 && !busy;
+
+  function applyAnswers() {
+    const block = clarificationLines();
+    if (!block.length) return;
+    setPrompt(stripClarifications(prompt).trimEnd() + CLARIFY_MARKER + block.join("\n"));
+    /*
+      The quote is set from the SAME string that just entered the request, so
+      `validatePlan`s verbatim test passes by construction. An existing quote is
+      never overwritten -- a model-proposed one is better evidence than a
+      sentence written to satisfy the check.
+    */
+    setRows((c) =>
+      c.map((r) => {
+        const w = (wants[r.line] ?? "").trim();
+        return r.picked && w && !r.quote.trim() ? { ...r, quote: w } : r;
+      }),
+    );
+  }
+
   const canStart =
-    Boolean(projectId) && picked.length > 0 && picked.every((r) => r.quote.trim()) && !busy;
+    Boolean(projectId) && picked.length > 0 && picked.every((r) => r.quote.trim())
+    && !stale && !busy;
 
   return (
     <div className="space-y-6">
@@ -247,14 +445,18 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
           id="chain-prompt"
           className="k-input w-full min-h-32"
           value={prompt}
-          disabled={Boolean(chainId)}
+          /*
+            EDITABLE WHILE PLANNING. It used to lock as soon as the chain ROW
+            existed -- which `readIt` creates -- so the request froze at exactly
+            the moment station 0 raised questions about it.
+          */
           onChange={(e) => setPrompt(e.target.value)}
           placeholder={t("chainsNew.promptPlaceholder")}
         />
         {/* Quoted from, never paraphrased. The person should know that before
             they write it — every obligation below is cut from these words. */}
         <p className="k-muted text-xs mt-2">{t("chainsNew.promptHint")}</p>
-        {chainId && <p className="k-muted text-xs mt-2">{t("chainsNew.promptLocked")}</p>}
+        {chainId && <p className="k-muted text-xs mt-2">{t("chainsNew.promptEditable")}</p>}
       </section>
 
       {/* ------------------------------------------------------ read it (paid) */}
@@ -264,14 +466,30 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
             <h2 className="text-sm font-semibold">{t("chainsNew.readHeading")}</h2>
             <p className="k-muted text-xs mt-1 max-w-xl">{t("chainsNew.readLede")}</p>
           </div>
-          <button type="button" className="k-btn" disabled={!canRead} onClick={readIt}>
+          <button type="button" className="k-btn px-4 py-2 text-sm" disabled={!canRead} onClick={readIt}>
             {working === "read" ? t("chainsNew.reading") : t("chainsNew.readButton")}
           </button>
         </div>
         {/* §13.4 — the control SAYS it costs money, before it is pressed. */}
-        <p className="k-chip k-chip-stale mt-3 inline-block">{t("chainsNew.readCosts")}</p>
+        <div className="mt-3 flex items-center gap-3 flex-wrap">
+          <span className="k-chip k-chip-stale">{t("chainsNew.readCosts")}</span>
+          <ModelSelect
+            value={readModel}
+            onChange={setReadModel}
+            disabled={busy}
+            labelText={t("chainsNew.modelLabel")}
+          />
+        </div>
 
-        {proposal && !proposal.error && <Proposal proposal={proposal} />}
+        {proposal && !proposal.error && (
+          <Proposal
+            proposal={proposal}
+            answers={answers}
+            onAnswer={(ref, value) => setAnswers((c) => ({ ...c, [ref]: value }))}
+            onApply={applyAnswers}
+            canApply={canApplyAnswers}
+          />
+        )}
       </section>
 
       {/* --------------------------------------------------------- the lines */}
@@ -292,6 +510,14 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
                   }
                 />
                 <span className="min-w-0">
+                  {/* WHERE IT SITS IN THE SEQUENCE. Top to bottom IS the order the
+                      chain walks, so the number is read off the list rather than
+                      stored -- there is no second field to fall out of step. */}
+                  {r.picked && (
+                    <span className="k-chip k-chip-ink k-mono mr-2">
+                      {picked.findIndex((p) => p.line === r.line) + 1}
+                    </span>
+                  )}
                   <span className="font-medium">{t(workflowLabelKey(r.line))}</span>
                   {r.fromModel && (
                     <span className="k-chip k-chip-quiet ml-2">{t("chainsNew.proposed")}</span>
@@ -310,14 +536,128 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
                     placeholder={t("chainsNew.quotePlaceholder")}
                     aria-label={t("chainsNew.quoteLabel")}
                   />
+                  {/*
+                    A REFUSAL THAT OFFERS A ROUTE OUT OF ITSELF.
+
+                    Ticking a line the request does not ask for used to produce
+                    `no-justification` at Calculate and nothing more -- a problem
+                    named, with no way forward but to untick.
+
+                    Karant does not write the sentence. A generated justification
+                    is manufactured evidence, and the closing report would show it
+                    as though the request had asked. The person writes it, it goes
+                    into the request in their words, and the quote is cut from
+                    those words.
+                  */}
                   {!r.quote.trim() && (
-                    <p className="k-muted text-xs mt-1">{t("chainsNew.quoteRequired")}</p>
+                    <div
+                      className="mt-1.5 p-2 rounded"
+                      style={{ border: "1px solid var(--stale)" }}
+                    >
+                      <p className="text-xs" style={{ color: "var(--stale)" }}>
+                        {t("chainsNew.lineUnjustified", { line: t(workflowLabelKey(r.line)) })}
+                      </p>
+                      <input
+                        className="k-input w-full text-xs mt-1.5"
+                        value={wants[r.line] ?? ""}
+                        placeholder={t("chainsNew.wantPlaceholder")}
+                        aria-label={t("chainsNew.wantPlaceholder")}
+                        onChange={(e) => setWants((c) => ({ ...c, [r.line]: e.target.value }))}
+                      />
+                      <div className="mt-1.5 flex items-center gap-2 flex-wrap">
+                        <button
+                          type="button"
+                          className="k-btn-ghost text-xs px-3 py-1.5"
+                          disabled={busy || !(wants[r.line] ?? "").trim()}
+                          onClick={applyAnswers}
+                        >
+                          {t("chainsNew.addToRequest")}
+                        </button>
+                        <span className="k-muted text-xs">{t("chainsNew.orUntick")}</span>
+                      </div>
+                    </div>
                   )}
+                  {/*
+                    A TYPED QUOTE THAT IS NOT IN THE REQUEST, said HERE rather
+                    than at Calculate. Same predicate the validator uses, so this
+                    can never disagree with the refusal it is pre-empting.
+                  */}
+                  {r.quote.trim() && !quoteIsInRequest(r.quote, prompt) && (
+                    <p className="text-xs mt-1" style={{ color: "var(--stale)" }}>
+                      {t("chainsNew.quoteNotInRequest")}
+                    </p>
+                  )}
+                  {/* Only for a line that will RUN. An unpicked line spends
+                      nothing, so offering it a model is offering a choice with
+                      no consequence. */}
+                  <div className="mt-1.5 flex items-center gap-3 flex-wrap">
+                    <ModelSelect
+                      value={r.model}
+                      onChange={(id) =>
+                        setRows((c) => c.map((x, j) => (j === i ? { ...x, model: id } : x)))
+                      }
+                      disabled={busy}
+                      labelText={t("chainsNew.modelLabel")}
+                    />
+                    <span className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        className="k-btn-ghost text-xs px-2 py-1"
+                        aria-label={t("chainsNew.moveUp")}
+                        title={t("chainsNew.moveUp")}
+                        disabled={busy || picked[0]?.line === r.line}
+                        onClick={() => movePicked(r.line, -1)}
+                      >
+                        &uarr;
+                      </button>
+                      <button
+                        type="button"
+                        className="k-btn-ghost text-xs px-2 py-1"
+                        aria-label={t("chainsNew.moveDown")}
+                        title={t("chainsNew.moveDown")}
+                        disabled={busy || picked[picked.length - 1]?.line === r.line}
+                        onClick={() => movePicked(r.line, 1)}
+                      >
+                        &darr;
+                      </button>
+                    </span>
+                  </div>
                 </div>
               )}
             </div>
           ))}
         </div>
+        {/*
+          THE ORDER IS WARNED ABOUT, NEVER CORRECTED BEHIND THE PERSON.
+
+          chain-plan.ts calls a backwards step "worth a second look", not wrong
+          -- planning after documenting is unusual, not invalid. So this offers
+          a fix and leaves the choice; auto-sorting would overrule a decision
+          somebody may have made deliberately.
+
+          The button reads the SAME phase ladder the warning does, so pressing it
+          is guaranteed to silence what prompted it. A fix that left the warning
+          standing would cost the reader their trust in both.
+        */}
+        {orderNotes.length > 0 && (
+          <div className="mt-3 flex items-start justify-between gap-3 flex-wrap">
+            <p className="text-xs" style={{ color: "var(--stale)" }}>
+              {t("chainsNew.orderBackwards", {
+                list: orderNotes
+                  .map((n) => t(workflowLabelKey(n.from)) + " → " + t(workflowLabelKey(n.to)))
+                  .join(" · "),
+              })}
+            </p>
+            <button
+              type="button"
+              className="k-btn-ghost text-xs px-3 py-1.5 shrink-0"
+              disabled={busy}
+              onClick={fixOrder}
+            >
+              {t("chainsNew.fixOrder")}
+            </button>
+          </div>
+        )}
       </section>
 
       {/* ------------------------------------------------- calculate (free) */}
@@ -327,7 +667,7 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
             <h2 className="text-sm font-semibold">{t("chainsNew.calculateHeading")}</h2>
             <p className="k-muted text-xs mt-1">{t("chainsNew.calculateFree")}</p>
           </div>
-          <button type="button" className="k-btn" disabled={!canCalculate} onClick={calculate}>
+          <button type="button" className="k-btn px-4 py-2 text-sm" disabled={!canCalculate} onClick={calculate}>
             {working === "calculate" ? t("chainsNew.calculating") : t("chainsNew.calculateButton")}
           </button>
         </div>
@@ -339,8 +679,14 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
       <section className="k-card p-4">
         <h2 className="text-sm font-semibold mb-1">{t("chainsNew.startHeading")}</h2>
         <p className="k-muted text-xs mb-3 max-w-2xl">{t("chainsNew.startLede")}</p>
+        {/* A refusal a person can act on, ABOVE the control it disables. */}
+        {stale && (
+          <p className="text-xs mb-3" style={{ color: "var(--stale)" }}>
+            {t("chainsNew.proposalStale")}
+          </p>
+        )}
         <div className="flex items-center gap-3 flex-wrap">
-          <button type="button" className="k-btn k-btn-primary" disabled={!canStart} onClick={start}>
+          <button type="button" className="k-btn px-4 py-2 text-sm" disabled={!canStart} onClick={start}>
             {working === "start" ? t("chainsNew.starting") : t("chainsNew.startButton")}
           </button>
           <Link href="/chains" className="text-xs underline k-muted">{t("chainsNew.cancel")}</Link>
@@ -356,8 +702,66 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
   );
 }
 
+/**
+ * Which model runs a call.
+ *
+ * What this control sends is a REQUEST, never a wire name. `resolveModel` only
+ * ever returns a model from the catalogue, so an id posted by a browser cannot
+ * reach a vendor: an unrecognised one falls back to the org's `ai_settings` and
+ * then to the component default.
+ *
+ * A HELD model is offered and DISABLED rather than hidden. CHAINS.md answers a
+ * hold with "choose another model, or wait", and a person cannot choose to wait
+ * for something they cannot see.
+ *
+ * Price rides along because section 13.1 is explicit that money leads here --
+ * every ceiling in this product is USD, and across eleven stations a line the
+ * gap between these three decides whether a chain fits its budget.
+ */
+function ModelSelect({
+  value, onChange, disabled, labelText,
+}: {
+  value: string;
+  onChange: (id: string) => void;
+  disabled?: boolean;
+  labelText: string;
+}) {
+  const t = useT();
+  return (
+    <label className="flex items-center gap-2 text-xs flex-wrap">
+      <span className="k-muted shrink-0">{labelText}</span>
+      <select
+        className="k-select text-xs px-2 py-1"
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {FACTORY_MODELS.map((m) => (
+          <option key={m.id} value={m.id} disabled={m.readiness === "not_ready"}>
+            {m.label}
+            {m.pricing
+              ? t("chainsNew.modelPrice", {
+                  inPrice: m.pricing.inPerMTok, outPrice: m.pricing.outPerMTok,
+                })
+              : ""}
+            {m.readiness === "not_ready" ? t("chainsNew.modelHeld") : ""}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** What the model read out of the request. Nothing here is a decision. */
-function Proposal({ proposal }: { proposal: ProposeResponse }) {
+function Proposal({
+  proposal, answers, onAnswer, onApply, canApply,
+}: {
+  proposal: ProposeResponse;
+  answers: Record<string, string>;
+  onAnswer: (ref: string, value: string) => void;
+  onApply: () => void;
+  canApply: boolean;
+}) {
   const t = useT();
   const obligations = proposal.obligations ?? [];
   const questions = proposal.questions ?? [];
@@ -426,11 +830,46 @@ function Proposal({ proposal }: { proposal: ProposeResponse }) {
                 {q.about
                   ? <span className="block k-muted" lang="th">&ldquo;{q.about}&rdquo;</span>
                   : <span className="k-chip k-chip-quiet ml-2">{t("chainsNew.unanchored")}</span>}
+                {/*
+                  THE ANSWER GOES INTO THE REQUEST, NOT BESIDE IT.
+
+                  Section 4.2 refuses any obligation not quoted verbatim from the
+                  request, so an answer stored anywhere else could never BECOME
+                  one. A person would be answering into a void: the stations
+                  would owe it nothing and the closing report could not say it
+                  had been honoured.
+                */}
+                <input
+                  className="k-input w-full mt-1.5 text-xs"
+                  value={answers[q.ref] ?? ""}
+                  placeholder={t("chainsNew.answerPlaceholder")}
+                  aria-label={t("chainsNew.answerPlaceholder")}
+                  onChange={(e) => onAnswer(q.ref, e.target.value)}
+                />
               </li>
             ))}
           </ul>
         )}
       </div>
+
+      {/*
+        ANSWERING IS NEVER REQUIRED. 0067: a chain may legitimately start with
+        questions outstanding, and the closing report exists to say so. This
+        control adds words to the request; it does not gate anything.
+      */}
+      {questions.length > 0 && (
+        <div className="flex items-center gap-3 flex-wrap">
+          <button
+            type="button"
+            className="k-btn-ghost text-xs px-3 py-1.5"
+            disabled={!canApply}
+            onClick={onApply}
+          >
+            {t("chainsNew.answerApply")}
+          </button>
+          <span className="k-muted text-xs">{t("chainsNew.answerHint")}</span>
+        </div>
+      )}
 
       <p className="k-muted text-xs">
         {t("chainsNew.proposalCost", {
@@ -488,10 +927,41 @@ function PlanVerdict({ plan }: { plan: PlanResponse }) {
         </p>
       )}
 
+      {/*
+        THE KIND IS A DISCRIMINANT, NOT A SENTENCE.
+
+        This printed `no-justification: documentation` at a person -- the literal
+        union tag out of chain-plan.ts, and the line id rather than its name.
+        CLAUDE.md's rule is that a data value is not a label and carries a
+        `labelKey` beside it; the kinds are that vocabulary and they had none.
+
+        An UNLISTED kind still prints raw, deliberately: a new problem type is a
+        change in chain-plan.ts, and inventing wording for it would hide that.
+      */}
       {problems.length > 0 && (
         <p className="text-xs" style={{ color: "var(--crit)" }}>
           {t("chainsNew.planProblems", {
-            list: problems.map((p) => (p.line ? `${p.kind}: ${p.line}` : p.kind)).join(" · "),
+            list: problems
+              .map((p) => {
+                const named = p.line ? t(workflowLabelKey(p.line)) : "";
+                switch (p.kind) {
+                  case "no-justification":
+                    return t("chainsNew.problem.noJustification", { line: named });
+                  case "quote-not-in-request":
+                    return t("chainsNew.problem.quoteNotInRequest", { line: named });
+                  case "unknown-line":
+                    return t("chainsNew.problem.unknownLine", { line: p.line ?? "" });
+                  case "duplicate-line":
+                    return t("chainsNew.problem.duplicateLine", { line: named });
+                  case "empty-plan":
+                    return t("chainsNew.problem.emptyPlan");
+                  case "too-long":
+                    return t("chainsNew.problem.tooLong", { max: MAX_PLAN_LINES });
+                  default:
+                    return p.line ? `${p.kind}: ${p.line}` : p.kind;
+                }
+              })
+              .join(" · "),
           })}
         </p>
       )}

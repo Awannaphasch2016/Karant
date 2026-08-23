@@ -1097,6 +1097,8 @@ export async function runStation(input: {
     };
   }
 
+  /* karant:measure -- temporary, see the block below the call. */
+  const measureStartedAt = Date.now();
   const call = await callModel({
     modelId: resolved.model.id,
     system,
@@ -1107,6 +1109,35 @@ export async function runStation(input: {
   if (!call.ok) {
     return { ok: false, message: t("factoryV2.error.stationFailed", { error: call.error }) };
   }
+  /*
+    ------------------------------------------------------------------------
+    TEMPORARY MEASUREMENT INSTRUMENT -- CHAINS.md section 10, row 1.
+    Added 2026-08-22. REMOVE once the number is recorded in the document.
+    Find it with:  grep -rn "karant:measure" src/
+    ------------------------------------------------------------------------
+
+    Section 10 asks for "one Execute station: wall clock, TOKENS OUT, USD", and
+    tokens out is the one this product cannot answer. `usage_ledger.units` is
+    `inputTokens + outputTokens` -- a sum -- and `runs.tokens_out` is a column
+    NOTHING WRITES: it appears only in database.types.ts and reads 0 on every
+    run in the database, including one that spent $0.45.
+
+    So the split exists here, in memory, for the length of this function, and is
+    then discarded. This prints it rather than guessing from the sum.
+
+    A `console.log` and not a ledger row on purpose: the ledger is the billing
+    record and its shape is 0010/0066's, not a scratchpad for a measurement
+    somebody is taking this week.
+  */
+  console.log(
+    "[karant:measure] " + "station=" + input.station + " run=" + input.runId + " line=" + input.workflowId +
+    " model=" + call.model +
+    " in=" + call.inputTokens +
+    " out=" + call.outputTokens +
+    " usd=" + (call.vendorCostUsd ?? 0) +
+    " ms=" + (Date.now() - measureStartedAt),
+  );
+
 
   /*
     Metered even where the vendor reports no price. A row with `usd: 0` and the
@@ -1173,6 +1204,14 @@ export async function runStation(input: {
       /* A refusal here is not the plan failing — the plan is written. It costs
          the matrix, and the reason is put in the note below. */
       if (!reqCall.ok) throw new Error(reqCall.error);
+      /* karant:measure — the plan station bills THREE calls, not one. Counting
+         only the first would under-report tokens out for the whole run. */
+      console.log(
+        "[karant:measure] station=" + input.station + " run=" + input.runId +
+        " call=requirements model=" + reqCall.model +
+        " in=" + reqCall.inputTokens + " out=" + reqCall.outputTokens +
+        " usd=" + (reqCall.vendorCostUsd ?? 0),
+      );
       await recordUsage({
         orgId: run.org_id as string, kind: "generation", vendor: reqCall.provider,
         units: reqCall.inputTokens + reqCall.outputTokens, usd: reqCall.vendorCostUsd ?? 0,
@@ -1215,6 +1254,13 @@ export async function runStation(input: {
           }],
         });
         if (!testCall.ok) throw new Error(testCall.error);
+        /* karant:measure — third billed call on the plan station. */
+        console.log(
+          "[karant:measure] station=" + input.station + " run=" + input.runId +
+          " call=tests model=" + testCall.model +
+          " in=" + testCall.inputTokens + " out=" + testCall.outputTokens +
+          " usd=" + (testCall.vendorCostUsd ?? 0),
+        );
         await recordUsage({
           orgId: run.org_id as string, kind: "generation", vendor: testCall.provider,
           units: testCall.inputTokens + testCall.outputTokens, usd: testCall.vendorCostUsd ?? 0,

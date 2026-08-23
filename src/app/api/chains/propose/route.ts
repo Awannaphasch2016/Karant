@@ -221,6 +221,8 @@ async function propose(request: NextRequest) {
   }
 
   /* --------------------------------------------------------------- the call */
+  /* karant:measure -- temporary, see the block below the call. */
+  const measureStartedAt = Date.now();
   const call = await callModel({
     modelId: resolved.model.id,
     system,
@@ -230,6 +232,35 @@ async function propose(request: NextRequest) {
   if (!call.ok) {
     return NextResponse.json({ error: `The proposal failed: ${call.error}` }, { status: 502 });
   }
+  /*
+    ------------------------------------------------------------------------
+    TEMPORARY MEASUREMENT INSTRUMENT -- CHAINS.md section 10, row 1.
+    Added 2026-08-22. REMOVE once the number is recorded in the document.
+    Find it with:  grep -rn "karant:measure" src/
+    ------------------------------------------------------------------------
+
+    Section 10 asks for "one Execute station: wall clock, TOKENS OUT, USD", and
+    tokens out is the one this product cannot answer. `usage_ledger.units` is
+    `inputTokens + outputTokens` -- a sum -- and `runs.tokens_out` is a column
+    NOTHING WRITES: it appears only in database.types.ts and reads 0 on every
+    run in the database, including one that spent $0.45.
+
+    So the split exists here, in memory, for the length of this function, and is
+    then discarded. This prints it rather than guessing from the sum.
+
+    A `console.log` and not a ledger row on purpose: the ledger is the billing
+    record and its shape is 0010/0066's, not a scratchpad for a measurement
+    somebody is taking this week.
+  */
+  console.log(
+    "[karant:measure] " + "station=0 chain=" + chainId +
+    " model=" + call.model +
+    " in=" + call.inputTokens +
+    " out=" + call.outputTokens +
+    " usd=" + (call.vendorCostUsd ?? 0) +
+    " ms=" + (Date.now() - measureStartedAt),
+  );
+
 
   /*
     METERED BEFORE ANYTHING IS PARSED.
@@ -305,7 +336,10 @@ async function propose(request: NextRequest) {
   */
   const proposedPlan = (parsed.plan ?? [])
     .map((p) => ({ line: String(p?.line ?? ""), quote: String(p?.quote ?? "") }));
-  const planProblems = validatePlan(proposedPlan, known);
+  /* The request comes from the ROW. A model's quote checked against a model's
+     own output would confirm nothing -- the point is whether the words are in
+     what the PERSON wrote. */
+  const planProblems = validatePlan(proposedPlan, known, chain.prompt as string);
 
   const seen = new Set<string>();
   const keptPlan = proposedPlan.filter((p) => {

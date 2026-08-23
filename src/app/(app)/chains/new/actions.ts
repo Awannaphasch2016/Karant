@@ -123,6 +123,73 @@ export async function createChain(input: {
 }
 
 /**
+ * Re-edit the request while the chain is still PLANNING.
+ *
+ * Until 2026-08-22 the request was frozen the instant the chain ROW existed --
+ * and `readIt` creates that row, so the words became immutable at exactly the
+ * moment station 0 raised its questions ABOUT those words. Section 4.4 asks a
+ * person to clarify; the form then gave them nowhere to write the answer.
+ *
+ * ONLY `prompt`, and ONLY while `planning`. After a chain starts, every
+ * obligation on it was quoted verbatim from these words and `chain-plan.ts`
+ * refuses a line that cannot quote the request -- so editing a running chain's
+ * request does not adjust it, it STRANDS its traces.
+ *
+ * `run_chains` carries a table-level UPDATE grant, and RLS CANNOT RESTRICT
+ * COLUMNS -- 0072's whole argument. So what keeps `status`, `position` and
+ * `spend_usd` out of reach here is that this action names one column. That is a
+ * property of this function, not a property of the policy, and a second writer
+ * added later gets none of it for free.
+ */
+export async function updateChainPrompt(input: {
+  chainId: string;
+  prompt: string;
+}): Promise<{ ok: true } | { ok: false; message: string }> {
+  const t = await getT();
+  try {
+    const supabase = await createClient();
+
+    const prompt = input.prompt.trim();
+    if (!prompt) return { ok: false, message: t("chainsNew.error.promptEmpty") };
+    if (prompt.length > 20000) {
+      return { ok: false, message: t("chainsNew.error.promptTooLong", { max: 20000 }) };
+    }
+
+    const { data: chain, error: readError } = await supabase
+      .from("run_chains").select("id, status").eq("id", input.chainId).maybeSingle();
+    if (readError) return { ok: false, message: readError.message };
+    if (!chain) return { ok: false, message: t("chainsNew.error.noChain") };
+    if (chain.status !== "planning") {
+      return { ok: false, message: t("chainsNew.error.alreadyStarted", { status: chain.status as string }) };
+    }
+
+    const { data: updated, error } = await supabase
+      .from("run_chains")
+      .update({ prompt })
+      .eq("id", input.chainId)
+      /*
+        THE STATUS IS RE-ASSERTED IN THE WRITE, not only read above. Between the
+        read and the update somebody may have pressed start, and a request
+        rewritten under a chain that has begun walking is the exact thing the
+        guard exists to prevent.
+      */
+      .eq("status", "planning")
+      /* SELECTED BACK, because an UPDATE that RLS refused returns success with
+         ZERO ROWS -- the shape that let `workflow_artifacts` report deletions it
+         never made. Absence of an error is not evidence of a write. */
+      .select("id");
+
+    if (error) return { ok: false, message: t("chainsNew.error.promptNotSaved", { error: error.message }) };
+    if (!updated || updated.length === 0) {
+      return { ok: false, message: t("chainsNew.error.alreadyStarted", { status: chain.status as string }) };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/**
  * Save the plan a person settled on, and let the chain run.
  *
  * This is the ONE human stop. Everything before it is reversible and free to
@@ -130,8 +197,17 @@ export async function createChain(input: {
  */
 export async function startChain(input: {
   chainId: string;
-  /** Line plus the words that justify it. §4.3 — a line with neither is refused. */
-  plan: { line: string; quote: string }[];
+  /**
+   * Line plus the words that justify it. §4.3 — a line with neither is refused.
+   *
+   * `model` is OPTIONAL and is a REQUEST, not a command. `api/chains/walk` reads
+   * it back out of the stored plan and hands it to `runStation`, which passes it
+   * through `resolveModel` — so an id the catalogue does not know falls back to
+   * the org's `ai_settings` rather than failing the line. `validatePlan` ignores
+   * the field, and `run_chains.plan` is unconstrained jsonb, which is why this
+   * needed no migration.
+   */
+  plan: { line: string; quote: string; model?: string | null }[];
 }): Promise<ActionResult> {
   const t = await getT();
   try {
@@ -145,7 +221,21 @@ export async function startChain(input: {
       it. A rule enforced only on the path somebody happens to take is not
       enforced — the same reason the coverage gate runs in both chain routes.
     */
-    const problems = validatePlan(input.plan, known);
+    /*
+      THE CHAIN IS READ FIRST NOW, because the plan cannot be validated without
+      the request it claims to quote — and the request has to come from the ROW,
+      never from the caller. A quote checked against a request the same caller
+      supplied proves nothing about either.
+    */
+    const { data: chain, error: readError } = await supabase
+      .from("run_chains").select("id, status, prompt").eq("id", input.chainId).maybeSingle();
+    if (readError) return { ok: false, message: readError.message };
+    if (!chain) return { ok: false, message: t("chainsNew.error.noChain") };
+    if (chain.status !== "planning") {
+      return { ok: false, message: t("chainsNew.error.alreadyStarted", { status: chain.status as string }) };
+    }
+
+    const problems = validatePlan(input.plan, known, chain.prompt as string);
     if (problems.length > 0) {
       return {
         ok: false,
@@ -156,14 +246,6 @@ export async function startChain(input: {
     }
     if (input.plan.length > MAX_PLAN_LINES) {
       return { ok: false, message: t("chainsNew.error.planTooLong", { max: MAX_PLAN_LINES }) };
-    }
-
-    const { data: chain, error: readError } = await supabase
-      .from("run_chains").select("id, status").eq("id", input.chainId).maybeSingle();
-    if (readError) return { ok: false, message: readError.message };
-    if (!chain) return { ok: false, message: t("chainsNew.error.noChain") };
-    if (chain.status !== "planning") {
-      return { ok: false, message: t("chainsNew.error.alreadyStarted", { status: chain.status as string }) };
     }
 
     const { data: updated, error } = await supabase

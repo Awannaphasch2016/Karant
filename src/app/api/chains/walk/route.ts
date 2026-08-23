@@ -111,7 +111,7 @@ async function walk(request: NextRequest) {
      that is the correct answer to both. */
   const { data: chain, error: chainError } = await supabase
     .from("run_chains")
-    .select("id, org_id, client_id, project_id, prompt, plan_lines, position, status, budget_usd, spend_usd")
+    .select("id, org_id, client_id, project_id, prompt, plan, plan_lines, position, status, budget_usd, spend_usd")
     .eq("id", chainId)
     .maybeSingle();
   if (chainError) return NextResponse.json({ error: chainError.message }, { status: 500 });
@@ -127,6 +127,31 @@ async function walk(request: NextRequest) {
   const lines = (chain.plan_lines ?? []) as string[];
   if (!lines.length) {
     return NextResponse.json({ error: "This chain has no plan." }, { status: 409 });
+  }
+
+  /*
+    THE PER-LINE MODEL, READ FROM THE PLAN.
+
+    `runStation` was called with `modelId: null` until 2026-08-22, so every
+    station on every line went to `ai_settings` or the catalogue default. A
+    per-line choice stored in the plan would have been read by NOTHING -- the
+    same shape as `inFactory` and `rework_laps`: a setting that exists just
+    enough to look configured. A dropdown wired to it would have been decoration.
+
+    `plan_lines` is the flattened list the CHECK constrains; `plan` is the full
+    entry and is where a model can live at all. It is unconstrained jsonb, so
+    this needed no migration -- and it is also why every field is re-checked
+    here rather than trusted.
+
+    What the plan carries is a REQUEST. `resolveModel` remains the authority:
+    an id it does not recognise falls back to the component default, so a bad
+    value degrades to the org's setting instead of failing the line.
+  */
+  const planModels = new Map<string, string>();
+  for (const entry of (chain.plan ?? []) as { line?: string; model?: unknown }[]) {
+    if (entry && typeof entry.line === "string" && typeof entry.model === "string" && entry.model) {
+      planModels.set(entry.line, entry.model);
+    }
   }
 
   const outcomes: Outcome[] = [];
@@ -278,7 +303,7 @@ async function walk(request: NextRequest) {
       workflowId: line,
       station: step.station,
       brief: chain.prompt as string,
-      modelId: null,
+      modelId: planModels.get(line) ?? null,
       prior: await priorFor(supabase, run.id as string),
     });
 

@@ -818,17 +818,46 @@ async function probeCloudflare() {
   let verified = false;
   if (!cfToken) return skip("Cloudflare · token verify", "CLOUDFLARE_API_TOKEN blank");
   try {
-    const res = await fetch("https://api.cloudflare.com/client/v4/user/tokens/verify", {
-      headers: { Authorization: `Bearer ${cfToken}` },
-    });
-    const body = await res.json().catch(() => ({}));
-    if (body?.success && body?.result?.status === "active") {
-      verified = true;
-      pass("Cloudflare · token verify", `active${body.result.expires_on ? ` · expires ${body.result.expires_on}` : " · no expiry"}`);
-    } else {
-      const msg = body?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || `HTTP ${res.status}`;
-      fail("Cloudflare · token verify", msg);
+    /*
+      TWO KINDS OF TOKEN, TWO ENDPOINTS, AND THE WRONG ONE ACCUSES A HEALTHY TOKEN.
+
+      Cloudflare issues USER-owned tokens (My Profile -> API Tokens) and
+      ACCOUNT-owned tokens (Manage Account -> Account API Tokens, prefix
+      `cfat_`). An account-owned token answers 401 `1000 Invalid API Token` at
+      /user/tokens/verify however healthy it is — it is not a user resource.
+
+      This probe asked ONLY the user endpoint until 2026-08-21, and it reported a
+      live, active, correctly-scoped token as INVALID while the inference probe
+      below embedded 1024 dimensions with the SAME string. The two disagreed on
+      screen and the WRONG one was believed: the token was declared dead and a
+      replacement was requested that was never needed.
+
+      Ask the account endpoint first when an account id exists, and fail only
+      when BOTH refuse. Name which kind answered — a reader who has just been
+      shown 1000 needs to know the ENDPOINT was the question, not the token.
+    */
+    const verifyEndpoints = [];
+    if (cfAccount) {
+      verifyEndpoints.push([`https://api.cloudflare.com/client/v4/accounts/${cfAccount}/tokens/verify`, "account-owned"]);
     }
+    verifyEndpoints.push(["https://api.cloudflare.com/client/v4/user/tokens/verify", "user-owned"]);
+
+    const refusals = [];
+    for (const [url, kind] of verifyEndpoints) {
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${cfToken}` } });
+      const body = await res.json().catch(() => ({}));
+      if (body?.success && body?.result?.status === "active") {
+        verified = true;
+        pass(
+          "Cloudflare · token verify",
+          `active · ${kind}${body.result.expires_on ? ` · expires ${body.result.expires_on}` : " · no expiry"}`,
+        );
+        break;
+      }
+      const msg = body?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || `HTTP ${res.status}`;
+      refusals.push(`${kind}: ${msg}`);
+    }
+    if (!verified) fail("Cloudflare · token verify", refusals.join("\n"));
   } catch (e) {
     skip("Cloudflare · token verify", `network: ${e.message}`);
   }
@@ -901,7 +930,7 @@ async function probeCloudflare() {
         `${msg}\n` +
           (verified
             ? "the token is VALID but carries no Workers AI permission on this account"
-            : "`token verify` failed too — this token is dead, not merely unscoped"),
+            : "`token verify` was refused at BOTH endpoints — suspect the token, not its scope"),
       );
     }
   } catch (e) {

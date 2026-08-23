@@ -93,11 +93,24 @@ async function plan(request: NextRequest) {
   let projectId = "";
   let proposed: { line: string; quote?: string | null }[] = [];
   let modelId: string | null = null;
+  /*
+    ADVISORY ONLY, and named so nobody mistakes it for enforcement.
+
+    This route is FREE and runs before a chain row need exist, so the only
+    request it can see is the one the browser sent -- and checking a caller's
+    quote against a caller's request proves nothing about either. It is here so
+    a person finds out at Calculate rather than at Start.
+
+    `startChain` reads the prompt from the ROW and is where the rule bites.
+    Not named `request`: that identifier is already the Request object.
+  */
+  let requestText: string | null = null;
   try {
     const body = await request.json();
     if (typeof body?.projectId === "string") projectId = body.projectId.trim();
     if (Array.isArray(body?.plan)) proposed = body.plan;
     if (typeof body?.modelId === "string") modelId = body.modelId;
+    if (typeof body?.request === "string") requestText = body.request;
   } catch { /* handled below */ }
   if (!projectId) return NextResponse.json({ error: "projectId is required." }, { status: 400 });
 
@@ -119,7 +132,7 @@ async function plan(request: NextRequest) {
 
   /* ------------------------------------------------------------------ §4.3 */
   const known = WORKFLOW_TYPES.map((w) => w.id);
-  const problems = validatePlan(proposed, known);
+  const problems = validatePlan(proposed, known, requestText);
 
   /*
     NOTES ARE NOT PROBLEMS, and they are returned separately so a caller cannot

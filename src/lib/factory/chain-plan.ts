@@ -48,6 +48,14 @@ export type PlanProblem =
   | { kind: "unknown-line"; line: string }
   | { kind: "no-justification"; line: string }
   | { kind: "duplicate-line"; line: string }
+  /**
+   * The line carries a quote, and the quote is NOT in the request.
+   *
+   * Separate from `no-justification` because they are different mistakes and a
+   * person fixes them differently: one line has nothing behind it, the other has
+   * something that does not check out.
+   */
+  | { kind: "quote-not-in-request"; line: string }
   | { kind: "empty-plan" }
   | { kind: "too-long"; length: number; max: number };
 
@@ -100,9 +108,57 @@ export type ProposedLine = {
  * resubmits, three times, is three paid calls to learn what one answer could
  * have said.
  */
+/**
+ * Normalised for comparison only. NEVER stored.
+ *
+ * DUPLICATED from `chain-obligations.ts` rather than imported, for the reason
+ * that file already gives: both modules are import-free so a check script can
+ * load them through Node's ESM loader, and an import between them would need an
+ * explicit `.ts` extension the app build does not accept.
+ *
+ * NFC and never NFKC. U+0E33 has a compatibility decomposition, so NFKC would
+ * ACCEPT a quote that is not character-for-character in the request -- it
+ * loosens the verbatim claim rather than tightening it. Measured, and recorded
+ * in chain-obligations.ts.
+ */
+function comparable(text: string): string {
+  return text.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/**
+ * Is this quote actually in that request?
+ *
+ * EXPORTED so the form can show the same verdict live that the validator will
+ * reach at Calculate. A screen that computed this with its own copy of the
+ * normaliser could disagree with the refusal it is trying to pre-empt -- the
+ * same reason `orderByPhase` lives beside the `PHASE` table rather than in the
+ * component that offers the fix.
+ *
+ * An empty quote is NOT "in" anything: emptiness is `no-justification`, a
+ * different problem with a different remedy, and returning true here would let
+ * it slip past as satisfied.
+ */
+export function quoteIsInRequest(quote: string | null | undefined, request: string | null | undefined): boolean {
+  if (!quote || !quote.trim()) return false;
+  if (!request || !request.trim()) return false;
+  return comparable(request).includes(comparable(quote));
+}
+
+/**
+ * @param request The request the plan claims to be quoting. OPTIONAL, and the
+ *   optionality is a real distinction rather than convenience.
+ *
+ *   `api/chains/plan` is the FREE advisory route and may run before a chain row
+ *   exists, so it has only what a browser sent it -- checking a client's quote
+ *   against a client's request proves nothing about either. `startChain` reads
+ *   the prompt from the ROW and is where the rule is actually enforced. Omitted,
+ *   the verbatim test does not run and `no-justification` is all that remains,
+ *   which is exactly the behaviour every caller had before 2026-08-22.
+ */
 export function validatePlan(
   proposed: ProposedLine[],
   knownLines: readonly string[],
+  request?: string | null,
 ): PlanProblem[] {
   const problems: PlanProblem[] = [];
   if (proposed.length === 0) return [{ kind: "empty-plan" }];
@@ -114,8 +170,24 @@ export function validatePlan(
   for (const entry of proposed) {
     if (!knownLines.includes(entry.line)) problems.push({ kind: "unknown-line", line: entry.line });
     /* A quote OR a person's deliberate pick. Neither is the refusal. */
-    if (!entry.chosenByHand && (!entry.quote || !entry.quote.trim())) {
-      problems.push({ kind: "no-justification", line: entry.line });
+    if (!entry.chosenByHand) {
+      if (!entry.quote || !entry.quote.trim()) {
+        problems.push({ kind: "no-justification", line: entry.line });
+      } else if (request != null && request.trim()) {
+        /*
+          THE QUOTE IS CHECKED AGAINST THE REQUEST, which it was not until
+          2026-08-22. `validatePlan` was never GIVEN the request, so its only
+          test was that the string was non-empty -- and the quote box on
+          `/chains/new` accepts free text. Anything typed there passed, and the
+          closing report would then present it as justification the request
+          contained. `chain-obligations.ts` had enforced verbatim for
+          obligations the whole time; the plan's own quotes were on the
+          honour system.
+        */
+        if (!quoteIsInRequest(entry.quote, request)) {
+          problems.push({ kind: "quote-not-in-request", line: entry.line });
+        }
+      }
     }
     if (seen.has(entry.line)) problems.push({ kind: "duplicate-line", line: entry.line });
     seen.add(entry.line);
@@ -252,4 +324,33 @@ export function planNotes(lines: string[]): PlanNote[] {
     }
   }
   return notes;
+}
+
+/**
+ * The same lines, re-ordered down the phase ladder.
+ *
+ * THIS READS THE SAME `PHASE` TABLE `planNotes` DOES, and that is the whole
+ * reason it lives here rather than in the form. A "fix the order" button that
+ * sorted by its own copy of the ladder could disagree with the note that
+ * offered it -- and a fix which does not silence the warning that prompted it
+ * is worse than no fix, because the person stops trusting both.
+ *
+ * The sort is STABLE, so lines sharing a phase keep the order a person put them
+ * in. Three lines share phase 3; deciding between `bug_fixing` and
+ * `feature_development` is not something the ladder knows and not something
+ * this function should invent.
+ *
+ * An unknown line sorts LAST and keeps its relative position. The ladder has
+ * nothing to say about it, and placing it would be a judgement the table does
+ * not carry -- `planNotes` already raises `unknown-order` for it separately.
+ */
+export function orderByPhase(lines: readonly string[]): string[] {
+  return lines
+    .map((line, i) => ({ line, i, phase: PHASE[line] }))
+    .sort((a, b) => {
+      const ap = a.phase ?? Number.POSITIVE_INFINITY;
+      const bp = b.phase ?? Number.POSITIVE_INFINITY;
+      return ap === bp ? a.i - b.i : ap - bp;
+    })
+    .map((x) => x.line);
 }
