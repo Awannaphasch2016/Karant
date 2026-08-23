@@ -40,6 +40,8 @@ import {
   modelStations, functionNumber,
 } from "@/lib/factory/v2-model";
 import { stopsFor } from "@/lib/factory/chain-walk";
+import { AdvanceChain } from "./AdvanceChain";
+import { ChainRequest } from "./ChainRequest";
 import type { Obligation, Question } from "@/lib/factory/chain-obligations";
 import { ClosingReport } from "./ClosingReport";
 
@@ -141,8 +143,26 @@ export default async function ChainDetail({ params }: Params) {
   return (
     <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-5xl mx-auto w-full">
       <header className="mb-6">
-        <Link href="/chains" className="text-xs underline k-muted">{t("chains.backToList")}</Link>
-        <h1 className="text-xl font-bold mt-2 leading-snug">{chain.prompt}</h1>
+        {/*
+          THE CONTROL GETS ITS OWN ROW, beside the back link rather than beside
+          the title. Sharing a flex row with the h1 was fine while a request was
+          one sentence; the request became EDITABLE and up to twenty-five lines
+          on the same day, and the button ended up adrift somewhere inside a wall
+          of prose. A control whose position depends on the length of somebody
+          else`s text has no position.
+        */}
+        <div className="flex items-start justify-between gap-4">
+          <Link href="/chains" className="text-xs underline k-muted shrink-0">
+            {t("chains.backToList")}
+          </Link>
+          {/*
+            THE ONLY THING THAT MOVES A CHAIN. §9 Phase 3 chose a person over a
+            background driver; until 2026-08-23 the person had nothing to press
+            and `api/chains/walk` had no caller at all.
+          */}
+          <AdvanceChain chainId={chain.id as string} status={chain.status as string} />
+        </div>
+        <ChainRequest text={chain.prompt as string} />
 
         {/* The roll-up. Money leads; §13.1 — every ceiling here is in USD. */}
         <div className="flex items-center gap-2 flex-wrap mt-3">
@@ -185,7 +205,18 @@ export default async function ChainDetail({ params }: Params) {
               </div>
 
               {!run ? (
-                <p className="k-muted text-xs">{t("chains.lineNotStartedNote")}</p>
+                /*
+                  THE FIRST LINE WAITS FOR NOBODY.
+
+                  One sentence served every unstarted line and said "it begins
+                  when the line before it reaches its last stop" — false for line
+                  one, which has no line before it. It told a person to wait for
+                  something that does not exist, on the exact screen where they
+                  were waiting for a button nobody had built.
+                */
+                <p className="k-muted text-xs">
+                  {t(i === 0 ? "chains.firstLineNotStartedNote" : "chains.lineNotStartedNote")}
+                </p>
               ) : (
                 <table className="w-full text-xs">
                   <thead>

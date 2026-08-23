@@ -1858,7 +1858,13 @@
       "questionsNone": "No questions were raised about this request.",
       "unanchored": "not about anything in the request",
       "answersUnknown": "Nothing records whether these were answered. A chain may be started with questions outstanding, and this one may have been."
-    }
+    },
+    "advance": "Run to the next stop",
+    "advancing": "Running...",
+    "advanceCosts": "Spends money. Runs stations until the next decision.",
+    "firstLineNotStartedNote": "Nothing has run yet. Press run to start the chain.",
+    "seeMore": "See the whole request",
+    "seeLess": "Show less"
   },
   "chainsNew": {
     "title": "Start a chain",
@@ -1920,7 +1926,6 @@
     "answerPlaceholder": "Your answer",
     "answerApply": "Add answers to the request",
     "answerHint": "Type an answer above, then add it. Answers are written into the request itself, so an obligation can quote them. Press read it again to re-extract - that is a paid call.",
-    "proposalStale": "The request changed after the last read. Read it again before starting, or the quotes below may no longer appear in it.",
     "modelLabel": "Model",
     "modelPrice": "  ${inPrice}/${outPrice} per Mtok",
     "modelHeld": "  (held)",
@@ -1929,7 +1934,7 @@
     "moveUp": "Move this line earlier",
     "moveDown": "Move this line later",
     "lineUnjustified": "Your request does not ask for {line}.",
-    "wantPlaceholder": "What do you want from this line? Your words go into the request.",
+    "wantPlaceholder": "e.g. a README covering install, run and build",
     "addToRequest": "Add to the request",
     "orUntick": "or untick this line",
     "quoteNotInRequest": "These words are not in the request. Edit the request, or quote it exactly.",
@@ -1940,7 +1945,10 @@
       "duplicateLine": "{line} appears twice",
       "emptyPlan": "no lines are ticked",
       "tooLong": "more than {max} lines"
-    }
+    },
+    "wantTooThin": "That is not enough for a station to act on. Say what you want produced.",
+    "staleUnread": "You added words station 0 has not read. Read it again - a paid call - or nothing you added can become an obligation.",
+    "staleQuotes": "The request changed, and a quote below no longer appears in it. Read it again before starting."
   },
   "chainLine": {
     "backToChain": "Back to the chain",

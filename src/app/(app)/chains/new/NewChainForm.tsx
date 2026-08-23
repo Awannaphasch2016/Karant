@@ -121,6 +121,36 @@ const CLARIFY_MARKER = "\n\n--- Clarifications (answered at the planning stop) -
 const FACTORY_MODELS = modelsFor("factory_v2");
 const DEFAULT_MODEL_ID = "openrouter-claude-haiku-4-5";
 
+/**
+ * The sentence a line justification puts into the request.
+ *
+ * THE LINE ID IS CARRIED, and the first version did not carry it. Answering the
+ * two boxes produced a request reading "- yes" twice: true, attributable, and
+ * useless to every station downstream. The answers block had kept its question
+ * all along -- this path threw its context away and nobody noticed until a real
+ * request came out hollow.
+ *
+ * The RAW id, not a translated name: the request is the client's document and is
+ * never translated, and `documentation` is the exact token station 0's brief
+ * hands the model when it lists the lines it may name.
+ */
+function justificationSentence(line: string, want: string): string {
+  return line + ": " + want.trim();
+}
+
+/**
+ * Is this too thin to be a requirement?
+ *
+ * A WARNING, never a refusal. "yes" is a real answer to "do you want documents?"
+ * and the person meant it; it just cannot tell a station what to produce, and
+ * the closing report would show it as the justification for a whole line.
+ */
+function tooThinToAct(want: string): boolean {
+  const w = want.trim();
+  if (!w) return false;
+  return w.length < 12 || /^(y|n|yes|no|ok|okay|sure|yep|nope)[.!]?$/i.test(w);
+}
+
 /** Idempotent: applying answers twice REWRITES the block rather than stacking. */
 function stripClarifications(text: string): string {
   const at = text.indexOf(CLARIFY_MARKER);
@@ -362,14 +392,24 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
   const canCalculate = Boolean(projectId) && picked.length > 0 && !busy;
   const canRead = Boolean(projectId) && prompt.trim().length > 0 && !busy;
   /*
-    THE PROPOSAL BELOW IS ABOUT WORDS THAT MAY NO LONGER BE THERE.
+    TWO DIFFERENT FACTS, AND THE FIRST VERSION REPORTED THE WRONG ONE.
 
-    Obligations were quoted verbatim from the request AS READ. Edit it and every
-    quote on screen may no longer appear in it -- `chain-plan.ts` refuses a line
-    that cannot quote the request, so starting would fail at the validator with
-    a message about quotes rather than about the edit that caused it.
+    It said "the quotes below may no longer appear in it" for ANY edit. But
+    "Add to the request" APPENDS -- the original words are untouched -- so every
+    quote taken from the old text is still verbatim, and that sentence is simply
+    false on the path a person is most likely to arrive by. It sends them to
+    inspect quotes that are fine.
+
+    What is actually wrong is that station 0 has NOT READ the new words. Nothing
+    added since the last read can become an obligation, and reporting an absent
+    READING as an absent OBLIGATION is the worst output this product has
+    (0068 exists for that distinction). So it still blocks -- for the true
+    reason, and it says which reason.
   */
   const stale = Boolean(proposal) && readPrompt !== null && readPrompt !== prompt.trim();
+  /** Did the edit actually break a quote, or merely add words nobody has read? */
+  const staleQuotesBroken =
+    stale && picked.some((r) => r.quote.trim() && !quoteIsInRequest(r.quote, prompt));
   /*
     ONE COMPOSER, TWO ENTRY POINTS.
 
@@ -390,7 +430,7 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
       /* The sentence goes in UNLABELLED. Prefixing it with the translated line
          name would put interface language into the REQUEST, which is the
          client`s document and is never translated. */
-      if (r.picked && w) out.push("- " + w);
+      if (r.picked && w) out.push("- " + justificationSentence(r.line, w));
     }
     return out;
   }
@@ -410,7 +450,12 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
     setRows((c) =>
       c.map((r) => {
         const w = (wants[r.line] ?? "").trim();
-        return r.picked && w && !r.quote.trim() ? { ...r, quote: w } : r;
+        /* The quote is the WHOLE sentence, including the line id -- so the
+           closing report shows what the justification was about, not a bare
+           fragment. Still verbatim: this exact string just entered the request. */
+        return r.picked && w && !r.quote.trim()
+          ? { ...r, quote: justificationSentence(r.line, w) }
+          : r;
       }),
     );
   }
@@ -441,9 +486,13 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
         <label className="block text-sm font-semibold mb-2" htmlFor="chain-prompt">
           {t("chainsNew.promptLabel")}
         </label>
+        {/* `rows` rather than a min-height: the request is prose, and 25 LINES
+            is the thing being asked for -- a pixel height only approximates it,
+            and stops approximating it the moment the font changes. */}
         <textarea
           id="chain-prompt"
-          className="k-input w-full min-h-32"
+          rows={25}
+          className="k-input w-full leading-relaxed"
           value={prompt}
           /*
             EDITABLE WHILE PLANNING. It used to lock as soon as the chain ROW
@@ -564,6 +613,13 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
                         aria-label={t("chainsNew.wantPlaceholder")}
                         onChange={(e) => setWants((c) => ({ ...c, [r.line]: e.target.value }))}
                       />
+                      {/* Warned, never blocked. The person may genuinely mean a
+                          one-word answer, and it is their request. */}
+                      {tooThinToAct(wants[r.line] ?? "") && (
+                        <p className="text-xs mt-1" style={{ color: "var(--stale)" }}>
+                          {t("chainsNew.wantTooThin")}
+                        </p>
+                      )}
                       <div className="mt-1.5 flex items-center gap-2 flex-wrap">
                         <button
                           type="button"
@@ -682,7 +738,7 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
         {/* A refusal a person can act on, ABOVE the control it disables. */}
         {stale && (
           <p className="text-xs mb-3" style={{ color: "var(--stale)" }}>
-            {t("chainsNew.proposalStale")}
+            {t(staleQuotesBroken ? "chainsNew.staleQuotes" : "chainsNew.staleUnread")}
           </p>
         )}
         <div className="flex items-center gap-3 flex-wrap">
