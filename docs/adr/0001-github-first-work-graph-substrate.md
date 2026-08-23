@@ -13,7 +13,7 @@ the target OS out of the box. We chose GitHub-first because the custom surface
 it leaves is the part we would keep custom anywhere (the #25 person-verb
 rules), the graph stays beside the code and the already-authenticated agents,
 and GitHub's native issue dependencies (GA 2025-08) erased half the original
-build cost. Full comparison: `prompt/karant-work-graph-substrates.src.html`.
+build cost. Full comparison: `docs/diagrams/karant-work-graph-substrates.src.html`.
 
 "We'll know when to migrate" was rejected as untestable. Four written
 triggers replace it — repeated plumbing breakage, a notification failure

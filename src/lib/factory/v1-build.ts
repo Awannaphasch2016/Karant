@@ -41,7 +41,7 @@ import { buildLocally, buildAvailability } from "@/lib/factory/local-build";
  * container and `local-build.ts` applies it.
  *
  * On Vercel this refuses outright and says why — read-only filesystem, no npm,
- * seconds of runtime. `prompt/RUNNER.md` keeps the isolated design for anybody
+ * seconds of runtime. `docs/spec/RUNNER.md` keeps the isolated design for anybody
  * who needs generated code that cannot reach their filesystem.
  */
 

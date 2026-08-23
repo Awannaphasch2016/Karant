@@ -22,7 +22,7 @@ import { BUNDLE_SYSTEM, validateBundle, danglingReferences, externalReferences, 
  * ONE PRESS, ONE STAGE, ONE REQUEST
  * ---------------------------------------------------------------------------
  *
- * `prompt/FACTORY.md` §5: advancement is user-triggered. There is no cron and
+ * `docs/spec/FACTORY.md` §5: advancement is user-triggered. There is no cron and
  * no daemon — Vercel has neither a filesystem nor a subprocess, so a person
  * pressing Continue IS the engine. That is also how this dodges the platform's
  * duration limit, exactly as the ingest drain does: each press does the work of
@@ -592,7 +592,7 @@ export async function runStage(input: {
 
         Then, WHEN THE PROJECT HAS A CORPUS, this traces what the documents
         oblige and writes an acceptance test for each obligation. That is
-        `prompt/RUNNER.md` step 1, and it is the half of "can Karant build
+        `docs/spec/RUNNER.md` step 1, and it is the half of "can Karant build
         software" that needs no execution environment: a clause -> requirement
         -> test chain is what an acceptance review actually asks for, and a
         person can run the tests today.
@@ -672,7 +672,7 @@ export async function runStage(input: {
         A vanilla HTML/CSS/JS application has no build step and no dependencies:
         the reader opens `index.html` and it works. The runtime is their own
         browser, which is not Karant executing anything — so a working
-        calculator is reachable while `prompt/RUNNER.md` steps 2-6 are unbuilt.
+        calculator is reachable while `docs/spec/RUNNER.md` steps 2-6 are unbuilt.
 
         It stops where a build step begins. React, a bundler, `npm install`, a
         test suite: those need something to RUN, and this does not pretend to.

@@ -35,7 +35,7 @@ import { esc, DOC_STYLE, mermaidScripts } from "./doc-style.ts";
  * which is the single worst thing a build plan could contain.
  *
  * ---------------------------------------------------------------------------
- * WHY IT LOOKS LIKE `prompt/karant-flow.html`
+ * WHY IT LOOKS LIKE `docs/diagrams/karant-flow.html`
  * ---------------------------------------------------------------------------
  *
  * Because that is the standard this output is measured against: a document

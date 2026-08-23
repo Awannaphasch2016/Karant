@@ -1,11 +1,11 @@
 ---
 name: karant-sprint
-description: Run one Karant Phase 1 sprint end to end — orient, plan, build, then verify every acceptance criterion by actually executing it. Trigger when asked to start, continue, resume or close a sprint (S0–S6), when asked "what's next" on Karant, when asked to check whether a sprint is done, or when handed a criterion from prompt/SPRINTS.md to satisfy. Also trigger before writing ingest, retrieval, citation or RLS code in this repo, because the Thai and isolation rules fail silently.
+description: Run one Karant Phase 1 sprint end to end — orient, plan, build, then verify every acceptance criterion by actually executing it. Trigger when asked to start, continue, resume or close a sprint (S0–S6), when asked "what's next" on Karant, when asked to check whether a sprint is done, or when handed a criterion from docs/spec/SPRINTS.md to satisfy. Also trigger before writing ingest, retrieval, citation or RLS code in this repo, because the Thai and isolation rules fail silently.
 ---
 
 # Running a Karant sprint
 
-`prompt/SPRINTS.md` is the execution order. `prompt/PHASE-1.md` is why. `CLAUDE.md`
+`docs/spec/SPRINTS.md` is the execution order. `docs/spec/PHASE-1.md` is why. `CLAUDE.md`
 is the rules that apply regardless of sprint. Read the sprint before writing code —
 every sprint has a "cut first if late" line and criteria that are not obvious.
 

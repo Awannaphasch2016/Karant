@@ -21,14 +21,14 @@ output this system can produce, so it never has two answer states. It has three:
 ## Status — 2026-08-06
 
 Phase 1, end of S8. **112 of 121 acceptance boxes** at the end of S6; S7 and S8
-added since and are recorded in `prompt/SPRINTS.md`. Everything that makes this
+added since and are recorded in `docs/spec/SPRINTS.md`. Everything that makes this
 a product is built and tested against the real corpus. **Nothing is deployed to
 production** — `karant-prod` does not exist, by choice.
 
 **Nine boxes remain and none is blocked on code that can be written and
 verified today.** Five wait on an Azure Document Intelligence subscription, one
 on documents nobody uploaded, one on a production project, two on a few minutes
-of clicking. See `prompt/SPRINTS.md` for each, with its evidence.
+of clicking. See `docs/spec/SPRINTS.md` for each, with its evidence.
 
 | | |
 |---|---|
@@ -58,8 +58,8 @@ Fixing that needs Azure DI, which returns polygons. `src/lib/ai/azure-docintel.t
 is a complete client and **no file imports it**; it needs credentials *and*
 wiring.
 
-`prompt/SPRINTS.md` is the execution order and records what was measured.
-`prompt/PHASE-1.md` is the reference spec and records why.
+`docs/spec/SPRINTS.md` is the execution order and records what was measured.
+`docs/spec/PHASE-1.md` is the reference spec and records why.
 
 ---
 
@@ -363,9 +363,9 @@ Two things Vercel needs before any of this works:
 ## Layout
 
 ```
-prompt/SPRINTS.md          execution order — what is next, and what was measured
-prompt/PHASE-1.md          reference spec — why each decision went that way
-prompt/karant-flow.html    the same thing as diagrams, including C4
+docs/spec/SPRINTS.md          execution order — what is next, and what was measured
+docs/spec/PHASE-1.md          reference spec — why each decision went that way
+docs/diagrams/karant-flow.src.html  the same thing as diagrams, including C4 (built on demand)
 CLAUDE.md                  operating rules, always loaded
 
 supabase/migrations/       0001 init · 0002 search · 0003 roles

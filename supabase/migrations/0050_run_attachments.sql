@@ -17,7 +17,7 @@
 -- evidence with a resolvable citation. An attachment is none of those things.
 -- It is context a person handed to one run, and it must never become something
 -- `cite.ts` can quote back as though a client had written it — the same rule
--- `prompt/FACTORY.md` §9 states for factory output, arriving from the other
+-- `docs/spec/FACTORY.md` §9 states for factory output, arriving from the other
 -- direction.
 --
 -- So: run-scoped, never chunked, never embedded, never retrieved. It reaches a
@@ -99,7 +99,7 @@ create policy run_attachments_cage on run_attachments
   with check (not is_agent() or (org_id = agent_org() and run_id = agent_run()));
 
 /* A runner never sees a brief, let alone the files attached to one. Only the
-   generated code crosses to it (prompt/RUNNER.md §6), and that rule is what
+   generated code crosses to it (docs/spec/RUNNER.md §6), and that rule is what
    closes the NDA question for the sandbox transport. */
 create policy run_attachments_not_runner on run_attachments
   as restrictive for all to authenticated
@@ -133,4 +133,4 @@ alter table run_events add constraint run_events_type_check check (type in (
 comment on table run_attachments is
   'Files a person attached to ONE run''s brief. Never chunked, never embedded, '
   'never retrieved, and never quotable as evidence — that is what `documents` '
-  'is for. prompt/FACTORY.md §9, from the other direction.';
+  'is for. docs/spec/FACTORY.md §9, from the other direction.';

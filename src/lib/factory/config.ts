@@ -5,7 +5,7 @@
  * ROWS · STATIONS · GATES — AND WHICH ONE CARRIES AUTHORITY
  * ---------------------------------------------------------------------------
  *
- * `prompt/FACTORY.md` §2 is the reference. In short:
+ * `docs/spec/FACTORY.md` §2 is the reference. In short:
  *
  *   PRODUCTION LINES  `runs.workflow_row`     6 values   a label
  *   STATIONS          `runs.current_function` 1–11       a label, explicitly

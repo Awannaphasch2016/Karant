@@ -6,7 +6,7 @@
  * ---------------------------------------------------------------------------
  *
  * `src/lib/ingest/zip.ts` READS archives and has since S2. Nothing in the
- * codebase wrote one, which is why `prompt/FACTORY.md` §7 put `.docx` in the
+ * codebase wrote one, which is why `docs/spec/FACTORY.md` §7 put `.docx` in the
  * "needs a ZIP writer" tier — an OOXML file is a ZIP of XML, so this module is
  * the missing half of that too. It is not throwaway work for the download
  * button.

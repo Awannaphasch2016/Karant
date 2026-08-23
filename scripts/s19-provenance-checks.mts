@@ -5,7 +5,7 @@
  * WHAT THIS IS PROVING, AND WHY READING THE MIGRATION IS NOT ENOUGH
  * ---------------------------------------------------------------------------
  *
- * `prompt/FACTORY.md` §9 called this the sharpest risk in that document: a
+ * `docs/spec/FACTORY.md` §9 called this the sharpest risk in that document: a
  * factory artifact is a document, documents get uploaded, and once ingested
  * `cite.ts` will quote it back as a source indistinguishable from a clause in a
  * client's TOR. `0061` closes it with a statement trigger on `chunks`.

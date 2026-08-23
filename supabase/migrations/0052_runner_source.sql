@@ -1,7 +1,7 @@
 -- ============================================================================
 -- 0052 — HANDING A RUNNER ITS ONE ARCHIVE
 --
--- `prompt/RUNNER.md` §6: the runner receives a job id, a signed URL to ONE
+-- `docs/spec/RUNNER.md` §6: the runner receives a job id, a signed URL to ONE
 -- archive, and somewhere to put a log. Nothing else. Not the corpus, not a
 -- Supabase key, not an R2 key, not a model key.
 --
@@ -76,6 +76,6 @@ grant execute on function runner_job_source(uuid) to authenticated;
 comment on function runner_job_source(uuid) is
   'The object key of a claimed job''s archive, for /api/runner/source to sign. '
   'Authorisation lives here so the route holds no policy it could be talked '
-  'into widening. prompt/RUNNER.md §6.';
+  'into widening. docs/spec/RUNNER.md §6.';
 
 select karant_lock_down_routines();

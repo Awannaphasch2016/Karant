@@ -3,7 +3,7 @@
 How Karant comes to know whether generated code actually runs — without ever
 running it.
 
-**Nothing in this file is built.** `prompt/FACTORY.md` documents live code;
+**Nothing in this file is built.** `docs/spec/FACTORY.md` documents live code;
 this one is a design for review. Every schema fragment is a draft.
 
 ---
@@ -473,7 +473,7 @@ downgrade of the other**, and the interface must not present B as the easy path
 
 This document originally routed generated tests into `test_cases` and
 `traceability`, because those tables already carry `result`, `tor_clauses` and
-`test_ref`. **That was wrong**, and the reason is `prompt/FACTORY.md` §9
+`test_ref`. **That was wrong**, and the reason is `docs/spec/FACTORY.md` §9
 arriving through a different door.
 
 Those tables hold what the **corpus** says: `write_test_cases()` populates them

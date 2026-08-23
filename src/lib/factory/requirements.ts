@@ -20,7 +20,7 @@ import type { BlueprintRequirement } from "@/lib/answer/blueprint";
  * A TEST IS DERIVED FROM A REQUIREMENT, NEVER FROM THE CORPUS DIRECTLY
  * ---------------------------------------------------------------------------
  *
- * `prompt/RUNNER.md` §1: the sentence that wins an acceptance review is "clause
+ * `docs/spec/RUNNER.md` §1: the sentence that wins an acceptance review is "clause
  * 4.2.1 is satisfied — here is the test derived from it". That chain only holds
  * if every test has a requirement above it, and every requirement has a quote
  * above that. A test generated straight from the passages would look identical

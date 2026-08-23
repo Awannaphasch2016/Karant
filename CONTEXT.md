@@ -2,7 +2,7 @@
 
 The vocabulary Anak, Nordize, and the agents use to talk about work and its
 coordination. Product/domain terms (chunks, citations, the answer contract)
-live in `CLAUDE.md`, `prompt/PHASE-1.md` and `prompt/FACTORY.md` — this file
+live in `CLAUDE.md`, `docs/spec/PHASE-1.md` and `docs/spec/FACTORY.md` — this file
 supplements them and never restates them. A term whose full definition has an
 authoritative home gets one line here plus the pointer.
 
@@ -296,7 +296,7 @@ criteria already agreed — the opposite of silently continuing.
 ## The factory
 
 Vocabulary that arrived with the `origin/main` merge (2026-08-16). Full
-definitions live in `prompt/FACTORY.md`; these are the one-liners plus the
+definitions live in `docs/spec/FACTORY.md`; these are the one-liners plus the
 pointer, and the collisions.
 
 **The two factories**:
