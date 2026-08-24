@@ -1,0 +1,505 @@
+<title>Karant — Factory V2 — Extension guide</title>
+
+<style>
+  :root {
+    --ink:#0E1D21; --ink-2:#26383D; --muted:#5F7377; --line:#D6DEDE;
+    --ground:#F4F7F6; --card:#FFFFFF; --accent:#0C6B6D; --accent-dim:#E2EFEE;
+    --amber:#9A5B00; --amber-dim:#FBF0DC; --red:#9E362B; --red-dim:#FAE7E4;
+    --green:#2C6449; --green-dim:#E2F0E8;
+    --sans:"Sarabun","Leelawadee UI","Noto Sans Thai","Segoe UI",system-ui,sans-serif;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink:#E8EFEE; --ink-2:#B9C9C8; --muted:#83999C; --line:#2A3B3E;
+      --ground:#0B1618; --card:#101F22; --accent:#4FBDB6; --accent-dim:#10312F;
+      --amber:#D99A3C; --amber-dim:#2E2312; --red:#E08277; --red-dim:#331915;
+      --green:#6FBF95; --green-dim:#12291F;
+    }
+  }
+  :root[data-theme="dark"]{--ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;--ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;--amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;--green:#6FBF95;--green-dim:#12291F;}
+  :root[data-theme="light"]{--ink:#0E1D21;--ink-2:#26383D;--muted:#5F7377;--line:#D6DEDE;--ground:#F4F7F6;--card:#FFFFFF;--accent:#0C6B6D;--accent-dim:#E2EFEE;--amber:#9A5B00;--amber-dim:#FBF0DC;--red:#9E362B;--red-dim:#FAE7E4;--green:#2C6449;--green-dim:#E2F0E8;}
+
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.7;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1120px;margin:0 auto;padding:4rem 1.5rem 6rem;}
+
+  .mast{border-bottom:2px solid var(--ink);padding-bottom:1.5rem;margin-bottom:3rem;}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.9rem;}
+  h1{font-size:clamp(2rem,4.4vw,3rem);line-height:1.12;font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin-bottom:.6rem;}
+  .sub{color:var(--muted);max-width:62ch;font-size:1rem;}
+
+  section{margin-top:4.5rem;}
+  h2{font-size:1.55rem;font-weight:700;letter-spacing:-.01em;padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.4rem;display:flex;align-items:baseline;gap:.75rem;text-wrap:balance;}
+  h2 .num{font-family:var(--mono);font-size:.78rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:.1rem .4rem;letter-spacing:.04em;flex:none;}
+  .lede{color:var(--muted);max-width:70ch;margin:.9rem 0 2rem;}
+  h3{font-size:1.08rem;font-weight:700;margin:2.4rem 0 .9rem;letter-spacing:-.005em;}
+
+  .rail{display:flex;flex-direction:column;gap:.5rem;}
+  .stage{display:grid;grid-template-columns:3.1rem 1fr;gap:1.1rem;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.05rem 1.15rem;}
+  .stage.gate{border-left:3px solid var(--amber);}
+  .stage.fail{border-left:3px solid var(--red);}
+  .stage.done{border-left:3px solid var(--green);}
+  .stage.key{border-left:3px solid var(--accent);}
+  .sn{font-family:var(--mono);font-size:.82rem;font-weight:600;color:var(--muted);padding-top:.12rem;font-variant-numeric:tabular-nums;}
+  .st{font-weight:700;margin-bottom:.3rem;}
+  .sd{color:var(--ink-2);font-size:.95rem;}
+  .sd code,.inline{font-family:var(--mono);font-size:.84em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.05em .35em;}
+  .who{display:inline-block;font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:var(--accent-dim);border-radius:3px;padding:.12rem .45rem;margin-left:.5rem;vertical-align:1px;}
+  .note{margin-top:.6rem;padding:.55rem .75rem;border-radius:3px;font-size:.89rem;line-height:1.6;}
+  .note{position:relative;padding-left:2.1rem;}
+  .note::before{position:absolute;left:.7rem;top:.5rem;font-weight:700;font-size:.95em;}
+  .note.warn{background:var(--amber-dim);color:var(--ink);border-left:2px solid var(--amber);}
+  .note.warn::before{content:"!";color:var(--amber);}
+  .note.bad{background:var(--red-dim);color:var(--ink);border-left:2px solid var(--red);}
+  .note.bad::before{content:"\00d7";color:var(--red);}
+  .note.ok{background:var(--green-dim);color:var(--ink);border-left:2px solid var(--green);}
+  .note.ok::before{content:"\2713";color:var(--green);}
+  .note b{font-weight:700;}
+
+  .phase{display:flex;align-items:center;gap:1rem;margin:1.6rem 0 1rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);}
+  .phase::before,.phase::after{content:"";height:1px;background:var(--accent);opacity:.4;flex:1;}
+
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem 1rem;overflow-x:auto;margin:1.5rem 0;}
+  .diagram pre.mermaid{background:transparent;border:0;margin:0;}
+
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:1.2rem 0;background:var(--card);}
+  table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:560px;}
+  th,td{text-align:left;padding:.62rem .85rem;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:0;}
+  td code{font-family:var(--mono);font-size:.85em;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:.45rem;margin:1.1rem 0;}
+  .chip{font-family:var(--mono);font-size:.74rem;padding:.22rem .55rem;border-radius:3px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);white-space:nowrap;}
+  .chip.a{border-color:var(--accent);color:var(--accent);background:var(--accent-dim);}
+  .chip.g{border-color:var(--green);color:var(--green);background:var(--green-dim);}
+  .chip.r{border-color:var(--red);color:var(--red);background:var(--red-dim);}
+  .chip.w{border-color:var(--amber);color:var(--amber);background:var(--amber-dim);}
+
+  pre.code{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;padding:1rem 1.1rem;overflow-x:auto;font-family:var(--mono);font-size:.82rem;line-height:1.65;color:var(--ink-2);}
+
+  .astates{display:grid;gap:.7rem;margin:1.2rem 0;}
+  @media (min-width:760px){.astates{grid-template-columns:repeat(3,1fr);}}
+  .as{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1rem;}
+  .as .lbl{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.5rem;}
+  .as.s1{border-top:3px solid var(--green);} .as.s1 .lbl{color:var(--green);}
+  .as.s2{border-top:3px solid var(--amber);} .as.s2 .lbl{color:var(--amber);}
+  .as.s3{border-top:3px solid var(--red);}   .as.s3 .lbl{color:var(--red);}
+  .as p{font-size:.93rem;color:var(--ink-2);}
+  .as .ex{font-size:.88rem;color:var(--muted);margin-top:.5rem;font-style:italic;}
+
+  ul.tight{padding-left:1.15rem;}
+  ul.tight li{margin:.35rem 0;color:var(--ink-2);font-size:.95rem;}
+  strong{font-weight:700;color:var(--ink);}
+  a{color:var(--accent);}
+  hr.soft{border:0;border-top:1px solid var(--line);margin:3rem 0 0;}
+
+  @media print {
+    :root{--ground:#fff;--card:#fff;--ink:#000;--ink-2:#222;--muted:#555;--line:#bbb;}
+    .wrap{max-width:none;padding:0;}
+    section{break-inside:auto;}
+    .stage,.as,.diagram,.tw,pre.code{break-inside:avoid;}
+    h2,h3{break-after:avoid;}
+    .diagram{overflow:visible;}
+    .tw{overflow:visible;}
+    a::after{content:" (" attr(href) ")";font-size:.8em;color:#555;}
+  }
+  .foot{color:var(--muted);font-size:.88rem;margin-top:1.2rem;}
+</style>
+
+<div class="wrap">
+
+  <header class="mast">
+    <div class="eyebrow">Karant · Factory V2 · Extension guide</div>
+    <h1>How to change what a workflow does</h1>
+    <p class="sub">There is no npm package and there will not be one. What exists instead is a small, typed, in-repo surface with three extension tiers — and a set of things that are deliberately not extensible, each for a reason you would want to know before working around it.</p>
+  </header>
+
+  <section>
+    <h2><span class="num">00</span> Start here: what “SDK” means in this repository</h2>
+
+    <div class="note bad">
+      <b>Not a published package.</b> Karant is privately licensed.
+      <code>mcp/package.json</code> already carries <code>"private": true</code>, and
+      <code>libnpmpublish</code> throws <code>EPRIVATE</code> before any network call.
+      <code>npm unpublish</code> is heavily restricted after 72 hours, so publishing is close to
+      irreversible. Anything we build is in-repo.
+      <br><br>
+      Note also that <code>npm publish --dry-run</code> <b>exits 0 and prints a success line</b> —
+      it never reaches the code that refuses. Anybody checking the guard that way will conclude
+      it does nothing.
+    </div>
+
+    <p>“Switch the logic of each workflow” resolves to three different asks. They have three different answers, and the useful first step is deciding which one you mean.</p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>tier</th><th>what it changes</th><th>status</th></tr></thead>
+        <tbody>
+          <tr><td><b>1 · Declarative</b></td><td>which stations a line walks, where it stops, what each station is told</td><td><b>available today.</b> Edit data in one file, sometimes plus a migration</td></tr>
+          <tr><td><b>2 · Structural</b></td><td>a new station behaviour, a new checker rule, a new output format</td><td><b>available, with contracts.</b> Typed seams, listed in §03</td></tr>
+          <tr><td><b>3 · Runtime plugins</b></td><td>third-party code loaded into a station at run time</td><td><b>not built, on purpose.</b> §06 gives the three architectural reasons</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note ok">
+      <b>Almost everything anybody actually wants is tier 1.</b> Before writing a plugin
+      mechanism, check whether the change is four lines of data in
+      <code>src/lib/factory/v2-model.ts</code>. It usually is.
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">01</span> The one file that defines a workflow</h2>
+    <p class="lede"><code>src/lib/factory/v2-model.ts</code>. Everything about what a production line <i>is</i> lives here, including the prompts — they were moved in from the actions file on 2026-08-10 so that one file answers both halves of the question.</p>
+
+<pre class="code">export type WorkflowType = {
+  id: string;          // must match runs.workflow_row's CHECK
+  uses: number[];      // station numbers, ascending — the SEQUENCE it runs
+  inFactory: boolean;  // does the live CHECK already accept this id?
+  decisions: { id: string; at: FunctionId }[];
+};</pre>
+
+    <p>A line is one object in <code>WORKFLOW_TYPES</code>. There are ten. Nothing else in the codebase decides what a line does.</p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>export</th><th>kind</th><th>you will touch it when…</th></tr></thead>
+        <tbody>
+          <tr><td><code>WORKFLOW_TYPES</code></td><td>data</td><td>adding or changing a line</td></tr>
+          <tr><td><code>STATION_BRIEF</code></td><td>data</td><td>changing what a station is asked to do</td></tr>
+          <tr><td><code>STATION_SYSTEM</code></td><td>data</td><td>changing the rules every prose station obeys</td></tr>
+          <tr><td><code>EXECUTE_SYSTEM</code></td><td>data</td><td>changing how the build station loops</td></tr>
+          <tr><td><code>modelStations(line)</code></td><td>fn</td><td>changing which stations cost money</td></tr>
+          <tr><td><code>FUNCTION_IDS</code>, <code>functionNumber()</code></td><td>data · fn</td><td>almost never — these are <code>runs.current_function</code></td></tr>
+          <tr><td><code>gateForStation()</code></td><td>fn</td><td>changing where artifacts land in <code>workflow_artifacts.stage</code></td></tr>
+          <tr><td><code>V2_SOURCE</code>, <code>DELIVERABLE_STAGE</code>, <code>ARCHIVE_STAGE</code></td><td>const</td><td>never, ideally</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note warn">
+      <b><code>STATION_BRIEF</code> is keyed by STATION, not by line.</b> All ten lines share the
+      same Interpret. This is the single most likely thing for you to want to change — read §05
+      before you do, because the obvious fix is the wrong one.
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">02</span> Tier 1 — the recipes</h2>
+
+    <h3>Change where a line stops, or which stations it uses</h3>
+    <p>Edit the object. That is the whole change — <b>unless you introduce a new decision id</b>, which needs the migration in the next recipe.</p>
+
+    <div class="note bad">
+      <b>Every <code>decisions[].at</code> must be a station the line actually uses.</b> An
+      unreachable decision point is worse than none: the run walks past a stop that the interface
+      has already promised a person.
+    </div>
+
+    <h3>Add a production line</h3>
+
+    <div class="rail">
+      <div class="stage key">
+        <div class="sn">1</div>
+        <div><div class="st">Add the object, with <code>inFactory: false</code></div>
+        <div class="sd">It renders and can be walked immediately. <code>inFactory</code> is the honest flag for “the database does not accept this id yet”.</div></div>
+      </div>
+      <div class="stage gate">
+        <div class="sn">2</div>
+        <div><div class="st">Write a migration widening two CHECKs <span class="who">database</span></div>
+        <div class="sd"><code>runs.workflow_row</code> — last widened in <code>0055</code>, six values to ten.
+        <br><code>asks.decision_point</code> — <code>0060</code>, twenty-nine compound
+        <code>&lt;line&gt;.&lt;decision&gt;</code> values.
+        <br>If the migration creates any routine it must end with
+        <code>select karant_lock_down_routines();</code> — <code>db-checks</code> check 7 fails if
+        you forget.</div></div>
+      </div>
+      <div class="stage">
+        <div class="sn">3</div>
+        <div><div class="st">Add every string to <b>both</b> dictionaries</div>
+        <div class="sd"><code>src/messages/en.json</code> and <code>th.json</code>:
+        <code>factoryV2.workflow.&lt;id&gt;.name</code> / <code>.desc</code>, and
+        <code>factoryV2.decision.&lt;id&gt;</code> for each new decision.</div></div>
+      </div>
+      <div class="stage done">
+        <div class="sn">4</div>
+        <div><div class="st">Prove the two lists agree</div>
+        <div class="sd"><code>npm run guards</code> · <code>npm run db-checks</code> ·
+        <code>npm run messages-checks</code>. Flip <code>inFactory</code> to true once the CHECK
+        is live.</div></div>
+      </div>
+    </div>
+
+    <div class="note bad">
+      <b>Why step 4 is not optional.</b> The drift is silent in the worst direction: add a
+      decision in TypeScript, and the run walks to it, <b>stops a person there</b>, and the
+      database refuses to record the ask — at the exact moment somebody is waiting to answer it.
+      <br><br>
+      Two guards exist for this. <code>decision-point-vocabulary</code> compares
+      <code>v2-model.ts</code> against <code>0060</code> as SETS; <code>db-checks</code> check 9
+      compares <code>WORKFLOW_ROWS</code> against the <b>live</b> CHECK. Note the difference —
+      one reads a migration file, the other reads the database. A migration written and not
+      pushed passes the first and fails the second.
+    </div>
+
+    <div class="note warn">
+      <b>Canary the CHECK, and verify the canary touched a row.</b> <code>0060</code>'s
+      constraint was first tested with
+      <code>UPDATE asks SET decision_point = $1 WHERE id = (SELECT id FROM asks LIMIT 1)</code> —
+      and <code>asks</code> was <b>empty</b>. Every statement affected no rows, evaluated no
+      constraint, and reported all six values as ACCEPTED, including a nonsense one. It looked
+      like a CHECK that did not work; it was a canary that did not run.
+    </div>
+
+    <h3>Change what a station is asked to do</h3>
+    <p>Edit <code>STATION_BRIEF[stationId]</code>. It applies to every line — see §05.</p>
+
+    <div class="note warn">
+      <b>Nothing can tell you a prompt got worse.</b> No check in this repository asserts prompt
+      quality, and none can. The only evidence is a real run: change it, run the same brief
+      before and after, and read both outputs. Budget a few cents and do it.
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">03</span> Tier 2 — the typed seams</h2>
+    <p class="lede">These are the places designed to be extended. Each is pure, exported, and has a check suite that will tell you when you have broken its contract.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TD
+  M["v2-model.ts<br/>lines · stations · prompts"] --> A["actions.ts<br/>the state machine"]
+  A --> B["v2-bundle.ts<br/>what Execute must produce"]
+  A --> C["buildability.ts<br/>rules over generated files"]
+  A --> D["local-build.ts<br/>npm install + build"]
+  A --> E["v2-repo.ts<br/>the delivered folder"]
+  A --> F["v2-loop.ts<br/>progress · ceilings"]
+  C -. "findings become open items" .-> F
+  D -. "build.log" .-> E
+  classDef seam fill:#E2EFEE,stroke:#0C6B6D,color:#08312F,stroke-width:2px
+  classDef core fill:#FBF0DC,stroke:#9A5B00,color:#3A2A08,stroke-width:2px
+  class B,C,E,F seam
+  class M,A core
+</pre>
+    </div>
+
+    <h3>Add a rule to the checker</h3>
+<pre class="code">// src/lib/factory/buildability.ts
+type Finding = {
+  id: string;                          // stable slug — same defect, same open item
+  severity: "blocking" | "advisory";   // blocking is fed back into Execute
+  file: string;                        // "" when it is about the project as a whole
+  message: string;                     // imperative, naming the fix
+};
+
+checkBuildability(files) -> Finding[]</pre>
+
+    <div class="note bad">
+      <b>A false blocking finding costs money.</b> Blocking findings become open items, so a
+      wrong one makes the Execute loop spend a paid pass rewriting something that was already
+      correct — and possibly break it. Where a rule has a legitimate exception this module cannot
+      see, make it <code>advisory</code>: reported to a person, never fed to the loop.
+      <br><br>
+      Measured: one false positive in the Tailwind stylesheet rule cost <b>five Execute passes
+      and $0.11 on a single run</b>. Fixing it took the same brief down to two passes and $0.04.
+    </div>
+
+    <div class="note warn">
+      <b>Test a new rule against a repository that is already CORRECT.</b> That is the test that
+      finds this class of bug, and it is not the obvious one. The first shadcn matcher rejected
+      <code>hsl(var(--primary-foreground))</code> because the character before the name is a
+      dash — so a correctly fixed repository still earned four blocking findings. Reading the
+      regex did not reveal it; running it against a hand-fixed copy did.
+    </div>
+
+    <p>Gate any rule that could have a legitimate exception on <b>two independent signals</b>, and stand it down where it cannot see the answer. The shadcn rules require both a <code>components/ui/</code> component and a token utility in use, and they switch off entirely when a plugin such as daisyUI might be supplying the palette.</p>
+
+    <h3>Change what Execute must produce</h3>
+    <p><code>v2-bundle.ts</code> holds <code>V2_BUNDLE_SYSTEM</code> — the file-set contract and the stack rule — plus <code>CLAUDE_MD_INSTRUCTION</code>, appended when the run asked for one.</p>
+
+    <div class="note ok">
+      <b>The rule worth preserving:</b> a library whose setup is normally a code <i>generator</i>
+      has no generator here. Execute runs no command, so anything <code>npx shadcn init</code>
+      would have written must be written by hand or declared missing in <code>open</code>.
+      Add new library rules in that shape rather than as a list of package names.
+    </div>
+
+    <h3>Change what the delivered folder looks like</h3>
+<pre class="code">// src/lib/factory/v2-repo.ts — pure, so it can be asked directly
+composeRepo({ stem, brief, line, runId, deliverables, notes, build }) -> { files, renamed }
+howToRun(files)          -> string[]   // derived from the manifest, never assumed
+noteHeader(note, built)  -> string     // who wrote this station's note
+summariseBuildLog(log)   -> RepoBuild  // reads the log, not an event
+whatWasNotChecked(build) -> string[]   // three different truths</pre>
+
+    <div class="note bad">
+      <b>Do not add a claim here that a run cannot support.</b> The archive of run
+      <code>14cf1399</code> once carried <code>build.log</code> at its root — <code>next
+      build</code>, exit 0 — beside a README saying nothing had been built by anybody. The
+      verbatim banner guard passed the whole time, because the file and the spec agreed with each
+      other while both were wrong. If you add a sentence about what happened, derive it from an
+      artifact.
+    </div>
+
+    <h3>Change the loop's stopping rule</h3>
+<pre class="code">// src/lib/factory/v2-loop.ts
+MAX_EXECUTE_ITERATIONS  // turns of Execute within one lap
+MAX_REWORK_LAPS         // times Verify or a person may send it back
+MAX_NO_PROGRESS         // consecutive turns that closed nothing before an ask is raised
+applyLoopTurn(...)      // pure — decides continue / stop / stall</pre>
+
+    <div class="note ok">
+      <b>Preserve the shape, not just the numbers.</b> The model is shown open items <b>by
+      id</b> and asked which it closed. It never receives the list as editable text, so it cannot
+      reword an item or make one vanish — the invariant holds because the contract offers no way
+      to break it. A check would have to be remembered; a shape cannot be forgotten.
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">04</span> The out-of-process surface that already exists</h2>
+    <p class="lede">If the goal is “let another tool drive Karant”, do not build a second mechanism. <code>mcp/index.mjs</code> is it: <b>11 tools and 6 prompts</b> over stdio.</p>
+
+    <div class="chips">
+      <span class="chip a">karant_whoami</span><span class="chip a">karant_list_projects</span>
+      <span class="chip a">karant_check_coverage</span><span class="chip a">karant_search</span>
+      <span class="chip a">karant_get_decisions</span><span class="chip a">karant_get_document</span>
+      <span class="chip a">karant_add_note</span><span class="chip a">karant_list_runs</span>
+      <span class="chip a">karant_list_requirements</span><span class="chip a">karant_get_test_results</span>
+      <span class="chip a">karant_find_precedent</span>
+    </div>
+    <div class="chips">
+      <span class="chip">answer_from_corpus</span><span class="chip">what_is_missing</span>
+      <span class="chip">prior_decision</span><span class="chip">trace_requirement</span>
+      <span class="chip">test_status</span><span class="chip">orient_project</span>
+    </div>
+
+    <div class="note bad">
+      <b>It is read-only on purpose, and that is a constraint rather than an omission.</b>
+      <b>No tool may start a run or open a gate, and no prompt may ask for one.</b>
+      <code>npm run mcp-checks</code> asserts the tool and prompt surfaces <i>as sets</i> and
+      fails if either grows a writing verb. If you want an agent to drive a workflow, that is a
+      design conversation, not a new tool.
+    </div>
+
+    <div class="note warn">
+      <b>Two traps if you wire a client to it.</b>
+      <br>· <code>@karant/mcp</code> <b>has never been published</b> — <code>npm view</code>
+      answers E404. Any config saying <code>npx -y @karant/mcp</code> fails to spawn, and the
+      symptom is <b>nothing</b>: a silent red dot, which reads as “Karant is broken” rather than
+      “that is not a real command”. Point the config at a clone, and run
+      <code>cd mcp &amp;&amp; npm install</code> — it is not hoisted to the root.
+      <br>· Prefer <code>KARANT_MCP_TOKEN</code> over <code>KARANT_MCP_ACCESS_TOKEN</code>. An
+      expired access token <b>does not error</b>: the server starts, every tool lists, and every
+      query returns no rows because RLS filters them. The client then tells a person “this
+      project has no documents” about a fully indexed corpus.
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">05</span> The open design question — per-line station briefs</h2>
+    <p class="lede">This is almost certainly the change you want, and it is deliberately not built. It is yours to decide.</p>
+
+    <p>Today <code>incident_response</code>'s Evaluate brief is byte-identical to <code>code_review</code>'s. Arguably they should differ: one is triaging a live outage, the other is reading a diff.</p>
+
+    <div class="note bad">
+      <b>Do not solve it by keying <code>STATION_BRIEF</code> per line.</b> Nine of the ten lines
+      want the same Interpret, so a per-line table is <b>nine copies to keep in step and one
+      place for them to drift apart</b>. The shape that works is <i>default + override</i>: the
+      station brief as it is now, and a line naming its own only where it differs.
+    </div>
+
+    <p>A sketch, offered as a starting point rather than a decision:</p>
+
+<pre class="code">export type WorkflowType = {
+  id: string;
+  uses: number[];
+  inFactory: boolean;
+  decisions: DecisionPoint[];
+  /** Only where this line genuinely differs. Absent = use STATION_BRIEF. */
+  briefs?: Partial&lt;Record&lt;FunctionId, string&gt;&gt;;
+};</pre>
+
+    <p>Three decisions have to be made before that is worth writing:</p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>question</th><th>the trade</th></tr></thead>
+        <tbody>
+          <tr><td><b>Replace, or append?</b></td><td>Replacing loses whatever the shared brief said about not resolving ambiguity itself. Appending cannot remove an instruction that is wrong for this line, and two instructions can contradict.</td></tr>
+          <tr><td><b>Must <code>guards</code> prove an override names a station the line uses?</b></td><td>Without it, an override on a skipped station is dead config that <i>reads</i> as configuration — the same failure class as a decision point placed where the line never goes.</td></tr>
+          <tr><td><b>File, or database?</b></td><td>The file is a deploy away and reviewable in a diff. The database is where <code>runs.workflow_row</code>'s CHECK already lives, so a line's identity is half there already — but prompts in a table are prompts nobody reviews.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note ok">
+      <b>My recommendation, for what it is worth:</b> append rather than replace, guard the
+      station membership, keep it in the file. Appending keeps the honesty clauses that
+      <code>STATION_SYSTEM</code> and the shared briefs carry, and those are the sentences this
+      product cannot afford to lose to a per-line override written in a hurry. But it is a
+      genuine trade and you are the one who will maintain it.
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">06</span> What is deliberately not extensible</h2>
+    <p class="lede">Each of these looks like an arbitrary limit and is not. Knowing why saves you the afternoon spent working around it.</p>
+
+    <div class="rail">
+      <div class="stage fail">
+        <div class="sn">1</div>
+        <div><div class="st">A workflow cannot be defined at run time</div>
+        <div class="sd">The <b>CHECK constraints are the authority</b>. A line that exists only in memory either violates <code>runs.workflow_row</code>'s CHECK at insert, or forces us to widen it to accept anything — and then a typo becomes a run nobody can audit. The constraint is what makes the audit trail meaningful.</div></div>
+      </div>
+      <div class="stage fail">
+        <div class="sn">2</div>
+        <div><div class="st">A station cannot run arbitrary code</div>
+        <div class="sd"><code>run_gates</code> has the <b>only agent cage in the schema with no escape clause</b> (<code>0047</code>). Third-party code executing inside a station carries the signed-in user's session, so it is a hole in that cage by construction. The whole floor rests on “a gate is opened by a human, or it is not opened”.</div></div>
+      </div>
+      <div class="stage fail">
+        <div class="sn">3</div>
+        <div><div class="st">Nothing new may shell out</div>
+        <div class="sd"><code>local-build.ts</code> already runs <code>npm install</code> <b>with no container</b>, so registry <code>postinstall</code> scripts and the generated code run with the privileges of whoever started Karant. <code>--ignore-scripts</code> is the one protection available without one. That is a narrow, considered trade; a plugin that adds a second execution path multiplies it. <code>prompt/RUNNER.md</code> keeps the isolated design if you need it.</div></div>
+      </div>
+      <div class="stage fail">
+        <div class="sn">4</div>
+        <div><div class="st">The service-role key is never importable from <code>src/</code></div>
+        <div class="sd">It carries <code>BYPASSRLS</code> and switches off every policy including the agent cage. The same goes for any ORM or direct <code>pg</code> client in the app path: they authenticate as a database <i>role</i>, and a role is not a user — <code>(select auth.uid())</code> returns null, every policy stops applying, and the app keeps working.</div></div>
+      </div>
+    </div>
+
+    <div class="note warn">
+      <b>If a task seems to require changing a policy in <code>0001</code>–<code>0038</code>,
+      stop and raise it.</b> Those encode decisions that took a full review to reach. Adding a
+      new migration is ordinary work; editing an old policy is not.
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">07</span> Working agreement for changes here</h2>
+
+    <ul class="tight">
+      <li><b>Check the error on every write.</b> PostgREST reports an RLS refusal as a success affecting zero rows. A refused INSERT raises; a <b>refused DELETE returns zero rows</b>, so a check asking only “did it throw?” passes a delete that deleted nothing.</li>
+      <li><b>Every export from a <code>"use server"</code> module must be an async function.</b> A <code>const</code> exported beside the actions builds nothing — and <code>tsc</code> says nothing, so typecheck passes and the build fails. Shared constants go in a plain module.</li>
+      <li><b>A throw inside a server action is a crash page, not a message.</b> Wrap the work, return the message.</li>
+      <li><b>Sanitise what is derived; validate what a person typed.</b> A rule tightened on the input side breaks every name derived from data stored before it — nothing is at a keyboard when gate 7 names its archive.</li>
+      <li><b>No user-facing string in a component</b>, in either language. Both dictionaries, or <code>messages-checks</code> fails — including the dangerous direction, a Thai key that silently falls back to English for ever.</li>
+      <li><b>Never mark something done from having read the code.</b> Name the command and quote its output. And break the check on purpose once, watch it go red, put it back — <b>a check that cannot fail is not a check</b>.</li>
+    </ul>
+
+    <div class="note ok">
+      <b>Every failure described in this document was measured, not imagined.</b> The run ids are
+      real and the archives are still in R2. If something here contradicts the code, the code is
+      right and this document is a bug — <code>prompt/FACTORY.md</code> §17 and
+      <code>prompt/SPRINTS.md</code> S9–S12 are the record of why each decision went the way it
+      did.
+    </div>
+
+    <hr class="soft">
+    <p class="foot">Companion to <b>Factory V2 — Maintainer's manual</b>, which covers how the system works. This one covers how to change it. Generated from the codebase as it stood on 2026-08-10.</p>
+  </section>
+
+</div>

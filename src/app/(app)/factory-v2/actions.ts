@@ -13,6 +13,12 @@ import {
   STATION_NOTE_PREFIX,
   archivePathForNote,
   stationOfNote,
+  STATION_BRIEF,
+  STATION_SYSTEM,
+  EXECUTE_SYSTEM,
+  V2_SOURCE,
+  DELIVERABLE_STAGE,
+  ARCHIVE_STAGE,
 } from "@/lib/factory/v2-model";
 import { callModel } from "@/lib/ai/client";
 import { resolveModel } from "@/lib/ai/catalogue";
@@ -39,7 +45,9 @@ import {
 } from "@/lib/factory/v2-requirements";
 import { buildZip } from "@/lib/factory/zip";
 import { workflowOutputKey, toSafeStem, isSafeFolderName } from "@/lib/factory/key";
-import { ARCHIVE_MEDIA_TYPE, mediaTypeFor } from "@/lib/factory/formats";
+import {
+  ARCHIVE_MEDIA_TYPE, mediaTypeFor, MEDIA_TYPES, BUILD_LOG_NAME,
+} from "@/lib/factory/formats";
 import {
   composeRepo, summariseBuildLog, type RepoBuild, type RepoNote,
 } from "@/lib/factory/v2-repo";
@@ -344,7 +352,7 @@ export async function recordDecision(
       run_id: runId,
       type: "gate.opened",
       function_id: station,
-      payload: { source: "factory_v2", decision_point: decisionId },
+      payload: { source: V2_SOURCE, decision_point: decisionId },
     })
     .select("id");
 
@@ -482,7 +490,7 @@ export async function sendBack(
     run_id: runId,
     type: "gate.reopened",
     function_id: station,
-    payload: { source: "factory_v2", reason: text.slice(0, 2000) },
+    payload: { source: V2_SOURCE, reason: text.slice(0, 2000) },
   });
   if (eventError) {
     return { ok: false, message: t("factoryV2.error.sendBackFailed", { error: eventError.message }) };
@@ -565,7 +573,7 @@ export async function correctStation(
       run_id: runId,
       stage: gateForStation(station),
       filename: noteName,
-      media_type: "text/markdown; charset=utf-8",
+      media_type: mediaTypeFor(noteName) ?? MEDIA_TYPES[".md"],
       byte_size: put.bytes,
       sha256: put.sha256,
       r2_key: put.r2Key,
@@ -588,7 +596,7 @@ export async function correctStation(
     run_id: runId,
     type: "gate.reopened",
     function_id: station,
-    payload: { source: "factory_v2", corrected: true, chars: body.length },
+    payload: { source: V2_SOURCE, corrected: true, chars: body.length },
   });
   if (eventError) {
     return { ok: false, message: t("factoryV2.error.correctFailed", { error: eventError.message }) };
@@ -643,109 +651,16 @@ export async function finishRun(runId: string): Promise<StepResult> {
  * afterwards records an overspend; it does not prevent one.
  */
 
-/** What each station is asked to do. Keyed by station id, not by number. */
-const STATION_BRIEF: Record<string, string> = {
-  interpret:
-    "State what is actually being asked for, in your own words. Then list every place the request is ambiguous or under-specified, as questions a person must answer. Do not resolve them yourself.",
-  reconstruct:
-    "Assemble the context this work would sit in: the stack implied, the conventions, and what it would touch. Name what you are assuming.",
-  evaluate:
-    "Weigh the request against goals, constraints and risk. Say what is in scope, what is out, and what is risky and why.",
-  decide:
-    "Propose one approach, and say plainly what you are choosing NOT to do, with the trade-off behind each choice.",
-  plan:
-    "Break the approach into ordered steps somebody else could carry out and check. Each step needs a visible finish condition.",
-  /*
-    Execute does NOT use this table. It goes through `V2_BUNDLE_SYSTEM`, because
-    its output is not prose — it is a file list that has to survive
-    `validateBundle` and land in R2 as separate objects.
-
-    Its OWN prompt, not the Factory's. `BUNDLE_SYSTEM` forbids a build step,
-    which is right for a document opened from `file://` and wrong for a
-    repository somebody clones — and reusing it is why a brief asking for
-    Next.js produced plain HTML. See v2-bundle.ts.
-  */
-  verify:
-    "Check the artifact against the request. List what you verified BY READING, and separately list what cannot be verified without running it.",
-  confirm:
-    "Summarise what would ship, and what a person is accepting by approving it. Be specific about what remains unproven.",
-};
-
 /* Named rather than written: this file is edited by scripts often enough that
    an escaped newline inside a string literal is a real hazard. */
 const NEWLINE = String.fromCharCode(10);
 
-const SYSTEM = [
-  "You are one station in a human-supervised workflow. You do one station's work and stop.",
-  "",
-  "You produce DRAFTS. You have no filesystem, no shell and no network: you cannot run, build,",
-  "install, deploy or test anything, and no test has been executed. Never write that something",
-  // guard-allow:no-overclaim — this is the SYSTEM PROMPT forbidding the phrase.
-  "works, passes, is tested, or is production-ready. Say what you wrote and what remains unproven.",
-  "",
-  "Be concise and concrete. A person is reading this to make a decision, not to be reassured.",
-].join("\n");
-
 /*
-  =============================================================================
-  EXECUTE LOOPS ON ITSELF
-  =============================================================================
-
-  The source model marks EXECUTE — and only Execute — as recursive. It is the
-  one station that is not finished when it has produced something once: a
-  repository is built by adding to it.
-
-  ---------------------------------------------------------------------------
-  THE DANGEROUS PART IS NOT THE LOOP, IT IS THE STOPPING
-  ---------------------------------------------------------------------------
-
-  A loop that cannot tell progress from motion will run until the budget is
-  gone, producing plausible variations of the same thing. `0001` anticipated
-  this and the columns have been sitting unused ever since:
-
-      open_items    jsonb not null default '[]'
-      no_progress_iterations int not null default 0
-
-  with the comment "Loop detector. The model may CLOSE an item but may not edit
-  or remove one."
-
-  ---------------------------------------------------------------------------
-  THAT INVARIANT IS ENFORCED BY THE SHAPE, NOT BY A CHECK
-  ---------------------------------------------------------------------------
-
-  The list lives on the run. The model never receives it as editable text — it
-  is shown ids and asked which it CLOSED, plus any new work it discovered. There
-  is no field through which it could reword an item or make one vanish, so the
-  rule holds because the contract offers no way to break it. A check would have
-  to be remembered; a shape cannot be forgotten.
-
-  Progress is therefore decidable: an iteration that closed nothing made none.
-  Two of those in a row and the run stops and raises an `ask` with
-  `reason = 'loop'` — a value 0001 defined for this and nothing has used.
-
-  The FIRST iteration is exempt: it has nothing to close because it is what
-  creates the list.
+  The station prompts used to live here. They are in `v2-model.ts` now, beside
+  the workflow definitions they drive, so ONE file answers "what is this line
+  and what does each of its stations do". See the header there for the design
+  question that move deliberately left open.
 */
-
-const EXECUTE_SYSTEM = [
-  V2_BUNDLE_SYSTEM,
-  "",
-  "THIS STATION RUNS MORE THAN ONCE. Return the JSON object described above with",
-  "two extra keys:",
-  "",
-  '  "closed": string[]  — ids of the open items you FINISHED this turn.',
-  '  "open":   string[]  — work that remains, one short line each. New only.',
-  "",
-  "You are shown the open items by id. You cannot reword one and you cannot",
-  "delete one: close it, or leave it. Claiming to have closed something you did",
-  "not is the one failure this design cannot detect, and a person is reading the",
-  "list.",
-  "",
-  "Return the COMPLETE file set every turn, not a patch. Files you do not",
-  "mention are dropped.",
-  "",
-  "When nothing remains, return an empty `open`.",
-].join("\n");
 
 export type StationResult =
   | {
@@ -840,14 +755,14 @@ export async function runStation(input: {
   const { data: aiRows } = await supabase
     .from("ai_settings")
     .select("component_id, model_id")
-    .in("component_id", ["factory_v2"]);
+    .in("component_id", [V2_SOURCE]);
 
   /*
     The per-run override wins over the org default, and BOTH go through
     `resolveModel`, which only ever returns a model from the catalogue. A model
     id posted by a browser is therefore never used as a wire name.
   */
-  const resolved = resolveModel("factory_v2", input.modelId ?? aiRows?.[0]?.model_id ?? null);
+  const resolved = resolveModel(V2_SOURCE, input.modelId ?? aiRows?.[0]?.model_id ?? null);
   if (!resolved) return { ok: false, message: t("factoryV2.error.noModel") };
   if (resolved.readiness === "not_ready") {
     return { ok: false, message: t("factoryV2.error.modelHeld", { reason: resolved.holdReason ?? "" }) };
@@ -1014,7 +929,7 @@ export async function runStation(input: {
       .from("workflow_artifacts")
       .select("filename, r2_key")
       .eq("run_id", input.runId)
-      .eq("stage", 4)
+      .eq("stage", DELIVERABLE_STAGE)
       .order("filename");
 
     const stored: { path: string; content: string }[] = [];
@@ -1468,7 +1383,7 @@ export async function runStation(input: {
   */
   if (build && build.log) {
     try {
-      const logName = "build.log";
+      const logName = BUILD_LOG_NAME;
       const put = await putArtifact(run.org_id as string, input.runId, logName, build.log);
       await supabase.from("workflow_artifacts")
         .delete().eq("run_id", input.runId).eq("filename", logName);
@@ -1477,7 +1392,7 @@ export async function runStation(input: {
         run_id: input.runId,
         stage: gateForStation(input.station),
         filename: logName,
-        media_type: "text/plain; charset=utf-8",
+        media_type: mediaTypeFor(logName) ?? MEDIA_TYPES[".txt"],
         byte_size: put.bytes,
         sha256: put.sha256,
         r2_key: put.r2Key,
@@ -1533,7 +1448,7 @@ export async function runStation(input: {
       run_id: input.runId,
       stage: gateForStation(input.station),
       filename: noteName,
-      media_type: "text/markdown; charset=utf-8",
+      media_type: mediaTypeFor(noteName) ?? MEDIA_TYPES[".md"],
       byte_size: note.bytes,
       sha256: note.sha256,
       r2_key: note.r2Key,
@@ -1552,7 +1467,7 @@ export async function runStation(input: {
     run_id: input.runId,
     type: "segment.done",
     function_id: input.station,
-    payload: { source: "factory_v2", chars: call.text.length, model: call.model },
+    payload: { source: V2_SOURCE, chars: call.text.length, model: call.model },
   });
   /* Not fatal: the station DID run and was billed. Losing the audit line is
      worth reporting, never worth discarding work already paid for. */
@@ -1640,7 +1555,7 @@ export async function runStation(input: {
         const { error: rowError } = await supabase.from("workflow_artifacts").insert({
           org_id: run.org_id,
           run_id: input.runId,
-          stage: 4,
+          stage: DELIVERABLE_STAGE,
           filename: file.path,
           /*
             MEDIA_TYPES knows three extensions — .txt, .md, .html — because the
@@ -1911,7 +1826,7 @@ export async function packageRun(input: {
     .from("workflow_artifacts")
     .select("filename, r2_key, stage")
     .eq("run_id", input.runId)
-    .neq("stage", 7)
+    .neq("stage", ARCHIVE_STAGE)
     .order("filename");
 
   const stored = (allFiles ?? []).filter((f) => !(f.filename as string).startsWith(STATION_NOTE_PREFIX));
@@ -1997,7 +1912,7 @@ export async function packageRun(input: {
     trusting a claim, and it is the same file the reader will open — so the
     README cannot describe a build the log contradicts.
   */
-  const buildLog = deliverables.find((f) => f.path === "build.log") ?? null;
+  const buildLog = deliverables.find((f) => f.path === BUILD_LOG_NAME) ?? null;
   const build: RepoBuild | null = buildLog ? summariseBuildLog(buildLog.content) : null;
 
   /*
@@ -2038,7 +1953,7 @@ export async function packageRun(input: {
   const { error: rowError } = await supabase.from("workflow_artifacts").insert({
     org_id: run.org_id,
     run_id: input.runId,
-    stage: 7,
+    stage: ARCHIVE_STAGE,
     filename: archiveName,
     media_type: ARCHIVE_MEDIA_TYPE,
     byte_size: archive.byteLength,
