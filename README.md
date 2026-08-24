@@ -248,20 +248,26 @@ embedded fonts. Count pages and images at classify time.
 procurement officer. It is also **destructive**: it inserts into `auth.users`
 and deletes orgs.
 
-**It defines 23 invariants, and only 16 of them have ever been run.**
+**It defines 23 invariants, and all 23 have been run — `23/23` on 2026-08-06.**
 `main()` awaits `t1` … `t23` and `record()` is called with `n = 1 … 23`, so a
-clean run prints `23/23`. The last run this repository records is **16/16 on
-2026-07-31** (SPRINTS.md S1), which is four invariants after the 12/12 before it
-— and 17–23 were added afterwards, for the chunk writer (17–19), the coverage
-gate (20–21) and classification-as-security (22–23). No run at 23 is recorded
-anywhere.
+clean run prints `23/23`. Invariants 17–23 cover the chunk writer (17–19), the
+coverage gate (20–21) and classification-as-security (22–23); they were written
+after the **16/16 of 2026-07-31** and executed for the first time in that run.
+The record is SPRINTS.md §"Invariants 17–23 have now been run" — what each one
+covers, and the before/after census (2 orgs · 5 projects · 57 documents · 3,124
+chunks, all unchanged) that measured the blast radius rather than assuming it.
 
-Corrected 2026-08-04. This file, `CLAUDE.md` and `PHASE-1.md` all said "16
-isolation invariants — 16/16 passing", which was a count read from prose rather
-than from the file. **The figure matters more than most, because it is the one
-quoted to a client's procurement officer** — and a suite advertised as 16 hides
-that 7 of its checks have never executed. Run it and record the output before
-quoting a number here again.
+Two corrections, and they are different failures. On **2026-08-04** this file,
+`CLAUDE.md` and `PHASE-1.md` all said "16 isolation invariants — 16/16
+passing": a count read from prose rather than from the file, at a point when the
+suite already defined 23. That advertised 7 checks as passing which had never
+executed once. On **2026-08-06** they were run, and the number became true —
+which it had not been for the two days in between, and could not have been made
+true by editing any document.
+
+**The figure matters more than most, because it is the one quoted to a client's
+procurement officer.** Quote `23/23`, quote the date beside it, and run the
+suite and record the output before quoting a number here again.
 
 The estate is **two** Supabase projects — `karant-stage` and `karant-prod` — so
 this suite runs against the same project development uses. That makes the

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/org/current";
 import { getT, type Translate } from "@/lib/i18n/dictionary";
-import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
+import { AI_DRAFT_BANNER_MANY } from "@/lib/ai/draft-banner";
 import {
   WORKFLOW_ROWS, LIVE_STATES, GATE_COUNT,
   rowLabelKey, gateLabelKey, isKnownRow, currentGate,
@@ -295,7 +295,7 @@ export default async function FactoryFloorPage({
                 </div>
                 <div className="flex flex-col gap-2">
                   {group.runs.map((r) => (
-                    <Link key={r.id} href={`/factory/${org.slug}/${r.id}`} className="k-card p-3.5 block">
+                    <Link key={r.id} href={`/factory/${org.slug}/runs/${r.id}`} className="k-card p-3.5 block">
                       <div className="flex items-center gap-2 flex-wrap mb-1.5">
                         <GateChip stage={gateOf(r.id)} t={t} />
                         {/* Unlisted values print RAW. A new workflow_row is a
@@ -344,7 +344,7 @@ export default async function FactoryFloorPage({
             {finished.map((r, i) => (
               <Link
                 key={r.id}
-                href={`/factory/${org.slug}/${r.id}`}
+                href={`/factory/${org.slug}/runs/${r.id}`}
                 className="flex items-center gap-3 px-3.5 py-2.5 flex-wrap hover:opacity-80"
                 style={{ borderTop: i ? "1px solid var(--line)" : undefined }}
               >
@@ -401,8 +401,22 @@ export default async function FactoryFloorPage({
         })}
       </div>
 
+      {/*
+        THE MANY-RUN BANNER, and the only page that may use it.
+
+        This lists twenty runs, some of which Karant BUILT via local-build.ts at
+        gate 5. `AI_DRAFT_BANNER` asserts "It cannot execute code" — false the
+        moment one row was built. `AI_DRAFT_BANNER_BUILT` says "for this" and
+        "see build.log", singular and pointing at a file this page does not
+        carry, so choosing it because SOME row built is wrong about the rest.
+
+        So this claims nothing about execution either way and sends the reader
+        to the run pages, which each know the truth about themselves. Carrying
+        NO banner was the alternative and is what CLAUDE.md literally permits;
+        it was rejected because this is the page that gets demonstrated.
+      */}
       <pre className="k-mono text-[10px] k-muted mt-6 whitespace-pre-wrap leading-relaxed">
-        {AI_DRAFT_BANNER}
+        {AI_DRAFT_BANNER_MANY}
       </pre>
     </div>
   );

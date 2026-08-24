@@ -22,11 +22,14 @@ import {
 } from "@/lib/factory/v2-model";
 import { callModel } from "@/lib/ai/client";
 import { resolveModel } from "@/lib/ai/catalogue";
+import { estimateStationUsd } from "@/lib/factory/spend-estimate";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
+import { RUN_BUDGET_USD } from "@/lib/factory/config";
 import { putArtifact, putBytes, downloadUrl } from "@/lib/factory/engine";
 import { validateBundle, type ProposedFile } from "@/lib/factory/bundle";
 import {
   checkBuildability,
+  shouldDispatchBuild,
   blockingOf,
   assessCoverage,
   describeReport,
@@ -53,6 +56,7 @@ import {
   applyLoopTurn,
   MAX_EXECUTE_ITERATIONS,
   type OpenItem,
+  canReworkAgain,
 } from "@/lib/factory/v2-loop";
 import { createHash } from "node:crypto";
 
@@ -179,13 +183,81 @@ export async function startRun(input: {
 
   const first = stationsFor(input.workflowId)[0] ?? 1;
 
-  const { data: run, error } = await supabase
-    .from("runs")
+  /*
+    ------------------------------------------------------------------- 0070
+    EVERY V2 RUN IS A CHAIN OF ONE, and the chain is created FIRST.
+
+    CHAINS.md §7 always said a chain of one IS a V2 run; §15 makes it literal.
+    Three things follow, and none of them is about URLs:
+
+      · `/chains` becomes the single answer to "what is running", instead of the
+        two dashboards this file's own header says a second table would cost.
+      · Station 0 reaches a single run — obligations, clarifying questions and
+        a closing report, none of which a standalone run could ever have.
+      · `run_chains.budget_usd` bounds the request, above the per-run fuse.
+
+    THE CHAIN GOES FIRST because `runs.chain_id` is write-once (0062's trigger)
+    and there is no ordering that lets a run be inserted and then adopted by a
+    chain created afterwards without a window where the run is unclaimed. If the
+    chain is refused, nothing is written at all — which is the failure mode to
+    prefer over a run nobody can find.
+  */
+  const { data: chain, error: chainError } = await supabase
+    .from("run_chains")
     .insert({
       org_id: project.org_id,
       client_id: project.client_id,
       project_id: project.id,
+      prompt: brief,
+      /*
+        `chosenByHand`, NOT a quote. §4.3 refuses a plan line that cannot quote
+        the request — a rule about a MODEL proposing lines. This person picked
+        one from a dropdown, and there is no request to quote from: the form
+        takes a brief and a choice. Writing the brief into `quote` would
+        manufacture exactly the evidence §4.3 exists to demand, and the closing
+        report would later show it as though a model had found it.
+      */
+      plan: [{ line: input.workflowId, chosenByHand: true }],
+      plan_lines: [input.workflowId],
+      status: "running",
+      /* The chain's ceiling is the run's own, so a single run does not silently
+         acquire 0065's $25 default in place of its $5 fuse. */
+      budget_usd: RUN_BUDGET_USD,
+      created_by: me.user_id as string,
+    })
+    .select("id")
+    .single();
+
+  if (chainError || !chain) {
+    /*
+      REPORTED, NOT SWALLOWED. 0065's INSERT policy needs clearance 20 while
+      `runs` INSERT needs none, so this is the exact point where a junior who
+      could previously press Start is now refused.
+
+      That was measured before it was accepted: a junior could start a run and
+      then not advance it a single station, so the open INSERT was never a
+      capability — it made a stranded row. But this file's own header states the
+      rule that matters here: a refusal "must be REPORTED rather than swallowed,
+      or a junior watches a run sit at station 1 with no explanation."
+    */
+    return {
+      ok: false,
+      message: t("factoryV2.error.chainRefused", { error: chainError?.message ?? "" }),
+    };
+  }
+
+  const { data: run, error } = await supabase
+    .from("runs")
+    .insert({
+      chain_id: chain.id as string,
+      org_id: project.org_id,
+      client_id: project.client_id,
+      project_id: project.id,
       mode: "run",
+      /* 0069. The column's DEFAULT is 'factory', matching 0001's shape, so this
+         line is what makes a V2 run a V2 run. Omitting it files V2's work under
+         the other machine. */
+      engine: "v2",
       workflow_row: input.workflowId,
       prompt: brief,
       status: "running",
@@ -336,11 +408,54 @@ export async function sendBack(
 
   const { data: run, error: runError } = await supabase
     .from("runs")
-    .select("org_id, client_id, open_items")
+    .select("org_id, client_id, open_items, orgs(rework_laps)")
     .eq("id", runId)
     .maybeSingle();
   if (runError || !run) {
     return { ok: false, message: t("factoryV2.error.sendBackFailed", { error: runError?.message ?? "" }) };
+  }
+
+  /*
+    ============================================================================
+    THE LAP CEILING, ENFORCED HERE — AND UNTIL 2026-08-21 IT WAS ENFORCED NOWHERE
+    ============================================================================
+
+    `FactoryV2.tsx` held the count in `useState(0)`, rehydrated it from nothing,
+    and hid the button at the limit. This function performed no check at all. So
+    the bound lived in one browser tab and RESET ON RELOAD — press F5 and the
+    ceiling is 2 again, indefinitely — while the comment beside that state said
+    "BOUNDED TWICE".
+
+    CLAUDE.md's rule is the general form: "Hiding a nav link is presentation …
+    Build every page as though the route check did not exist." A hidden button
+    is presentation. This is a SPEND control — laps + 1 is the paid-station
+    count — so presentation is not where it belongs.
+
+    Counted from `run_events`, which is the append-only record 0046 exists for,
+    and read at station entry from the ROW'S OWN ORG rather than a constant —
+    CHAINS.md §6.4: "Read at station entry, from the row's org, never held
+    across a suspend."
+  */
+  const { data: reopenRows, error: reopenError } = await supabase
+    .from("run_events")
+    .select("type, payload")
+    .eq("run_id", runId)
+    .eq("type", "gate.reopened");
+  if (reopenError) {
+    /* REPORTED. Failing open here would restore exactly the hole being closed,
+       and failing closed silently would look like a ceiling nobody set. */
+    return { ok: false, message: t("factoryV2.error.sendBackFailed", { error: reopenError.message }) };
+  }
+
+  const laps = canReworkAgain(
+    reopenRows ?? [],
+    (run.orgs as { rework_laps?: number } | null)?.rework_laps ?? null,
+  );
+  if (!laps.allowed) {
+    return {
+      ok: false,
+      message: t("factoryV2.error.reworkSpent", { used: laps.used, ceiling: laps.ceiling }),
+    };
   }
 
   const existing: OpenItem[] = Array.isArray(run.open_items) ? (run.open_items as OpenItem[]) : [];
@@ -596,7 +711,24 @@ export async function runStation(input: {
   station: number;
   brief: string;
   modelId: string | null;
-  prior: { station: number; text: string }[];
+  /**
+   * Extended thinking, Claude models only — `client.ts`'s `Effort`. Chosen
+   * fresh per press, the same as `modelId` above and for the same reason: it
+   * is not `wantsClaudeMd`, which is read at a LATER station and has to
+   * survive a resume, so there is nothing here for a migration to hold.
+   * Ignored by `callModel` on a non-Claude model rather than erroring, so a
+   * person who picked High on Sonnet and then switches the model dropdown to
+   * a vision model mid-session gets the cheaper call, not a refusal.
+   */
+  effort?: "high" | "max" | null;
+  /**
+   * OPTIONAL and absent for `/factory-v2`'s standalone walk, which has no
+   * concept of a prior line. `api/chains/walk` sets it when this station opens
+   * a new line, carrying that line's id/name — the previous line's own last
+   * two notes, prepended ahead of this run's own. See `priorFor` in that route
+   * for what was found: a chain's second line could not see its first.
+   */
+  prior: { station: number; text: string; fromLine?: string }[];
 }): Promise<StationResult> {
   const t = await getT();
   const supabase = await createClient();
@@ -638,12 +770,58 @@ export async function runStation(input: {
 
   /* The last two stations only. The whole transcript would grow the bill
      quadratically across an eleven-station line for context nobody reads. */
-  const context = input.prior
+  /*
+    TWO SEPARATE WINDOWS, NOT ONE SLICE OF THE WHOLE ARRAY.
+
+    A single `.slice(-2)` was correct while `prior` only ever held entries from
+    ONE run — the standalone walker's own accumulated `outputs`. Chained calls
+    can now carry up to two MORE entries ahead of those, from the line before
+    this one (`priorFor` prepends them, oldest information first). Slicing the
+    combined array's tail would keep only the within-run pair and silently
+    drop the cross-line ones — reintroducing the exact gap this was built to
+    close. Bounded per group instead, so each source keeps its own last two.
+  */
+  const crossLineContext = input.prior
+    .filter((p) => p.fromLine)
+    .slice(-2)
+    .map((p) =>
+      `--- what the previous line (${p.fromLine}) concluded, station ${p.station} ---\n` +
+      p.text.slice(0, 4000))
+    .join("\n\n");
+  const sameRunContext = input.prior
+    .filter((p) => !p.fromLine)
     .slice(-2)
     .map((p) => "--- what station " + p.station + " produced ---\n" + p.text.slice(0, 4000))
     .join("\n\n");
+  const context = [crossLineContext, sameRunContext].filter(Boolean).join("\n\n");
 
   const isExecute = stationId === "execute";
+  /*
+    ==========================================================================
+    THE LOOP'S VERDICT, CARRIED OUT TO THE CALLER — AND IT NEVER WAS
+    ==========================================================================
+
+    `StationResult` has declared `done`, `iteration` and `openItems` since it
+    was written, with the comment "Execute only. False means call this station
+    again." NONE OF THE THREE WAS EVER RETURNED.
+
+    `FactoryV2.tsx` gates its whole Execute loop on `if (r.done !== undefined)`,
+    so that block has never executed: `executeDone` stayed false and pinned the
+    run on Execute, the open-item list rendered empty however many items the
+    server had recorded, the iteration chip always read 1, and `askRaised` never
+    reached the screen — a stalled loop never paused the run for a person.
+
+    The SERVER half was working the whole time. `applyLoopTurn` ran, and
+    `open_items`, `no_progress_iterations` and `segment_no` were all persisted.
+    Only the wire back was missing. The same shape as the rework ceiling that
+    was counted and enforced nowhere: correct logic, unconnected.
+
+    UNDEFINED on any station that is not Execute — absent, not `true`. A caller
+    reading `true` from Interpret would conclude a loop had finished when none
+    had run, which is the distinction `blocking` above exists to protect.
+  */
+  let loopDone: boolean | undefined;
+  let loopOpen: string[] | undefined;
 
   const openItems: OpenItem[] = Array.isArray(run.open_items) ? (run.open_items as OpenItem[]) : [];
   const iteration = Number(run.segment_no ?? 1);
@@ -781,7 +959,23 @@ export async function runStation(input: {
         artifact, and it should be reading `next build`'s own output rather
         than forming an opinion about source it cannot run.
       */
-      build = await buildLocally(stored);
+      /*
+        THE CASCADE, AND IT DELIBERATELY DOES NOT GATE HERE.
+
+        CHAINS.md §9 Phase 5 asks that "blocking findings mean the sandbox never
+        runs". `shouldDispatchBuild` is that decision, and its answer for a FREE
+        build is always yes — the reasoning is in its header and it is not a
+        shortcut: the first shadcn matcher produced four blocking findings
+        against an already-correct repository, and suppressing the compiler on
+        a reading would have removed the only evidence able to refute them.
+
+        Called rather than assumed, so the free path and the future paid path
+        ask the SAME function and cannot drift into two different rules.
+      */
+      const dispatch = shouldDispatchBuild(findings, "free");
+      build = dispatch.dispatch
+        ? await buildLocally(stored)
+        : { state: "skipped" as const, phase: "none" as const, exitCode: null, log: "", reason: dispatch.reason };
       const buildSays =
         build.state === "skipped"
           ? "No build was run. " + (build.reason ?? "")
@@ -807,28 +1001,122 @@ export async function runStation(input: {
     }
   }
 
+  /*
+    THE PROMPT IS BUILT BEFORE THE CALL, NOT INSIDE IT.
+
+    Only so the spend gate below can measure it. Nothing else changed — these
+    are the same two strings that used to be inline arguments.
+  */
+  const system = isExecute
+    ? EXECUTE_SYSTEM + (wantsClaudeMd ? CLAUDE_MD_INSTRUCTION : "")
+    : STATION_SYSTEM;
+  const maxTokens = isExecute ? 16000 : 1200;
+  const userContent = isExecute
+    ? "The request:\n" + input.brief + attachmentBlock + "\n\n" + (context ? context + "\n\n" : "") + openBlock
+    : "The request:\n" + input.brief + attachmentBlock + "\n\n" +
+      (context ? context + "\n\n" : "") +
+      "Your station is " + input.station + " — " + stationId + ".\n" + instruction +
+      verifyBlock;
+
+  /*
+    ---------------------------------------------------------------------------
+    THE SPEND GATE. BEFORE THE CALL — a gate consulted afterwards is a log entry.
+    ---------------------------------------------------------------------------
+
+    `runs.budget_usd` was checked above, and it is a PER-RUN fuse. It says
+    nothing about the org: five hundred people each starting runs inside their
+    own $5 ceiling spend an unbounded amount together, and nothing anywhere
+    refuses. `0020` built the ceiling that does — `spend_caps`, `spend_gate`,
+    `orgs.monthly_usd_cap` — and until this call it was reachable from
+    `ocr-run.ts` and `caption-run.ts` and NOWHERE ELSE. `generation` is the
+    expensive kind and it was the one kind not gated.
+
+    Each refusal RETURNS a message rather than throwing, because an unhandled
+    throw in a server action reaches Next as a stack trace where a sentence
+    beside the button belongs.
+
+    FAILING OPEN IS NOT AN OPTION. `ocr-run.ts` says why: spending an unknown
+    amount against an unknown ceiling because Postgres was briefly unavailable
+    is worse than stopping.
+  */
+  let estimate: number;
+  try {
+    estimate = estimateStationUsd(system.length + userContent.length, maxTokens, resolved.model.pricing);
+  } catch (e) {
+    return {
+      ok: false,
+      message: t("factoryV2.error.spendNotEstimable", {
+        model: resolved.model.id,
+        error: e instanceof Error ? e.message : String(e),
+      }),
+    };
+  }
+
+  const { data: gate, error: gateError } = await supabase.rpc("spend_gate", {
+    p_org_id: run.org_id as string,
+    p_kind: "generation",
+    p_estimated_usd: estimate,
+    p_project_id: (run.project_id as string | null) ?? undefined,
+  });
+
+  if (gateError) {
+    return { ok: false, message: t("factoryV2.error.spendGateUnavailable", { error: gateError.message }) };
+  }
+
+  const verdict = gate?.[0];
+  if (!verdict?.allowed) {
+    return {
+      ok: false,
+      message: t("factoryV2.error.spendRefused", {
+        reason: verdict?.reason ?? "refused",
+        estimated: estimate.toFixed(4),
+        headroom: Number(verdict?.headroom ?? 0).toFixed(4),
+      }),
+    };
+  }
+
+  /* karant:measure -- temporary, see the block below the call. */
+  const measureStartedAt = Date.now();
   const call = await callModel({
     modelId: resolved.model.id,
-    system: isExecute
-      ? EXECUTE_SYSTEM + (wantsClaudeMd ? CLAUDE_MD_INSTRUCTION : "")
-      : STATION_SYSTEM,
-    maxTokens: isExecute ? 16000 : 1200,
-    messages: [
-      {
-        role: "user",
-        content: isExecute
-          ? "The request:\n" + input.brief + attachmentBlock + "\n\n" + (context ? context + "\n\n" : "") + openBlock
-          : "The request:\n" + input.brief + attachmentBlock + "\n\n" +
-            (context ? context + "\n\n" : "") +
-            "Your station is " + input.station + " — " + stationId + ".\n" + instruction +
-            verifyBlock,
-      },
-    ],
+    system,
+    maxTokens,
+    effort: input.effort ?? undefined,
+    messages: [{ role: "user", content: userContent }],
   });
 
   if (!call.ok) {
     return { ok: false, message: t("factoryV2.error.stationFailed", { error: call.error }) };
   }
+  /*
+    ------------------------------------------------------------------------
+    TEMPORARY MEASUREMENT INSTRUMENT -- CHAINS.md section 10, row 1.
+    Added 2026-08-22. REMOVE once the number is recorded in the document.
+    Find it with:  grep -rn "karant:measure" src/
+    ------------------------------------------------------------------------
+
+    Section 10 asks for "one Execute station: wall clock, TOKENS OUT, USD", and
+    tokens out is the one this product cannot answer. `usage_ledger.units` is
+    `inputTokens + outputTokens` -- a sum -- and `runs.tokens_out` is a column
+    NOTHING WRITES: it appears only in database.types.ts and reads 0 on every
+    run in the database, including one that spent $0.45.
+
+    So the split exists here, in memory, for the length of this function, and is
+    then discarded. This prints it rather than guessing from the sum.
+
+    A `console.log` and not a ledger row on purpose: the ledger is the billing
+    record and its shape is 0010/0066's, not a scratchpad for a measurement
+    somebody is taking this week.
+  */
+  console.log(
+    "[karant:measure] " + "station=" + input.station + " run=" + input.runId + " line=" + input.workflowId +
+    " model=" + call.model +
+    " in=" + call.inputTokens +
+    " out=" + call.outputTokens +
+    " usd=" + (call.vendorCostUsd ?? 0) +
+    " ms=" + (Date.now() - measureStartedAt),
+  );
+
 
   /*
     Metered even where the vendor reports no price. A row with `usd: 0` and the
@@ -837,6 +1125,10 @@ export async function runStation(input: {
   */
   const usage = await recordUsage({
     orgId: run.org_id as string,
+    /* 0066 — WHICH station spent it. Without this the interface can say a RUN
+       cost $2.05 and never which of its eleven stations did, which is exactly
+       what CHAINS.md §13.2 needs a per-station row for. */
+    functionId: input.station,
     kind: "generation",
     vendor: call.provider,
     units: call.inputTokens + call.outputTokens,
@@ -882,6 +1174,7 @@ export async function runStation(input: {
         modelId: resolved.model.id,
         system: V2_REQUIREMENTS_SYSTEM,
         maxTokens: 2000,
+        effort: input.effort ?? undefined,
         messages: [{
           role: "user",
           content: "The request, word for word:" + NEWLINE + input.brief + attachmentBlock +
@@ -891,11 +1184,20 @@ export async function runStation(input: {
       /* A refusal here is not the plan failing — the plan is written. It costs
          the matrix, and the reason is put in the note below. */
       if (!reqCall.ok) throw new Error(reqCall.error);
+      /* karant:measure — the plan station bills THREE calls, not one. Counting
+         only the first would under-report tokens out for the whole run. */
+      console.log(
+        "[karant:measure] station=" + input.station + " run=" + input.runId +
+        " call=requirements model=" + reqCall.model +
+        " in=" + reqCall.inputTokens + " out=" + reqCall.outputTokens +
+        " usd=" + (reqCall.vendorCostUsd ?? 0),
+      );
       await recordUsage({
         orgId: run.org_id as string, kind: "generation", vendor: reqCall.provider,
         units: reqCall.inputTokens + reqCall.outputTokens, usd: reqCall.vendorCostUsd ?? 0,
         idempotencyKey: usageKey(input.runId, "station_" + input.station + "_requirements"),
         projectId: run.project_id as string, runId: input.runId, model: reqCall.model,
+        functionId: input.station,
       });
 
       const reqParsed = JSON.parse(
@@ -926,17 +1228,26 @@ export async function runStation(input: {
           modelId: resolved.model.id,
           system: TESTS_SYSTEM,
           maxTokens: 3000,
+          effort: input.effort ?? undefined,
           messages: [{
             role: "user",
             content: "The requirements:" + NEWLINE + briefRequirementBlock(traced.requirements),
           }],
         });
         if (!testCall.ok) throw new Error(testCall.error);
+        /* karant:measure — third billed call on the plan station. */
+        console.log(
+          "[karant:measure] station=" + input.station + " run=" + input.runId +
+          " call=tests model=" + testCall.model +
+          " in=" + testCall.inputTokens + " out=" + testCall.outputTokens +
+          " usd=" + (testCall.vendorCostUsd ?? 0),
+        );
         await recordUsage({
           orgId: run.org_id as string, kind: "generation", vendor: testCall.provider,
           units: testCall.inputTokens + testCall.outputTokens, usd: testCall.vendorCostUsd ?? 0,
           idempotencyKey: usageKey(input.runId, "station_" + input.station + "_tests"),
           projectId: run.project_id as string, runId: input.runId, model: testCall.model,
+          functionId: input.station,
         });
 
         const tParsed = JSON.parse(
@@ -1337,6 +1648,10 @@ export async function runStation(input: {
       that defect on the open list where a person can see it.
     */
     const done = finished || decision.stalled || decision.capped;
+    loopDone = done;
+    /* TEXTS, not the {id,text} records: the client renders each entry directly.
+       The ids stay server-side, where `applyLoopTurn` matches them. */
+    loopOpen = nextOpen.map((o) => o.text);
 
     const { data: updated, error: updateError } = await supabase
       .from("runs")
@@ -1436,6 +1751,17 @@ export async function runStation(input: {
     uncheckedKinds: coverage?.unchecked ?? undefined,
     usd: call.vendorCostUsd ?? 0,
     charged: usage.charged,
+    /*
+      THE THREE THE TYPE ALWAYS PROMISED. See the block above `loopDone` for
+      what their absence cost.
+
+      `iteration` is the pass that just RAN, not the next one — `FactoryV2.tsx`
+      adds one itself and clamps, and its own comment records the bug from
+      holding `iteration + 1` here: "a finished fifth pass read as a sixth".
+    */
+    done: loopDone,
+    iteration: isExecute ? iteration : undefined,
+    openItems: loopOpen,
     files: files.length ? files.map((f) => f.path) : undefined,
   };
 }

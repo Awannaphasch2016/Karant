@@ -167,6 +167,37 @@ if (!prodRef) {
       "Correct only while karant-prod does not exist. Set it the moment it does — the ref is\n" +
       "not a secret, and a Supabase pooler string carries no project name to infer it from.",
   );
+} else if (!/^[a-z0-9]{20}$/.test(prodRef)) {
+  /*
+    A NON-EMPTY VALUE IS NOT A REF, AND THE BRANCH BELOW REPORTS ONE AS ARMED.
+
+    `KARANT_PROD_PROJECT_REF=karant-prod` is the mistake this catches, and it is
+    the likely one: the variable is named for a PROJECT, the projects are called
+    karant-stage and karant-prod, and typing the name is the obvious thing to do.
+    It is non-empty, so the skip above does not fire. It never equals urlRef, so
+    the fail below cannot fire. The else branch then prints "rls-test will refuse
+    prod outright" in green, for a guard that can never match anything.
+
+    That is the same shape as the interlock this file already documents at
+    length: `if (!/test/i.test(URL))` could not pass either, because a Supabase
+    pooler string carries the ref and never the project name. The lesson was
+    recorded and the adjacent variable was left able to repeat it.
+
+    A ref is twenty lowercase alphanumerics — the subdomain of the Supabase URL.
+    Checking the shape is what makes "set" and "correctly set" one statement.
+
+    (Not the malformed-comment case. `KARANT_PROD_PROJECT_REF=# note` reads as
+    EMPTY through process.env, so it lands on the skip above and reports
+    honestly. Checked 2026-08-19 rather than assumed, after assuming otherwise.)
+  */
+  fail(
+    "rls-test production guard",
+    "KARANT_PROD_PROJECT_REF is set to something that is not a project ref:\n" +
+      `  ${prodRef.slice(0, 60)}${prodRef.length > 60 ? "…" : ""}\n` +
+      "A ref is twenty lowercase alphanumerics, the subdomain of the Supabase URL. Until\n" +
+      "it is one, rls-test's un-overridable refusal cannot match anything and is INACTIVE —\n" +
+      "while this check used to report it GREEN. Blank it, or set the real ref.",
+  );
 } else if (prodRef === urlRef) {
   fail(
     "rls-test production guard",
@@ -175,6 +206,28 @@ if (!prodRef) {
   );
 } else {
   pass("rls-test production guard", `prod is ${prodRef}; DIRECT_URL is ${urlRef} — rls-test will refuse prod outright`);
+}
+
+/*
+  KARANT_TEST_DB_URL is a GitHub Actions SECRET NAME, not a local variable.
+
+  Nothing in this repository reads process.env.KARANT_TEST_DB_URL. It appears
+  only in .github/workflows/ci.yml, job `rls`, as secrets.KARANT_TEST_DB_URL ->
+  DIRECT_URL. So a value set in .env.local is inert: the destructive suite reads
+  DIRECT_URL and will happily run against whatever THAT points at, while the
+  person who set it believes they have aimed it somewhere.
+
+  That is the failure shape this project keeps paying for — configuration that
+  looks set and is not read. Reported only when present; a blank is the correct
+  state and needs no line.
+*/
+if (env("KARANT_TEST_DB_URL")) {
+  skip(
+    "KARANT_TEST_DB_URL",
+    "set locally, and NOTHING READS IT. It is a GitHub Actions secret name (ci.yml maps it to\n" +
+      "DIRECT_URL for the `rls` job). Locally, rls-test reads DIRECT_URL — so this value aims\n" +
+      "nothing anywhere. Delete the line, and point DIRECT_URL at the project you mean.",
+  );
 }
 
 // ── Things that must never appear ──────────────────────────────────────────
@@ -338,8 +391,9 @@ if (!packed) {
   skip(
     "KARANT_MCP_TOKEN",
     "blank — issue one on the MCP Integration page in the app. Without it the MCP\n" +
-    "server falls back to KARANT_MCP_ACCESS_TOKEN, which expires hourly and fails\n" +
-    "SILENTLY: every tool returns no rows, which reads as an empty corpus.",
+    "server falls back to KARANT_MCP_ACCESS_TOKEN, which expires in an HOUR.\n" +
+    "A connection is revocable per machine, reports in on every refresh, and FAILS\n" +
+    "CLOSED. A raw access token does none of that.",
   );
 } else if (!packed.startsWith("krnt_v1.")) {
   fail(
@@ -365,7 +419,15 @@ if (!packed) {
       ].join("\n"),
     );
   } else {
-    pass("KARANT_MCP_TOKEN", `connection ${unpacked.c.slice(0, 8)}… — does not expire, revocable on /mcp`);
+    /* NOT "does not expire". 0054 made `mcp_connections.expires_at` nullable and
+       NULL means never, so expiry is OPTIONAL rather than absent — and this file
+       cannot see which, because the column is in the database and this check reads
+       an env var. Claiming the safe case would be the same shape of error as the
+       token this replaced: a confident sentence about something unobserved. */
+    pass("KARANT_MCP_TOKEN",
+      `connection ${unpacked.c.slice(0, 8)}… — revocable on /mcp, and it fails CLOSED.\n` +
+      "Whether it EXPIRES is a column this check cannot read: 0054 made expires_at\n" +
+      "nullable and NULL means never. mcp_heartbeat returns the reason if it stops.");
   }
 }
 
@@ -418,8 +480,10 @@ if (!userToken) {
         "KARANT_MCP_ACCESS_TOKEN",
         [
           `EXPIRED ${when} — Supabase access tokens last about an hour.`,
-          "It will NOT error at runtime: every tool returns no rows, which an AI client",
-          "reports as an empty corpus. Issue a KARANT_MCP_TOKEN on /mcp instead.",
+          "Every MCP tool now answers `JWT expired` BY NAME — measured 2026-08-21 against",
+          "a token 17 days stale, six of six. It was silent once, returning no rows because",
+          "the error went unchecked, and an AI client called a full corpus empty. That is",
+          "fixed; this is merely broken. Issue a KARANT_MCP_TOKEN on /mcp instead.",
         ].join("\n"),
       );
     }
@@ -751,41 +815,203 @@ await probeR2();
 
 // Cloudflare API token
 async function probeCloudflare() {
+  let verified = false;
   if (!cfToken) return skip("Cloudflare · token verify", "CLOUDFLARE_API_TOKEN blank");
   try {
-    const res = await fetch("https://api.cloudflare.com/client/v4/user/tokens/verify", {
-      headers: { Authorization: `Bearer ${cfToken}` },
-    });
-    const body = await res.json().catch(() => ({}));
-    if (body?.success && body?.result?.status === "active") {
-      pass("Cloudflare · token verify", `active${body.result.expires_on ? ` · expires ${body.result.expires_on}` : " · no expiry"}`);
-    } else {
-      const msg = body?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || `HTTP ${res.status}`;
-      fail("Cloudflare · token verify", msg);
+    /*
+      TWO KINDS OF TOKEN, TWO ENDPOINTS, AND THE WRONG ONE ACCUSES A HEALTHY TOKEN.
+
+      Cloudflare issues USER-owned tokens (My Profile -> API Tokens) and
+      ACCOUNT-owned tokens (Manage Account -> Account API Tokens, prefix
+      `cfat_`). An account-owned token answers 401 `1000 Invalid API Token` at
+      /user/tokens/verify however healthy it is — it is not a user resource.
+
+      This probe asked ONLY the user endpoint until 2026-08-21, and it reported a
+      live, active, correctly-scoped token as INVALID while the inference probe
+      below embedded 1024 dimensions with the SAME string. The two disagreed on
+      screen and the WRONG one was believed: the token was declared dead and a
+      replacement was requested that was never needed.
+
+      Ask the account endpoint first when an account id exists, and fail only
+      when BOTH refuse. Name which kind answered — a reader who has just been
+      shown 1000 needs to know the ENDPOINT was the question, not the token.
+    */
+    const verifyEndpoints = [];
+    if (cfAccount) {
+      verifyEndpoints.push([`https://api.cloudflare.com/client/v4/accounts/${cfAccount}/tokens/verify`, "account-owned"]);
     }
+    verifyEndpoints.push(["https://api.cloudflare.com/client/v4/user/tokens/verify", "user-owned"]);
+
+    const refusals = [];
+    for (const [url, kind] of verifyEndpoints) {
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${cfToken}` } });
+      const body = await res.json().catch(() => ({}));
+      if (body?.success && body?.result?.status === "active") {
+        verified = true;
+        pass(
+          "Cloudflare · token verify",
+          `active · ${kind}${body.result.expires_on ? ` · expires ${body.result.expires_on}` : " · no expiry"}`,
+        );
+        break;
+      }
+      const msg = body?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || `HTTP ${res.status}`;
+      refusals.push(`${kind}: ${msg}`);
+    }
+    if (!verified) fail("Cloudflare · token verify", refusals.join("\n"));
   } catch (e) {
     skip("Cloudflare · token verify", `network: ${e.message}`);
   }
 
-  if (!cfAccount) return skip("Cloudflare · Workers AI reachable", "CLOUDFLARE_ACCOUNT_ID blank");
+  if (!cfAccount) return skip("Cloudflare · Workers AI inference", "CLOUDFLARE_ACCOUNT_ID blank");
   try {
+    /*
+      RUN a model. Do not merely LIST them.
+
+      This probe used to read `ai/models/search` and report "token can read the
+      model catalogue". That proves the token carries Workers AI scope and
+      NOTHING ELSE — a catalogue read spends no Neurons, so it answers 200 while
+      the daily budget is exhausted and every real embedding is refused 429.
+      `retrieve.ts` anticipates that exact condition in prose ("a vendor can be
+      down or out of daily budget") and env-check could not see it.
+
+      So it calls what production calls, in production's shape, and asserts the
+      vector WIDTH. A model answering with a different dimensionality would be
+      unstorable at best and, if it were storable, would put rows in a space
+      incomparable with every vector already indexed.
+
+      It costs a few Neurons per run. That is the price of a check that can fail.
+    */
+    const AI_MODEL = "@cf/baai/bge-m3";
+    const AI_DIMS = 1024; // mirrors EMBEDDING_DIMS — see the drift note below
     const res = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/models/search?search=bge-m3&per_page=1`,
-      { headers: { Authorization: `Bearer ${cfToken}` } },
+      `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/run/${AI_MODEL}`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${cfToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ text: ["ทดสอบ"] }), // guard-allow:no-thai-in-ui — corpus language, not a label
+        cache: "no-store",
+      },
     );
     const body = await res.json().catch(() => ({}));
-    if (body?.success) {
-      const found = body.result?.[0]?.name ?? "(no match)";
-      pass("Cloudflare · Workers AI reachable", `token can read the model catalogue · ${found}`);
+    const vec = body?.result?.data?.[0];
+    if (body?.success === true && Array.isArray(vec)) {
+      if (vec.length === AI_DIMS) {
+        pass("Cloudflare · Workers AI inference", `${AI_MODEL} embedded · ${vec.length} dims`);
+      } else {
+        fail(
+          "Cloudflare · Workers AI inference",
+          `${AI_MODEL} returned ${vec.length} dimensions, expected ${AI_DIMS}\n` +
+            "chunks.embedding is vector(1024). A different width cannot be stored; a\n" +
+            "different SPACE at the same width would store fine and match nothing.",
+        );
+      }
+    } else if (res.status === 429) {
+      /*
+        NOT a credential problem, and the old probe had no way to say so. Calling
+        this "invalid token" sends somebody to the dashboard to replace a token
+        that is working perfectly — the daily Neuron allocation refills on its own.
+      */
+      fail(
+        "Cloudflare · Workers AI inference",
+        "429 — the token is VALID and the daily Workers AI budget is spent.\n" +
+          "Nothing to change in .env.local. Ingest holds documents at `chunked` and\n" +
+          "/ask degrades to lexical-only until the window rolls.",
+      );
     } else {
       const msg = body?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || `HTTP ${res.status}`;
-      fail("Cloudflare · Workers AI reachable", `${msg}\nthe token verifies but lacks Workers AI scope on this account`);
+      /*
+        The old wording asserted "the token verifies but ...". It was inherited
+        from the catalogue probe and it is FALSE whenever verify failed too —
+        which is the common case. On 2026-08-21 it printed that sentence
+        directly beneath a FAILING verify line. Two faults, two sentences.
+      */
+      fail(
+        "Cloudflare · Workers AI inference",
+        `${msg}\n` +
+          (verified
+            ? "the token is VALID but carries no Workers AI permission on this account"
+            : "`token verify` was refused at BOTH endpoints — suspect the token, not its scope"),
+      );
     }
   } catch (e) {
-    skip("Cloudflare · Workers AI reachable", `network: ${e.message}`);
+    skip("Cloudflare · Workers AI inference", `network: ${e.message}`);
   }
 }
 await probeCloudflare();
+
+// ── Inngest ────────────────────────────────────────────────────────────────
+/*
+  `.env.example` names four failure modes for this integration and says of all
+  four: "None of them errors. 'Nothing happened' is not a diagnosis." That is
+  precisely the class env-check exists for, and it checked none of them.
+
+  What is checkable HERE is the LOCAL configuration only. Whether the deployed
+  app synced, which Inngest environment it landed in, and whether a step ever
+  executed are facts about a deployment and a dashboard — `deployed-probe.ts`
+  exists because "function_count: 2" proves registration and not execution.
+  Those are named below rather than silently omitted.
+*/
+section("Inngest  (CHAINS.md Phase 1)");
+
+const inngestDev = env("INNGEST_DEV");
+const inngestEventKey = env("INNGEST_EVENT_KEY");
+const inngestSigningKey = env("INNGEST_SIGNING_KEY");
+const inngestEnv = env("INNGEST_ENV");
+
+if (inngestDev === "1") {
+  pass("Inngest · dev mode", "INNGEST_DEV=1 — the SDK talks to `npx inngest-cli dev`, not Cloud.");
+
+  /*
+    THE STALE-CREDENTIAL CHECK, and it is not pedantry. `.env.example`: "local
+    dev -> INNGEST_DEV=1 below, and nothing else." Keys left beside it are inert
+    under dev mode, so they cost nothing today and mislead tomorrow: the next
+    person to set INNGEST_DEV=0 silently starts authenticating with whatever was
+    left here, against whichever environment those keys belong to.
+  */
+  const strays = [
+    inngestEventKey ? "INNGEST_EVENT_KEY" : "",
+    inngestSigningKey ? "INNGEST_SIGNING_KEY" : "",
+    inngestEnv ? "INNGEST_ENV" : "",
+  ].filter(Boolean);
+  if (strays.length) {
+    fail("Inngest · no stray Cloud credentials in dev",
+      `${strays.join(", ")} set while INNGEST_DEV=1. Inert now, and they become live the moment
+` +
+      `        somebody clears INNGEST_DEV — pointing at whatever environment they belong to.
+` +
+      `        .env.example: "local dev -> INNGEST_DEV=1 below, and nothing else."`);
+  } else {
+    pass("Inngest · no stray Cloud credentials", "dev mode, and nothing else set. Matches .env.example.");
+  }
+} else {
+  /*
+    Cloud mode locally is a legitimate thing to do deliberately and a very easy
+    thing to do by accident, so it is reported rather than assumed either way.
+  */
+  const missing = [
+    inngestEventKey ? "" : "INNGEST_EVENT_KEY",
+    inngestSigningKey ? "" : "INNGEST_SIGNING_KEY",
+  ].filter(Boolean);
+  if (missing.length) {
+    fail("Inngest · Cloud mode is configured",
+      `INNGEST_DEV is not 1, so the SDK is in Cloud mode, and ${missing.join(" and ")} is unset.
+` +
+      `        Sends will fail and functions will never register. Set INNGEST_DEV=1 for local work.`);
+  } else {
+    pass("Inngest · Cloud mode",
+      `event key ${redact(inngestEventKey)} · signing key ${redact(inngestSigningKey)}` +
+      (inngestEnv ? ` · INNGEST_ENV=${inngestEnv}` : " · INNGEST_ENV unset (branch environment)"));
+  }
+}
+
+/*
+  NOT CHECKABLE FROM HERE, and said out loud rather than left to look like a
+  clean bill of health.
+*/
+skip("Inngest · the deployed app synced and a step RAN",
+  "Registration and execution are different facts — src/lib/inngest/deployed-probe.ts exists\n" +
+  "        because `function_count: 2` proves the first and not the second. Deploy, then watch\n" +
+  "        the cron in the Inngest dashboard. .env.example lists the four ways this fails silently.");
 
 // ---------------------------------------------------------------------------
 
