@@ -171,17 +171,16 @@ export default async function ChainDetail({ params }: Params) {
           of prose. A control whose position depends on the length of somebody
           else`s text has no position.
         */}
-        <div className="flex items-start justify-between gap-4">
-          <Link href="/chains" className="text-xs underline k-muted shrink-0">
-            {t("chains.backToList")}
-          </Link>
-          {/*
-            THE ONLY THING THAT MOVES A CHAIN. §9 Phase 3 chose a person over a
-            background driver; until 2026-08-23 the person had nothing to press
-            and `api/chains/walk` had no caller at all.
-          */}
-          <AdvanceChain chainId={chain.id as string} status={chain.status as string} />
-        </div>
+        {/*
+          The control used to sit here, beside the back link. Moved to the foot
+          of the page on 2026-08-24: a person reads what a run said — the
+          stations, the obligations, the closing report — BEFORE deciding
+          whether to spend more running the next one, and the control belongs
+          after the reading, not before it.
+        */}
+        <Link href="/chains" className="text-xs underline k-muted shrink-0">
+          {t("chains.backToList")}
+        </Link>
         <ChainRequest text={chain.prompt as string} />
 
         {/* The roll-up. Money leads; §13.1 — every ceiling here is in USD. */}
@@ -400,6 +399,19 @@ export default async function ChainDetail({ params }: Params) {
         finished={chain.status === "done"}
         t={t}
       />
+
+      {/*
+        THE ONLY THING THAT MOVES A CHAIN, AT THE FOOT OF WHAT IT MOVED.
+
+        §9 Phase 3 chose a person over a background driver; until 2026-08-23 the
+        person had nothing to press and `api/chains/walk` had no caller at all.
+        Placed after the stations, the obligations and the closing report —
+        moved down from the header on 2026-08-24 — so pressing it is the last
+        thing on the page, once everything a decision depends on has been read.
+      */}
+      <div className="mt-6 flex justify-end">
+        <AdvanceChain chainId={chain.id as string} status={chain.status as string} />
+      </div>
     </div>
   );
 }

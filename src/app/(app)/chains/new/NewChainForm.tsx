@@ -419,9 +419,28 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
     reason, and it says which reason.
   */
   const stale = Boolean(proposal) && readPrompt !== null && readPrompt !== prompt.trim();
-  /** Did the edit actually break a quote, or merely add words nobody has read? */
-  const staleQuotesBroken =
-    stale && picked.some((r) => r.quote.trim() && !quoteIsInRequest(r.quote, prompt));
+  /*
+    BROKEN, CHECKED INDEPENDENTLY OF WHETHER THE REQUEST WENT STALE.
+
+    MEASURED 2026-08-24: a line's quote can stop appearing in the request
+    WITHOUT the person editing anything. Re-reading replaces the "Found in the
+    project" block wholesale — a fresh search does not return the same
+    passages every time — and a line whose quote pointed at PREVIOUS retrieved
+    evidence, not at the client's own words, is left quoting text the newest
+    search no longer returns.
+
+    `readIt()` keeps `readPrompt` and `prompt` in sync on every successful
+    read, so `stale` is FALSE at exactly the moment this happens — this used
+    to be checked only inside `stale && …`, so it was never seen, and Start
+    stayed enabled. The person pressed it and the SERVER refused with
+    `quote-not-in-request`, a message written for a person editing a plan by
+    hand, not for a search that quietly returned something else.
+  */
+  const brokenQuotes = picked.filter((r) => r.quote.trim() && !quoteIsInRequest(r.quote, prompt));
+  /** Did an EDIT break a quote, or merely add words nobody has read yet? */
+  const staleQuotesBroken = stale && brokenQuotes.length > 0;
+  /** Broken with NO edit in sight — evidence changed under an unmoved request. */
+  const evidenceQuotesBroken = !stale && brokenQuotes.length > 0;
   /*
     ONE COMPOSER, TWO ENTRY POINTS.
 
@@ -474,7 +493,7 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
 
   const canStart =
     Boolean(projectId) && picked.length > 0 && picked.every((r) => r.quote.trim())
-    && !stale && !busy;
+    && !stale && brokenQuotes.length === 0 && !busy;
 
   return (
     <div className="space-y-6">
@@ -762,10 +781,20 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
       <section className="k-card p-4">
         <h2 className="text-sm font-semibold mb-1">{t("chainsNew.startHeading")}</h2>
         <p className="k-muted text-xs mb-3 max-w-2xl">{t("chainsNew.startLede")}</p>
-        {/* A refusal a person can act on, ABOVE the control it disables. */}
+        {/*
+          A REFUSAL A PERSON CAN ACT ON, ABOVE THE CONTROL IT DISABLES — and the
+          THIRD case is attributed to its real cause. Reusing `staleUnread`'s
+          "the request changed" wording for `evidenceQuotesBroken` would blame
+          an edit that never happened; the search changed, not the request.
+        */}
         {stale && (
           <p className="text-xs mb-3" style={{ color: "var(--stale)" }}>
             {t(staleQuotesBroken ? "chainsNew.staleQuotes" : "chainsNew.staleUnread")}
+          </p>
+        )}
+        {evidenceQuotesBroken && (
+          <p className="text-xs mb-3" style={{ color: "var(--stale)" }}>
+            {t("chainsNew.evidenceChanged")}
           </p>
         )}
         <div className="flex items-center gap-3 flex-wrap">

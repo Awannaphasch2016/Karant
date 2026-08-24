@@ -1982,7 +1982,8 @@
     "outputNamePlaceholder": "my-project",
     "outputNameHint": "Letters, numbers, dot, dash and underscore. Used for the per-line summary in each folder and the whole-chain summary. Leave it blank and a name is derived.",
     "retrievalFound": "Found {n} passage(s) in the project's documents — appended to the request below.",
-    "retrievalNone": "The project's documents were searched and nothing matched this request."
+    "retrievalNone": "The project's documents were searched and nothing matched this request.",
+    "evidenceChanged": "One or more ticked lines quote a passage the project search no longer returns — search results can change between reads. Untick and re-justify that line, or read the request again to get fresh evidence for it."
   },
   "chainLine": {
     "backToChain": "Back to the chain",
