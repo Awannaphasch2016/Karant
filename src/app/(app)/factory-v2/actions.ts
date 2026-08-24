@@ -1009,7 +1009,7 @@ export async function runStation(input: {
   */
   const system = isExecute
     ? EXECUTE_SYSTEM + (wantsClaudeMd ? CLAUDE_MD_INSTRUCTION : "")
-    : SYSTEM;
+    : STATION_SYSTEM;
   const maxTokens = isExecute ? 16000 : 1200;
   const userContent = isExecute
     ? "The request:\n" + input.brief + attachmentBlock + "\n\n" + (context ? context + "\n\n" : "") + openBlock
