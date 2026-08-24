@@ -1740,6 +1740,14 @@
     "claudeMd": "Also produce a CLAUDE.md",
     "claudeMdHint": "Instructions for Claude Code at the root of the generated repository — the stack, the commands, where things live, and what not to assume.",
     "claudeMdOnlyClaude": "Only offered when a Claude model is running the line. CLAUDE.md is Claude Code's instruction file; in a repository nobody opens with it, the file is clutter with a confident name.",
+    "effortLabel": "Effort",
+    "effort": {
+      "standard": "Standard",
+      "high": "High",
+      "max": "Max"
+    },
+    "effortHint": "Extended thinking before the answer. High and Max cost more — measured on one hard prompt, Max ran about 14x the price of the default for a longer, more worked answer.",
+    "effortOnlyClaude": "Only offered when a Claude model is running the line — this spends a Claude-specific reasoning budget, not a generic setting.",
     "outputNameLabel": "Output folder name",
     "outputNamePlaceholder": "my-calculator",
     "outputNameHint": "Optional. Names the folder inside the download and the archive itself. Letters, numbers, dot, dash and underscore — no spaces. Blank uses the production line's name.",
@@ -1893,7 +1901,14 @@
     "cancel": "Cancel",
     "actionFailed": "That did not go through.",
     "packageZip": "Download everything (.zip)",
-    "advanceElapsed": "Running… {seconds}s"
+    "advanceElapsed": "Running… {seconds}s",
+    "stop": {
+      "label": "Stop",
+      "stopping": "Stopping…",
+      "confirm": "Stop this chain? It leaves the running list and cannot be resumed. Anything it already produced stays downloadable, and anything already sent to a model has already been billed.",
+      "failed": "The chain could not be stopped: {error}",
+      "refused": "This chain could not be stopped. Either it had already finished, or stopping one needs senior clearance or above."
+    }
   },
   "chainsNew": {
     "title": "Start a chain",
@@ -1959,6 +1974,12 @@
     "modelLabel": "Model",
     "modelPrice": "  ${inPrice}/${outPrice} per Mtok",
     "modelHeld": "  (held)",
+    "effortLabel": "Effort",
+    "effort": {
+      "standard": "Standard",
+      "high": "High",
+      "max": "Max"
+    },
     "orderBackwards": "This order steps backwards: {list}. Nothing is blocked - planning after documenting is unusual, not wrong.",
     "fixOrder": "Put them in order",
     "moveUp": "Move this line earlier",

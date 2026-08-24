@@ -154,9 +154,20 @@ async function walk(request: NextRequest) {
     value degrades to the org's setting instead of failing the line.
   */
   const planModels = new Map<string, string>();
-  for (const entry of (chain.plan ?? []) as { line?: string; model?: unknown }[]) {
+  /*
+    Same shape, same reasoning, for extended thinking: unconstrained jsonb
+    already carries `model` per line, so `effort` rides along with it rather
+    than earning its own migration. `client.ts`'s `Effort` type is the source
+    of truth for what values mean anything; an unrecognised one here is just
+    never set, same as `resolveModel` degrading a bad model id.
+  */
+  const planEfforts = new Map<string, "high" | "max">();
+  for (const entry of (chain.plan ?? []) as { line?: string; model?: unknown; effort?: unknown }[]) {
     if (entry && typeof entry.line === "string" && typeof entry.model === "string" && entry.model) {
       planModels.set(entry.line, entry.model);
+    }
+    if (entry && typeof entry.line === "string" && (entry.effort === "high" || entry.effort === "max")) {
+      planEfforts.set(entry.line, entry.effort);
     }
   }
 
@@ -538,6 +549,7 @@ async function walk(request: NextRequest) {
       station: step.station,
       brief: chain.prompt as string,
       modelId: planModels.get(line) ?? null,
+      effort: planEfforts.get(line) ?? null,
       prior: await priorFor(supabase, run.id as string, startingFreshLine ? (previousLineRun ?? undefined) : undefined),
     });
 
@@ -554,6 +566,7 @@ async function walk(request: NextRequest) {
         station: step.station,
         brief: chain.prompt as string,
         modelId: planModels.get(line) ?? null,
+        effort: planEfforts.get(line) ?? null,
         prior: await priorFor(supabase, run.id as string, startingFreshLine ? (previousLineRun ?? undefined) : undefined),
       });
     }

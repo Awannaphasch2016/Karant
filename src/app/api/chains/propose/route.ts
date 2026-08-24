@@ -308,10 +308,12 @@ async function propose(request: NextRequest) {
 
   let chainId = "";
   let modelId: string | null = null;
+  let effort: "high" | "max" | undefined;
   try {
     const body = await request.json();
     if (typeof body?.chainId === "string") chainId = body.chainId.trim();
     if (typeof body?.modelId === "string") modelId = body.modelId;
+    if (body?.effort === "high" || body?.effort === "max") effort = body.effort;
   } catch { /* handled below */ }
   if (!chainId) return NextResponse.json({ error: "chainId is required." }, { status: 400 });
 
@@ -502,6 +504,7 @@ async function propose(request: NextRequest) {
     modelId: resolved.model.id,
     system,
     maxTokens: MAX_TOKENS,
+    effort,
     messages: [{ role: "user", content: prompt }],
   });
   if (!call.ok) {

@@ -797,6 +797,16 @@ export async function runStation(input: {
   brief: string;
   modelId: string | null;
   /**
+   * Extended thinking, Claude models only — `client.ts`'s `Effort`. Chosen
+   * fresh per press, the same as `modelId` above and for the same reason: it
+   * is not `wantsClaudeMd`, which is read at a LATER station and has to
+   * survive a resume, so there is nothing here for a migration to hold.
+   * Ignored by `callModel` on a non-Claude model rather than erroring, so a
+   * person who picked High on Sonnet and then switches the model dropdown to
+   * a vision model mid-session gets the cheaper call, not a refusal.
+   */
+  effort?: "high" | "max" | null;
+  /**
    * OPTIONAL and absent for `/factory-v2`'s standalone walk, which has no
    * concept of a prior line. `api/chains/walk` sets it when this station opens
    * a new line, carrying that line's id/name — the previous line's own last
@@ -1156,6 +1166,7 @@ export async function runStation(input: {
     modelId: resolved.model.id,
     system,
     maxTokens,
+    effort: input.effort ?? undefined,
     messages: [{ role: "user", content: userContent }],
   });
 
@@ -1248,6 +1259,7 @@ export async function runStation(input: {
         modelId: resolved.model.id,
         system: V2_REQUIREMENTS_SYSTEM,
         maxTokens: 2000,
+        effort: input.effort ?? undefined,
         messages: [{
           role: "user",
           content: "The request, word for word:" + NEWLINE + input.brief + attachmentBlock +
@@ -1301,6 +1313,7 @@ export async function runStation(input: {
           modelId: resolved.model.id,
           system: TESTS_SYSTEM,
           maxTokens: 3000,
+          effort: input.effort ?? undefined,
           messages: [{
             role: "user",
             content: "The requirements:" + NEWLINE + briefRequirementBlock(traced.requirements),

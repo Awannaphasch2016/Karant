@@ -229,7 +229,13 @@ export async function startChain(input: {
    * the field, and `run_chains.plan` is unconstrained jsonb, which is why this
    * needed no migration.
    */
-  plan: { line: string; quote: string; model?: string | null }[];
+  /**
+   * `effort` is the same shape of REQUEST as `model`, riding the same
+   * unconstrained jsonb for the same reason: `client.ts`'s `Effort` type is
+   * the only place "high"/"max" mean anything, and an unrecognised value here
+   * is simply never set by `api/chains/walk`'s reader.
+   */
+  plan: { line: string; quote: string; model?: string | null; effort?: "high" | "max" | null }[];
   /**
    * WHAT WAS TYPED, RIGHT NOW — not what was typed the moment the chain row
    * was created.

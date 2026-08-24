@@ -42,6 +42,7 @@ import {
 import { downloadUrl } from "@/lib/factory/engine";
 import { stopsFor } from "@/lib/factory/chain-walk";
 import { AdvanceChain } from "./AdvanceChain";
+import { StopChain } from "./StopChain";
 import { Ribbon } from "@/app/(app)/factory-v2/Ribbon";
 import { StationRows, type StationView } from "./StationRows";
 import { ChainRequest } from "./ChainRequest";
@@ -433,7 +434,8 @@ export default async function ChainDetail({ params }: Params) {
         moved down from the header on 2026-08-24 — so pressing it is the last
         thing on the page, once everything a decision depends on has been read.
       */}
-      <div className="mt-6 flex justify-end">
+      <div className="mt-6 flex justify-end items-start gap-3">
+        <StopChain chainId={chain.id as string} status={chain.status as string} />
         <AdvanceChain chainId={chain.id as string} status={chain.status as string} />
       </div>
     </div>

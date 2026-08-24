@@ -175,6 +175,14 @@ export function FactoryV2({
   const [projectId, setProjectId] = useState(resume?.projectId ?? projects[0]?.id ?? "");
   const [modelId, setModelId] = useState(defaultModelId ?? models[0]?.id ?? "");
   /*
+    Extended thinking. Chosen fresh per press, same as `modelId` above and for
+    the same reason `wantsClaudeMd` below is NOT: this is read by `runStation`
+    at the SAME press that supplies it, never at a later station after a
+    resume, so nothing here needs to survive one. "" means today's default —
+    no thinking block sent at all.
+  */
+  const [effort, setEffort] = useState<"" | "high" | "max">("");
+  /*
     ---------------------------------------------------------------------------
     PRODUCE A `CLAUDE.md`?
     ---------------------------------------------------------------------------
@@ -528,6 +536,7 @@ export function FactoryV2({
       station,
       brief: brief.trim(),
       modelId: modelId || null,
+      effort: (modelIsClaude && effort ? effort : null),
       prior: Object.entries(outputs)
         .map(([n, text]) => ({ station: Number(n), text }))
         .sort((a, b) => a.station - b.station),
@@ -885,6 +894,33 @@ export function FactoryV2({
                 <span className="k-muted block mt-0.5">
                   {t(modelIsClaude ? "factoryV2.claudeMdHint" : "factoryV2.claudeMdOnlyClaude")}
                 </span>
+              </span>
+            </label>
+
+            {/*
+              GREYED, NOT HIDDEN — same reason as the CLAUDE.md checkbox above:
+              a control that disappears when the model changes reads as a
+              glitch. Kept whatever was picked; ignored while a non-Claude
+              model is selected, same "computed once, at the call site" shape
+              `runStation` above already applies.
+            */}
+            <label
+              className="flex flex-col gap-1 mt-1.5"
+              style={{ opacity: modelIsClaude ? 1 : 0.45, cursor: modelIsClaude ? "pointer" : "not-allowed" }}
+            >
+              <span className="text-xs font-bold">{t("factoryV2.effortLabel")}</span>
+              <select
+                className="k-select px-3 py-2 text-sm"
+                value={effort}
+                disabled={!modelIsClaude}
+                onChange={(e) => setEffort(e.target.value as "" | "high" | "max")}
+              >
+                <option value="">{t("factoryV2.effort.standard")}</option>
+                <option value="high">{t("factoryV2.effort.high")}</option>
+                <option value="max">{t("factoryV2.effort.max")}</option>
+              </select>
+              <span className="k-muted text-[11px] leading-relaxed">
+                {t(modelIsClaude ? "factoryV2.effortHint" : "factoryV2.effortOnlyClaude")}
               </span>
             </label>
           </label>

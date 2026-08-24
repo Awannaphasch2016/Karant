@@ -50,7 +50,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
 import { WORKFLOW_TYPES, workflowLabelKey, workflowDescKey } from "@/lib/factory/v2-model";
-import { modelsFor } from "@/lib/ai/catalogue";
+import { modelsFor, isClaudeModel } from "@/lib/ai/catalogue";
 import {
   planNotes, orderByPhase, quoteIsInRequest, MAX_PLAN_LINES,
 } from "@/lib/factory/chain-plan";
@@ -63,6 +63,8 @@ type PlanRow = {
   line: string; quote: string; picked: boolean; fromModel: boolean;
   /** A REQUEST. `resolveModel` is the authority -- see ModelSelect below. */
   model: string;
+  /** "" | "high" | "max". Claude-only -- see EffortSelect below. */
+  effort: "" | "high" | "max";
 };
 
 type PlanResponse = {
@@ -121,6 +123,12 @@ type ProposeResponse = {
 */
 const FACTORY_MODELS = modelsFor("factory_v2");
 const DEFAULT_MODEL_ID = "openrouter-claude-haiku-4-5";
+
+/** Extended thinking is Claude-only -- gates the Effort control next to a model id. */
+function modelIsClaude(id: string): boolean {
+  const m = FACTORY_MODELS.find((x) => x.id === id);
+  return Boolean(m && isClaudeModel(m));
+}
 
 /**
  * The sentence a line justification puts into the request.
@@ -222,7 +230,7 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
 
   const [rows, setRows] = useState<PlanRow[]>(
     WORKFLOW_TYPES.map((w) => ({
-    line: w.id, quote: "", picked: false, fromModel: false, model: DEFAULT_MODEL_ID,
+    line: w.id, quote: "", picked: false, fromModel: false, model: DEFAULT_MODEL_ID, effort: "",
   })),
   );
 
@@ -237,6 +245,7 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   /** Station 0's model. Separate from the lines: reading is one call, not eleven. */
   const [readModel, setReadModel] = useState(DEFAULT_MODEL_ID);
+  const [readEffort, setReadEffort] = useState<"" | "high" | "max">("");
   /* What the output is called. Empty is a real answer -- 0073 stores NULL
      and the name is derived where a file is written. */
   const [outputName, setOutputName] = useState("");
@@ -381,7 +390,10 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
         const response = await fetch("/api/chains/propose", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ chainId: chain.id, modelId: readModel }),
+          body: JSON.stringify({
+            chainId: chain.id, modelId: readModel,
+            ...(readEffort && modelIsClaude(readModel) ? { effort: readEffort } : {}),
+          }),
         });
         const body = (await response.json()) as ProposeResponse;
         setProposal(body);
@@ -434,8 +446,14 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
         const result = await startChain({
           chainId: chain.id,
           /* The model travels WITH the line. `api/chains/walk` reads it back out
-             of the stored plan -- it passed `modelId: null` until 2026-08-22. */
-          plan: picked.map((r) => ({ line: r.line, quote: r.quote, model: r.model })),
+             of the stored plan -- it passed `modelId: null` until 2026-08-22.
+             Effort rides along the same way -- ignored server-side on a row
+             whose model is not Claude, so a stale choice from a model switch
+             degrades rather than errors. */
+          plan: picked.map((r) => ({
+            line: r.line, quote: r.quote, model: r.model,
+            ...(r.effort && modelIsClaude(r.model) ? { effort: r.effort } : {}),
+          })),
           /* Whatever is in the box RIGHT NOW -- not what `createChain` captured
              when the row was first made. See `startChain`'s own comment for
              why that used to be the only chance a name had. */
@@ -644,6 +662,12 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
             disabled={busy}
             labelText={t("chainsNew.modelLabel")}
           />
+          <EffortSelect
+            value={readEffort}
+            onChange={setReadEffort}
+            disabled={busy || !modelIsClaude(readModel)}
+            labelText={t("chainsNew.effortLabel")}
+          />
         </div>
 
         {proposal && !proposal.error && (
@@ -770,6 +794,14 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
                       }
                       disabled={busy}
                       labelText={t("chainsNew.modelLabel")}
+                    />
+                    <EffortSelect
+                      value={r.effort}
+                      onChange={(v) =>
+                        setRows((c) => c.map((x, j) => (j === i ? { ...x, effort: v } : x)))
+                      }
+                      disabled={busy || !modelIsClaude(r.model)}
+                      labelText={t("chainsNew.effortLabel")}
                     />
                     <span className="flex items-center gap-1">
                       <button
@@ -929,6 +961,41 @@ function ModelSelect({
             {m.readiness === "not_ready" ? t("chainsNew.modelHeld") : ""}
           </option>
         ))}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * Extended thinking, for whichever model the row beside it names.
+ *
+ * `client.ts` maps this to `thinking.budget_tokens` -- there is no "effort"
+ * parameter on the real Messages API. Disabled rather than hidden on a
+ * non-Claude model, same reasoning as `ModelSelect`'s held row: a control
+ * that vanishes when the model changes reads as a glitch, and disabled-with-
+ * a-reason says which choice would bring it back.
+ */
+function EffortSelect({
+  value, onChange, disabled, labelText,
+}: {
+  value: "" | "high" | "max";
+  onChange: (v: "" | "high" | "max") => void;
+  disabled?: boolean;
+  labelText: string;
+}) {
+  const t = useT();
+  return (
+    <label className="flex items-center gap-2 text-xs flex-wrap">
+      <span className="k-muted shrink-0">{labelText}</span>
+      <select
+        className="k-select text-xs px-2 py-1"
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value as "" | "high" | "max")}
+      >
+        <option value="">{t("chainsNew.effort.standard")}</option>
+        <option value="high">{t("chainsNew.effort.high")}</option>
+        <option value="max">{t("chainsNew.effort.max")}</option>
       </select>
     </label>
   );
