@@ -54,9 +54,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   WORKFLOW_TYPES, modelStations, functionNumber, stationOfNote, STATION_NOTE_PREFIX,
+  FUNCTION_IDS, gateForStation,
 } from "@/lib/factory/v2-model";
 import { nextStep } from "@/lib/factory/chain-walk";
-import { downloadUrl } from "@/lib/factory/engine";
+import { downloadUrl, putArtifact } from "@/lib/factory/engine";
+import { lineLogName, lineLogMarkdown, type StationRow } from "@/lib/factory/chain-logs";
+import { builtRunIds } from "@/lib/factory/built-runs";
 import { runStation } from "@/app/(app)/factory-v2/actions";
 
 export const runtime = "nodejs";
@@ -68,8 +71,11 @@ const BUDGET_MS = 240_000;
 /** How many prior stations `runStation` actually reads — it slices the last two. */
 const PRIOR_DEPTH = 2;
 
+/* `passes` and `loopRanOut` are Execute's, and absent elsewhere rather than 1
+   and false — the same reason `blocking` is undefined on a station that checked
+   nothing. */
 type Outcome =
-  | { station: number; state: "ran"; usd: number }
+  | { station: number; state: "ran"; usd: number; passes?: number; loopRanOut?: true }
   /* PLURAL. requirement_discovery and customer_support each put two decisions
      on station 6, so one stop can owe a person two answers. A singular field
      here would silently drop one of them. */
@@ -111,7 +117,7 @@ async function walk(request: NextRequest) {
      that is the correct answer to both. */
   const { data: chain, error: chainError } = await supabase
     .from("run_chains")
-    .select("id, org_id, client_id, project_id, prompt, plan, plan_lines, position, status, budget_usd, spend_usd")
+    .select("id, org_id, client_id, project_id, prompt, plan, plan_lines, position, status, budget_usd, spend_usd, output_name, obligations")
     .eq("id", chainId)
     .maybeSingle();
   if (chainError) return NextResponse.json({ error: chainError.message }, { status: 500 });
@@ -240,6 +246,79 @@ async function walk(request: NextRequest) {
       Number(run.current_function ?? 0),
     );
 
+    /*
+      =========================================================================
+      A STOP IS NOT PASSED UNTIL SOMEBODY HAS DECIDED
+      =========================================================================
+
+      Until 2026-08-24 this route stopped at a decision and then, on the next
+      request, simply ran the next station. The stop was a pause, not a gate:
+      nothing anywhere asked whether the decision had been made, so a person
+      could walk a whole line past every decision point without recording one
+      and the chain would report itself as having stopped at all of them.
+
+      That is the shape this codebase keeps finding — the rework ceiling that
+      was counted and never enforced, a station that reported itself done and
+      verified nothing. A control that changes nothing is worse than an absent
+      one, because the reader stops looking.
+
+      WHAT IS OWED: every decision whose station has already RUN. A decision at
+      station 6 is owed the moment station 6 has run, and `current_function` is
+      how far this run got. Decisions on stations still ahead are not owed yet.
+
+      WHAT COUNTS AS MADE: a `gate.opened` event carrying that `decision_point`
+      — the row `recordDecision` writes. Not an ask, not a status: 0062 records
+      that `run_gates` is the table V2 refuses to write, and `run_events` is
+      what this subsystem actually writes.
+
+      IT REFUSES, IT DOES NOT ADVANCE. The chain stays `blocked` and the reply
+      names which decisions are outstanding, so the screen can say what it wants
+      rather than leaving somebody pressing a button that quietly does nothing.
+    */
+    const owed = workflow.decisions
+      .filter((d) => functionNumber(d.at) <= Number(run.current_function ?? 0))
+      .map((d) => d.id);
+
+    if (owed.length > 0) {
+      const { data: opened, error: openedError } = await supabase
+        .from("run_events")
+        .select("payload")
+        .eq("run_id", run.id as string)
+        .eq("type", "gate.opened");
+      /*
+        A READ THAT FAILED IS NOT A DECISION THAT WAS MADE. Treating an error as
+        "nothing recorded" would block a chain whose gates were all opened;
+        treating it as "all recorded" would walk past every one of them. Neither
+        is safe to guess, so it stops and says which happened.
+      */
+      if (openedError) {
+        return NextResponse.json(
+          { error: `Could not read this line's decisions: ${openedError.message}` },
+          { status: 500 },
+        );
+      }
+      const made = new Set(
+        (opened ?? [])
+          .map((e) => (e.payload as { decision_point?: string } | null)?.decision_point)
+          .filter((x): x is string => Boolean(x)),
+      );
+      const outstanding = owed.filter((id) => !made.has(id));
+      if (outstanding.length > 0) {
+        await supabase.from("run_chains").update({ status: "blocked" }).eq("id", chainId);
+        return NextResponse.json({
+          chainId,
+          line,
+          runId: run.id,
+          stoppedBecause: "decision_not_recorded",
+          decisions: outstanding,
+          station: Number(run.current_function ?? 0),
+          outcomes,
+          advanced: outcomes.filter((o) => o.state === "ran").length,
+          spendUsd: chainSpend,
+        });
+      }
+    }
+
     if (step.kind === "line-complete") {
       /* Every model station on this line has run. Move to the next line. */
 
@@ -283,6 +362,112 @@ async function walk(request: NextRequest) {
         );
       }
 
+      /*
+        THE LINE'S OWN SUMMARY, INTO THE LINE'S OWN FOLDER.
+
+        Written HERE rather than at pack time, for the reason `packageRun`
+        already gives about station notes: a run packed after a refresh must
+        produce the same archive as one packed immediately, so the bytes have to
+        be in storage rather than in somebody's browser. It is also the only
+        moment this fact is true — the line has just finished and has not yet
+        been advanced past.
+
+        The filename does NOT carry `station-`, so `packageRun` files it as a
+        DELIVERABLE and `v2-repo.ts` puts deliverables at the root. That is the
+        placement asked for, obtained by naming rather than by a special case.
+
+        A FAILURE HERE MUST NOT FAIL THE LINE. The line ran, it cost money, and
+        its work is recorded in `run_events` and `usage_ledger` either way. A
+        summary that could not be stored is a missing summary, not a lost line —
+        so this is caught and logged, exactly as the station note is.
+      */
+      try {
+        const usedSet = new Set(workflow.uses);
+        const modelSet = new Set(modelStations(workflow));
+        const decisionSet = new Set(
+          workflow.decisions.map((d) => functionNumber(d.at)),
+        );
+        const { data: lineUsage } = await supabase
+          .from("usage_ledger")
+          .select("function_id, model, usd, units")
+          .eq("run_id", run.id as string);
+        const builtHere = await builtRunIds(supabase, [run.id as string]);
+        const reached = Number(run.current_function ?? 0);
+
+        const stationRows: StationRow[] = FUNCTION_IDS.map((id, zero) => {
+          const station = zero + 1;
+          const u = (lineUsage ?? []).find((x) => Number(x.function_id) === station);
+          return {
+            station,
+            id,
+            inLine: usedSet.has(station),
+            callsModel: modelSet.has(station),
+            ran: usedSet.has(station) && modelSet.has(station) && station <= reached,
+            isDecision: decisionSet.has(station),
+            /* NULL, never 0. A station that calls no model recorded nothing,
+               and `$0.0000` would claim it was free rather than unmetered. */
+            model: (u?.model as string | null) ?? null,
+            usd: u ? Number(u.usd) : null,
+            units: u ? Number(u.units) : null,
+          };
+        });
+
+        const chainObligations = (chain.obligations ?? []) as {
+          ref?: string; title?: string; quote?: string; lines?: string[];
+        }[];
+
+        const text = lineLogMarkdown({
+          line,
+          position: position + 1,
+          ofTotal: lines.length,
+          stations: stationRows,
+          /*
+            WHETHER KARANT BUILT FOR THIS RUN, read the one way that is true.
+
+            `built-runs.ts`: "The source is the build.log ARTIFACT ROW, never an
+            event." A first draft of this line looked for "build.log" inside
+            `usage_ledger.model`, which never contains it — so it would have
+            answered FALSE on every run including one that had built, and picked
+            the banner asserting Karant "cannot execute code" for an archive
+            carrying a build log. That is the exact contradiction the second
+            banner was created to end, rebuilt in a new place.
+          */
+          built: builtHere.has(run.id as string),
+          obligations: chainObligations
+            .filter((o) => (o.lines ?? []).includes(line))
+            .map((o) => ({
+              ref: String(o.ref ?? ""),
+              title: String(o.title ?? ""),
+              quote: String(o.quote ?? ""),
+            })),
+          stoppedBecause: "line_complete",
+        });
+
+        const name = lineLogName(line, chain.output_name as string | null);
+        const put = await putArtifact(chain.org_id as string, run.id as string, name, text);
+        await supabase.from("workflow_artifacts")
+          .delete().eq("run_id", run.id as string).eq("filename", name);
+        const { error: artErr } = await supabase.from("workflow_artifacts").insert({
+          org_id: chain.org_id,
+          run_id: run.id,
+          stage: gateForStation(reached || 1),
+          filename: name,
+          media_type: "text/markdown; charset=utf-8",
+          byte_size: put.bytes,
+          sha256: put.sha256,
+          r2_key: put.r2Key,
+        });
+        /* CHECKED. A refused INSERT raises, but the error is read rather than
+           assumed absent — three cases of exactly this were found in one
+           afternoon and every one reported success. */
+        if (artErr) console.error("chain: line log row not written", artErr.message);
+      } catch (err) {
+        console.error(
+          "chain: line log not stored",
+          err instanceof Error ? err.message : err,
+        );
+      }
+
       position += 1;
       const finished = position >= lines.length;
       const { error: advError } = await supabase
@@ -298,7 +483,27 @@ async function walk(request: NextRequest) {
       continue;
     }
 
-    const result = await runStation({
+    /*
+      =========================================================================
+      EXECUTE LOOPS. EVERY OTHER STATION RUNS ONCE.
+      =========================================================================
+
+      `runStation` already holds the loop: it reads `open_items`, puts them in
+      the prompt, and `applyLoopTurn` decides whether another pass is owed. What
+      it returns is `done` — "Execute only. False means call this station
+      again." Until 2026-08-24 that field was declared and never returned, so
+      the chain ran Execute exactly once and moved on, and an item a person
+      added with `sendBack` was written to a list nothing read.
+
+      THE LOOP IS NOT RE-IMPLEMENTED HERE. This calls the station again and asks
+      again; the stopping condition stays in `v2-loop.ts`, which is the one copy
+      that file insists on. The bounds are already real — `runStation` refuses
+      above `MAX_EXECUTE_ITERATIONS`, the stall detector raises an ask, and
+      `spend_gate` runs per station — so the only thing added here is the time
+      budget, because a request that dies mid-loop leaves a paid pass unrecorded
+      in the reply even though the ledger has it.
+    */
+    let result = await runStation({
       runId: run.id as string,
       workflowId: line,
       station: step.station,
@@ -306,6 +511,29 @@ async function walk(request: NextRequest) {
       modelId: planModels.get(line) ?? null,
       prior: await priorFor(supabase, run.id as string),
     });
+
+    let passes = 1;
+    while (
+      result.ok
+      && result.done === false
+      && Date.now() - startedAt < BUDGET_MS
+    ) {
+      passes += 1;
+      result = await runStation({
+        runId: run.id as string,
+        workflowId: line,
+        station: step.station,
+        brief: chain.prompt as string,
+        modelId: planModels.get(line) ?? null,
+        prior: await priorFor(supabase, run.id as string),
+      });
+    }
+    /*
+      SAID, not inferred from a timestamp. A loop that stopped because the
+      request ran out of time is not a loop that finished, and the reply must
+      not read as though Execute had nothing left to do.
+    */
+    const loopRanOut = result.ok && result.done === false;
 
     if (!result.ok) {
       /*
@@ -322,7 +550,18 @@ async function walk(request: NextRequest) {
     }
 
     if (result.charged) chainSpend += Number(result.usd ?? 0);
-    outcomes.push({ station: step.station, state: "ran", usd: Number(result.usd ?? 0) });
+    /*
+      `passes` is 1 everywhere but Execute. Reported rather than hidden, because
+      a station that ran five times and one that ran once cost very different
+      amounts and the reply is what a caller sees before the ledger.
+    */
+    outcomes.push({
+      station: step.station,
+      state: "ran",
+      usd: Number(result.usd ?? 0),
+      ...(passes > 1 ? { passes } : {}),
+      ...(loopRanOut ? { loopRanOut: true } : {}),
+    });
 
     const { error: markError } = await supabase
       .from("runs").update({ current_function: step.station }).eq("id", run.id as string);

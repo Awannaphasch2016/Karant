@@ -15,7 +15,7 @@
     "signOut": "Sign out",
     "notBuilt": "Not built yet — lands in sprint {sprint}",
     "mcp": "MCP Integration",
-    "factory": "Factory",
+    "factory": "Factory floor",
     "factoryV2": "Factory V2",
     "chains": "Chains"
   },
@@ -1864,7 +1864,35 @@
     "advanceCosts": "Spends money. Runs stations until the next decision.",
     "firstLineNotStartedNote": "Nothing has run yet. Press run to start the chain.",
     "seeMore": "See the whole request",
-    "seeLess": "Show less"
+    "seeLess": "Show less",
+    "engine": "Factory V2",
+    "station": {
+      "notInLine": "not in this line",
+      "noCall": "no model call"
+    },
+    "summaryMd": "Summary (.md)",
+    "summaryHtml": "Summary (.html)",
+    "summaryNote": "What ran and what it cost. Not a statement that anything was delivered.",
+    "expand": "Open this station",
+    "collapse": "Close this station",
+    "noteLoading": "Reading...",
+    "noteUnreadable": "This station's note could not be read.",
+    "noNote": "This station left no note.",
+    "awaitingYou": "needs you",
+    "decided": "decided",
+    "decide": "Accept",
+    "correct": "Edit what it said",
+    "sendBack": "Send it back",
+    "gateHint": "Editing is free. Sending back spends a rework lap.",
+    "correctPlaceholder": "Rewrite what this station said.",
+    "correctSave": "Save the edit",
+    "correctHint": "Your words replace the station's. This costs nothing and does not spend a lap.",
+    "sendBackPlaceholder": "What was wrong with it?",
+    "sendBackConfirm": "Send it back",
+    "sendBackHint": "A reason is required: doing it again with no new information is what the lap ceiling exists to stop.",
+    "cancel": "Cancel",
+    "actionFailed": "That did not go through.",
+    "packageZip": "Download everything (.zip)"
   },
   "chainsNew": {
     "title": "Start a chain",
@@ -1921,7 +1949,8 @@
       "planTooLong": "A plan may name at most {max} lines.",
       "notStarted": "The chain did not start: {error}",
       "notStartedRefused": "The chain did not start. You may not have the clearance to run one in this project.",
-      "promptNotSaved": "The request was not saved: {error}"
+      "promptNotSaved": "The request was not saved: {error}",
+      "badOutputName": "That name cannot be used. Letters, numbers, dot, dash and underscore only, starting with a letter or number."
     },
     "answerPlaceholder": "Your answer",
     "answerApply": "Add answers to the request",
@@ -1948,7 +1977,10 @@
     },
     "wantTooThin": "That is not enough for a station to act on. Say what you want produced.",
     "staleUnread": "You added words station 0 has not read. Read it again - a paid call - or nothing you added can become an obligation.",
-    "staleQuotes": "The request changed, and a quote below no longer appears in it. Read it again before starting."
+    "staleQuotes": "The request changed, and a quote below no longer appears in it. Read it again before starting.",
+    "outputNameLabel": "What should the output be called?",
+    "outputNamePlaceholder": "my-project",
+    "outputNameHint": "Letters, numbers, dot, dash and underscore. Used for the per-line summary in each folder and the whole-chain summary. Leave it blank and a name is derived."
   },
   "chainLine": {
     "backToChain": "Back to the chain",

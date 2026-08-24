@@ -1647,6 +1647,7 @@ export type Database = {
           id: string
           obligations: Json
           org_id: string
+          output_name: string | null
           plan: Json
           plan_lines: string[]
           position: number
@@ -1666,6 +1667,7 @@ export type Database = {
           id?: string
           obligations?: Json
           org_id: string
+          output_name?: string | null
           plan?: Json
           plan_lines?: string[]
           position?: number
@@ -1685,6 +1687,7 @@ export type Database = {
           id?: string
           obligations?: Json
           org_id?: string
+          output_name?: string | null
           plan?: Json
           plan_lines?: string[]
           position?: number

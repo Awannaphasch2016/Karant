@@ -185,6 +185,9 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   /** Station 0's model. Separate from the lines: reading is one call, not eleven. */
   const [readModel, setReadModel] = useState(DEFAULT_MODEL_ID);
+  /* What the output is called. Empty is a real answer -- 0073 stores NULL
+     and the name is derived where a file is written. */
+  const [outputName, setOutputName] = useState("");
   /*
     WHAT A PERSON WANTS FROM A LINE THE REQUEST DOES NOT ASK FOR.
 
@@ -269,7 +272,7 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
    */
   async function ensureChain(): Promise<{ id: string; slug: string | null } | null> {
     if (chainId) return { id: chainId, slug: orgSlug };
-    const result = await createChain({ projectId, prompt });
+    const result = await createChain({ projectId, prompt, outputName });
     if (!result.ok) { setMessage(result.message); return null; }
     setChainId(result.chainId);
     setOrgSlug(result.orgSlug);
@@ -482,6 +485,21 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
         </select>
+
+        <label className="block text-sm font-semibold mb-2" htmlFor="chain-output-name">
+          {t("chainsNew.outputNameLabel")}
+        </label>
+        <input
+          id="chain-output-name"
+          className="k-input w-full mb-1"
+          value={outputName}
+          disabled={Boolean(chainId)}
+          onChange={(e) => setOutputName(e.target.value)}
+          placeholder={t("chainsNew.outputNamePlaceholder")}
+        />
+        {/* Said BEFORE it is typed. A rule a person meets as a refusal after
+            pressing a button is a rule they meet twice. */}
+        <p className="k-muted text-xs mb-4">{t("chainsNew.outputNameHint")}</p>
 
         <label className="block text-sm font-semibold mb-2" htmlFor="chain-prompt">
           {t("chainsNew.promptLabel")}

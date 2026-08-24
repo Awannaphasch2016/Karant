@@ -36,11 +36,13 @@ import { createClient } from "@/lib/supabase/server";
 import { orgFromSlug, assertSameOrg } from "@/lib/org/slug-scope";
 import { getT, type Translate } from "@/lib/i18n/dictionary";
 import {
-  workflowLabelKey, functionLabelKey, FUNCTION_IDS, WORKFLOW_TYPES,
-  modelStations, functionNumber,
+  workflowLabelKey, FUNCTION_IDS, WORKFLOW_TYPES,
+  modelStations, functionNumber, STATION_NOTE_PREFIX, stationOfNote,
 } from "@/lib/factory/v2-model";
+import { downloadUrl } from "@/lib/factory/engine";
 import { stopsFor } from "@/lib/factory/chain-walk";
 import { AdvanceChain } from "./AdvanceChain";
+import { StationRows, type StationView } from "./StationRows";
 import { ChainRequest } from "./ChainRequest";
 import type { Obligation, Question } from "@/lib/factory/chain-obligations";
 import { ClosingReport } from "./ClosingReport";
@@ -104,8 +106,26 @@ export default async function ChainDetail({ params }: Params) {
 
   const events = runIds.length
     ? (await supabase.from("run_events")
-        .select("run_id, type, function_id, ts")
+        /* `payload` too, for `decision_point`: which gates a person has opened
+           is the fact the controls below turn on, and it lives nowhere else —
+           0062 records that V2 refuses to write `run_gates` at all. */
+        .select("run_id, type, function_id, ts, payload")
         .in("run_id", runIds).order("ts", { ascending: true })).data ?? []
+    : [];
+
+  /*
+    THE STATION NOTES, so a row can be opened and read.
+
+    Presigned on the SERVER. `downloadUrl` signs `response-content-type` and
+    `response-content-disposition` as query parameters — an R2 object carries no
+    Content-Type of its own, and a browser handed an untyped `.md` gets a parse
+    error page rather than a file.
+  */
+  const noteRows = runIds.length
+    ? (await supabase.from("workflow_artifacts")
+        .select("run_id, filename, r2_key")
+        .in("run_id", runIds)
+        .like("filename", `${STATION_NOTE_PREFIX}%`)).data ?? []
     : [];
 
   /* 0066 is what makes this per STATION rather than per run. */
@@ -166,6 +186,13 @@ export default async function ChainDetail({ params }: Params) {
 
         {/* The roll-up. Money leads; §13.1 — every ceiling here is in USD. */}
         <div className="flex items-center gap-2 flex-wrap mt-3">
+          {/*
+            WHICH MACHINE THIS IS. A chain is Factory V2 lines chained together
+            and has no V1 involvement at any point — but §14 put it under
+            `/factory/[orgSlug]`, which reads as "Factory V1" to a person. The
+            address is right; it just never said what it was.
+          */}
+          <span className="k-chip k-chip-ink">{t("chains.engine")}</span>
           <span className={`k-chip ${status?.chip ?? "k-chip-quiet"}`}>
             {status ? t(status.labelKey) : (chain.status as string)}
           </span>
@@ -179,6 +206,43 @@ export default async function ChainDetail({ params }: Params) {
             {t("chains.plannedStops", { n: plannedStops })}
           </span>
         </div>
+
+        {/*
+          THE WHOLE-CHAIN SUMMARY, derived when asked rather than stored.
+
+          Two formats because they are read in two places: the `.md` goes into a
+          repository or a pull request, the `.html` is what somebody opens and
+          forwards. Both are generated from the same `ChainLog`, so they cannot
+          say different things.
+
+          Plain links, not `<a download>`: that attribute is IGNORED
+          cross-origin, and the route sets `content-disposition` itself — which
+          is the half that actually works.
+        */}
+        <div className="flex items-center gap-3 flex-wrap mt-3">
+          <a
+            className="k-btn-ghost text-xs px-3 py-1.5"
+            href={`/api/chains/summary?chainId=${chain.id}`}
+          >
+            {t("chains.summaryMd")}
+          </a>
+          <a
+            className="k-btn-ghost text-xs px-3 py-1.5"
+            href={`/api/chains/summary?chainId=${chain.id}&format=html`}
+          >
+            {t("chains.summaryHtml")}
+          </a>
+          {/* The whole thing. One folder per line — more than one line can
+              produce a package.json, and merging would overwrite silently. */}
+          <a
+            className="k-btn px-3 py-1.5 text-xs"
+            href={`/api/chains/package?chainId=${chain.id}`}
+          >
+            {t("chains.packageZip")}
+          </a>
+          {/* Said where it is offered: this is a reading, not a verdict. */}
+          <span className="k-muted text-xs">{t("chains.summaryNote")}</span>
+        </div>
       </header>
 
       <div className="space-y-6">
@@ -189,7 +253,38 @@ export default async function ChainDetail({ params }: Params) {
           const decisionAt = new Set(
             (w?.decisions ?? []).map((d) => functionNumber(d.at)),
           );
+          /*
+            EVERY STATION IS DRAWN, AND EACH ONE SAYS WHICH OF THREE IT IS.
+
+            This table used to render `modelStations(w)` only — three rows for
+            Project Coordination, which actually walks eight of the eleven. A
+            reader had no way to see that Documentation skips Evaluate and
+            Decide, or that the lines are different lengths for a reason.
+
+            Drawing all eleven against the same ruler makes the shape of a line
+            visible. But a greyed row must SAY it is not part of this line: a
+            row that is merely dim reads as skipped, failed, or pending, and
+            manufactures the impression of a gap where there is none.
+
+              not in this line — the line does not use this station at all
+              no model call    — part of the line, spends nothing, records nothing
+              (neither)        — a real station that calls a model
+          */
+          const usesStation = new Set(w?.uses ?? []);
+          const modelStation = new Set(stations);
           const runEvents = events.filter((e) => e.run_id === run?.id);
+          /*
+            WHICH DECISIONS THIS RUN HAS RECORDED. The `gate.opened` payload is
+            the only place it lives, and `api/chains/walk` reads exactly the
+            same rows before it will pass a stop — so the screen and the walk
+            cannot disagree about whether a person has decided.
+          */
+          const openedHere = new Set(
+            runEvents
+              .filter((e) => e.type === "gate.opened")
+              .map((e) => (e.payload as { decision_point?: string } | null)?.decision_point)
+              .filter((x): x is string => Boolean(x)),
+          );
           const runUsage = usage.filter((u) => u.run_id === run?.id);
           const done = Number(run?.current_function ?? 0);
 
@@ -218,72 +313,47 @@ export default async function ChainDetail({ params }: Params) {
                   {t(i === 0 ? "chains.firstLineNotStartedNote" : "chains.lineNotStartedNote")}
                 </p>
               ) : (
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="k-muted text-left">
-                      <th className="font-normal pb-1.5 w-8"></th>
-                      <th className="font-normal pb-1.5">{t("chains.col.station")}</th>
-                      <th className="font-normal pb-1.5">{t("chains.col.model")}</th>
-                      <th className="font-normal pb-1.5 text-right">{t("chains.col.cost")}</th>
-                      <th className="font-normal pb-1.5 text-right">{t("chains.col.tokens")}</th>
-                      {/*
-                        THE CAVEAT SITS ON THE COLUMN, NOT IN A FOOTNOTE.
-
-                        This gap contains however long a person took at a stop,
-                        so reading it as "how fast the station was" is wrong —
-                        and a warning fifty rows below the number it warns about
-                        is a warning nobody reads. Two words in the header.
-                      */}
-                      <th className="font-normal pb-1.5 text-right">
-                        {t("chains.col.since")}
-                        <span className="block k-muted font-normal">{t("chains.col.sinceHint")}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {stations.map((s, idx) => {
-                      const ran = s <= done;
-                      const u = runUsage.find((x) => Number(x.function_id) === s);
-                      const finished = runEvents
-                        .filter((e) => Number(e.function_id) === s && e.type === "segment.done")
-                        .at(-1);
-                      const prev = idx > 0
-                        ? runEvents.filter((e) =>
-                            Number(e.function_id) === stations[idx - 1] && e.type === "segment.done").at(-1)
-                        : undefined;
-                      const gap = finished && prev
-                        ? gapLabel(String(prev.ts), String(finished.ts), t)
-                        : null;
-
-                      return (
-                        <tr key={s} className="border-t" style={{ borderColor: "var(--line, #e8e4dd)" }}>
-                          <td className="py-1.5 k-mono k-muted">{ran ? "✓" : ""}</td>
-                          <td className="py-1.5">
-                            <span className={ran ? "" : "k-muted"}>
-                              {t(functionLabelKey(FUNCTION_IDS[s - 1]))}
-                            </span>
-                            {decisionAt.has(s) && (
-                              <span className="k-chip k-chip-stale ml-2">{t("chains.stopsHere")}</span>
-                            )}
-                          </td>
-                          {/*
-                            ABSENT IS NOT ZERO. A dash means nothing was recorded
-                            — a run older than 0051, or usage older than 0066 with
-                            a NULL function_id. Rendering 0 would claim it was free.
-                          */}
-                          <td className="py-1.5 k-mono k-muted">{u?.model ?? "—"}</td>
-                          <td className="py-1.5 k-mono k-tabular text-right">
-                            {u ? `$${Number(u.usd).toFixed(4)}` : <span className="k-muted">—</span>}
-                          </td>
-                          <td className="py-1.5 k-mono k-tabular text-right k-muted">
-                            {u ? Number(u.units).toLocaleString("en-GB") : "—"}
-                          </td>
-                          <td className="py-1.5 k-mono k-tabular text-right k-muted">{gap ?? "—"}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                <StationRows
+                  runId={(run.id as string) ?? null}
+                  actionable={i === Number(chain.position)}
+                  stations={FUNCTION_IDS.map((fnId, zero) => {
+                    const st = zero + 1;
+                    const u = runUsage.find((x) => Number(x.function_id) === st);
+                    const here = (w?.decisions ?? [])
+                      .filter((d) => functionNumber(d.at) === st)
+                      .map((d) => d.id);
+                    const finishedAt = runEvents
+                      .filter((e) => Number(e.function_id) === st && e.type === "segment.done")
+                      .at(-1);
+                    const mIdx = stations.indexOf(st);
+                    const prev = mIdx > 0
+                      ? runEvents.filter((e) =>
+                          Number(e.function_id) === stations[mIdx - 1] && e.type === "segment.done").at(-1)
+                      : undefined;
+                    const note = noteRows.find(
+                      (n) => n.run_id === run.id && stationOfNote(n.filename as string) === st,
+                    );
+                    const view: StationView = {
+                      station: st,
+                      id: fnId,
+                      inLine: usesStation.has(st),
+                      callsModel: modelStation.has(st),
+                      ran: usesStation.has(st) && modelStation.has(st) && st <= done,
+                      decisions: here,
+                      recorded: here.filter((d) => openedHere.has(d)),
+                      model: (u?.model as string | null) ?? null,
+                      usd: u ? Number(u.usd) : null,
+                      units: u ? Number(u.units) : null,
+                      gap: finishedAt && prev
+                        ? gapLabel(String(prev.ts), String(finishedAt.ts), t)
+                        : null,
+                      noteUrl: note
+                        ? downloadUrl(note.r2_key as string, note.filename as string, "text/plain")
+                        : null,
+                    };
+                    return view;
+                  })}
+                />
               )}
             </section>
           );

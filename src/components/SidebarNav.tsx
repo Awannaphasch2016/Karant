@@ -139,15 +139,43 @@ const BUILT = new Set([
 ]);
 
 /**
- * Exact match, or a real path segment below it.
+ * Paths that belong to a nav item even though they do not start with its href.
  *
- * A plain `startsWith` lit BOTH `/admin` and `/admin/members` while on the
- * latter — two highlighted nav items and no way to tell where you are. It also
- * would have matched a hypothetical `/admin-archive`, which is not a child at
- * all. Requiring the `/` makes it a segment boundary rather than a prefix.
+ * CHAINS.md §14 put chains and V2 runs UNDERNEATH `/factory/[orgSlug]`, because
+ * the org has to be in the URL and that was already the org-scoped root. The
+ * consequence for this component is that `/factory/acme/chains/…` starts with
+ * `/factory` — so the FACTORY link lit up while a person was looking at a
+ * chain, on the exact screen where the two machines are easiest to confuse.
+ * Measured 2026-08-23: it is what made somebody ask why their V2 chain was
+ * "in Factory V1".
+ *
+ * The floor is not V1, and it never was — `/factory` counts runs from BOTH
+ * machines and filters by no engine at all. But a link that lights when you are
+ * elsewhere is telling you something untrue whatever it is called.
  */
-function isActive(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
+const CLAIMED: { href: string; test: RegExp }[] = [
+  { href: "/chains", test: /^\/factory\/[^/]+\/chains(\/|$)/ },
+  { href: "/factory-v2", test: /^\/factory\/[^/]+\/v2(\/|$)/ },
+];
+
+/**
+ * WHICH ONE item owns this path. One, because two highlights are no answer.
+ *
+ * A claim beats a prefix, and among prefixes the LONGEST wins. That second rule
+ * fixes something the previous comment claimed was already fixed: it said
+ * requiring a `/` stopped `/admin` and `/admin/members` both lighting on the
+ * latter. It does not — `"/admin/members".startsWith("/admin/")` is true — so
+ * both have been lit the whole time. The `/` only ever stopped `/admin-archive`
+ * matching, which is a different bug.
+ */
+function activeHref(pathname: string, hrefs: readonly string[]): string | null {
+  for (const c of CLAIMED) if (c.test.test(pathname)) return c.href;
+  let best: string | null = null;
+  for (const href of hrefs) {
+    const hit = pathname === href || pathname.startsWith(`${href}/`);
+    if (hit && (best === null || href.length > best.length)) best = href;
+  }
+  return best;
 }
 
 export function SidebarNav({
@@ -168,6 +196,10 @@ export function SidebarNav({
   currentOrgId: string | undefined;
 }) {
   const perms: Perms = { canAnswerAsks, canSeeCosts, canManagePeople };
+  /* Computed ONCE for the whole nav: "which item owns this path" is a
+     question about the SET, and asking it per item is what allowed two
+     answers. */
+  const active = activeHref(usePathname() ?? "", NAV.map((n) => n.href));
   const t = useT();
   const pathname = usePathname();
   const router = useRouter();
@@ -256,7 +288,7 @@ export function SidebarNav({
             <Link
               key={href}
               href={href}
-              className={`${className} ${isActive(pathname, href) ? "active" : ""}`}
+              className={`${className} ${href === active ? "active" : ""}`}
             >
               {body}
             </Link>

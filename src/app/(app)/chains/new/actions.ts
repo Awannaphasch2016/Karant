@@ -30,6 +30,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/dictionary";
 import { WORKFLOW_TYPES } from "@/lib/factory/v2-model";
 import { validatePlan, MAX_PLAN_LINES } from "@/lib/factory/chain-plan";
+import { isSafeFolderName } from "@/lib/factory/key";
 
 export type ActionResult =
   /*
@@ -55,6 +56,14 @@ export type ActionResult =
 export async function createChain(input: {
   projectId: string;
   prompt: string;
+  /**
+   * What the chain's output is called. OPTIONAL, and NULL is a real answer.
+   *
+   * 0073 mirrors 0058: the fallback is derived where a file is written, never
+   * frozen here, because "a derived value frozen at INSERT cannot be told apart
+   * from a chosen one".
+   */
+  outputName?: string;
 }): Promise<ActionResult> {
   const t = await getT();
   try {
@@ -69,6 +78,18 @@ export async function createChain(input: {
       return { ok: false, message: t("chainsNew.error.promptTooLong", { max: 20000 }) };
     }
     if (!input.projectId) return { ok: false, message: t("chainsNew.error.noProject") };
+
+    /*
+      VALIDATED, NEVER REPAIRED. CLAUDE.md: sanitise what is DERIVED, validate
+      what was TYPED. A person at a keyboard can be told which character to
+      remove; silently renaming their folder means they find out from the file.
+      `isSafeFolderName` is the SAME predicate `/factory-v2` uses, so the two
+      screens cannot disagree about what a legal name is.
+    */
+    const outputName = (input.outputName ?? "").trim();
+    if (outputName && !isSafeFolderName(outputName)) {
+      return { ok: false, message: t("chainsNew.error.badOutputName") };
+    }
 
     /*
       `client_id` IS NOT ASKED FOR. It is read from the project, because a chain
@@ -95,6 +116,7 @@ export async function createChain(input: {
         client_id: project.client_id as string,
         project_id: project.id as string,
         prompt,
+        output_name: outputName || null,
         /* `created_by` is in 0065's INSERT policy WITH CHECK, so it is not
            optional — a row without it is refused rather than defaulted. */
         created_by: me.user_id as string,

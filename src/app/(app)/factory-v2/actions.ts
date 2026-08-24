@@ -844,6 +844,32 @@ export async function runStation(input: {
     .join("\n\n");
 
   const isExecute = stationId === "execute";
+  /*
+    ==========================================================================
+    THE LOOP'S VERDICT, CARRIED OUT TO THE CALLER — AND IT NEVER WAS
+    ==========================================================================
+
+    `StationResult` has declared `done`, `iteration` and `openItems` since it
+    was written, with the comment "Execute only. False means call this station
+    again." NONE OF THE THREE WAS EVER RETURNED.
+
+    `FactoryV2.tsx` gates its whole Execute loop on `if (r.done !== undefined)`,
+    so that block has never executed: `executeDone` stayed false and pinned the
+    run on Execute, the open-item list rendered empty however many items the
+    server had recorded, the iteration chip always read 1, and `askRaised` never
+    reached the screen — a stalled loop never paused the run for a person.
+
+    The SERVER half was working the whole time. `applyLoopTurn` ran, and
+    `open_items`, `no_progress_iterations` and `segment_no` were all persisted.
+    Only the wire back was missing. The same shape as the rework ceiling that
+    was counted and enforced nowhere: correct logic, unconnected.
+
+    UNDEFINED on any station that is not Execute — absent, not `true`. A caller
+    reading `true` from Interpret would conclude a loop had finished when none
+    had run, which is the distinction `blocking` above exists to protect.
+  */
+  let loopDone: boolean | undefined;
+  let loopOpen: string[] | undefined;
 
   const openItems: OpenItem[] = Array.isArray(run.open_items) ? (run.open_items as OpenItem[]) : [];
   const iteration = Number(run.segment_no ?? 1);
@@ -1667,6 +1693,10 @@ export async function runStation(input: {
       that defect on the open list where a person can see it.
     */
     const done = finished || decision.stalled || decision.capped;
+    loopDone = done;
+    /* TEXTS, not the {id,text} records: the client renders each entry directly.
+       The ids stay server-side, where `applyLoopTurn` matches them. */
+    loopOpen = nextOpen.map((o) => o.text);
 
     const { data: updated, error: updateError } = await supabase
       .from("runs")
@@ -1766,6 +1796,17 @@ export async function runStation(input: {
     uncheckedKinds: coverage?.unchecked ?? undefined,
     usd: call.vendorCostUsd ?? 0,
     charged: usage.charged,
+    /*
+      THE THREE THE TYPE ALWAYS PROMISED. See the block above `loopDone` for
+      what their absence cost.
+
+      `iteration` is the pass that just RAN, not the next one — `FactoryV2.tsx`
+      adds one itself and clamps, and its own comment records the bug from
+      holding `iteration + 1` here: "a finished fifth pass read as a sixth".
+    */
+    done: loopDone,
+    iteration: isExecute ? iteration : undefined,
+    openItems: loopOpen,
     files: files.length ? files.map((f) => f.path) : undefined,
   };
 }
