@@ -64,6 +64,8 @@ import { estimateStationUsd } from "@/lib/factory/spend-estimate";
 import { resolveModel } from "@/lib/ai/catalogue";
 import { callModel } from "@/lib/ai/client";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
+import { retrieve } from "@/lib/answer/retrieve";
+import { appendRetrieved, stripRetrieved } from "@/lib/factory/chain-blocks";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -75,6 +77,211 @@ export const maxDuration = 60;
  * token of headroom is money the pre-flight has to reserve.
  */
 const MAX_TOKENS = 4000;
+
+/*
+  =============================================================================
+  RETRIEVAL, RUN ONCE HERE AND INHERITED BY EVERY STATION IN THE CHAIN
+  =============================================================================
+
+  A person asked for this in almost these words: picking a project on
+  `/chains/new` implies its documents are in play, and until 2026-08-24 they
+  never were — `runStation` reads no chunk, no document, nothing from the
+  corpus. A request to "build the app described in these 52 files" produced an
+  app describing nothing in them, confidently.
+
+  The fix does not wire retrieval into Interpret, Plan, Execute and every other
+  station separately. `api/chains/walk` passes `brief: chain.prompt` to EVERY
+  station — so retrieving once, HERE, and folding what was found into the
+  stored `prompt` itself means every station downstream inherits it for free,
+  the same way a person's typed answer to a clarifying question already does.
+
+  -----------------------------------------------------------------------------
+  THIS IS TOP-K SEARCH, NOT "READ EVERY FILE"
+  -----------------------------------------------------------------------------
+
+  `retrieve()` returns the `RETRIEVE_LIMIT` best-matching passages for ONE
+  query — the request text — not the corpus. A 52-document project is not
+  digested; it is searched, the way `/ask` searches it. If the request shares
+  no vocabulary with what the project actually contains (English "build me a
+  Next.js app" against Thai procurement clauses, say), the search may surface
+  little or nothing USEFUL even though the documents are indexed and ready —
+  and that is reported, not hidden, exactly the "Silent" state CLAUDE.md's
+  answer contract already has a name for.
+
+  -----------------------------------------------------------------------------
+  ONLY CITABLE TEXT IS QUOTED
+  -----------------------------------------------------------------------------
+
+  `RetrievedChunk.citable` is false for a chunk CLAUDE.md already refuses to
+  quote elsewhere — garbled OCR, a corrupted glyph run. Folding an uncitable
+  chunk into the request would let a plan quote it anyway, since `validatePlan`
+  only checks that a quote is IN the request, not that the request's own words
+  were trustworthy. Filtered out before anything is composed.
+
+  -----------------------------------------------------------------------------
+  THE BUDGET IS THE REQUEST'S OWN CEILING, MINUS WHAT IS ALREADY THERE
+  -----------------------------------------------------------------------------
+
+  `run_chains.prompt` is capped at 20000 characters (0065). Retrieved text
+  shares that budget with the client's words and any clarifications already
+  appended — it does not get its own allowance that could push the total over
+  the CHECK and turn "read it" into a 500.
+*/
+const RETRIEVE_LIMIT = 6;
+const RETRIEVE_PER_DOC_CAP = 2;
+/**
+ * How much of a chunk's own text decides whether it duplicates another.
+ *
+ * MEASURED on GIT Conf, 2026-08-24: `perDocCap` limits chunks per DOCUMENT, and
+ * still returned three of six results as the same repeated Thai boilerplate
+ * line — because the duplicate lived in TWO DIFFERENT spreadsheets, each
+ * exporting the same "Risk Assessment of Project" header cell dozens of times.
+ * A per-document cap cannot catch a duplicate that crosses documents.
+ *
+ * 150 characters is long enough that two genuinely different passages sharing
+ * a generic opening phrase (a shared template header, say) still diverge
+ * within the window, and short enough that comparing it costs nothing.
+ */
+const DEDUP_PREFIX_CHARS = 150;
+/** Character budget for ONE quoted passage, so one long chunk cannot crowd out
+ *  the rest of the picture. */
+const RETRIEVE_CHUNK_CHARS = 800;
+
+type RetrievalOutcome = {
+  block: string;
+  chunkCount: number;
+  dense: boolean;
+};
+
+async function composeRetrievedBlock(args: {
+  supabase: Awaited<ReturnType<typeof createClient>>;
+  projectIds: string[];
+  question: string;
+  coverageReady: boolean;
+  coverageReason: string | null;
+  /** How much room is left in the 20000-char ceiling for this block. */
+  charBudget: number;
+}): Promise<RetrievalOutcome> {
+  const { supabase, projectIds, question, coverageReady, coverageReason, charBudget } = args;
+
+  if (charBudget < 200) {
+    /* Too little room to say anything useful. Reported rather than silently
+       skipped — "no room left" is a different fact from "nothing found". */
+    return {
+      block: "The request was already near its length limit, so no search of " +
+        "the project's documents was added.",
+      chunkCount: 0,
+      dense: false,
+    };
+  }
+
+  const evidence = await retrieve({
+    supabase, projectIds, question,
+    limit: RETRIEVE_LIMIT, perDocCap: RETRIEVE_PER_DOC_CAP,
+  });
+
+  if (evidence.searchError) {
+    return {
+      block: `The search could not run: ${evidence.searchError}`,
+      chunkCount: 0,
+      dense: false,
+    };
+  }
+
+  const citable = evidence.chunks.filter((c) => c.citable);
+
+  if (citable.length === 0) {
+    /*
+      THREE DIFFERENT REASONS FOR AN EMPTY RESULT, AND THEY ARE NOT THE SAME
+      SENTENCE. Reporting all three as "nothing found" is the exact failure
+      CLAUDE.md's answer contract exists to prevent, one level up from an
+      answer: Absent (never uploaded), Silent (indexed, does not address it),
+      or simply not embedded yet.
+    */
+    if (!coverageReady) {
+      return {
+        block: `The project is not fully indexed yet (${coverageReason ?? "not ready"}), ` +
+          "so this search could not draw on everything that may exist.",
+        chunkCount: 0,
+        dense: evidence.dense,
+      };
+    }
+    return {
+      block: evidence.embedError
+        ? `Nothing matched — and only a lexical search ran: ${evidence.embedError}`
+        : "The project's indexed documents are ready, and nothing in them matched this request.",
+      chunkCount: 0,
+      dense: evidence.dense,
+    };
+  }
+
+  /*
+    DEDUPLICATED ACROSS DOCUMENTS, BEFORE THE BUDGET LOOP.
+
+    Compared on the SAME window for every chunk, and on the RAW text before
+    the composition loop's own truncation — a difference that only shows up
+    after character 800 is not a difference this signature is meant to catch,
+    and comparing the full text costs nothing extra either way.
+
+    The FIRST occurrence is kept. `search_chunks` returns its rows ranked, so
+    "first" already means "the one the search considered the better match" —
+    dropping a later duplicate never discards the stronger of the two.
+  */
+  const seenSignatures = new Set<string>();
+  const deduped: typeof citable = [];
+  for (const chunk of citable) {
+    const signature = chunk.text.replace(/\s+/g, " ").trim().slice(0, DEDUP_PREFIX_CHARS);
+    if (seenSignatures.has(signature)) continue;
+    seenSignatures.add(signature);
+    deduped.push(chunk);
+  }
+  const duplicateCount = citable.length - deduped.length;
+
+  const lines: string[] = [];
+  let used = 0;
+  let included = 0;
+  for (const chunk of deduped) {
+    const text = chunk.text.slice(0, RETRIEVE_CHUNK_CHARS);
+    const page = chunk.page_index !== null ? `, p.${chunk.page_index + 1}` : "";
+    const line = `[FOUND-${String(included + 1).padStart(2, "0")}] "${text}" — ${chunk.filename}${page}`;
+    /* +2 for the join newline this line will cost once appended. */
+    if (used + line.length + 2 > charBudget) break;
+    lines.push(line);
+    used += line.length + 2;
+    included += 1;
+  }
+
+  if (included === 0) {
+    return {
+      block: "The search found matching passages, but none fit in the space " +
+        "left in the request.",
+      chunkCount: 0,
+      dense: evidence.dense,
+    };
+  }
+
+  /*
+    TWO DIFFERENT REASONS A FOUND PASSAGE IS ABSENT FROM THE LIST BELOW, SAID
+    SEPARATELY. "Did not fit" and "was a duplicate of one already shown" are
+    not the same fact, and merging them into one count would hide which is
+    true — CLAUDE.md's rule for any bounded coverage: log what was dropped,
+    not just that something was.
+  */
+  const omitted = deduped.length - included;
+  const notes: string[] = [];
+  if (duplicateCount > 0) {
+    notes.push(`${duplicateCount} near-duplicate passage(s) were found and skipped.`);
+  }
+  if (omitted > 0) {
+    notes.push(`${omitted} more matching passage(s) were found and did not fit.`);
+  }
+
+  return {
+    block: lines.join("\n") + (notes.length ? `\n\n(${notes.join(" ")})` : ""),
+    chunkCount: included,
+    dense: evidence.dense,
+  };
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -173,7 +380,75 @@ async function propose(request: NextRequest) {
     );
   }
 
-  const prompt = String(chain.prompt ?? "");
+  /*
+    RETRIEVED, THEN PERSISTED, BEFORE THE ESTIMATE OR THE CALL.
+
+    Order matters twice over. `estimateStationUsd` below reads `prompt.length`
+    — retrieving first means the estimate and the spend gate see the REAL size
+    of the call about to be made, not the size it was before evidence was
+    added. And the obligation-extraction call a few lines down has to receive
+    the enriched text, or a document passage folded in here could never become
+    an obligation quoting it verbatim.
+
+    Written back to the ROW, not only held in this function's `prompt`
+    variable — `api/chains/walk` reads `chain.prompt` fresh on every station,
+    so a search result that lived only in memory here would never reach
+    Interpret, Plan or any station after this request ends.
+  */
+  const originalPrompt = String(chain.prompt ?? "");
+  /*
+    MEASURED 2026-08-24, on a SECOND "read it" of the same chain: a re-read
+    fetches `chain.prompt` fresh, and by then it already carries the FIRST
+    read's own "Found in the project" block — six quoted passages, a few
+    thousand characters, mixed English and Thai. Using that as the SEARCH
+    QUERY means every re-read searches against Karant's own prior output
+    rather than the request, growing the query and degrading the match every
+    time. It also caused a real `search_chunks` statement timeout, not merely
+    a worse answer.
+
+    `searchBase` strips that block before it becomes either the query text or
+    the character budget's basis. `appendRetrieved` already strips before
+    writing, so using the stripped text here changes nothing about what gets
+    stored — it only stops a stale block from being searched or counted
+    against room for the next one.
+  */
+  const searchBase = stripRetrieved(originalPrompt);
+  const retrieveCharBudget = 20000 - searchBase.length - 120; // 120: marker + fences
+  const retrieval = await composeRetrievedBlock({
+    supabase,
+    projectIds: [chain.project_id as string],
+    question: searchBase,
+    coverageReady: Boolean(coverage?.ready),
+    coverageReason: (coverage?.reason as string | null) ?? null,
+    charBudget: Math.max(0, retrieveCharBudget),
+  });
+  const prompt = appendRetrieved(searchBase, retrieval.block);
+
+  if (prompt !== originalPrompt) {
+    const { data: promptUpdated, error: promptError } = await supabase
+      .from("run_chains")
+      .update({ prompt })
+      .eq("id", chainId)
+      /* Still planning, still this chain. A chain started between the read
+         above and this write must not have its plan's foundation rewritten
+         under it. */
+      .eq("status", "planning")
+      /* SELECTED BACK. A filtered UPDATE reports success with zero rows, not
+         an error — the same class of bug 0051 exists to record, found three
+         times in one afternoon by this project already. */
+      .select("id");
+    if (promptError) {
+      return NextResponse.json(
+        { error: `Could not save what was found: ${promptError.message}` }, { status: 500 });
+    }
+    if (!promptUpdated?.length) {
+      return NextResponse.json(
+        { error: "This chain started while the search was running. Nothing was saved." },
+        { status: 409 },
+      );
+    }
+  }
+
   const system = chainProposalSystem(
     WORKFLOW_TYPES.map((w) => ({ id: w.id, what: w.id })),
   );
@@ -386,6 +661,18 @@ async function propose(request: NextRequest) {
 
   return NextResponse.json({
     chainId,
+    /*
+      THE UPDATED PROMPT, RETURNED. The form's textarea shows whatever `prompt`
+      state it already holds — without this, the appended "Found in the
+      project" block would exist in the database and never appear on screen,
+      which fails the one thing that was actually asked for: seeing it in the
+      "What do you want done?" panel.
+    */
+    prompt,
+    retrieval: {
+      chunkCount: retrieval.chunkCount,
+      dense: retrieval.dense,
+    },
     coverage: coverage
       ? {
           ready: coverage.ready, reason: coverage.reason,

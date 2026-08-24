@@ -54,6 +54,7 @@ import { modelsFor } from "@/lib/ai/catalogue";
 import {
   planNotes, orderByPhase, quoteIsInRequest, MAX_PLAN_LINES,
 } from "@/lib/factory/chain-plan";
+import { appendClarifications } from "@/lib/factory/chain-blocks";
 import { createChain, startChain, updateChainPrompt } from "./actions";
 
 type Project = { id: string; name: string };
@@ -78,6 +79,12 @@ type PlanResponse = {
 };
 
 type ProposeResponse = {
+  /** The request AS STORED after this read — may carry a new "Found in the
+   *  project" block the client had not typed. See readIt(): the textarea is
+   *  synced to this, or the append would exist in the database and nowhere
+   *  on screen. */
+  prompt?: string;
+  retrieval?: { chunkCount: number; dense: boolean };
   obligations?: { ref: string; title: string; quote: string; lines: string[] }[];
   obligationsDropped?: { quote: string; why: string }[];
   plan?: { line: string; quote: string }[];
@@ -90,20 +97,14 @@ type ProposeResponse = {
 };
 
 /*
-  THE MARKER IS ENGLISH IN BOTH INTERFACE LANGUAGES, and it is a structural
-  delimiter rather than prose.
+  THE MARKER AND ITS STRIP/APPEND FUNCTIONS NOW LIVE IN chain-blocks.ts.
 
-  Three reasons, and none of them is convenience. It has to be findable to be
-  REPLACEABLE -- answering twice must rewrite the block, never stack a second
-  one. A marker that changed when the reader switched language would strand the
-  previous block in the request forever. And this text becomes part of the
-  REQUEST, which CLAUDE.md says is never translated and which section 4.2 quotes
-  verbatim.
-
-  Everything before the marker is the words the client actually wrote, and it
-  stays recoverable for exactly that reason.
+  Moved there because the server route that will run retrieval has to strip and
+  re-append the SAME marker a person's browser uses, or the two would drift the
+  first time either side changed independently -- exactly the failure mode a
+  marker check exists to prevent. Import-free, so both a client component and a
+  server route can use it without a `.ts`-extension import between app code.
 */
-const CLARIFY_MARKER = "\n\n--- Clarifications (answered at the planning stop) ---\n";
 
 /*
   WHICH MODELS THIS FORM MAY ASK FOR, and which it asks for unless told otherwise.
@@ -149,12 +150,6 @@ function tooThinToAct(want: string): boolean {
   const w = want.trim();
   if (!w) return false;
   return w.length < 12 || /^(y|n|yes|no|ok|okay|sure|yep|nope)[.!]?$/i.test(w);
-}
-
-/** Idempotent: applying answers twice REWRITES the block rather than stacking. */
-function stripClarifications(text: string): string {
-  const at = text.indexOf(CLARIFY_MARKER);
-  return at === -1 ? text : text.slice(0, at);
 }
 
 export function NewChainForm({ projects }: { projects: Project[] }) {
@@ -334,7 +329,21 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
         const body = (await response.json()) as ProposeResponse;
         setProposal(body);
         if (body.error) { setMessage(body.error); return; }
-        setReadPrompt(prompt.trim());
+        /*
+          THE TEXTAREA IS SYNCED TO WHAT THE SERVER ACTUALLY READ FROM.
+
+          `propose` may have appended a "Found in the project" block server-side
+          — that is the whole point of retrieval running there rather than in
+          eleven separate stations. Without this, that block exists in the row
+          and never on screen, which is the literal thing that was asked for:
+          seeing it appended after what was typed. And using the stale local
+          `prompt` for `readPrompt` would immediately mark the read "stale" —
+          comparing a value that does not match what was actually read from.
+        */
+        const readFrom = (body.prompt ?? prompt).trim();
+        setPrompt(readFrom);
+        setSavedPrompt(readFrom);
+        setReadPrompt(readFrom);
         /*
           THE MODEL'S PLAN FILLS THE BOXES; IT DOES NOT REPLACE THEM.
 
@@ -443,7 +452,7 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
   function applyAnswers() {
     const block = clarificationLines();
     if (!block.length) return;
-    setPrompt(stripClarifications(prompt).trimEnd() + CLARIFY_MARKER + block.join("\n"));
+    setPrompt(appendClarifications(prompt, block));
     /*
       The quote is set from the SAME string that just entered the request, so
       `validatePlan`s verbatim test passes by construction. An existing quote is
@@ -844,6 +853,22 @@ function Proposal({
 
   return (
     <div className="mt-4 space-y-4">
+      {/*
+        THE SEARCH VERDICT, SEPARATE FROM THE BLOCK ITSELF.
+
+        What was found is already appended into the request textarea above —
+        this is a summary of it, because the block can sit past the fold of a
+        long request and a person should not have to scroll to learn whether
+        the search found anything at all.
+      */}
+      {proposal.retrieval && (
+        <p className="k-muted text-xs">
+          {proposal.retrieval.chunkCount > 0
+            ? t("chainsNew.retrievalFound", { n: proposal.retrieval.chunkCount })
+            : t("chainsNew.retrievalNone")}
+        </p>
+      )}
+
       <div>
         <h3 className="text-xs font-semibold mb-1.5">
           {t("chainsNew.obligationsHeading", { n: obligations.length })}

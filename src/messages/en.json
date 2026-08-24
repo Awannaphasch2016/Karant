@@ -1980,7 +1980,9 @@
     "staleQuotes": "The request changed, and a quote below no longer appears in it. Read it again before starting.",
     "outputNameLabel": "What should the output be called?",
     "outputNamePlaceholder": "my-project",
-    "outputNameHint": "Letters, numbers, dot, dash and underscore. Used for the per-line summary in each folder and the whole-chain summary. Leave it blank and a name is derived."
+    "outputNameHint": "Letters, numbers, dot, dash and underscore. Used for the per-line summary in each folder and the whole-chain summary. Leave it blank and a name is derived.",
+    "retrievalFound": "Found {n} passage(s) in the project's documents — appended to the request below.",
+    "retrievalNone": "The project's documents were searched and nothing matched this request."
   },
   "chainLine": {
     "backToChain": "Back to the chain",
