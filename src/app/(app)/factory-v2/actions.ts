@@ -796,7 +796,14 @@ export async function runStation(input: {
   station: number;
   brief: string;
   modelId: string | null;
-  prior: { station: number; text: string }[];
+  /**
+   * OPTIONAL and absent for `/factory-v2`'s standalone walk, which has no
+   * concept of a prior line. `api/chains/walk` sets it when this station opens
+   * a new line, carrying that line's id/name — the previous line's own last
+   * two notes, prepended ahead of this run's own. See `priorFor` in that route
+   * for what was found: a chain's second line could not see its first.
+   */
+  prior: { station: number; text: string; fromLine?: string }[];
 }): Promise<StationResult> {
   const t = await getT();
   const supabase = await createClient();
@@ -838,10 +845,30 @@ export async function runStation(input: {
 
   /* The last two stations only. The whole transcript would grow the bill
      quadratically across an eleven-station line for context nobody reads. */
-  const context = input.prior
+  /*
+    TWO SEPARATE WINDOWS, NOT ONE SLICE OF THE WHOLE ARRAY.
+
+    A single `.slice(-2)` was correct while `prior` only ever held entries from
+    ONE run — the standalone walker's own accumulated `outputs`. Chained calls
+    can now carry up to two MORE entries ahead of those, from the line before
+    this one (`priorFor` prepends them, oldest information first). Slicing the
+    combined array's tail would keep only the within-run pair and silently
+    drop the cross-line ones — reintroducing the exact gap this was built to
+    close. Bounded per group instead, so each source keeps its own last two.
+  */
+  const crossLineContext = input.prior
+    .filter((p) => p.fromLine)
+    .slice(-2)
+    .map((p) =>
+      `--- what the previous line (${p.fromLine}) concluded, station ${p.station} ---\n` +
+      p.text.slice(0, 4000))
+    .join("\n\n");
+  const sameRunContext = input.prior
+    .filter((p) => !p.fromLine)
     .slice(-2)
     .map((p) => "--- what station " + p.station + " produced ---\n" + p.text.slice(0, 4000))
     .join("\n\n");
+  const context = [crossLineContext, sameRunContext].filter(Boolean).join("\n\n");
 
   const isExecute = stationId === "execute";
   /*

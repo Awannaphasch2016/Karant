@@ -152,6 +152,63 @@ function tooThinToAct(want: string): boolean {
   return w.length < 12 || /^(y|n|yes|no|ok|okay|sure|yep|nope)[.!]?$/i.test(w);
 }
 
+/*
+  ==============================================================================
+  A ONE-CLICK DEFAULT FOR THE BACKEND QUESTION -- NOT A SILENT ONE
+  ==============================================================================
+
+  `v2-bundle.ts`, Execute's own system prompt, is explicit: "THE STACK IS THE
+  REQUEST, NOT A SUGGESTION" and "SILENT SUBSTITUTION IS THE FAILURE, NOT THE
+  SUBSTITUTION." A request that never mentions a backend and gets one anyway --
+  because Karant's Execute prompt quietly assumed Supabase -- is exactly the
+  failure that file's header spends a whole section warning about. It would also
+  make "no backend needed" indistinguishable from "nobody mentioned it", which
+  is the same absent-is-not-zero mistake this product spends most of its effort
+  catching everywhere else, aimed at Karant's own defaults instead of a
+  client's.
+
+  So the default lives here instead: station 0 already asks the right question
+  when a request is silent about persistence (measured on GIT Conf, 2026-08-24:
+  Q-04 read "Is there a backend API already in place, or does the NextJS
+  application need to include backend functionality?"). This offers ONE CLICK
+  that fills the answer box with Karant's opinionated choice -- it does not
+  submit anything. The person still presses "Add to the request" themselves, so
+  the choice enters the record as something they confirmed, not something
+  guessed on their behalf. `v2-bundle.ts` rule 3 ("where no stack is named,
+  choose one and say which") then applies naturally, because a stack now IS
+  named -- in the person's own request, not in Karant's private prompt.
+
+  -----------------------------------------------------------------------------
+  WHY A KEYWORD MATCH IS ACCEPTABLE HERE, WHEN IT IS NOT ELSEWHERE
+  -----------------------------------------------------------------------------
+
+  Every other classifier in this codebase that decides what counts as evidence
+  -- `citable`, verbatim quote matching, coverage readiness -- is load-bearing:
+  getting it wrong manufactures an obligation or drops real evidence. This one
+  decides only whether a CONVENIENCE BUTTON is worth showing. A false negative
+  costs nothing: the person still has the plain answer box and can type
+  "use Supabase" themselves. A false positive is an unused button beside an
+  unrelated question. Neither corrupts the request, so a short curated list is
+  proportionate rather than a shortcut around a rule that matters.
+*/
+const BACKEND_QUESTION_HINTS = [
+  "backend", "back-end", "back end", "database", "persist", "data storage",
+  "store data", "server-side", "server side", "api endpoint",
+  // guard-allow:no-thai-in-ui — matched against a MODEL-GENERATED question,
+  // which may itself be in Thai; not a label, and never rendered on its own.
+  "หลังบ้าน", "ฐานข้อมูล", "จัดเก็บข้อมูล", "เซิร์ฟเวอร์",
+];
+
+function looksLikeBackendQuestion(question: string): boolean {
+  const q = question.toLowerCase();
+  return BACKEND_QUESTION_HINTS.some((hint) => q.includes(hint));
+}
+
+/** English, deliberately -- CLAUDE.md: the request is never translated, and
+ *  this sentence becomes part of it the moment somebody adds it. */
+const SUPABASE_DEFAULT_ANSWER =
+  "Use Supabase for the backend and database. This is Karant's default choice, made because the request did not name one.";
+
 export function NewChainForm({ projects }: { projects: Project[] }) {
   const t = useT();
   const router = useRouter();
@@ -379,6 +436,10 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
           /* The model travels WITH the line. `api/chains/walk` reads it back out
              of the stored plan -- it passed `modelId: null` until 2026-08-22. */
           plan: picked.map((r) => ({ line: r.line, quote: r.quote, model: r.model })),
+          /* Whatever is in the box RIGHT NOW -- not what `createChain` captured
+             when the row was first made. See `startChain`'s own comment for
+             why that used to be the only chance a name had. */
+          outputName,
         });
         if (!result.ok) { setMessage(result.message); return; }
         /*
@@ -517,11 +578,20 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
         <label className="block text-sm font-semibold mb-2" htmlFor="chain-output-name">
           {t("chainsNew.outputNameLabel")}
         </label>
+        {/*
+          EDITABLE THROUGH PLANNING, NOT LOCKED THE INSTANT A CHAIN ROW EXISTS.
+
+          MEASURED 2026-08-24: `createChain` writes `output_name` exactly once,
+          at whatever moment "read it" first creates the row -- and this field
+          then locked, disabled, before most people have decided on a name at
+          all. `startChain` now captures whatever is typed here at the moment
+          Start is actually pressed, so there is no longer a single narrow
+          window in which naming the output was possible.
+        */}
         <input
           id="chain-output-name"
           className="k-input w-full mb-1"
           value={outputName}
-          disabled={Boolean(chainId)}
           onChange={(e) => setOutputName(e.target.value)}
           placeholder={t("chainsNew.outputNamePlaceholder")}
         />
@@ -974,6 +1044,24 @@ function Proposal({
                   aria-label={t("chainsNew.answerPlaceholder")}
                   onChange={(e) => onAnswer(q.ref, e.target.value)}
                 />
+                {/*
+                  FILLS THE BOX. DOES NOT SUBMIT IT.
+
+                  The person still presses "Add to the request" themselves --
+                  this button only saves them typing the sentence, it does not
+                  skip the confirm. Shown only while the box is empty: once
+                  something is typed, a second suggestion competing with it is
+                  noise, not help.
+                */}
+                {looksLikeBackendQuestion(q.question) && !(answers[q.ref] ?? "").trim() && (
+                  <button
+                    type="button"
+                    className="k-btn-ghost text-xs px-2 py-1 mt-1"
+                    onClick={() => onAnswer(q.ref, SUPABASE_DEFAULT_ANSWER)}
+                  >
+                    {t("chainsNew.useSupabaseDefault")}
+                  </button>
+                )}
               </li>
             ))}
           </ul>

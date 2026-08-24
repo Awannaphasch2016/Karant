@@ -203,6 +203,35 @@ async function walk(request: NextRequest) {
       .limit(1);
     if (runsError) return NextResponse.json({ error: runsError.message }, { status: 500 });
 
+    /*
+      THE LINE BEFORE THIS ONE, IF THERE IS ONE. `priorFor` below reaches back
+      into it so a line is not starting from nothing about what the line
+      before it just concluded — see that function's header for what this
+      fixes and how it was found.
+    */
+    let previousLineRun: { runId: string; line: string } | null = null;
+    if (position > 0) {
+      const { data: prevRuns, error: prevError } = await supabase
+        .from("runs")
+        .select("id")
+        .eq("chain_id", chainId)
+        .eq("workflow_row", lines[position - 1])
+        .order("created_at", { ascending: false })
+        .limit(1);
+      /* A read failure here must not stop the chain — it costs this one line
+         some context, not the walk. */
+      if (!prevError && prevRuns?.[0]) {
+        previousLineRun = { runId: prevRuns[0].id as string, line: lines[position - 1] };
+      }
+    }
+
+    /*
+      CAPTURED BEFORE `run` IS REASSIGNED. This is the only clean signal for
+      "the run this station belongs to did not exist a moment ago" — used
+      below to inject the previous line's context ONCE, at this line's first
+      station, rather than on every station of it.
+    */
+    const startingFreshLine = !runs?.[0];
     let run = runs?.[0];
     if (!run) {
       /*
@@ -509,7 +538,7 @@ async function walk(request: NextRequest) {
       station: step.station,
       brief: chain.prompt as string,
       modelId: planModels.get(line) ?? null,
-      prior: await priorFor(supabase, run.id as string),
+      prior: await priorFor(supabase, run.id as string, startingFreshLine ? (previousLineRun ?? undefined) : undefined),
     });
 
     let passes = 1;
@@ -525,7 +554,7 @@ async function walk(request: NextRequest) {
         station: step.station,
         brief: chain.prompt as string,
         modelId: planModels.get(line) ?? null,
-        prior: await priorFor(supabase, run.id as string),
+        prior: await priorFor(supabase, run.id as string, startingFreshLine ? (previousLineRun ?? undefined) : undefined),
       });
     }
     /*
@@ -605,41 +634,88 @@ async function walk(request: NextRequest) {
 }
 
 /**
- * The last two station outputs, rebuilt from storage.
+ * The last two station outputs, rebuilt from storage — and, at a LINE
+ * BOUNDARY, the last two of the line before this one too.
  *
  * The browser holds these in React state and hands them to `runStation`. A
  * request that is not the browser has to read them back: the note is an
  * artifact row whose filename encodes the station, and the text is in R2.
  *
- * Only the last two, because `runStation` slices exactly that — "the whole
- * transcript would grow the bill quadratically across an eleven-station line
- * for context nobody reads." Fetching more would be paying to throw it away.
+ * Only the last two from any one run, because `runStation` slices exactly
+ * that — "the whole transcript would grow the bill quadratically across an
+ * eleven-station line for context nobody reads." Fetching more would be
+ * paying to throw it away.
+ *
+ * -----------------------------------------------------------------------------
+ * MEASURED 2026-08-24: A CHAIN'S SECOND LINE COULD NOT SEE ITS FIRST
+ * -----------------------------------------------------------------------------
+ *
+ * A chain's whole premise is "one request, walked across several production
+ * lines, IN ORDER" — the `/chains` page says exactly that. But every call site
+ * passed only `run.id`, and a new line is a NEW `runs` row, so `.eq("run_id",
+ * runId)` could only ever see that line's OWN stations. Requirement Discovery's
+ * entire conclusion — what the request means, what was decided to build —
+ * vanished the moment Feature Development's first station ran. Feature
+ * Development read the same raw request from nothing, as though Requirement
+ * Discovery had never happened. A person watching this reported it directly:
+ * "the data from the first line doesn't send to the second at all."
+ *
+ * `previousLine`, when given, pulls the SAME two-note window from the run
+ * immediately before this one in the chain's plan — not the whole line, not
+ * every station, the same bounded slice a station within one line already
+ * gets. Each entry carries `fromLine` so `runStation`'s rendering can label it
+ * as another line's conclusion rather than this run's own recent history —
+ * conflating the two would blur two different decisions under one heading.
  */
 async function priorFor(
   supabase: Awaited<ReturnType<typeof createClient>>,
   runId: string,
-): Promise<{ station: number; text: string }[]> {
-  const { data: rows } = await supabase
-    .from("workflow_artifacts")
-    .select("filename, r2_key")
-    .eq("run_id", runId)
-    .like("filename", `${STATION_NOTE_PREFIX}%`);
-
-  const notes = (rows ?? [])
-    .map((r) => ({ station: stationOfNote(r.filename as string), r2_key: r.r2_key as string }))
-    .filter((n) => n.station > 0)
-    .sort((a, b) => a.station - b.station)
-    .slice(-PRIOR_DEPTH);
-
-  const prior: { station: number; text: string }[] = [];
-  for (const n of notes) {
-    try {
-      const res = await fetch(downloadUrl(n.r2_key, "note.md", "text/plain"));
-      if (res.ok) prior.push({ station: n.station, text: await res.text() });
-    } catch {
-      /* A note that cannot be read is context the next station does without.
-         Failing the walk here would stop a chain over a stale presigned URL. */
-    }
+  previousLine?: { runId: string; line: string },
+): Promise<{ station: number; text: string; fromLine?: string }[]> {
+  async function tail(
+    forRunId: string,
+  ): Promise<{ station: number; r2_key: string }[]> {
+    const { data: rows } = await supabase
+      .from("workflow_artifacts")
+      .select("filename, r2_key")
+      .eq("run_id", forRunId)
+      .like("filename", `${STATION_NOTE_PREFIX}%`);
+    return (rows ?? [])
+      .map((r) => ({ station: stationOfNote(r.filename as string), r2_key: r.r2_key as string }))
+      .filter((n) => n.station > 0)
+      .sort((a, b) => a.station - b.station)
+      .slice(-PRIOR_DEPTH);
   }
-  return prior;
+
+  async function readAll(
+    notes: { station: number; r2_key: string }[],
+    fromLine?: string,
+  ): Promise<{ station: number; text: string; fromLine?: string }[]> {
+    const out: { station: number; text: string; fromLine?: string }[] = [];
+    for (const n of notes) {
+      try {
+        const res = await fetch(downloadUrl(n.r2_key, "note.md", "text/plain"));
+        if (res.ok) {
+          out.push({ station: n.station, text: await res.text(), ...(fromLine ? { fromLine } : {}) });
+        }
+      } catch {
+        /* A note that cannot be read is context the next station does
+           without. Failing the walk here would stop a chain over a stale
+           presigned URL. */
+      }
+    }
+    return out;
+  }
+
+  const prior = await readAll(await tail(runId));
+  if (!previousLine) return prior;
+
+  /*
+    PREPENDED, not appended: the prior LINE's conclusion is older than
+    anything this run has produced, and `runStation` renders `prior` in the
+    order given. Putting it after this run's own notes would present a
+    finished line's decision as more recent than work this run just did.
+  */
+  const crossLine = await readAll(await tail(previousLine.runId), previousLine.line);
+  return [...crossLine, ...prior];
 }

@@ -1892,7 +1892,8 @@
     "sendBackHint": "A reason is required: doing it again with no new information is what the lap ceiling exists to stop.",
     "cancel": "Cancel",
     "actionFailed": "That did not go through.",
-    "packageZip": "Download everything (.zip)"
+    "packageZip": "Download everything (.zip)",
+    "advanceElapsed": "Running… {seconds}s"
   },
   "chainsNew": {
     "title": "Start a chain",
@@ -1983,7 +1984,8 @@
     "outputNameHint": "Letters, numbers, dot, dash and underscore. Used for the per-line summary in each folder and the whole-chain summary. Leave it blank and a name is derived.",
     "retrievalFound": "Found {n} passage(s) in the project's documents — appended to the request below.",
     "retrievalNone": "The project's documents were searched and nothing matched this request.",
-    "evidenceChanged": "One or more ticked lines quote a passage the project search no longer returns — search results can change between reads. Untick and re-justify that line, or read the request again to get fresh evidence for it."
+    "evidenceChanged": "One or more ticked lines quote a passage the project search no longer returns — search results can change between reads. Untick and re-justify that line, or read the request again to get fresh evidence for it.",
+    "useSupabaseDefault": "Use Supabase (Karant's default)"
   },
   "chainLine": {
     "backToChain": "Back to the chain",

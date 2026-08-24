@@ -32,7 +32,7 @@
  * on `/chains/new` applies just as much here.
  */
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
 
@@ -42,6 +42,18 @@ export function AdvanceChain({ chainId, status }: { chainId: string; status: str
   const [pending, startTransition] = useTransition();
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  /*
+    THE SAME TWO SIGNALS `FactoryV2.tsx` USES, and nothing else was showing
+    while a walk was in flight: the button said "Running..." and then just sat
+    there, indistinguishable from stuck, for however long the request actually
+    took — `api/chains/walk` can run for tens of seconds and once looped
+    Execute five times.
+
+    The sweep bar is switched off under `prefers-reduced-motion` (globals.css),
+    and the elapsed count is why the component still shows something moving
+    either way — one is not decoration for the other.
+  */
+  const [elapsed, setElapsed] = useState(0);
 
   /*
     The same three the route accepts. A `done`, `failed` or `abandoned` chain has
@@ -79,8 +91,15 @@ export function AdvanceChain({ chainId, status }: { chainId: string; status: str
 
   const busy = working || pending;
 
+  useEffect(() => {
+    if (!busy) { setElapsed(0); return; }
+    setElapsed(0);
+    const id = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [busy]);
+
   return (
-    <div className="flex flex-col items-end gap-1.5">
+    <div className="flex flex-col items-end gap-1.5 w-full max-w-xs">
       <button
         type="button"
         className="k-btn px-4 py-2 text-sm shrink-0"
@@ -91,6 +110,14 @@ export function AdvanceChain({ chainId, status }: { chainId: string; status: str
       </button>
       {/* §13.4 — a control that spends says so BEFORE it is pressed. */}
       <span className="k-chip k-chip-stale">{t("chains.advanceCosts")}</span>
+      {busy && (
+        <div className="w-full">
+          <div className="k-working h-1 rounded" role="progressbar" aria-busy="true" />
+          <p className="k-muted text-xs mt-1 text-right">
+            {t("chains.advanceElapsed", { seconds: elapsed })}
+          </p>
+        </div>
+      )}
       {message && (
         <p className="text-xs max-w-sm text-right" style={{ color: "var(--crit)" }}>
           {message}

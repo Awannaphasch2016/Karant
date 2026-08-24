@@ -42,6 +42,7 @@ import {
 import { downloadUrl } from "@/lib/factory/engine";
 import { stopsFor } from "@/lib/factory/chain-walk";
 import { AdvanceChain } from "./AdvanceChain";
+import { Ribbon } from "@/app/(app)/factory-v2/Ribbon";
 import { StationRows, type StationView } from "./StationRows";
 import { ChainRequest } from "./ChainRequest";
 import type { Obligation, Question } from "@/lib/factory/chain-obligations";
@@ -286,6 +287,19 @@ export default async function ChainDetail({ params }: Params) {
           );
           const runUsage = usage.filter((u) => u.run_id === run?.id);
           const done = Number(run?.current_function ?? 0);
+          /*
+            THE RIBBON, SHARED WITH /factory-v2 RATHER THAN A SECOND ONE.
+
+            `RunTranscript.tsx`'s exact pattern for a run that may or may not be
+            finished: `current_function` never reaches the line's own last
+            entry for a DONE run — a chained line's final segment is empty by
+            design (0069's whole finding), so `done` sits one short of
+            `w.uses.length` even on a completed line. Reading it literally would
+            draw a finished line as one dot short of full, forever.
+          */
+          const ribbonAt = run?.status === "done"
+            ? (w?.uses ?? []).length
+            : (w?.uses ?? []).filter((s) => s <= done).length;
 
           return (
             <section key={`${line}-${i}`} className="k-card p-4">
@@ -297,6 +311,16 @@ export default async function ChainDetail({ params }: Params) {
                 )}
                 {!run && <span className="k-chip k-chip-quiet">{t("chains.notStarted")}</span>}
               </div>
+
+              {run && (
+                <div className="mb-3">
+                  <Ribbon
+                    uses={w?.uses ?? []}
+                    at={ribbonAt}
+                    current={run.status !== "done" && i === Number(chain.position)}
+                  />
+                </div>
+              )}
 
               {!run ? (
                 /*

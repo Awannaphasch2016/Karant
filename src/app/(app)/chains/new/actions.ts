@@ -230,11 +230,31 @@ export async function startChain(input: {
    * needed no migration.
    */
   plan: { line: string; quote: string; model?: string | null }[];
+  /**
+   * WHAT WAS TYPED, RIGHT NOW — not what was typed the moment the chain row
+   * was created.
+   *
+   * MEASURED 2026-08-24: `createChain` writes `output_name` exactly once, and
+   * the field's own input then goes `disabled={Boolean(chainId)}` the instant
+   * that row exists — which `readIt()` triggers before most people have
+   * decided on a name at all. A person who names their output AFTER their
+   * first read had nowhere for that name to go: the field was locked, and
+   * every generated artifact fell back to the derived "chain". Nothing
+   * between planning and Start ever reads `output_name` — it only matters to
+   * files written after a line finishes — so capturing it exactly once, HERE,
+   * at Start, is sufficient. The field itself no longer locks; see the form.
+   */
+  outputName?: string;
 }): Promise<ActionResult> {
   const t = await getT();
   try {
     const supabase = await createClient();
     const known = WORKFLOW_TYPES.map((w) => w.id);
+
+    const outputName = (input.outputName ?? "").trim();
+    if (outputName && !isSafeFolderName(outputName)) {
+      return { ok: false, message: t("chainsNew.error.badOutputName") };
+    }
 
     /*
       VALIDATED HERE TOO, not only in the free route.
@@ -276,6 +296,11 @@ export async function startChain(input: {
         plan: input.plan,
         plan_lines: input.plan.map((p) => p.line),
         status: "running",
+        /* Written every Start, not merely when it changed. A person who typed
+           nothing gets `null` here exactly as `createChain` would have given
+           them — the derived fallback stays available, it is just no longer
+           the ONLY thing reachable once a chain exists. */
+        output_name: outputName || null,
       })
       .eq("id", input.chainId)
       /* SELECTED BACK, because an UPDATE that RLS refused returns success with
