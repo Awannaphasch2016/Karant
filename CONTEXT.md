@@ -122,8 +122,8 @@ _Avoid_: tier; using "layer" as a synonym for seam
 
 **Mode**:
 One named procedure of a skill, chosen by its planner — `/work-graph` has
-intake, frontier, render and sweep. The skill runs a mode; a participant is
-never "in" one.
+intake, frontier, render, lens and sweep. The skill runs a mode; a participant
+is never "in" one.
 _Avoid_: subcommand, state, phase (a phase is arrived at; a mode is chosen)
 
 **Frontier**:

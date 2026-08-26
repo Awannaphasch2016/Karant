@@ -1,6 +1,6 @@
 ---
 name: work-graph
-description: "Front door to the Nordize/karant issue graph. Use when the user pastes a brain-dump or asks to capture/file work (intake); asks what to work on or who is waiting on whom (frontier); or asks to refresh the shared 🧭 view (render). Plans before acting; writes only through an itemised human confirm."
+description: "Front door to the Nordize/karant issue graph. Use when the user pastes a brain-dump or asks to capture/file work (intake); asks what to work on or who is waiting on whom (frontier); asks what to do first under a spoken priority or deadline (lens — an ordered slice, optionally drawn as 🎯 quadrants, persisting nothing); or asks to refresh the shared 🧭 view (render). Plans before acting; writes only through an itemised human confirm."
 ---
 
 # /work-graph
