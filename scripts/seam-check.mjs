@@ -35,9 +35,9 @@ const PATTERNS = [
   },
   {
     name: "read-only mode reaching the write seam",
-    why: "write-inability is structural: frontier and render never open write-ops",
+    why: "write-inability is structural: frontier, render and lens never open write-ops",
     re: /write-ops/,
-    only: ["frontier.md", "render.md"],
+    only: ["frontier.md", "render.md", "lens.md"],
   },
   {
     name: "publish address",

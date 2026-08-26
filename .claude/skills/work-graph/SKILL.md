@@ -17,6 +17,8 @@ runs a tracker command or spells a label string itself.
      `intake`
    - "what should I work on / who's waiting / am I blocking" → `frontier`
    - "refresh / update the view" → `render`
+   - "what first, given <priority/deadline>" — a priority or deadline SPOKEN
+     in the ask → `lens`
    - nothing detected + declarative content → assume `intake`; nothing
      detected + a question → ask the user, in one line, which mode they meant.
 2. **Close** over the rules: any write-mode in the plan appends `render` last —
@@ -35,6 +37,7 @@ any mode has run.
 | `intake` | built — full spine: propose → confirm → write | [intake.md](intake.md) |
 | `frontier` | built — read-only | [frontier.md](frontier.md) |
 | `render` | built — runs last in any writing plan | [render.md](render.md) |
+| `lens` | built — read-only; priorities in as ARGUMENTS, ordered slice out, persists nothing (#48, reframed 2026-08-26) | [lens.md](lens.md) |
 | `sweep` | **outside v1** by decision (2026-08-13); proposed as Nordize/karant#57, build undecided | — |
 
 ## Not this skill's job
@@ -45,7 +48,6 @@ clarifying question:
 | Request smells like | Belongs to |
 |---|---|
 | notify / ping / "tell them when…" | the event bridge — Nordize/karant#46 part 3 |
-| priority, deadline ordering, "what first for the demo" | the lens — #48; the graph stores shared facts only |
 | label hygiene at scale, stale-edge cleanup | `sweep` — proposed, #57 |
 | reaching the graph from Slack or another surface | the work-graph MCP — #46 part 1 |
 
