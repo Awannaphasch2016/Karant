@@ -1,10 +1,10 @@
 # The Karant Software Factory
 
-A production line for the documents a software house delivers, with a human at
+A production workflow for the documents a software house delivers, with a human at
 every gate.
 
 **Two thirds of what this document describes is already running.** The six
-production lines and the eleven stations have been in `0001_init.sql` since the
+workflows and the eleven stations have been in `0001_init.sql` since the
 schema was written and are rendered on `/agents` today. Neither appears in
 `PHASE-1.md` or `SPRINTS.md` — grepped 2026-08-06, zero hits in both. This file
 exists first to write down what is already true, and only then to propose what
@@ -124,7 +124,7 @@ model must never write. Hence the governing rule of this entire document:
 
 ---
 
-## 3. The six production lines — **live, undocumented until this file**
+## 3. The six workflows — **live, undocumented until this file**
 
 `supabase/migrations/0001_init.sql:401`
 
@@ -180,7 +180,7 @@ not exist; and **it is not seventeen, it is twenty-nine** — counted from the
 source model itself and independently from `src/lib/factory/v2-model.ts`, which
 encodes it. The two agree value for value.
 
-The stored form is `<production line>.<decision>`, which is what
+The stored form is `<line>.<decision>`, which is what
 `supabase/seed.sql` has always written and what `find_precedent` needs: it keys
 on this column to answer "have we decided this before?", and an approval on a
 code review is not the same question as an approval anywhere else. Each
@@ -188,7 +188,7 @@ decision belongs to exactly one line, so the compound form adds no ambiguity.
 
 NULL stays legal and means "no decision point applies" — `karant_raise_loop_ask`
 leaves it null because a stalled Execute loop is not one of the twenty-nine
-decisions a person makes on a production line, and picking the nearest would be
+decisions a person makes on a workflow, and picking the nearest would be
 inventing a classification to satisfy a column.
 
 `0001`'s comment is left as it was: rewriting applied history is worse than a
@@ -640,7 +640,7 @@ for two orgs to generate `report.md`.
 | route | what it shows |
 |---|---|
 | `/factory` | every org you belong to, with per-org counts: on the floor, waiting on you, spent today |
-| `/factory/[orgSlug]` | the floor — six production lines, runs grouped by project |
+| `/factory/[orgSlug]` | the floor — six workflows, runs grouped by project |
 | `/factory/[orgSlug]/[runId]` | one run: the gate card, the station ribbon, the artifact, the assertions |
 
 **Runs, grouped by project — not projects.** `runs.project_id` is many-to-one;
@@ -772,7 +772,7 @@ rather than in conversation.
 - What happens to a run whose gate ask hits its 72-hour `deadline`.
 - ~~The 17-value `decision_point` vocabulary: write it down or drop the reference.~~
   **Done, `0060`** — and it is twenty-nine, not seventeen. See section 4.
-- Whether every role gets all six production lines. `incident_response` and
+- Whether every role gets all six workflows. `incident_response` and
   `code_review` on a live client system are not obviously junior work, and
   `runs` has no clearance column today. Gating them would be new policy.
 
