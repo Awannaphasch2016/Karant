@@ -19,9 +19,19 @@ create table if not exists ops_log (
 
 -- The cage: INSERT and SELECT only. No UPDATE, no DELETE, for anyone below
 -- the postgres superuser — including the table owner's API roles.
+-- CANARY-CAUGHT (2026-08-26, first live run): Supabase's default privileges
+-- grant ALL on new public tables to authenticated AND service_role. Revoke
+-- from EVERY role, then grant back the minimum — revoking only public/anon
+-- leaves the cage open while RLS's missing-policy denial masquerades as
+-- safety (UPDATE 0, the refused-write-as-success lesson).
 revoke all on ops_log from public;
 revoke all on ops_log from anon;
+revoke all on ops_log from authenticated;
+revoke all on ops_log from service_role;
 grant insert, select on ops_log to authenticated;
+grant select on ops_log to service_role;
+alter default privileges in schema public
+  revoke all on tables from authenticated, service_role, anon;
 grant select on ops_log to anon;              -- read-open within the project; tighten later if it ever holds anything sensitive
 
 -- RLS on, with per-command policies (never FOR ALL), so a future multi-person
