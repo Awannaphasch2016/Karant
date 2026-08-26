@@ -12,25 +12,44 @@ Read-only, structurally: the only seam this mode opens is
 [read-ops.md](read-ops.md). A request to change what it finds — an edge to
 add, a milestone to set, a wrong label — routes to intake as a fresh item.
 
-## Inputs — spoken, never looked up
+## Inputs — fresh, never retrieved
 
-The priorities come from the person, in the ask, this invocation:
-"client deliverable Thursday — demo first", "clear my desk", "what unblocks
-Nordize". If the ask names no priority, ask for it in one line — **never
-substitute a remembered one**: yesterday's priority wearing today's date is
-exactly the staleness this mode exists to avoid. Deadlines already stored as
-milestones are objective and read from the graph; everything else subjective
-is an argument.
+The line is **fresh vs stale**, not spoken vs inferred. Two legitimate
+sources, one ladder:
+
+1. **Spoken priority** — named in the ask, this invocation ("client
+   deliverable Thursday — demo first"). Always wins.
+2. **In-session focus** — what the person and agent are working on RIGHT NOW
+   in this conversation. The session IS the subjective process, running; its
+   context is current by construction, so reading it is observing the
+   process live, not retrieving state. **Proposed only, never acted on
+   silently**: it enters at the restate step below, where the person corrects
+   or confirms before any ordering happens.
+
+If neither yields a priority, ask in one line. **Never substitute a
+retrieved one** — memory, a prior lens run, the plan narrative, another
+session: those are the process's residue, and residue is state; yesterday's
+priority wearing today's date is exactly the staleness this mode exists to
+avoid. Deadlines already stored as milestones are objective and read from
+the graph.
+
+The graph then does what the session cannot do for itself: **enrich** (map
+the fuzzy focus onto issue numbers), **discover** (graph facts the focus
+touches that the conversation never mentioned — a forgotten blocker), and
+**recover** (threads the session dropped that the graph still holds open).
+Discovery is part of the answer, not a silent expansion of the slice: a
+recovered thread is offered below the slice, never merged into it unasked.
 
 ## Steps
 
 1. **Read the live graph** — `read_open_issues` + `read_edges` via
    [read-ops.md](read-ops.md), with the standard validating read. Never the
    🧭 page; it may be stale.
-2. **Restate the lens** in one line — the priorities as heard, and what they
-   exclude ("demo-first: UI walkthrough and its blockers outrank everything;
-   DSL stream defers"). The person corrects it here or the ordering that
-   follows is garbage-in.
+2. **Restate the lens** in one line — the priorities as heard OR as read
+   from the session, marked which ("spoken: …" / "inferred from this
+   session: …"), and what they exclude. The person corrects it here or the
+   ordering that follows is garbage-in. An inferred lens the person has not
+   confirmed never proceeds past this step.
 3. **Slice** — keep the issues the stated priorities touch, plus every open
    blocker of a kept issue (dependency-valid: a slice that omits a blocker
    is a list that lies about being startable).
@@ -49,9 +68,10 @@ is an argument.
 
 - **Persisting the ordering** anywhere — including "for next time". Re-ask;
   it is one read cheap.
-- **Inferring priorities** from the plan narrative, memory, or a previous
-  lens run. The narrative records what WAS decided; the lens asks what
-  matters NOW, and only the person knows.
+- **Inferring priorities from residue** — the plan narrative, memory, a
+  previous lens run, another session. The narrative records what WAS
+  decided; the lens asks what matters NOW. The current session is the one
+  exception, because it is the now — and even it only proposes, at restate.
 - **Per-person lenses for people not in the conversation.** Ordering the
   graph under an absent person's guessed priorities is fiction. Real when
   the second decider is (#55), not before.
