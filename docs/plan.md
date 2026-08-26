@@ -56,6 +56,24 @@ the `one-door` guard keeps them so. Lifted in one pass at Anak's decision. The
 routes are typechecked, guard-green and fail closed over HTTP; none has yet been
 driven end to end with a real token.
 
+**Vocabulary curated and guarded by procedure, 2026-08-26** (`ee6d2a7` on
+`anak_dev_ui`): `CONTEXT.md` at 105 terms with provenance markers
+(borrowed/narrowed/coined), the organization layer (capability → process →
+workflow; the five authority patterns) and agent-psychology sections;
+**workflow** replaces *production line* everywhere rule-shaped (ADR-0007;
+records left as written). `/semantic-refactor` is the maintaining procedure —
+nine stations, Human Gate at confirm.
+
+**First skill promotion exercised, 2026-08-26**: `/semantic-refactor` +
+`/shelve` promoted from karant's `.claude/skills/` to `plugins/authoring` on
+the personal `anak` marketplace (`Awannaphasch2016/claude-plugins` @
+`d8b6847`), parameterised behind a per-repo contract file. Build done and
+pushed; **unexercised end to end** — never installed, setup never run in a
+clean repo, #47's "second dev without edits" open. #47 is now the tracking
+place for plugin-installation problems. DSL gap 5 (authority has no field)
+filed on #73 with the evolve branch chosen; #67 carries the prior-art library
+and the two readability amendments.
+
 Governance is **single-owner phase** (ADR-0003): Anak owns every graph change;
 the daily sync is the Nordize channel until #55 fires.
 
@@ -120,7 +138,12 @@ the daily sync is the Nordize channel until #55 fires.
    exists. Both wear the undecided-desk shape; each carries one genuine open
    question (naming/routing; rejection cost).
 
-8. **New 2026-08-20** — **#73**, the DSL instance layer: four measured places a
+8. **New 2026-08-26** — exercise the promotion: install `authoring@anak`,
+   run `/authoring:setup-anak-skills` in a clean repo, measure the always-on
+   cost with `claude plugin details`, and log problems on #47. The DSL work
+   next: the authority field (gap 5, evolve branch) before the
+   workflow-mapping skill.
+9. **New 2026-08-20** — **#73**, the DSL instance layer: four measured places a
    run pierces the declaration vocabulary. On the desk beside #71 and #72; the
    three are one stream (demo → v1 build → v2 boundary) and read best together.
 

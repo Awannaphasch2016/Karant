@@ -30,7 +30,10 @@ under you without a commit saying so.
 ## Authored here — not third-party
 
 `work-graph`, `palad`, `palad-run`, `palad-bind`, `palad-evolve`,
-`scenario-test`, `why`, `explain-visually`, `preference`, `quizz`.
+`scenario-test`, `why`, `explain-visually`, `preference`, `quizz`, `shelve`,
+`semantic-refactor` (both also promoted, parameterised, to the `authoring`
+plugin on `Awannaphasch2016/claude-plugins` — the copies here are the
+incubation originals, per #47).
 
 These are ours, carry this project's knowledge, and are absent from
 `skills-lock.json` — which is the mechanical test for which kind a directory
