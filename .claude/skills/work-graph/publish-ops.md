@@ -25,6 +25,13 @@ directly. ADR-0002 governs the tracker only, which is why the leak passed
 |---|---|---|
 | **shared view** — the work graph's two halves, reconstructed on demand | `https://claude.ai/code/artifact/ba107910-26bb-4ea9-95b6-80db65e0477d` | 🧭 |
 
+The shared view's **title is "Work Graph — Shared View"**, pinned here with the
+address and favicon. It said "Ground Truth" through renders 1–23, which
+CONTEXT.md's Shared-view entry forbids (*the substrate is the ground truth,
+not the page*); found by /semantic-refactor run 1 (2026-08-26), retitled on
+the sponsor's ruling. A render reintroducing the old phrase is drift, not
+style.
+
 A view's address and favicon are **stable across every republish** — readers
 find the page by its address and its icon, never by hunting. Changing either
 is a migration, not an edit.
