@@ -3,7 +3,7 @@
 # runs from docs/record/lens-runs.md. Idempotent-ish: refuses if ops_log
 # already holds rows of kind 'override' (run once; append after by living).
 set -euo pipefail
-DB_URL="${1:?usage: import-interim.sh <session-pooler-url>}"
+DB_URL="${1:-${OPS_LOG_DB_URL:?usage: import-interim.sh <session-pooler-url>  (or set OPS_LOG_DB_URL)}}"
 case "$DB_URL" in *:6543*) echo "transaction pooler (6543) — use 5432"; exit 1;; esac
 
 existing=$(psql "$DB_URL" -tAc "select count(*) from ops_log where kind='override'")

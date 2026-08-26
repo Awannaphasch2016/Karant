@@ -13,8 +13,14 @@ cat <<'T'
      the SESSION POOLER string, port 5432 (the 6543 transaction pooler
      rejects what the canary needs).
 T
-read -rp "Paste the session-pooler connection string: " DB_URL
+DB_URL="${OPS_LOG_DB_URL:-}"
+if [ -n "$DB_URL" ]; then
+  echo "using OPS_LOG_DB_URL from the environment"
+else
+  read -rp "Paste the session-pooler connection string: " DB_URL
+fi
 [ -n "$DB_URL" ] || { echo "no URL — stopping"; exit 1; }
+case "$DB_URL" in *"db."*.supabase.co*) echo "that is the DIRECT host (IPv6-only — this machine likely cannot reach it); use the SESSION POOLER string from Connect → Session pooler — stopping"; exit 1;; esac
 case "$DB_URL" in *:6543*) echo "that is the transaction pooler (6543); use 5432 — stopping"; exit 1;; esac
 
 say "STEP 2 — apply the schema:"
