@@ -32,3 +32,12 @@ top: override bundle (agent-executable)   excluded: #71/#74, #78 build, #47,
 credentials, tooling batch
 note: superseded run 1's lens within the same day — churn datum #1, and the
 reason is recorded (an explicit executive decision, not drift).
+
+## run 3 · 2026-08-26 · spoken · confirmed
+lens: "Order by leverage — what a finished task enables downstream; pick the
+highest one."
+top: #73 gap-5 authority-field design, agent-drafted (converts the owner's
+design session into a review; unblocks #79 → line zero → /shelve hand-map →
+mapping skill)
+note: first spoken-priority invocation; leverage promoted from tie-break to
+the criterion.
