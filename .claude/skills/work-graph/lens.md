@@ -60,9 +60,25 @@ recovered thread is offered below the slice, never merged into it unasked.
    it sits where it sits (the blocker below it, the priority that pulled it
    up, the tie leverage broke). Below the slice, one line naming what the
    lens EXCLUDED and that it still exists — a slice is a view, not the graph.
-6. **Leave nothing.** State out loud that no write occurred. Done when: the
-   answer names issues and reasons, the exclusions are named, and the tracker
-   shows zero writes from this invocation.
+6. **Render the quadrant page** (when the person wants it visual, or asked
+   once for this session): the answer as Eisenhower quadrants — importance
+   (y) = the confirmed lens, urgency (x) = the graph's blocker chains,
+   readiness and deadlines. Cells in this graph's vocabulary: *your move
+   now* · *next, sequenced* · *delegate — ready-for-agent is Eisenhower's
+   third cell with a machine standing in it* · *excluded, still existing*.
+   Published via `publish_view` in [publish-ops.md](publish-ops.md), which
+   holds the address, favicon and title. The page is the TRACE of this one
+   invocation: it must carry the invocation stamp, the lens sentence
+   verbatim, and the staleness banner ("this ordering died with its
+   conversation — re-ask"). Time management is priority management with one
+   axis pinned to time; this page is that special case drawn.
+7. **Leave nothing** on the tracker. State out loud that no tracker write occurred.
+   Done when: the answer names issues and reasons, the exclusions are named,
+   and the tracker shows zero writes from this invocation. The published page
+   is not a violation of "persists nothing": it is a stamped trace of the
+   process, same doctrine as the 🧭 cache — the thing that must never persist
+   is the priority AS STATE, i.e. anything a later run would read back in.
+   No run reads this page.
 
 ## What this mode refuses
 
