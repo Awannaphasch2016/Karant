@@ -66,8 +66,16 @@ recovered thread is offered below the slice, never merged into it unasked.
    readiness and deadlines. Cells in this graph's vocabulary: *your move
    now* · *next, sequenced* · *delegate — ready-for-agent is Eisenhower's
    third cell with a machine standing in it* · *excluded, still existing*.
-   Published via `publish_view` in [publish-ops.md](publish-ops.md), which
-   holds the address, favicon and title. The page is the TRACE of this one
+   **Third dimension — whose move**, categorical and objective, derived from
+   labels and edges, encoded as border + a named tag, never color alone:
+   *solid* = your/agent's move now · *amber* = ⏳ waits on a NAMED person
+   (chase or park — a wait without a named waiter is a mood, not a state) ·
+   *dashed* = ⛓ inert until its blocker closes (the move is the blocker).
+   Every waiting item shows its clearing act. Eisenhower assumes everything
+   on the chart is yours to do; the graph knows better — this is GTD's
+   waiting-for list, drawn. Published via `publish_view` in
+   [publish-ops.md](publish-ops.md), which holds the address, favicon and
+   title. The page is the TRACE of this one
    invocation: it must carry the invocation stamp, the lens sentence
    verbatim, and the staleness banner ("this ordering died with its
    conversation — re-ask"). Time management is priority management with one
