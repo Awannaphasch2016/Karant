@@ -1,0 +1,34 @@
+# Lens runs — append only
+
+One entry per `/work-graph lens` invocation. **The lens never reads this
+file** — write-only from the mode's side; a person or a later analysis reads
+it. The moment an invocation consults it, it becomes remembered priority,
+which the mode refuses. Fields chosen 2026-08-26 to measure, over time:
+lens churn (focus vs moving target), spoken-vs-inferred (is the session
+usually the priority), confirmed-vs-corrected (the restate gate's evidence),
+and top-vs-what-was-done (adherence, cross-read later).
+
+Per-person by nature; lives here under single-owner phase (ADR-0003) and
+splits or moves when a second decider arrives. Migrates to the ops_log table
+(append-only by grants) when that infrastructure is live — the executive
+override of 2026-08-26 — as its first import.
+
+---
+
+## run 1 · 2026-08-26 · inferred · confirmed
+lens: "The path to mapping /shelve and /work-graph onto Karant lines — through
+#73's gap-5 authority field first, #79 as the field's first exerciser — then
+Fabric. Everything else defers unless it sits on this path."
+top: #73   excluded: demo stream, #78, #47, credentials, tooling batch
+note: first live invocation; rendered as 🎯 quadrants rev 1–2; discovery —
+Fabric absent from the graph entirely.
+
+## run 2 · 2026-08-26 · inferred · confirmed
+lens: "The executive override, executed: ops-log infrastructure (append-only,
+grant-gated, third Supabase project) + its record trail — override filed,
+Override into the glossary, wizard + migration SQL, interim lens-runs.md. The
+DSL path stands but steps behind. Fabric third."
+top: override bundle (agent-executable)   excluded: #71/#74, #78 build, #47,
+credentials, tooling batch
+note: superseded run 1's lens within the same day — churn datum #1, and the
+reason is recorded (an explicit executive decision, not drift).

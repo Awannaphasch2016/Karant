@@ -353,6 +353,23 @@ passage on a costlier shelf than its type needs is the waste the age test
 exists to find.
 _Avoid_: folder, location, storage
 
+**Override**:
+A deliberate act against an agreed rule, made legal by its record. Four
+fields, none optional: the decision · the rule it suspends, named · the
+reason (the owner's subjective judgment is admissible here, stated as such) ·
+the falsifier. A rule overridden repeatedly is immature law — the count is
+the signal to amend the rule, and the goal state is law mature enough that
+no override is ever needed.
+_Provenance_: borrowed (internal-controls literature — *management override*:
+an authorized deviation from a control, logged and subject to review)
+_Tradition_: controls treat overrides as a fraud-risk to be monitored.
+_Where we depart_: here an override is also the **curriculum** — the recorded
+instance is how a maturing rule learns what it fails to cover.
+_Realization_: Nordize/karant#80 is the first instance; rows of kind
+`override` in the ops_log once live.
+_Avoid_: exception (unrecorded), veto (stops work; an override starts it),
+breaking the rules (the record is what makes it not that)
+
 **Naturalised**:
 Said of a borrowed term whose meaning is now held by the terms around it rather
 than by the field it came from. Its _Provenance_ line becomes history rather
