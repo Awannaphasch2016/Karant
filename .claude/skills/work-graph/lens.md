@@ -144,7 +144,11 @@ recovered thread is offered below the slice, never merged into it unasked.
    at once — eyeballed geometry (1.15d), carried narrative (1½d), and the
    formula's answer (2.7d) (a defect class caught
    twice: band-vs-Horizon by the sponsor 2026-08-26; panel-vs-Horizon on
-   run 8, 2026-08-27). The **Horizon
+   run 8, 2026-08-27). These rules are this page's instance of the **visual
+   coordination formula** — the general stance lives in
+   `explain-visually/SKILL.md` ("Dynamic visuals declare their coordination
+   formula"; the four invariants: same head · same read · one number · at
+   scale), and skill extraction is tripwire Nordize/karant#82. The **Horizon
    strip** (when goals exist): the active chain on time, goal lines from
    milestones, markers scaled by the velocity factor — **checked, not
    obeyed**; the goal-constrained resequencing is computed at crossing time

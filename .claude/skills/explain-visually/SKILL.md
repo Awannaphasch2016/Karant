@@ -73,6 +73,24 @@ job this skill does not do — those go through `preferences/diagrams.md` and
    topic and keep it stable across redeploys of the same page — then open the
    URL with `"$BROWSER" <url>`. A page the user never sees is not delivered.
 
+## Dynamic visuals declare their coordination formula
+
+A page that RE-RENDERS as facts change (the Move Board, a status register, any
+live view — one-shot explanation pages are exempt) derives, before rendering,
+its own **visual coordination formula**: one fact model, the derivations
+stated once, and every visual element — number, width, position, label,
+aria-text — a named projection of it at a declared scale. The formula is the
+page's own, ad hoc per page type; what this rule generalizes is the
+obligation to have one, never the formula itself. Audit against the four
+invariants, each earned by a caught defect (Move Board, 2026-08-26/27):
+**same head** (a band and its head line agree) · **same read** (no element
+keeps a private cadence) · **one number** (one computation, N displays) ·
+**at scale** (drawn geometry is a display of the number, at a stated scale).
+When the sponsor asks *"have you checked the visual coordination formula?"*,
+this audit — trace every element to the formula; whatever fails to trace is
+the defect — is what the words mean. Escalation to a standalone skill is
+tripwire Nordize/karant#82: armed, not owed.
+
 Done when the opened link is in the user's hands, the page carries charset,
 Enlarge, and the banner, and every figure makes exactly the one claim its
 caption states.

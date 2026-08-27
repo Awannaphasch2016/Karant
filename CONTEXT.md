@@ -328,6 +328,23 @@ _Provenance_: borrowed (motor racing/aviation), split applied by Anak
 2026-08-27
 _Avoid_: analytics dashboard (a dashboard conflates the two consumers)
 
+**Visual coordination formula**:
+A dynamic page's own contract with itself: one fact model, derivations
+stated once, every visual element a named projection at a declared scale —
+derived **ad hoc per page type**, never centralized (what generalizes is the
+obligation to have one, not any formula). Audited by four invariants, each
+earned by a caught defect: **same head · same read · one number · at
+scale**. The five-word review pointer — *"have you checked the visual
+coordination formula?"* — means: trace every element to the formula;
+whatever fails to trace is the defect. One-shot pages exempt.
+_Provenance_: coined (Anak's coordination formula, 2026-08-27; invariants
+extracted from four Move Board defects + the cockpit's independent
+convergence)
+_Realization_: explain-visually SKILL.md ("Dynamic visuals declare their
+coordination formula"); skill extraction armed as tripwire #82
+_Avoid_: framework, design system (both imply centralized formulas; this is
+a stance, not machinery)
+
 ## Getting work in
 
 **Intake**:
