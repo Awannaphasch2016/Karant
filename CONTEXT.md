@@ -417,6 +417,71 @@ grant structure; lens.md's indent-in-glyphs rule
 _Avoid_: constraints, limitations (both cast the algebra as an obstacle —
 it is constitutive, and often the point); API (a surface, not laws)
 
+**Track walk**:
+Pre-drive calibration: seeing a change whole — its territory, its
+decisions, its sequence — before committing to drive it. The deliverable
+is loaded judgment, not approval; a walked driver meets no surprises at
+speed.
+_Provenance_: borrowed (motorsport — drivers walk the circuit before
+racing), narrowed to changes
+_Realization_: the Track Walk page for the chain merge; G1's UI walk
+_Avoid_: review (a review judges; a walk calibrates), preview
+
+**Conceptual diff**:
+The diff of two branches' concept maps: concepts as nodes, branches as
+sides, and every relation an edge ruled on directly — NEW (dangling to no
+counterpart) · COMPETING · SAME-CONCEPT-two-names · ADJACENT ·
+invariant-touch. Verdicts (merge / keep-mine / take-theirs / investigate)
+live on edges, because a merge decision is a decision about a relation.
+INVESTIGATE descends the three-level stack: concepts ruled → structures as
+evidence (in each viewpoint's grammar, all fired viewpoints included) →
+raw code as the floor. An absent edge is a claim too.
+_Provenance_: coined 2026-08-28 (Anak: "change can be viewed more
+conceptually" — the sidebar example)
+_Realization_: the Conceptual Diff page; the deep read constructs the two
+real maps, and the graph is generated from them, never hand-composed
+_Avoid_: semantic diff (existing tool-space term for AST-level diffing —
+a different, text-adjacent thing), merge review
+
+**Evidence grammar**:
+The notation a claim's verification natively speaks: ER for schema, state
+diagrams for lifecycles, C4 for boundaries, sequence diagrams for prove-it
+traces, a prototype walk-off for experience. The grammar is chosen by what
+the claim IS — detection passes pick it from the change itself, never
+intuition — and a claim argued in the wrong grammar hides exactly what its
+right grammar would show.
+_Provenance_: coined 2026-08-28, extending the evidence-with-sequence rule
+(2026-08-27)
+_Realization_: Merge type's evidence column; the viewpoint passes and
+evidence clusters of the Conceptual Diff page
+_Avoid_: diagram type (a grammar includes non-diagrams: running
+prototypes, canary traces)
+
+**Admission criteria**:
+The machine-checkable conditions a Change must meet to land, written
+BEFORE any work starts — commands and their expected lines, never
+readings. A criterion that could not run reports ABSENT, never a silent
+pass; absent and zero stay different facts. The human's role shrinks to
+reading verdicts and deciding, which is the point.
+_Provenance_: coined within the #78 change-centric trial, which keeps
+ownership of the wider Change vocabulary — this entry records the piece
+the chain-merge exercised
+_Realization_: docs/record/deltas/chain-merge/ · the admit.sh design ·
+the `SUMMARY <name> <p>/<t>` contract
+_Avoid_: acceptance criteria (agile's human-judged, user-story sense),
+definition of done
+
+**Radio call**:
+A compressed spoken phrase that triggers a defined computation, answered
+from live instruments: "do we have a free pit stop?" (slack affordability
++ pace re-pricing), "have you checked concord?" (the two-layer audit). A
+question in, a numbers-backed verdict out — vocabulary doing the work of
+infrastructure.
+_Provenance_: borrowed (motorsport radio), narrowed to instrument-answered
+queries
+_Avoid_: command (a call asks; it does not instruct), slash command (a
+skill invocation is typed and procedural; a radio call is speech)
+
 **Concord**:
 Long form: the conceptual visual coordination formula. A dynamic page's
 agreement of parts, at two layers, audited in that order. **Conceptual
