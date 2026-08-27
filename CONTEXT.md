@@ -134,7 +134,10 @@ _Avoid_: ready list, todo, queue
 
 **Leverage**:
 The property of an issue whose closing unblocks the longest downstream chain;
-the frontier flags it.
+the frontier flags it. Counted over **hard edges** (stored `blocked-by`) PLUS
+**soft edges** — makes-easier/quicker relations, inferred at read time,
+offered as inference and never stored (amended 2026-08-26, with the lens's
+leverage criterion).
 
 **Explicit state**:
 State is always stored, never implied by absence — a missing label is a
@@ -171,6 +174,90 @@ the person-verb machinery wakes.
 ephemeral**:
 Defined in `docs/agents/issue-labels.md` (**Adopted**, 2026-08-13; #25 closed
 completed and its migration run). Use its words exactly.
+
+## Priority and motion
+
+Vocabulary of the lens's action layer, settled 2026-08-26 while designing the
+Move Board. The visual is a preview; these words are the agreement it renders.
+
+**Move**:
+The next physical action on an item — what GTD calls the next action. Seven,
+the closed catalogue: **DO · DRAFT · UNBLOCK · SPLIT · DELEGATE · ASK · FILE**.
+A task is never doable; only its move is.
+_Provenance_: borrowed (GTD — projects vs next actions); the catalogue coined
+_Avoid_: step, todo, action item
+
+**Conversion**:
+The move that splits a person-blocked constraint into a draftable part (agent,
+now) and a verdict (person, one word). Usually the agent's highest-leverage
+act — it turns a design session into a review.
+_Provenance_: coined; kin to Theory of Constraints' *exploit*
+_Realization_: run 3 — the gap-5 design drafted while #73 wore "waits on Anak"
+
+**Constraint** *(lens sense)*:
+The one item that binds the system now, and the board's cardinality-1 band —
+a second item in the band means the constraint was not actually identified.
+Binds one of two ways, and the band declares which: **⚡ leverage-bound**
+(widest unblock; conversion moves apply) or **⏰ deadline-bound** (slack ≤
+buffer; finish-only — no decomposing, no delegating around).
+_Provenance_: borrowed (Theory of Constraints — identify · exploit ·
+subordinate · elevate · repeat)
+_Where we depart_: an override or a deadline can move which constraint binds;
+ToC's constraint moves only when elevated.
+_Avoid_: bottleneck (names the pipe, not the item), top priority
+
+**Preemption**:
+A deadline-bound constraint taking the head of the chain. It **queues** the
+leverage constraint, never deletes it — and zero-cost moves on the queued item
+(an ASK) survive, because a deadline binds build capacity, not a one-word
+answer. Every preemption rechecks ALL goal lines: a satisfied deadline can
+silently break the next one.
+_Provenance_: borrowed (scheduling)
+_Avoid_: interruption, cancellation
+
+**Goal**:
+A deadline-bearing objective — "demo Tuesday", "receipts curated by Thursday".
+Not necessarily a task; stored as a **milestone** so it survives the
+conversation (a deadline that dies with a session guards nothing).
+_Provenance_: narrowed (the ordinary word, restricted to deadline-bearing)
+_Avoid_: task (a goal may span many), deadline (that is the goal's date)
+
+**Slack**:
+Time until a goal's line minus estimated remaining work on its chain,
+blockers included. While slack > buffer, leverage rules and nothing
+interrupts; at slack ≤ buffer the goal's chain becomes the constraint and the
+agent says so in wrap-up terms, with a resumption plan.
+_Provenance_: borrowed (Critical Chain / scheduling — buffer management)
+_Avoid_: margin, headroom
+
+**Velocity factor**:
+Measured actual-vs-estimate ratio, computed from finished actions' records —
+what scales every projection on the Horizon. Estimates are t-shirt rough; the
+buffer absorbs their error, and the factor tightens as evidence accumulates.
+_Provenance_: borrowed (agile velocity; evidence-based scheduling)
+_Avoid_: speed, productivity
+
+**Move Board**:
+The lens's visual: the constraint band (cardinality 1) · the Horizon · the
+queued **spine** (important, serialized by dependency — urgency is rank
+there, not a judgment) · the delegate **pool** · the excluded **ground**.
+Quadrants collapse into spine+pool+ground because the constraint ordering
+makes urgency ordinal wherever it reaches.
+_Provenance_: coined (Eisenhower quadrants + GTD waiting-for + move verbs)
+_Realization_: the 🎯 page, PREVIEW — not yet in lens.md
+_Avoid_: dashboard, quadrants (the geometry it replaced)
+
+**Horizon**:
+The Move Board's time strip: the active chain laid left-to-right with **goal
+lines checked, not obeyed** — markers drift with the velocity factor, nothing
+fires while every marker sits left of its line, and the goal-constrained
+resequencing is computed at crossing time as the reminder, never maintained
+as a standing plan.
+_Provenance_: coined; mechanism borrowed (Gantt milestones + Critical Chain
+fever chart)
+_Avoid_: **runway** — cockpit's token gauge already owns that word for the
+same reader; a false friend by construction. Also timeline, schedule (a
+schedule is obeyed; the Horizon is checked)
 
 ## Getting work in
 
