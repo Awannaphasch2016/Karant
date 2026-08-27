@@ -15,7 +15,7 @@
   Two projections, named, because they answer different callers:
 
     compile()   — the v2-model projection: EXACTLY the shape WORKFLOW_TYPES
-                  exports today ({id, uses, inFactory, decisions:{id,at}}),
+                  exports today ({id, uses, decisions:{id,at}}),
                   nothing more. deepStrictEqual parity is the contract, so a
                   new attribute must NOT widen this output.
     surfaces()  — the judgment-shape projection: decisionPointId → shape,
@@ -101,7 +101,6 @@ export type DslLine = {
     the isolation gap analysis, kept because parity with WORKFLOW_TYPES
     requires it until DSL v2 relocates it.
   */
-  inFactory: boolean;
 };
 
 /*
@@ -116,14 +115,12 @@ export function line<const S extends readonly Station[]>(
   spec: {
     stations: S;
     decisions?: readonly { id: string; at: NoInfer<S[number]>; surface?: JudgmentShape; authority?: AuthorityPattern }[];
-    inFactory: boolean;
   },
 ): DslLine {
   return {
     id,
     stations: spec.stations,
     decisions: spec.decisions ?? [],
-    inFactory: spec.inFactory,
   };
 }
 
@@ -141,7 +138,6 @@ export function stationNumber(s: Station): number {
 export type CompiledLine = {
   id: string;
   uses: number[];
-  inFactory: boolean;
   decisions: { id: string; at: Station }[];
 };
 
@@ -170,7 +166,6 @@ export function compile(lines: readonly DslLine[]): CompiledLine[] {
     return {
       id: l.id,
       uses,
-      inFactory: l.inFactory,
       decisions: l.decisions.map((d) => ({ id: d.id, at: d.at })),
     };
   });

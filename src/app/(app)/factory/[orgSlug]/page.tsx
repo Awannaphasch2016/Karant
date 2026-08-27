@@ -326,7 +326,7 @@ export default async function FactoryFloorPage({
       )}
 
       {/*
-        The six production lines. NO station ribbon here, deliberately: a line
+        The six workflows. NO station ribbon here, deliberately: a line
         can hold several runs sitting at different stations, and one ribbon can
         only show the furthest, the nearest, or a fiction. It belongs on an
         individual run card where it means exactly one thing.

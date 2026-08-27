@@ -1,5 +1,5 @@
 /*
-  The ten production lines, authored in the DSL builder. Transcribed from
+  The ten workflows, authored in the DSL builder. Transcribed from
   src/lib/factory/v2-model.ts and held to it by `npm run dsl-parity-checks`
   (deep equality, all ten lines, order included) — ADR-0005's bar.
 
@@ -19,7 +19,6 @@ export const DSL_LINES = [
       { id: "fix_approach_uncertain", at: "plan" },
       { id: "risky_change_approval", at: "confirm" },
     ],
-    inFactory: true,
   }),
   line("feature_development", {
     stations: ["trigger", "perceive", "interpret", "reconstruct", "evaluate", "decide", "plan", "execute", "verify", "confirm", "continue"],
@@ -28,7 +27,6 @@ export const DSL_LINES = [
       { id: "design_tradeoffs", at: "decide", surface: "comparison" },
       { id: "release_readiness", at: "confirm", surface: "approval" },
     ],
-    inFactory: true,
   }),
   line("code_review", {
     /* verify with no execute — real, so "verify implies execute" is not a rule. */
@@ -37,7 +35,6 @@ export const DSL_LINES = [
       { id: "risk_impact_judgment", at: "evaluate" },
       { id: "approval_rejection", at: "confirm" },
     ],
-    inFactory: true,
   }),
   line("incident_response", {
     stations: ["trigger", "perceive", "reconstruct", "evaluate", "decide", "plan", "execute", "verify", "confirm", "continue"],
@@ -46,7 +43,6 @@ export const DSL_LINES = [
       { id: "mitigation_strategy", at: "decide" },
       { id: "communication_closure", at: "confirm" },
     ],
-    inFactory: true,
   }),
   line("requirement_discovery", {
     stations: ["trigger", "perceive", "interpret", "reconstruct", "evaluate", "decide", "continue"],
@@ -56,7 +52,6 @@ export const DSL_LINES = [
       /* Two decisions at ONE station — real, so uniqueness of `at` is not a rule. */
       { id: "what_not_to_build", at: "decide" },
     ],
-    inFactory: true,
   }),
   line("documentation", {
     /* The one line that does not start at trigger. */
@@ -66,7 +61,6 @@ export const DSL_LINES = [
       { id: "accuracy_completeness", at: "verify" },
       { id: "publish_update_decision", at: "confirm" },
     ],
-    inFactory: true,
   }),
   line("project_coordination", {
     stations: ["trigger", "reconstruct", "evaluate", "decide", "plan", "verify", "confirm", "continue"],
@@ -75,7 +69,6 @@ export const DSL_LINES = [
       { id: "risk_dependency", at: "decide" },
       { id: "scope_timeline_changes", at: "confirm" },
     ],
-    inFactory: false,
   }),
   line("customer_support", {
     stations: ["trigger", "perceive", "interpret", "reconstruct", "evaluate", "decide", "execute", "verify", "confirm", "continue"],
@@ -84,7 +77,6 @@ export const DSL_LINES = [
       { id: "compensation_decisions", at: "decide" },
       { id: "sensitive_case_handling", at: "confirm" },
     ],
-    inFactory: false,
   }),
   line("accounting_finance", {
     stations: ["trigger", "perceive", "interpret", "reconstruct", "evaluate", "decide", "execute", "verify", "confirm", "continue"],
@@ -93,7 +85,6 @@ export const DSL_LINES = [
       { id: "policy_compliance", at: "decide" },
       { id: "approve_reports", at: "confirm" },
     ],
-    inFactory: false,
   }),
   line("sales_deal_closing", {
     stations: ["trigger", "perceive", "interpret", "reconstruct", "evaluate", "decide", "plan", "execute", "verify", "confirm", "continue"],
@@ -102,7 +93,6 @@ export const DSL_LINES = [
       { id: "pricing_terms_approval", at: "decide" },
       { id: "close_or_walk_away", at: "confirm" },
     ],
-    inFactory: false,
   }),
 ];
 

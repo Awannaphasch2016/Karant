@@ -58,7 +58,7 @@ export const V2_OPENAPI = {
                 type: "object",
                 required: ["workflowId", "projectId", "brief"],
                 properties: {
-                  workflowId: { type: "string", description: "A production line id from the ten in v2-model.ts, e.g. feature_development" },
+                  workflowId: { type: "string", description: "A workflow id from the ten in v2-model.ts, e.g. feature_development" },
                   projectId: { type: "string", format: "uuid" },
                   brief: { type: "string" },
                   modelId: { type: "string", nullable: true },

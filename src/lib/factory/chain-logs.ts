@@ -402,7 +402,7 @@ export function chainSummaryMarkdown(input: ChainLog): string {
   out.push(`${usd(input.spendUsd)} of ${usd(input.budgetUsd)}.`);
   out.push("");
   out.push(
-    "This reports which production lines finished. Whether what they produced " +
+    "This reports which workflows finished. Whether what they produced " +
     "meets the obligations is a reading of the output, and nobody has done it. " +
     "A finished line is not a delivered obligation.",
   );
@@ -479,7 +479,7 @@ ${questions}
 <h2>Spend</h2>
 <p>${esc(usd(input.spendUsd))} of ${esc(usd(input.budgetUsd))}.</p>
 
-<p>This reports which production lines finished. Whether what they produced
+<p>This reports which workflows finished. Whether what they produced
 meets the obligations is a reading of the output, and nobody has done it. A
 finished line is not a delivered obligation.</p>
 </body>

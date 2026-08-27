@@ -376,7 +376,7 @@ export function stationOfNote(filename: string): number {
  * =============================================================================
  *
  * Moved here from `factory-v2/actions.ts` on 2026-08-09 so that ONE file answers
- * both halves of "what is this production line": which stations it walks, and
+ * both halves of "what is this workflow": which stations it walks, and
  * what each of those stations is told. They were two files, and changing a
  * line's behaviour meant knowing which.
  *

@@ -170,7 +170,7 @@ export async function startRun(ctx: V2Ctx, input: {
   /**
    * What to call the folder the repository comes out under, and the archive.
    *
-   * Blank means nobody chose, and pack time falls back to the production line
+   * Blank means nobody chose, and pack time falls back to the workflow
    * name. That fallback is NOT written here: a derived value frozen at INSERT
    * cannot afterwards be told apart from one a person actually typed.
    */

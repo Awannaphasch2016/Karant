@@ -78,7 +78,7 @@ export function buildDemoRepo(input: { brief: string; decisions: DemoDecision[] 
   const design = pick(input.decisions, REFINEMENTS) ?? REFINEMENTS.B2;
   const deletion = pick(input.decisions, DELETIONS) ?? DELETIONS.anonymise;
   const thresholdEntry = input.decisions.find((d) => d.value.includes(" · "));
-  const [thresholdAmount, chainId] = thresholdEntry ? thresholdEntry.value.split(" · ") : ["฿5,000", "dual"];
+  const [thresholdAmount, chainId] = thresholdEntry ? thresholdEntry.value.split(" · ") : ["฿5,000", "dual"]; // guard-allow:no-thai-in-ui — fixture default inside the mocked repo
   const chainLabel = CHAINS[chainId] ?? CHAINS.dual;
 
   const readme = [
@@ -218,7 +218,7 @@ export function buildDemoRepo(input: { brief: string; decisions: DemoDecision[] 
     "  return (",
     '    <main style={{ maxWidth: 720, margin: "0 auto", padding: "2rem 1rem" }}>',
     '      <header style={{ borderBottom: "3px solid var(--accent)", paddingBottom: "1rem", marginBottom: "1.5rem" }}>',
-    "        <h1>Customer portal</h1>",
+    "        <h1>Customer portal</h1>", // guard-allow:no-hardcoded-ui-string — string literal of a MOCKED generated file, not a component
     `        <p style={{ color: "#666" }}>Direction: ${design.label}</p>`,
     '        <nav style={{ display: "flex", gap: "1rem", marginTop: "0.75rem" }}>',
     '          <Link href="/">Home</Link>',
@@ -261,7 +261,7 @@ export function buildDemoRepo(input: { brief: string; decisions: DemoDecision[] 
     "export default function RefundsPage() {",
     "  return (",
     "    <Portal>",
-    "      <h2>Refund approval</h2>",
+    "      <h2>Refund approval</h2>", // guard-allow:no-hardcoded-ui-string — string literal of a MOCKED generated file, not a component
     "      <p>Refunds at or below {THRESHOLD_DISPLAY} are approved by the handling agent alone.</p>",
     "      <p>Refunds above {THRESHOLD_DISPLAY} require {APPROVAL_CHAIN}.</p>",
     "    </Portal>",
@@ -280,7 +280,7 @@ export function buildDemoRepo(input: { brief: string; decisions: DemoDecision[] 
     "export default function AccountPage() {",
     "  return (",
     "    <Portal>",
-    "      <h2>Delete account</h2>",
+    "      <h2>Delete account</h2>", // guard-allow:no-hardcoded-ui-string — string literal of a MOCKED generated file, not a component
     "      <p><strong>{DELETE_MODE}.</strong> {DELETE_NOTE}</p>",
     "    </Portal>",
     "  );",
@@ -288,7 +288,7 @@ export function buildDemoRepo(input: { brief: string; decisions: DemoDecision[] 
     "",
   ].join("\n");
 
-  const buildLog = ["$ next build", "", "✓ Compiled successfully", "", "exit code 0", ""].join("\n");
+  const buildLog = ["$ next build", "", "✓ Compiled successfully", "", "exit code 0", ""].join("\n"); // guard-allow:no-empty-tail-separator — a JOIN of fixture log lines (blank lines), not a splitter ladder
 
   const zip = buildZip([
     { path: "README.md", content: readme },

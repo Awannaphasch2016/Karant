@@ -166,7 +166,7 @@ try {
     `WORKFLOW_ROWS` and `LIVE_STATES` are TypeScript copies of CHECK constraints
     in 0001, and a copy drifts. The drift is invisible in both directions: a
     value added to the database renders raw on the floor, and a value removed
-    leaves a production line nothing can ever occupy.
+    leaves a workflow nothing can ever occupy.
   */
   const constraintOf = async (col: string) =>
     (await c.query(

@@ -47,7 +47,7 @@
     },
     "section": {
       "byProject": "Runs by project",
-      "lines": "Production lines",
+      "lines": "workflows",
       "history": "Finished runs"
     },
     "noRuns": "Nothing is on this floor. A run starts from a project.",
@@ -151,7 +151,7 @@
     "start": {
       "open": "+ Start a run",
       "project": "Project",
-      "line": "Production line",
+      "line": "Workflow",
       "brief": "What do you want?",
       "briefPlaceholder": "Write a greeting that says \"Hello {NAME}\"",
       "briefHint": "Put any exact wording in quotes — Karant turns quoted text into a check the document has to pass.",
@@ -172,7 +172,7 @@
       "promptTooLong": "That brief is too long. Keep it under 4000 characters.",
       "badFilename": "That filename cannot be used. No slashes, no leading dot, and it must end in an extension.",
       "unsupportedFormat": "Karant can write .txt, .md and .html today. .docx needs a ZIP writer and .pdf needs an embedded Thai font — neither exists yet.",
-      "unknownRow": "That production line does not exist.",
+      "unknownRow": "That workflow does not exist.",
       "projectUnavailable": "That project is not available to you.",
       "startFailed": "The run could not be started: {error}",
       "gateRefused": "The database refused to open that gate: {error}",
@@ -1483,8 +1483,8 @@
     "functionsHeading": "The eleven universal cognitive functions",
     "usesCount": "{n} of 11 functions",
     "decisionCount": "{n} human decision point(s)",
-    "inFactory": "live production line",
-    "notInFactory": "not a production line yet",
+    "inFactory": "live workflow",
+    "notInFactory": "not a workflow yet",
     "start": "Start the run",
     "restart": "Start again",
     "back": "Choose another workflow",
@@ -1655,7 +1655,7 @@
     "runLiveNote": "It exists in the database and is visible on Running agents while it works. Leave this page and you can pick it back up from there — nothing is lost.",
     "viewAgents": "Open Running agents",
     "error": {
-      "unknownLine": "That production line is not one of the ten.",
+      "unknownLine": "That workflow is not one of the ten.",
       "briefRequired": "Describe what you want done first.",
       "projectRequired": "Choose a project for this run.",
       "noOrg": "You are not a member of an organisation.",
@@ -1753,7 +1753,7 @@
     "effortOnlyClaude": "Only offered when a Claude model is running the line — this spends a Claude-specific reasoning budget, not a generic setting.",
     "outputNameLabel": "Output folder name",
     "outputNamePlaceholder": "my-calculator",
-    "outputNameHint": "Optional. Names the folder inside the download and the archive itself. Letters, numbers, dot, dash and underscore — no spaces. Blank uses the production line's name.",
+    "outputNameHint": "Optional. Names the folder inside the download and the archive itself. Letters, numbers, dot, dash and underscore — no spaces. Blank uses the workflow's name.",
     "reworkLap": "Rework {n} of {max}",
     "reworkNote": "Verify read the stored files and found {n} problem(s) that must be fixed. They are on the open list and Execute is running again. This was found by reading, not by building — nothing here has been installed or compiled, and some of these compile perfectly and still deliver a page that does not work.",
     "defectsRemain": "{n} problem(s) that must be fixed are still open. They were found by reading the files; nothing here was installed, built or started, so this is a floor and not a ceiling — and a finding here can survive a green build.",
@@ -1843,7 +1843,7 @@
     "justNow": "just now",
     "start": {
       "toggle": "Start a workflow",
-      "line": "Production line",
+      "line": "Workflow",
       "brief": "Brief",
       "briefPlaceholder": "What should this workflow produce? Name the obligation, the system, the constraint.",
       "outputName": "Output name (optional)",
@@ -1983,7 +1983,7 @@
   },
   "chains": {
     "title": "Chains",
-    "lede": "One request walked across several production lines, in order. A chain runs on its own between stops and waits for a person at every decision.",
+    "lede": "One request walked across several workflows, in order. A chain runs on its own between stops and waits for a person at every decision.",
     "waitingHeading": "Waiting on you ({n})",
     "noneWaiting": "No chain is waiting on you.",
     "runningHeading": "Running",
@@ -2037,7 +2037,7 @@
       "neverRead": "Nobody has read this request, so there is no report on what it asks for.",
       "neverReadWhy": "That is not the same as the request asking for nothing. Station 0 extracts the obligations it can quote, and it was never run on this chain — so what this request obliges is unknown rather than empty.",
       "readNothingFound": "The request was read, and nothing in it could be quoted as an obligation. That is a finding worth acting on: a request that obliges nothing quotable is one to question before spending on it.",
-      "unaddressedCount": "{n} thing(s) asked for have no production line covering them.",
+      "unaddressedCount": "{n} thing(s) asked for have no workflow covering them.",
       "col": {
         "obligation": "Asked for",
         "lines": "Covered by",
@@ -2051,7 +2051,7 @@
         "inProgress": "part way",
         "linesCompleted": "lines finished"
       },
-      "ceiling": "This reports which production lines finished. Whether what they produced meets the obligation is a reading of the output, and nobody has done it. A finished line is not a delivered obligation.",
+      "ceiling": "This reports which workflows finished. Whether what they produced meets the obligation is a reading of the output, and nobody has done it. A finished line is not a delivered obligation.",
       "questionsHeading": "Questions raised before this started ({n})",
       "questionsNone": "No questions were raised about this request.",
       "unanchored": "not about anything in the request",
@@ -2102,7 +2102,7 @@
   },
   "chainsNew": {
     "title": "Start a chain",
-    "lede": "One request, walked across the production lines you choose. Nothing runs until you press Start.",
+    "lede": "One request, walked across the workflows you choose. Nothing runs until you press Start.",
     "noProjects": "You have no projects to start a chain in. A chain is a request about a project, and the coverage gate runs against one.",
     "projectLabel": "Project",
     "promptLabel": "What do you want done?",
@@ -2182,7 +2182,7 @@
     "problem": {
       "noJustification": "{line} has nothing in the request behind it",
       "quoteNotInRequest": "{line} quotes words the request does not contain",
-      "unknownLine": "{line} is not a production line",
+      "unknownLine": "{line} is not a workflow",
       "duplicateLine": "{line} appears twice",
       "emptyPlan": "no lines are ticked",
       "tooLong": "more than {max} lines"

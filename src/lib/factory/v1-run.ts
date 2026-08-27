@@ -15,6 +15,7 @@ import type { Ctx } from "@/lib/api/ctx";
 import { resolveModel } from "@/lib/ai/catalogue";
 import { isSafeArtifactName } from "@/lib/factory/key";
 import { runStage, mediaTypeFor, type Brief } from "@/lib/factory/engine";
+import { presignedGet } from "@/lib/factory/read";
 import { allPassed } from "@/lib/factory/assert";
 import { isFactoryArchive } from "@/lib/factory/formats";
 import { GATE_COUNT, isKnownRow } from "@/lib/factory/config";
@@ -88,6 +89,10 @@ export async function startRun(ctx: Ctx, input: StartRunInput): Promise<FactoryR
       client_id: project.client_id,
       project_id: project.id,
       mode: "run",
+      /* 0069. STATED, never left to the default — a default that silently
+         applied would rebuild the ambiguity this column exists to remove the
+         first time somebody added a third machine. */
+      engine: "factory",
       workflow_row: input.workflowRow,
       prompt,
       status: "queued",
@@ -400,11 +405,31 @@ export async function advanceGate(ctx: Ctx, runId: string, target?: number): Pro
     The gate row is already written at this point, which is correct — a person
     did press, and the log says so whether or not the work behind it succeeded.
   */
+  /*
+    GATE 5'S BUILD LOG, FETCHED SEPARATELY BECAUSE IT IS NOT A WORKING PAPER —
+    stages 2/3/4 are collected above; build.log is written at stage 5 and never
+    reached the archive until 2026-08-20 despite a comment saying it travels.
+    It belongs at the ROOT, where the README's banner says to look; gate 7
+    places it, this only supplies it. (Ported in the re-lift, 2026-08-28.)
+  */
+  let buildLog: string | null = null;
+  {
+    const { data: logRow } = await supabase
+      .from("workflow_artifacts")
+      .select("r2_key")
+      .eq("run_id", runId)
+      .eq("filename", "build.log")
+      .limit(1)
+      .maybeSingle();
+    if (logRow?.r2_key) buildLog = await presignedGet(logRow.r2_key as string);
+  }
+
   let outcome;
   try {
     outcome = existing
       ? ({ ok: true as const, usd: 0 })
       : await runStage({
+          buildLog,
           orgId: run.org_id as string,
           projectId: run.project_id as string,
           runId,

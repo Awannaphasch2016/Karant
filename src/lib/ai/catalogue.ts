@@ -576,7 +576,7 @@ export const AI_COMPONENTS: readonly AiComponent[] = [
     step: "V2",
     label: "Workflow Agent",
     purpose:
-      "Runs a production line's eleven cognitive stations for one brief, and stops at the decision points a person owns — three of eleven on Feature Development. It drafts; it executes nothing. Whatever it produces has not been built, run or tested, and the run card says so.",
+      "Runs a workflow's eleven cognitive stations for one brief, and stops at the decision points a person owns — three of eleven on Feature Development. It drafts; it executes nothing. Whatever it produces has not been built, run or tested, and the run card says so.",
     capability: "text",
     /*
       Sonnet rather than Haiku or Opus. The stations that call a model are the

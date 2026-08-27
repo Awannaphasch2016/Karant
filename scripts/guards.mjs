@@ -730,7 +730,7 @@ try {
     }
     if (gaps.length === 0) {
       report("workflow-row-vocabulary", "PASS",
-        `${all.size} production lines, identical in v2-model.ts, 0055's CHECK and 0065's karant_workflow_rows()`);
+        `${all.size} workflows, identical in v2-model.ts, 0055's CHECK and 0065's karant_workflow_rows()`);
     } else {
       report("workflow-row-vocabulary", "FAIL",
         gaps.concat([

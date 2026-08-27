@@ -248,7 +248,7 @@ export async function GET(request: NextRequest) {
       "",
       `# ${stem}`,
       "",
-      "One request, walked across several production lines. What is at the root",
+      "One request, walked across several workflows. What is at the root",
       "is the application. Everything the other lines produced is under `docs/`,",
       "in a folder named after the line that made it — more than one line can",
       "produce a `package.json`, and merged flat one would overwrite another.",

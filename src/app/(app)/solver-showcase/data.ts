@@ -59,7 +59,7 @@ export const SHOWCASE_ASKS: AskInstance<SurfaceSpec>[] = [
       min: 500,
       max: 20000,
       step: 500,
-      unit: "฿",
+      unit: "฿", // guard-allow:no-thai-in-ui — showcase fixture; a baht amount is data, not a label
       chains: [
         { id: "single", label: "One manager approves" },
         { id: "dual", label: "Manager + finance above 3× threshold" },

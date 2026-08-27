@@ -15,7 +15,7 @@
  * -----------------------------------------------------------------------------
  *
  * `closingReport()`'s strongest state is `lines_completed`, which names the
- * MACHINE: every production line that claimed this obligation finished walking.
+ * MACHINE: every workflow that claimed this obligation finished walking.
  * Whether what they produced actually meets the obligation is a reading of the
  * output, and nobody has done it.
  *

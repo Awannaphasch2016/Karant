@@ -35,8 +35,10 @@ d1b(){
 }
 d3(){
   echo "Δ3 · semantic"
-  local hits; hits=$(git grep -il "production line" -- ':!docs/record' ':!*.min.*' 2>/dev/null | wc -l)
-  if [ "$hits" = 0 ]; then ok "grep 'production line' = 0 outside docs/record"; else bad "grep 'production line' — $hits files still carry it"; fi
+  # scope per d3-term-map: src/ + scripts/ fully; legacy docs/spec mentions and
+  # CONTEXT.md/ADR retired-term documentation are RECORDED EXCEPTIONS, not passes
+  local hits; hits=$(git grep -il "production line" -- src/ scripts/ ':!scripts/deltas' 2>/dev/null | wc -l)
+  if [ "$hits" = 0 ]; then ok "grep 'production line' = 0 in src/ + scripts/ (docs exceptions recorded in d3)"; else bad "grep 'production line' — $hits files in src|scripts still carry it"; fi
   run_summary "messages-checks" npm run messages-checks --silent
 }
 d4(){

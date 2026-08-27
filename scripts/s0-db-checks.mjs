@@ -491,7 +491,7 @@ try {
   // The failure is not cosmetic in either direction. A value in Postgres and
   // not in TypeScript renders RAW on the floor, because `isKnownRow` refuses to
   // guess a label. A value in TypeScript and not in Postgres offers a
-  // production line on screen whose run is rejected at insert — and 0055 exists
+  // workflow on screen whose run is rejected at insert — and 0055 exists
   // precisely because four such lines were in the model and not the schema.
   // -------------------------------------------------------------------------
   /* A plain path, not new URL(): line 39 shadows the global URL with the
@@ -518,7 +518,7 @@ try {
     wfCheck.length !== 1
       ? 'runs_workflow_row_check not found — 0055 may not be applied.'
       : onlyDb.length === 0 && onlyTs.length === 0
-        ? `${dbRows.length} production lines, both lists agree.`
+        ? `${dbRows.length} workflows, both lists agree.`
         : [
             onlyDb.length ? `in Postgres, not in config.ts: ${onlyDb.join(', ')} — the floor would render these RAW` : '',
             onlyTs.length ? `in config.ts, not in Postgres: ${onlyTs.join(', ')} — a run on these is rejected at insert` : '',

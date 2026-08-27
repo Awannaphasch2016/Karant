@@ -7,7 +7,7 @@
  *
  * `docs/spec/FACTORY.md` §2 is the reference. In short:
  *
- *   PRODUCTION LINES  `runs.workflow_row`     6 values   a label
+ *   WORKFLOWS         `runs.workflow_row`     6 values   a label
  *   STATIONS          `runs.current_function` 1–11       a label, explicitly
  *   GATES             `run_gates.stage`       1–8        THE ONE THAT GATES
  *
@@ -59,7 +59,7 @@ export const WORKFLOW_ROWS = [
 
 export type WorkflowRow = (typeof WORKFLOW_ROWS)[number];
 
-/** `t()` key for a production line. Data value in, key out — never a label. */
+/** `t()` key for a workflow. Data value in, key out — never a label. */
 export function rowLabelKey(row: string): string {
   return `factory.row.${row}`;
 }

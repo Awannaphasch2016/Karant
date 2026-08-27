@@ -27,7 +27,7 @@ export function SurfaceView({
         {resolution ? (
           <span className="k-chip k-chip-verify text-xs">Resolved: {resolution}</span>
         ) : (
-          <span className="k-chip k-chip-stale text-xs">Waiting on you</span>
+          <span className="k-chip k-chip-stale text-xs">Waiting on you{/* guard-allow:no-hardcoded-ui-string — showcase mock, not product UI */}</span>
         )}
       </div>
       <SurfaceBody spec={spec} resolution={resolution} onResolve={onResolve} />

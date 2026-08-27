@@ -499,6 +499,7 @@ export async function runStage(input: {
    * describes itself exactly as it always did.
    */
   buildLog?: string | null;
+  /**
    * The caller's authenticated client. Gate 3 sweeps the corpus with it, and
    * every stage meters through it — recordUsage stopped building its own
    * cookie client the day the first headless run arrived as `anon`. The one
@@ -506,7 +507,7 @@ export async function runStage(input: {
    */
   supabase: SupabaseClient;
   /**
-   * The production line, which decides whether gate 4 writes a DOCUMENT or an
+   * The workflow, which decides whether gate 4 writes a DOCUMENT or an
    * APPLICATION.
    *
    * `feature_development` means "produce code", so it goes through the bundle
