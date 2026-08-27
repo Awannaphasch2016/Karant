@@ -129,6 +129,21 @@ recovered thread is offered below the slice, never merged into it unasked.
    is the priority AS STATE, i.e. anything a later run would read back in.
    No run reads this page.
 
+## Activation paths — one door
+
+Every path below invokes THIS procedure via `scripts/lens.sh`; none may
+reimplement any part of it. Run identity is the ops log row id (DB-assigned —
+concurrent paths cannot collide); the git run file is a MIRROR, the ops log
+is authoritative; every row stamps its `source`. A second lens implementation
+is the history-corruption vector this section exists to forbid.
+
+| source | how | the restate gate |
+|---|---|---|
+| `session` | interactive `/work-graph lens` | in conversation, as above |
+| `headless-spoken` | `scripts/lens.sh "<priority>"` | the argument IS the spoken lens — gate satisfied by it |
+| `headless-inferred` | `scripts/lens.sh` bare | infer ONLY from a transcript whose mtime is ≤30 min (the live process observed from outside; older is residue and refused). The board renders with an **UNCONFIRMED · inferred from session <id>** watermark and the inferred lens quoted — the page is the restate surface; the person's next act confirms (nothing) or corrects (rerun spoken). Name the session read; with several live, pick most recent and say so |
+| `headless-loop` | the #81 watcher, on objective-state change | reuses the LAST CONFIRMED lens, quoted and dated, watermarked stale-lens; never infers, never persists |
+
 ## What this mode refuses
 
 - **Persisting the ordering** anywhere — including "for next time". Re-ask;

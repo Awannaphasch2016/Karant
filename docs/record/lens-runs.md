@@ -8,7 +8,10 @@ lens churn (focus vs moving target), spoken-vs-inferred (is the session
 usually the priority), confirmed-vs-corrected (the restate gate's evidence),
 and top-vs-what-was-done (adherence, cross-read later).
 
-Per-person by nature; lives here under single-owner phase (ADR-0003) and
+**MIRROR since 2026-08-27**: the ops_log table is the authoritative lens
+history (append-only by grants; row id = run identity; source stamped per
+row). This file mirrors it for greppability and may lag; on disagreement the
+table wins. Per-person by nature; lives here under single-owner phase (ADR-0003) and
 splits or moves when a second decider arrives. Migrates to the ops_log table
 (append-only by grants) when that infrastructure is live — the executive
 override of 2026-08-26 — as its first import.
@@ -57,3 +60,11 @@ lens: same as run 4 — highest leverage given goals (G1). Rendered as the FIRST
 non-mock Move Board: real constraint (#73 verdict), real Horizon (G1 line,
 t-shirt estimates proposed, ×1.0, slack ≈ 1d green-thin), MOCK stamp removed.
 top: #73 verdict   note: stability datum — first repeated lens in the log.
+
+## run 6 · 2026-08-27 · spoken · confirmed
+lens: "2 road days (no human work) against G1." Slack ≈ 0 IF road days are
+dead; but the chain's next 1.5d is AGENT work — the replan is #75 before
+departure (5 min, the one human block) + agent authorized for chaining +
+demo-prep drafts during road days. Slack recovers to ≈1d.
+top: #75 NOW, then agent road-day scope. Filed #81 (board renderable from
+anywhere) in the same pass — the road case is its acceptance test.
