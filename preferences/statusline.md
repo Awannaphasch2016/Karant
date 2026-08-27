@@ -19,6 +19,7 @@ session = the race; compacting = boxing — see `CONTEXT.md` for the terms):
 | 2 | alarm | context fill, `↑k/turn` growth, cost |
 | 3 | alarm | session (5-hour) and `week·all` (7-day) limits, each with a countdown to reset |
 | 4 | alarm | **runway** — `%/active-h · ⛽fuel-h · reset h · lands ~N%` and a verdict |
+| `goal` | instrument | the work-graph pace line — a CACHE of the last lens read (`pace.json`, the lens's third dual-write): slack recomputed time-fresh every render, trend arrow, head + turns since the read, provenance stamp `(run N · age)` always shown |
 | `lap` block | instrument | this-lap mix bar (`▰` assistant · `▱` tool · `▷` you) with `├ dials` and `└ ctx` liveness indented under it — every reading LAP-scoped |
 | `race` block | instrument | the same mix bar for the whole session, then `stint` (sparkline of closed-lap lengths, this lap vs last, median) and, for ~5 turns after a compact, `box` — the `/felt` prompt on the just-closed lap |
 | `prefix` | alarm, conditional | `❄ idle Nm (lease expired)` — only when the cache lease has lapsed |
@@ -74,3 +75,4 @@ being cleared.)
 
 Added 2026-08-23, the day the seven lines moved from `~/.claude/*.sh` into the plugin.
 Updated 2026-08-27: the lap model (cockpit 0.5.x) replaced the flat lab/ctx lines, and the hot-sync-must-reconcile rule was added to "Changing it".
+Updated 2026-08-28: the `goal` line (cockpit 0.7.0) — the work-graph pace cache, confirmed after a rendered preview; the statusline never computes graph facts.

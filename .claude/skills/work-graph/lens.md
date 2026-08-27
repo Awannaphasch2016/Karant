@@ -184,7 +184,22 @@ recovered thread is offered below the slice, never merged into it unasked.
    is to say the work out loud or file it. Why this step exists: untracked
    session residue nearly evaporated twice on 2026-08-27 (the board
    restructure living only in a log line; the Nordize ask on no list at
-   all) — the sweep block makes residue permanently visible and priced. The **Horizon
+   all) — the sweep block makes residue permanently visible and priced.
+
+   **The pace cache — the lens's THIRD dual-write (2026-08-28).** Every lens
+   run also writes `~/.claude/cockpit/pace.json`:
+   `{goal, due, required_d, buffer_d, rate_at_read, head, asof_run,
+   asof_ts, source}` — the cockpit statusline's `goal` line renders it
+   between renders, recomputing ONLY the time axis locally (slack =
+   (due − now) − required_d); it never computes graph facts, so this file
+   is the single seam between the lens's head and the cockpit's display
+   (one computation, one more projection — concord across two repos, met
+   at an artifact rather than at each other's prose, per the skill-
+   composability findings). The `asof_run`/`asof_ts` stamp is mandatory
+   content: the statusline's fresh-vs-stale token comes from it. On
+   reading a HEAD ITEM completed, the lens banks the turns it consumed as
+   an actual (ops_log), turn-denominated — the dataset that retires
+   t-shirt estimates. The **Horizon
    strip** (when goals exist): the active chain on time, goal lines from
    milestones, markers scaled by the velocity factor — **checked, not
    obeyed**; the goal-constrained resequencing is computed at crossing time
