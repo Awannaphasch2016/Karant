@@ -8,10 +8,11 @@
 
 import { line } from "./core.ts";
 
-/* Control — a valid line must compile, or the canaries below prove nothing. */
+/* Control — a valid line must compile, or the canaries below prove nothing.
+   Carries an explicit authority so the field's happy path is exercised. */
 export const ok = line("canary_ok", {
   stations: ["trigger", "evaluate", "confirm"],
-  decisions: [{ id: "fine", at: "evaluate", surface: "selection" }],
+  decisions: [{ id: "fine", at: "evaluate", surface: "selection", authority: "human_gate" }],
   inFactory: false,
 });
 
@@ -39,6 +40,18 @@ export const badShape = line("canary_bad_shape", {
   decisions: [
     // @ts-expect-error -- "slider" is a widget name, not a judgment shape
     { id: "widget_named", at: "decide", surface: "slider" },
+  ],
+  inFactory: false,
+});
+
+/* An authority value that does not exist — the field must be closed. A wrong
+   pattern name failing tsc is what keeps 'approval_needed' or a typo'd
+   'human-gate' from silently minting a sixth pattern. */
+export const badAuthority = line("canary_bad_authority", {
+  stations: ["trigger", "decide", "confirm"],
+  decisions: [
+    // @ts-expect-error -- "manager_signoff" is not one of the five Authority patterns
+    { id: "invented_pattern", at: "decide", authority: "manager_signoff" },
   ],
   inFactory: false,
 });

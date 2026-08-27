@@ -68,7 +68,29 @@ export type LineDecision = {
   at: Station;
   /** Default judgment shape; an ask instance may override. See above. */
   surface?: JudgmentShape;
+  /*
+    WHO MAY RESOLVE this judgment — gap 5 (#73), the field the mapping skill
+    was blocked on. The five values are CONTEXT.md's Authority patterns,
+    verbatim. ABSENT means "not yet decided" (behavior defaults to
+    human_gate); an explicit "human_gate" means CHOSEN — the adoption rule
+    requires the record to tell those apart, or "chosen" and "the only thing
+    expressible" look identical. Adoption is ordered, never ranked: start at
+    human_gate, move only on recorded evidence the person changed nothing.
+    Declaration holds the PATTERN (org policy, stable per line); the instance
+    layer keeps per-ask facts (an override exercised, who resolved). Nothing
+    here touches asks, 0060, or enforcement — a declared pattern is a
+    classification; what makes a judgment binding is still which machine it
+    happens on.
+  */
+  authority?: AuthorityPattern;
 };
+
+export type AuthorityPattern =
+  | "human_gate"              // a person decides, always — today's universal truth
+  | "threshold_delegation"    // the actor decides below a stated bound
+  | "human_on_exception"      // the actor decides; a person takes the unusual case
+  | "policy_constrained"      // the actor decides within a written policy
+  | "dual_authorization";     // two parties must agree
 
 export type DslLine = {
   id: string;
@@ -93,7 +115,7 @@ export function line<const S extends readonly Station[]>(
   id: string,
   spec: {
     stations: S;
-    decisions?: readonly { id: string; at: NoInfer<S[number]>; surface?: JudgmentShape }[];
+    decisions?: readonly { id: string; at: NoInfer<S[number]>; surface?: JudgmentShape; authority?: AuthorityPattern }[];
     inFactory: boolean;
   },
 ): DslLine {
@@ -152,6 +174,24 @@ export function compile(lines: readonly DslLine[]): CompiledLine[] {
       decisions: l.decisions.map((d) => ({ id: d.id, at: d.at })),
     };
   });
+}
+
+/*
+  The authority projection: decisionPointId → declared pattern. Like surface,
+  authority is deliberately NOT emitted by compile() — parity with
+  WORKFLOW_TYPES holds by construction even for a line that declares it — and
+  consumers read this projection instead. Only EXPLICIT declarations appear:
+  an absent entry means "not yet decided", which is a different fact from
+  human_gate chosen, and the map must not blur them.
+*/
+export function authorities(lines: readonly DslLine[]): Map<string, AuthorityPattern> {
+  const out = new Map<string, AuthorityPattern>();
+  for (const l of lines) {
+    for (const d of l.decisions) {
+      if (d.authority) out.set(decisionPointId(l.id, d.id), d.authority);
+    }
+  }
+  return out;
 }
 
 /** The judgment-shape projection: decisionPointId → default shape. */

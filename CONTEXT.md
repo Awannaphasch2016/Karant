@@ -789,6 +789,10 @@ pattern has to be a stated value even when it is the obvious one, or "chosen"
 and "the only thing expressible" look identical in the record.
 _Provenance_: borrowed — management by exception, delegated signing authority,
 four-eyes / separation of duties, policy-based authorization
+_Realization_: `authority?: AuthorityPattern` on `LineDecision`
+(`src/lib/dsl/core.ts`, 2026-08-27 — gap 5 closed at the declaration layer;
+absent means "not yet decided", explicit `human_gate` means chosen; the
+`authorities()` projection carries only explicit declarations)
 _Avoid_: approval level, maturity level — they are locations in a design space,
 not rungs on a ladder
 
