@@ -132,7 +132,10 @@ recovered thread is offered below the slice, never merged into it unasked.
    spine); the constraint band holds EXACTLY one item, and the band, the
    Horizon AND the pace panel must all derive from the same fresh read —
    the panel has NO cadence of its own; every gauge recomputes per
-   invocation or the page disagrees with itself (a defect class caught
+   invocation or the page disagrees with itself. **Slack in particular is
+   ONE number computed once per read and merely DISPLAYED in three places**
+   (the Horizon bracket, the projected-marker caption, the fuel gauge) —
+   render it from a single value, never re-derive it per display (a defect class caught
    twice: band-vs-Horizon by the sponsor 2026-08-26; panel-vs-Horizon on
    run 8, 2026-08-27). The **Horizon
    strip** (when goals exist): the active chain on time, goal lines from
