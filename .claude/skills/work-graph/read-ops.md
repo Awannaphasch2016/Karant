@@ -41,6 +41,10 @@ overlap):
 ```bash
 gh api repos/Nordize/karant/milestones --jq '.[] | {title, due_on, description, number}'
 ```
+**`due_on` is DATE-ONLY** — measured on G1's creation (2026-08-27): a
+timestamp of `T03:00:00Z` was coerced and even shifted the date a day early.
+Write dates at `T12:00:00Z` to land the intended day; hour precision lives in
+the description's first line, and slack uses it when present.
 
 ### read_open_issues
 Every open issue with number, title, labels, updated-at:
