@@ -394,6 +394,29 @@ chain-merge delta docs are the first typed instances
 _Avoid_: merge strategy (that is the branch-level plan a typing informs);
 conflict type (git's narrower, text-only sense)
 
+**Substrate algebra**:
+The set of operations a substrate permits — and, as importantly, refuses —
+which bounds what any intention can be expressed as on it. Semantics
+chooses among expressible resolutions; the algebra defines expressibility;
+no ruling, however correct, can be written down in an operation the
+substrate refuses. The refusals are often the design: append-only is an
+algebra with subtraction removed on purpose (ops_log by grants, the
+migration sequence, usage_ledger), and the agent cage is an algebra imposed
+on a role. A substrate's algebra also eats silently — the statusline
+renderer's algebra does not preserve leading whitespace, so an indent that
+existed only as spaces was an intention with no operation to carry it.
+_Provenance_: borrowed (mathematics — an algebraic structure: operations
+closed over a domain, with laws), narrowed to substrates
+_Tradition_: algebra cares about which operations exist and what laws they
+obey
+_Where we depart_: we weight the REFUSED operations equally with the
+permitted ones — in infrastructure, what cannot be expressed is usually
+the security or integrity property
+_Realization_: Merge type's classifying question one; the cage migrations'
+grant structure; lens.md's indent-in-glyphs rule
+_Avoid_: constraints, limitations (both cast the algebra as an obstacle —
+it is constitutive, and often the point); API (a surface, not laws)
+
 **Concord**:
 Long form: the conceptual visual coordination formula. A dynamic page's
 agreement of parts, at two layers, audited in that order. **Conceptual
