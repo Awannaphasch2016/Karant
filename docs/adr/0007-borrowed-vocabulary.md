@@ -101,3 +101,5 @@ nothing carries between sessions except the artifact.
 This diverges from `.claude/skills/domain-modeling/CONTEXT-FORMAT.md`, which is
 deliberately loose and written to work in any repo. The divergence is recorded
 here rather than by editing that skill.
+
+- 2026-08-28 · chain-merge adoption run (/semantic-alignment, define ×4): Chain · Stop · Walk · Obligation — an IN-TEAM borrow class: Nordize's coinages adopted with definitions QUOTED VERBATIM from the merged code, completing Δ3's done-when. Collisions recorded: stop↔gate, walk↔track-walk/G1-walks.

@@ -514,6 +514,54 @@ _Avoid_: dashboard (conflates instrument with board and ledger — the
 exact zones this term exists to separate), UI, form (both name the
 substrate, not the decision shape)
 
+**Chain**:
+"One request walked across several workflows, in order. A chain runs on
+its own between stops and waits for a person at every decision." (the
+merged runtime's own lede, quoted). The invariant that keeps the two
+machines one: **a chain of one IS a V2 run** (0070) — the single-run case
+is the chain's degenerate form, never a separate thing.
+_Provenance_: adopted (Nordize's chain runtime, 2026-08-28 merge —
+definition quoted verbatim, per the borrow-or-coin rule applied to an
+in-team source)
+_Realization_: `run_chains` (0065) · `chain-*.ts` · `/chains`
+
+**Stop**:
+Where the chain's machine halts because a person owes a decision — the V2
+machine's counterpart of the Factory's gate (FACTORY.md §17: "stops rather
+than gates"). The walk decides WHETHER a person is owed a stop; "a walk
+that stopped BEFORE would hand somebody a decision" not yet ready to make.
+_Provenance_: adopted (same source); §17 had half-adopted it since
+2026-08-09
+_Collision_: **gate** — the documents machine's eight human gates, opened
+by a person against `run_gates` (the cage with no escape clause). A gate
+is AUTHORITY enforced by a table; a stop is a HALT owed to a person. The
+merge's S1–S4 borrowed "stop" for its own halts — same sense, other scale.
+_Avoid_: pause, block (a stop is owed and expected; a block is an
+impediment)
+
+**Walk**:
+What a chain does between stops: the pure decision of WHICH station runs
+next and WHETHER a person is owed a stop afterwards — kept importless in
+`chain-walk.ts` because "a test that costs money is a test nobody runs
+twice."
+_Provenance_: adopted (same source)
+_Collision_: the racing/RPG registers hold **track walk** (pre-drive
+calibration) and the G1 **walks** (a human exercising a surface). The
+chain's walk is the MACHINE moving; the others are a PERSON looking. The
+sentence disambiguates; the bare word near "chain" means the machine's.
+
+**Obligation**:
+What the request obliges, **quoted verbatim from the prompt** — station
+0's paid extraction, which becomes the closing report's checklist: *which
+of the things asked for did this chain actually reach?* The discipline in
+one line, his voice kept: **"A finished line is not a delivered
+obligation."** — never-claim-completion, stated from the runtime's side.
+_Provenance_: adopted (same source); the verbatim-or-refused rule is
+0048/0065's
+_Avoid_: requirement (v2-requirements' artifact — same discipline,
+different object: a requirement traces a clause; an obligation traces the
+PROMPT)
+
 **Concord**:
 Long form: the conceptual visual coordination formula. A dynamic page's
 agreement of parts, at two layers, audited in that order. **Conceptual
