@@ -106,3 +106,19 @@ now paired with a thin visual-coordination skill verdict — ask recurred
 across a compaction, which is the evidence rule-of-three was waiting for) ·
 Doppler description fix (trivial, deferred).
 top: the word GO — deltas first, micro-moves 1–2 in the gaps.
+
+## run 10 · 2026-08-28 01:48 BKK · bare invocation · FIRST sweep inventory
+lens: constraint UNCHANGED (runs 4–9) — Δ1–Δ4 hold the band; GO given, merge
+opened (20 conflicts parked in proto/chain-merge), no chain work done since.
+Fresh read: G1 open, 30 issues, hygiene clean. Slack 2.34d (4.34 − 2.0),
+rate 0.46 and rising on calendar burn alone. THE DAY'S GLORY SWEEP
+RETRO-PRICED BY ITS OWN INSTRUMENT: 0.31d between runs 9 and 10, all sweep
+(Concord, cockpit 0.6.x, vocabulary, explainers, token provisioning), goal
+marker unmoved — the sweep working as specified on its first measured
+outing. Sweep inventory (first execution): ONE residue item — session-start
+hook reported family.sh FAILED, unchased (≈0.05d, dashed sliver in the
+slack zone). Board source relocated tmp→~/.claude/cockpit/boards/ after the
+third reaper strike (a file with an edit-republish lifecycle is not a
+one-shot working note; wrong shelf, corrected).
+top: Δ4 read-only verify → the 20 conflicts. The free-pit-stop window is
+narrowing; the racing line has pointed one direction all day.
