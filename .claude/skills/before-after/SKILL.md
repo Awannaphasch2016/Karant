@@ -66,6 +66,14 @@ below the visual floor when a ruling is being asked.
 3. **Render before → after in the change's own grammar** — per
    `explain-visually`'s evidence-grammar section. Scope (what moved) · why
    (the ruling or intent that drove it — quote it) · how (the mechanism).
+   Two inheritances, explicit: every page OPENS with a **blast-radius
+   territory figure** — touched vs the untouched mass, so safety reads as
+   REACH, never as promise (the Track Walk's Fig 1 is the instance); and
+   **every fired viewpoint renders, one figure each** — the completeness
+   rule (a gap firing in two viewpoints shows both; each grammar hides what
+   another shows; E2 is the instance). A light page may fuse territory and
+   a lone viewpoint into one figure with zoned legends; it may never drop
+   a fired viewpoint.
    A proposed reading is labeled as one; nothing renders as verified that
    has not run (pending chips stay pending until a command speaks).
 4. **End at the decision** — name the rulings this change needs and from
