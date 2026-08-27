@@ -14,7 +14,8 @@
  *
  * Environment (Doppler or .env.local):
  *   NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or _ANON_KEY)
- *   KARANT_DRIVE_EMAIL, KARANT_DRIVE_PASSWORD   the user to run as
+ *   KARANT_TEST_USER_EMAIL, KARANT_TEST_USER_PASSWORD   the user to run as
+ *     (aliases: KARANT_DRIVE_EMAIL/_PASSWORD — drive as in test-DRIVER)
  *   KARANT_APP_URL                              default http://localhost:3000
  *
  * `walk` records EVERY decision point a station carries, in order — that is
@@ -46,8 +47,12 @@ async function signIn() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const email = process.env.KARANT_DRIVE_EMAIL;
-  const password = process.env.KARANT_DRIVE_PASSWORD;
+  /* KARANT_TEST_USER_* are the semantic names (this is the dedicated test
+     user the script signs in AS — "drive" as in test-driver, not Google
+     Drive, a measured misreading). The DRIVE_* aliases stay for anything
+     already pointing at them. */
+  const email = process.env.KARANT_TEST_USER_EMAIL ?? process.env.KARANT_DRIVE_EMAIL;
+  const password = process.env.KARANT_TEST_USER_PASSWORD ?? process.env.KARANT_DRIVE_PASSWORD;
   if (!url || !key) fail("NEXT_PUBLIC_SUPABASE_URL / public key are blank");
   if (!email || !password) fail("KARANT_DRIVE_EMAIL / KARANT_DRIVE_PASSWORD are blank");
 
