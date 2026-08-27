@@ -14,40 +14,7 @@ file that is missing. That behaviour is not a feature. It is the product.**
 |---|---|---|
 | `docs/spec/SPRINTS.md` | **Execution order.** Eleven sprints (S0–S10), acceptance criteria each | Start of any work session |
 | `docs/spec/PHASE-1.md` | Reference spec — what to build and why each decision went that way | Before touching an area |
-| `docs/diagrams/karant-flow.src.html` | The same thing as diagrams, including C4 at four levels. Built output is not tracked: `# ---- the rest of the suite ledger (union completed at the chain merge,
-# 2026-08-28 — command-list-is-real now enforces that every *-checks script in
-# package.json is named here; one line each, headers in the scripts say more)
-npm run thai-checks             # S0 · the Thai rules that need no database and no vendor
-npm run corpus-checks           # S3 acceptance, against the LIVE INDEXED CORPUS
-npm run spend-checks            # S4 · the spend cap tested as a CAP, not as a table that exists
-npm run reaper-checks           # S4 · the reaper covers BOTH stages, with distinct reasons
-npm run typed-checks            # S4 · typed test-case extraction
-npm run cascade-checks          # S4 · the free CPU filter cascade
-npm run provider-checks         # S4 · a provider adding sub-processors cannot be selected silently
-npm run caption-checks          # S4 · vision captioning rules
-npm run caption-run-checks      # S4 · the caption run end to end
-npm run ocr-checks              # S4 · OCR gating
-npm run risk-checks             # risk extraction
-npm run correction-checks       # corrections pipeline
-npm run artifact-checks         # workflow artifacts
-npm run defect-checks           # defect records
-npm run cache-checks            # answer cache
-npm run page-gate-checks        # per-page gating
-npm run drain-resume-checks     # drain and resume
-npm run search-isolation-checks # search stays inside the org
-npm run router-checks           # model routing
-npm run cropbox-checks          # PDF cropbox handling
-npm run anchor-checks           # citation anchors
-npm run contamination-checks    # cross-corpus contamination
-npm run v2-requirements-checks  # clause → requirement extraction, V2 side
-npm run v2-loop-checks          # Execute's loop arithmetic + the rework ceiling (0071)
-npm run dsl-parity-checks       # the DSL compiles to v2-model VERBATIM — 15, canaried
-npm run chain-checks            # 0062/0064/0065, BEHAVIOURAL and rolled back
-npm run chain-walk-checks       # the walk's decision, PURE — no database, no vendor
-npm run chain-plan-checks       # station 0's arithmetic, PURE
-npm run chain-obligation-checks # station 0's paid half — verbatim quotes or refusal
-npm run rework-checks           # 0071/0072, BEHAVIOURAL and rolled back — who may set the ceiling
-node tools/build-flow-doc.mjs docs/diagrams/karant-flow.src.html` | To orient |
+| `docs/diagrams/karant-flow.src.html` | The same thing as diagrams, including C4 at four levels. Built output is not tracked: `node tools/build-flow-doc.mjs docs/diagrams/karant-flow.src.html` | To orient |
 | `docs/spec/FACTORY.md` | The Software Factory — six workflows, eleven stations, eight human gates. Two thirds of it documents live code that had no spec. **§17 is the one to read first if you touch Factory V2**: it is a SECOND machine, with stops rather than gates, and the document did not know it existed until 2026-08-09 | Before touching `runs`, `asks`, `/agents` or anything multi-org |
 | `docs/spec/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
 
@@ -491,7 +458,8 @@ was met.
 It asserts **no outcome**, because a run can build several times before it is
 packaged and can be packaged at the rework ceiling with a failing build. Any
 wording claiming success would be false in both cases, and false in the
-flattering direction. 
+flattering direction.
+
 **AND A THIRD, FOR A SURFACE LISTING MANY RUNS AT ONCE.** The two above are
 about one run and are chosen by a fact about that run. The factory floor has no
 such fact: it lists twenty runs, three of which Karant may have built. Neither
