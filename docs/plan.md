@@ -74,6 +74,20 @@ place for plugin-installation problems. DSL gap 5 (authority has no field)
 filed on #73 with the evolve branch chosen; #67 carries the prior-art library
 and the two readability amendments.
 
+**The lens grew its action layer, and the graph its first goal (2026-08-26/27).**
+Move Board (constraint band · Horizon · spine/pool/ground, move verbs
+DO/DRAFT/UNBLOCK/SPLIT/DELEGATE/ASK/FILE), the slack rule (goals are
+milestones, read fresh; leverage rules while slack > buffer; preemption
+queues, never deletes), and goals through the one door (fifth intake verdict,
+create/edit/close_goal, hygiene validation). **G1 filed — the first
+milestone**: demo Tue 2026-09-01 10:00 BKK — workflow chaining
+(feature_development + documentation) + the new UI; optional ISO-factory
+stretch, non-gating. The ops_log is LIVE (executive override #80, executed:
+append-only by grants, canary caught the cage open and it was closed by
+grants both roles); lens runs dual-write git + ops_log. Gap-5 authority-field
+design POSTED on #73 — one verdict unblocks the whole DSL path, which is now
+also G1's deadline chain.
+
 Governance is **single-owner phase** (ADR-0003): Anak owns every graph change;
 the daily sync is the Nordize channel until #55 fires.
 
