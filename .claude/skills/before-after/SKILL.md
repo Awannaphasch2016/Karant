@@ -17,6 +17,21 @@ in `explain-visually` (the Concord section, the evidence-grammar section);
 the classification lives in `CONTEXT.md` (Merge type, Evidence grammar,
 Conceptual diff).
 
+## The two canonical moments (the stop sandwich)
+
+The primary use is serving a STOP (CONTEXT.md: Decision surface — a delta
+surface feeding a consent gate or verdict ledger):
+- **pre-stop** — "show me the change I am about to accept": ruling-grade,
+  usually figure or track-walk depth, every unverified chip PENDING. The
+  Track Walk + Conceptual Diff before S1 are the reference instances.
+- **post-transition** — "show me the world became what the ruling promised":
+  the after-state CHECKED AGAINST A COMMAND (Fig 5 vs `npm run family` is
+  the instance), chips now spoken.
+The secondary use is the landing recap ("what hit my branch") — typically
+inline. **A bare invocation defaults to the landing recap since the user's
+last confirmed screen, and must SAY so** — the default is overridable by any
+range, branch pair, or proposal.
+
 ## The first rule, because it is the one that fails silently
 
 **Depth in proportion to blast radius.** A tool that always produces the
