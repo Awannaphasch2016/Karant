@@ -53,13 +53,15 @@ clarifying question:
 
 ## The four-way classification
 
-Every intake item lands in exactly one:
+Every intake item lands in exactly one (five-way since 2026-08-26 — goals
+joined when the lens's slack rule made milestones load-bearing):
 
 | Verdict | Meaning | Becomes |
 |---|---|---|
 | **new work** | no open issue covers it | a proposed issue, in the label shape of `docs/agents/issue-labels.md` |
 | **constraint** | bears on an existing issue | a proposed comment on that issue |
 | **taste** | style/ergonomics, not work | a `preferences/` entry (via `/preference`) |
+| **goal** | a deadline-bearing objective, not a task | a proposed milestone (title · due date · acceptance), via `create_goal`. The over-eager guard applies doubly: a musing about "maybe next week" is not a goal |
 | **covered** | an open issue already holds it | dropped — always shown with the match (issue number + the matching text) |
 
 Low confidence → **covered-or-dropped side**, said out loud. An over-eager
@@ -78,6 +80,9 @@ validator that only tested "at least one" reported the graph clean while an
 issue wearing **both the undecided and the settled state** sat in it
 (#62, 2026-08-13).
 
+Goal hygiene is validated in the same read: an OPEN milestone past its due
+date is a finding (a lapsed goal silently distorts every slack computation),
+and a milestone without a due date is not a goal — flagged, never guessed at.
 Violations appear in the read's output; repairs are proposed writes through
 the confirm gate, never silent fixes.
 The read path is the custodian of transitions (ADR-0004).

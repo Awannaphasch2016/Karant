@@ -72,3 +72,27 @@ which makes these templates the likeliest thing in the skill to drift from
 real violation before anyone noticed. `npm run vocab-check` compares the
 vocabulary table against the standard's inventory; the semantics still rest on
 review.
+
+### create_goal
+A goal is a milestone: title, due date, acceptance in the description. Only
+from a confirmed intake item with verdict **goal**:
+```bash
+gh api repos/Nordize/karant/milestones -f title="<name>" -f due_on="<YYYY-MM-DD>T23:59:59Z" -f description="<acceptance>"
+```
+
+### edit_goal
+The ad-hoc change (a date moves, acceptance sharpens). After the gate; and
+the lens's rule applies — **every goal change rechecks ALL goal lines**:
+```bash
+gh api -X PATCH repos/Nordize/karant/milestones/<number> -f due_on="<...>" 
+```
+
+### close_goal
+Close reason is mandatory, spoken in the confirm (the milestone API has no
+reason field, so it is recorded in the description's last line): **met** or
+**dropped** — a dropped goal releases its chain's preemption claims, and
+every remaining line is rechecked in the same act:
+```bash
+gh api -X PATCH repos/Nordize/karant/milestones/<number> -f state=closed
+```
+
