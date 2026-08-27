@@ -135,7 +135,14 @@ recovered thread is offered below the slice, never merged into it unasked.
    invocation or the page disagrees with itself. **Slack in particular is
    ONE number computed once per read and merely DISPLAYED in three places**
    (the Horizon bracket, the projected-marker caption, the fuel gauge) —
-   render it from a single value, never re-derive it per display (a defect class caught
+   render it from a single value, never re-derive it per display. **And
+   geometry IS a display**: the Horizon's block widths and marker position
+   are drawn AT SCALE from the same numbers (state the px-per-day), and the
+   slack formula is written on the strip — slack = time to the earliest goal
+   line − Σ(remaining required blocks), availability assumptions stated,
+   never hedged. Caught 2026-08-27 rev 2: the page held THREE slack values
+   at once — eyeballed geometry (1.15d), carried narrative (1½d), and the
+   formula's answer (2.7d) (a defect class caught
    twice: band-vs-Horizon by the sponsor 2026-08-26; panel-vs-Horizon on
    run 8, 2026-08-27). The **Horizon
    strip** (when goals exist): the active chain on time, goal lines from
