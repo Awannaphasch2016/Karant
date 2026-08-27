@@ -162,7 +162,29 @@ recovered thread is offered below the slice, never merged into it unasked.
    - **traction** = adjacent (candidate; no defined relation yet) — hence
      the dashed frame, which IS the map speaking
    - **the constraint band** = head-of(spine) — same item, elevated, never a
-     second item The **Horizon
+     second item
+   - **glory sweep** = aggregate-of(session residue) · spends(slack) ·
+     re-prices(pace) · **never member-of(required chain)** — a sweep block
+     drawn among required blocks would move the goal marker and lie
+
+   **The sweep inventory — a standing lens step (2026-08-27).** Every lens
+   run inventories the SESSION RESIDUE: work that exists only in this
+   conversation — started-not-finished, discussed-not-committed,
+   promised-not-filed — explicitly excluding what the tracker already holds
+   (issues, commits, milestones are graph territory, already on the board).
+   The residue is summed into ONE estimated block — the **glory sweep** —
+   rendered in the Horizon's SLACK ZONE (between the chain-end marker and
+   the goal line, visibly eating slack, goal marker unmoved: the placement
+   IS the proof it costs the goal nothing). Its cost is also read on the
+   pace tick as a delta ("sweep ≈ 0.4d → rate 0.43 → 0.47"), because pace
+   is the unit the driver feels; the radio call "do we have a free pit
+   stop?" is answered from these two readings. Honest boundary, stated on
+   the block when non-obvious: the lens can only inventory what the session
+   SAID — residue never mentioned aloud is invisible, and the countermeasure
+   is to say the work out loud or file it. Why this step exists: untracked
+   session residue nearly evaporated twice on 2026-08-27 (the board
+   restructure living only in a log line; the Nordize ask on no list at
+   all) — the sweep block makes residue permanently visible and priced. The **Horizon
    strip** (when goals exist): the active chain on time, goal lines from
    milestones, markers scaled by the velocity factor — **checked, not
    obeyed**; the goal-constrained resequencing is computed at crossing time

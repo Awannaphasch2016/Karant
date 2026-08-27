@@ -328,6 +328,47 @@ _Provenance_: borrowed (motor racing/aviation), split applied by Anak
 2026-08-27
 _Avoid_: analytics dashboard (a dashboard conflates the two consumers)
 
+**Glory sweep**:
+The deliberate batch-clearing of side quests from a position of surplus —
+work that scores **championship points, never race points**: it does not
+move the goal's completion marker, and it is only taken when slack affords
+it. As a unit: the aggregate of a session's residue (started-not-finished,
+discussed-not-committed, promised-not-filed — EXCLUDING what the tracker
+already holds), carrying one estimate, rendered in the Horizon's slack zone
+so it is comparable to main-quest blocks on the same time axis. Its cost is
+read on the pace tick ("+0.1 active-hr/day"), not just the slack number —
+slack answers "can I afford it at all", pace answers "what does carrying it
+feel like per day". The radio call: **"do we have a free pit stop?"** —
+does current slack afford a sweep of roughly this size, answered from the
+board's live facts.
+_Provenance_: coined by Anak 2026-08-27 (named during the day's own sweep);
+analogy: the **free pit stop for fastest lap** — a lead bigger than a stop
+costs, spent on a point that has nothing to do with this race's finishing
+order. The blocking-for-a-teammate variant was considered and REJECTED: it
+imports an adversary, and the work graph has no opponent
+_Avoid_: **sweep** unshortened — work-graph's `sweep` mode (tracker
+hygiene, #57) owns the bare word; glory sweep is always two words. Also
+backlog grooming, cleanup (both hide that this is surplus SPENDING, a
+choice priced in pace)
+
+**The two registers** (a vocabulary-governance rule):
+The glossary's analogies run in two families on two axes — the **RPG
+register** (main quest, side quest, glory sweep) names *work*: items,
+goals, discretionary vs required; the **racing register** (lap, race, box,
+stint, pace, fuel, dry line, free pit stop) names *time and capacity*: the
+session, the context, the rhythm. A term lives in ONE family unless it
+genuinely sits at the intersection of work and time — and an intersection
+term (glory sweep is the instance) carries both provenances explicitly.
+Extending a family along its own axis is encouraged and nearly free; a term
+that borrows the other family's axis without an intersection is a metaphor
+collision (precedent: **runway**, banned from the lens because cockpit owns
+it).
+_Provenance_: stated by Anak 2026-08-27 ("if we find the right abstraction
+and give analogy to it, extending semantic space consistent with the
+analogy is natural")
+_Avoid_: mixing registers for flavour — the families are load-bearing, not
+decoration
+
 **Concord**:
 Long form: the conceptual visual coordination formula. A dynamic page's
 agreement of parts, at two layers, audited in that order. **Conceptual
