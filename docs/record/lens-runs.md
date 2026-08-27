@@ -68,3 +68,10 @@ departure (5 min, the one human block) + agent authorized for chaining +
 demo-prep drafts during road days. Slack recovers to ≈1d.
 top: #75 NOW, then agent road-day scope. Filed #81 (board renderable from
 anywhere) in the same pass — the road case is its acceptance test.
+
+## run 6 correction · 2026-08-27
+The "2 road days" was a HYPOTHETICAL the sponsor posed, not a plan — run 6
+stands as a scenario test of the slack rule (it produced the right shape:
+preemption analysis, the human-block-first replan, agent road-day scope), but
+no travel is scheduled and no departure-urgency attaches to #75 beyond its
+ordinary place on G1's chain.
