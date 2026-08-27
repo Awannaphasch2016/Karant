@@ -7,7 +7,7 @@
  *
  * `docs/spec/FACTORY.md` §2 is the reference. In short:
  *
- *   PRODUCTION LINES  `runs.workflow_row`     6 values   a label
+ *   WORKFLOWS         `runs.workflow_row`     6 values   a label
  *   STATIONS          `runs.current_function` 1–11       a label, explicitly
  *   GATES             `run_gates.stage`       1–8        THE ONE THAT GATES
  *
@@ -59,7 +59,7 @@ export const WORKFLOW_ROWS = [
 
 export type WorkflowRow = (typeof WORKFLOW_ROWS)[number];
 
-/** `t()` key for a production line. Data value in, key out — never a label. */
+/** `t()` key for a workflow. Data value in, key out — never a label. */
 export function rowLabelKey(row: string): string {
   return `factory.row.${row}`;
 }
@@ -145,3 +145,20 @@ export const STATION_LABEL_KEYS = [
   "agents.function.confirm",
   "agents.function.continue",
 ] as const;
+
+/**
+ * The per-run ceiling `0001` gives a run, in USD.
+ *
+ * A COPY of `runs.budget_usd`'s default, and copies drift — which is why
+ * `db-checks` compares this against the live column default rather than trusting
+ * the comment. It is here because 0070 makes `startRun` create a chain of one,
+ * and that chain needs a ceiling: left unset it would take 0065's $25 default
+ * and a single hand-started run would silently acquire five times the headroom
+ * it has always had.
+ *
+ * This module is plain, not `"use server"`, so a constant may live in it —
+ * CLAUDE.md: "Every export from a `"use server"` module must be an async
+ * function … `tsc` has nothing to say about it, so typecheck passes and build
+ * fails."
+ */
+export const RUN_BUDGET_USD = 5.0;

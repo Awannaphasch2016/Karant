@@ -308,6 +308,28 @@ export const MODELS: readonly Model[] = [
     readiness: "ready",
   },
   {
+    id: "openrouter-claude-fable-5",
+    provider: "openrouter",
+    /*
+      MEASURED, NOT DERIVED FROM ONE SMALL CALL. A 15-token probe priced this
+      at $10/$50 per Mtok by simple arithmetic, and that number could have been
+      a minimum-billing artifact on a tiny sample — the same trap as estimating
+      cost from file size. Cross-checked against OpenRouter's own
+      `/api/v1/models` listing, 2026-08-25: `prompt: "0.00001"`,
+      `completion: "0.00005"` per token, i.e. the same $10/$50 the probe
+      implied. Both agree, so this is real rather than rounding.
+
+      IT IS THE MOST EXPENSIVE MODEL IN THE FAMILY VIA THIS ROUTE — 2x Opus
+      5's rate, not a smaller sibling the name might suggest.
+    */
+    pricing: { inPerMTok: 10.0, outPerMTok: 50.0 },
+    label: "Claude Fable 5 · via OpenRouter",
+    apiName: "anthropic/claude-fable-5",
+    capabilities: ["text", "vision"],
+    note: "Identical model to the direct Anthropic route. The MOST expensive of the four Claude models offered here — $10/$50 per Mtok, twice Opus 5's rate. 1M token context via this route. Confirmed reachable with a real call, 2026-08-25 — HTTP 200, correct reply, real usage/cost returned.",
+    readiness: "ready",
+  },
+  {
     id: "openrouter-gemini-2-5-flash-lite",
     provider: "openrouter",
     label: "Gemini 2.5 Flash Lite · via OpenRouter",
@@ -554,7 +576,7 @@ export const AI_COMPONENTS: readonly AiComponent[] = [
     step: "V2",
     label: "Workflow Agent",
     purpose:
-      "Runs a production line's eleven cognitive stations for one brief, and stops at the decision points a person owns — three of eleven on Feature Development. It drafts; it executes nothing. Whatever it produces has not been built, run or tested, and the run card says so.",
+      "Runs a workflow's eleven cognitive stations for one brief, and stops at the decision points a person owns — three of eleven on Feature Development. It drafts; it executes nothing. Whatever it produces has not been built, run or tested, and the run card says so.",
     capability: "text",
     /*
       Sonnet rather than Haiku or Opus. The stations that call a model are the

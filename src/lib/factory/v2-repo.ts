@@ -496,7 +496,7 @@ export function composeRepo(input: {
        EVENTS and deliberately never writes that table. Calling them gates in a
        file the client keeps would claim an authority trail that does not
        exist for this run. `docs/spec/FACTORY.md` §17. */
-    `A Factory V2 run of the \`${input.line}\` production line. Each station`,
+    `A Factory V2 run of the \`${input.line}\` workflow. Each station`,
     `produced the note beside it in \`docs/\`, and a person recorded a decision at`,
     `every decision point the line carries.`,
     ``,

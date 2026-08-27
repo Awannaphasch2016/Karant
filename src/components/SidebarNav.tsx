@@ -1,8 +1,8 @@
+// ui-restyle: style decisions deliberately NOT made in the chain merge — his nav as-is; see the ui-restyle Change issue
 "use client";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n/provider";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -20,7 +20,7 @@ type NavItem = {
    */
   labelKey: string;
   show: (p: Perms) => boolean;
-  /** The sprint that builds this route. Anything not in BUILT has no page yet. */
+  /** The sprint that builds this route. Anything past S1 has no page yet. */
   sprint: string;
 };
 /**
@@ -36,36 +36,48 @@ type Perms = {
 };
 
 /**
- * TWO GROUPS, NOT ELEVEN ROWS — docs/ui-redesign/plan.html, "The sidebar".
- *
- * WORK is what a person comes here to do. COMPANY SETTINGS is what they set
- * once and rarely revisit, so it is collapsed by default. Gone from the top
- * level: Add documents (it belongs to a project), Running agents (a project's
- * workflows), Factory and Factory V2 (lines you start INSIDE a project). The
- * routes still exist; only the links moved.
- *
  * `sprint` is not decoration. A link to a route that does not exist yet renders
- * a 404 the user has to interpret, so unbuilt entries stay visible but inert
- * and say which sprint builds them.
+ * a 404 the user has to interpret, so unbuilt entries stay visible — the shape
+ * of the product is worth showing — but are inert and say which sprint builds
+ * them. Delete the `sprint` marker when the page lands, not before.
  */
-const WORK: NavItem[] = [
+const NAV: NavItem[] = [
   { href: "/projects", labelKey: "nav.projects", show: () => true, sprint: "S1" },
-  /*
-    Every kind of waiting, every project: an open ask, a stage a gate-holder
-    has not opened, a decision a station is paused on. Gated on the same
-    permission the old `/asks` link used — the page itself adds no filter,
-    RLS decides what comes back.
-  */
-  { href: "/waiting", labelKey: "nav.asks", show: (p) => p.canAnswerAsks, sprint: "S5" },
+  // Everyone assigned to a project may add to it — `ins on documents` is
+  // `project_id = any(visible_project_ids())` with no clearance floor, because
+  // taxing uploads with a role check is how vaults end up empty (0003).
+  { href: "/upload", labelKey: "nav.upload", show: () => true, sprint: "S2" },
   { href: "/ask", labelKey: "nav.ask", show: () => true, sprint: "S5" },
-];
+  { href: "/agents", labelKey: "nav.agents", show: () => true, sprint: "S1" },
+  /*
+    The factory floor. Everyone sees the link: looking at a floor grants
+    nothing, and `runs`' SELECT policy is `project_id = any(visible_project_ids())`
+    — a junior's floor is a junior's projects, decided in the database.
+  */
+  { href: "/factory", labelKey: "nav.factory", show: () => true, sprint: "S9" },
+  /*
+    `show: () => true` because the page reads nothing and writes nothing — there
+    is no row to scope and so no permission to gate it on.
 
-const SETTINGS: NavItem[] = [
+    `sprint: "V2"` and not an S-number, because SPRINTS.md has no section for
+    this. Naming a real sprint would be the same failure CLAUDE.md already
+    records against `runs.workflow_row`: a subsystem that exists on disk and in
+    no plan, discovered later by grep. It is inert while the route is in BUILT;
+    it stops being inert the moment somebody removes it.
+  */
+  { href: "/factory-v2", labelKey: "nav.factoryV2", show: () => true, sprint: "V2" },
+  /*
+    Same reasoning as Factory V2 above: the list reads rows RLS already scopes,
+    so there is no permission to gate the link on that the database does not
+    already enforce. A chain a person cannot see simply is not in the list.
+  */
+  { href: "/chains", labelKey: "nav.chains", show: () => true, sprint: "V2" },
+  { href: "/asks", labelKey: "nav.asks", show: (p) => p.canAnswerAsks, sprint: "S5" },
+  { href: "/usage", labelKey: "nav.usage", show: (p) => p.canSeeCosts, sprint: "S6" },
   // Admin and owner only — a manager never sees this link, and would be
   // refused by the database even if they did.
   { href: "/admin/members", labelKey: "nav.members", show: (p) => p.canManagePeople, sprint: "S1" },
   { href: "/admin", labelKey: "nav.admin", show: (p) => p.canManagePeople, sprint: "S1" },
-  { href: "/usage", labelKey: "nav.usage", show: (p) => p.canSeeCosts, sprint: "S6" },
   /*
     Everyone may pair a client: a connection mints the caller's OWN token, so it
     grants nothing RLS would not already allow. 0039.
@@ -79,37 +91,92 @@ const SETTINGS: NavItem[] = [
  * BY HREF, not by sprint. This was `new Set(["S1"])` and gated on the sprint
  * marker, which broke the moment S2 shipped `/upload`: the page existed, the
  * link rendered dead with an "S2" badge next to it, and the only way to reach
- * the feature was to type the URL. A sprint is not a deployment unit.
+ * the feature was to type the URL.
+ *
+ * The sprint-level form is also wrong in the other direction, and would have
+ * failed silently. S5 builds two entries — `/ask` and `/asks` — so the day the
+ * first lands, adding "S5" here would light up a link to a route that does not
+ * exist and hand the user a 404 to interpret. A sprint is not a deployment unit.
+ *
+ * `sprint` stays on each item, but only as the badge shown on unbuilt entries.
  */
 const BUILT = new Set([
+  "/factory-v2",
+  "/chains",
   "/projects",
+  "/upload",
+  "/agents",
+  "/admin/members",
+  "/admin",
+  /*
+    `/ask` landed 2026-08-03. `/asks` deliberately did NOT — it is the queue of
+    questions routed to a person, a different page that does not exist on disk,
+    and the comment above predicted this exact moment: a sprint is not a
+    deployment unit, so the two entries light up separately.
+
+    Adding a route here without the page is worse than leaving it dark. A dead
+    link that looks alive hands the user a 404 to interpret; a link that says
+    "not built yet — lands in sprint S5" tells them the truth.
+  */
   "/ask",
   /* `/usage` landed 2026-08-03, reading `usage_ledger` directly. */
   "/usage",
   /*
-    `/waiting` replaces `/asks` (which now redirects to it). It lists every
-    workflow waiting on a person, not only the rows of one table.
+    `/asks` landed 2026-08-03 as the READ-ONLY view S6 asks for. The table has
+    no rows — nothing raises an ask until Phase 2 — and the page says so. It is
+    built now for the reason the sprint gives: an agent stopping to ask a human
+    should not be the first time anyone sees that screen.
   */
-  "/waiting",
-  "/admin/members",
-  "/admin",
+  "/asks",
   /* `/mcp` landed 2026-08-06 — self-service MCP credentials (0039). */
   "/mcp",
+  /*
+    `/factory` landed 2026-08-06 — the floor, read-only. The gate pages that
+    make it pressable are not built, so a run shows where it is and offers no
+    way to advance it. That is the honest half to ship first: the alternative
+    was a Continue button that does nothing.
+  */
+  "/factory",
 ]);
 
-/** Where the disclosure state is remembered between visits. */
-const SETTINGS_OPEN_KEY = "karant-nav-settings";
+/**
+ * Paths that belong to a nav item even though they do not start with its href.
+ *
+ * CHAINS.md §14 put chains and V2 runs UNDERNEATH `/factory/[orgSlug]`, because
+ * the org has to be in the URL and that was already the org-scoped root. The
+ * consequence for this component is that `/factory/acme/chains/…` starts with
+ * `/factory` — so the FACTORY link lit up while a person was looking at a
+ * chain, on the exact screen where the two machines are easiest to confuse.
+ * Measured 2026-08-23: it is what made somebody ask why their V2 chain was
+ * "in Factory V1".
+ *
+ * The floor is not V1, and it never was — `/factory` counts runs from BOTH
+ * machines and filters by no engine at all. But a link that lights when you are
+ * elsewhere is telling you something untrue whatever it is called.
+ */
+const CLAIMED: { href: string; test: RegExp }[] = [
+  { href: "/chains", test: /^\/factory\/[^/]+\/chains(\/|$)/ },
+  { href: "/factory-v2", test: /^\/factory\/[^/]+\/v2(\/|$)/ },
+];
 
 /**
- * Exact match, or a real path segment below it.
+ * WHICH ONE item owns this path. One, because two highlights are no answer.
  *
- * A plain `startsWith` lit BOTH `/admin` and `/admin/members` while on the
- * latter — two highlighted nav items and no way to tell where you are. It also
- * would have matched a hypothetical `/admin-archive`, which is not a child at
- * all. Requiring the `/` makes it a segment boundary rather than a prefix.
+ * A claim beats a prefix, and among prefixes the LONGEST wins. That second rule
+ * fixes something the previous comment claimed was already fixed: it said
+ * requiring a `/` stopped `/admin` and `/admin/members` both lighting on the
+ * latter. It does not — `"/admin/members".startsWith("/admin/")` is true — so
+ * both have been lit the whole time. The `/` only ever stopped `/admin-archive`
+ * matching, which is a different bug.
  */
-function isActive(pathname: string, href: string): boolean {
-  return pathname === href || pathname.startsWith(`${href}/`);
+function activeHref(pathname: string, hrefs: readonly string[]): string | null {
+  for (const c of CLAIMED) if (c.test.test(pathname)) return c.href;
+  let best: string | null = null;
+  for (const href of hrefs) {
+    const hit = pathname === href || pathname.startsWith(`${href}/`);
+    if (hit && (best === null || href.length > best.length)) best = href;
+  }
+  return best;
 }
 
 export function SidebarNav({
@@ -125,42 +192,18 @@ export function SidebarNav({
   canAnswerAsks: boolean;
   canSeeCosts: boolean;
   canManagePeople: boolean;
-  /** Workflows waiting on a person in the current org — `countWaiting()`. */
   openAsks: number;
   memberships: Membership[];
   currentOrgId: string | undefined;
 }) {
   const perms: Perms = { canAnswerAsks, canSeeCosts, canManagePeople };
+  /* Computed ONCE for the whole nav: "which item owns this path" is a
+     question about the SET, and asking it per item is what allowed two
+     answers. */
+  const active = activeHref(usePathname() ?? "", NAV.map((n) => n.href));
   const t = useT();
   const pathname = usePathname();
   const router = useRouter();
-
-  /*
-    OPEN ON THE SERVER WHEN THE READER IS INSIDE IT. localStorage does not exist
-    during server render, so a remembered "open" can only apply after
-    hydration — but an active item hidden inside a closed group would mean the
-    first paint shows no highlight at all on /admin. The path is known on both
-    sides, so it decides the initial state; the stored preference is applied in
-    an effect and only ever widens it.
-  */
-  const insideSettings = SETTINGS.some((n) => isActive(pathname, n.href));
-  const [settingsOpen, setSettingsOpen] = useState(insideSettings);
-  useEffect(() => {
-    try {
-      if (window.localStorage.getItem(SETTINGS_OPEN_KEY) === "1") setSettingsOpen(true);
-    } catch {
-      /* storage disabled — the path-derived default stands */
-    }
-  }, []);
-  function toggleSettings() {
-    const next = !settingsOpen;
-    setSettingsOpen(next);
-    try {
-      window.localStorage.setItem(SETTINGS_OPEN_KEY, next ? "1" : "0");
-    } catch {
-      /* not remembered, still toggled */
-    }
-  }
 
   async function signOut() {
     await createClient().auth.signOut();
@@ -168,73 +211,22 @@ export function SidebarNav({
     router.refresh();
   }
 
-  /*
-    show() hides links a user cannot use. PRESENTATION ONLY — typing the URL
-    still works, and it must, because the real refusal happens in RLS. Every
-    page re-checks server-side, and even with that check deleted the database
-    still returns nothing.
-  */
-  function renderItems(items: NavItem[]) {
-    return items
-      .filter((n) => n.show(perms))
-      .map(({ href, labelKey, sprint }) => {
-        const built = BUILT.has(href);
-        const body = (
-          <>
-            <span>{t(labelKey)}</span>
-            {built && href === "/waiting" && openAsks > 0 && (
-              <span className="k-chip k-chip-stale k-tabular">{openAsks}</span>
-            )}
-            {!built && (
-              <span className="k-mono text-[10px]" style={{ color: "var(--nav-fg-dim)" }}>
-                {sprint}
-              </span>
-            )}
-          </>
-        );
-        const className =
-          "k-nav px-5 py-3 text-sm flex items-center justify-between gap-2 whitespace-nowrap";
-
-        if (!built) {
-          return (
-            <span
-              key={href}
-              className={className}
-              style={{ opacity: 0.45, cursor: "not-allowed" }}
-              title={t("nav.notBuilt", { sprint })}
-              aria-disabled="true"
-            >
-              {body}
-            </span>
-          );
-        }
-
-        return (
-          <Link
-            key={href}
-            href={href}
-            className={`${className} ${isActive(pathname, href) ? "active" : ""}`}
-          >
-            {body}
-          </Link>
-        );
-      });
-  }
-
-  const groupHeading =
-    "hidden md:block px-5 pt-4 pb-1 text-[10px] uppercase tracking-wider k-mono";
-  const visibleSettings = SETTINGS.filter((n) => n.show(perms));
-
   return (
     /*
       STAYS PUT WHILE THE PAGE SCROLLS.
 
       `sticky`, not `fixed`: fixed takes the sidebar out of flow, and `main`
       would then need a hard-coded left margin matching `md:w-60` — two numbers
-      that must agree forever. `md:self-start` is load-bearing: a flex row
-      stretches its children, and a stretched element has no room to move
-      within its own box, so `sticky` silently does nothing. `md:h-screen`
-      bounds it and `md:overflow-y-auto` lets the nav scroll inside itself.
+      that must agree forever, and the day one moved the content would sit
+      under the nav. Sticky keeps it a flex item, so the column it occupies is
+      still real.
+
+      `md:self-start` is load-bearing. A flex row stretches its children to the
+      container height by default, and a stretched element has no room to move
+      within its own box, so `sticky` silently does nothing. This was the whole
+      bug. `md:h-screen` then bounds it and `md:overflow-y-auto` lets the nav
+      scroll inside itself rather than clipping if the list ever outgrows the
+      viewport.
 
       Sticky on mobile too, where the nav is a horizontal strip at the top and
       the same argument applies.
@@ -248,62 +240,93 @@ export function SidebarNav({
         {/*
           Under the wordmark, not down with sign-out where the language switcher
           lives. Language is a preference that applies to every organisation;
-          this one changes what every number on every page is COUNTING.
+          this one changes what every number on every page is COUNTING, so it
+          belongs where the reader looks to answer "where am I".
         */}
         <OrgSwitcher memberships={memberships} currentOrgId={currentOrgId} className="mt-3" />
       </div>
 
       <nav className="flex md:flex-col flex-1">
-        <div className={groupHeading} style={{ color: "var(--nav-fg-dim)" }}>
-          {t("nav.groupWork")}
-        </div>
-        {renderItems(WORK)}
+        {/*
+          show() hides links a user cannot use. PRESENTATION ONLY — typing the
+          URL still works, and it must, because the real refusal happens in RLS.
+          Every page re-checks server-side, and even with that check deleted the
+          database still returns nothing.
+        */}
+        {NAV.filter((n) => n.show(perms)).map(({ href, labelKey, sprint }) => {
+          const built = BUILT.has(href);
+          const body = (
+            <>
+              <span>{t(labelKey)}</span>
+              {built && href === "/asks" && openAsks > 0 && (
+                <span className="k-chip k-chip-stale k-tabular">{openAsks}</span>
+              )}
+              {!built && (
+                <span className="k-mono text-[10px]" style={{ color: "var(--nav-fg-dim)" }}>
+                  {sprint}
+                </span>
+              )}
+            </>
+          );
+          const className =
+            "k-nav px-5 py-3 text-sm flex items-center justify-between gap-2 whitespace-nowrap";
 
-        {visibleSettings.length > 0 && (
-          <>
-            {/*
-              Disclosure on desktop only. The mobile strip is a flat
-              continuation: a collapsed group inside a horizontally scrolling
-              row would hide four links behind a chevron nobody expects there.
-            */}
-            <button
-              type="button"
-              onClick={toggleSettings}
-              aria-expanded={settingsOpen}
-              aria-controls="k-nav-settings"
-              className={`${groupHeading} w-full text-left flex items-center justify-between gap-2 cursor-pointer`}
-              style={{ color: "var(--nav-fg-dim)", background: "none", border: 0 }}
+          if (!built) {
+            return (
+              <span
+                key={href}
+                className={className}
+                style={{ opacity: 0.45, cursor: "not-allowed" }}
+                title={t("nav.notBuilt", { sprint })}
+                aria-disabled="true"
+              >
+                {body}
+              </span>
+            );
+          }
+
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={`${className} ${href === active ? "active" : ""}`}
             >
-              <span>{t("nav.groupSettings")}</span>
-              <span aria-hidden="true">{settingsOpen ? "▾" : "▸"}</span>
-            </button>
-            <div
-              id="k-nav-settings"
-              className={settingsOpen ? "flex md:flex md:flex-col" : "flex md:hidden"}
-            >
-              {renderItems(SETTINGS)}
-            </div>
-          </>
-        )}
+              {body}
+            </Link>
+          );
+        })}
       </nav>
 
       {/*
-        ON MOBILE THE FOOTER IS NOT RENDERED, so the switchers are repeated here.
-        One control in two places is worth less than the alternative was: a
-        reader who cannot read the interface and cannot reach the thing that
-        fixes that.
+        ON MOBILE THE FOOTER IS NOT RENDERED, so the switcher is repeated here.
+
+        The nav collapses to a horizontal strip below `md` and the whole
+        `hidden md:block` footer goes with it — which left a phone user with no
+        way to change language at all. One control in two places is worth less
+        than the alternative was: a reader who cannot read the interface and
+        cannot reach the thing that fixes that.
+
+        `shrink-0` so it keeps its width in the scrolling strip, and a left rule
+        so it reads as a separate control rather than another nav item.
       */}
       <div
         className="md:hidden flex items-center gap-2 px-3 shrink-0"
         style={{ borderLeft: "1px solid #2c3f34" }}
       >
+        {/* Repeated for the same reason as the language switcher below: the
+            whole `hidden md:block` header goes away under `md`, and a phone
+            user would otherwise have no way to change organisation at all. */}
         <OrgSwitcher memberships={memberships} currentOrgId={currentOrgId} />
         <LanguageSwitcher />
       </div>
 
       {/*
         The language switcher sits with sign-out rather than in the page header.
-        It belongs to the SESSION, not to any one screen.
+
+        It belongs to the SESSION, not to any one screen: it is set rarely, it
+        applies everywhere, and putting it in a header would mean repeating it on
+        every page or picking one page to own it. This block is already where the
+        who-am-I decisions live.
       */}
       <div className="hidden md:block px-5 py-4">
         <LanguageSwitcher className="mb-3" />

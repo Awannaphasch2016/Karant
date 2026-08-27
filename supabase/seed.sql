@@ -18,7 +18,9 @@
 -- this installs join_demo_org(email) for an operator to call.
 --
 -- HOSTED SUPABASE ONLY — there is no local stack in this project.
--- Apply AFTER `supabase db push`, and ONLY to karant-dev:
+-- Apply AFTER `supabase db push`, and ONLY to karant-stage. (This said
+-- karant-dev; the estate was cut to two projects on 2026-08-01 — karant-stage
+-- and karant-prod — and karant-dev has not existed since.)
 --     psql "$DIRECT_URL" -f supabase/seed.sql
 -- Use the session pooler string (port 5432). Never run this against prod.
 -- ============================================================================

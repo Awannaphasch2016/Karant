@@ -1,4 +1,4 @@
-import { MODELS, PROVIDERS, type Model, type ProviderId } from "./catalogue.ts";
+import { MODELS, PROVIDERS, isClaudeModel, type Model, type ProviderId } from "./catalogue.ts";
 
 /**
  * One call shape, two transports.
@@ -58,6 +58,20 @@ export type ResponseBlock = {
 
 export type Message = { role: "user" | "assistant"; content: string | ContentBlock[] };
 
+/**
+ * Extended thinking, Claude models only. There is no "effort" parameter on
+ * the real Messages API — only `thinking: {type:"enabled", budget_tokens:N}`
+ * — so this is the tier name, and `THINKING_BUDGET` below is the mapping.
+ *
+ * Measured against claude-fable-5 on a genuinely hard prompt, 2026-08-24:
+ * budget 512 spent 18 thinking_tokens, 26 output_tokens total, cost $0.00197.
+ * Budget 8000 spent only 37 thinking_tokens but 554 output_tokens and cost
+ * $0.02837 — about 14x. The parameter is real and moves both depth and
+ * price; the visible `thinking` block's own length is not where that shows.
+ */
+export type Effort = "high" | "max";
+const THINKING_BUDGET: Record<Effort, number> = { high: 2048, max: 10000 };
+
 export type CallRequest = {
   /** A catalogue id, never a wire name. `resolveWireName` does that once. */
   modelId: string;
@@ -65,6 +79,8 @@ export type CallRequest = {
   messages: Message[];
   maxTokens: number;
   temperature?: number;
+  /** Ignored on a non-Claude model — see `THINKING_BUDGET` above. */
+  effort?: Effort;
   signal?: AbortSignal;
 };
 
@@ -180,11 +196,30 @@ export async function callModel(req: CallRequest): Promise<CallResult> {
     };
   }
 
+  const budgetTokens = req.effort && isClaudeModel(model) ? THINKING_BUDGET[req.effort] : undefined;
+  /*
+    Anthropic requires max_tokens to exceed budget_tokens — the two share one
+    ceiling, thinking spends from it first. Bumping here rather than trusting
+    every caller's existing maxTokens to already leave room means a station
+    asking for High/Max does not get its final answer starved to make space.
+  */
+  const maxTokens = budgetTokens ? Math.max(req.maxTokens, budgetTokens + 1024) : req.maxTokens;
+
   const body = JSON.stringify({
     model: model.apiName,
-    max_tokens: req.maxTokens,
+    max_tokens: maxTokens,
     ...(req.system ? { system: req.system } : {}),
-    ...(req.temperature != null ? { temperature: req.temperature } : {}),
+    /*
+      Extended thinking picks its own sampling — temperature and thinking are
+      mutually exclusive on the real Messages API. Dropping temperature here
+      rather than sending both is a guess this file would rather not make the
+      other way: whether a vendor honours that conflict silently or errors on
+      it was not measured, and finding out live in a paid station call is the
+      wrong place to learn it.
+    */
+    ...(budgetTokens
+      ? { thinking: { type: "enabled", budget_tokens: budgetTokens } }
+      : req.temperature != null ? { temperature: req.temperature } : {}),
     messages: req.messages,
   });
 

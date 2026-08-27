@@ -13,7 +13,6 @@ import { line } from "./core.ts";
 export const ok = line("canary_ok", {
   stations: ["trigger", "evaluate", "confirm"],
   decisions: [{ id: "fine", at: "evaluate", surface: "selection", authority: "human_gate" }],
-  inFactory: false,
 });
 
 /* THE invariant v2-model.ts claims is asserted and never asserts:
@@ -24,14 +23,12 @@ export const misplaced = line("canary_misplaced", {
     // @ts-expect-error -- "decide" is not a station this line walks
     { id: "misplaced", at: "decide" },
   ],
-  inFactory: false,
 });
 
 /* A station name that does not exist at all. */
 export const typo = line("canary_typo", {
   // @ts-expect-error -- "triger" is not one of the eleven stations
   stations: ["triger", "confirm"],
-  inFactory: false,
 });
 
 /* A judgment shape that does not exist — the new field must be closed too. */
@@ -41,7 +38,6 @@ export const badShape = line("canary_bad_shape", {
     // @ts-expect-error -- "slider" is a widget name, not a judgment shape
     { id: "widget_named", at: "decide", surface: "slider" },
   ],
-  inFactory: false,
 });
 
 /* An authority value that does not exist — the field must be closed. A wrong
@@ -53,5 +49,4 @@ export const badAuthority = line("canary_bad_authority", {
     // @ts-expect-error -- "manager_signoff" is not one of the five Authority patterns
     { id: "invented_pattern", at: "decide", authority: "manager_signoff" },
   ],
-  inFactory: false,
 });

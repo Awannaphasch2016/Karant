@@ -37,7 +37,7 @@ for (let i = 0; i < WORKFLOW_TYPES.length; i++) {
     `line ${i} (${WORKFLOW_TYPES[i]?.id}) differs`,
   );
   pass++;
-  console.log(`  ok  ${compiled[i]!.id} — uses, decisions and inFactory identical`);
+  console.log(`  ok  ${compiled[i]!.id} — uses and decisions identical`);
 }
 
 /* The whole array at once, so ordering itself is asserted. */

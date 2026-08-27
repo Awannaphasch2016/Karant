@@ -57,6 +57,7 @@ to guess whether it was noticed.
 | The claim/reap queue shape | read from `0015_claim_and_reap.sql`, 2026-08-06 |
 | Karant cannot mint a JWT; claims travel in a transaction-local GUC | `0010_agent_claims.sql`, measured 2026-07-31 |
 | The revocable-credential shape | `0039`, `0041`, and `scripts/s8-connect-checks.mjs` |
+| **Everything in §11c** | **read from Cloudflare's documentation, 2026-08-10. No account, no container started, no egress rule observed refusing anything** |
 | Everything under **Proposed** | **not built, not run, not tested** |
 
 ---
@@ -124,7 +125,7 @@ This is the section to re-read before writing any copy.
 | | where code runs | corpus leaves your control | latency | verdict |
 |---|---|---|---|---|
 | **A** WebContainers, in the browser | the reader's tab | no | seconds | Node-only, no native modules, needs COOP/COEP site-wide, commercial licence. **Rejected: too narrow** |
-| **B** Managed sandbox (E2B, Modal, Daytona) | a third party | **yes — a new sub-processor** | seconds | **GATED AND BUILT** — except the vendor call itself. §11 |
+| **B** Managed sandbox (E2B, Modal, Daytona, Cloudflare Sandboxes) | a third party | **generated code does — a new sub-processor. The corpus does NOT** | seconds | **GATED AND BUILT** — except the vendor call itself. §11, and §11c for Cloudflare |
 | **C** The client's own CI | infrastructure they already audit | no new party | minutes | good for regression later; wrong for a gate a person is waiting on |
 | **D** Self-hosted runner | a machine the customer operates | **no** | seconds | **This document** |
 
@@ -144,6 +145,15 @@ Corrected 2026-08-07: this table said "Also built", which was written when the
 decision was taken and never revisited when the work stopped at the schema. A
 spec that claims a feature exists is worse than one that omits it, because
 nobody goes looking.
+
+Corrected 2026-08-10: row B's third column said the corpus leaves your control,
+and **§6 and §11 both say the opposite** — only generated code and generated
+tests enter the container, and §11 calls that "the one to break the build over".
+The table was overstating the disclosure by a wide margin: what a customer is
+being asked to accept is that *code written from their TOR* runs on a third
+party's machines, not that their documents are shipped there. Two sections of
+one document disagreeing about the central question of an option is how an
+option gets rejected for the wrong reason.
 
 ---
 
@@ -238,6 +248,51 @@ API key, or any customer credential.
 requirement needs it to do something else, that is a new job type with its own
 review, not a flag on this one.
 
+### Amendment, 2026-08-20 — the job shape is `install · lint · build`
+
+**§12 said there were two shapes. There were three, and two of them were in this
+section.** The table above declares `install · typecheck · test · report`; the
+2026-08-08 amendment below it runs *"`npm run build`, then `npm test`"*; and
+`local-build.ts`, the only thing that has ever actually run, does
+`install · lint · build`. A document disagreeing with itself inside one section
+is how a reader ends up trusting whichever half they read first.
+
+**Decided: `install · lint · build`.** It is what runs today, and the two steps
+being dropped are dropped for reasons rather than for convenience.
+
+| step | kept? | why |
+|---|---|---|
+| **install** | yes | dependencies resolving is a real result. §6 measured 106 packages to exit 0 |
+| **lint** | yes | already runs, and it is skipped when the manifest does not declare it rather than failing a project that has no linter |
+| **build** | yes | the strongest honest signal this product can obtain without running the software. `next build` exit 0 is what `local-build.ts` exists for |
+| ~~typecheck~~ | **no** | subsumed. `next build` runs `tsc` for the framework the factory actually emits, so a separate step reports the same failure twice and, worse, reports it as two independent confirmations |
+| ~~test~~ | **DEFERRED, not dropped** | see below |
+
+**Why `test` is deferred and what would bring it back.** Karant generates the
+tests (`0048`), so running them means running a model's tests against the same
+model's code. `RUNNER.md`'s own build order already names the hazard: *"if the
+generated tests are not faithful to the clauses, a runner just produces
+confidently green nonsense, faster."* Every `run_tests.result` is `not run`
+today, and that is an honest state.
+
+When it returns it must satisfy `CLAUDE.md`'s runner rule at the point of
+reporting: the result names that it was the **generated** suite, on which
+machine, at which commit — *"TC-007, derived from clause 4.2.1, passed. Whether
+it tests the clause faithfully is a human judgement."* A `tests: 14/14` with no
+such qualifier is the single most misleading thing this product could emit.
+
+**The shape is RECORDED, not merely decided.** `JOB_SHAPE` in
+`src/lib/factory/local-build.ts` is the list, and it is written into the first
+lines of `build.log` — which travels in the archive and outlives every screen.
+A reader finding no `npm test` in a log cannot otherwise tell whether the suite
+passed silently, was skipped, or was never part of the job; an absent line
+renders three different facts identically. §12's requirement was *"either they
+converge on one shape, or whatever dispatches a job records which of the two
+ran"* — this does both, because converging today does not stop a second shape
+existing later.
+
+---
+
 ### Amendment, 2026-08-08 — the install phase has network, the run phase does not
 
 This section originally said *no network egress from the container*, full stop,
@@ -276,6 +331,14 @@ than anything about the code:
 Verified 2026-08-08 against the repository from run `7450ad44`: phase 1
 installed 106 packages, phase 2 ran `next build` to exit 0 with
 `--network=none` and `--read-only`.
+
+**Phase 1's egress is wider than it needs to be, and Docker is the reason.** A
+container's network is on or off; there is no `--network=registry-only`. So
+`--ignore-scripts` carries the whole weight of a phase that can reach anything.
+A platform with hostname-level egress control could make phase 1 reach the
+registry and nothing else — strictly tighter than what is written above, and it
+is the one place where option B would be *safer* than D rather than merely
+easier. §11c.
 
 ---
 
@@ -497,6 +560,28 @@ generated suite and a delivered one can be read side by side.
 
 ---
 
+## 11c. Cloudflare Sandboxes as the option-B vendor
+
+**Moved to `prompt/cloudflare-runner.md`, 2026-08-10.** It grew a UI design and
+a measurement plan, and a spec that exists in two files is a spec that drifts.
+
+What stays here is the sentence that decides where it belongs: **Cloudflare is a
+vendor in row B, not a fifth option.** It passes `0053`'s gate exactly like E2B
+or Modal, the default stays D, and §6 and §7 apply to it unchanged.
+
+Two findings from that work belong in *this* document because they are about the
+Docker design rather than about Cloudflare:
+
+- **Phase 1's egress is wider than it needs to be**, and Docker is why — see the
+  amendment in §6.
+- **The two things called "build" in this system run different commands.**
+  `local-build.ts` runs `npm run lint` and `npm run build`; §6 defines the
+  runner's shape as `install · typecheck · test · report`. Nothing reconciles
+  them, and a control that routes between destinations while calling both
+  "build" would report a lint pass where a test run was expected. §12.
+
+---
+
 ## 12. What this document does not decide
 
 - Which container image, and who maintains its pinned toolchain.
@@ -505,6 +590,20 @@ generated suite and a delivered one can be read side by side.
   and `--ignore-scripts`, execution has none. See the amendment in §6. Vendoring
   is still the safer answer and is still more work.
 - What happens to a job whose run is deleted mid-flight.
+- **Which sandbox vendor, if B is ever dispatched.**
+  `prompt/cloudflare-runner.md` reads Cloudflare in detail because somebody
+  asked; that is a survey, not a selection. E2B and Modal have not been read to
+  the same depth, and a comparison written from one vendor's documentation is
+  not a comparison.
+- ~~**Which job shape a runner runs, now that there are two.**~~ **DECIDED
+  2026-08-20 — and there were THREE, two of them inside §6.** The shape is
+  `install · lint · build`; `typecheck` is subsumed by `build`, and `test` is
+  DEFERRED because running a model's tests against that model's code is close to
+  circular and this document's own build order names the hazard. It is also
+  RECORDED — `JOB_SHAPE` is written into the head of `build.log`, so a result
+  read later says which steps were attempted rather than leaving a reader to
+  infer it from which ones appear. See the amendment in §6. Adding a second
+  shape is still a §6 amendment, not a flag.
 - Whether a runner may be shared across orgs. **Default no** — one runner, one
   org, until somebody argues otherwise with a threat model.
 - How the clause → test → verdict matrix renders. That is a `/factory` design
