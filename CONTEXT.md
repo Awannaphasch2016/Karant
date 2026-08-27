@@ -64,7 +64,7 @@ counts it.
 > allowed to go stale.
 > **How it closes:** by touch, not by a task. Whoever next writes one of the
 > thin markers is the person who learns what it wants. The procedure for doing
-> that is `/semantic-refactor`; a seed without a procedure for reading it is
+> that is `/semantic-alignment`; a seed without a procedure for reading it is
 > only text.
 
 State a departure at the **altitude of the tradition named**. If the tradition

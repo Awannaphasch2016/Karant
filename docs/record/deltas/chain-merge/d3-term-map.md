@@ -49,5 +49,5 @@ chain vocabulary is new ground, not a collision with ours:
 
 `git grep -i "production line"` on the integration branch returns only
 `docs/record/` history and this file; `messages-checks` green (both
-directions); the four new CONTEXT.md entries exist; `/semantic-refactor`
+directions); the four new CONTEXT.md entries exist; `/semantic-alignment`
 run logged over the merged prose.

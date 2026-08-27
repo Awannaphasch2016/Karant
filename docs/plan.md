@@ -61,7 +61,7 @@ driven end to end with a real token.
 (borrowed/narrowed/coined), the organization layer (capability → process →
 workflow; the five authority patterns) and agent-psychology sections;
 **workflow** replaces *production line* everywhere rule-shaped (ADR-0007;
-records left as written). `/semantic-refactor` is the maintaining procedure —
+records left as written). `/semantic-alignment` (né semantic-refactor) is the maintaining procedure —
 nine stations, Human Gate at confirm.
 
 **First skill promotion exercised, 2026-08-26**: `/semantic-refactor` +

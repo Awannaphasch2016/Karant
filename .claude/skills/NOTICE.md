@@ -31,7 +31,7 @@ under you without a commit saying so.
 
 `work-graph`, `palad`, `palad-run`, `palad-bind`, `palad-evolve`,
 `scenario-test`, `why`, `explain-visually`, `preference`, `quizz`, `shelve`,
-`semantic-refactor` (both also promoted, parameterised, to the `authoring`
+`semantic-alignment` — renamed from semantic-refactor 2026-08-28 — (both also promoted, parameterised, to the `authoring`
 plugin on `Awannaphasch2016/claude-plugins` — the copies here are the
 incubation originals, per #47).
 

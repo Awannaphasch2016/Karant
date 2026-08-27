@@ -37,6 +37,7 @@ Location falls out of the answer.
 | **only this branch** | working note | the PR description · an issue comment · `docs/plan.md` "current focus" | no file | until merge |
 | **once, then by link** | one-off report | a published artifact, its URL pasted into the record that needed it | no | the link's |
 | **when its observer looks** | tripwire | wherever the observer can read it — a check script, a hook, a schedule, or a `tripwire` issue read on a cadence; the `tripwire` label on the graph is the register | yes | armed → fired |
+| **when a term is used or challenged** | vocabulary | `CONTEXT.md` (the glossary; house shape: definition · `_Provenance_` · `_Avoid_`) | yes | until superseded — entries are amended by `/semantic-alignment`, never silently rewritten |
 | **me, across sessions** | personal memory | the agent's memory directory | per user | until contradicted — if another engineer would want it, it is a record |
 
 The first shelf is the most expensive in the system: it is paid on every

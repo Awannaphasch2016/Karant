@@ -1,15 +1,22 @@
 ---
-name: semantic-refactor
-description: Change the shared vocabulary in CONTEXT.md without breaking it. Use when a term is being defined or renamed, when prose contradicts the glossary, when a borrowed word needs its tradition and departure stated, or when any work is about to introduce vocabulary the glossary does not hold.
+name: semantic-alignment
+description: Keep concepts, words, and usage in agreement — the shared vocabulary in CONTEXT.md and the prose that uses it. Use when a term is being defined, renamed, or challenged, when prose contradicts the glossary, when a borrowed word needs its tradition and departure stated, or when any work is about to introduce vocabulary the glossary does not hold. (Alignment of vocabulary — not the AI-safety sense.)
 ---
 
-# Semantic refactor
+# Semantic alignment
 
-Refactoring, applied to vocabulary: the concepts stay, only their naming and
-decomposition change. It carries more weight than the code kind because there
-is **no compiler between the words and the behaviour** — `CONTEXT.md` is loaded
-every session, so renaming a concept is closer to editing the program than to
-tidying it.
+*(Renamed from `semantic-refactor`, 2026-08-28: the charter outgrew the name —
+"refactor" names ONE move this skill makes, the repair pass when alignment has
+drifted; the purpose is keeping three things in agreement: the concepts, the
+words, and the usage. The rename is the lab→dials shape. Records citing the
+old name are history and stay.)*
+
+Alignment, applied to vocabulary: concepts, words, and usage kept in
+agreement. It carries more weight than code work because there is **no
+compiler between the words and the behaviour** — `CONTEXT.md` is loaded every
+session, so renaming a concept is closer to editing the program than to
+tidying it. A semantic *refactor* — form changes, meaning holds — is this
+skill's repair move, not its definition.
 
 **There is no oracle.** Nothing proves a renamed concept still means what it
 meant. Two things stand in for the test suite, and both are stations below:
@@ -29,10 +36,21 @@ transcription. Walk them in order; skip none; say which you are at.
 
 ## Modes
 
-- **define** — a concept has no term
+- **define** — a concept has no term (absorbs term CAPTURE from the retired
+  `/domain-modeling`: entries land in the house shape — definition, then
+  `_Provenance_` with borrow-or-coin stated, then `_Avoid_`)
 - **rename** — a term exists and the wrong word is canonical
-- **reconcile** — prose and the glossary disagree
+- **reconcile** — prose and the glossary disagree (absorbs CHALLENGE: when a
+  person uses a term against its glossary sense, say so at the moment of use —
+  "the glossary defines X as …; you seem to mean Y — which is it?")
 - **audit** — a section is read for drift with no term in hand
+- **stress** — absorbed from `/domain-modeling`: invent concrete scenarios
+  that probe a fuzzy boundary between two concepts and force precision;
+  outputs either a sharpened entry or a recorded ambiguity the sponsor rules on
+- Any mode may end with the **ADR three-part test** (also absorbed): offer an
+  ADR only when the decision is hard to reverse AND surprising without context
+  AND the result of a real trade-off; all three or no ADR — the ADR itself is a
+  record and goes to `docs/adr/`, never into this skill or the glossary
 
 Every mode walks every station. `rename` is the only one that reaches the sweep.
 
