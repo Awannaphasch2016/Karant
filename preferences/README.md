@@ -34,6 +34,7 @@ rather than resolved quietly.
 | [diagrams.md](diagrams.md) | Architecture diagrams — C4 at four levels, mermaid, the enlarge control, why a one-off diagram is published rather than committed, and why a legend takes the diagram's colours rather than the theme's |
 | [html-encoding.md](html-encoding.md) | Every standalone HTML file starts with `<meta charset="utf-8">`, and why its absence hides |
 | [statusline.md](statusline.md) | The Claude Code statusline is the `cockpit` plugin — seven lines in two registers (alarm · instrument), why a reading never gets a colour, and why it is a plugin rather than a repo file |
+| [manage-account-with-doppler.md](manage-account-with-doppler.md) | Agent identity credentials live in the Doppler `accounts` project — the file its description cited for 2½ months before it existed; identity ("act as whom?") vs capability ("reach what?") |
 | [own-repo-access.md](own-repo-access.md) | Pushing to my own repos from a workspace opened on someone else's — the grant is the unit, not the account; the three-rung provisioning ladder; and why a credential canary must write |
 | [secrets.md](secrets.md) | Doppler is the source of environment and secrets — no `.env.local`; the 24-script `--env-file` migration it requires |
 | [self-describing-references.md](self-describing-references.md) | Never make the reader resolve a reference — name options, spell out counts, and link anything that lives off the page |

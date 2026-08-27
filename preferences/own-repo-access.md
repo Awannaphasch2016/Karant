@@ -56,10 +56,9 @@ a credential can reach is what it was granted, not who holds it.
   test tag and delete it.
 - **Doppler location is part of the fact.** The token lives in `ai-pilot/dev`
   — a `doppler run` against the wrong project yields an empty variable and no
-  error. The `accounts` project's description references a preference
-  `manage-account-with-doppler` that does not exist in this folder — a
-  dangling reference, left recorded here until it is written or the
-  description is fixed.
+  error. The `accounts` project's description references
+  `manage-account-with-doppler` — dangling from 2026-06-07 until 2026-08-27,
+  now written: [manage-account-with-doppler.md](manage-account-with-doppler.md).
 
 ## How to check
 
