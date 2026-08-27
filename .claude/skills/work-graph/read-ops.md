@@ -32,6 +32,16 @@ Semantics — which concepts may coexist, who may assert which — live in
 
 ## Operations
 
+### read_goals
+Every open milestone — the goal registry (name, due date, acceptance in the
+description). Goals are mutable ad hoc; the lens reads them fresh each
+invocation and computes task membership from the dependency closure (an
+issue holds at most one milestone, so stored membership cannot express
+overlap):
+```bash
+gh api repos/Nordize/karant/milestones --jq '.[] | {title, due_on, description, number}'
+```
+
 ### read_open_issues
 Every open issue with number, title, labels, updated-at:
 ```bash

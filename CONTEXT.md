@@ -244,7 +244,7 @@ there, not a judgment) · the delegate **pool** · the excluded **ground**.
 Quadrants collapse into spine+pool+ground because the constraint ordering
 makes urgency ordinal wherever it reaches.
 _Provenance_: coined (Eisenhower quadrants + GTD waiting-for + move verbs)
-_Realization_: the 🎯 page, PREVIEW — not yet in lens.md
+_Realization_: the 🎯 page; committed into lens.md 2026-08-26 (the move catalogue, the singular band, the slack rule)
 _Avoid_: dashboard, quadrants (the geometry it replaced)
 
 **Horizon**:
@@ -255,6 +255,8 @@ resequencing is computed at crossing time as the reminder, never maintained
 as a standing plan.
 _Provenance_: coined; mechanism borrowed (Gantt milestones + Critical Chain
 fever chart)
+_Realization_: lens.md step 6 (computed once milestones + estimates exist;
+the strip on the 🎯 page is a MOCK until then)
 _Avoid_: **runway** — cockpit's token gauge already owns that word for the
 same reader; a false friend by construction. Also timeline, schedule (a
 schedule is obeyed; the Horizon is checked)

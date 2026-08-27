@@ -26,9 +26,12 @@ directly. ADR-0002 governs the tracker only, which is why the leak passed
 | **shared view** — the work graph's two halves, reconstructed on demand | `https://claude.ai/code/artifact/ba107910-26bb-4ea9-95b6-80db65e0477d` | 🧭 |
 | **lens view** — ONE lens invocation as Eisenhower quadrants; a trace, not stored priority. Every render carries the invocation stamp, the lens sentence it was computed under, and the staleness banner — the banner is load-bearing, not decoration | `https://claude.ai/code/artifact/0d0a2c00-fa1e-415a-8966-a64df558b6be` | 🎯 |
 
-The lens view's **title is "Lens — Priority Quadrants"**; axes fixed:
-importance (y) is the spoken/inferred lens, urgency (x) is the graph —
-subjective and objective, one per axis, never mixed.
+The lens view's **title is "The Move Board"** (retitled 2026-08-26 with the
+sponsor's acceptance of the move layer; "Priority Quadrants" described a
+geometry the board no longer has — spine + pool + ground now). Axes fixed:
+importance (y) is the spoken/inferred lens, urgency (x) is the graph; border
+= whose move; chip = the move. Subjective and objective, one per axis, never
+mixed.
 
 The shared view's **title is "Work Graph — Shared View"**, pinned here with the
 address and favicon. It said "Ground Truth" through renders 1–23, which

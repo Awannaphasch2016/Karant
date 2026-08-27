@@ -54,8 +54,22 @@ recovered thread is offered below the slice, never merged into it unasked.
    blocker of a kept issue (dependency-valid: a slice that omits a blocker
    is a list that lies about being startable).
 4. **Order within the slice** — blockers before dependents, always; then the
-   spoken priority; leverage (longest unblock chain) breaks ties. Deadlines
-   from milestones outrank spoken priority only when the person said so.
+   spoken priority; leverage (longest unblock chain) breaks ties.
+   **The slack rule** (deadline feasibility is a hard filter, not a
+   preference): goals are the substrate's MILESTONES — name, due date,
+   acceptance in the description; read fresh every invocation via
+   `read_goals` in [read-ops.md](read-ops.md), so an ad-hoc goal change is
+   live immediately. Which tasks serve which goal is COMPUTED from the
+   dependency closure, never stored (an issue holds at most one milestone;
+   overlap is real, so membership must be derived). While every goal's slack
+   (time to its line minus estimated remaining work on its chain, blockers
+   included) exceeds its buffer, leverage rules and nothing interrupts. At
+   slack ≤ buffer that goal's chain becomes the ⏰ deadline-bound
+   constraint: it preempts — queuing the ⚡ leverage constraint, never
+   deleting it; zero-cost moves on the queued item survive — and the lens
+   says so in wrap-up terms with a resumption plan. **Every goal change and
+   every preemption rechecks ALL goal lines**: goals share tasks, so a
+   satisfied deadline can silently break the next one.
    **"Leverage" spoken as the priority itself** is a named criterion
    (constraint-first, Theory of Constraints): rank by hard edges cleared
    (stored `blocked-by`) PLUS soft edges eased (makes-easier/quicker —
@@ -66,9 +80,16 @@ recovered thread is offered below the slice, never merged into it unasked.
    usually that conversion.
 5. **Answer** — the ordered slice with issue numbers, each line carrying WHY
    it sits where it sits (the blocker below it, the priority that pulled it
-   up, the tie leverage broke). Below the slice, one line naming what the
+   up, the tie leverage broke) — and each line's **move**: the next physical
+   action, from the closed catalogue **DO · DRAFT · UNBLOCK · SPLIT ·
+   DELEGATE · ASK · FILE** (a task is never doable; only its move is). The
+   constraint is announced with its binding type — **⚡ leverage-bound**
+   (conversion applies) or **⏰ deadline-bound** (finish-only; conversion is
+   OFF) — and its cardinality is 1, always: a second item wanting in is the
+   spine's head, or evidence the constraint was not identified.
+   Below the slice, one line naming what the
    lens EXCLUDED and that it still exists — a slice is a view, not the graph.
-6. **Render the quadrant page** (when the person wants it visual, or asked
+6. **Render the Move Board** (when the person wants it visual, or asked
    once for this session): the answer as Eisenhower quadrants — importance
    (y) = the confirmed lens, urgency (x) = the graph's blocker chains,
    readiness and deadlines. Cells in this graph's vocabulary: *your move
@@ -87,7 +108,19 @@ recovered thread is offered below the slice, never merged into it unasked.
    invocation: it must carry the invocation stamp, the lens sentence
    verbatim, and the staleness banner ("this ordering died with its
    conversation — re-ask"). Time management is priority management with one
-   axis pinned to time; this page is that special case drawn.
+   axis pinned to time; this page is that special case drawn. The board's
+   geometry is spine + pool + ground (the constraint ordering makes urgency
+   ordinal wherever it reaches, so the top quadrants fuse into one serialized
+   spine); the constraint band holds EXACTLY one item, and the band and the
+   Horizon must always name the same head — a page disagreeing with itself
+   is a defect, caught once by the sponsor on 2026-08-26. The **Horizon
+   strip** (when goals exist): the active chain on time, goal lines from
+   milestones, markers scaled by the velocity factor — **checked, not
+   obeyed**; the goal-constrained resequencing is computed at crossing time
+   as the reminder, never maintained as a standing plan. Estimates are
+   t-shirt rough, proposed at the restate gate; until actuals accumulate in
+   the ops log the velocity factor is ×1.0 with a generous buffer, and the
+   strip says so.
 7. **Leave nothing** on the tracker. State out loud that no tracker write occurred.
    Done when: the answer names issues and reasons, the exclusions are named,
    and the tracker shows zero writes from this invocation. The published page
