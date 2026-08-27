@@ -17,9 +17,16 @@ in `explain-visually` (the Concord section, the evidence-grammar section);
 the classification lives in `CONTEXT.md` (Merge type, Evidence grammar,
 Conceptual diff).
 
+## Modes — the invocation grammar
+
+- **preview** `<change>` — pre-stop: ruling-grade, visual, chips PENDING
+- **landed** — post-transition: the after-state checked against a command
+- **recap** — what hit the branch since the user's last confirmed screen;
+  the bare-invocation default, announced as such
+
 ## The two canonical moments (the stop sandwich)
 
-The primary use is serving a STOP (CONTEXT.md: Decision surface — a delta
+`preview` and `landed` are the primary pair, serving a STOP (CONTEXT.md: Decision surface — a delta
 surface feeding a consent gate or verdict ledger):
 - **pre-stop** — "show me the change I am about to accept": ruling-grade,
   usually figure or track-walk depth, every unverified chip PENDING. The
