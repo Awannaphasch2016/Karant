@@ -482,6 +482,38 @@ queries
 _Avoid_: command (a call asks; it does not instruct), slash command (a
 skill invocation is typed and procedural; a radio call is speech)
 
+**Decision surface**:
+An interface shaped so a human can absorb ONE kind of question and answer
+it at minimum cost. A surface's type is fixed by four axes: the **question
+shape** · the **evidence grammar** that digests best · the **answer
+alphabet** (what a reply IS) · the **cadence**. The law, concord's sibling:
+**the decision chooses the surface the way the claim chooses the
+notation** — every mismatch we have paid for was a type error here (a
+spend verdict living on an instrument; a board item stored on no surface).
+One artifact may host several types in zones, provided the zones keep
+their grammars distinct.
+_Provenance_: coined in-house — #71's "Decision Surfaces" (chat-first, the
+solver-showcase) adopted as the genus name and generalized 2026-08-28;
+the axes by the merge-type method
+_Realization_: the ten types as instantiated today — **instrument**
+(silence is the common answer; statusline, pace panel) · **board** (pick a
+move; Move Board, frontier) · **verdict ledger** (one word; admit report)
+· **delta surface** (rulings on relations; track walk, conceptual diff,
+the /before-after family) · **consent gate** (per-item veto; intake
+confirms, S-stops) · **mirror** (did you understand me; the rephrase
+protocol, vision mocks) · **bench** (judgment from the hands; walk-offs,
+the UI walk) · **calibration tap** (marks whose consumer is the
+instrument layer; /felt, turn-banking) · **armed decision** (conditions
+decided now, fired later; tripwires, escape hatches) · **forum**
+(multi-party ruling; issue discussions). The list is a current reading,
+not a closed set.
+_Collision_: **Decision point** (0060) is a LOCATION in a line where a
+decision sits; a decision surface is the INTERFACE that carries one to a
+person. A point needs a surface; they are not the same thing.
+_Avoid_: dashboard (conflates instrument with board and ledger — the
+exact zones this term exists to separate), UI, form (both name the
+substrate, not the decision shape)
+
 **Concord**:
 Long form: the conceptual visual coordination formula. A dynamic page's
 agreement of parts, at two layers, audited in that order. **Conceptual
