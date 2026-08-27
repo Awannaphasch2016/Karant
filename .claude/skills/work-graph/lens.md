@@ -56,6 +56,14 @@ recovered thread is offered below the slice, never merged into it unasked.
 4. **Order within the slice** — blockers before dependents, always; then the
    spoken priority; leverage (longest unblock chain) breaks ties. Deadlines
    from milestones outrank spoken priority only when the person said so.
+   **"Leverage" spoken as the priority itself** is a named criterion
+   (constraint-first, Theory of Constraints): rank by hard edges cleared
+   (stored `blocked-by`) PLUS soft edges eased (makes-easier/quicker —
+   inferred at read time, offered as inference, never stored). And check the
+   conversion move before accepting any amber at the top: a constraint
+   waiting on a person often decomposes into a draftable part (agent, now)
+   and a verdict (person, one word) — the agent's highest-leverage act is
+   usually that conversion.
 5. **Answer** — the ordered slice with issue numbers, each line carrying WHY
    it sits where it sits (the blocker below it, the priority that pulled it
    up, the tie leverage broke). Below the slice, one line naming what the
