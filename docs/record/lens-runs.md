@@ -75,3 +75,11 @@ stands as a scenario test of the slack rule (it produced the right shape:
 preemption analysis, the human-block-first replan, agent road-day scope), but
 no travel is scheduled and no departure-urgency attaches to #75 beyond its
 ordinary place on G1's chain.
+
+## run 7 · 2026-08-27 · standing lens (runs 4–6) · render requested
+lens: unchanged — highest leverage given goals (G1). Board redrawn for the
+post-implementation state: constraint MOVED (ToC step 5 observed live) from
+#73's verdict (spent, ~½d ahead — first actual) to the demo-sized chaining
+mechanism; slack widened to ≈1½d; #79's blocked-by:73 edge flagged stale-ish,
+un-dash ruling pending.
+top: chaining mechanism (DO, agent, awaiting go)
