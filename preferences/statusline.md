@@ -59,7 +59,18 @@ also survives the thing branches never threatened: a rebuilt Codespace.
 Edit the plugin, bump its version, reinstall, re-run `/cockpit:install-statusline`,
 and say so here. A dial promoted or demoted is recorded in the ledger first.
 
+**Edit only in `/workspaces/cockpit`; the installed cache is build output.**
+The cache (`~/.claude/plugins/cache/anak/cockpit/<version>/`) is the only copy
+Claude Code loads, which makes hot-syncing an edit straight into it (`cp` from
+source) tempting for instant effect — allowed as a dev shortcut, but it is
+exactly how source and running code drift apart, so it must always be closed
+out by the legitimate path: push → `claude plugin marketplace update anak` →
+reinstall → **diff the cache against the repo** and see byte-identical. A
+hot-sync nobody reconciled is an unrecorded fork of the plugin. (And keep the
+cache to ONE version: six stale version dirs accumulated by 2026-08-27 before
+being cleared.)
+
 ---
 
 Added 2026-08-23, the day the seven lines moved from `~/.claude/*.sh` into the plugin.
-Updated 2026-08-27: the lap model (cockpit 0.5.x) replaced the flat lab/ctx lines.
+Updated 2026-08-27: the lap model (cockpit 0.5.x) replaced the flat lab/ctx lines, and the hot-sync-must-reconcile rule was added to "Changing it".
