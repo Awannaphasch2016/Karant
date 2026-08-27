@@ -300,6 +300,34 @@ _Avoid_: **runway** — cockpit's token gauge already owns that word for the
 same reader; a false friend by construction. Also timeline, schedule (a
 schedule is obeyed; the Horizon is checked)
 
+**Lap** (and **race**, **box**, **stint**):
+The unit of a working session's *context life*: one compact = one lap; the
+whole session = the race; compacting = **boxing** (a pit stop); the **stint**
+record is the history of lap lengths. A lap ends when context fills, so lap
+length in turns is itself a reading — more turns per lap means lighter burn
+per turn. You drive the current lap (the only thing the next prompt can
+affect); past laps are telemetry. The moment after boxing is the `/felt`
+moment: the closed lap is judgeable — was the box rain (rot forced it) or
+planned (chosen to set up the next lap)?
+_Provenance_: borrowed (motor racing), definitions Anak's — grew out of a
+display defect (a race-scope numerator over a lap-scope denominator read
+616%)
+_Realization_: cockpit plugin 0.5.x — the lap/race mix bars, stint cadence
+line, box line, and `laps.<hash>.json` telemetry
+_Avoid_: **lab** as a line name beside lap (one letter apart, two meanings —
+renamed `dials`); session for the lap (a session is the race)
+
+**Piloting** (vs **telemetry**):
+The two consumers of session instruments, and the split that decides what a
+statusline may show. Piloting is driving the current lap — glanceable
+proportions, absolute counts for marginal leverage, no history. Telemetry is
+what engineers read after the stint — per-lap records, trends, comparisons;
+it lives in files, never on the cockpit. A reading that serves analysis but
+not the next prompt belongs to telemetry.
+_Provenance_: borrowed (motor racing/aviation), split applied by Anak
+2026-08-27
+_Avoid_: analytics dashboard (a dashboard conflates the two consumers)
+
 ## Getting work in
 
 **Intake**:

@@ -9,7 +9,9 @@ on every point where they could appear to meet.
 ## The preference
 
 **Anak's statusline is the `cockpit` plugin** (`cockpit@anak`, source
-`/workspaces/cockpit`, installed at user scope). Seven lines, in two registers:
+`/workspaces/cockpit`, installed at user scope). Two registers; since 0.5.x
+the instrument register speaks the **lap model** (one compact = one lap; the
+session = the race; compacting = boxing — see `CONTEXT.md` for the terms):
 
 | line | register | shows |
 |---|---|---|
@@ -17,8 +19,14 @@ on every point where they could appear to meet.
 | 2 | alarm | context fill, `↑k/turn` growth, cost |
 | 3 | alarm | session (5-hour) and `week·all` (7-day) limits, each with a countdown to reset |
 | 4 | alarm | **runway** — `%/active-h · ⛽fuel-h · reset h · lands ~N%` and a verdict |
-| 5–6 | instrument | `lab` dials and the `ctx` liveness strip — dim, no colour, no verdict |
-| 7 | alarm, conditional | `prefix ❄ idle Nm (lease expired)` — only when the cache lease has lapsed |
+| `lap` block | instrument | this-lap mix bar (`▰` assistant · `▱` tool · `▷` you) with `├ dials` and `└ ctx` liveness indented under it — every reading LAP-scoped |
+| `race` block | instrument | the same mix bar for the whole session, then `stint` (sparkline of closed-lap lengths, this lap vs last, median) and, for ~5 turns after a compact, `box` — the `/felt` prompt on the just-closed lap |
+| `prefix` | alarm, conditional | `❄ idle Nm (lease expired)` — only when the cache lease has lapsed |
+
+The lap and race bars are equal width on purpose (a stacked bar's only honest
+job is composition); absolute size lives in the `t` count. Detail-line indent
+is carried in `├`/`└` glyphs, not spaces — the renderer trims leading
+whitespace, so an indent that exists only as spaces can be silently removed.
 
 A **plugin cannot set `statusLine`**; `/cockpit:install-statusline` writes the
 one key into `~/.claude/settings.json`, and must be run again after a version
@@ -54,3 +62,4 @@ and say so here. A dial promoted or demoted is recorded in the ledger first.
 ---
 
 Added 2026-08-23, the day the seven lines moved from `~/.claude/*.sh` into the plugin.
+Updated 2026-08-27: the lap model (cockpit 0.5.x) replaced the flat lab/ctx lines.
