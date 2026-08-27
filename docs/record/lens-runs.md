@@ -91,3 +91,18 @@ lens: unchanged (runs 4–7). Constraint MOVED BY DISCOVERY: run 7's head
 no work completed. Head: merge Δ1–Δ4 (first #78 Change-Delta trial),
 awaiting go. #75 closed (credential provisioned; the mock account was the
 seeded stage owner). Slack ≈ 1½d + weekend.
+
+## run 9 · 2026-08-27 · spoken · five micro-moves + two notes
+lens: constraint UNCHANGED (runs 4–8) — Δ1–Δ4 hold the band, awaiting go.
+Fresh read: G1 open, not lapsed, 30 open issues (45 at run 8; closures since).
+Slack recomputed 2.65d (4.65d to Tue 10:00 BKK − 2.0d required), rate 0.43 —
+0.1d of calendar burned by the cockpit lap-model detour, which paid: the
+sponsor's /felt-at-box cadence note arrived ALREADY BUILT (cockpit 0.5.2 box
+line), first intake item ever to be covered by the same day's side-work.
+Five micro-moves ordered: push 36 stranded commits (DO, 1 min, risk) ·
+freeze cockpit canary fixtures (DO, 10 min, CI prepayment) · devcontainer
+grant (rides the merge) · board model→projection restructure (behind merge,
+now paired with a thin visual-coordination skill verdict — ask recurred
+across a compaction, which is the evidence rule-of-three was waiting for) ·
+Doppler description fix (trivial, deferred).
+top: the word GO — deltas first, micro-moves 1–2 in the gaps.
