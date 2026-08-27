@@ -47,7 +47,21 @@ job this skill does not do — those go through `preferences/diagrams.md` and
    the figure, then the figure. **One figure, one claim**, and the figcaption
    states that claim in a sentence. Draw every figure as hand-authored inline
    SVG per the loaded know-how; put explanatory sentences in captions, not
-   inside drawings. **Every reference to something off the page carries its
+   inside drawings. **Evidence with a sequence gets a sequence diagram**
+   (adopted 2026-08-27, the Authority Field page's Fig 3 is the reference
+   instance): when the thing being shown is a trace of attempts — canaries
+   driven red, probes, any prove-it story — draw it as lifelines (the prover
+   on the left, each check as its own lifeline), time flowing down, solid
+   arrows for acts and dashed returns quoting the check's output VERBATIM.
+   The expectation is written on the arrow BEFORE its return lands, so the
+   reader audits each inference at the moment it was made — the trace exists
+   so a person can disagree with the APPROACH, not just accept the verdict.
+   Trace in proportion to surprise: an attempt where expectation ≠
+   observation always gets its full exchange; a canary that behaved exactly
+   as scripted gets one line. And the trace audits itself: a boxed amber note
+   names what the trace does NOT contain (the inert-canary class, the
+   approaches never tried), because "audit the prover" has a ceiling and the
+   page should say where it is. **Every reference to something off the page carries its
    address inline** — a URL for another published page or a tracker issue, a
    path for a file or a skill — and points into it where possible (which
    figure, which section). A page that cites several gathers them once at the
