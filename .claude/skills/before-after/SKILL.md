@@ -59,10 +59,19 @@ below the visual floor when a ruling is being asked.
 
 1. **Measure, never eyeball** — files, lines, concepts touched, invariants
    grazed. The counts choose the depth; quote them.
-2. **Type the change** — the detection passes (CONTEXT.md: Merge type; the
-   viewpoint passes). The types name what the raw diff CANNOT show — a
-   stateful change shows no markers; an ontology change is invisible to git.
-   Say which types fired; only fired viewpoints earn a rendering.
+2. **Type the change — the FULL pass, never a shortlist.** Walk EVERY
+   viewpoint and write a verdict for each: **fired**, or **quiet with its
+   one-line reason** — the roster, all of it, every run:
+   ER · state · C4/boundary · sequence · class · communication/ontology ·
+   experiential · stateful(world) · spend. A viewpoint omitted is
+   indistinguishable from a viewpoint considered; a written "quiet,
+   because…" is auditable (the intake drop-list's rule, applied here).
+   The types name what the raw diff CANNOT show — a stateful change has no
+   markers; an ontology change is invisible to git. Only fired viewpoints
+   earn a rendering, and ALL fired viewpoints get one.
+   *Why this station is armored: the first preview eyeballed "stateful +
+   spend" and missed that SEQUENCE and STATE had fired — caught by the
+   sponsor, 2026-08-28, on the tool's second day of life.*
 3. **Render before → after in the change's own grammar** — per
    `explain-visually`'s evidence-grammar section. Scope (what moved) · why
    (the ruling or intent that drove it — quote it) · how (the mechanism).
