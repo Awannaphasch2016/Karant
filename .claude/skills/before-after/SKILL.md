@@ -1,0 +1,60 @@
+---
+name: before-after
+description: Show a change as before → after so a human can rule on it — scope (what moved), why (the ruling that drove it), how (the mechanism, in the change's own grammar). Use when the user asks to see a change before committing, wants the blast radius of a diff or proposal, or says "show me before and after". One door per intent — /explain-visually is for a CONCEPT; this is for a CHANGE.
+---
+
+# Before / after
+
+A **delta surface** (CONTEXT.md: Decision surface) — the interface for the
+change-review decision. Input: a change — a commit range, a staged diff, a
+branch pair, or a proposal still in prose. Output: before → after at the
+depth the change earns, ending in the rulings it needs (accept · keep ·
+investigate — or nothing, when the change is information not a question).
+
+This skill is an **orchestrator: it names its children and owns sequencing;
+it restates none of them** (the #83 leaf rule). The rendering know-how lives
+in `explain-visually` (the Concord section, the evidence-grammar section);
+the classification lives in `CONTEXT.md` (Merge type, Evidence grammar,
+Conceptual diff).
+
+## The first rule, because it is the one that fails silently
+
+**Depth in proportion to blast radius.** A tool that always produces the
+maximal page trains its reader to skip it, which kills the whole point.
+Three depths, chosen by what the change touches — and say which was chosen
+and why:
+
+| Depth | When | Form |
+|---|---|---|
+| **inline** | a few files or entries, one concept, no invariant touched | prose before → after in the reply; two lines per item; no artifact |
+| **figure** | one subsystem, or one invariant touched | a single published figure (or one per fired viewpoint), captions carry the claim |
+| **track walk** | many files, several concepts, human rulings needed | the full page: territory → conceptual diff → evidence clusters → the racing line, per the reference instances |
+
+## The walk
+
+1. **Measure, never eyeball** — files, lines, concepts touched, invariants
+   grazed. The counts choose the depth; quote them.
+2. **Type the change** — the detection passes (CONTEXT.md: Merge type; the
+   viewpoint passes). The types name what the raw diff CANNOT show — a
+   stateful change shows no markers; an ontology change is invisible to git.
+   Say which types fired; only fired viewpoints earn a rendering.
+3. **Render before → after in the change's own grammar** — per
+   `explain-visually`'s evidence-grammar section. Scope (what moved) · why
+   (the ruling or intent that drove it — quote it) · how (the mechanism).
+   A proposed reading is labeled as one; nothing renders as verified that
+   has not run (pending chips stay pending until a command speaks).
+4. **End at the decision** — name the rulings this change needs and from
+   whom, or state plainly that it needs none. A delta surface that does not
+   end in its decision is a report, and reports were not the request.
+
+## Not this skill's job
+
+- Explaining a concept with no change in hand → `/explain-visually`.
+- Deciding what the change SHOULD be → the change's own process (a Change
+  issue, a delta doc, a discussion).
+- C4 architecture documents → `preferences/diagrams.md` + the flow-doc
+  pipeline (the standing carve-out).
+
+Done when the reader can say what moved, why, and how — at a cost
+proportional to the change — and the decision the change needed has been
+put to its owner, or shown to be none.
