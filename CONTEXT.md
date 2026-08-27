@@ -369,6 +369,31 @@ analogy is natural")
 _Avoid_: mixing registers for flavour — the families are load-bearing, not
 decoration
 
+**Merge type**:
+The classification of a merge by two questions — *what algebra does the
+substrate permit?* and *where does truth live: text, structure, the live
+world, or felt experience?* The type fixes three things: the resolution
+operator, the evidence grammar (which level-2 diagram), and the decider.
+The types: **set** (union) · **keyed** (per key, then revalidate
+cross-file) · **derived** (regenerate, never hand-merge) · **sequence**
+(renumber the unapplied; never rewrite the applied) · **verified-union**
+(union, then canary each side's rules) · **ownership** (exactly-one
+invariant: one wins, the other re-expressed through it) · **ontology**
+(ruled on the concept graph; invisible to git) · **stateful** (verify the
+world before applying; conflicts live between files and the live schema,
+never as markers) · **experiential** (walk-off between running variants).
+The layering law: *semantics chooses among resolutions; syntax defines
+which resolutions exist.* Every type also names what git cannot surface
+for it — a merge report without types systematically under-reports the
+human-ruled band.
+_Provenance_: coined 2026-08-28, forced by a measured case — Δ4's twelve
+migrations showed zero git conflicts while the real conflict class
+(world-vs-files) had no way to appear in the report
+_Realization_: the typology section of the Conceptual Diff page; the
+chain-merge delta docs are the first typed instances
+_Avoid_: merge strategy (that is the branch-level plan a typing informs);
+conflict type (git's narrower, text-only sense)
+
 **Concord**:
 Long form: the conceptual visual coordination formula. A dynamic page's
 agreement of parts, at two layers, audited in that order. **Conceptual
