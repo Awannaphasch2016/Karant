@@ -144,11 +144,25 @@ recovered thread is offered below the slice, never merged into it unasked.
    at once — eyeballed geometry (1.15d), carried narrative (1½d), and the
    formula's answer (2.7d) (a defect class caught
    twice: band-vs-Horizon by the sponsor 2026-08-26; panel-vs-Horizon on
-   run 8, 2026-08-27). These rules are this page's instance of the **visual
-   coordination formula** — the general stance lives in
-   `explain-visually/SKILL.md` ("Dynamic visuals declare their coordination
-   formula"; the four invariants: same head · same read · one number · at
-   scale), and skill extraction is tripwire Nordize/karant#82. The **Horizon
+   run 8, 2026-08-27). These rules are this page's instance of **Concord**
+   (the conceptual visual coordination formula) — the general stance lives
+   in `explain-visually/SKILL.md`; skill extraction is tripwire
+   Nordize/karant#82. **The Move Board's concept map** (layer 1, the
+   reference instance — reconstruct THIS when asked "have you checked
+   concord?"):
+   - **slack** ← defined-by(goal line, Σ remaining required blocks) — it has
+     no existence apart from those two
+   - **fuel** = re-display-of(slack) — the gauge must READ as the Horizon's
+     number re-shown, never as a fifth instrument
+   - **pace** = rate-of(slack) over calendar time — its tick derives, its
+     trend is the reading
+   - **urgency** = ordinal-under(the constraint's ordering), and it reaches
+     the SPINE ONLY — any encoding implying urgency on the pool or ground
+     claims a relation the map lacks
+   - **traction** = adjacent (candidate; no defined relation yet) — hence
+     the dashed frame, which IS the map speaking
+   - **the constraint band** = head-of(spine) — same item, elevated, never a
+     second item The **Horizon
    strip** (when goals exist): the active chain on time, goal lines from
    milestones, markers scaled by the velocity factor — **checked, not
    obeyed**; the goal-constrained resequencing is computed at crossing time

@@ -73,23 +73,39 @@ job this skill does not do — those go through `preferences/diagrams.md` and
    topic and keep it stable across redeploys of the same page — then open the
    URL with `"$BROWSER" <url>`. A page the user never sees is not delivered.
 
-## Dynamic visuals declare their coordination formula
+## Concord — dynamic visuals agree with their concept map and their math
 
 A page that RE-RENDERS as facts change (the Move Board, a status register, any
-live view — one-shot explanation pages are exempt) derives, before rendering,
-its own **visual coordination formula**: one fact model, the derivations
-stated once, and every visual element — number, width, position, label,
-aria-text — a named projection of it at a declared scale. The formula is the
-page's own, ad hoc per page type; what this rule generalizes is the
-obligation to have one, never the formula itself. Audit against the four
-invariants, each earned by a caught defect (Move Board, 2026-08-26/27):
-**same head** (a band and its head line agree) · **same read** (no element
-keeps a private cadence) · **one number** (one computation, N displays) ·
-**at scale** (drawn geometry is a display of the number, at a stated scale).
-When the sponsor asks *"have you checked the visual coordination formula?"*,
-this audit — trace every element to the formula; whatever fails to trace is
-the defect — is what the words mean. Escalation to a standalone skill is
-tripwire Nordize/karant#82: armed, not owed.
+live view — one-shot explanation pages are exempt) must be in **concord**:
+agreement of parts, at two layers, audited in this order.
+
+**Layer 1 — conceptual concord: draw the concept map first.** Before
+rendering, map the page's concepts and their semantic relations: which are
+**defined-by** others (slack ← goal line + remaining work), which are the
+**same concept re-displayed** (fuel = slack), which are a **rate or ordering
+of** another (pace = slack over time; urgency = ordinal under the
+constraint), and which are merely **adjacent**. The visual arrangement must
+be ISOMORPHIC to that map: a derived concept looks derived from its sources;
+the same concept never wears two encodings; two different concepts never
+share one; and no layout relationship may claim a semantic relation the map
+does not hold. A page can pass every numeric trace and still lie here — a
+re-display framed as a free-standing instrument asserts a concept that does
+not exist.
+
+**Layer 2 — numeric concord: one computation, projections at scale.** The
+values flow through the mapped structure: one fact model, derivations stated
+once, every visual element — number, width, position, label, aria-text — a
+named projection at a declared scale. The four invariants, each earned by a
+caught defect (Move Board, 2026-08-26/27): **same head · same read · one
+number · at scale**.
+
+The map and the math are derived **ad hoc per page type**, never
+centralized — what generalizes is the obligation to have them. When the
+sponsor asks *"have you checked concord?"*, the audit is: reconstruct the
+concept map this arrangement CLAIMS, check it against the real one, then
+trace every element to the computation; whatever fails either check is the
+defect. Escalation to a standalone skill is tripwire Nordize/karant#82:
+armed, not owed.
 
 Done when the opened link is in the user's hands, the page carries charset,
 Enlarge, and the banner, and every figure makes exactly the one claim its

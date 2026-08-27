@@ -328,22 +328,30 @@ _Provenance_: borrowed (motor racing/aviation), split applied by Anak
 2026-08-27
 _Avoid_: analytics dashboard (a dashboard conflates the two consumers)
 
-**Visual coordination formula**:
-A dynamic page's own contract with itself: one fact model, derivations
-stated once, every visual element a named projection at a declared scale —
-derived **ad hoc per page type**, never centralized (what generalizes is the
-obligation to have one, not any formula). Audited by four invariants, each
-earned by a caught defect: **same head · same read · one number · at
-scale**. The five-word review pointer — *"have you checked the visual
-coordination formula?"* — means: trace every element to the formula;
-whatever fails to trace is the defect. One-shot pages exempt.
-_Provenance_: coined (Anak's coordination formula, 2026-08-27; invariants
-extracted from four Move Board defects + the cockpit's independent
-convergence)
-_Realization_: explain-visually SKILL.md ("Dynamic visuals declare their
-coordination formula"); skill extraction armed as tripwire #82
-_Avoid_: framework, design system (both imply centralized formulas; this is
-a stance, not machinery)
+**Concord**:
+Long form: the conceptual visual coordination formula. A dynamic page's
+agreement of parts, at two layers, audited in that order. **Conceptual
+concord**: the page's concepts form a semantic map — defined-by, same
+concept re-displayed, rate-or-ordering-of, merely adjacent — and the visual
+arrangement must be isomorphic to it (derived looks derived; same never
+wears two encodings; different never share one; no layout claims a relation
+the map lacks). **Numeric concord**: one fact model, derivations stated
+once, every element a named projection at a declared scale — the four
+invariants **same head · same read · one number · at scale**, each earned by
+a caught defect. Map and math are derived **ad hoc per page type**; what
+generalizes is the obligation to have them. The review pointer — *"have you
+checked concord?"* — means: reconstruct the concept map the arrangement
+claims, check it against the real one, then trace every element to the
+computation. One-shot pages exempt.
+_Provenance_: coined 2026-08-27 (Anak's coordination formula + the
+"conceptual" sharpening; invariants from four Move Board defects + the
+cockpit's independent convergence; the word chosen for "agreement of parts")
+_Realization_: explain-visually SKILL.md ("Concord"); the Move Board's
+concept map in lens.md is the reference instance; skill extraction armed as
+tripwire #82
+_Avoid_: coherence, consistency, sync (ambient meanings would blur the
+two-layer audit); framework, design system (imply centralized formulas —
+this is a stance, not machinery)
 
 ## Getting work in
 
