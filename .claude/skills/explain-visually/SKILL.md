@@ -107,6 +107,24 @@ trace every element to the computation; whatever fails either check is the
 defect. Escalation to a standalone skill is tripwire Nordize/karant#82:
 armed, not owed.
 
+## Evidence grammar — the claim chooses the notation
+
+Generalizing the evidence-with-sequence rule (2026-08-27) via the merge-type
+work (2026-08-28; terms in CONTEXT.md — Evidence grammar, Merge type,
+Conceptual diff): **the notation a claim's verification natively speaks is a
+property of the claim, not a stylistic choice** — ER for schema, state
+diagrams for lifecycles, C4 for boundaries, sequence diagrams for prove-it
+traces, a running prototype walk-off for experience. Two rules with teeth:
+**detection chooses, never intuition** — cheap passes over the material say
+which viewpoints fired, and only fired viewpoints earn a diagram (intuition
+choosing viewpoints is the mislabeling danger one level up); and **when a gap
+fires in more than one viewpoint, ALL fired viewpoints render** — each
+grammar hides exactly what another shows (the chain-lifecycle instance: ER
+alone read "one FK, low risk", state alone read "self-contained machine";
+together, a new machine gripping runs). A proposed reading is labeled as one
+and corrected by the code where the code disagrees — the Inngest
+scheduler-not-worker correction is the reference instance.
+
 Done when the opened link is in the user's hands, the page carries charset,
 Enlarge, and the banner, and every figure makes exactly the one claim its
 caption states.
