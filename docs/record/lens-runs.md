@@ -122,3 +122,19 @@ third reaper strike (a file with an edit-republish lifecycle is not a
 one-shot working note; wrong shelf, corrected).
 top: Δ4 read-only verify → the 20 conflicts. The free-pit-stop window is
 narrowing; the racing line has pointed one direction all day.
+
+## run 11 · 2026-08-28 06:16 BKK · spoken · post-ADMIT
+lens: THE CONSTRAINT MOVED BY COMPLETION — first time (7 and 8 moved by
+discovery). Merge admitted: gates 11-ok (his five suites first-run green
+39/36/29/48+rework · guards 30/30 · db 13/13 · parity 15/15 · messages 9/9);
+anak_dev_ui carries the runtime; tree FLATTENED to two hops (week-old family
+flag gone); proto/chain-merge consumed; #85 (UI restyle, S3) + #84 standing
+on Nordize. Slack 3.16d (4.16 − 1.0), rate 0.24 FALLING — first downhill
+trend the board has shown; second ahead-actual (merge ~0.35d vs ¾d): ×1.0
+factor provably conservative, third actual lowers it. Sweep inventory:
+family.sh residue RESOLVED by observation; new residue = truth-up the two
+merge pages' answered chips (≈0.1d). Board concord self-audit caught the
+fuel fill rect frozen at 270px across three slack values — fixed, noted in
+the SVG.
+top: the walks — agent REHEARSES the 2-line chain via api/chains; the demo
+walk needs Anak's hands. Free pit stop: widest window yet.
