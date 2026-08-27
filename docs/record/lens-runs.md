@@ -41,3 +41,13 @@ design session into a review; unblocks #79 → line zero → /shelve hand-map �
 mapping skill)
 note: first spoken-priority invocation; leverage promoted from tie-break to
 the criterion.
+
+## run 4 · 2026-08-27 · spoken · confirmed
+lens: "Next highest-leverage action, given the set of goals." First goal-aware
+run: G1 (demo Tue 2026-09-01 10:00 BKK) read via read_goals; goal hygiene
+clean.
+top: #73 verdict — the ⚡ leverage constraint and G1's deadline chain converge
+on it. Slack ≈ 1d at ×1.0, no actuals — thin; optional ISO stretch has no
+room; no further preemptions fit.
+note: leverage and deadline pointing at the same head means no preemption
+conflict exists — the rare aligned state.
