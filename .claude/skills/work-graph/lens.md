@@ -95,6 +95,24 @@ recovered thread is offered below the slice, never merged into it unasked.
    readiness and deadlines. Cells in this graph's vocabulary: *your move
    now* · *next, sequenced* · *delegate — ready-for-agent is Eisenhower's
    third cell with a machine standing in it* · *excluded, still existing*.
+   **Page order is the cockpit sweep** — lens quote → pace panel →
+   constraint band → Horizon → spine/pool/ground: gauges before the track.
+   **The pace panel** (instruments, not alarms): three gauges with their
+   glance-questions — fuel (slack vs buffer; insurance zone HATCHED; only
+   the surplus bracketed free), pace (required rate as a tick; the tick's
+   TREND is the reading — flat/falling/rising), traction (dry line; dashed
+   candidate frame, distinct from a parked-but-real empty frame). Dim by
+   rule: colour is a claim each gauge earns separately — fuel first (pure
+   arithmetic; promotes when ~3–5 actuals exist and the buffer has been
+   right-sized once, to green above buffer / amber at buffer / red below,
+   where the slack rule already speaks), pace inherits via the trend,
+   traction last if ever. Geometry now, colour later: promotion is a one-step
+   visual change because frames, ticks, zones and trend slots pre-exist.
+   **The Horizon is forward-only with two zones**: spent blocks leave (their
+   contribution lives in the velocity factor); the goal line divides
+   must-fit-before (full blocks, slack-governed) from flows-after (the
+   continuing spine, dim, capped at ~3, faded — seeing further and
+   pretending precision are different things, and the fade is the boundary).
    **Third dimension — whose move**, categorical and objective, derived from
    labels and edges, encoded as border + a named tag, never color alone:
    *solid* = your/agent's move now · *amber* = ⏳ waits on a NAMED person

@@ -237,10 +237,45 @@ buffer absorbs their error, and the factor tightens as evidence accumulates.
 _Provenance_: borrowed (agile velocity; evidence-based scheduling)
 _Avoid_: speed, productivity
 
+**Buffer**:
+The part of slack you pretend you do not have — insurance against estimates
+being guesses, spent only by surprises, never on wants. Sized fat while
+estimates are uncalibrated; shrinks as actuals accumulate. Only slack BEYOND
+the buffer is truly free.
+_Provenance_: borrowed (Critical Chain — pooled project buffer, watched
+instead of policing tasks)
+_Avoid_: margin, padding (padding hides inside estimates; a buffer is pooled
+and visible)
+
+**Pace panel**:
+The Move Board's instrument row — three gauges, one glance-question each:
+**fuel** ("how much chill can I afford?" — slack vs buffer, insurance zone
+hatched, only the surplus free) · **pace** ("is chill self-sustaining?" —
+required rate as a tick whose TREND is the real reading: flat sustains,
+falling compounds ease, rising means lock-in approaching) · **traction**
+("is the work on the dry line?"). Instruments, not alarms: dim by rule,
+colour is a claim each gauge earns separately — fuel first (pure arithmetic,
+once ~3–5 actuals exist and the buffer is right-sized once), pace inherits
+via the tick-trend, traction last if ever. The driver stays in control; only
+the slack rule preempts, in wrap-up terms.
+_Provenance_: coined; gauge form borrowed (Few's bullet graph, de-clawed —
+no colour bands until promoted)
+_Avoid_: dashboard, alarms, status
+
+**Traction**:
+Whether effort lands ON the goal chain — the dry line — or off it. The
+panel's permanent candidate: every cheap proxy lies, and a gauge that flags
+deliberate detours as "distraction" is a nag, not an instrument. Rendered as
+a dashed frame; may never fill.
+_Provenance_: borrowed (racing — grip vs wheelspin; the dry line is Anak's)
+_Avoid_: focus score, productivity, distraction meter
+
 **Move Board**:
-The lens's visual: the constraint band (cardinality 1) · the Horizon · the
-queued **spine** (important, serialized by dependency — urgency is rank
-there, not a judgment) · the delegate **pool** · the excluded **ground**.
+The lens's visual, in cockpit order — gauges before the track: the **pace
+panel** · the constraint band (cardinality 1, binding type declared) · the
+**Horizon** · the queued **spine** (important, serialized by dependency —
+urgency is rank there, not a judgment) · the delegate **pool** · the
+excluded **ground**.
 Quadrants collapse into spine+pool+ground because the constraint ordering
 makes urgency ordinal wherever it reaches.
 _Provenance_: coined (Eisenhower quadrants + GTD waiting-for + move verbs)
@@ -252,7 +287,11 @@ The Move Board's time strip: the active chain laid left-to-right with **goal
 lines checked, not obeyed** — markers drift with the velocity factor, nothing
 fires while every marker sits left of its line, and the goal-constrained
 resequencing is computed at crossing time as the reminder, never maintained
-as a standing plan.
+as a standing plan. **Forward-only, two zones**: spent blocks leave (their
+contribution lives in the velocity factor); the goal line divides
+*must-fit-before* (full blocks, slack-governed) from *flows-after* (the
+continuing spine — visible so the next constraint can be seen, but dim,
+capped at ~3 and faded, because beyond-goal estimates get fictional fast).
 _Provenance_: coined; mechanism borrowed (Gantt milestones + Critical Chain
 fever chart)
 _Realization_: lens.md step 6 (computed once milestones + estimates exist;
