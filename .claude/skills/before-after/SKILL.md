@@ -48,9 +48,12 @@ and why:
 
 | Depth | When | Form |
 |---|---|---|
-| **inline** | a few files or entries, one concept, no invariant touched | prose before → after in the reply; two lines per item; no artifact |
-| **figure** | one subsystem, or one invariant touched | a single published figure (or one per fired viewpoint), captions carry the claim |
-| **track walk** | many files, several concepts, human rulings needed | the full page: territory → conceptual diff → evidence clusters → the racing line, per the reference instances |
+| **inline** | `recap` only, small slice | prose before → after in the reply |
+| **page** | any `preview` or `landed` — THE FLOOR for the primary pair (sponsor ruling 2026-08-28: a surface that ends in a human decision meets the human visually) | a published page: verdict block · one figure per fired viewpoint · the decision block with its chips |
+| **track walk** | many files, several concepts, several rulings | the full page: territory → conceptual diff → evidence clusters → the racing line |
+
+Proportionality lives INSIDE the pages (one figure vs the full walk), never
+below the visual floor when a ruling is being asked.
 
 ## The walk
 
