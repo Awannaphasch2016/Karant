@@ -83,3 +83,11 @@ post-implementation state: constraint MOVED (ToC step 5 observed live) from
 mechanism; slack widened to ≈1½d; #79's blocked-by:73 edge flagged stale-ish,
 un-dash ruling pending.
 top: chaining mechanism (DO, agent, awaiting go)
+
+## run 8 · 2026-08-27 · standing lens · render requested
+lens: unchanged (runs 4–7). Constraint MOVED BY DISCOVERY: run 7's head
+(build the chaining mechanism) superseded by Nordize's chain runtime
+(PR #76, 20,873 lines) — highest leverage flipped from BUILD to MERGE with
+no work completed. Head: merge Δ1–Δ4 (first #78 Change-Delta trial),
+awaiting go. #75 closed (credential provisioned; the mock account was the
+seeded stage owner). Slack ≈ 1½d + weekend.
