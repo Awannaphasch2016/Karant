@@ -51,3 +51,9 @@ on it. Slack ≈ 1d at ×1.0, no actuals — thin; optional ISO stretch has no
 room; no further preemptions fit.
 note: leverage and deadline pointing at the same head means no preemption
 conflict exists — the rare aligned state.
+
+## run 5 · 2026-08-27 · inferred · confirmed ("draw it")
+lens: same as run 4 — highest leverage given goals (G1). Rendered as the FIRST
+non-mock Move Board: real constraint (#73 verdict), real Horizon (G1 line,
+t-shirt estimates proposed, ×1.0, slack ≈ 1d green-thin), MOCK stamp removed.
+top: #73 verdict   note: stability datum — first repeated lens in the log.
