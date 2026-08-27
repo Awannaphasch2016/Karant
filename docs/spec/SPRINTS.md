@@ -4238,9 +4238,12 @@ workflow/decision-point table", with no CHECK and no such table anywhere.
 - [x] Model chosen per run from the same catalogue `/admin` uses
 - [x] Every station's note stored to R2 — `run_events.payload` is capped at 8 KB
       by `0001` and Execute alone produced 8,303 characters
-- [x] `/factory-v2/[runId]` resumes a live run from the database and R2, never
-      from a browser. One run was found stuck at station 8 with money spent
-      against it and no way to reach it
+- [x] `/factory/[orgSlug]/v2/[runId]` resumes a live run from the database and
+      R2, never from a browser. One run was found stuck at station 8 with money
+      spent against it and no way to reach it. **Moved 2026-08-20** — it was
+      `/factory-v2/[runId]`, which carried no org, so the same page under two
+      org names was indistinguishable. CHAINS.md §14; the old address still
+      resolves by redirect
 - [x] a FINISHED run renders a transcript instead, with nothing to press.
       Disabling the Resume button would not have been enough: the effects drive
       the run and key off `paused`, which a person can clear

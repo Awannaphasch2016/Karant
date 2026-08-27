@@ -441,6 +441,176 @@ try {
 }
 
 /*
+  EVERY LITERAL t("…") KEY MUST RESOLVE IN BOTH DICTIONARIES.
+
+  `v2-message-keys` above covers the keys that are BUILT from the model, and its
+  header explains why a grep could not find those. This is the other half: the
+  1,300-odd keys written out literally, which nothing checked at all.
+
+  `messages-checks` compares the two dictionaries against EACH OTHER, so a key
+  that is missing from both — or present in both in an unusable shape — passes
+  every check in that file. Measured 2026-08-20: 54 strings were added as FLAT
+  keys (`"chainsNew.title"` at the top level), `messages-checks` reported 8
+  passed, and every one of them was unreachable because `t()` splits on "." and
+  walks the object. The dictionaries were consistent; they were consistently
+  wrong, and the page would have rendered `chainsNew.title` in both languages.
+
+  `messages-checks` now refuses a dot inside a key, which stops that specific
+  shape. This is the general form: ask the dictionary for what the code actually
+  asks it for. A key that does not resolve renders ITSELF on the page, and that
+  is a defect nobody notices until a customer reads it.
+
+  Only literal keys are checked, because only literal keys are knowable here — a
+  template key is `v2-message-keys`'s problem and it is handled by enumerating
+  the ids rather than by pattern-matching.
+*/
+try {
+  const en = JSON.parse(readFileSync(join(ROOT, "src/messages/en.json"), "utf8"));
+  const th = JSON.parse(readFileSync(join(ROOT, "src/messages/th.json"), "utf8"));
+  const lookup = (obj, path) =>
+    path.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), obj);
+
+  let seen = 0;
+  const unresolvable = [];
+  for (const file of walk(join(ROOT, "src"))) {
+    if (!/\.(ts|tsx)$/.test(file)) continue;
+    const src = readFileSync(file, "utf8");
+    /* `t("…")` and `await t("…")`, single or double quoted. Deliberately not
+       matching a template literal or a variable — see the note above. */
+    for (const m of src.matchAll(/\bt\(\s*["']([^"'`]+)["']/g)) {
+      const key = m[1];
+      seen++;
+      if (typeof lookup(en, key) !== "string" || typeof lookup(th, key) !== "string") {
+        /* `walk` already returns repo-relative POSIX paths — passing one
+           through `relative()` again produced `src\app\(app)\…` with Windows
+           separators, which is not a path anything can click. */
+        unresolvable.push(`${key}  (${file})`);
+      }
+    }
+  }
+
+  if (seen === 0) {
+    /* A regex that matches nothing is a guard that cannot fail — this file has
+       been bitten by exactly that before, when a CRLF assumption made a guard
+       read zero lines and report a confident SKIP. */
+    report("message-keys-resolve", "SKIP",
+      "Found no literal t(\"…\") calls under src/, which cannot be right. The matcher is broken.");
+  } else {
+    report("message-keys-resolve", unresolvable.length === 0 ? "PASS" : "FAIL",
+      unresolvable.length === 0
+        ? `${seen} literal t() keys, all resolve in en and th`
+        : `these render as their own name: ${unresolvable.slice(0, 10).join(", ")}` +
+          (unresolvable.length > 10 ? ` (+${unresolvable.length - 10} more)` : ""));
+  }
+} catch (e) {
+  report("message-keys-resolve", "SKIP", `Could not check: ${e.message}`);
+}
+
+/*
+  THE COMMAND LIST MUST NAME COMMANDS THAT EXIST, AND MUST NAME ALL OF THEM.
+
+  CHAINS.md §12 records the failure and asks for exactly this:
+
+    "`runner-checks`, counted 31 and 20 … neither entry named a command that
+     exists. The suite was deleted with the runner."
+    "A count in prose has no constraint behind it — which is the same class of
+     problem `0060` solved for `decision_points` by making `guards` fail on
+     drift, and the command list has no equivalent."
+
+  This is that equivalent, and it enforces the two halves a static check CAN
+  enforce:
+
+    · every `npm run X` named in CLAUDE.md exists in package.json. A list that
+      names a deleted command is worse than one that omits it — somebody runs
+      it, gets "Missing script", and concludes their checkout is broken.
+    · every `*-checks` script in package.json is MENTIONED somewhere in
+      CLAUDE.md. Counted 2026-08-21: there were 50 and the file mentioned 28,
+      so twenty-two suites existed that no reader could learn about — including
+      `v2-loop-checks`, which was being extended the same week.
+
+  WHAT IT CANNOT ENFORCE, stated so nobody mistakes a pass for more than it is:
+  the COUNTS. "27 passed" in prose is checkable only by running the suite, and
+  several need a live database and a `.env.local`. §12's complaint about counts
+  therefore stands — this closes the names, not the numbers.
+*/
+try {
+  const md = readFileSync(join(ROOT, "CLAUDE.md"), "utf8");
+  const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+  const scripts = pkg.scripts ?? {};
+
+  /* Only lines that INVOKE a command, so prose mentioning a name in passing is
+     not mistaken for a list entry. */
+  const named = [...md.matchAll(/^npm run ([a-z0-9:_-]+)/gm)].map((m) => m[1]);
+  const ghosts = [...new Set(named)].filter((n) => !(n in scripts));
+
+  const suites = Object.keys(scripts).filter((k) => k.endsWith("-checks"));
+  const unmentioned = suites.filter((k) => !md.includes(k));
+
+  if (named.length === 0) {
+    /* A matcher that finds nothing is a guard that cannot fail — this file has
+       been bitten by exactly that when a CRLF assumption made one read zero
+       lines and report a confident SKIP. */
+    report("command-list-is-real", "SKIP",
+      "Found no `npm run …` lines in CLAUDE.md, which cannot be right. The matcher is broken.");
+  } else if (ghosts.length || unmentioned.length) {
+    report("command-list-is-real", "FAIL",
+      [
+        ghosts.length
+          ? `CLAUDE.md names commands that do not exist: ${ghosts.join(", ")}\n` +
+            "      Somebody runs one, gets \"Missing script\", and concludes their checkout is broken."
+          : "",
+        unmentioned.length
+          ? `${unmentioned.length} check suite(s) exist and are named nowhere in CLAUDE.md: ` +
+            `${unmentioned.slice(0, 8).join(", ")}` +
+            (unmentioned.length > 8 ? ` (+${unmentioned.length - 8} more)` : "") + "\n" +
+            "      A suite no reader can learn about is a suite nobody runs."
+          : "",
+      ].filter(Boolean).join("\n      "));
+  } else {
+    report("command-list-is-real", "PASS",
+      `${new Set(named).size} commands named, all real; all ${suites.length} check suites mentioned.\n` +
+      "      The COUNTS in that list are still unconstrained — only running a suite can check one.");
+  }
+} catch (e) {
+  report("command-list-is-real", "SKIP", `Could not check: ${e.message}`);
+}
+
+/*
+  NO HARD-CODED CLAIM ABOUT WHICH LINES THE DATABASE ACCEPTS.
+
+  `v2-model.ts` carried `inFactory: boolean` per line, meaning "the CHECK on
+  `runs.workflow_row` accepts this". It went stale for FOUR of ten lines when
+  `0055` widened that CHECK, and four cards went on telling people a line could
+  not be run for months after the database had accepted it.
+
+  Correcting the values was not the fix — a hard-coded fact about the database
+  is what went stale, and re-hard-coding it just resets the clock.
+  `workflow-row-vocabulary` above already requires this list, the CHECK and
+  `karant_workflow_rows()` to be IDENTICAL, which makes `inFactory: false`
+  unreachable beside a passing guard: the field could no longer be anything but
+  `true`, so its border, chips and note were branches nothing could take.
+
+  It is DERIVED now — `isKnownRow()` reads `WORKFLOW_ROWS`, the copy of the
+  CHECK. This guard fails if the declaration comes back, because the next person
+  to add a line will reach for the field they see beside the others.
+*/
+try {
+  const model = readFileSync(join(ROOT, "src/lib/factory/v2-model.ts"), "utf8");
+  const declared = [...model.matchAll(/^\s*inFactory\s*:/gm)].length;
+  if (declared > 0) {
+    report("no-declared-infactory", "FAIL",
+      `v2-model.ts declares \`inFactory\` ${declared} time(s).` + "\n" +
+      "      It is a hard-coded claim about a CHECK, and that is what went stale for four lines\n" +
+      "      when 0055 widened it. Derive it with isKnownRow() from WORKFLOW_ROWS instead.");
+  } else {
+    report("no-declared-infactory", "PASS",
+      "no line declares whether the database accepts it; the UI derives it from WORKFLOW_ROWS");
+  }
+} catch (e) {
+  report("no-declared-infactory", "SKIP", `Could not check: ${e.message}`);
+}
+
+/*
   ONE DECISION-POINT VOCABULARY, IN TWO FILES.
 
   `0060` puts a CHECK on `asks.decision_point` and `decisions.decision_point`;
@@ -494,6 +664,82 @@ try {
   }
 } catch (e) {
   report("decision-point-vocabulary", "SKIP", `Could not compare: ${e.message}`);
+}
+
+/*
+  ONE LINE VOCABULARY, NOW IN THREE FILES.
+
+  `v2-model.ts` carries WORKFLOW_TYPES. `0055` puts the same ten values in
+  `runs.workflow_row`'s CHECK. `0065` adds a third copy — `karant_workflow_rows()`
+  — because a CHECK cannot subquery, so constraining `run_chains.plan_lines`
+  needed the list reachable from an IMMUTABLE function.
+
+  This guard's own predecessor already names the pattern: "Two places holding one
+  list is two places that drift, and this is the third time in this repository."
+  Three places is worse, and the third was added knowingly, so it arrives with
+  the check rather than before it.
+
+  The drift is silent and it lands on a person. Add a line in TypeScript only,
+  and the planner offers it, somebody picks it, and `run_chains` refuses the
+  plan. Add it to 0065 only, and a plan stores clean and then every `runs` row
+  it tries to create is refused by 0055's CHECK — one layer further in, with the
+  money already spent on station 0.
+
+  Compared as SETS across all three. Order is presentational.
+*/
+try {
+  const modelSrc = readFileSync(join(ROOT, "src/lib/factory/v2-model.ts"), "utf8");
+  const sql55 = readFileSync(join(ROOT, "supabase/migrations/0055_workflow_rows_ten.sql"), "utf8");
+  const sql65 = readFileSync(join(ROOT, "supabase/migrations/0065_run_chains.sql"), "utf8");
+
+  /* The model's ids are the `id:` of each WORKFLOW_TYPES entry — the same shape
+     the decision-point guard above walks, minus the nested decisions. */
+  const fromModel = new Set(
+    /*
+      `\s*` between the fields, not a literal newline and indent.
+
+      The first version of this read ZERO lines and reported a confident SKIP:
+      v2-model.ts is CRLF on this checkout, so `,\n    uses:` could never match.
+      A guard that cannot read its input is not a guard, and SKIP is exactly the
+      status that makes that comfortable to walk past — the runner prints "A
+      skipped guard has NOT passed" for this reason.
+    */
+    [...modelSrc.matchAll(/id:\s*"([a-z_]+)",\s*uses:/g)].map((m) => m[1]),
+  );
+  const inCheck = sql55.slice(sql55.indexOf("runs_workflow_row_check"));
+  const from55 = new Set([...inCheck.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]));
+  const fnBody = sql65.slice(sql65.indexOf("karant_workflow_rows()"));
+  const from65 = new Set(
+    [...fnBody.slice(0, fnBody.indexOf("$$", fnBody.indexOf("$$") + 2)).matchAll(/'([a-z_]+)'/g)].map((m) => m[1]),
+  );
+
+  const sizes = [fromModel.size, from55.size, from65.size];
+  if (sizes.some((n) => n === 0)) {
+    report("workflow-row-vocabulary", "SKIP",
+      `Could not read all three lists: model ${sizes[0]}, 0055 ${sizes[1]}, 0065 ${sizes[2]}.`);
+  } else {
+    const all = new Set([...fromModel, ...from55, ...from65]);
+    const gaps = [];
+    for (const v of all) {
+      const missing = [
+        !fromModel.has(v) ? "v2-model.ts" : "",
+        !from55.has(v) ? "0055" : "",
+        !from65.has(v) ? "0065" : "",
+      ].filter(Boolean);
+      if (missing.length) gaps.push(`${v} missing from ${missing.join(" and ")}`);
+    }
+    if (gaps.length === 0) {
+      report("workflow-row-vocabulary", "PASS",
+        `${all.size} production lines, identical in v2-model.ts, 0055's CHECK and 0065's karant_workflow_rows()`);
+    } else {
+      report("workflow-row-vocabulary", "FAIL",
+        gaps.concat([
+          "A line the planner offers and the database refuses fails AFTER station 0 has been paid for.",
+        ]).join(String.fromCharCode(10) + "      "));
+    }
+  }
+} catch (e) {
+  report("workflow-row-vocabulary", "SKIP", `Could not compare: ${e.message}`);
 }
 
 /*
@@ -1076,10 +1322,10 @@ function draftBannerRule() {
   const claude = readFileSync("CLAUDE.md", "utf8");
   const blocks = [...claude.matchAll(/```\r?\n(⚠ AI draft[\s\S]*?)\r?\n```/g)]
     .map((x) => x[1].replace(/\r/g, "").trim());
-  if (blocks.length !== 2) {
+  if (blocks.length !== 3) {
     return report(id, "FAIL",
-      `${why}\n      CLAUDE.md holds ${blocks.length} fenced AI-draft block(s); expected 2 ` +
-      "(the draft banner, then the one for a run Karant built).");
+      `${why}\n      CLAUDE.md holds ${blocks.length} fenced AI-draft block(s); expected 3 ` +
+      "(the draft banner, the one for a run Karant built, then the one for a page listing many runs).");
   }
 
   const bannerPath = "src/lib/ai/draft-banner.ts";
@@ -1100,9 +1346,14 @@ function draftBannerRule() {
       .trim();
   };
 
+  /* ORDER IS THE CONTRACT — the blocks are matched positionally against
+     CLAUDE.md. Moving one in the document without moving it here compares the
+     wrong pair, which fails loudly rather than silently; that is what makes
+     positional acceptable at three. */
   const wanted = [
     ["AI_DRAFT_BANNER", blocks[0]],
     ["AI_DRAFT_BANNER_BUILT", blocks[1]],
+    ["AI_DRAFT_BANNER_MANY", blocks[2]],
   ];
   for (const [name, spec] of wanted) {
     const actual = literalOf(name);
@@ -1130,6 +1381,14 @@ function draftBannerRule() {
       `${why}\n      Nothing imports AI_DRAFT_BANNER_BUILT, so a run that BUILT still ships the ` +
       "banner saying Karant cannot execute code.");
   }
+  const manyUsers = ALL_FILES.filter(
+    (f) => !f.endsWith("draft-banner.ts") && readFileSync(f, "utf8").includes("AI_DRAFT_BANNER_MANY"),
+  );
+  if (!manyUsers.length) {
+    return report(id, "FAIL",
+      `${why}\n      Nothing imports AI_DRAFT_BANNER_MANY, so a page listing many runs is either ` +
+      "carrying a per-run banner that is wrong about most of the rows, or carrying none at all.");
+  }
 
   /*
     Nothing in the RUNNING CODE may retype the wording instead of importing it.
@@ -1151,8 +1410,8 @@ function draftBannerRule() {
   }
 
   report(id, "PASS",
-    `${why}\n      Both blocks match CLAUDE.md verbatim; rendered by ${users.length} file(s), ` +
-    `${builtUsers.length} of which can also emit the built form.`);
+    `${why}\n      All three blocks match CLAUDE.md verbatim; rendered by ${users.length} file(s) — ` +
+    `${builtUsers.length} can emit the built form, ${manyUsers.length} the many-run form.`);
 }
 draftBannerRule();
 

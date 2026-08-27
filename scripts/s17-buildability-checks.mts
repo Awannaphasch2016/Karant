@@ -27,6 +27,7 @@
  *
  * Run: npm run buildability-checks
  */
+import { checkBuildability, blockingOf, shouldDispatchBuild, assessCoverage, describeReport, parseJsonc } from "../src/lib/factory/buildability.ts";
 import { checkBuildability, blockingOf, assessCoverage, describeReport, parseJsonc } from "../src/lib/factory/buildability.ts";
 import { summary } from "./lib/summary.mjs";
 
@@ -591,6 +592,45 @@ check("CANARY: no wording anywhere claims a build succeeded",
       ...describeReport(checkBuildability(python), pyCoverage),
     ].join(" ")),
   "the same phrases scripts/guards.mjs refuses in src/");
+
+/* --------------------------------------------- the cascade, and its asymmetry */
+console.log("\n  a paid build is gated by blocking findings; a free one is not\n");
+
+const broken = checkBuildability([
+  { path: "app/page.tsx",
+    content: "import x from '@/lib/nope';" },
+  { path: "tsconfig.json", content: '{"compilerOptions":{}}' },
+]);
+
+check("CANARY: the fixture actually produces blocking findings",
+  blockingOf(broken).length > 0,
+  `${blockingOf(broken).length} blocking — or every check below is about an empty list`);
+
+check("a PAID build is refused when reading already found faults",
+  shouldDispatchBuild(broken, "paid").dispatch === false,
+  "money on a build that reading says is broken buys a failure already known");
+
+check("...and the refusal NAMES them",
+  (shouldDispatchBuild(broken, "paid").reason ?? "").includes(blockingOf(broken)[0].id),
+  "a refusal with no list is one nobody can act on");
+
+check("...and does NOT claim the project would otherwise have built",
+  (shouldDispatchBuild(broken, "paid").reason ?? "").includes("not a statement"),
+  "this module can say this is wrong; it can never say this builds");
+
+check("THE HALF THAT SURPRISES: a FREE build runs anyway",
+  shouldDispatchBuild(broken, "free").dispatch === true,
+  "the first shadcn matcher produced FOUR blocking findings against an already-correct repo");
+
+check("a clean read dispatches either way",
+  shouldDispatchBuild([], "paid").dispatch && shouldDispatchBuild([], "free").dispatch,
+  "or the gate refuses everything and the checks above pass for the wrong reason");
+
+check("advisory findings alone never gate a paid build",
+  shouldDispatchBuild(broken.filter((f) => f.severity === "advisory"), "paid").dispatch === true,
+  "advisory means look, not stop");
+
+console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
 summary({ name: "buildability-checks", passed, failed });

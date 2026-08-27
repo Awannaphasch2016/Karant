@@ -56,6 +56,9 @@ export type RecordUsageInput = {
    * problem because only the caller knows which auth context it is running in.
    */
   client: SupabaseClient;
+
+  /** Which of the eleven stations spent this, when a run did. 0066. */
+  functionId?: number | null;
   orgId: string;
   kind: UsageKind;
   vendor: string;
@@ -126,6 +129,9 @@ export async function recordUsage(input: RecordUsageInput): Promise<RecordUsageR
     p_run_id: input.runId ?? undefined,
     p_document_id: input.documentId ?? undefined,
     p_model: input.model ?? undefined,
+    /* 0066. NULL for spend with no station — OCR, captioning, embedding.
+       The interface renders that as NO DATA, never as zero. */
+    p_function_id: input.functionId ?? undefined,
   });
 
   if (error) return { ok: false, message: error.message };
