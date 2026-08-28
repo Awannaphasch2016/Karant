@@ -90,6 +90,16 @@ below the visual floor when a ruling is being asked.
    whom, or state plainly that it needs none. A delta surface that does not
    end in its decision is a report, and reports were not the request.
 
+**The cold-reader rule, binding on every page** (sponsor, 2026-08-28 — the
+landed Chain Rehearsal page opened with "the word was given, the walk ran",
+legible only to someone who was in the room): a before → X → after page
+must STATE THE X — who did what, to what, when, at what cost — in plain
+language before any figure; never assume the reader watched the work.
+And the decision block names the **comment surface**: which topics are
+settled, and which ones the reader's judgment is invited on — "no ruling
+owed" without that list reads as "nothing for you here", which shuts out
+the reader the page exists for.
+
 ## Not this skill's job
 
 - Explaining a concept with no change in hand → `/explain-visually`.
