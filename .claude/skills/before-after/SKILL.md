@@ -73,7 +73,8 @@ below the visual floor when a ruling is being asked.
    spend" and missed that SEQUENCE and STATE had fired — caught by the
    sponsor, 2026-08-28, on the tool's second day of life.*
 3. **Render before → after in the change's own grammar** — per
-   `explain-visually`'s evidence-grammar section. Scope (what moved) · why
+   `explain-visually`'s evidence-grammar section, under its visual-algebra
+   law (declare the encodings, draw only from them, audit before publish). Scope (what moved) · why
    (the ruling or intent that drove it — quote it) · how (the mechanism).
    Two inheritances, explicit: every page OPENS with a **blast-radius
    territory figure** — touched vs the untouched mass, so safety reads as

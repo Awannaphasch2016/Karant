@@ -576,7 +576,11 @@ a caught defect. Map and math are derived **ad hoc per page type**; what
 generalizes is the obligation to have them. The review pointer — *"have you
 checked concord?"* — means: reconstruct the concept map the arrangement
 claims, check it against the real one, then trace every element to the
-computation. One-shot pages exempt.
+computation. Numeric concord applies to pages that re-render; conceptual
+concord applies wherever a visual algebra exists — every figure-bearing
+page, one-shot included. (The one-shot exemption was Concord's birthplace
+boundary, drawn at the Move Board; the landed Chain Rehearsal page broke
+the class on a one-shot page, 2026-08-28, and the exemption fell with it.)
 _Provenance_: coined 2026-08-27 (Anak's coordination formula + the
 "conceptual" sharpening; invariants from four Move Board defects + the
 cockpit's independent convergence; the word chosen for "agreement of parts")
@@ -586,6 +590,46 @@ tripwire #82
 _Avoid_: coherence, consistency, sync (ambient meanings would blur the
 two-layer audit); framework, design system (imply centralized formulas —
 this is a stance, not machinery)
+
+**Visual algebra**:
+The encoding system a page declares before drawing: a small set of visual
+encodings (colors, strokes, dash patterns) mapped to meaning-classes, under
+one balance — the mark side and the meaning side of the page form an
+equation. A meaning-class wears exactly one encoding; an encoding carries
+exactly one meaning-class; every mark is redeemable against the declared
+map, so nothing stands unaccounted on either side. The legend is the
+algebra's published form — publishing it is what turns styling into a
+contract — and conceptual concord is the audit of marks against it. It
+exists the moment any encoding is used; the only choice is declared or
+improvised. Not numeric: quantity belongs to numeric concord, a separate
+equation (displayed quantity ↔ computed fact) owed only by pages that
+project numbers.
+_Provenance_: coined 2026-08-28 (Anak, after the third legend/mark
+disagreement of its class — the landed Chain Rehearsal page wore one defect
+family in two colors and a held control in the defect color). "Algebra" in
+its root sense — al-jabr, the restoration that balances an equation's two
+sides: here the marks drawn and the meanings declared. An algebra OVER the
+visual grammar: the grammar supplies what can be drawn; the algebra is the
+balance imposed on what the page actually draws.
+_Tradition_: grammar of graphics — Wilkinson's scales ("a function that
+maps a set of data values to a set of aesthetic values"), Bertin's visual
+variables.
+_Where we depart_: the domain is meaning-classes (defect, held control,
+reference truth), not data values; the laws are bidirectional uniqueness
+plus closure; the map is a reader-facing contract, not an internal
+rendering step.
+_Collision_: Concord — the algebra is the OBJECT; conceptual concord is the
+AUDIT against it. Evidence grammar chooses which diagram fires; the algebra
+governs the marks inside any of them.
+_Avoid_: palette, color scheme (aesthetics without laws); legend (the
+rendered artifact, not the system)
+
+**One door** carries two altitudes, both canonical: ADR-0006's (one
+caller-agnostic module, many transports — the API's shape) and the skill
+front door's (`/work-graph`, `/semantic-alignment`: a bare invocation
+carries a situation, a planner routes it to modes — the caller never needs
+interior knowledge). Both inherit the same core: nothing bypasses the
+module, and the door does not require the caller to know the interior.
 
 ## Getting work in
 
