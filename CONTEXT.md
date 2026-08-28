@@ -631,6 +631,29 @@ carries a situation, a planner routes it to modes — the caller never needs
 interior knowledge). Both inherit the same core: nothing bypasses the
 module, and the door does not require the caller to know the interior.
 
+**Held · Finding (H·n / F·n)**:
+The two classes a walk report sorts its observations into. **Held**: a
+control, link, or behavior that worked as designed when exercised — a
+conformity observation, never a promise. **Finding**: a defect or gap the
+walk exposed — a nonconformity, filed where rulings can land on it.
+Numbered per report (H1…, F1…) so any surface — page, issue, comment —
+cites one by key; a surface using the prefixes defines them where they
+first appear.
+_Provenance_: narrowed borrow from auditing — ISO 19011's audit findings
+("results of the evaluation of the collected audit evidence against audit
+criteria… can indicate conformity or nonconformity"). We split the word:
+"finding" keeps only nonconformity; conformity takes "held" (the
+engineer's "the control held").
+_Realization_: the chain rehearsal's ledger (H1–H7 · F1–F12,
+`~/.claude/cockpit/rehearsal/findings.md`), Nordize/karant#87, the
+rehearsal and Night Shift pages' legends.
+_Collision_: Verdict — taken by intake's four-way classification; a walk
+observation is never a "verdict". Defect records (`defect-checks`) are the
+product's client-corpus objects, not walk observations. `buildability.ts`
+already uses "finding" in exactly this narrowed sense.
+_Avoid_: verdict (taken), issue (the tracker word), pass/fail (a walk is
+not a test suite)
+
 ## Getting work in
 
 **Intake**:

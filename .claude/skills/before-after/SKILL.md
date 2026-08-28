@@ -99,6 +99,10 @@ And the decision block names the **comment surface**: which topics are
 settled, and which ones the reader's judgment is invited on — "no ruling
 owed" without that list reads as "nothing for you here", which shuts out
 the reader the page exists for.
+A page using label prefixes (H·n, F·n — CONTEXT.md: Held · Finding — or
+any other key) defines them where they first appear: a key the reader must
+ask about is a cold-reader failure (the "what is F prefix?" catch,
+2026-08-28).
 
 ## Not this skill's job
 
