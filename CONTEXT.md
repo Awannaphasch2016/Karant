@@ -654,6 +654,31 @@ already uses "finding" in exactly this narrowed sense.
 _Avoid_: verdict (taken), issue (the tracker word), pass/fail (a walk is
 not a test suite)
 
+**Out-of-band**:
+A fact that reaches the system through a channel it cannot observe —
+typically one human relaying another ("Nordize told me he finished #84"),
+or a change in a world the agent has no credential for ("I added credit").
+An out-of-band arrival enters as a **claim, never a fact**: it is verified
+against in-band evidence (the tracker, the rows, a command) before
+anything builds on it, and the verification is reported with the evidence
+named. Recurring out-of-band traffic is a standing signal to build the
+channel in-band — the relay is a bridge, not an architecture.
+_Provenance_: narrowed borrow from telecommunications — out-of-band
+signaling, "transmitted over a channel separate from that used for the
+primary data" (the SS7 tradition; security's out-of-band management is
+the same idea).
+_Where we depart_: the tradition names only the channel; we attach the
+epistemics — claim-not-fact on arrival, verify-then-build, and the
+in-banding pressure. Distrust is not the point; verification is —
+out-of-band facts are often true and vital.
+_Realization_: the Nordize relay of #84/#85 (2026-08-28 — verified against
+the issues' own comments before anything moved), the OpenRouter top-up
+(verified by resuming the walk). The standing instance of in-banding
+pressure: getting Nordize onto the work-graph.
+_Avoid_: hearsay (imports legal dismissiveness), side-channel (a security
+term for LEAKS — an out-of-band channel is legitimate), offline (means
+something else entirely)
+
 ## Getting work in
 
 **Intake**:
