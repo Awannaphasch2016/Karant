@@ -65,8 +65,9 @@ wiring.
 
 ## Getting started
 
-Requires Node 20+. **No Docker** — Supabase is hosted, and nothing here runs a
-local stack.
+Requires Node 20.12+ — the release `--env-file-if-exists` arrived in, and the
+floor `engines.node` declares. **No Docker** — Supabase is hosted, and nothing
+here runs a local stack.
 
 ```bash
 npm install
@@ -77,6 +78,30 @@ npm run env-check                # validates every variable, live
 `env-check` reports **PASS / FAIL / SKIP** for each variable — shape first, then
 read-only probes against Supabase, Postgres, R2 and Cloudflare. It never writes,
 never spends, and never prints a secret. A `SKIP` is never counted as a pass.
+
+### Where the environment comes from — either path, no coordination
+
+`.env.local` and **Doppler** both work, and each developer picks one without
+telling the other. Every script that needs a file declares
+`--env-file-if-exists=.env.local`, so a file that exists loads exactly as
+before, and a machine with no file runs env-less and fails at its own
+validation rather than at the flag.
+
+```bash
+npm run env-check                    # uses .env.local on this machine
+doppler login && doppler setup       # once per machine
+doppler run -- npm run env-check     # Doppler delivers; no file needed
+```
+
+`doppler setup` records the project and config **on the machine**; they are
+never baked into `package.json`, because a hardcoded `doppler run` prefix would
+force Doppler on everyone and break the file path. Real environment beats the
+file per-variable, so under `doppler run` a leftover `.env.local` can only fill
+gaps — it cannot override a Doppler value.
+
+The rules about what the environment may *contain* are identical either way:
+`env-check` reads `process.env`, so it fails on `JWT_SECRET` and
+`SUPABASE_SERVICE_ROLE_KEY` under Doppler exactly as it does with a file.
 
 Three variables sit one word apart, and none falls back to another:
 
