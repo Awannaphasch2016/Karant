@@ -227,3 +227,15 @@ desk · armed tripwires. G2→G1.1 rename adopted (versioned-goal
 convention). Constraint: the sponsor's release word ("file charters").
 Mirror carries run 16; ops-log row owed. No tracker writes.
 top: your release word → the ladder in order → Tue demo → F8.
+
+## run 17 · 2026-08-30 04:24 BKK · session, restate-confirmed
+lens: "I'm back — what's left." Fresh read: 55 open (+1 = #92), 2 goals
+(G1 Tue open · G1.1 Fri created), hygiene clean. Run 16's ladder ALL DONE
+in the delegated shift: Changework contract v0 + #90 MERGED to anak_dev
+(gates green on merged tree) · line→workflow EN+TH · walk-off benched ·
+#92/#86-comment/G1.1 filed · both merge pages truthed-up at same URLs ·
+conversation route VERIFIED on chained run + scripted as demo step 8.
+Remaining: sponsor words (walk-off pick · 2 ratifications · 2 glossary
+gates) → Tue demo (~0.1d, dry-run 9 steps ready) → G1.1 spine (F8 first)
+→ post-demo: #86 fires, semantic-register audit as first vocabulary
+Change. Constraint: the pause-point words. No tracker writes.
