@@ -1,7 +1,9 @@
 # Karant — shared language
 
 The vocabulary Anak, Nordize, and the agents use to talk about work and its
-coordination. Product/domain terms (chunks, citations, the answer contract)
+coordination. Naming ratified 2026-08-29: **the glossary** is this artifact —
+the file and its entries; **shared language** is the practice it serves.
+(_Avoid_: "shared vocab" — conversational drift naming neither precisely.) Product/domain terms (chunks, citations, the answer contract)
 live in `CLAUDE.md`, `docs/spec/PHASE-1.md` and `docs/spec/FACTORY.md` — this file
 supplements them and never restates them. A term whose full definition has an
 authoritative home gets one line here plus the pointer.
@@ -502,6 +504,36 @@ admits, what a delta must contain are precedent, not rule; said here so
 the entry cannot be read as claiming otherwise.
 _Avoid_: change management (ITIL's production-governance sense), task
 decomposition (loses the review-and-land shape)
+
+**Charter**:
+The rules document that binds every run of a skill — its SKILL.md read as
+constitution, not documentation: a run that contradicts its charter is
+wrong, not merely undocumented. Charters grow mainly by armoring (below),
+so a charter is also the accumulated scar record of what its skill got
+wrong.
+_Provenance_: borrowed (project management — PMBOK's project charter, "a
+document that formally authorizes… and defines the purpose, authority,
+and scope").
+_Where we depart_: ours binds behavior PER RUN, not just authorization at
+inception; and it is living — amended by gated walks, never frozen.
+_Realization_: every `.claude/skills/*/SKILL.md`; the phrase "armored into
+the charter" across the 2026-08 records.
+_Avoid_: documentation, README (both imply describing; a charter
+prescribes), spec (the product's word)
+
+**Armor** *(verb)*:
+To convert a rule agreed in conversation into charter text, so it binds
+every future run instead of depending on anyone's memory — usually
+scar-first: the rule enters with the caught failure that forced it, named
+and dated. "Armored" is the difference between a lesson and a law.
+_Provenance_: coined (house metaphor; security's "hardening" is the
+nearest tradition and is what _Avoid_ displaces — hardening resists
+attack, armoring resists FORGETTING).
+_Realization_: the full-viewpoint roster ("why this station is armored"),
+the visual-algebra law, the cold-reader rule, the mandatory render — each
+a conversation-catch that became charter text within hours.
+_Avoid_: hardening (wrong threat model), document/record (a record is
+dated history; armor is rule-shaped)
 
 **Radio call**:
 A compressed spoken phrase that triggers a defined computation, answered
