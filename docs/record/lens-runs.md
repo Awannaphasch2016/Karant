@@ -239,3 +239,12 @@ Remaining: sponsor words (walk-off pick · 2 ratifications · 2 glossary
 gates) → Tue demo (~0.1d, dry-run 9 steps ready) → G1.1 spine (F8 first)
 → post-demo: #86 fires, semantic-register audit as first vocabulary
 Change. Constraint: the pause-point words. No tracker writes.
+
+## run 17b · 2026-08-30 04:50 BKK · correction, sponsor-caught
+Three board defects from one skim: (1) instruments stale — runs 16/17
+patched prose while gauges kept run-15 numbers, violating the panel's own
+"recomputed EVERY invocation" caption; recomputed: G1 slack 2.12d/free
+1.12d, and G1.1's new date raises the real pace tick ~10× (0.49 d/d,
+declared 0–1 scale, two ticks). (2) fuel's ↔ arrow undeclared — replaced
+with a measurement bracket ⊢free 1.12d⊣. (3) run-over-run delta illegible —
+standing "Δ since run N-1" strip added. Rule armored into lens.md.

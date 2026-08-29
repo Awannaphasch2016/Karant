@@ -249,3 +249,16 @@ is the history-corruption vector this section exists to forbid.
 - **Per-person lenses for people not in the conversation.** Ordering the
   graph under an absent person's guessed priorities is fiction. Real when
   the second decider is (#55), not before.
+
+## The panel recompute rule (armored 2026-08-30, from the sponsor's catch)
+
+Every lens invocation that republishes the board recomputes the pace panel's
+INSTRUMENTS — fill widths, ticks, brackets, the aria narration — from the
+fresh read, never just the prose bands. Runs 16–17 patched words while the
+gauges kept run 15's numbers; the sponsor caught it from one skim ("I still
+see G1"), plus an undeclared ↔ glyph in the fuel row. Three obligations:
+(1) instruments recompute from one fact model, stated in the figure by rule
+(width = value × declared scale); (2) every glyph is declared — a mark with
+no legend meaning is a defect (visual algebra); (3) the board opens with a
+"Δ since run N-1" strip, because a stable layout hides real turnover from a
+skimming reader — the shape staying similar must never mean nothing changed.
