@@ -122,3 +122,108 @@ third reaper strike (a file with an edit-republish lifecycle is not a
 one-shot working note; wrong shelf, corrected).
 top: Δ4 read-only verify → the 20 conflicts. The free-pit-stop window is
 narrowing; the racing line has pointed one direction all day.
+
+## run 11 · 2026-08-28 06:16 BKK · spoken · post-ADMIT
+lens: THE CONSTRAINT MOVED BY COMPLETION — first time (7 and 8 moved by
+discovery). Merge admitted: gates 11-ok (his five suites first-run green
+39/36/29/48+rework · guards 30/30 · db 13/13 · parity 15/15 · messages 9/9);
+anak_dev_ui carries the runtime; tree FLATTENED to two hops (week-old family
+flag gone); proto/chain-merge consumed; #85 (UI restyle, S3) + #84 standing
+on Nordize. Slack 3.16d (4.16 − 1.0), rate 0.24 FALLING — first downhill
+trend the board has shown; second ahead-actual (merge ~0.35d vs ¾d): ×1.0
+factor provably conservative, third actual lowers it. Sweep inventory:
+family.sh residue RESOLVED by observation; new residue = truth-up the two
+merge pages' answered chips (≈0.1d). Board concord self-audit caught the
+fuel fill rect frozen at 270px across three slack values — fixed, noted in
+the SVG.
+top: the walks — agent REHEARSES the 2-line chain via api/chains; the demo
+walk needs Anak's hands. Free pit stop: widest window yet.
+
+## run 12 · 2026-08-28 14:21 BKK · session, restate-confirmed
+lens: CHOSEN at the gate — "G1 demo first" over the session-inferred
+skill-portability lens (session's only work: official supabase agent skill
+installed user-local, repo untouched, promotion deferred → #27/#28/#47).
+Fresh read: 50 open (RECOUNT — runs 10–11 stamped 30; the number was wrong,
+not the graph), 5 edges none stale, G1 open, hygiene clean (#84/#85
+owner-comments read as named waits on Nordize). Constraint UNCHANGED from
+run 11: the G1 walks, ⚡ conversion ON — agent rehearses via api/chains,
+demo walk needs Anak. No chain work since the admit: 0.34d pure calendar
+burn, slack 3.16 → 2.82d (3.82 − 1.0), tick 0.24 → 0.26 — trend FLIPPED to
+rising, the board's first flip. Sweep inventory: ONE item ≈0.05d — the
+supabase-skill promotion intent, spoken not filed. Recovered thread offered,
+not merged: run 11's merge-page chip truth-up (≈0.1d) still unclaimed.
+Ops-log DB row OWED — OPS_LOG_DB_URL unreachable from this machine; this
+mirror carries run 12 alone.
+top: the rehearsal (agent, now) → the walk (Anak). Free pit stop still open
+but the tick is rising with nobody driving.
+
+## run 13 · 2026-08-29 10:23 BKK · session, restate-confirmed
+lens: SPOKEN — "include the stuff I am in mid-progress on within this
+session" — session residue promoted from one sweep block to visible
+line-items, under standing G1. Fresh read: 50 open, 5 edges, G1 open,
+hygiene TWO findings — #84/#85 still wear nordize-comment after Nordize
+ANSWERED both (2026-08-28 05:22/05:46; stale verbs, removals proposed at
+the confirm gate). Constraint moved BY COMPLETION (2nd in board history):
+the rehearsal walked the 2-line chain end-to-end overnight (chain 9d6fab48
+→ done, $0.86, H1–H7 held, F1–F12 filed as #87, #86 trail 1 counted) —
+required chain 1.0d → 0.5d (UI walk + demo prep). Slack 2.48d
+(2.98 − 0.5), tick 0.17, trend flipped BACK to falling — by work banked.
+Constraint now ⏳ the CONFIRM BATCH on Anak (all agent-drafted: 5 filings ·
+asks register · findings priority · #85 word · stale-verb repairs · 3 laws
+to ratify — one pass, ~15 min). Sweep ≈ 0.5d, all of it the batch made
+real + merge-page chip truth-up (run 11's residue, still unclaimed) +
+supabase intent (run 12's). THIRD ahead-actual banked (the rehearsal).
+Ops-log row owed (OPS_LOG_DB_URL unreachable, same as run 12); this mirror
+carries run 13. No tracker writes from this invocation.
+top: your one confirm pass → the UI walk (your hands) → demo prep (agent).
+
+## run 14 · 2026-08-29 13:44 BKK · session, restate-confirmed
+lens: "where are we at?" — positional; standing G1 confirmed at the gate.
+THE FIRST MANDATORY RENDER: lens.md amended this run (cc6dee0) after the
+sponsor's pit-wall framing ("the board is my todo note") and the arithmetic
+agreed — gauges are time-derived, so a no-change render does not exist; the
+skipped render after 13b had inked slack 2.48 against a read of 2.55.
+Fresh read: 53 open (run 13 stamped 50; +2 = #88/#89, ±1 count drift —
+stamped 53), hygiene clean (13's stale verbs repaired in the batch), PR #90
+open, NO review yet; Vercel preview BLOCKED (optional click, strip item 4).
+Slack 2.55d (2.85 − 0.3), tick 0.11 — third consecutive fall, all by banked
+work. Constraint unchanged: the UI walk (your hands, sheet ready) → Mon
+demo. Residual sweep 0.1d = the merge-page chip truth-up, unclaimed since
+run 11 (fourth offer). Ops-log row owed as before; mirror carries run 14.
+No tracker writes.
+top: your walk → the demo. The agent's lane is empty until either produces.
+
+## run 15 · 2026-08-29 17:15 BKK · session, restate-confirmed
+lens: "regenerate for accurate state; prioritize toward a higher-quality
+demo" — the sponsor ruled DEMO-READY at the GIT bench, closing the
+prototype ladder (UI finished · badge chain through the UI · GIT Conf
+chain done 3/3 at $0.39; app runs in a sandbox; ISO/IEC-26514 doc with
+corpus-citing traceability). G1 de-risked to calendar (required ≈ 0.1d,
+the demo event); slack 2.60d (2.70 − 0.1), tick 0.04, fourth consecutive
+fall. G2 PROPOSED: same demo at prototype-grade quality, due date awaiting
+the sponsor (proposed Fri 2026-09-05). Constraint flips to ⚡ the G2
+quality spine: F8 (handoff — evidence doubled today: ARCHITECTURES
+diverged on the GIT run) → build-fix class → F1/F11 concord → F10 →
+#91 remainder. At the confirm gate: the agent-coordination charter (the
+car stays with the human; star/implementor-verifier — instance one:
+today's walk-driving) and the public ui/91-consolidation branch for
+Nordize. FOURTH ahead-actual banked (the whole ladder ran inside one
+afternoon). Ops-log row owed as ever; mirror carries run 15. No tracker
+writes this invocation.
+top: your G2 due-date word + the two confirms → then the F8 fix opens.
+
+## run 16 · 2026-08-29 19:26 BKK · session, restate-confirmed
+lens: "side quests first, inside slack, then back to the mains" — the
+planning session's yield inventoried and PRICED. Fresh read: 54 open, G1
+open (Tue). The ladder: ① Changework contract v0 + #90 merge ruling
+(~0.25d) ② line→workflow string sweep (~0.15d, pre-demo: the audience
+reads "line" on screen) ③ UI walk-off on GIT fixtures (~0.3d, decides what
+the demo shows; conversation stop = variant zero) ④ filings batch
+(coordination charter · #86 plan-grammar constraint · G1.1 milestone ·
+optional captures, ~0.1d) ⑤ chip truth-up (~0.1d, 5th offer). Total
+≈0.8–1.0d inside ≈2.6d slack — all fit, ≥1.5d spare. Excluded, named: the
+semantic-register audit (own vocabulary Change, post-demo) · the undecided
+desk · armed tripwires. G2→G1.1 rename adopted (versioned-goal
+convention). Constraint: the sponsor's release word ("file charters").
+Mirror carries run 16; ops-log row owed. No tracker writes.
+top: your release word → the ladder in order → Tue demo → F8.

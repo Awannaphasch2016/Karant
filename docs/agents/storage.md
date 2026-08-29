@@ -53,7 +53,24 @@ Before adding a ninth row: can placement be decided from the
 "when does it enter context" question alone? If a second question is needed,
 it is a sub-case of a row above.
 
-## 3. Where the specification lives now
+### 2b. The durability ladder — the shelf's second axis (2026-08-29)
+
+The rows above answer *what kind* of writing a passage is; this axis answers
+*how long its home must outlive the writer*:
+
+conversation < `/tmp` (reaped without notice) < the durable session home
+(`~/.claude/cockpit/`) < the repo < the tracker.
+
+Every promotion up this ladder so far was paid for with a loss — the board
+source eaten by the tmp reaper three times before moving to the durable
+home; a rehearsal's driver and trail log eaten MID-RUN (strike four). The
+rule that moves artifacts BEFORE the loss instead of after:
+
+**An artifact referenced across ≥2 sessions, or cited by any durable
+surface (a published page, an issue, the board), must not live below the
+durable-home rung.** When `/shelve` places a passage, it checks this axis
+too: a working file that something durable now points at has been promoted
+by the pointing, whether or not anyone moved it.
 
 | Folder | Type | Holds |
 |---|---|---|

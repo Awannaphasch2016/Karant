@@ -187,8 +187,44 @@ async function WorkflowsTab({
 }) {
   const supabase = await createClient();
   const t = await getT();
-  const list = await loadProjectWorkflows(supabase, projectId);
+  const [list, { data: chainRows }] = await Promise.all([
+    loadProjectWorkflows(supabase, projectId),
+    /*
+      CHAINS BELONG TO THE PROJECT — #91 (Company → Projects → Workflows):
+      a chain is several workflows walked in order against THIS project, so
+      the workspace lists it beside them. RLS scopes the read; a chain the
+      caller cannot see is not in the list. The chain pages themselves stay
+      where CHAINS.md §14 put them (under /factory/[orgSlug]) — the
+      workspace is the way IN, not a second copy of them.
+    */
+    supabase
+      .from("run_chains")
+      .select("id, org_id, status, output_name, prompt, plan_lines, spend_usd, budget_usd")
+      .eq("project_id", projectId)
+      .order("created_at", { ascending: false })
+      .limit(12),
+  ]);
   const groups = groupByState(list);
+  const chains = (chainRows ?? []) as {
+    id: string; org_id: string; status: string; output_name: string | null; prompt: string;
+    plan_lines: string[] | null; spend_usd: number; budget_usd: number;
+  }[];
+  /*
+    `karant_whoami()` carries no slug (org/current.ts says why), and the chain
+    pages live under /factory/[orgSlug]. One lookup, only when there is a
+    chain to link to; every chain in a project shares one org.
+  */
+  let orgSlug: string | null = null;
+  if (chains.length > 0) {
+    const { data: orgRow } = await supabase
+      .from("orgs").select("slug").eq("id", chains[0].org_id).maybeSingle();
+    orgSlug = (orgRow?.slug as string | undefined) ?? null;
+  }
+  const CHAIN_STATUS_KEY: Record<string, string> = {
+    planning: "chains.status.planning", running: "chains.status.running",
+    blocked: "chains.status.blocked", done: "chains.status.done",
+    failed: "chains.status.failed", abandoned: "chains.status.abandoned",
+  };
 
   const bands: { key: string; items: typeof list }[] = [
     { key: "waiting", items: groups.waiting },
@@ -224,6 +260,51 @@ async function WorkflowsTab({
         defaultModelId={defaultModelId}
         modelHoldReason={modelHoldReason}
       />
+
+      {/* --- chains: several workflows, walked in order, against this project --- */}
+      <section aria-labelledby="band-chains">
+        <h2 id="band-chains" className="text-xs font-bold uppercase tracking-wide k-muted mb-2">
+          {t("workspace.band.chains")}
+        </h2>
+        {chains.length === 0 && (
+          <p className="k-muted text-sm">{t("workspace.noChains")}</p>
+        )}
+        <ul className="space-y-2">
+          {orgSlug !== null && chains.map((c) => {
+            const statusKey = CHAIN_STATUS_KEY[c.status];
+            return (
+              <li key={c.id}>
+                <Link
+                  href={`/factory/${orgSlug}/chains/${c.id}`}
+                  className="k-card block px-4 py-3 hover:shadow-sm"
+                >
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <span className="text-sm font-medium truncate max-w-[60%]">
+                      {c.output_name || c.prompt.slice(0, 80)}
+                    </span>
+                    <span className="flex items-center gap-2 text-xs k-muted">
+                      {/* An unlisted status prints RAW — an unknown value is a
+                          schema change, not a wording problem. */}
+                      <span className="k-chip k-chip-quiet">{statusKey ? t(statusKey) : c.status}</span>
+                      <span className="k-mono k-tabular">${"" + Number(c.spend_usd).toFixed(2)} / ${"" + Number(c.budget_usd).toFixed(0)}</span>
+                    </span>
+                  </div>
+                  {(c.plan_lines?.length ?? 0) > 0 && (
+                    <p className="k-mono text-[11px] k-muted mt-1 truncate">
+                      {(c.plan_lines ?? []).join(" → ")}
+                    </p>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="mt-3">
+          <Link href="/chains/new" className="k-btn px-4 py-2 text-sm inline-block">
+            {t("workspace.startChain")}
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

@@ -203,3 +203,22 @@ the daily sync is the Nordize channel until #55 fires.
 
 ⚠ AI draft · not run · not tested · not reviewed
 Karant reads documents and proposes approaches. It cannot execute code.
+
+**The chain merge, admitted 2026-08-28** — Nordize's chain runtime
+(`develop_chain`, ~20k lines) merged into `anak_dev_ui` by type-resolved
+conflict passes, two re-lifts (v2-run, chains ops) keeping ADR-0006 intact;
+11 admission gates green, tree flattened to two hops, `proto/chain-merge`
+consumed. **The chain rehearsal, same night**: the first end-to-end chain
+walk in the codebase's history (2-line chain on stage, $0.86, seven controls
+held), 12 findings filed as #87 — headline: the cross-line handoff shows
+zero trace at the deliverable level (F8). Trail 1 of tripwire #86 counted;
+the G1 demo (Mon 2026-09-01) is trail 2. **2026-08-29**: the vocabulary
+grew its meta-layer (visual algebra · maturity ladder · priming · the
+planner front-door; all gated); tripwire machinery generalized (#88
+promotion template, #89 render evaluation); #85 resolved by Nordize's
+deep read — "nothing collides, open the PR" — and **PR #90 opened**
+(`anak_dev_ui` → `anak_dev`) with the three folds; the generated
+deliverable was installed in a sandbox and RUNS (type-layer build errors
+notwithstanding); the client-requested UX consolidation brief filed as
+#91, with the record correction that the merge's take-theirs displaced the
+2026-08-21 two-group sidebar.

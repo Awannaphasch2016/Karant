@@ -42,7 +42,14 @@ job this skill does not do — those go through `preferences/diagrams.md` and
 
    Serif display headings, system sans body, mono for code and skill names.
 
-4. **Author the page.** Lead with the verdict — the first block answers the
+4. **Author the page.** **Write for a reader with no prior from any
+   conversation** (the audience rule, relocated here from before-after
+   2026-08-29 — this is the general home; page-producing skills inherit it):
+   the page's own prose carries all the context it needs — session shorthand
+   is banned, every label prefix or codename is defined where it first
+   appears, and the subject is stated plainly before any figure. A page only
+   its author's conversation can decode is not delivered.
+   Lead with the verdict — the first block answers the
    question the user brought. Each section: kicker, heading, prose that earns
    the figure, then the figure. **One figure, one claim**, and the figcaption
    states that claim in a sentence. Draw every figure as hand-authored inline
@@ -67,17 +74,45 @@ job this skill does not do — those go through `preferences/diagrams.md` and
    figure, which section). A page that cites several gathers them once at the
    foot, one line of description each; see
    `preferences/self-describing-references.md`. The footer keeps the AI-draft
-   banner and names what is unverified.
+   banner and names what is unverified. Before moving to Deliver, run the
+   visual-algebra audit (the section below): every colored mark checked
+   against the declared legend, named out loud with its class.
 
 5. **Deliver.** Publish with the Artifact tool — pick a favicon emoji for the
    topic and keep it stable across redeploys of the same page — then open the
    URL with `"$BROWSER" <url>`. A page the user never sees is not delivered.
 
+## Visual algebra — declare the encodings before drawing (every figure-bearing page)
+
+Every page that uses any encoding has a **visual algebra** (CONTEXT.md), the
+only question being declared or improvised. Three obligations, in order:
+
+1. **Declare before drawing.** The page-level legend IS the algebra's
+   published form: each meaning-class (defect · held control · reference
+   truth · …) mapped to exactly one encoding, each encoding to exactly one
+   class. Derive the classes from THIS page's claims, never from a stock
+   palette's connotations.
+2. **Draw only marks the algebra generates.** A mark whose meaning cannot be
+   derived from the declared map is illegal, not merely unexplained — either
+   the map grows a class or the mark changes encoding.
+3. **Audit before publish** (conceptual concord applied to the legend
+   contract): walk every colored mark, name the class the legend says it
+   asserts, and check that against the label beside it. A held control in
+   the defect color is the reference defect (the landed Chain Rehearsal
+   page, 2026-08-28 — one defect family in two colors, H4 in red).
+
+The legend names itself so the reader can hold it against the page: it
+carries the line *"this page's visual algebra — every mark must balance
+against this map; a mark that doesn't is a defect, report it against the
+map."* A reported break is a failure case for improving this charter.
+
 ## Concord — dynamic visuals agree with their concept map and their math
 
-A page that RE-RENDERS as facts change (the Move Board, a status register, any
-live view — one-shot explanation pages are exempt) must be in **concord**:
-agreement of parts, at two layers, audited in this order.
+A page must be in **concord**: agreement of parts, at two layers, audited in
+this order. Layer 1 applies wherever a visual algebra exists — every
+figure-bearing page, one-shot included; Layer 2 applies to pages that
+RE-RENDER as facts change (the Move Board, a status register, any live
+view), because that is where quantities drift.
 
 **Layer 1 — conceptual concord: draw the concept map first.** Before
 rendering, map the page's concepts and their semantic relations: which are
@@ -114,7 +149,12 @@ work (2026-08-28; terms in CONTEXT.md — Evidence grammar, Merge type,
 Conceptual diff): **the notation a claim's verification natively speaks is a
 property of the claim, not a stylistic choice** — ER for schema, state
 diagrams for lifecycles, C4 for boundaries, sequence diagrams for prove-it
-traces, a running prototype walk-off for experience. Two rules with teeth:
+traces, a running prototype walk-off for experience, and **actor swimlanes
+for future multi-actor coordination** (the coordination view — BPMN/RACI
+tradition; adopted 2026-08-29, "Three Lanes to Monday" Fig 1 the founding
+instance; its checks: every item has a lane, every wait names its waiter,
+every gate its opener — a plan failing any is lying about being
+executable. Sequence narrates the PAST; this narrates the intended). Two rules with teeth:
 **detection chooses, never intuition** — cheap passes over the material say
 which viewpoints fired, and only fired viewpoints earn a diagram (intuition
 choosing viewpoints is the mislabeling danger one level up); and **when a gap

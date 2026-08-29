@@ -1,7 +1,9 @@
 # Karant — shared language
 
 The vocabulary Anak, Nordize, and the agents use to talk about work and its
-coordination. Product/domain terms (chunks, citations, the answer contract)
+coordination. Naming ratified 2026-08-29: **the glossary** is this artifact —
+the file and its entries; **shared language** is the practice it serves.
+(_Avoid_: "shared vocab" — conversational drift naming neither precisely.) Product/domain terms (chunks, citations, the answer contract)
 live in `CLAUDE.md`, `docs/spec/PHASE-1.md` and `docs/spec/FACTORY.md` — this file
 supplements them and never restates them. A term whose full definition has an
 authoritative home gets one line here plus the pointer.
@@ -21,7 +23,11 @@ borrow is the dangerous one: gaps get completed from the source domain anyway,
 silently. So where a term comes from a field Karant only partly follows, the
 entry names the **_Tradition_** it belongs to and **_Where we depart_** from it.
 Recruiting the right structure and pre-empting the wrong inference are one job,
-not two.
+not two. `_Tradition_` may carry the DERIVATION CHAIN, not just the endpoint —
+the sequence of theories an entry's concept was reached through — because each
+citation is a prime (see **Priming**): two words load a whole pre-verified
+structure into the reader, and a recorded chain lets a later reasoning agent
+re-walk the derivation instead of re-trusting the result.
 
 **Concretize when the concrete thing is constitutive; generalize when it is
 merely current.** The age test, applied to a definition: what would make this
@@ -219,6 +225,14 @@ _Avoid_: interruption, cancellation
 A deadline-bearing objective — "demo Tuesday", "receipts curated by Thursday".
 Not necessarily a task; stored as a **milestone** so it survives the
 conversation (a deadline that dies with a session guards nothing).
+A goal revised in scope while keeping its shape takes a VERSIONED
+identity — G1.1, not G2 — so lineage is visible in the name (sponsor's
+convention, 2026-08-29: "version control knows the shape is the same but
+scope is added or revised"). Substrate realization: milestones do not
+version, so the title carries it ("G1.1 · Demo, prototype-grade") and the
+description names the parent. A new letter means a new shape.
+_Tradition (versioning)_: semantic versioning's minor bump — same
+interface, extended scope.
 _Provenance_: narrowed (the ordinary word, restricted to deadline-bearing)
 _Avoid_: task (a goal may span many), deadline (that is the goal's date)
 
@@ -471,6 +485,56 @@ the `SUMMARY <name> <p>/<t>` contract
 _Avoid_: acceptance criteria (agile's human-judged, user-story sense),
 definition of done
 
+**Changework**:
+Work organized as reviewable Changes rather than task lists: each Change
+carries its deltas (the documents of what moves and why), its admission
+criteria (machine-checkable, written before work), and a landing decision
+a person makes on verdicts. The short name for what has been called
+"Change-driven work decomposition" — coined because the long form kept
+being forgotten, and a name nobody can recall governs nothing.
+_Provenance_: coined (compound of ordinary words; BPM/ITIL searched first —
+their "change management" governs production changes and would import
+approval-board connotations, hence its place in _Avoid_).
+_Realization_: the #78 trial (which keeps ownership of the wider
+vocabulary; its open question — where authoritative Change state lives —
+is unresolved and this entry does not resolve it); the chain merge as the
+first full instance (docs/record/deltas/chain-merge/, admit.sh); #71's
+genus. NO standardized contract or permissions yet — who opens, who
+admits, what a delta must contain are precedent, not rule; said here so
+the entry cannot be read as claiming otherwise.
+_Avoid_: change management (ITIL's production-governance sense), task
+decomposition (loses the review-and-land shape)
+
+**Charter**:
+The rules document that binds every run of a skill — its SKILL.md read as
+constitution, not documentation: a run that contradicts its charter is
+wrong, not merely undocumented. Charters grow mainly by armoring (below),
+so a charter is also the accumulated scar record of what its skill got
+wrong.
+_Provenance_: borrowed (project management — PMBOK's project charter, "a
+document that formally authorizes… and defines the purpose, authority,
+and scope").
+_Where we depart_: ours binds behavior PER RUN, not just authorization at
+inception; and it is living — amended by gated walks, never frozen.
+_Realization_: every `.claude/skills/*/SKILL.md`; the phrase "armored into
+the charter" across the 2026-08 records.
+_Avoid_: documentation, README (both imply describing; a charter
+prescribes), spec (the product's word)
+
+**Armor** *(verb)*:
+To convert a rule agreed in conversation into charter text, so it binds
+every future run instead of depending on anyone's memory — usually
+scar-first: the rule enters with the caught failure that forced it, named
+and dated. "Armored" is the difference between a lesson and a law.
+_Provenance_: coined (house metaphor; security's "hardening" is the
+nearest tradition and is what _Avoid_ displaces — hardening resists
+attack, armoring resists FORGETTING).
+_Realization_: the full-viewpoint roster ("why this station is armored"),
+the visual-algebra law, the cold-reader rule, the mandatory render — each
+a conversation-catch that became charter text within hours.
+_Avoid_: hardening (wrong threat model), document/record (a record is
+dated history; armor is rule-shaped)
+
 **Radio call**:
 A compressed spoken phrase that triggers a defined computation, answered
 from live instruments: "do we have a free pit stop?" (slack affordability
@@ -481,6 +545,95 @@ _Provenance_: borrowed (motorsport radio), narrowed to instrument-answered
 queries
 _Avoid_: command (a call asks; it does not instruct), slash command (a
 skill invocation is typed and procedural; a radio call is speech)
+
+**Decision surface**:
+An interface shaped so a human can absorb ONE kind of question and answer
+it at minimum cost. A surface's type is fixed by four axes: the **question
+shape** · the **evidence grammar** that digests best · the **answer
+alphabet** (what a reply IS) · the **cadence**. The law, concord's sibling:
+**the decision chooses the surface the way the claim chooses the
+notation** — every mismatch we have paid for was a type error here (a
+spend verdict living on an instrument; a board item stored on no surface).
+One artifact may host several types in zones, provided the zones keep
+their grammars distinct. **Medium is orthogonal to type** (2026-08-29): a
+surface's type fixes its axes; its MEDIUM — published page, live board,
+chat reply tail, terminal wizard, tracker issue — is a separate, later
+choice, and the law gains a clause: the decision chooses the type; the
+DECIDER'S SITUATION chooses the medium (where their hands are, sync vs
+async, whether the answer must land as structured data as it is spoken).
+Every surface before this date happened to be rendered; the wizard-run UI
+walk and the asks-on-you reply tail are the first named non-rendered
+instances — and a wizard medium is born on the code rung of the maturity
+ladder: capturable, replayable, a transcription away from a line's stop.
+_Provenance_: coined in-house — #71's "Decision Surfaces" (chat-first, the
+solver-showcase) adopted as the genus name and generalized 2026-08-28;
+the axes by the merge-type method
+_Realization_: the ten types as instantiated today — **instrument**
+(silence is the common answer; statusline, pace panel) · **board** (pick a
+move; Move Board, frontier) · **verdict ledger** (one word; admit report)
+· **delta surface** (rulings on relations; track walk, conceptual diff,
+the /before-after family) · **consent gate** (per-item veto; intake
+confirms, S-stops) · **mirror** (did you understand me; the rephrase
+protocol, vision mocks) · **bench** (judgment from the hands; walk-offs,
+the UI walk) · **calibration tap** (marks whose consumer is the
+instrument layer; /felt, turn-banking) · **armed decision** (conditions
+decided now, fired later; tripwires, escape hatches) · **forum**
+(multi-party ruling; issue discussions). The list is a current reading,
+not a closed set.
+_Collision_: **Decision point** (0060) is a LOCATION in a line where a
+decision sits; a decision surface is the INTERFACE that carries one to a
+person. A point needs a surface; they are not the same thing.
+_Avoid_: dashboard (conflates instrument with board and ledger — the
+exact zones this term exists to separate), UI, form (both name the
+substrate, not the decision shape)
+
+**Chain**:
+"One request walked across several workflows, in order. A chain runs on
+its own between stops and waits for a person at every decision." (the
+merged runtime's own lede, quoted). The invariant that keeps the two
+machines one: **a chain of one IS a V2 run** (0070) — the single-run case
+is the chain's degenerate form, never a separate thing.
+_Provenance_: adopted (Nordize's chain runtime, 2026-08-28 merge —
+definition quoted verbatim, per the borrow-or-coin rule applied to an
+in-team source)
+_Realization_: `run_chains` (0065) · `chain-*.ts` · `/chains`
+
+**Stop**:
+Where the chain's machine halts because a person owes a decision — the V2
+machine's counterpart of the Factory's gate (FACTORY.md §17: "stops rather
+than gates"). The walk decides WHETHER a person is owed a stop; "a walk
+that stopped BEFORE would hand somebody a decision" not yet ready to make.
+_Provenance_: adopted (same source); §17 had half-adopted it since
+2026-08-09
+_Collision_: **gate** — the documents machine's eight human gates, opened
+by a person against `run_gates` (the cage with no escape clause). A gate
+is AUTHORITY enforced by a table; a stop is a HALT owed to a person. The
+merge's S1–S4 borrowed "stop" for its own halts — same sense, other scale.
+_Avoid_: pause, block (a stop is owed and expected; a block is an
+impediment)
+
+**Walk**:
+What a chain does between stops: the pure decision of WHICH station runs
+next and WHETHER a person is owed a stop afterwards — kept importless in
+`chain-walk.ts` because "a test that costs money is a test nobody runs
+twice."
+_Provenance_: adopted (same source)
+_Collision_: the racing/RPG registers hold **track walk** (pre-drive
+calibration) and the G1 **walks** (a human exercising a surface). The
+chain's walk is the MACHINE moving; the others are a PERSON looking. The
+sentence disambiguates; the bare word near "chain" means the machine's.
+
+**Obligation**:
+What the request obliges, **quoted verbatim from the prompt** — station
+0's paid extraction, which becomes the closing report's checklist: *which
+of the things asked for did this chain actually reach?* The discipline in
+one line, his voice kept: **"A finished line is not a delivered
+obligation."** — never-claim-completion, stated from the runtime's side.
+_Provenance_: adopted (same source); the verbatim-or-refused rule is
+0048/0065's
+_Avoid_: requirement (v2-requirements' artifact — same discipline,
+different object: a requirement traces a clause; an obligation traces the
+PROMPT)
 
 **Concord**:
 Long form: the conceptual visual coordination formula. A dynamic page's
@@ -496,7 +649,11 @@ a caught defect. Map and math are derived **ad hoc per page type**; what
 generalizes is the obligation to have them. The review pointer — *"have you
 checked concord?"* — means: reconstruct the concept map the arrangement
 claims, check it against the real one, then trace every element to the
-computation. One-shot pages exempt.
+computation. Numeric concord applies to pages that re-render; conceptual
+concord applies wherever a visual algebra exists — every figure-bearing
+page, one-shot included. (The one-shot exemption was Concord's birthplace
+boundary, drawn at the Move Board; the landed Chain Rehearsal page broke
+the class on a one-shot page, 2026-08-28, and the exemption fell with it.)
 _Provenance_: coined 2026-08-27 (Anak's coordination formula + the
 "conceptual" sharpening; invariants from four Move Board defects + the
 cockpit's independent convergence; the word chosen for "agreement of parts")
@@ -506,6 +663,193 @@ tripwire #82
 _Avoid_: coherence, consistency, sync (ambient meanings would blur the
 two-layer audit); framework, design system (imply centralized formulas —
 this is a stance, not machinery)
+
+**Visual algebra**:
+The encoding system a page declares before drawing: a small set of visual
+encodings (colors, strokes, dash patterns) mapped to meaning-classes, under
+one balance — the mark side and the meaning side of the page form an
+equation. A meaning-class wears exactly one encoding; an encoding carries
+exactly one meaning-class; every mark is redeemable against the declared
+map, so nothing stands unaccounted on either side. The legend is the
+algebra's published form — publishing it is what turns styling into a
+contract — and conceptual concord is the audit of marks against it. It
+exists the moment any encoding is used; the only choice is declared or
+improvised. Not numeric: quantity belongs to numeric concord, a separate
+equation (displayed quantity ↔ computed fact) owed only by pages that
+project numbers.
+_Provenance_: coined 2026-08-28 (Anak, after the third legend/mark
+disagreement of its class — the landed Chain Rehearsal page wore one defect
+family in two colors and a held control in the defect color). "Algebra" in
+its root sense — al-jabr, the restoration that balances an equation's two
+sides: here the marks drawn and the meanings declared. An algebra OVER the
+visual grammar: the grammar supplies what can be drawn; the algebra is the
+balance imposed on what the page actually draws.
+_Tradition_: grammar of graphics — Wilkinson's scales ("a function that
+maps a set of data values to a set of aesthetic values"), Bertin's visual
+variables.
+_Where we depart_: the domain is meaning-classes (defect, held control,
+reference truth), not data values; the laws are bidirectional uniqueness
+plus closure; the map is a reader-facing contract, not an internal
+rendering step.
+_Collision_: Concord — the algebra is the OBJECT; conceptual concord is the
+AUDIT against it. Evidence grammar chooses which diagram fires; the algebra
+governs the marks inside any of them.
+_Avoid_: palette, color scheme (aesthetics without laws); legend (the
+rendered artifact, not the system)
+
+**One door** carries two altitudes, both canonical: ADR-0006's (one
+caller-agnostic module, many transports — the API's shape) and the skill
+front door's (`/work-graph`, `/semantic-alignment`: a bare invocation
+carries a situation, a planner routes it to modes — the caller never needs
+interior knowledge). Both inherit the same core: nothing bypasses the
+module, and the door does not require the caller to know the interior.
+
+**Held · Finding (H·n / F·n)**:
+The two classes a walk report sorts its observations into. **Held**: a
+control, link, or behavior that worked as designed when exercised — a
+conformity observation, never a promise. **Finding**: a defect or gap the
+walk exposed — a nonconformity, filed where rulings can land on it.
+Numbered per report (H1…, F1…) so any surface — page, issue, comment —
+cites one by key; a surface using the prefixes defines them where they
+first appear.
+_Provenance_: narrowed borrow from auditing — ISO 19011's audit findings
+("results of the evaluation of the collected audit evidence against audit
+criteria… can indicate conformity or nonconformity"). We split the word:
+"finding" keeps only nonconformity; conformity takes "held" (the
+engineer's "the control held").
+_Realization_: the chain rehearsal's ledger (H1–H7 · F1–F12,
+`~/.claude/cockpit/rehearsal/findings.md`), Nordize/karant#87, the
+rehearsal and Night Shift pages' legends.
+_Collision_: Verdict — taken by intake's four-way classification; a walk
+observation is never a "verdict". Defect records (`defect-checks`) are the
+product's client-corpus objects, not walk observations. `buildability.ts`
+already uses "finding" in exactly this narrowed sense.
+_Avoid_: verdict (taken), issue (the tracker word), pass/fail (a walk is
+not a test suite)
+
+**Out-of-band**:
+A fact that reaches the system through a channel it cannot observe —
+typically one human relaying another ("Nordize told me he finished #84"),
+or a change in a world the agent has no credential for ("I added credit").
+An out-of-band arrival enters as a **claim, never a fact**: it is verified
+against in-band evidence (the tracker, the rows, a command) before
+anything builds on it, and the verification is reported with the evidence
+named. Recurring out-of-band traffic is a standing signal to build the
+channel in-band — the relay is a bridge, not an architecture.
+_Provenance_: narrowed borrow from telecommunications — out-of-band
+signaling, "transmitted over a channel separate from that used for the
+primary data" (the SS7 tradition; security's out-of-band management is
+the same idea).
+_Where we depart_: the tradition names only the channel; we attach the
+epistemics — claim-not-fact on arrival, verify-then-build, and the
+in-banding pressure. Distrust is not the point; verification is —
+out-of-band facts are often true and vital.
+_Realization_: the Nordize relay of #84/#85 (2026-08-28 — verified against
+the issues' own comments before anything moved), the OpenRouter top-up
+(verified by resuming the walk). The standing instance of in-banding
+pressure: getting Nordize onto the work-graph.
+_Avoid_: hearsay (imports legal dismissiveness), side-channel (a security
+term for LEAKS — an out-of-band channel is legitimate), offline (means
+something else entirely)
+
+**Proof-shaped note** *(captured open, 2026-08-29 — the form is not yet
+standardized; no rule binds it; this entry exists to keep the loop open)*:
+A judgment recorded with its derivation visible — claim · grounds (the
+rows, commands, or quotes it rests on) · qualifier (how strongly it is
+held: CONFIRMED, PLAUSIBLE, undecidable) · open obligations (what would
+settle it, named) — so that a later reasoning agent, possibly a smarter
+one, can re-open and re-derive it instead of re-trusting it. The structure
+buys substitutability of reasoners: verification is cheaper than
+generation, but only if the derivation was recorded.
+_Provenance_: Anak, 2026-08-29, from the proof/narrative continuum
+discussion — mathematical proof as the exact-balance limit, narrative
+persuasion as the observer-weighted continuum.
+_Tradition_: Toulmin's argument model (claim · grounds · warrant ·
+qualifier · rebuttal); proof-carrying code (Necula) for the cheap-verifier
+asymmetry.
+_Realization (proto-instances)_: the findings ledger's F-entries (each
+names its rows); PENDING chips turned only by commands; F8's open lemma
+("candidate causes a/b, the disambiguating log does not exist");
+PLAUSIBLE/CONFIRMED verdicts; recorded ambiguity.
+_Avoid_: proof (claims machine-checkability this does not have)
+
+**Narrative borrow** *(captured open, 2026-08-29 — same status)*:
+An analogy used as a load-bearing abstraction: it transmits structure by
+recruiting the reader's existing knowledge rather than stating the
+structure — which is why it aligns two reasoning agents cheaply, and why
+it fails precisely: the UNMAPPED parts of the source complete themselves
+into the target anyway. A load-bearing analogy therefore owes
+`_Where we depart_` exactly as a borrowed word does.
+_Tradition_: Gentner's structure-mapping (analogy maps relations, not
+attributes).
+_Realization_: the racing and RPG registers (the two-registers rule is
+this entry's existing enforcement), al-jabr, out-of-band.
+_Avoid_: metaphor (decorative connotation; these are instruments)
+
+**Captured open**:
+An entry admitted to this file BEFORE its concept is finished, marked so
+in its first line, to install a standing bias: this file loads every
+session, so an open-marked entry is an open loop the next reasoning pass
+carries whether it chose to or not. The status line is mandatory and
+honest — what exists is named, what does not is stated; closing the loop
+(standardizing, binding a rule) is a later, separate act.
+_Provenance_: narrowed borrow from psychology — the Zeigarnik effect
+(Zeigarnik 1927: interrupted tasks are retained better than completed
+ones). We narrow by making the retention MECHANICAL: the "memory" is
+literal context injection at session start, not human recall.
+_Collision_: Tripwire — the tracker-tier open loop (an armed condition
+filed as an issue); captured-open is the glossary tier of the same move.
+_Realization_: Proof-shaped note and Narrative borrow, above — both
+admitted this way, self-instancing.
+_Avoid_: draft (implies unfinished WRITING; the writing is finished, the
+concept is open), placeholder (implies nothing is there)
+
+**Priming**:
+The deliberate configuration of the state a reasoning agent's thinking
+operates in, by installing priors: the persistent half is this file
+(re-injected every session — each accepted entry is a durable write to the
+agent's operating state), the transient half is the conversation. The
+highest-leverage primes are theory citations — a name like "Toulmin" or
+"structure-mapping" imports an entire pre-verified structure at the cost
+of two words — and the practice this file embodies is priming engineering:
+curating vocabulary IS configuring the substrate the collaborator thinks
+in.
+_Provenance_: narrowed borrow from cognitive psychology — priming:
+exposure to one stimulus influences the response to a later one, without
+conscious guidance. We narrow twice: the exposure is DELIBERATE and
+DURABLE (a ratified file, not an incident), and the subject is a reasoning
+agent whose "memory" is mechanical context injection. Chosen over "state
+of mind" (vague, mood-flavored) at the sponsor's naming gate, 2026-08-29.
+_Collision_: Captured open and Narrative borrow are priming INSTRUMENTS —
+the open-loop prime and the analogy prime; this entry is the genus of the
+mechanism. Out-of-band's epistemics govern what may become a prime:
+claims verify before they configure anything.
+_Where we depart (from LLM-discourse "priming")_: not per-request
+prompting — a prompt primes one exchange; this is the standing,
+version-controlled state that every exchange begins from.
+_Realization_: CONTEXT.md itself; every _Tradition_ line; the three
+captured-open loops of 2026-08-29.
+_Avoid_: state of mind (the rejected name), prompting (per-request, not
+standing), context (fatally overloaded here)
+
+**Maturity ladder**:
+Implementations of one thing arranged by rung — for a workflow: text
+(prompt-driven; flexible, unpredictable) < code (semantics pinned by
+syntax; testable) < code + infra (enforced by tables, gates, schedulers) —
+where climbing is licensed by PROVEN STILLNESS, never by ambition:
+promotion fires on a tripwire over measurable stability (#88 is the
+template), and the ladder keeps a demotion edge — an implementation that
+keeps needing exceptions steps back down and re-observes. The genus earned
+its term by its own rule: five rungs-climbs in one day, each an instance.
+_Provenance_: Anak, 2026-08-28/29, generalizing the DSL question ("keep
+the workflow implementation semantic within the expressible syntax").
+_Realization_: workflows (skills → DSL → chain runtime; #86); tripwire
+evaluation (memory → predicates → render cadence; #89); storage
+durability (docs/agents/storage.md §2b); condition classes (#89); and
+abstraction itself (instances → terms → laws — this file's whole practice).
+_Avoid_: levels (no promotion discipline implied), tech-debt framing (the
+lower rungs are not debt — text is the CORRECT rung for a still-moving
+workflow)
 
 ## Getting work in
 
@@ -1119,6 +1463,12 @@ an instance of one being posed.
 _Provenance_: coined — the nearest borrowed terms are BPMN's *user task* and the
 workflow literature's *work item*, both of which name assigned work rather than
 a question raised by the machine.
+_Realization (session tier, 2026-08-29)_: the same concept now also runs
+between the agent and the sponsor — every agent reply ends with a
+structured ask (what is needed · options · a recommendation · what is NOT
+needed) or the words "no asks on you", and the Move Board carries the open
+asks as a standing strip. The product's asks table and this practice are
+one concept at two tiers.
 
 **Gate** *(factory sense)*:
 A `run_gates` row — the Factory's authority to advance. The only table in the

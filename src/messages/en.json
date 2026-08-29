@@ -1835,7 +1835,8 @@
     "band": {
       "waiting": "Waiting on you",
       "in_progress": "In progress",
-      "completed": "Completed"
+      "completed": "Completed",
+      "chains": "Chains"
     },
     "noWorkflows": "No workflow has been started against this project yet.",
     "stationOf": "station {n} of {total}",
@@ -1852,7 +1853,9 @@
       "outputNameBad": "That name has a character the folder cannot carry. Letters, digits, dot, dash and underscore only.",
       "modelHeld": "No model is ready for Factory V2: {reason}",
       "submit": "Start"
-    }
+    },
+    "noChains": "No chain has run against this project yet.",
+    "startChain": "Start a chain"
   },
   "thread": {
     "eyebrow": {

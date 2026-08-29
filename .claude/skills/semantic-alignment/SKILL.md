@@ -1,6 +1,6 @@
 ---
 name: semantic-alignment
-description: Keep concepts, words, and usage in agreement — the shared vocabulary in CONTEXT.md and the prose that uses it. Use when a term is being defined, renamed, or challenged, when prose contradicts the glossary, when a borrowed word needs its tradition and departure stated, or when any work is about to introduce vocabulary the glossary does not hold. (Alignment of vocabulary — not the AI-safety sense.)
+description: Keep concepts, words, and usage in agreement — the glossary in CONTEXT.md and the prose that uses it. Use when a term is being defined, renamed, or challenged, when prose contradicts the glossary, when a borrowed word needs its tradition and departure stated, or when any work is about to introduce vocabulary the glossary does not hold. (Alignment of vocabulary — not the AI-safety sense.)
 ---
 
 # Semantic alignment
@@ -33,6 +33,38 @@ are `docs/agents/storage.md` §1–2, reached through `/shelve`.
 Like `/shelve`, this is the reference implementation of a Karant line that does
 not exist yet. Its stations are named so promotion to the DSL is a
 transcription. Walk them in order; skip none; say which you are at.
+
+## The planner — always run this first
+
+One door (CONTEXT.md: the skill-front-door altitude): a bare invocation
+carries a situation, not a mode — the human's transport. An explicit mode is
+the agent's transport; it skips detection but still prints. Detect before
+walking:
+
+- a concept described the long way, no word for it → **define**
+- "wrong word is canonical", a name that grates → **rename**
+- prose or a person's usage contradicts an entry, or an entry contradicts
+  observed behavior → **reconcile**
+- a smell with no term in hand ("read this section for drift") → **audit**
+- "where's the boundary between X and Y" → **stress**
+
+**Close over the rules**: reconcile before define when both fire on the same
+ground (settle what the old entry means before the new one lands beside it);
+rename appends its sweep; modes on the SAME term chain in sequence — the
+stations share one perceive. Independent terms are separate plans, run one
+after another, never interleaved: parallel walks on adjacent glossary ground
+race the same file, and vocabulary modes are almost never truly independent.
+
+**Print the plan as one line before station 1** — e.g. `plan:
+reconcile(Concord scope) → define(visual algebra) → shared stations 6–9`.
+Station 8 stays ONE gate for the whole plan: every entry the plan produced,
+shown together. **Log the plan's reception**: a veto or corrected mode at
+the gate is a misroute — a failure case for improving the detection triggers
+above. Bare usage is the designed path, not a defect; the misroute is the
+signal.
+
+Done when: the printed plan names every mode that will run, in order, before
+any station has walked.
 
 ## Modes
 
@@ -95,7 +127,7 @@ saying what it IS. Markers after.
 - **spread** — the new word appears in no other entry's `_Avoid_` list, and its
   own `_Avoid_` names the words it displaces
 
-**8 · confirm** — a shared vocabulary changes by agreement. Show the entry and
+**8 · confirm** — a shared language changes by agreement. Show the entry and
 the three verify results, and let a person accept it. This station is a **Human
 Gate**; do not answer it yourself.
 
