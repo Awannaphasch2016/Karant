@@ -283,3 +283,14 @@ to its original job — the races, G_n + G_n+1 only (bounded by the
 guard's math), G1 Σ3.1d concord-declared against the Trajectory stack,
 G2 ghost with known queue ≈2.75d rough + spill ≤1.5 dashed. Sponsor felt
 mark ("micro steering costly") noted as the run's why: guards over skims.
+
+## run 21 · 2026-08-30 07:05 BKK · sponsor: "merge them"
+Run 20's races strip retired after one run — the sponsor caught it
+inventing a second visual language (aggregate lanes) for information the
+ORIGINAL Horizon row-form expressed better, and LOSING per-task estimates
++ priority order in the trade. The Horizon is rows again: G1 block (six
+tasks, burn order, estimates, banked flag, who-releases chips) + G2 ghost
+block (three known items + dashed spill row, pace uncomputed). Σ headers
+concord-declared against the Trajectory stack. Lesson for the grammar:
+expressibility cuts BOTH ways — a new mark class must be refused when an
+existing form already expresses the information with more detail.
