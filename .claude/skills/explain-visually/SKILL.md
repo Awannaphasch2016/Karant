@@ -142,7 +142,12 @@ work (2026-08-28; terms in CONTEXT.md — Evidence grammar, Merge type,
 Conceptual diff): **the notation a claim's verification natively speaks is a
 property of the claim, not a stylistic choice** — ER for schema, state
 diagrams for lifecycles, C4 for boundaries, sequence diagrams for prove-it
-traces, a running prototype walk-off for experience. Two rules with teeth:
+traces, a running prototype walk-off for experience, and **actor swimlanes
+for future multi-actor coordination** (the coordination view — BPMN/RACI
+tradition; adopted 2026-08-29, "Three Lanes to Monday" Fig 1 the founding
+instance; its checks: every item has a lane, every wait names its waiter,
+every gate its opener — a plan failing any is lying about being
+executable. Sequence narrates the PAST; this narrates the intended). Two rules with teeth:
 **detection chooses, never intuition** — cheap passes over the material say
 which viewpoints fired, and only fired viewpoints earn a diagram (intuition
 choosing viewpoints is the mislabeling danger one level up); and **when a gap

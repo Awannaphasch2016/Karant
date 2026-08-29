@@ -38,6 +38,7 @@ rather than resolved quietly.
 | [own-repo-access.md](own-repo-access.md) | Pushing to my own repos from a workspace opened on someone else's — the grant is the unit, not the account; the three-rung provisioning ladder; and why a credential canary must write |
 | [secrets.md](secrets.md) | Doppler is the source of environment and secrets — no `.env.local`; the 24-script `--env-file` migration it requires |
 | [self-describing-references.md](self-describing-references.md) | Never make the reader resolve a reference — name options, spell out counts, and link anything that lives off the page |
+| [asks-on-you.md](asks-on-you.md) | Every reply ends with a structured ask block or the words "no asks on you"; the Move Board carries the open asks as a standing strip |
 
 ## Changing one
 

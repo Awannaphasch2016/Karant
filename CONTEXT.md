@@ -763,6 +763,25 @@ captured-open loops of 2026-08-29.
 _Avoid_: state of mind (the rejected name), prompting (per-request, not
 standing), context (fatally overloaded here)
 
+**Maturity ladder**:
+Implementations of one thing arranged by rung — for a workflow: text
+(prompt-driven; flexible, unpredictable) < code (semantics pinned by
+syntax; testable) < code + infra (enforced by tables, gates, schedulers) —
+where climbing is licensed by PROVEN STILLNESS, never by ambition:
+promotion fires on a tripwire over measurable stability (#88 is the
+template), and the ladder keeps a demotion edge — an implementation that
+keeps needing exceptions steps back down and re-observes. The genus earned
+its term by its own rule: five rungs-climbs in one day, each an instance.
+_Provenance_: Anak, 2026-08-28/29, generalizing the DSL question ("keep
+the workflow implementation semantic within the expressible syntax").
+_Realization_: workflows (skills → DSL → chain runtime; #86); tripwire
+evaluation (memory → predicates → render cadence; #89); storage
+durability (docs/agents/storage.md §2b); condition classes (#89); and
+abstraction itself (instances → terms → laws — this file's whole practice).
+_Avoid_: levels (no promotion discipline implied), tech-debt framing (the
+lower rungs are not debt — text is the CORRECT rung for a still-moving
+workflow)
+
 ## Getting work in
 
 **Intake**:
@@ -1375,6 +1394,12 @@ an instance of one being posed.
 _Provenance_: coined — the nearest borrowed terms are BPMN's *user task* and the
 workflow literature's *work item*, both of which name assigned work rather than
 a question raised by the machine.
+_Realization (session tier, 2026-08-29)_: the same concept now also runs
+between the agent and the sponsor — every agent reply ends with a
+structured ask (what is needed · options · a recommendation · what is NOT
+needed) or the words "no asks on you", and the Move Board carries the open
+asks as a standing strip. The product's asks table and this practice are
+one concept at two tiers.
 
 **Gate** *(factory sense)*:
 A `run_gates` row — the Factory's authority to advance. The only table in the
