@@ -192,3 +192,22 @@ demo. Residual sweep 0.1d = the merge-page chip truth-up, unclaimed since
 run 11 (fourth offer). Ops-log row owed as before; mirror carries run 14.
 No tracker writes.
 top: your walk → the demo. The agent's lane is empty until either produces.
+
+## run 15 · 2026-08-29 17:15 BKK · session, restate-confirmed
+lens: "regenerate for accurate state; prioritize toward a higher-quality
+demo" — the sponsor ruled DEMO-READY at the GIT bench, closing the
+prototype ladder (UI finished · badge chain through the UI · GIT Conf
+chain done 3/3 at $0.39; app runs in a sandbox; ISO/IEC-26514 doc with
+corpus-citing traceability). G1 de-risked to calendar (required ≈ 0.1d,
+the demo event); slack 2.60d (2.70 − 0.1), tick 0.04, fourth consecutive
+fall. G2 PROPOSED: same demo at prototype-grade quality, due date awaiting
+the sponsor (proposed Fri 2026-09-05). Constraint flips to ⚡ the G2
+quality spine: F8 (handoff — evidence doubled today: ARCHITECTURES
+diverged on the GIT run) → build-fix class → F1/F11 concord → F10 →
+#91 remainder. At the confirm gate: the agent-coordination charter (the
+car stays with the human; star/implementor-verifier — instance one:
+today's walk-driving) and the public ui/91-consolidation branch for
+Nordize. FOURTH ahead-actual banked (the whole ladder ran inside one
+afternoon). Ops-log row owed as ever; mirror carries run 15. No tracker
+writes this invocation.
+top: your G2 due-date word + the two confirms → then the F8 fix opens.
