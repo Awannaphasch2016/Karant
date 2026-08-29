@@ -17,7 +17,9 @@
     "chains": "เชน",
     "mcp": "การเชื่อมต่อภายนอก",
     "factory": "โรงงาน",
-    "factoryV2": "Factory V2"
+    "factoryV2": "Factory V2",
+    "groupWork": "งาน",
+    "groupSettings": "ตั้งค่าบริษัท"
   },
   "language": {
     "label": "ภาษา",
@@ -1833,7 +1835,8 @@
     "band": {
       "waiting": "รอคุณตัดสินใจ",
       "in_progress": "กำลังดำเนินการ",
-      "completed": "เสร็จสิ้น"
+      "completed": "เสร็จสิ้น",
+      "chains": "เชน"
     },
     "noWorkflows": "ยังไม่มีเวิร์กโฟลว์ใดเริ่มต้นในโครงการนี้",
     "stationOf": "สถานี {n} จาก {total}",
@@ -1850,7 +1853,9 @@
       "outputNameBad": "ชื่อนี้มีอักขระที่ใช้เป็นชื่อโฟลเดอร์ไม่ได้ ใช้ได้เฉพาะตัวอักษร ตัวเลข จุด ขีดกลาง และขีดล่าง",
       "modelHeld": "ยังไม่มีโมเดลที่พร้อมสำหรับ Factory V2: {reason}",
       "submit": "เริ่ม"
-    }
+    },
+    "noChains": "ยังไม่มีเชนที่รันกับโปรเจกต์นี้",
+    "startChain": "เริ่มเชน"
   },
   "thread": {
     "eyebrow": {
