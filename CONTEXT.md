@@ -679,6 +679,58 @@ _Avoid_: hearsay (imports legal dismissiveness), side-channel (a security
 term for LEAKS — an out-of-band channel is legitimate), offline (means
 something else entirely)
 
+**Proof-shaped note** *(captured open, 2026-08-29 — the form is not yet
+standardized; no rule binds it; this entry exists to keep the loop open)*:
+A judgment recorded with its derivation visible — claim · grounds (the
+rows, commands, or quotes it rests on) · qualifier (how strongly it is
+held: CONFIRMED, PLAUSIBLE, undecidable) · open obligations (what would
+settle it, named) — so that a later reasoning agent, possibly a smarter
+one, can re-open and re-derive it instead of re-trusting it. The structure
+buys substitutability of reasoners: verification is cheaper than
+generation, but only if the derivation was recorded.
+_Provenance_: Anak, 2026-08-29, from the proof/narrative continuum
+discussion — mathematical proof as the exact-balance limit, narrative
+persuasion as the observer-weighted continuum.
+_Tradition_: Toulmin's argument model (claim · grounds · warrant ·
+qualifier · rebuttal); proof-carrying code (Necula) for the cheap-verifier
+asymmetry.
+_Realization (proto-instances)_: the findings ledger's F-entries (each
+names its rows); PENDING chips turned only by commands; F8's open lemma
+("candidate causes a/b, the disambiguating log does not exist");
+PLAUSIBLE/CONFIRMED verdicts; recorded ambiguity.
+_Avoid_: proof (claims machine-checkability this does not have)
+
+**Narrative borrow** *(captured open, 2026-08-29 — same status)*:
+An analogy used as a load-bearing abstraction: it transmits structure by
+recruiting the reader's existing knowledge rather than stating the
+structure — which is why it aligns two reasoning agents cheaply, and why
+it fails precisely: the UNMAPPED parts of the source complete themselves
+into the target anyway. A load-bearing analogy therefore owes
+`_Where we depart_` exactly as a borrowed word does.
+_Tradition_: Gentner's structure-mapping (analogy maps relations, not
+attributes).
+_Realization_: the racing and RPG registers (the two-registers rule is
+this entry's existing enforcement), al-jabr, out-of-band.
+_Avoid_: metaphor (decorative connotation; these are instruments)
+
+**Captured open**:
+An entry admitted to this file BEFORE its concept is finished, marked so
+in its first line, to install a standing bias: this file loads every
+session, so an open-marked entry is an open loop the next reasoning pass
+carries whether it chose to or not. The status line is mandatory and
+honest — what exists is named, what does not is stated; closing the loop
+(standardizing, binding a rule) is a later, separate act.
+_Provenance_: narrowed borrow from psychology — the Zeigarnik effect
+(Zeigarnik 1927: interrupted tasks are retained better than completed
+ones). We narrow by making the retention MECHANICAL: the "memory" is
+literal context injection at session start, not human recall.
+_Collision_: Tripwire — the tracker-tier open loop (an armed condition
+filed as an issue); captured-open is the glossary tier of the same move.
+_Realization_: Proof-shaped note and Narrative borrow, above — both
+admitted this way, self-instancing.
+_Avoid_: draft (implies unfinished WRITING; the writing is finished, the
+concept is open), placeholder (implies nothing is there)
+
 ## Getting work in
 
 **Intake**:
