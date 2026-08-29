@@ -176,3 +176,19 @@ supabase intent (run 12's). THIRD ahead-actual banked (the rehearsal).
 Ops-log row owed (OPS_LOG_DB_URL unreachable, same as run 12); this mirror
 carries run 13. No tracker writes from this invocation.
 top: your one confirm pass → the UI walk (your hands) → demo prep (agent).
+
+## run 14 · 2026-08-29 13:44 BKK · session, restate-confirmed
+lens: "where are we at?" — positional; standing G1 confirmed at the gate.
+THE FIRST MANDATORY RENDER: lens.md amended this run (cc6dee0) after the
+sponsor's pit-wall framing ("the board is my todo note") and the arithmetic
+agreed — gauges are time-derived, so a no-change render does not exist; the
+skipped render after 13b had inked slack 2.48 against a read of 2.55.
+Fresh read: 53 open (run 13 stamped 50; +2 = #88/#89, ±1 count drift —
+stamped 53), hygiene clean (13's stale verbs repaired in the batch), PR #90
+open, NO review yet; Vercel preview BLOCKED (optional click, strip item 4).
+Slack 2.55d (2.85 − 0.3), tick 0.11 — third consecutive fall, all by banked
+work. Constraint unchanged: the UI walk (your hands, sheet ready) → Mon
+demo. Residual sweep 0.1d = the merge-page chip truth-up, unclaimed since
+run 11 (fourth offer). Ops-log row owed as before; mirror carries run 14.
+No tracker writes.
+top: your walk → the demo. The agent's lane is empty until either produces.
