@@ -17,9 +17,7 @@
     "chains": "Chains",
     "mcp": "Integrations",
     "factory": "Factory",
-    "factoryV2": "Factory V2",
-    "groupWork": "Work",
-    "groupSettings": "Company settings"
+    "factoryV2": "Factory V2"
   },
   "language": {
     "label": "Language",

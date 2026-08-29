@@ -1,4 +1,3 @@
-// ui-restyle: style decisions deliberately NOT made in the chain merge — his nav as-is; see the ui-restyle Change issue
 "use client";
 
 import Link from "next/link";
@@ -71,6 +70,9 @@ const NAV: NavItem[] = [
     so there is no permission to gate the link on that the database does not
     already enforce. A chain a person cannot see simply is not in the list.
   */
+  // ui-restyle: the one style seam left from the chain merge — the chains entry
+  // sits in Anak's frame with Nordize's placement, per #85's resolution
+  // ("nothing collides — open the PR"); every other style question there is closed.
   { href: "/chains", labelKey: "nav.chains", show: () => true, sprint: "V2" },
   { href: "/asks", labelKey: "nav.asks", show: (p) => p.canAnswerAsks, sprint: "S5" },
   { href: "/usage", labelKey: "nav.usage", show: (p) => p.canSeeCosts, sprint: "S6" },
