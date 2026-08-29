@@ -306,3 +306,12 @@ G_n/G_n+1 race story, only there). Rule extracted for the grammar: the
 no-two-encodings law applies to whole VIEWS, not just marks — one
 concept, one surface. Felt-mark context honored: three steering rounds
 spent on this; the view-level rule is the armor against a fourth.
+
+## run 23 · 2026-08-30 07:45 BKK · sponsor-confirmed fusion (explicit gate, chips)
+The sponsor's own design, confirmed via option chips before any render
+(the run-20/21/22 lesson applied): ONE view — task rows × time, bars
+cascading at comfort 0.75, replacing Horizon rows + Trajectory + pace
+gauges (estate ruling: queue and pace stop paying double rent). G2 =
+illustrative hatched bars per the sponsor's chip pick, invented-positions
+warning kept loud. Grammar table's slope entry replaced by the cascade
+entry. Retired-gauge info preserved as geometry, stated on the chart.
