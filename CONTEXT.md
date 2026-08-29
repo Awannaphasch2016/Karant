@@ -223,6 +223,14 @@ _Avoid_: interruption, cancellation
 A deadline-bearing objective — "demo Tuesday", "receipts curated by Thursday".
 Not necessarily a task; stored as a **milestone** so it survives the
 conversation (a deadline that dies with a session guards nothing).
+A goal revised in scope while keeping its shape takes a VERSIONED
+identity — G1.1, not G2 — so lineage is visible in the name (sponsor's
+convention, 2026-08-29: "version control knows the shape is the same but
+scope is added or revised"). Substrate realization: milestones do not
+version, so the title carries it ("G1.1 · Demo, prototype-grade") and the
+description names the parent. A new letter means a new shape.
+_Tradition (versioning)_: semantic versioning's minor bump — same
+interface, extended scope.
 _Provenance_: narrowed (the ordinary word, restricted to deadline-bearing)
 _Avoid_: task (a goal may span many), deadline (that is the goal's date)
 
@@ -474,6 +482,26 @@ _Realization_: docs/record/deltas/chain-merge/ · the admit.sh design ·
 the `SUMMARY <name> <p>/<t>` contract
 _Avoid_: acceptance criteria (agile's human-judged, user-story sense),
 definition of done
+
+**Changework**:
+Work organized as reviewable Changes rather than task lists: each Change
+carries its deltas (the documents of what moves and why), its admission
+criteria (machine-checkable, written before work), and a landing decision
+a person makes on verdicts. The short name for what has been called
+"Change-driven work decomposition" — coined because the long form kept
+being forgotten, and a name nobody can recall governs nothing.
+_Provenance_: coined (compound of ordinary words; BPM/ITIL searched first —
+their "change management" governs production changes and would import
+approval-board connotations, hence its place in _Avoid_).
+_Realization_: the #78 trial (which keeps ownership of the wider
+vocabulary; its open question — where authoritative Change state lives —
+is unresolved and this entry does not resolve it); the chain merge as the
+first full instance (docs/record/deltas/chain-merge/, admit.sh); #71's
+genus. NO standardized contract or permissions yet — who opens, who
+admits, what a delta must contain are precedent, not rule; said here so
+the entry cannot be read as claiming otherwise.
+_Avoid_: change management (ITIL's production-governance sense), task
+decomposition (loses the review-and-land shape)
 
 **Radio call**:
 A compressed spoken phrase that triggers a defined computation, answered
