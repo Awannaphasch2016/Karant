@@ -211,3 +211,19 @@ Nordize. FOURTH ahead-actual banked (the whole ladder ran inside one
 afternoon). Ops-log row owed as ever; mirror carries run 15. No tracker
 writes this invocation.
 top: your G2 due-date word + the two confirms → then the F8 fix opens.
+
+## run 16 · 2026-08-29 19:26 BKK · session, restate-confirmed
+lens: "side quests first, inside slack, then back to the mains" — the
+planning session's yield inventoried and PRICED. Fresh read: 54 open, G1
+open (Tue). The ladder: ① Changework contract v0 + #90 merge ruling
+(~0.25d) ② line→workflow string sweep (~0.15d, pre-demo: the audience
+reads "line" on screen) ③ UI walk-off on GIT fixtures (~0.3d, decides what
+the demo shows; conversation stop = variant zero) ④ filings batch
+(coordination charter · #86 plan-grammar constraint · G1.1 milestone ·
+optional captures, ~0.1d) ⑤ chip truth-up (~0.1d, 5th offer). Total
+≈0.8–1.0d inside ≈2.6d slack — all fit, ≥1.5d spare. Excluded, named: the
+semantic-register audit (own vocabulary Change, post-demo) · the undecided
+desk · armed tripwires. G2→G1.1 rename adopted (versioned-goal
+convention). Constraint: the sponsor's release word ("file charters").
+Mirror carries run 16; ops-log row owed. No tracker writes.
+top: your release word → the ladder in order → Tue demo → F8.
