@@ -294,3 +294,15 @@ block (three known items + dashed spill row, pace uncomputed). Σ headers
 concord-declared against the Trajectory stack. Lesson for the grammar:
 expressibility cuts BOTH ways — a new mark class must be refused when an
 existing form already expresses the information with more detail.
+
+## run 22 · 2026-08-30 07:30 BKK · alignment repair
+Two rounds of misreads (20: races lanes; 21: races-as-rows) both made the
+same error, finally named by the sponsor at an explicit alignment stop:
+the Horizon kept wearing PACE clothing that duplicated the Trajectory.
+The division, now law: Horizon = the QUEUE ("G1, real" style — tasks,
+estimates, order, whose move; G2 items as plain rows tagged undated) ·
+Trajectory = the PACE (push, wedges, spill, ghost, guard — the whole
+G_n/G_n+1 race story, only there). Rule extracted for the grammar: the
+no-two-encodings law applies to whole VIEWS, not just marks — one
+concept, one surface. Felt-mark context honored: three steering rounds
+spent on this; the view-level rule is the armor against a fourth.
