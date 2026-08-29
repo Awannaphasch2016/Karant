@@ -89,8 +89,16 @@ recovered thread is offered below the slice, never merged into it unasked.
    spine's head, or evidence the constraint was not identified.
    Below the slice, one line naming what the
    lens EXCLUDED and that it still exists — a slice is a view, not the graph.
-6. **Render the Move Board** (when the person wants it visual, or asked
-   once for this session): the answer as Eisenhower quadrants — importance
+6. **Render the Move Board — EVERY lens run, no judgment call** (amended
+   2026-08-29: the board is the sponsor's pit-wall todo note, and a glance
+   surface has one contract — current whenever looked at. A "no-change
+   render" does not exist by construction: the gauges are TIME-DERIVED, so
+   every read changes the display — the skipped render of run 13's follow-up
+   left slack inked at 2.48d while the read said 2.55d. Same URL always —
+   republish in place; history lives in the log block, lens-runs.md and the
+   ops log, never in page proliferation. The stamp IS the freshness
+   contract: board stamp = last read. Light-delta renders stay cheap —
+   stamp + gauges + whatever moved): the answer as Eisenhower quadrants — importance
    (y) = the confirmed lens, urgency (x) = the graph's blocker chains,
    readiness and deadlines. Cells in this graph's vocabulary: *your move
    now* · *next, sequenced* · *delegate — ready-for-agent is Eisenhower's
