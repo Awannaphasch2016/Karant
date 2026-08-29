@@ -260,3 +260,13 @@ stretch, O+KR description with dissolve + guard rail. Board: one lineage
 share deadline · unratified dates stay out of instruments (the Friday
 defect, named) · scoring pass at stretch deadlines. Next: walk-off word →
 F8 branch work begins.
+
+## run 19 · 2026-08-30 06:10 BKK · sponsor: "regenerate with real info"
+The trajectory Horizon joined the board (from the 🌅 vision demo, live
+read): segmented task stack (event 0.1 · F8+bench 1.25 · walk-off 0.5 ·
+three dissolve-candidates), comfort line 0.75 PROVISIONAL, per-task ETA
+dots (F8 Tue ~01:00 — before the demo at plain comfort), push wedges core
+×1.14 / full ×1.91, spill→G2 ghost, guard quiet with reason. Pace panel
+rescaled 0–1.5 d/d + comfort marker; concord declared both directions.
+Fresh read: 55 open, both milestones Tue, hygiene clean. Awaiting: comfort
+number · walk-off word · #90 ratification.
