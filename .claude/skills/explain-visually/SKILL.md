@@ -42,7 +42,14 @@ job this skill does not do — those go through `preferences/diagrams.md` and
 
    Serif display headings, system sans body, mono for code and skill names.
 
-4. **Author the page.** Lead with the verdict — the first block answers the
+4. **Author the page.** **Write for a reader with no prior from any
+   conversation** (the audience rule, relocated here from before-after
+   2026-08-29 — this is the general home; page-producing skills inherit it):
+   the page's own prose carries all the context it needs — session shorthand
+   is banned, every label prefix or codename is defined where it first
+   appears, and the subject is stated plainly before any figure. A page only
+   its author's conversation can decode is not delivered.
+   Lead with the verdict — the first block answers the
    question the user brought. Each section: kicker, heading, prose that earns
    the figure, then the figure. **One figure, one claim**, and the figcaption
    states that claim in a sentence. Draw every figure as hand-authored inline

@@ -90,19 +90,19 @@ below the visual floor when a ruling is being asked.
    whom, or state plainly that it needs none. A delta surface that does not
    end in its decision is a report, and reports were not the request.
 
-**The cold-reader rule, binding on every page** (sponsor, 2026-08-28 — the
-landed Chain Rehearsal page opened with "the word was given, the walk ran",
-legible only to someone who was in the room): a before → X → after page
-must STATE THE X — who did what, to what, when, at what cost — in plain
-language before any figure; never assume the reader watched the work.
-And the decision block names the **comment surface**: which topics are
-settled, and which ones the reader's judgment is invited on — "no ruling
-owed" without that list reads as "nothing for you here", which shuts out
-the reader the page exists for.
-A page using label prefixes (H·n, F·n — CONTEXT.md: Held · Finding — or
-any other key) defines them where they first appear: a key the reader must
-ask about is a cold-reader failure (the "what is F prefix?" catch,
-2026-08-28).
+**The cold-reader rule, the change-specific half** (sponsor, 2026-08-28 —
+the landed Chain Rehearsal page opened with "the word was given, the walk
+ran", legible only to someone who was in the room). The GENERAL half —
+assume no prior, define labels at first use, state the subject before any
+figure — lives in `explain-visually`'s authoring step (relocated
+2026-08-29, when a coverage hole was found: the rule bound only this
+skill's pages). What stays here is what only a delta surface owes:
+a before → X → after page must STATE THE X — who did what, to what, when,
+at what cost — in plain language before any figure; and the decision block
+names the **comment surface**: which topics are settled, and which ones
+the reader's judgment is invited on — "no ruling owed" without that list
+reads as "nothing for you here", which shuts out the reader the page
+exists for.
 
 ## Not this skill's job
 
