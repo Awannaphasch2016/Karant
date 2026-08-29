@@ -248,3 +248,15 @@ patched prose while gauges kept run-15 numbers, violating the panel's own
 declared 0–1 scale, two ticks). (2) fuel's ↔ arrow undeclared — replaced
 with a measurement bracket ⊢free 1.12d⊣. (3) run-over-run delta illegible —
 standing "Δ since run N-1" strip added. Rule armored into lens.md.
+
+## run 18 · 2026-08-30 05:44 BKK · sponsor-accepted goal model
+All seven Tier-A vocabulary items accepted and landed (Goal O+KR amendment
+superseding the 08-29 versioning note · Banked · Dissolve · Delivery pin ·
+Slack chain-aware · Plan grammar captured-open · Karant identity
+statement). "Fix the goals" executed: milestone 2 redated Fri→TUE, retitled
+stretch, O+KR description with dissolve + guard rail. Board: one lineage
+(v1.0 banked, pin Tue · v1.1 stretch), committed tick 0.046, stretch tick
+0.85 DASHED-aspirational, fuel 2.08/free 1.08. lens.md armored: versions
+share deadline · unratified dates stay out of instruments (the Friday
+defect, named) · scoring pass at stretch deadlines. Next: walk-off word →
+F8 branch work begins.

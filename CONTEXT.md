@@ -225,23 +225,76 @@ _Avoid_: interruption, cancellation
 A deadline-bearing objective — "demo Tuesday", "receipts curated by Thursday".
 Not necessarily a task; stored as a **milestone** so it survives the
 conversation (a deadline that dies with a session guards nothing).
-A goal revised in scope while keeping its shape takes a VERSIONED
-identity — G1.1, not G2 — so lineage is visible in the name (sponsor's
-convention, 2026-08-29: "version control knows the shape is the same but
-scope is added or revised"). Substrate realization: milestones do not
-version, so the title carries it ("G1.1 · Demo, prototype-grade") and the
-description names the parent. A new letter means a new shape.
-_Tradition (versioning)_: semantic versioning's minor bump — same
-interface, extended scope.
+Amended 2026-08-30, superseding the 2026-08-29 versioning note (which
+let a version carry its own date): a goal takes the O+KR SHAPE — the
+objective names the ambition; its key results are measurable outcomes,
+each naming the command or check that proves it ("what is true after",
+never "what was done"). VERSIONS SHARE THEIR GOAL'S DEADLINE: G1.N is the
+same goal, same date, scope pushed higher with time already won — the
+sponsor's racing image: ahead in this race, push for the record; never in
+a way that costs the next race (the guard rail: stretch work may not
+damage the next goal's starting condition). A version that misses
+DISSOLVES (see Dissolve); its committed core, once BANKED, keeps its
+DELIVERY PIN. A lineage renders as ONE goal on every surface; a new
+letter means a new shape and a new date.
+_Tradition_: OKR (Grove; Doerr's formula — "I will [Objective] as
+measured by [Key Results]"), committed-vs-aspirational split included.
+_Where we depart_: no cadence, no cascading, no grading ritual —
+single-owner phase; and the guard rail is ours, absent from OKR practice.
+_Realization_: milestones cannot version — the title carries it; the
+G1.1 milestone's Friday date contradicted this entry for one day and was
+corrected 2026-08-30 in the same change that landed it.
 _Provenance_: narrowed (the ordinary word, restricted to deadline-bearing)
 _Avoid_: task (a goal may span many), deadline (that is the goal's date)
+
+**Banked**:
+A goal (or version) whose work is finished ahead of its date but not yet
+delivered — it leaves the work queue and stays on the Horizon wearing its
+delivery pin, because finished-but-undelivered proves nothing to the
+client ("reviewed is not runs", applied to goals).
+_Provenance_: coined (ordinary word narrowed — winnings secured but not
+yet paid out).
+_Realization_: G1 v1.0, banked 2026-08-29, delivery pin Tue 2026-09-01.
+_Avoid_: done/closed (those mean delivered), finished (ambiguous between
+work and proof)
+
+**Dissolve**:
+What a missed stretch version does at its deadline: it stops being a
+goal; its unfinished key results are SCORED (0.0–1.0, OKR-style) and
+returned to the pool as tasks carrying their scores, for the next goal to
+re-prioritize on merit — never automatic carry-over, never sunk-cost
+inheritance. Dissolution must leave the pool clean: damage is
+disqualified from stretch work before it can be inherited.
+_Tradition_: Scrum's timebox rule — an item that does not meet the
+Definition of Done "returns to the Product Backlog for future
+consideration".
+_Where we depart_: returned items carry their attainment scores; and the
+no-damage guard rail is constitutive, not etiquette.
+_Realization_: the planned Tuesday scoring of G1 v1.1.
+_Avoid_: cancel (implies the work was wrong), rollover (implies automatic
+inheritance)
+
+**Delivery pin**:
+A dated obligation inside a goal lineage: the moment banked scope is
+shown to its audience. Not a goal and never an anchor — it holds only its
+event work, and it survives version bumps unmoved.
+_Provenance_: coined (a pin on the timeline, holding one act).
+_Realization_: Tue 2026-09-01 10:00 BKK — G1 v1.0's demo.
+_Avoid_: deadline (that is the goal's), milestone (the substrate word)
 
 **Slack**:
 Time until a goal's line minus estimated remaining work on its chain,
 blockers included. While slack > buffer, leverage rules and nothing
 interrupts; at slack ≤ buffer the goal's chain becomes the constraint and the
 agent says so in wrap-up terms, with a resumption plan.
-_Provenance_: borrowed (Critical Chain / scheduling — buffer management)
+Amended 2026-08-30: computed CHAIN-AWARE over the goal queue — for goal
+k, time-to-k minus remaining work of goals 1..k sequenced; the anchor is
+the minimum-slack goal. Versions do not touch this arithmetic (same date,
+one lineage); an undated future goal renders as a visible, uncomputed
+ghost — absent and zero stay different facts.
+_Provenance_: borrowed (Critical Chain / scheduling — buffer management;
+the amendment extends the same tradition: buffers over the project chain,
+not per task)
 _Avoid_: margin, headroom
 
 **Velocity factor**:
@@ -534,6 +587,24 @@ the visual-algebra law, the cold-reader rule, the mandatory render — each
 a conversation-catch that became charter text within hours.
 _Avoid_: hardening (wrong threat model), document/record (a record is
 dated history; armor is rule-shaped)
+
+**Plan grammar** *(captured-open — instances exist, nothing built; the
+tug points at #86)*:
+The one composition grammar plans are written in at two tiers — product
+chains (plan_lines + stops) and skill planners (mode(subject) → …, one
+gate) — currently two notations of one unwritten shape. Owed to #86's
+firing; this entry exists so the loop stays open, not to design it early.
+_Realization_: the chain runtime; both skill planners' plan-lines; the
+#86 constraint comment (2026-08-29).
+
+**Karant (identity statement)**:
+Karant is workflow-runtime infrastructure for HITL workflow creation.
+One sentence, held here because register decisions hang from it: the
+founding "software factory" analogy predates this identity, and every
+factory-register word is audited against this line (the line→workflow
+sweep was instance one). Product vocabulary stays owned by
+PHASE-1/FACTORY.md — this entry is the root, not a restatement.
+_Provenance_: the sponsor's own phrasing, 2026-08-29.
 
 **Radio call**:
 A compressed spoken phrase that triggers a defined computation, answered

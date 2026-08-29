@@ -262,3 +262,20 @@ see G1"), plus an undeclared ↔ glyph in the fuel row. Three obligations:
 no legend meaning is a defect (visual algebra); (3) the board opens with a
 "Δ since run N-1" strip, because a stable layout hides real turnover from a
 skimming reader — the shape staying similar must never mean nothing changed.
+
+## Goal semantics (armored 2026-08-30, from the sponsor's goal-model rulings)
+
+- **Versions share their goal's deadline** (CONTEXT.md: Goal). A lineage
+  renders as ONE goal — anchor and instruments read the latest version;
+  banked scope keeps a DELIVERY PIN on the timeline. Never render two
+  versions as two goals (the run-17 defect).
+- **Slack is chain-aware over the goal queue** (CONTEXT.md: Slack); the
+  anchor is the minimum-slack goal. Undated goals render as visible,
+  uncomputed ghosts.
+- **Stretch pace is labeled aspirational** — a tick that can dissolve is
+  never drawn as an obligation.
+- **A date enters the instruments only ratified.** The Friday-G1.1 defect:
+  an agent-proposed, never-ratified date became the pace denominator for a
+  day. Proposed dates render as proposals, outside the math.
+- At a stretch deadline the lens's job is the SCORING pass: score KRs,
+  bank what scored, dissolve the rest into the pool with scores attached.
