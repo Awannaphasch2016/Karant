@@ -201,7 +201,7 @@ async function WorkflowsTab({
       .from("run_chains")
       .select("id, org_id, status, output_name, prompt, plan_lines, spend_usd, budget_usd")
       .eq("project_id", projectId)
-      .order("updated_at", { ascending: false })
+      .order("created_at", { ascending: false })
       .limit(12),
   ]);
   const groups = groupByState(list);
