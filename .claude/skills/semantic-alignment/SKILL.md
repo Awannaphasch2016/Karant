@@ -1,6 +1,6 @@
 ---
 name: semantic-alignment
-description: Keep concepts, words, and usage in agreement — the shared vocabulary in CONTEXT.md and the prose that uses it. Use when a term is being defined, renamed, or challenged, when prose contradicts the glossary, when a borrowed word needs its tradition and departure stated, or when any work is about to introduce vocabulary the glossary does not hold. (Alignment of vocabulary — not the AI-safety sense.)
+description: Keep concepts, words, and usage in agreement — the glossary in CONTEXT.md and the prose that uses it. Use when a term is being defined, renamed, or challenged, when prose contradicts the glossary, when a borrowed word needs its tradition and departure stated, or when any work is about to introduce vocabulary the glossary does not hold. (Alignment of vocabulary — not the AI-safety sense.)
 ---
 
 # Semantic alignment
@@ -127,7 +127,7 @@ saying what it IS. Markers after.
 - **spread** — the new word appears in no other entry's `_Avoid_` list, and its
   own `_Avoid_` names the words it displaces
 
-**8 · confirm** — a shared vocabulary changes by agreement. Show the entry and
+**8 · confirm** — a shared language changes by agreement. Show the entry and
 the three verify results, and let a person accept it. This station is a **Human
 Gate**; do not answer it yourself.
 
