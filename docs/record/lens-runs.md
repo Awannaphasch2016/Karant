@@ -138,3 +138,41 @@ fuel fill rect frozen at 270px across three slack values — fixed, noted in
 the SVG.
 top: the walks — agent REHEARSES the 2-line chain via api/chains; the demo
 walk needs Anak's hands. Free pit stop: widest window yet.
+
+## run 12 · 2026-08-28 14:21 BKK · session, restate-confirmed
+lens: CHOSEN at the gate — "G1 demo first" over the session-inferred
+skill-portability lens (session's only work: official supabase agent skill
+installed user-local, repo untouched, promotion deferred → #27/#28/#47).
+Fresh read: 50 open (RECOUNT — runs 10–11 stamped 30; the number was wrong,
+not the graph), 5 edges none stale, G1 open, hygiene clean (#84/#85
+owner-comments read as named waits on Nordize). Constraint UNCHANGED from
+run 11: the G1 walks, ⚡ conversion ON — agent rehearses via api/chains,
+demo walk needs Anak. No chain work since the admit: 0.34d pure calendar
+burn, slack 3.16 → 2.82d (3.82 − 1.0), tick 0.24 → 0.26 — trend FLIPPED to
+rising, the board's first flip. Sweep inventory: ONE item ≈0.05d — the
+supabase-skill promotion intent, spoken not filed. Recovered thread offered,
+not merged: run 11's merge-page chip truth-up (≈0.1d) still unclaimed.
+Ops-log DB row OWED — OPS_LOG_DB_URL unreachable from this machine; this
+mirror carries run 12 alone.
+top: the rehearsal (agent, now) → the walk (Anak). Free pit stop still open
+but the tick is rising with nobody driving.
+
+## run 13 · 2026-08-29 10:23 BKK · session, restate-confirmed
+lens: SPOKEN — "include the stuff I am in mid-progress on within this
+session" — session residue promoted from one sweep block to visible
+line-items, under standing G1. Fresh read: 50 open, 5 edges, G1 open,
+hygiene TWO findings — #84/#85 still wear nordize-comment after Nordize
+ANSWERED both (2026-08-28 05:22/05:46; stale verbs, removals proposed at
+the confirm gate). Constraint moved BY COMPLETION (2nd in board history):
+the rehearsal walked the 2-line chain end-to-end overnight (chain 9d6fab48
+→ done, $0.86, H1–H7 held, F1–F12 filed as #87, #86 trail 1 counted) —
+required chain 1.0d → 0.5d (UI walk + demo prep). Slack 2.48d
+(2.98 − 0.5), tick 0.17, trend flipped BACK to falling — by work banked.
+Constraint now ⏳ the CONFIRM BATCH on Anak (all agent-drafted: 5 filings ·
+asks register · findings priority · #85 word · stale-verb repairs · 3 laws
+to ratify — one pass, ~15 min). Sweep ≈ 0.5d, all of it the batch made
+real + merge-page chip truth-up (run 11's residue, still unclaimed) +
+supabase intent (run 12's). THIRD ahead-actual banked (the rehearsal).
+Ops-log row owed (OPS_LOG_DB_URL unreachable, same as run 12); this mirror
+carries run 13. No tracker writes from this invocation.
+top: your one confirm pass → the UI walk (your hands) → demo prep (agent).
