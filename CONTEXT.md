@@ -21,7 +21,11 @@ borrow is the dangerous one: gaps get completed from the source domain anyway,
 silently. So where a term comes from a field Karant only partly follows, the
 entry names the **_Tradition_** it belongs to and **_Where we depart_** from it.
 Recruiting the right structure and pre-empting the wrong inference are one job,
-not two.
+not two. `_Tradition_` may carry the DERIVATION CHAIN, not just the endpoint —
+the sequence of theories an entry's concept was reached through — because each
+citation is a prime (see **Priming**): two words load a whole pre-verified
+structure into the reader, and a recorded chain lets a later reasoning agent
+re-walk the derivation instead of re-trusting the result.
 
 **Concretize when the concrete thing is constitutive; generalize when it is
 merely current.** The age test, applied to a definition: what would make this
@@ -730,6 +734,34 @@ _Realization_: Proof-shaped note and Narrative borrow, above — both
 admitted this way, self-instancing.
 _Avoid_: draft (implies unfinished WRITING; the writing is finished, the
 concept is open), placeholder (implies nothing is there)
+
+**Priming**:
+The deliberate configuration of the state a reasoning agent's thinking
+operates in, by installing priors: the persistent half is this file
+(re-injected every session — each accepted entry is a durable write to the
+agent's operating state), the transient half is the conversation. The
+highest-leverage primes are theory citations — a name like "Toulmin" or
+"structure-mapping" imports an entire pre-verified structure at the cost
+of two words — and the practice this file embodies is priming engineering:
+curating vocabulary IS configuring the substrate the collaborator thinks
+in.
+_Provenance_: narrowed borrow from cognitive psychology — priming:
+exposure to one stimulus influences the response to a later one, without
+conscious guidance. We narrow twice: the exposure is DELIBERATE and
+DURABLE (a ratified file, not an incident), and the subject is a reasoning
+agent whose "memory" is mechanical context injection. Chosen over "state
+of mind" (vague, mood-flavored) at the sponsor's naming gate, 2026-08-29.
+_Collision_: Captured open and Narrative borrow are priming INSTRUMENTS —
+the open-loop prime and the analogy prime; this entry is the genus of the
+mechanism. Out-of-band's epistemics govern what may become a prime:
+claims verify before they configure anything.
+_Where we depart (from LLM-discourse "priming")_: not per-request
+prompting — a prompt primes one exchange; this is the standing,
+version-controlled state that every exchange begins from.
+_Realization_: CONTEXT.md itself; every _Tradition_ line; the three
+captured-open loops of 2026-08-29.
+_Avoid_: state of mind (the rejected name), prompting (per-request, not
+standing), context (fatally overloaded here)
 
 ## Getting work in
 
