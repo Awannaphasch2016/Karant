@@ -495,7 +495,16 @@ alphabet** (what a reply IS) · the **cadence**. The law, concord's sibling:
 notation** — every mismatch we have paid for was a type error here (a
 spend verdict living on an instrument; a board item stored on no surface).
 One artifact may host several types in zones, provided the zones keep
-their grammars distinct.
+their grammars distinct. **Medium is orthogonal to type** (2026-08-29): a
+surface's type fixes its axes; its MEDIUM — published page, live board,
+chat reply tail, terminal wizard, tracker issue — is a separate, later
+choice, and the law gains a clause: the decision chooses the type; the
+DECIDER'S SITUATION chooses the medium (where their hands are, sync vs
+async, whether the answer must land as structured data as it is spoken).
+Every surface before this date happened to be rendered; the wizard-run UI
+walk and the asks-on-you reply tail are the first named non-rendered
+instances — and a wizard medium is born on the code rung of the maturity
+ladder: capturable, replayable, a transcription away from a line's stop.
 _Provenance_: coined in-house — #71's "Decision Surfaces" (chat-first, the
 solver-showcase) adopted as the genus name and generalized 2026-08-28;
 the axes by the merge-type method
