@@ -43,7 +43,7 @@ Run at landing (2026-08-29, on the merged tree):
 | production build | `npm run build` | exit 0, compiled clean |
 
 (The chain merge inside this Change carried its own 11-gate admission on
-2026-08-28 — `docs/record/deltas/chain-merge/admit-report-2026-08-28.txt`.)
+2026-08-28 — `scripts/deltas/admit-report-2026-08-28.txt` (11 ok · 0 failed · 0 absent).)
 
 ## 4 · Landing decision
 
