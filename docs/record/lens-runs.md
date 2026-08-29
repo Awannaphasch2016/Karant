@@ -270,3 +270,16 @@ dots (F8 Tue ~01:00 — before the demo at plain comfort), push wedges core
 rescaled 0–1.5 d/d + comfort marker; concord declared both directions.
 Fresh read: 55 open, both milestones Tue, hygiene clean. Awaiting: comfort
 number · walk-off word · #90 ratification.
+
+## run 20 · 2026-08-30 06:40 BKK · sponsor: "grammar expressible · concord preserved"
+The guard made structural: the board now OPENS with its declared grammar
+table (single source of marks); pre-publish audit mandatory. The audit's
+expressibility check found the predicted defect class: two overloads —
+"dashed" carried three meanings (inert/aspirational/ghost), "hatch" two
+(insurance/uncomputed) — resolved by scoped declaration (list-scope vs
+chart-scope; hatch-in-solid vs hatch-in-dashed-frame). Split landed:
+run 19's chart renamed THE TRAJECTORY (G_n opened); THE HORIZON returns
+to its original job — the races, G_n + G_n+1 only (bounded by the
+guard's math), G1 Σ3.1d concord-declared against the Trajectory stack,
+G2 ghost with known queue ≈2.75d rough + spill ≤1.5 dashed. Sponsor felt
+mark ("micro steering costly") noted as the run's why: guards over skims.
