@@ -331,3 +331,14 @@ Rebuilt clean: grammar → fused Horizon (+glory sweep) → Trajectory
 (restored) → asks strip → footer that declares the page's own end.
 Armored: the board is REGENERATED whole each run, never patched blind.
 Old file archived at boards/archive/palimpsest-through-run23.html.
+
+## run 25 · 2026-08-30 08:20 BKK · full board restored
+Run 24 over-corrected: "rebuild clean" deleted the board's BODY (constraint
+band, priority slices, Δ strip, standing banners) leaving two charts wearing
+the name. Run 25 restores every standing element with CURRENT facts:
+constraint band = the sponsor's three words · quadrant slices refreshed
+(#85 folds landed, #84 answered, #90 MERGED noted; delegate batch carried) ·
+discover strip = recent constraint moves · both visuals stand. Lesson
+appended to the regenerate-whole rule: regeneration means REBUILDING ALL
+standing elements from fresh facts — deleting a standing element is a
+design change and needs the sponsor's word, exactly like adding one.
