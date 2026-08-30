@@ -1,10 +1,10 @@
+import * as factory from "./factory";
 import { V2_OPENAPI } from "@/lib/factory/v2-openapi";
 import * as admin from "./admin";
 import * as mcp from "./mcp";
 import * as org from "./org";
 import * as projects from "./projects";
 import * as runs from "./runs";
-import * as factory from "./factory";
 import * as ask from "@/lib/api/openapi/ask";
 
 /**

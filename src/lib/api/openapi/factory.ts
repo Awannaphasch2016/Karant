@@ -1,5 +1,8 @@
 /**
- * OpenAPI 3 fragment for `/api/v1/factory/...` — the Software Factory (V1)
+ * OpenAPI 3 fragment for the two run-file routes that OUTLIVED Factory V1.
+ * The Factory itself was cut in change/cut-v1-factory; attachments and builds
+ * stayed because Factory V2 uses both (BuildPanel · the attach action). The
+ * `/api/v1/factory/` path prefix is now a MISNOMER, renamed in the semantic sweep
  * gate loop over a bearer token. Hand-written beside the routes it describes;
  * if a route and this disagree, one of them is wrong and the fix touches both.
  *
@@ -31,48 +34,6 @@ const BRIEF = {
 };
 
 export const paths: OpenApiFragment["paths"] = {
-  "/api/v1/factory/runs": {
-    post: {
-      summary: "Start a Software Factory run and open gate 1 (Draft)",
-      requestBody: json({
-        ...BRIEF,
-        required: ["projectId", "workflowRow", "prompt", "filename"],
-        properties: {
-          projectId: { type: "string", format: "uuid" },
-          workflowRow: { type: "string", description: "One of the ten workflow rows in src/lib/factory/config.ts" },
-          ...BRIEF.properties,
-        },
-      }),
-      responses: { ...RESPONSES, "200": { description: "ok · runId" } },
-    },
-  },
-  "/api/v1/factory/runs/{runId}/advance": {
-    post: {
-      summary: "Open the next gate (or target) and do its work. Gates 2 and 4 cost money; a repeat press is free",
-      parameters: [RUN_ID],
-      requestBody: { required: false, content: { "application/json": { schema: TARGET } } },
-      responses: RESPONSES,
-    },
-  },
-  "/api/v1/factory/runs/{runId}/send-back": {
-    post: { summary: "After a failed Validate, go back to Prebuild (gate 3)", parameters: [RUN_ID], responses: RESPONSES },
-  },
-  "/api/v1/factory/runs/{runId}/go-back": {
-    post: {
-      summary: "Reopen an earlier gate. Deletes everything produced at or after it; the gate log keeps every press",
-      parameters: [RUN_ID],
-      requestBody: json({ ...TARGET, required: ["target"] }),
-      responses: RESPONSES,
-    },
-  },
-  "/api/v1/factory/runs/{runId}/brief": {
-    post: {
-      summary: "Change the brief and restart from Draft — a new gate-1 row, never an edit",
-      parameters: [RUN_ID],
-      requestBody: json(BRIEF),
-      responses: RESPONSES,
-    },
-  },
   "/api/v1/factory/runs/{runId}/attachments": {
     post: {
       summary: "Attach a file to the brief (never a corpus document; never quotable). 4 MB ceiling",
