@@ -676,6 +676,32 @@ same suite on the parent branch before blaming the change in hand.
 _Avoid_: blame (git's word, and it names a mechanism not a practice), root
 cause analysis (that asks why a fault happened; this asks who decided, and
 against what)
+
+**Gap**:
+Something missing that should exist. Gaps become visible in two ways, and the
+difference decides who can find them: **judged** — noticed by someone with
+product sense registering an absence, often before they can say why; and
+**derived** — falling out of structural analysis, where mapping a thing exposes
+what it lacks. Both belong in ONE list; only the derived kind is delegable,
+which is why the person who supplies judgment cannot be relieved of detection,
+only of ordering.
+_Provenance_: coined (the ordinary word, narrowed to the detection-mode
+distinction — the distinction is the content, not the noun)
+_Realization_: judged, 2026-08-30 — "that arrow doesn't hold any meaning";
+"is this what I want?"; "why does V1 still exist". Derived, same day — no
+registry for workflows executed outside Karant; `thread.ts` still inferring the
+machine from gate rows after 0069 replaced that inference; Factory V2 owning no
+table of its own; `v1-attach` reached by V2 despite its name.
+_Refusals recorded with it_ (the "what earns a term" rule working in the
+negative): **cycle-analysis** — a `_Collision_`, since Knot names the condition
+and Bootstrap cut names the move, and a word for applying two words is
+vocabulary about vocabulary. **vibe coding** — refused as a borrow whose source
+definition (Karpathy, 2025: accept generated code without reading it) is
+contradicted by the observed behaviour it would name; the role itself already
+has Sponsor, deliberately narrow, and is left that way.
+_Avoid_: finding (this glossary's H·n / F·n — a FILED, numbered nonconformity
+from a walk report; a gap may become one, but most gaps are noticed outside any
+walk), bug, todo, tech debt
 **Radio call**:
 A compressed spoken phrase that triggers a defined computation, answered
 from live instruments: "do we have a free pit stop?" (slack affordability
