@@ -19,6 +19,11 @@ runs a tracker command or spells a label string itself.
    - "refresh / update the view" → `render`
    - "what first, given <priority/deadline>" — a priority or deadline SPOKEN
      in the ask → `lens`
+   - "what order do these go in / what unblocks what / we are stuck waiting on
+     each other / list the gaps and plan them" — DEPENDENCY structure is the
+     question, not a spoken priority → `sequence`. The two are distinct doors:
+     `lens` orders a slice under priorities you speak; `sequence` derives the
+     order from what waits on what, and always runs its census first.
    - nothing detected + declarative content → assume `intake`; nothing
      detected + a question → ask the user, in one line, which mode they meant.
 2. **Close** over the rules: any write-mode in the plan appends `render` last —
@@ -38,6 +43,7 @@ any mode has run.
 | `frontier` | built — read-only | [frontier.md](frontier.md) |
 | `render` | built — runs last in any writing plan | [render.md](render.md) |
 | `lens` | built — read-only; priorities in as ARGUMENTS, ordered slice out, persists nothing (#48, reframed 2026-08-26) | [lens.md](lens.md) |
+| `sequence` | built 2026-08-30 — read-only; a gap census, its dependency graph, and a ToC order with the knots' cuts named | [sequence.md](sequence.md) |
 | `sweep` | **outside v1** by decision (2026-08-13); proposed as Nordize/karant#57, build undecided | — |
 
 ## Not this skill's job
