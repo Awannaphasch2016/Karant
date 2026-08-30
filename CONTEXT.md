@@ -676,19 +676,6 @@ same suite on the parent branch before blaming the change in hand.
 _Avoid_: blame (git's word, and it names a mechanism not a practice), root
 cause analysis (that asks why a fault happened; this asks who decided, and
 against what)
-
-**Guest line**:
-A workflow expressed as a Karant DSL line and validated by its compiler, but
-executed by a runtime outside Karant — no rows in `runs`, no entry in the
-workflow vocabulary, none of the product's machinery around it.
-_Realization_: ONE instance — the plugin landing rail (`plugin_landing`,
-`uses [1,2,9,10,11]`), which lands cockpit releases. A second would settle
-whether the boundary is a feature (product lines versus guest lines) or a
-constraint waiting on DSL v2 to relocate; with one, the entry says so rather
-than guessing.
-_Avoid_: external workflow (loses that the line is Karant-validated),
-integration, plugin workflow (names one guest)
-
 **Radio call**:
 A compressed spoken phrase that triggers a defined computation, answered
 from live instruments: "do we have a free pit stop?" (slack affordability

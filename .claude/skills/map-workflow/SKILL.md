@@ -80,3 +80,15 @@ does not add lines to karant's `lines.ts` (parity forbids; see residue);
 it does not design the chain tier (#86 owns composition). A mapping's
 findings feed those places — this skill only ever produces a validated
 line and an honest residue list.
+
+## The thing outside Karant has no name yet, on purpose
+
+A workflow validated by Karant's DSL but executed by a foreign runtime — no
+`runs` rows, no entry in the workflow vocabulary — is described the long way
+here rather than named. A term for it was minted and REMOVED the same day
+(2026-08-30), for two reasons worth keeping so it is not re-minted carelessly:
+the coinage carried "line", the legacy register's word that the 08-29 sweep
+retired in favour of "workflow"; and the one-door direction may dissolve the
+distinction entirely, in which case a term would outlive its referent. One
+instance (the plugin landing rail) was never enough to settle either question.
+Name it when a second instance exists AND the one-door question is answered.

@@ -457,3 +457,20 @@ connection string for `test`. **A Supabase pooler string carries the project REF
 and never the project NAME** — measured — so that grep could not pass and its
 advice ("name the project karant-test") could not have helped. Never infer the
 target from the URL's text; compare refs.
+
+## a term minted in the register it was sweeping — 2026-08-30
+
+The 08-29 sweep retired "line" for "workflow" across 69 user-facing strings in
+two languages. On 08-30 the agent minted a glossary term called **Guest line**
+— carrying the retired word into brand-new vocabulary, one day later, inside
+the very skill whose job is keeping words and concepts in agreement. The
+sponsor caught it and added the second reason it should not exist: the one-door
+direction may remove "guest" as a category at all, so the term risked outliving
+its referent as well as its register.
+
+Removed the same day; the concept is described the long way in
+`.claude/skills/map-workflow/SKILL.md` until it earns a non-legacy name and a
+second instance. **The lesson for the vocabulary walk: `verify`'s spread check
+tests whether the new word displaces others, and it never asked whether the new
+word is one the house is actively retiring.** A sweep and a coinage that run a
+day apart do not check each other; nothing in the stations made them.
