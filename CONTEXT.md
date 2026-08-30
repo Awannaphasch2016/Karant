@@ -239,7 +239,8 @@ DELIVERY PIN. A lineage renders as ONE goal on every surface; a new
 letter means a new shape and a new date.
 _Tradition_: OKR (Grove; Doerr's formula — "I will [Objective] as
 measured by [Key Results]"), committed-vs-aspirational split included.
-_Where we depart_: no cadence, no cascading, no grading ritual —
+_Where we depart_: no review ceremony, no cascading, no grading ritual —
+(the word "cadence" is this glossary's, and means something else — see it) —
 single-owner phase; and the guard rail is ours, absent from OKR practice.
 _Realization_: milestones cannot version — the title carries it; the
 G1.1 milestone's Friday date contradicted this entry for one day and was
@@ -605,6 +606,88 @@ factory-register word is audited against this line (the line→workflow
 sweep was instance one). Product vocabulary stays owned by
 PHASE-1/FACTORY.md — this entry is the root, not a restatement.
 _Provenance_: the sponsor's own phrasing, 2026-08-29.
+
+**Intelligent unit**:
+Anything that pairs an LLM — the thinking unit — with infrastructure and a
+pattern, treated as a black box behind a contract: a bare prompt, an agent with
+a harness, or an orchestrator running many agents. Two units are
+**interchangeable at a station** when they pass the same admission criteria at
+comparable cost, which is what makes the layer rentable rather than built.
+Two degenerations keep the algebra whole: agents ≤ 1 with a null pattern IS a
+single agent, and a NULL UNIT is a deterministic station — never spend an LLM
+where a script suffices.
+The invariant is four-part, and "expected output" is not enough of it:
+**admission criteria** (LLM units emit distributions, not values, so the
+contract must be machine-checkable) · **handoff** (what context the unit
+consumes and emits — F8, where the second workflow showed no trace of the
+first, is what this clause is made of) · **residency** (does it run where the
+code and the secrets live) · **cost**.
+The strategy it implies is **search-select**: rent and compare rather than
+build, because the intelligence layer is the fastest-moving and most
+capital-intensive one. What makes the comparison possible is a bench, and the
+bench is the owned asset — real targets, the check suites as the oracle,
+`usage_ledger` as the accountant.
+_Provenance_: coined (Anak, 2026-08-30)
+_Realization_: `ai_settings` + `src/lib/ai/catalogue.ts` — per-org model choice
+is this idea one level down, at "model" rather than "model + infra + pattern";
+the plugin landing rail, whose line names stations and never tools
+_Avoid_: agent (names one form), model (names only the thinking unit),
+orchestrator (names one pattern), AI (names nothing)
+
+**Knot**:
+A set of work items each of which is downstream of itself, so no item is the
+weakest link and Theory of Constraints' "elevate the constraint" has no place
+to start. A knot is resolved by cutting, never by ranking.
+_Tradition_: graph theory — a **strongly connected component**. Condensing each
+knot to a single node always yields an acyclic graph, so the ordering was never
+the hard part; choosing the cut inside the knot is.
+_Realization_: the DSL bounds what can be built while building is what reveals
+the DSL's gaps; a merge waits on Changework while Changework waits on the
+evidence that only merges produce.
+_Avoid_: blocker (names one edge), deadlock (implies nothing can proceed — a
+knot is always cuttable), circular dependency (the import-graph sense)
+
+**Bootstrap cut**:
+The move that resolves a knot: run ONE instance crudely — by hand, outside the
+process it is meant to establish — so the evidence the cycle was waiting for
+exists. The crude instance is not debt to be apologised for; it is the cut.
+_Provenance_: coined ("degenerate" is already this register's word — a chain of
+one is the chain's degenerate form)
+_Realization_: the Changework contract, written by hand and applied
+RETROACTIVELY to a merge that had already happened (2026-08-29); the plugin
+landing rail, escaping the five-place workflow registration by running as a
+guest line (2026-08-30)
+_Avoid_: workaround (implies the process was right and got dodged), MVP, spike
+
+**Provenance archaeology**:
+Establishing who introduced a thing, when, and against what pain — from the
+record rather than from memory: commits, `git log -S`, migration headers, issue
+history. Its verdict may contradict the acting party's own account, which is
+the whole reason to run it.
+_Provenance_: coined (archaeology's ordinary sense, narrowed to the
+version-control record)
+_Realization_: the walkable/guest workflow tiers, where it found the agent's
+framing was post-hoc rather than designed; `runStation`'s failing check, where
+it REVERSED a finding the agent had already reported — the check was born green
+on 2026-08-19 and orphaned by a refactor the next day, so the safeguard was
+never missing; the Factory V1 deletion, where it found the only writer of
+`run_gates` and the dormancy date. Attribution method worth keeping: run the
+same suite on the parent branch before blaming the change in hand.
+_Avoid_: blame (git's word, and it names a mechanism not a practice), root
+cause analysis (that asks why a fault happened; this asks who decided, and
+against what)
+
+**Guest line**:
+A workflow expressed as a Karant DSL line and validated by its compiler, but
+executed by a runtime outside Karant — no rows in `runs`, no entry in the
+workflow vocabulary, none of the product's machinery around it.
+_Realization_: ONE instance — the plugin landing rail (`plugin_landing`,
+`uses [1,2,9,10,11]`), which lands cockpit releases. A second would settle
+whether the boundary is a feature (product lines versus guest lines) or a
+constraint waiting on DSL v2 to relocate; with one, the entry says so rather
+than guessing.
+_Avoid_: external workflow (loses that the line is Karant-validated),
+integration, plugin workflow (names one guest)
 
 **Radio call**:
 A compressed spoken phrase that triggers a defined computation, answered
@@ -981,7 +1064,8 @@ the condition can occur, so that meeting it later takes detection and no
 judgement. A tripwire stays armed until its condition is met — at which point
 it becomes a record of what was met and when — or until the decision it guarded
 is superseded.
-_Avoid_: set up, schedule, plan for
+
+: set up, schedule, plan for
 
 **Migration trigger**:
 One of the four tripwires on the substrate decision; the conditions live in
@@ -1202,7 +1286,21 @@ start any workflow; none may pass a stop — only a person's answer does that.
 **Touch is an occurrence, not a cadence.** What starts a workflow is the
 *event* — the recorded observation — so contact reaches a cadence only once
 something records it. That is `on event`, not a fourth kind.
-_Avoid_: frequency, schedule (names one cadence, not the axis), on contact
+Amended 2026-08-30 (Anak): **a cadence's SILENCE is a stop by construction.**
+An unbounded question — which model, which tool, which intelligent unit — needs
+no declared stopping rule once it is put on a cadence: the tick either produces
+a signal that starts something, or it produces nothing, and nothing is the
+resting state. This converts a DECISION into a POLICY, and it is why a knot can
+also be cut by time: schedule one bootstrap cut and the evidence the cycle
+waited for exists. Three disciplines, or it degrades: **backoff** (lengthen the
+interval after silent ticks, or an unbounded search becomes an unbounded stream
+of small costs) · **a committed incumbent between ticks** (used as though the
+question were closed — cadence without commitment is recurring indecision) ·
+**cadence only for questions the world keeps moving** (a structural question on
+a cadence is settled ground reopened forever).
+_Avoid_: frequency, schedule (names one cadence, not the axis), on contact,
+champion (this register already spends that word on championship points — say
+incumbent)
 
 **Trigger**:
 The event that set a segment in motion. Every segment has exactly one; a
