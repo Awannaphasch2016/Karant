@@ -93,3 +93,7 @@ graphify-out/obsidian/
 
 img/
 prompt/
+
+# ephemeral: agent worktrees and generated deliverables (Changework: residue, never tracked)
+.claude/worktrees/
+deliverables/
