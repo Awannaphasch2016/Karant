@@ -105,3 +105,10 @@ These bind every mode that ever writes:
   confirmed it; inferred edges are advisory prose in the body.
 - Re-running the same input proposes zero writes — classification against the
   live graph is what makes intake idempotent.
+- **A confirm option restates the sponsor's idea in the sponsor's terms.**
+  An option that embeds the agent's interpretation launders misalignment
+  into consent — the 2026-08-30 instance: "replace both" was the agent's
+  framing, the sponsor clicked nearest-fit, and two standing views were
+  deleted on fake consent. When unsure how to word an option, quote the
+  sponsor verbatim and put the interpretation in the description, marked
+  as the agent's.

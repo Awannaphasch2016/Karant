@@ -279,3 +279,23 @@ skimming reader — the shape staying similar must never mean nothing changed.
   day. Proposed dates render as proposals, outside the math.
 - At a stretch deadline the lens's job is the SCORING pass: score KRs,
   bank what scored, dissolve the rest into the pool with scores attached.
+
+## The Move Board's structure is governed elsewhere (armored 2026-08-30)
+
+The board's element roster, order, and rendering rules live in ONE place:
+`~/.claude/cockpit/boards/BOARD-SPEC.md`, with the sponsor-ratified golden
+copy at `~/.claude/cockpit/boards/archive/APPROVED-run29-baseline.html`.
+Every render of the board:
+
+1. READS the spec and the golden copy first — never regenerate from
+   memory of the page (the run-8→23 palimpsest and the run-24 deletion
+   both grew from memory-based edits).
+2. Regenerates WHOLE; diffs the result against the golden copy —
+   structural divergence without the sponsor's word is a defect by
+   definition; only facts and run-stamps may differ.
+3. Before publishing, READS THE FULL OUTPUT as a reader would (the run-29
+   fetch that found the broken DOM is the founding instance) — a page you
+   have not read end-to-end is a page you cannot claim matches anything.
+
+This section is a pointer, not a copy: if it disagrees with BOARD-SPEC.md,
+the spec wins and this pointer gets fixed.
