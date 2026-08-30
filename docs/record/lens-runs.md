@@ -315,3 +315,19 @@ gauges (estate ruling: queue and pace stop paying double rent). G2 =
 illustrative hatched bars per the sponsor's chip pick, invented-positions
 warning kept loud. Grammar table's slope entry replaced by the cascade
 entry. Retired-gauge info preserved as geometry, stated on the chart.
+
+## run 24 · 2026-08-30 07:55 BKK · the rebuild, forced by a confession
+The sponsor's anger was correct three times over, and the root cause was
+ONE practice: the agent edited the board by string-anchor patches and
+never read its own page — so sections from runs 8–15 (old Horizon "G1,
+real", stale quadrant grid, dead asks list, the discover blob) survived
+twenty runs as fossils presented as current state. "Restore trajectory":
+its removal came from the agent's OWN misframed chip option ("replace
+both"), which the sponsor clicked as nearest-fit. "Glory sweep": run 10's
+own coinage the agent failed to recognize — off-chain improvement work,
+retro-priced; now drawn LEFT of now on the fused view (teal dashed band,
+≈0.2d: goal model · 7 glossary entries · the board's own redesign).
+Rebuilt clean: grammar → fused Horizon (+glory sweep) → Trajectory
+(restored) → asks strip → footer that declares the page's own end.
+Armored: the board is REGENERATED whole each run, never patched blind.
+Old file archived at boards/archive/palimpsest-through-run23.html.
