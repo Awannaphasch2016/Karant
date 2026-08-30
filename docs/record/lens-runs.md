@@ -342,3 +342,13 @@ discover strip = recent constraint moves · both visuals stand. Lesson
 appended to the regenerate-whole rule: regeneration means REBUILDING ALL
 standing elements from fresh facts — deleting a standing element is a
 design change and needs the sponsor's word, exactly like adding one.
+
+## run 26 · 2026-08-30 08:35 BKK · pin red + pace panel back
+Two sponsor catches: (1) the Trajectory, lifted from the demo page,
+carried FOREIGN color tokens (--red/--palad/--skill) undefined in the
+board palette — the delivery pin had silently lost its red; remapped to
+board tokens. Grammar lesson: a mark's meaning travels only if its TOKENS
+travel — cross-page reuse must remap to the destination palette. (2) the
+pace panel restored as a standing element (its run-23 retirement came from
+the agent's misframed chip option, same class as the Trajectory's);
+numbers recomputed: slack 2.00 · free 1.00 · ticks 0.048/0.75/0.88/1.48.
