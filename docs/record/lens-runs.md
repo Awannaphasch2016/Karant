@@ -374,3 +374,11 @@ Constraint band relocated directly above the quadrant grid (sponsor: ToC
 theory + the modified four-quadrant are closely related info, consumed
 together). Standing order now: instruments ①②③ → ⚡constraint + quadrants
 → discover → footer.
+
+## run 28b · 2026-08-30 09:10 BKK · unrequested width change, cause found
+The Trajectory SVG crossed pages WITHOUT the board's standard sizing
+attributes (min-width/max-width/height every other figure carries) — it
+rendered at browser-default scale, reading as a UI width change nobody
+asked for. Same defect class as the lost red pin: a mark's attributes are
+part of the mark. Cross-page lift rule now complete: remap TOKENS and
+carry SIZING, or the figure is not the same figure.
