@@ -50,7 +50,8 @@ KEPT — not V1 at all, though it lives under the `/factory` route tree:
 
 ## 4 · Landing decision
 
-PENDING — the sponsor's word. Guard-rail note (CONTEXT.md: Goal, the stretch
+LANDED. Anak, 2026-08-30: "land it" — given after the guard-rail note below
+was put to him with every gate green on the branch. Guard-rail note (CONTEXT.md: Goal, the stretch
 guard): the Tuesday demo walks pages inside the `/factory` route tree and the
 conversation view, so landing before the demo is a judgement about risk
 appetite, not a formality. Every gate above is green on the branch.
