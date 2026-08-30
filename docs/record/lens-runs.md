@@ -393,3 +393,8 @@ chip ×2; full-push in two units (1.48 d/d vs ×1.91). Unified. (c) the
 Trajectory/Horizon content overlap named and put to the sponsor: slim it
 or keep. Rule already on the spec (pre-publish diff) now has its second
 leg: PRE-PUBLISH FULL-PAGE READ — the fetch-and-look this run finally did.
+
+## run 29 — RATIFIED · 2026-08-30 09:40 BKK
+Sponsor: "thank god. this looks right to how I want it." Run 29 frozen as
+the approved structural baseline (archive/APPROVED-run29-baseline.html);
+BOARD-SPEC.md updated — future runs diff against the golden copy.
