@@ -361,3 +361,10 @@ reuse must remap to the destination palette. (2) Pace panel rebuilt as a
 standing element (run-23 retirement = the misframed-chip class): slack
 2.00 · free 1.00 · committed 0.048 · comfort 0.75 prov. · core 0.88 ·
 full 1.48 · traction still candidate.
+
+## run 27 · 2026-08-30 08:50 BKK · the sponsor's reading order
+Instruments reordered and captioned by the question each answers:
+① Pace panel — "how am I doing?" · ② Trajectory — "how is my performance
+affecting this race and the next?" · ③ Horizon (fused) — "the overall
+view of the rest of the race". Standing order; changes only by the
+sponsor's word.
