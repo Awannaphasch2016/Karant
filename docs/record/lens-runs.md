@@ -382,3 +382,14 @@ rendered at browser-default scale, reading as a UI width change nobody
 asked for. Same defect class as the lost red pin: a mark's attributes are
 part of the mark. Cross-page lift rule now complete: remap TOKENS and
 carry SIZING, or the figure is not the same figure.
+
+## run 29 · 2026-08-30 09:30 BKK · the page finally read
+Sponsor: "read it — is this what I want?" Answer: NO. Live-page read found
+(a) BROKEN DOM from run 28's blind surgery: .page closed early, constraint
+div never closed — band/grid/footer rendered outside the column at full
+width (the sponsor's "width change", real cause); repaired. (b) the
+Horizon still said "gauges retired" under a standing pace panel; guard
+chip ×2; full-push in two units (1.48 d/d vs ×1.91). Unified. (c) the
+Trajectory/Horizon content overlap named and put to the sponsor: slim it
+or keep. Rule already on the spec (pre-publish diff) now has its second
+leg: PRE-PUBLISH FULL-PAGE READ — the fetch-and-look this run finally did.
