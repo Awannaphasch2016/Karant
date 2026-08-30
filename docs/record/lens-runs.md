@@ -368,3 +368,9 @@ Instruments reordered and captioned by the question each answers:
 affecting this race and the next?" · ③ Horizon (fused) — "the overall
 view of the rest of the race". Standing order; changes only by the
 sponsor's word.
+
+## run 28 · 2026-08-30 09:00 BKK · ToC pairing
+Constraint band relocated directly above the quadrant grid (sponsor: ToC
+theory + the modified four-quadrant are closely related info, consumed
+together). Standing order now: instruments ①②③ → ⚡constraint + quadrants
+→ discover → footer.
