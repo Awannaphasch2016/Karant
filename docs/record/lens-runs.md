@@ -352,3 +352,12 @@ travel — cross-page reuse must remap to the destination palette. (2) the
 pace panel restored as a standing element (its run-23 retirement came from
 the agent's misframed chip option, same class as the Trajectory's);
 numbers recomputed: slack 2.00 · free 1.00 · ticks 0.048/0.75/0.88/1.48.
+
+## run 26 · 2026-08-30 08:35 BKK · pin red + pace panel back
+(1) Trajectory carried FOREIGN tokens (--red/--palad/--skill) undefined in
+the board palette — the delivery pin had silently lost its red. Remapped.
+Grammar lesson: marks only keep meaning if their TOKENS travel — cross-page
+reuse must remap to the destination palette. (2) Pace panel rebuilt as a
+standing element (run-23 retirement = the misframed-chip class): slack
+2.00 · free 1.00 · committed 0.048 · comfort 0.75 prov. · core 0.88 ·
+full 1.48 · traction still candidate.
