@@ -171,6 +171,31 @@ that have changed the shape of the work rather than one of its values?
 A report with no forks worth naming says so in one line. That is a real state
 and is different from omitting the section.
 
+## The unreported-work audit indexes by REQUEST, never by output
+
+Report-only is a constraint the sponsor imposes so the report is forced to be
+complete: work that does not reach a report did not happen. Every report
+therefore audits what was produced and not surfaced.
+
+**Walk the sponsor's ASKS and check each one reached a report.** Not the
+artifacts produced — the questions asked.
+
+The distinction is the whole rule, and it was learned by getting it wrong on
+the first attempt, 2026-08-31. That audit was built by scanning the repository
+for records written that day. It found six records and a buried escalation —
+and it **missed two direct questions the sponsor had asked and been answered
+in chat only**, because those answers produced a decision and some code rather
+than a record of the kind being scanned for.
+
+An audit indexed by output can only find work that left the kind of trace the
+auditor thought to look for. An answer given in prose leaves none. The
+sponsor's asks, by contrast, are enumerable — they are the messages — so
+indexing by request has no blind spot of that shape.
+
+It is also a second instance of reaching for the nearest recently-used
+mechanism: the day's method had been *record it*, so the audit looked for
+records. The problem-typing step exists against exactly that.
+
 ## Color is legend-bound
 
 **Any figure whose colors carry meaning states the mapping in a visible legend

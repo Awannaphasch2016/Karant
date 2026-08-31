@@ -56,6 +56,19 @@ worth him reaching.
 
 ---
 
+## Added 2026-08-31, later
+
+| report | read? | state |
+|---|---|---|
+| **CO** — local search and what it hid | not opened | 7 items · 5 carry choices · answers three of his critiques |
+| **IN** — working from a phone | not opened | 4 items · the three infrastructure answers he asked for and never received |
+
+`IN` exists because `CO`'s own audit of unreported work **missed** the Slack and
+machine-lifetime questions: it was indexed by output rather than by request, so
+answers that produced a decision and some code instead of a record were
+invisible to it. The rule is corrected in `preferences/decision-briefs.md` —
+walk the asks, not the artifacts.
+
 ## How to resume
 
 Open **HK** at `HK-3`, then `HK-4` — `HK-4` is his own consensus idea, answered

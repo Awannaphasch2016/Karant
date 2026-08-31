@@ -13,6 +13,7 @@ Append at the bottom. Check this file before minting.
 | `FT` | Four things that report themselves wrong — the dead labels, two laps, the capture that captured nothing, written against a guess | 2026-08-31 | https://claude.ai/code/artifact/ed0e6dda-8b79-48e2-955b-6f2ec1457e48 |
 | `HK` | The programs that run when nobody asked — what the automatic programs are, what one real captured payload proved the documentation got wrong, and how parallel workers should settle disagreement | 2026-08-31 | https://claude.ai/code/artifact/a164c1dd-bacb-49dc-ad17-05d3554ca043 |
 | `HR` | What actually holds when the session ends — the harness counted by what makes it happen, and the ladder toward a second developer | 2026-08-31 | https://claude.ai/code/artifact/4a010ff1-b9db-4b97-a857-0218d0d58680 |
+| `IN` | Working from a phone — the machine's hard timeout, scheduled work that survives it, the Slack channel, and when the board should refresh | 2026-08-31 | https://claude.ai/code/artifact/50b62d68-b569-4ce7-b177-f156fa6c8bb7 |
 | `MB` | The Move Board — the standing lens view, republished every lens run | (standing, from run 1) | https://claude.ai/code/artifact/0d0a2c00-fa1e-415a-8966-a64df558b6be |
 | `WG` | Work Graph — Shared View, reconstructed on demand | (standing) | https://claude.ai/code/artifact/ba107910-26bb-4ea9-95b6-80db65e0477d |
 
