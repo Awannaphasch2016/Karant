@@ -9,11 +9,20 @@ Append at the bottom. Check this file before minting.
 
 | handle | report | published | address |
 |---|---|---|---|
+| `CO` | Local search and what it hid — answering three critiques of my reasoning, the unnamed read-write race, conflict resolution as the superset, an audit of unreported work, and where maturity ladders belong | 2026-08-31 | https://claude.ai/code/artifact/fab7a2e5-da70-4525-a4e1-10a93e52ccd6 |
 | `FT` | Four things that report themselves wrong — the dead labels, two laps, the capture that captured nothing, written against a guess | 2026-08-31 | https://claude.ai/code/artifact/ed0e6dda-8b79-48e2-955b-6f2ec1457e48 |
 | `HK` | The programs that run when nobody asked — what the automatic programs are, what one real captured payload proved the documentation got wrong, and how parallel workers should settle disagreement | 2026-08-31 | https://claude.ai/code/artifact/a164c1dd-bacb-49dc-ad17-05d3554ca043 |
 | `HR` | What actually holds when the session ends — the harness counted by what makes it happen, and the ladder toward a second developer | 2026-08-31 | https://claude.ai/code/artifact/4a010ff1-b9db-4b97-a857-0218d0d58680 |
 | `MB` | The Move Board — the standing lens view, republished every lens run | (standing, from run 1) | https://claude.ai/code/artifact/0d0a2c00-fa1e-415a-8966-a64df558b6be |
 | `WG` | Work Graph — Shared View, reconstructed on demand | (standing) | https://claude.ai/code/artifact/ba107910-26bb-4ea9-95b6-80db65e0477d |
+
+Sources live in `docs/reports/` and build with `docs/reports/build.sh <handle> "<title>"`.
+They lived in the session scratchpad until 2026-08-31, when it was cleaned
+mid-report and every source vanished; the published copies survived, so nothing
+was lost to a reader, but no published report could be updated from its source
+and the shared stylesheet had to be recovered by fetching a published page back
+out of the host's wrapper. A deliverable's source belongs with everything else
+that must survive a machine.
 
 `MB` and `WG` are recorded retroactively: both predate the handle rule and
 neither prints its handle on the page yet. They are listed so the two addresses
