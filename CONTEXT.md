@@ -1189,6 +1189,59 @@ two sessions can run at once only on branches that each have one, so a seat is
 what a worktree buys rather than the worktree itself.
 _Avoid_: worktree (that is the git object; the seat is the capacity)
 
+**Lane**:
+The work one seat takes, in order — a chain through the dependency graph,
+assigned to a single worktree and worked start to finish by whoever holds it.
+Lanes are what turn an order into a plan: an **order** says what is next, a set
+of lanes says *how many nexts there are*.
+_Provenance_: narrowed — the word from BPMN swimlanes, the structure from order
+theory's chain decomposition.
+_Tradition_: two, and the entry needs both. From BPMN, a lane is a division of a
+pool whose activities are all performed by one participant — that is where the
+word's "one worker owns this column" reading comes from, and it is the reading
+we keep. From order theory, a *chain* is a totally-ordered subset of a poset,
+and Dilworth's theorem says the minimum number of chains needed to cover a poset
+equals the size of its largest antichain — which is exactly the question "how
+many people can work on this at once", answered as a theorem rather than a
+guess.
+_Where we depart_: a BPMN lane is a STATIC partition of an organization by role,
+drawn once and true until the org changes. A Karant lane is DERIVED from a
+dependency graph at each `sequence` run and may be a different shape every time
+— the same person can be in a different lane next week, and a lane can vanish
+when the edge that created it is cut.
+_Collision_: **Seat** is the capacity — what a worktree buys. A lane is the WORK
+assigned to a seat. Lanes can outnumber seats, and when they do, the surplus
+lanes are simply not started; that is a scheduling fact, not a graph one.
+_Avoid_: swimlane (that is the actor reading, and `/explain-visually` already
+uses it for actor swimlanes in sequence diagrams) · stream (a branch under
+`anak_dev`) · track (used loosely for a theme of work, and it means the opposite
+thing — a track is a subject, a lane is a schedule) · wave, frontier (`frontier`
+is a `/work-graph` mode).
+
+**Width**:
+How many lanes a body of work permits — the largest set of items with no
+dependency edge among them. Width is the ceiling parallelism can reach; it is a
+property of the graph alone and knows nothing about how many people exist.
+_Provenance_: borrowed — order theory, where the width of a partially ordered
+set is the size of its largest antichain.
+_Where we depart_: nowhere in the mathematics. We depart in what we do with it:
+the theory's width is exact, ours is computed over EDGES A HUMAN CONFIRMED, so
+a missing edge inflates width and a spurious one deflates it. A reported width
+is only ever as good as the census beneath it.
+_Note_: **width is not capacity, and conflating them is the whole trap.** Three
+different things bound how much runs at once — width (the graph), seats (the
+worktrees), and shared mutable resources (two lanes editing `scripts/guards/`
+collide without any dependency edge between their work). The third is the one
+with no representation in the graph at all, so it must be checked by hand when
+lanes are cut.
+_Realization_: `/work-graph sequence` station 3 emits the lanes; `npm run
+family`'s `⑂` column reports the seats.
+_Note_: a lane needs a seat only when it must COMMIT independently. Lanes whose
+file sets are disjoint can share one checkout and one commit — measured
+2026-08-31, five agents in the main checkout on `anak_dev_ui`, split by file
+rather than by worktree. Disjointness is the stricter discipline and buys more
+lanes than seats do; it fails the moment two lanes need different histories.
+
 **Fork point**:
 The commit where a branch left its parent. Recoverable exactly only from a
 `lineage:` root commit; otherwise merge-base is shown and marked `~`, because
