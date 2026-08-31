@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "lane": "node scripts/lane.mjs",
     "gap": "node scripts/gap.mjs",
     "build": "next build",
     "start": "next start",

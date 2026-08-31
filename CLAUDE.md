@@ -695,6 +695,16 @@ NAME** — measured. Never infer the target from the URL's text; compare refs. �
   again.
 - **When something is blocked or wrong, say so and stop.** A silent workaround
   here becomes a silent wrong answer in front of a client.
+- **Run `npm run lane` before stopping.** Added 2026-08-31, after I stopped with
+  **115 items in the agent lane** and he had to ask why nothing was running. I
+  had not judged the lane empty; I had *recalled* it empty, which is the same
+  failure as an audit that scans for artifacts instead of walking the asks —
+  **memory is not a queue.** A lane held in the head empties whenever attention
+  moves, silently, and silently is indistinguishable from the work being done.
+  Two corollaries, both learned the same afternoon: **waiting on my own
+  subagents is not being blocked** — their work is in the agent lane, not his;
+  and **a report is not a reason to stop.** The rule below says never stop
+  without a report, and I had inverted it into never report without stopping.
 - **Never stop without a report.** Stated by Anak 2026-08-31. There are exactly
   two reasons to stop: the work is finished, or a judgement is needed that only
   he can make. Both are reportable, so **a stop with no report is a third thing

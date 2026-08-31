@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+// lane — what is in the AGENT lane right now, and what is in the HUMAN lane.
+//
+//   npm run lane
+//   npm run lane -- --agent      # only what an agent can take without a ruling
+//
+// WHY THIS EXISTS, and it is not a convenience.
+//
+// Anak set up two lanes: his, which holds judgement, and the agent's, which
+// holds everything else — and the agent lane RUNS until it is empty. On
+// 2026-08-31 he had to ask why nothing was running, and the honest answer was
+// that I had stopped with work left in my lane. Not because I judged it
+// finished: because I recalled it as finished.
+//
+// That is the same defect as the unreported-work audit two hours earlier, which
+// scanned for artifacts instead of walking his asks and therefore could only
+// find what its author thought to look for. MEMORY IS NOT A QUEUE. A lane you
+// hold in your head empties whenever attention moves, and it empties silently,
+// which is indistinguishable from the work being done.
+//
+// So this prints the POPULATION. It deliberately does NOT decide what is
+// agent-runnable — that is a judgement and automating it would hide exactly the
+// items a tired reader wants hidden. What it removes is the ability to claim an
+// empty lane from recall.
+//
+// THE STOPPING RULE IT SERVES: an agent stopping while this prints a non-empty
+// agent lane owes a reason. "I did not remember it" is not one.
+
+import { execFileSync } from "node:child_process";
+import { readFileSync, existsSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const GAPS = resolve(REPO, "docs/record/gaps.jsonl");
+const READING = resolve(REPO, "docs/record/reading-position.md");
+const only = process.argv.includes("--agent") ? "agent" : "both";
+
+/* ── the gap ledger ──────────────────────────────────────────────────────── */
+
+function gaps() {
+  if (!existsSync(GAPS)) return [];
+  const rows = [];
+  for (const l of readFileSync(GAPS, "utf8").split("\n")) {
+    if (!l.trim()) continue;
+    try {
+      rows.push(JSON.parse(l));
+    } catch {
+      /* a malformed line is still a line — reported, never dropped */
+      rows.push({ id: "?", kind: "?", text: `UNPARSEABLE: ${l.slice(0, 80)}` });
+    }
+  }
+  return rows;
+}
+
+/*
+  A gap is CLOSED only by a later line that says so and names it. The file is
+  append-only, so this is the only way closure can be expressed — and reading it
+  here means a closed gap stops appearing without anything being deleted.
+*/
+function openGaps(rows) {
+  const closed = new Set();
+  for (const r of rows) {
+    const t = String(r.text ?? "");
+    if (/\b(ANSWERS|CLOSES|CLOSED|Supersedes|SUPERSEDES)\b/.test(t)) {
+      for (const m of t.matchAll(/g-\d{8}-[0-9a-f]{6}/g)) closed.add(m[0]);
+    }
+  }
+  return rows.filter((r) => !closed.has(r.id));
+}
+
+/*
+  A CHEAP, HONEST SPLIT — and its limits are printed, because a classifier that
+  looks authoritative is worse than one that admits it is a filter. `judged`
+  means a person found it, which correlates with needing a person, and the
+  correlation is far from perfect. Nothing here is a verdict.
+*/
+function looksGated(text) {
+  return /\b(his word|your word|awaiting|needs? (a )?rulin|sponsor|only he|only you|a person must|human gate|station 8)\b/i.test(
+    text,
+  );
+}
+
+/* ── the tracker ─────────────────────────────────────────────────────────── */
+
+function issues() {
+  try {
+    const out = execFileSync(
+      "gh",
+      [
+        "issue", "list", "--repo", "Nordize/karant", "--state", "open", "--limit", "100",
+        "--json", "number,title,labels",
+      ],
+      { encoding: "utf8", timeout: 45000, stdio: ["ignore", "pipe", "ignore"] },
+    );
+    return JSON.parse(out);
+  } catch {
+    return null; // ABSENT, not empty — printed as such below
+  }
+}
+
+/* ── report ──────────────────────────────────────────────────────────────── */
+
+const all = gaps();
+const open = openGaps(all);
+const gatedGaps = open.filter((g) => looksGated(String(g.text ?? "")));
+const agentGaps = open.filter((g) => !looksGated(String(g.text ?? "")));
+
+const iss = issues();
+const readyForAgent = iss
+  ? iss.filter((i) => i.labels.some((l) => l.name === "ready-for-agent"))
+  : null;
+const awaitingHim = iss
+  ? iss.filter((i) => i.labels.some((l) => l.name === "anak-comment" || l.name === "needs-info"))
+  : null;
+
+const line = (s = "") => console.log(s);
+const rule = () => line("─".repeat(78));
+
+if (only !== "agent") {
+  line();
+  line("HUMAN LANE — only he can clear these");
+  rule();
+  line(`  gaps that read as needing his word     ${String(gatedGaps.length).padStart(3)}`);
+  line(
+    `  issues awaiting his comment            ${
+      awaitingHim === null ? "  ? (tracker unreachable — ABSENT, not zero)" : String(awaitingHim.length).padStart(3)
+    }`,
+  );
+  if (existsSync(READING)) {
+    const unread = (readFileSync(READING, "utf8").match(/not opened/g) ?? []).length;
+    line(`  published reports not yet opened       ${String(unread).padStart(3)}`);
+  }
+}
+
+line();
+line("AGENT LANE — no ruling needed to start");
+rule();
+line(`  open gaps that do not read as gated    ${String(agentGaps.length).padStart(3)}`);
+line(
+  `  issues labelled ready-for-agent        ${
+    readyForAgent === null ? "  ? (tracker unreachable — ABSENT, not zero)" : String(readyForAgent.length).padStart(3)
+  }`,
+);
+line();
+
+const n = agentGaps.length + (readyForAgent?.length ?? 0);
+if (n === 0) {
+  line("  The agent lane is EMPTY. Stopping is correct.");
+} else {
+  line(`  ${n} item(s). STOPPING NOW OWES A REASON, and "I did not remember it" is not one.`);
+  line();
+  for (const g of agentGaps.slice(0, 12)) {
+    line(`  ${g.id}  ${String(g.text ?? "").slice(0, 96)}`);
+  }
+  if (agentGaps.length > 12) line(`  … and ${agentGaps.length - 12} more — node scripts/gap.mjs list`);
+  for (const i of (readyForAgent ?? []).slice(0, 8)) line(`  #${i.number}  ${i.title.slice(0, 96)}`);
+}
+
+line();
+line("The split above is a FILTER, not a verdict — it reads the wording of a gap and");
+line("is often wrong in both directions. It exists so the population cannot be");
+line("claimed empty from memory, which is the failure it was written for.");
+line();
