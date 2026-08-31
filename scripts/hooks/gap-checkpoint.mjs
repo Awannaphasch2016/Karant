@@ -51,7 +51,8 @@
 // and is NOT applied for you — a person's harness config is theirs to change.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, mkdirSync } from "node:fs";
+import { homedir } from "node:os";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 
@@ -112,9 +113,45 @@ function main() {
 function readStdin() {
   try {
     const raw = readFileSync(0, "utf8");
+    recordPayload(raw);
     return raw.trim() ? JSON.parse(raw) : null;
   } catch {
     return null; // no stdin, or not JSON — the hook still works without it
+  }
+}
+
+// THE OBSERVED SHAPE. Every hook in this repo is written against a field list
+// the published docs state only partially, and against payloads we built by
+// hand — so the suites prove what the code TOLERATES, never what the harness
+// SENDS (gaps.jsonl, 2026-08-31). Nothing was ever going to settle that except
+// one real payload, and this hook is already registered, so it can record what
+// passes through it on the way past.
+//
+// One line per event NAME, newest wins, so the file converges on one example of
+// each moment instead of growing without bound. It records the payload as
+// RECEIVED — no parsing, no filtering — because a recorder that reshapes what
+// it saw answers a different question than the one being asked.
+//
+// It must never affect the hook: wrapped whole, failures swallowed, and off
+// entirely under KARANT_HOOK_RECORD=0. A recorder that can break the thing it
+// observes is worse than no recorder.
+function recordPayload(raw) {
+  try {
+    if (process.env.KARANT_HOOK_RECORD === "0") return;
+    if (!raw || !raw.trim()) return;
+    const dir = join(homedir(), ".claude", "hook-payloads");
+    mkdirSync(dir, { recursive: true });
+    let name = "unknown";
+    try {
+      const n = JSON.parse(raw).hook_event_name;
+      if (typeof n === "string" && /^[A-Za-z]+$/.test(n)) name = n;
+    } catch {
+      /* not JSON — still worth keeping, under its own name */
+      name = "unparseable";
+    }
+    writeFileSync(join(dir, `${name}.json`), raw, "utf8");
+  } catch {
+    /* the recorder is never allowed to matter */
   }
 }
 
