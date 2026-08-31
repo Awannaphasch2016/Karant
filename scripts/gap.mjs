@@ -91,9 +91,45 @@ function list(argv) {
   );
 }
 
+// Three refusals, each exact — no heuristic, so a genuine sentence starting
+// with a command-ish word ("add a check for …") still captures. Every one of
+// them was earned on 2026-08-31, when `gap.mjs add --kind judged "<sentence>"`
+// stored the literal word "add" TWICE and printed success over it. The file is
+// append-only, so both lines are permanent; refusing is the only repair that
+// works before the fact.
+const CAPTURE_FLAGS = ["source"];
+
+function refuseUnknownFlags(argv) {
+  for (const a of argv) {
+    if (!a.startsWith("--")) continue;
+    const name = a.slice(2);
+    if (CAPTURE_FLAGS.includes(name)) continue;
+    if (name === "kind") {
+      console.error(
+        "gap: --kind belongs to `list`, not to a capture. The kind is the FIRST\n" +
+          '     word: node scripts/gap.mjs judged "…"  ·  derived "…"',
+      );
+    } else {
+      console.error(`gap: unknown flag --${name}. Capture takes --source only.`);
+    }
+    console.error("     Nothing was written.");
+    process.exit(1);
+  }
+}
+
 function capture(kind, text, source) {
   if (!text || !text.trim()) {
     console.error('gap: nothing to capture. node scripts/gap.mjs judged "…"');
+    process.exit(1);
+  }
+  // A gap is a sentence. One or two words is what a swallowed subcommand looks
+  // like, never what a noticed absence looks like.
+  if (text.trim().split(/\s+/).length < 4) {
+    console.error(
+      `gap: refusing to capture ${JSON.stringify(text.trim())} — a gap is a sentence,\n` +
+        "     and a word or two is what a mistyped subcommand looks like.\n" +
+        "     If you meant it, say it in full. Nothing was written.",
+    );
     process.exit(1);
   }
   const at = new Date().toISOString();
@@ -119,8 +155,10 @@ if (argv.length === 0 || argv[0] === "--help" || argv[0] === "-h") {
 } else if (argv[0] === "list") {
   list(argv);
 } else if (KINDS.includes(argv[0])) {
+  refuseUnknownFlags(argv.slice(1));
   capture(argv[0], text(argv.slice(1)), flag(argv, "source"));
 } else {
+  refuseUnknownFlags(argv);
   // A human speaking is judged. Defaulting the other way would let an
   // agent's structural finding pass as product sense, which is the one
   // confusion the split exists to prevent.

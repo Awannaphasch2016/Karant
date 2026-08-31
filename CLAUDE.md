@@ -689,6 +689,17 @@ NAME** — measured. Never infer the target from the URL's text; compare refs. �
   again.
 - **When something is blocked or wrong, say so and stop.** A silent workaround
   here becomes a silent wrong answer in front of a client.
+- **Never stop without a report.** Stated by Anak 2026-08-31. There are exactly
+  two reasons to stop: the work is finished, or a judgement is needed that only
+  he can make. Both are reportable, so **a stop with no report is a third thing
+  and it should not exist** — the cadence for reporting is the act of stopping
+  itself, not a clock. What the report must carry differs by which stop it is:
+  finished → what was done and what evidence says so; blocked → what is needed,
+  from whom, and what is already prepared behind it. A report that says only
+  "waiting on you" while agent-runnable work sits undone is the failure this
+  rule exists against: **drive the agent-runnable queue toward zero, so that
+  what remains in front of a person is only ever judgement.** Reports for a
+  person to answer carry a handle — `preferences/report-handles.md`.
 - **Cut stretch items, never acceptance criteria.** Each sprint names what to cut
   first. If that is not enough the sprint gets longer; the bar does not drop.
 - **Correct the record out loud.** If a fact in `PHASE-1.md` or `SPRINTS.md`
