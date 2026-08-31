@@ -595,6 +595,12 @@ npm run contamination-checks    # cross-corpus contamination
 npm run v2-requirements-checks  # clause → requirement extraction, V2 side
 npm run v2-loop-checks          # Execute's loop arithmetic + the rework ceiling (0071)
 npm run dsl-parity-checks       # the DSL compiles to v2-model VERBATIM — 15, canaried
+npm run dsl-org-checks          # 18 — the DSL's ORGANIZATION layer: roles, performers, RACI
+                       #   parties, and INDEPENDENCE declared per decision. The first
+                       #   version of that rule was inferred from the station graph and
+                       #   its own dogfood refused it — responsible and accountable are
+                       #   routinely one party. Canaried, and it proves compile() is
+                       #   byte-identical for a line that declares roles
 npm run chain-checks            # 0062/0064/0065, BEHAVIOURAL and rolled back
 npm run chain-walk-checks       # the walk's decision, PURE — no database, no vendor
 npm run chain-plan-checks       # station 0's arithmetic, PURE
