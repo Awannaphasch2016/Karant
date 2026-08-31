@@ -116,8 +116,10 @@ A boundary you can substitute across without editing on this side. The test is
 substitution, never cohesion and never placement — a component can sit in
 exactly the right place and still fail it (ADR-0002).
 _Avoid_: adapter, wrapper — neither word implies substitutability
-_Collision_: in contract briefs, numbered seams (SEAM·1…) name the standing
-constraints an implementation must respect. Bare "seam" means the boundary.
+_Collision_: in contract briefs, numbered seams (SEAM·1…) named the standing
+constraints an implementation must respect. That form is RETIRED (see
+Addressing) — no contract under `changes/` uses it, and bare "seam" means the
+boundary.
 
 **Layer**:
 A stratum in a global ordering of the system: membership is exclusive and
@@ -1509,27 +1511,94 @@ context.
 How things get short, objectable names in briefs and discussion. The point of
 an ID is that "S2·A4 differs" replaces a paragraph of pointing.
 
-**Stable IDs** (fixed for a whole build):
-`R*n*` — the Work Graph OS requirements (R1–R7). ·
-`SEAM·*n*` — a numbered standing constraint in a contract. ·
-`S*n*` — a slice; `S*n*·A*m*` — acceptance criterion *m* of slice *n*. ·
+**This section is a decoder, not a licence.** Ruled by the sponsor on
+2026-08-13 answering #61: declare every family so existing records stay
+readable, then **stop minting**. New prose writes the words — "amendment 4",
+"slice 2", "the third finding" — and a family not listed here is not to be
+invented. The list below is a re-run census, 2026-08-31, not #61's: families
+that died in between are recorded as **retired** rather than dropped, because
+the records that used them are still on disk and still have to decode.
+
+**A page-scoped ID never enters a durable record** — an issue body, a ledger
+row, a committed doc, a skill file. There it is unresolvable by construction,
+because the next brief reuses the number. (Landed from #61. The live instance
+it names: `E2` in `.claude/skills/before-after/SKILL.md` is offered as "the
+instance" and resolves to nothing in this repo.)
+
+**Stable IDs** (fixed for a whole build; safe in a durable record):
 `#N` — a tracker issue, the only IDs Nordize shares without context. ·
-`ADR-000N` — a decision record in `docs/adr/`.
+`ADR-000N` — a decision record in `docs/adr/`. ·
+`G*n*` and `G*n*.*m*` — a goal and its version, `G1` · `G1.1` · `G2` (see
+Goal, Version). ·
+`A*n*` — an amendment to the label standard, A1–A4 in
+`docs/agents/issue-labels.md`; written "amendment A4" in prose, never bare. ·
+`HANDLE` and `HANDLE-*n*` — a report handle and one item on that report:
+`FT-1` · `MB` · `WG`. Minted per `preferences/report-handles.md`, registered
+in `docs/record/report-handles.md`, never reused. **This is the one family
+still open for minting**, and it is the exception because it is registered at
+the moment it is coined — global uniqueness is checkable rather than hoped
+for, which is the property every family below lacked. ·
+`d*n*` — one delta in a delta set, scoped to its folder under
+`docs/record/deltas/<set>/` (`d1-runtime`). ·
+`S*n*` — a slice, and `S*n*·A*m*` — acceptance criterion *m* of slice *n*.
+Collides with the sprints; see below.
 
 **Page-scoped IDs** (meaningful only on the brief that defines them, freely
-reused by the next one):
-`Q*n*` — a grill-round question. ·
-`D*n*` — a dump item in a test run. ·
-`C*n*` — a checkpoint on an alignment page.
+reused by the next one — and therefore never written into anything durable):
+`Q*n*` — a grill-round question (`/grilling`, `/quizz`).
 
 **Stop *n* / gate *n***:
 Positions in a carving. Stop = any human pause; gate = the acceptance
 checkpoint (see The acceptance loop) — numbered together, so a criteria
-exchange can be stop 1 without being a gate.
+exchange can be stop 1 without being a gate. Collides with the Factory's
+gates; see below.
 
-**Collision to say out loud**: bare A/B/C names PALAD units in the ledger,
-while C also names a carving option — write "unit C" or "carving C" when both
-are in play.
+**Retired** — no longer minted. Listed so the records that used them stay
+readable; the ledger meant is `.claude/skills/palad/LEDGER.md`.
+`R*n*` — the Work Graph OS requirements R1–R7. The document they indexed is
+gone: R1 and R3–R7 appear nowhere, and `R2` now reads as Cloudflare R2 in
+every occurrence in `docs/`. ·
+`SEAM·*n*` — a numbered standing constraint in a contract. No contract under
+`changes/` uses it; bare "seam" is the live word (see Seam). ·
+`C*n*` — a checkpoint on an alignment page. Declared, never instanced. ·
+`D*n*` — a dump item in a test run. Ledger rows of 2026-08-09 only. ·
+`W*n*` — a confirm-screen write batch. One ledger row, 2026-08-12; the five
+issue footers that carried W6–W8 were cleaned under #61. ·
+`N*n*` — an open item at a gate · `E*n*` — an evolve decision · `I*n*` — an
+intake proposal item. Ledger rows only, 2026-08-09 to 2026-08-13. `I*n*` and
+`D*n*` were the same role under two letters, which is part of why both go. ·
+`G*n*` in the scenario-test sense — a harvested gap. The letter is the goal's
+now; a scenario-test finding takes a report handle.
+
+**Collisions to say out loud.** Each names which sense wins the bare code and
+what the other sense writes instead.
+
+- **`A`** — three live senses. `A*m*` bare is an acceptance criterion and only
+  ever after a slice (`S2·A5`); an amendment is "amendment A4"; a PALAD unit
+  is "unit A". The noun is not optional in the second and third.
+- **`C`** — a PALAD unit ("unit C") or a carving ("carving C"); write the
+  noun, never the bare letter. `C4` in a diagram context is the architecture
+  model and not an index at all.
+- **`G`** — the goal wins the letter outright. It is the sense that reaches
+  the tracker, the lens instruments and this glossary; the scenario-test sense
+  is retired above.
+- **`gate *n*`** — one live sense and one in the record. Live: the acceptance
+  checkpoint in a carving. In the record: gates 1–8 of Factory V1, the
+  eight-gate document machine cut on 2026-08-30 — `docs/spec/FACTORY.md`,
+  `docs/spec/SPRINTS.md` and `docs/spec/RUNNER.md` still say "gate 3", "gate
+  5", "gate 7" in that sense and are dated records that stay as written.
+  Outside those three files, "gate *n*" is the carving sense.
+- **`S`** — slice versus sprint, and this is the one collision declaration
+  does not settle. `S0`–`S10` are the eleven sprints, named in `CLAUDE.md`'s
+  first table and throughout `docs/spec/SPRINTS.md`; `S1`–`S4` are the chain
+  merge's slices. Both are live, and both are read aloud as "S two".
+  **Proposed, awaiting the sponsor's word:** the sprints keep the bare code —
+  they are older, wider, and sit next to identifiers, so moving them would
+  touch `CLAUDE.md`'s first table and a 4,600-line spec — and a slice is
+  written "slice 2", or qualified by its change (`chain-merge S2`) where a
+  code is genuinely wanted. `S*n*·A*m*` stays unambiguous either way, because
+  a sprint has no `·A` form. Until that word is given, both senses are in use
+  and a bare `S2` must be qualified by whoever writes it.
 
 ## The acceptance loop
 
