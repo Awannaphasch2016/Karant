@@ -32,6 +32,12 @@ if s.splitlines()[0]!='<meta charset="utf-8">': sys.exit("charset must be line 1
 if 'id="stagelay"' not in s: sys.exit("enlarge overlay missing")
 raw=set(re.findall(r'#[0-9A-Fa-f]{6}', s.split('</style>',1)[1]))
 if raw: sys.exit(f"raw hex colour outside the token block: {raw}")
+# Closing tags that are not real HTML elements — `</cw>` closing a <div class="cw">
+# is invisible to a per-element balance check and renders as stray text.
+# Caught 2026-08-31 in report DS, where the page balanced and still held one.
+known=set('a abbr b blockquote br button code dd div dl dt em figcaption figure footer g h1 h2 h3 h4 header hr i img li line link marker meta ol p path pattern rect script section span strong style svg table tbody td text th thead title tr ul defs circle polygon'.split())
+bogus=sorted({t for t in re.findall(r'</([a-zA-Z][\w-]*)>', s) if t.lower() not in known})
+if bogus: sys.exit(f"closing tags that are not elements: {bogus}")
 print(f"OK · {len(s)}B · {s.count('<svg')} figures · {s.count('dgm-enlarge\"')} enlarge controls")
 PY
 echo "built: $out"

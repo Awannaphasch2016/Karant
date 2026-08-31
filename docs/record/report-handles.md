@@ -10,6 +10,7 @@ Append at the bottom. Check this file before minting.
 | handle | report | published | address |
 |---|---|---|---|
 | `CO` | Local search and what it hid — answering three critiques of my reasoning, the unnamed read-write race, conflict resolution as the superset, an audit of unreported work, and where maturity ladders belong | 2026-08-31 | https://claude.ai/code/artifact/fab7a2e5-da70-4525-a4e1-10a93e52ccd6 |
+| `DS` | The rule that made partial answers impossible — silence is no longer consent, the kernel's gradient, deadlock versus incoherence, the DSL's missing performer, and the surface built into the product | 2026-08-31 | https://claude.ai/code/artifact/3e82e575-70c5-4f6a-80c0-8dcffc63021b |
 | `FT` | Four things that report themselves wrong — the dead labels, two laps, the capture that captured nothing, written against a guess | 2026-08-31 | https://claude.ai/code/artifact/ed0e6dda-8b79-48e2-955b-6f2ec1457e48 |
 | `HK` | The programs that run when nobody asked — what the automatic programs are, what one real captured payload proved the documentation got wrong, and how parallel workers should settle disagreement | 2026-08-31 | https://claude.ai/code/artifact/a164c1dd-bacb-49dc-ad17-05d3554ca043 |
 | `HR` | What actually holds when the session ends — the harness counted by what makes it happen, and the ladder toward a second developer | 2026-08-31 | https://claude.ai/code/artifact/4a010ff1-b9db-4b97-a857-0218d0d58680 |

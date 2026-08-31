@@ -69,6 +69,16 @@ answers that produced a decision and some code instead of a record were
 invisible to it. The rule is corrected in `preferences/decision-briefs.md` —
 walk the asks, not the artifacts.
 
+### The rule that changed, 2026-08-31
+
+**Silence is no longer consent.** He hit the batch trap from inside it — tried
+to answer some of CO's seven items, found that not answering meant accepting the
+defaults on the rest, and so sent nothing. Every open item below stays open
+until he reaches it; a default now requires him to say so.
+
+That makes this file more load-bearing than it was: with no default firing on
+omission, the only thing carrying an unanswered item forward is this record.
+
 ## How to resume
 
 Open **HK** at `HK-3`, then `HK-4` — `HK-4` is his own consensus idea, answered
