@@ -148,6 +148,10 @@ export function FactoryV2({
   resume?: ResumeState;
 }) {
   const t = useT();
+  /* A DATA value's label, falling back to the value ITSELF — `labelOrRaw` from
+     the server dictionary, restated here because `dictionary.ts` is
+     `server-only`. Same one-liner, same reason, as ConversationClient.tsx. */
+  const labelOrRaw = (key: string, raw: string) => { const hit = t(key); return hit === key ? raw : hit; };
   const [selectedId, setSelectedId] = useState<string | null>(resume?.workflowId ?? null);
   /* The step INDEX into this line's station list, derived from the station
      number the database holds. A station the line does not use resolves to -1,
@@ -1042,7 +1046,13 @@ export function FactoryV2({
       </div>
 
       <section className="k-card p-4">
-        <h2 className="text-lg font-bold">{t(workflowLabelKey(workflow.id))}</h2>
+        {/* labelOrRaw, not t(). `dictionary.ts` is server-only, so the same
+            one-liner is restated here exactly as ConversationClient.tsx does:
+            a workflow with no dictionary entry must print its raw id, not the
+            literal `factoryV2.workflow.<id>.name`, as this page's headline. */}
+        <h2 className="text-lg font-bold">
+          {labelOrRaw(workflowLabelKey(workflow.id), workflow.id)}
+        </h2>
         <p className="k-muted text-sm mt-1 leading-relaxed">{t(workflowDescKey(workflow.id))}</p>
         {brief.trim() && (
           <div className="mt-3 p-3 rounded" style={{ background: "var(--paper)", border: "1px solid var(--line)" }}>

@@ -41,6 +41,30 @@ Several gaps at once: one call each, one line back each.
 `node scripts/gap.mjs list`, or `list --kind derived`. Show the output; do
 not summarise, group or rank it — ordering gaps is `sequence`'s job.
 
+## What consumes this file
+
+Two things read `docs/record/gaps.jsonl`. Neither writes to it, and neither
+decides anything — knowing they exist is enough.
+
+- **`/work-graph sequence`**, station 1 (census). It is the only census source
+  that arrives already classified.
+- **`scripts/hooks/gap-checkpoint.mjs`**, a checkpoint registered on `Stop`,
+  `SubagentStop` and `PreCompact`. It nudges for capture at those three
+  moments, and reports when the census has **drifted** far enough to be worth a
+  hand-run of `sequence` — a **judged** gap filed since the last recorded run,
+  or `KARANT_GAP_DRIFT_N` of any kind. A derived gap alone does not qualify.
+
+  It **re-runs nothing.** The bootstrap cut is that a person runs the cadence;
+  the hook exists to keep that cut visible rather than to close it. The "last
+  sequence run" fact is meant to live in **`docs/record/sequence-runs.md`**,
+  beside `lens-runs.md` and `shelve-runs.md`. **That ledger does not exist
+  yet** — until it does the hook falls back to the newest dated
+  `docs/record/sequence/gaps-YYYY-MM-DD.json`, and with neither it reports
+  ABSENT rather than zero. Nothing creates the ledger for you: recording a run
+  that nobody recorded is the fabrication this file exists against.
+
+This is context, not an instruction. Capture still stops at step 4.
+
 ## Refuses
 
 - To edit or delete a line. The file is append-only; a gap that turns out to

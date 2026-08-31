@@ -1849,7 +1849,7 @@
       "briefPlaceholder": "What should this workflow produce? Name the obligation, the system, the constraint.",
       "outputName": "Output name (optional)",
       "outputNamePlaceholder": "e.g. upload-flow",
-      "outputNameHelp": "Letters, digits, dot, dash and underscore; up to 60 characters. Blank means the line's name.",
+      "outputNameHelp": "Letters, digits, dot, dash and underscore; up to 60 characters. Blank means the workflow's name.",
       "outputNameBad": "That name has a character the folder cannot carry. Letters, digits, dot, dash and underscore only.",
       "modelHeld": "No model is ready for Factory V2: {reason}",
       "submit": "Start"
@@ -2050,9 +2050,9 @@
         "unaddressed": "not covered",
         "notStarted": "not started",
         "inProgress": "part way",
-        "linesCompleted": "lines finished"
+        "linesCompleted": "workflows finished"
       },
-      "ceiling": "This reports which workflows finished. Whether what they produced meets the obligation is a reading of the output, and nobody has done it. A finished line is not a delivered obligation.",
+      "ceiling": "This reports which workflows finished. Whether what they produced meets the obligation is a reading of the output, and nobody has done it. A finished workflow is not a delivered obligation.",
       "questionsHeading": "Questions raised before this started ({n})",
       "questionsNone": "No questions were raised about this request.",
       "unanchored": "not about anything in the request",
@@ -2153,7 +2153,7 @@
       "noChain": "That chain no longer exists.",
       "alreadyStarted": "This chain is already {status}.",
       "planRefused": "The plan was refused: {problems}",
-      "planTooLong": "A plan may name at most {max} lines.",
+      "planTooLong": "A plan may name at most {max} workflows.",
       "notStarted": "The chain did not start: {error}",
       "notStartedRefused": "The chain did not start. You may not have the clearance to run one in this project.",
       "promptNotSaved": "The request was not saved: {error}",
@@ -2185,8 +2185,8 @@
       "quoteNotInRequest": "{line} quotes words the request does not contain",
       "unknownLine": "{line} is not a workflow",
       "duplicateLine": "{line} appears twice",
-      "emptyPlan": "no lines are ticked",
-      "tooLong": "more than {max} lines"
+      "emptyPlan": "no workflows are ticked",
+      "tooLong": "more than {max} workflows"
     },
     "wantTooThin": "That is not enough for a station to act on. Say what you want produced.",
     "staleUnread": "You added words station 0 has not read. Read it again - a paid call - or nothing you added can become an obligation.",

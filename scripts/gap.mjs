@@ -19,7 +19,14 @@
 //   node scripts/gap.mjs list
 //   node scripts/gap.mjs list --kind derived
 //
-// Consumed by /gap and by `sequence`'s census station.
+// Consumed by /gap, by `sequence`'s census station, and by
+// scripts/hooks/gap-checkpoint.mjs — which reads this file to report when the
+// census has DRIFTED far enough to be worth a hand-run of `/work-graph
+// sequence` (a judged gap since the last run, or N of any kind). It re-runs
+// nothing: the bootstrap cut is that a person runs the cadence. The "last
+// sequence run" fact is meant to live in docs/record/sequence-runs.md, beside
+// lens-runs.md and shelve-runs.md; that ledger does not exist yet and nothing
+// here creates it.
 
 import { appendFileSync, mkdirSync, readFileSync, existsSync } from "node:fs";
 import { randomBytes } from "node:crypto";
