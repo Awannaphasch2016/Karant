@@ -1916,10 +1916,8 @@
     "completed": "This workflow is over, so there is nothing to press. Everything here was read back from the database and from storage — it is what the run actually produced, not a replay.",
     "notLive": "This workflow is not running, so nothing here can be pressed.",
     "documents": {
-      "title": "This workflow runs on the documents machine — the Factory's eight gates, each opened by a person.",
-      "lede": "Its gates are not drawn as turns here yet; the Factory page already draws them.",
-      "open": "Open it in the Factory",
-      "noOrg": "The company that owns this run could not be read, so the Factory link cannot be built."
+      "title": "This workflow ran on the documents machine — the Factory's eight gates, each opened by a person.",
+      "retired": "That machine was retired on 2026-08-30 and its pages were removed, so there is nowhere left to open. What the run recorded is kept; nothing new can be added to it."
     },
     "tail": {
       "run": "Run {station}",

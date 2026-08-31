@@ -146,12 +146,6 @@ export default async function WorkflowConversationPage({
   const resolved = resolveModel("factory_v2", aiRows.data?.[0]?.model_id ?? null);
   const modelId = resolved?.readiness === "not_ready" ? null : (resolved?.model.id ?? null);
 
-  let factoryHref: string | null = null;
-  if (meta.machine === "documents") {
-    const { data: org } = await supabase.from("orgs").select("slug").eq("id", run.org_id).maybeSingle();
-    if (org?.slug) factoryHref = `/factory/${org.slug}/${runId}`;
-  }
-
   const lineLabel = run.workflow_row ? t(workflowLabelKey(run.workflow_row)) : (run.workflow_row ?? "");
 
   return (
@@ -191,12 +185,7 @@ export default async function WorkflowConversationPage({
         {meta.machine === "documents" ? (
           <section className="k-card p-4 max-w-2xl">
             <p className="text-sm">{t("thread.documents.title")}</p>
-            <p className="text-xs k-muted mt-1">{t("thread.documents.lede")}</p>
-            {factoryHref ? (
-              <Link href={factoryHref} className="k-btn text-sm mt-3 inline-block">{t("thread.documents.open")}</Link>
-            ) : (
-              <p className="text-xs mt-3" style={{ color: "var(--crit)" }}>{t("thread.documents.noOrg")}</p>
-            )}
+            <p className="text-xs k-muted mt-1">{t("thread.documents.retired")}</p>
           </section>
         ) : (
           <ConversationClient
