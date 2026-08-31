@@ -640,9 +640,15 @@ banned key is worse than the banned key* (`src/lib/agent/session.ts`).
 
 **Supabase is hosted. No Docker, no local stack.** The Supabase CLI's `gen types
 --db-url` and `db --local` both start containers, so type generation goes
-through `SUPABASE_ACCESS_TOKEN` and the Management API. **TWO projects, both
-`ap-southeast-1`:** `karant-stage` (development and the isolation suite;
-disposable) · `karant-prod` (migrations only, never a reset). The destructive
+through `SUPABASE_ACCESS_TOKEN` and the Management API. **ONE project today, `ap-southeast-1`: `karant-stage`** — development, the
+isolation suite, and everything else; disposable. **`karant-prod` DOES NOT
+EXIST** (measured 2026-08-31: `supabase projects list` returns a single
+project). This file claimed two projects until then, which made
+`KARANT_PROD_PROJECT_REF` read as unset-by-mistake when it is unset because
+there is nothing to name. **The future headache is the DAY A SECOND PROJECT
+APPEARS and nobody sets that variable** — blank means the destructive suite's
+one unarguable interlock is off. Guard the CONDITION, not the value: refuse
+when the account holds more than one project and the ref is blank. The destructive
 suite runs against the same project development uses. → docs/record/lessons.md#two-supabase-projects-not-three
 
 `DIRECT_URL` must be the **session pooler, port 5432**. The transaction pooler
