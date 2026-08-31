@@ -1,0 +1,287 @@
+<div class="page">
+
+<header>
+  <p class="eyebrow">Report <strong>BZ</strong> · 2026-08-31 · can we adopt Buzz, and what else is out there</p>
+  <h1>The one thing Buzz has not built is the thing Karant is</h1>
+  <p class="lede">You asked whether Buzz could lift our infrastructure cost with close to zero architecture change. <em>It cannot</em> — and the reason is the most useful thing in this report, because it is not a maturity problem and it is not bad news. <strong>The single primitive Buzz has left unimplemented is the human approval gate.</strong></p>
+
+  <div class="verdict">
+    <p class="vh">The short version</p>
+    <p><strong>Buzz's workflow engine writes a run that reaches an approval gate straight to <em>failed</em>, with the message "approval gates not yet implemented".</strong> Everything around it is built — the approval table, the tokens, the endpoints, even a desktop approval card. The engine never creates the row, so the state cannot be reached. Their UI offers a card for a state their engine cannot enter, which is precisely the failure our own rules call out by name.</p>
+    <p><strong>And its event vocabulary is closed.</strong> The relay rejects unknown event kinds, so our decision points, stations and gates cannot be added without patching and redeploying a Rust relay. That alone ends "swap it in and it just works".</p>
+    <p><strong>What is worth taking is the idea, not the implementation:</strong> one signed log where a person and an agent are the same shape with different keypairs.</p>
+    <p><strong>Ace is not adoptable for a simpler reason than you suspected — it does not exist as code.</strong> No repository, no licence, no self-hosting.</p>
+    <p>Items are <span class="mono">BZ-1</span> … <span class="mono">BZ-5</span>. <strong>Answer any subset; anything you do not mention stays open.</strong></p>
+  </div>
+</header>
+
+<section>
+  <h3 class="eyebrow">The marks used on this page — the same five as the rest of the series</h3>
+  <div class="legendbox">
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge the mark grammar">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 128" role="img" aria-label="Five marks. A dark outlined box means what a thing asserts about itself. A green box means what is actually true, read from source code. A vermilion box with a slash means the gap where the two disagree. An ochre dashed box means not built or not determined. A dark filled pill means a recommendation.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <rect x="16" y="26" width="130" height="34" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="81" y="48" font-size="12.5" text-anchor="middle" fill="var(--ink)">asserted</text>
+            <text x="81" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">what a thing says</text>
+            <text x="81" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">about itself</text>
+            <rect x="186" y="26" width="130" height="34" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="251" y="48" font-size="12.5" text-anchor="middle" fill="var(--sound)">true</text>
+            <text x="251" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">read from the source,</text>
+            <text x="251" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">not from a write-up</text>
+            <rect x="356" y="26" width="130" height="34" rx="3" fill="var(--mark-soft)" stroke="var(--mark)" stroke-width="1.6"/>
+            <line x1="356" y1="60" x2="486" y2="26" stroke="var(--mark)" stroke-width="1.4"/>
+            <text x="421" y="48" font-size="12.5" text-anchor="middle" fill="var(--mark)">the gap</text>
+            <text x="421" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">where the two</text>
+            <text x="421" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">disagree — the defect</text>
+            <rect x="526" y="26" width="130" height="34" rx="3" fill="var(--unknown-soft)" stroke="var(--unknown)" stroke-width="1.6" stroke-dasharray="6 4"/>
+            <text x="591" y="48" font-size="12.5" text-anchor="middle" fill="var(--unknown)">not built</text>
+            <text x="591" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">or not determined —</text>
+            <text x="591" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">not the same as fine</text>
+            <rect x="696" y="26" width="130" height="34" rx="3" fill="var(--ink)"/>
+            <text x="761" y="48" font-size="12.5" text-anchor="middle" fill="var(--card)">recommended</text>
+            <text x="761" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">what I would do —</text>
+            <text x="761" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">never automatic</text>
+          </g>
+        </svg>
+        <figcaption>Everything marked true on this page was read in Buzz's own source at a named commit, not taken from its documentation or from press coverage — which matters here, because those three disagree.</figcaption>
+      </figure>
+    </div>
+    <p class="algebra-note">This page's visual algebra — every mark must balance against this map; a mark that does not is a defect, and reporting it against the map is the right response.</p>
+  </div>
+</section>
+
+<!-- ══════════════ BZ-1 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">BZ-1</dd>
+      <dt>Kind</dt><dd>The answer to your question</dd>
+      <dt>Verdict</dt><dd>Cannot be swapped in</dd>
+      <dt>Why it is good news</dt><dd>See below</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>BZ-1 · The hole in Buzz is Karant-shaped</h2>
+
+    <h3>Your test, in my words</h3>
+    <p>Karant's selling point is the <em>idea</em>, not the implementation. The best possible Karant is one you can switch an implementation into and it just works — a test harness that takes any agent. So: does Buzz let us delete infrastructure we would otherwise build?</p>
+
+    <h3>The answer, from their code rather than their documentation</h3>
+    <p><strong>No, and there are two blockers. Neither is about maturity.</strong></p>
+    <dl class="objects">
+      <dt>the approval gate is not implemented</dt><dd>A workflow run that reaches an approval gate is written to their database as <strong>failed</strong>, carrying the code <em>approval_not_supported</em> and the message <em>"approval gates not yet implemented"</em>. The table exists. Single-use hashed tokens exist. Grant and deny endpoints exist. A <em>waiting-for-approval</em> status exists. A desktop approval card exists. <strong>The engine never creates the row</strong>, so none of it is reachable. Nothing in roughly two thousand commits of history addresses it.</dd>
+      <dt>the event vocabulary is closed</dt><dd>Their relay checks each event kind against an enumerated list and rejects anything unknown. Our twenty-nine decision points, eleven stations and eight gates cannot be expressed as events without patching and redeploying a Rust relay. <strong>Their log is not a general substrate; it is Buzz's log.</strong></dd>
+    </dl>
+
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge figure: the approval gate hole">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 250" role="img" aria-label="A workflow run flows left to right through built stages drawn green — trigger, steps, and an approval gate — but at the gate the arrow turns vermilion and goes to a failed state rather than to waiting-for-approval. Below, four components drawn green and labelled built and unreachable: the approvals table, single-use tokens, grant and deny endpoints, and a desktop approval card. A caption records that the engine never creates the row.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <rect x="16" y="40" width="130" height="44" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="81" y="67" font-size="11.5" text-anchor="middle" fill="var(--sound)">trigger</text>
+            <line x1="146" y1="62" x2="184" y2="62" stroke="var(--sound)" stroke-width="1.8"/>
+            <path d="M176 56 l 10 6 l -10 6 z" fill="var(--sound)"/>
+            <rect x="186" y="40" width="130" height="44" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="251" y="67" font-size="11.5" text-anchor="middle" fill="var(--sound)">steps run</text>
+            <line x1="316" y1="62" x2="354" y2="62" stroke="var(--sound)" stroke-width="1.8"/>
+            <path d="M346 56 l 10 6 l -10 6 z" fill="var(--sound)"/>
+            <rect x="356" y="40" width="150" height="44" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="431" y="67" font-size="11.5" text-anchor="middle" fill="var(--ink)">an approval gate</text>
+
+            <line x1="506" y1="62" x2="600" y2="62" stroke="var(--mark)" stroke-width="2.2"/>
+            <path d="M592 56 l 10 6 l -10 6 z" fill="var(--mark)"/>
+            <rect x="602" y="40" width="150" height="44" rx="3" fill="var(--mark-soft)" stroke="var(--mark)" stroke-width="2"/>
+            <line x1="602" y1="84" x2="752" y2="40" stroke="var(--mark)" stroke-width="1.2"/>
+            <text x="677" y="60" font-size="11.5" font-weight="600" text-anchor="middle" fill="var(--mark)">FAILED</text>
+            <text x="677" y="76" font-size="9.5" text-anchor="middle" fill="var(--muted)">approval_not_supported</text>
+
+            <rect x="602" y="104" width="150" height="40" rx="3" fill="none" stroke="var(--unknown)" stroke-width="1.6" stroke-dasharray="6 4"/>
+            <text x="677" y="122" font-size="11" text-anchor="middle" fill="var(--unknown)">waiting for approval</text>
+            <text x="677" y="137" font-size="9.5" text-anchor="middle" fill="var(--muted)">a state nothing can enter</text>
+            <line x1="530" y1="62" x2="530" y2="124" stroke="var(--unknown)" stroke-width="1.4" stroke-dasharray="4 4"/>
+            <line x1="530" y1="124" x2="596" y2="124" stroke="var(--unknown)" stroke-width="1.4" stroke-dasharray="4 4"/>
+            <path d="M588 118 l 10 6 l -10 6 z" fill="var(--unknown)"/>
+
+            <rect x="16" y="168" width="868" height="52" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="450" y="190" font-size="11.5" font-weight="600" text-anchor="middle" fill="var(--sound)">BUILT, and unreachable: the approvals table · single-use hashed tokens · grant and deny endpoints · a desktop approval card</text>
+            <text x="450" y="210" font-size="11" text-anchor="middle" fill="var(--ink)">A card offered for a state the engine cannot enter — the exact failure our own rules name: a station that verifies nothing is worse than one that is absent.</text>
+          </g>
+        </svg>
+        <figcaption>Everything needed for a human approval gate exists in Buzz except the one line that would create the row — so the feature appears present from the interface and is unreachable from the engine.</figcaption>
+      </figure>
+    </div>
+
+    <h3>Why this is good news rather than bad</h3>
+    <p>You were worried we might be rebuilding infrastructure someone else has already built. <strong>The opposite turns out to be true.</strong> Buzz built the room, the identities, the log, the git integration and the voice calls — and left out the human decision. That is not an oversight in their product; approvals are peripheral to a workspace. <strong>It is the whole subject of ours.</strong></p>
+    <p>So the two products are not competing implementations of one idea. Buzz is a workspace with an event log inside it. Karant is a workflow runtime whose entire claim is what happens at the moment a person must decide. <em>The overlap is the substrate, not the subject.</em></p>
+  </div>
+</section>
+
+<!-- ══════════════ BZ-2 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">BZ-2</dd>
+      <dt>Kind</dt><dd>Where the description and the code differ</dd>
+      <dt>Needs from you</dt><dd>Nothing — context</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>BZ-2 · Three claims that need splitting</h2>
+
+    <p>You described Buzz as having agent-to-agent communication with humans in the loop, and a signal layer. Each of those is partly true, and the parts that are false matter for a different reason than adoption — <strong>they are the same claims we would want to make about Karant</strong>, so seeing where a serious project's version does not hold is worth more than the adoption answer.</p>
+
+    <dl class="objects">
+      <dt>"signed, append-only event log"</dt><dd><strong>Signed: unambiguously yes</strong> — every event carries a Schnorr signature over a canonical hash, verified before storage, unforgeable even by the person running the relay. That is real and it is their best property. <strong>Append-only: no.</strong> The event store is mutable — whole classes of event are destructively overwritten, and there are administrative endpoints to delete one event or an entire community. The append-only thing is a <em>separate</em> hash chain covering ten action types, and workflow steps and approvals are not among them.</dd>
+      <dt>"agents have their own permissions"</dt><dd>Identity is excellent — every human and agent is a distinct keypair, and agents are members rather than bot tokens. <strong>But permissions are essentially channel membership.</strong> Their own architecture document says membership is the only gate. There is a capability mechanism where an owner signs a grant for an agent key, and its condition grammar covers only <em>which kind of event</em> and <em>before or after a timestamp</em>. <strong>You cannot say "this agent may open gate five and that one may not."</strong> Our five-role ladder has no equivalent there.</dd>
+      <dt>"threaded handoffs between agent roles"</dt><dd>Agents can address each other by tagging, and that works. But the file named <em>handoff</em> is not agent-to-agent handoff — <strong>it is context compaction</strong>, an automatic summariser that shrinks history between turns of the <em>same</em> agent. There is no role-typed handoff, no assignment, no transfer of ownership.</dd>
+    </dl>
+
+    <div class="worry"><b>The one that should make us uncomfortable about ourselves.</b> Their audit chain is unsigned and unanchored — it detects a row edited underneath the relay and does not detect the operator recomputing the chain. That is <em>tamper-evident against edits, not against the host</em>, and the distinction is exactly the kind we would be tempted to blur in our own copy. Worth stealing as a discipline: say which of the two you have.</div>
+  </div>
+</section>
+
+<!-- ══════════════ BZ-3 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">BZ-3</dd>
+      <dt>Kind</dt><dd>Bears on the marked Change</dd>
+      <dt>Answer</dt><dd>Qualified yes, and the useful half is walled off</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>BZ-3 · Reaching into and out of a live agent session</h2>
+
+    <h3>Why this one matters most</h3>
+    <p>It is the question the marked Change turns on — the two missing arrows between a session and an outside surface. Buzz connects Claude Code, Codex and Goose through the Agent Client Protocol, so if anyone has solved this, they have.</p>
+
+    <h3>What the integration actually is</h3>
+    <p>A sidecar <em>you</em> run, holding the agent's private key. It connects to the relay, watches for mentions, and forwards them to a pool of agent subprocesses. The agent replies by shelling out to their command-line tool, which publishes new signed events.</p>
+    <dl class="objects">
+      <dt>reaching IN — yes, but only as a chat message</dt><dd>You post a signed event tagging the agent. <strong>There is no verb and no endpoint to start, address or parameterise a session</strong>, and no request-response correlation, so you cannot match a reply to your prompt except by reading the thread. Real steering exists but is specific to one vendor's agent.</dd>
+      <dt>reaching OUT — partly, and the interesting half is unavailable</dt><dd>Ordinary output comes back as readable events. But the <em>internals</em> of a live session — tool calls, reasoning, protocol frames — travel on a channel that is <strong>ephemeral by specification</strong> (relays must not store it) and <strong>encrypted to the owner's key alone</strong>. So live telemetry is readable only by the key holder and is never stored: no replay, and no audit of what the agent actually did.</dd>
+      <dt>agent creation is deliberately human-gated</dt><dd>Their command-line tool cannot spawn or prompt an agent. It can only open a prefilled form in the desktop application for a person to complete.</dd>
+    </dl>
+
+    <div class="worry"><b>What this tells us for the marked Change.</b> Even the most serious attempt at this has <em>in</em> as a chat message and <em>out</em> as ephemeral encrypted telemetry. That is not a failure on their part — it follows from their axiom that after deploy there is no control channel into the substrate, which is a genuinely good design. <strong>But it means "reach into and out of a live session" is not a solved problem we can borrow.</strong> It is the hard part, and the state of the art is a message and a thread.</div>
+  </div>
+</section>
+
+<!-- ══════════════ BZ-4 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">BZ-4</dd>
+      <dt>Kind</dt><dd>Alternatives, classified by your test</dd>
+      <dt>Finding</dt><dd>Nothing binds an actor to a record</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>BZ-4 · Ace, and everything else</h2>
+
+    <h3>Ace — your suspicion was right, for a simpler reason</h3>
+    <p>You thought it embedded too many opinions about how humans and AI should work. It does. <strong>But that is not what settles it: there is no repository.</strong> It is a closed research prototype from GitHub Next — no code, no licence, nothing to self-host. Availability decides it before architecture gets a turn.</p>
+
+    <h3>The cross-cutting finding, which is more useful than the table</h3>
+    <p><strong>Nothing in this space binds an authenticated principal to a recorded event.</strong> That is the gap, across every candidate. The most institutionally mature protocol says explicitly that its messages are not guaranteed to be persisted and must not be relied on. The most mature durable-execution engine records who signalled a workflow as <em>a self-reported string, for debugging</em>. The most ergonomic scheduler authenticates with a secret shared across the whole environment, so any holder can claim to be anyone.</p>
+    <p><strong>Buzz is the only one that solves it</strong> — and it solves it by making everyone a keypair, which is the commitment that brings the desktop app, the key custody and the closed vocabulary along with it.</p>
+
+    <div class="scroller">
+    <table class="bind">
+      <thead><tr><th>Candidate</th><th>Would supply</th><th>Would not</th><th>Adopting it is</th></tr></thead>
+      <tbody>
+        <tr><td class="k">Buzz</td><td>Per-actor signed identity; a real workspace; harness integration</td><td>The approval gate; an open event vocabulary; a web UI</td><td>Four architecture changes</td></tr>
+        <tr><td class="k">A2A</td><td>The most mature protocol; a state that explicitly covers human approval; chainable</td><td>Audit — the spec says messages may not persist and must not be relied on</td><td>Additive at the edge</td></tr>
+        <tr><td class="k">AG-UI</td><td>A good interrupt-and-resume contract for the front end</td><td>Identity, authorisation, persistence, ordering. Its resume record has <strong>no actor field</strong></td><td>Additive, presentation only</td></tr>
+        <tr><td class="k">Temporal</td><td>A real append-only history, replay, mature tooling. <strong>MIT</strong> — more permissive than we assumed</td><td>Who acted. Retention defaults to three days; archival is experimental</td><td>Architecture change</td></tr>
+        <tr><td class="k">Inngest</td><td>The best waiting ergonomics — a timeout returns nothing, so no answer is not consent</td><td>Per-actor identity. And its <em>server</em> is <strong>SSPL</strong></td><td>Architecture change, plus a licence question</td></tr>
+        <tr><td class="k">DBOS</td><td>MIT durable execution <strong>inside our own database</strong>, under our existing row-level security</td><td>An append-only ledger — its status rows are updated in place</td><td><strong>Closest thing to a swap</strong></td></tr>
+        <tr><td class="k">Restate</td><td>A clean external-approval primitive: suspend, hand an identifier outside, resolve or reject over HTTP</td><td>Actor identity, tamper-evidence</td><td>Additive — and see the licence note</td></tr>
+        <tr><td class="k">Rekor</td><td><strong>The only real tamper-evidence found</strong> — inclusion proofs, signed tree state, extendable to other schemas. Apache-2.0</td><td>Everything else. It is a bolt-on, not a substrate</td><td>Additive</td></tr>
+        <tr><td class="k">SPIFFE</td><td>Per-workload cryptographic identity — graduated, Apache-2.0</td><td>Any workflow or approval concept</td><td>Additive</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="worry"><b>Two licence findings that change assumptions, one of them ours.</b> <strong>Restate's licence grant explicitly permits</strong> building "a workflow platform that presents an abstraction layer such as a GUI builder, a <em>domain-specific language</em>, or proprietary API" — Karant's exact shape, permitted by name. And <strong>our own position is fine but worth knowing</strong>: we depend on Inngest's Apache-2.0 client and use their hosted service as a scheduler; station code runs in our own deployment. The restrictive licence covers their <em>server</em>, which we do not run. That becomes a live constraint only if we ever needed to self-host it.</div>
+  </div>
+</section>
+
+<!-- ══════════════ BZ-5 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">BZ-5</dd>
+      <dt>Kind</dt><dd>Your word</dd>
+      <dt>Bearing</dt><dd>On how the switchable goal is met</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>BZ-5 · What survives your test</h2>
+
+    <h3>The shape of the answer</h3>
+    <p>Your criterion was: <em>the best Karant is one you can switch an implementation into.</em> Applying it honestly to what exists, <strong>the thing that satisfies it is a composition, not a product</strong> — because no single product supplies all three of durable execution, an actor bound to the record, and tamper-evidence, and the one that comes closest brings a desktop application and a closed vocabulary with it.</p>
+    <p>Which is itself a finding about Karant's position: <em>the reason nothing can be swapped in wholesale is that the combination does not exist yet.</em> That is a better answer to "are we rebuilding something" than any of the individual verdicts.</p>
+
+    <h3>What is worth taking from Buzz regardless</h3>
+    <dl class="objects">
+      <dt>the idea</dt><dd><strong>One signed log where a person and an agent are the same shape with different keypairs.</strong> Not two systems with a bridge — one log, one identity model, one audit trail, and the only difference is which key signed. That is worth stealing even though the implementation is not.</dd>
+      <dt>the provider pattern</dt><dd>They face your exact swappability problem for compute substrates and solved it with a contract that <em>never mentions containers</em> plus a conformance suite that pins the behaviours. <strong>That is the pattern you want for Karant, already built by someone else</strong>, and it is readable in an afternoon.</dd>
+      <dt>the honesty discipline</dt><dd>They ship formal specifications with runtime trace conformance and non-goals sections naming what is <em>not</em> proven. Their standard is <em>"do not ask whether the model passed; ask whether the running code emitted a trace the model accepts."</em> That is the same standard we hold, expressed better.</dd>
+    </dl>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">take the idea, not the product — and write the switchability contract <span class="pill">recommended</span></div>
+        <div class="cw">Adopt nothing yet. Write down what an implementation would have to satisfy to be switched in — the way their provider contract does — so the goal becomes testable rather than aspirational. That is the cheapest thing here and it is the one that makes every later adoption decision a comparison instead of an argument.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">run Buzz and see</div>
+        <div class="cw">Self-hosting is genuinely practical — one binary plus the usual dependencies, with a one-click deploy and a Helm chart. A day would tell us whether the workspace shape is one we want, which no amount of reading settles. It would not change the two blockers.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">pursue the composition</div>
+        <div class="cw">Durable execution that keeps the record in our own database, plus something that binds an actor to an event, plus real tamper-evidence. Three additive pieces rather than one swap. The most likely to produce what you actually described, and the most work.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">nothing, for now</div>
+        <div class="cw">The demonstration is in three days and none of this is on its path. Entirely defensible; the research does not expire.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">Forks I resolved alone on this page</h3>
+  <p><strong>I led with the approval-gate hole rather than with the maturity assessment.</strong> The conventional shape would be "here is what Buzz is, here is how mature, here is the verdict". I put the blocker first because it makes every other fact read differently — the maturity is genuinely impressive, and reading that first would have built a case the verdict then has to demolish. <em>The branch not taken was the balanced survey.</em></p>
+  <p><strong>I called the finding good news.</strong> That is an interpretation, not a fact — a reasonable person could read "the closest competitor left out the hard part" as evidence the hard part is unpopular rather than as validation. I think validation is the better reading because their omission is explicable by their product's shape, but I am asserting it rather than proving it. <em>The branch not taken was reporting the hole neutrally.</em></p>
+  <p><strong>I checked our own licence position without being asked.</strong> The research flagged a restrictive licence on a dependency we use, and I verified where we actually stand before reporting it, rather than passing along an alarm. <em>The branch not taken was reporting the finding as-is and letting you discover it was not a problem.</em></p>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">What happens if you say nothing</h3>
+  <p><strong>Nothing.</strong> <span class="mono">BZ-1</span> through <span class="mono">BZ-4</span> ask nothing of you — they are the answer to a question you asked. <span class="mono">BZ-5</span> stays open until you reach it.</p>
+</section>
+
+<footer>
+  <p><strong>⚠ AI draft · not reviewed.</strong> This page was written by an agent and no person has checked it.</p>
+  <p><strong>What is verified, and how:</strong> every claim about Buzz comes from reading its cloned repository at a named commit or its checked-in documentation — not from press coverage, which was used only for the announcement date. The approval-gate finding, the closed event vocabulary, the mutable event store, the permission model and the handoff file were each read in source. Our own dependency position was checked in this repository: the client library is Apache-2.0 and we use the hosted scheduler rather than running the restrictively-licensed server.</p>
+  <p><strong>What is not verified:</strong></p>
+  <ul>
+    <li><strong>Nothing was executed.</strong> Buzz was not built, no relay was started, no test suite was run. Everything here is reading.</li>
+    <li>Whether Block intends to implement the approval gate — no issue, milestone or commit addresses it in visible history, which is evidence of absence only as far as that history reaches.</li>
+    <li>Whether their relay serves their desktop interface or only a thin web application; their own blog and their code disagree and I could not reconcile them.</li>
+    <li>Real operating cost of running a relay, and whether Buzz has been run outside Block at any scale.</li>
+    <li>Several licence details on the alternatives' paid tiers.</li>
+    <li>One caution about their own documentation: its "verified gaps" section is itself partly stale — it claims something is unimplemented that exists in code. Their code is the authority in both directions, which is why the blocker above was re-checked there.</li>
+  </ul>
+  <p><strong>Referenced off this page:</strong> the marked Change <code>changes/portable-intelligence/contract.md</code>, whose central question <span class="mono">BZ-3</span> bears on · <a href="https://claude.ai/code/artifact/50b62d68-b569-4ce7-b177-f156fa6c8bb7">report IN</a>, which established why the machine is the wrong lever.</p>
+</footer>
+
+</div>
