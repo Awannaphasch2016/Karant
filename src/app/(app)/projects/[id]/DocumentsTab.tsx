@@ -257,10 +257,12 @@ export async function DocumentsTab({
   return (
     <div>
       {/*
-        THE UPLOAD LINK CARRIES THE PROJECT. `/upload` does not read it yet
-        (UploadPanel defaults to the first visible project) — the parameter is
-        here so the page that owns the picker can honour it without this one
-        changing again. Until it does, the person picks the project there.
+        THE UPLOAD LINK CARRIES THE PROJECT, and since issue #16 `/upload`
+        reads it: the page resolves the id against the projects it can see
+        under RLS, names the resolved project in its header, and selects it in
+        the picker. Nothing is defaulted any more — an unresolvable id leaves
+        the picker empty and blocks the upload rather than aiming it at the
+        alphabetically first project.
       */}
       <div className="flex justify-end mb-4">
         <Link href={`/upload?project=${id}`} className="k-btn text-sm px-4 py-2">

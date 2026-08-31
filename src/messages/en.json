@@ -296,7 +296,17 @@
     "turnstileMissingRedeploy": "Bot verification is not configured. Set TURNSTILE_SITE_KEY and redeploy.",
     "turnstileRequiredBelow": "Complete the verification challenge below, then submit.",
     "passwordPolicyFailed": "That password does not meet the requirements.",
-    "accountCreated": "Account created. Check your email to confirm it, then come back and sign in.",
+    "confirm": {
+      "title": "Check your email",
+      "bodyLead": "Your account exists, but it cannot be used until you confirm it. A link is on its way to",
+      "bodyRest": "— open it and you will be signed in here.",
+      "wrongAddress": "If that address is wrong, no message is coming. Reload this page and create the account again with the right one.",
+      "senderNote": "The message may not arrive under Karant's name: this deployment sends confirmation mail through its authentication provider rather than from a Karant address. Look in spam before deciding it never came.",
+      "notArrived": "Nothing arrived?",
+      "resend": "Send the confirmation email again",
+      "resending": "Sending…",
+      "resent": "Sent again to {email}. It can take a minute, and only the newest link works."
+    },
     "working": "Working…",
     "strengthLabels": [
       "Very weak",
@@ -869,7 +879,10 @@
     },
     "pageTitle": "Add documents",
     "pageLede": "Files are hashed in your browser before anything is uploaded, so a file this organisation already holds costs one request instead of one upload — and is reported by name rather than silently skipped.",
-    "alreadyHeld": "This file is already held by your organisation."
+    "alreadyHeld": "This file is already held by your organisation.",
+    "intoProjectLead": "Adding to",
+    "chooseProject": "Choose a project…",
+    "noProjectChosen": "Choose a project before adding anything. Nothing is chosen for you: a document filed under the wrong client is retrievable in that client's corpus, and answers there will quote it."
   },
   "search": {
     "matchesOne": "1 match for “{query}”",

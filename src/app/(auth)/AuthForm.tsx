@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { signIn, signUp } from "./actions";
+import { resendConfirmation, signIn, signUp } from "./actions";
 import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { useT } from "@/lib/i18n/provider";
 import { actionErrorMessage } from "@/lib/stale-deployment";
@@ -46,7 +46,27 @@ export function AuthForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [problems, setProblems] = useState<PasswordProblem[]>([]);
-  const [notice, setNotice] = useState<string | null>(null);
+  /*
+    ISSUE #15 PART B — three pieces of state, because there were three gaps.
+
+    `sent` is the address a confirmation went to. While it is set the FORM IS
+    GONE: the old version left an inline `<p>` under an unchanged card whose
+    "Create account" button was still there and still enabled, which is not how
+    a screen says "you are now blocked on an action in a different application".
+    It also names the address, so a typo is visible instead of producing exactly
+    the screen a correct address produces.
+
+    `unconfirmed` is the address a SIGN-IN was refused for, on the reason tag
+    rather than on the rendered sentence. That is where a stranded user actually
+    ends up, and until now it offered no way out either.
+
+    `resend` is the outcome of asking for the mail again — the recovery that did
+    not exist anywhere: `grep -rn "resend" src/` returned nothing.
+  */
+  const [sent, setSent] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
+  const [resendBusy, setResendBusy] = useState(false);
+  const [resend, setResend] = useState<{ ok: boolean; text: string } | null>(null);
 
   const isSignup = mode === "signup";
   const t = useT();
@@ -64,11 +84,56 @@ export function AuthForm({
     setResetSignal((n) => n + 1);
   }
 
+  /**
+   * Ask for the confirmation mail again. Shared by the post-signup state and by
+   * the "not confirmed yet" error on the sign-in page, because they are the same
+   * dead end reached from two directions — and a recovery that exists in only
+   * one of them is a recovery half the stranded users never see.
+   *
+   * The action answers identically for a confirmed account, an unconfirmed one
+   * and an address nobody ever registered, so the success wording says what was
+   * DONE ("sent again") and never what is TRUE about the account.
+   */
+  async function doResend(address: string) {
+    setResend(null);
+    if (!turnstileSiteKey) {
+      setResend({ ok: false, text: t("auth.turnstileMissingRedeploy") });
+      return;
+    }
+    if (!token) {
+      setResend({ ok: false, text: t("auth.turnstileRequiredBelow") });
+      return;
+    }
+    setResendBusy(true);
+
+    const formData = new FormData();
+    formData.set("email", address);
+    formData.set(TURNSTILE_FIELD_NAME, token);
+
+    let result;
+    try {
+      result = await resendConfirmation(formData);
+    } catch (err) {
+      result = { ok: false as const, message: actionErrorMessage(t, err) };
+    }
+
+    setResendBusy(false);
+    // Spent, whatever the outcome. Same reason as `fail()`.
+    setToken(null);
+    setResetSignal((n) => n + 1);
+    setResend(
+      result.ok
+        ? { ok: true, text: t("auth.confirm.resent", { email: address }) }
+        : { ok: false, text: result.message },
+    );
+  }
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setProblems([]);
-    setNotice(null);
+    setUnconfirmed(null);
+    setResend(null);
 
     if (!turnstileSiteKey) {
       setError(t("auth.turnstileMissingRedeploy"));
@@ -101,14 +166,15 @@ export function AuthForm({
     }
 
     if (!result.ok) {
+      // A machine tag, not the sentence — the sentence is translated.
+      if (result.reason === "unconfirmed") setUnconfirmed(email);
       fail(result.message, result.problems ?? []);
       return;
     }
 
     if (result.needsEmailConfirmation) {
-      setNotice(
-        t("auth.accountCreated"),
-      );
+      // The form is replaced from here. See `sent` above.
+      setSent(email);
       setBusy(false);
       setToken(null);
       setResetSignal((n) => n + 1);
@@ -119,6 +185,94 @@ export function AuthForm({
     // navigation lands; push() alone can render the old session.
     router.push(next);
     router.refresh();
+  }
+
+  /*
+    THE POST-SIGNUP STATE REPLACES THE FORM — issue #15 Part B.
+
+    An early return, not a banner above the fields. The state being described is
+    "your account exists and you are now blocked on an action in a different
+    application"; leaving the fields and an enabled "Create account" button on
+    screen underneath a one-line note said the opposite, and it read like the
+    validation hints beside it.
+
+    Every hook is declared above this line, so returning here is safe.
+  */
+  if (sent) {
+    return (
+      <main className="min-h-screen flex items-center justify-center px-4 py-10">
+        <div className="k-card p-7 w-full max-w-sm">
+          <div
+            className="k-mono text-[11px] tracking-wider uppercase mb-1"
+            style={{ color: "var(--verify)" }}
+          >
+            Karant
+          </div>
+          <h1 className="text-xl font-bold mb-1">{t("auth.confirm.title")}</h1>
+
+          <p className="text-sm mt-3 leading-relaxed">
+            {/* THE ADDRESS IS NAMED. A typo now looks different from a success. */}
+            {t("auth.confirm.bodyLead")} <b>{sent}</b> {t("auth.confirm.bodyRest")}
+          </p>
+
+          <p className="k-muted text-xs mt-3 leading-relaxed">
+            {t("auth.confirm.wrongAddress")}
+          </p>
+
+          {/*
+            WHAT THE MESSAGE WILL LOOK LIKE, said before it arrives.
+
+            This deployment has no custom SMTP, so the confirmation is sent by
+            the authentication provider's shared mailer and carries neither
+            Karant's name nor Karant's domain — which is also, exactly, the shape
+            of a phishing attempt, and the rational response to one of those is
+            to delete it. Issue #15 Part C is the real fix and it lives in the
+            Supabase dashboard, not in this repository. DELETE THIS PARAGRAPH
+            when the templates and sender are Karant's own.
+          */}
+          <p className="k-muted text-xs mt-3 leading-relaxed">
+            {t("auth.confirm.senderNote")}
+          </p>
+
+          <hr className="my-4" style={{ borderColor: "var(--line)" }} />
+
+          <p className="text-xs font-medium mb-2">{t("auth.confirm.notArrived")}</p>
+
+          {turnstileSiteKey ? (
+            <TurnstileWidget
+              siteKey={turnstileSiteKey}
+              resetSignal={resetSignal}
+              onToken={setToken}
+            />
+          ) : (
+            <p className="text-xs" style={{ color: "var(--crit)" }}>
+              {t("auth.turnstileMissingRedeploy")}
+            </p>
+          )}
+
+          <button
+            type="button"
+            className="k-btn-ghost text-xs px-3 py-1.5 mt-3"
+            onClick={() => void doResend(sent)}
+            disabled={resendBusy || !turnstileSiteKey}
+          >
+            {resendBusy ? t("auth.confirm.resending") : t("auth.confirm.resend")}
+          </button>
+
+          {resend && (
+            <p
+              className="text-xs mt-2"
+              style={{ color: resend.ok ? "var(--verify)" : "var(--crit)" }}
+              role="status"
+            >
+              {resend.text}
+            </p>
+          )}
+
+          <p className="k-muted text-xs mt-5 text-center">{footer}</p>
+        </div>
+      </main>
+    );
   }
 
   return (
@@ -226,20 +380,39 @@ export function AuthForm({
                   ))}
                 </ul>
               )}
+              {/*
+                THE WAY OUT, WHERE THE STRANDED USER ACTUALLY IS — issue #15.
+                "That email is not confirmed yet" used to be the end of the road:
+                the account exists, cannot be used, and nothing on the page could
+                send the message again. The challenge above has already been
+                reset by `fail()`, so the button waits on a fresh token.
+              */}
+              {unconfirmed && (
+                <div className="mt-2">
+                  <button
+                    type="button"
+                    className="k-btn-ghost text-xs px-3 py-1.5"
+                    onClick={() => void doResend(unconfirmed)}
+                    disabled={resendBusy || !turnstileSiteKey}
+                  >
+                    {resendBusy ? t("auth.confirm.resending") : t("auth.confirm.resend")}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
-          {notice && (
+          {resend && !sent && (
             <p
               className="text-sm px-3 py-2 rounded"
               style={{
-                background: "var(--verify-bg)",
-                color: "var(--verify)",
-                borderLeft: "2px solid var(--verify)",
+                background: resend.ok ? "var(--verify-bg)" : "var(--crit-bg)",
+                color: resend.ok ? "var(--verify)" : "var(--crit)",
+                borderLeft: `2px solid ${resend.ok ? "var(--verify)" : "var(--crit)"}`,
               }}
               role="status"
             >
-              {notice}
+              {resend.text}
             </p>
           )}
 

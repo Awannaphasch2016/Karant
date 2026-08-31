@@ -84,7 +84,30 @@ function formatBytes(n: number): string {
 
 export function UploadPanel({ projects, initialProjectId }: { projects: Project[]; initialProjectId?: string }) {
   const t = useT();
-  const [projectId, setProjectId] = useState(projects.find((p) => p.id === initialProjectId)?.id ?? projects[0]?.id ?? "");
+  /*
+    NO `?? projects[0]?.id` — issue #16.
+
+    That fallback was the defect. `projects[0]` is the alphabetically first
+    project in the organisation, so every arrival with no project named aimed at
+    the SAME project, confidently and silently, and a person who dropped a file
+    without touching the dropdown filed it under a client they were not working
+    on. A document in the wrong project's corpus is retrievable there, and an
+    answer will cite it with a resolvable anchor — mechanically correct and
+    about someone else's contract.
+
+    Unselected is the safe state, and the code below already treats it as one:
+    `start()` returns early on an empty `projectId`, so nothing can be uploaded
+    until a person has said where. An empty picker asks a question; a pre-filled
+    one answers it wrongly.
+
+    `initialProjectId` is already resolved server-side against the RLS-scoped
+    list (see page.tsx), so it is either a project this reader may see or
+    undefined. The `find` stays regardless: a client component must not trust an
+    id just because a prop carried it.
+  */
+  const [projectId, setProjectId] = useState(
+    projects.find((p) => p.id === initialProjectId)?.id ?? "",
+  );
   const [rows, setRows] = useState<FileProgress[]>([]);
   const [running, setRunning] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -139,6 +162,8 @@ export function UploadPanel({ projects, initialProjectId }: { projects: Project[
   );
 
   const submitManual = useCallback(async () => {
+    // Same rule as `start()`: nothing is written until a project is named.
+    if (!projectId) return;
     setManualBusy(true);
     setManualMsg(null);
     try {
@@ -208,19 +233,41 @@ export function UploadPanel({ projects, initialProjectId }: { projects: Project[
   return (
     <div className="space-y-8">
       {/* --- where ------------------------------------------------------- */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <label htmlFor="project" className="text-sm font-medium">{t("upload.project")}</label>
-        <select
-          id="project"
-          className="k-select px-3 py-2 text-sm"
-          value={projectId}
-          onChange={(e) => setProjectId(e.target.value)}
-          disabled={running}
-        >
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
-          ))}
-        </select>
+      <div>
+        <div className="flex items-center gap-3 flex-wrap">
+          <label htmlFor="project" className="text-sm font-medium">{t("upload.project")}</label>
+          <select
+            id="project"
+            className="k-select px-3 py-2 text-sm"
+            value={projectId}
+            onChange={(e) => setProjectId(e.target.value)}
+            disabled={running}
+          >
+            {/*
+              The empty option is rendered ONLY while nothing is chosen, so it
+              cannot be re-selected by accident once a choice exists — and while
+              it is showing, the dropdown reads as a question rather than as an
+              answer somebody already gave.
+            */}
+            {!projectId && <option value="">{t("upload.chooseProject")}</option>}
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+        </div>
+        {!projectId && (
+          <p
+            className="text-sm mt-2 px-3 py-2 rounded max-w-2xl leading-relaxed"
+            style={{
+              background: "var(--crit-bg)",
+              color: "var(--crit)",
+              borderLeft: "2px solid var(--crit)",
+            }}
+            role="status"
+          >
+            {t("upload.noProjectChosen")}
+          </p>
+        )}
       </div>
 
       {/* --- files ------------------------------------------------------- */}
@@ -233,7 +280,17 @@ export function UploadPanel({ projects, initialProjectId }: { projects: Project[
           style={{
             borderStyle: "dashed",
             borderWidth: 2,
-            borderColor: dragging ? "var(--verify)" : "var(--line)",
+            /*
+              A drop with no project chosen is refused by `start()`, and a
+              refusal nobody can see is the same silence this issue is about —
+              so the zone is drawn as refusing rather than as ready.
+            */
+            borderColor: !projectId
+              ? "var(--crit)"
+              : dragging
+                ? "var(--verify)"
+                : "var(--line)",
+            opacity: projectId ? 1 : 0.6,
             transition: "border-color .12s",
           }}
         >
@@ -251,11 +308,12 @@ export function UploadPanel({ projects, initialProjectId }: { projects: Project[
               e.target.value = "";
             }}
           />
+          {/* Blocked until a project is chosen — the notice above says why. */}
           <button
             type="button"
             className="k-btn-ghost text-xs px-3 py-1.5 mt-4"
             onClick={() => inputRef.current?.click()}
-            disabled={running}
+            disabled={running || !projectId}
           >
             {t("upload.choose")}
           </button>
@@ -417,7 +475,7 @@ export function UploadPanel({ projects, initialProjectId }: { projects: Project[
               type="button"
               className="k-btn-ghost text-xs px-3 py-1.5"
               onClick={() => void submitManual()}
-              disabled={manualBusy || title.trim().length < 2 || !body.trim()}
+              disabled={manualBusy || !projectId || title.trim().length < 2 || !body.trim()}
             >
               {manualBusy ? t("upload.manual.saving") : t("upload.manual.save")}
             </button>

@@ -429,6 +429,17 @@ export function AskForm({
     });
   }
 
+  /*
+    THE UPLOAD LINK CARRIES THE PROJECT — issue #16.
+
+    Only when the scope is ONE project. Ask's scope is a set, and a set of three
+    names no single destination for a file; guessing one of them would be the
+    same defect this fix removes, arriving from a different page. With more than
+    one selected (or none) the link stays bare, `/upload` resolves nothing, and
+    the picker asks the question out loud instead of answering it wrongly.
+  */
+  const uploadHref = selected.length === 1 ? `/upload?project=${selected[0]}` : "/upload";
+
   const scopedTypes = (() => {
     const tally = new Map<string, number>();
     for (const p of projects) {
@@ -713,7 +724,7 @@ export function AskForm({
           </div>
           <p className="text-xs k-muted mt-1.5">
             {missingFiles.length === 1 ? t("ask.waiting.noteOne") : t("ask.waiting.noteMany")}{" "}
-            <Link href="/upload" className="underline">
+            <Link href={uploadHref} className="underline">
               {t("ask.waiting.upload")}
             </Link>
           </p>
@@ -852,7 +863,7 @@ export function AskForm({
             </p>
             <p className="mt-2">
               {t("ask.attach.p3Lead")}{" "}
-              <Link href="/upload" className="underline">
+              <Link href={uploadHref} className="underline">
                 {t("ask.attach.p3Link")}
               </Link>{" "}
               {t("ask.attach.p3Rest")}

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { TURNSTILE_FIELD_NAME as TURNSTILE_FIELD } from "./form-constants";
 import { checkEmail, checkPassword, type PasswordProblem } from "@/lib/auth/password-policy";
+import { callbackUrl, isAbsoluteOrigin, requestOrigin } from "@/lib/auth/origin";
 import { getT, type Translate } from "@/lib/i18n/dictionary";
 
 /**
@@ -40,9 +41,17 @@ import { getT, type Translate } from "@/lib/i18n/dictionary";
  * `request.jwt.claims` it always did.
  */
 
+/**
+ * `reason` is a MACHINE tag, not a message. The form needs to know that a
+ * sign-in failed specifically because the address is unconfirmed, so it can
+ * offer to send the mail again — and matching on the rendered sentence would
+ * break the moment someone reads the interface in Thai. Issue #15 Part B.
+ */
+export type AuthFailureReason = "unconfirmed";
+
 export type AuthResult =
   | { ok: true; needsEmailConfirmation: boolean }
-  | { ok: false; message: string; problems?: PasswordProblem[] };
+  | { ok: false; message: string; reason?: AuthFailureReason; problems?: PasswordProblem[] };
 
 /**
  * Fail fast when the widget produced nothing, so the user gets a sentence
@@ -78,7 +87,11 @@ export async function signIn(formData: FormData): Promise<AuthResult> {
     password,
     options: { captchaToken },
   });
-  if (error) return { ok: false, message: readableAuthError(t, error.message) };
+  if (error) {
+    const reason = failureReason(error.message);
+    const message = readableAuthError(t, error.message);
+    return reason ? { ok: false, message, reason } : { ok: false, message };
+  }
 
   return { ok: true, needsEmailConfirmation: false };
 }
@@ -107,11 +120,30 @@ export async function signUp(formData: FormData): Promise<AuthResult> {
     };
   }
 
+  /*
+    THE CONFIRMATION LINK'S DESTINATION IS SET HERE, IN CODE — issue #15 Part A.
+
+    Without `emailRedirectTo` the link names no destination and Supabase
+    substitutes whatever Site URL the PROJECT has configured. That worked or did
+    not work according to dashboard state which differs between projects, is
+    invisible to code review, and nothing in the repo recorded. `/auth/callback`
+    is the only route that can redeem the code, so it is the only correct
+    answer, and now it is written down.
+
+    Refused rather than sent when no absolute origin can be derived: an account
+    created with a link that goes nowhere is worse than a sign-up that failed
+    out loud, because the account exists and cannot be used.
+  */
+  const origin = requestOrigin(await headers(), process.env.NEXT_PUBLIC_APP_URL);
+  if (!isAbsoluteOrigin(origin)) {
+    return { ok: false, message: t("authError.noOrigin") };
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { captchaToken },
+    options: { captchaToken, emailRedirectTo: callbackUrl(origin) },
   });
   if (error) return { ok: false, message: readableAuthError(t, error.message) };
 
@@ -129,6 +161,86 @@ export async function signUp(formData: FormData): Promise<AuthResult> {
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
+}
+
+/**
+ * Send the confirmation email again — issue #15 Part B.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY THIS IS AN ACTION AND NOT A MODULE BEHIND `/api/v1` (ADR-0006)
+ * ---------------------------------------------------------------------------
+ *
+ * One door says every operation lives in a caller-agnostic module with a bearer
+ * route. `apiCtx` authenticates that route with a signed-in user's access token,
+ * verified by `auth.getUser(token)` before any query. The caller of THIS
+ * operation is by definition a person who has no session and cannot get one —
+ * that is the whole state it exists to unblock. There is no bearer token to
+ * present, so there is no route that could take one, and the operation carries
+ * nothing an agent should have. It belongs with the other pre-session auth
+ * calls in this file, which the guard exempts as a unit.
+ *
+ * ---------------------------------------------------------------------------
+ * IT ANSWERS THE SAME WAY WHETHER OR NOT THE ACCOUNT EXISTS
+ * ---------------------------------------------------------------------------
+ *
+ * Same allow-list as `requestPasswordReset`, and for the same reason: a form
+ * that distinguishes "no such account" from "already confirmed" from "sent" is
+ * an account-enumeration oracle. Errors are reported only where they say
+ * something about the REQUEST — a rate limit, an SMTP failure, a captcha
+ * verdict — and never where they say something about the ADDRESS.
+ *
+ * Reporting a rate limit matters more here than anywhere: this project has no
+ * custom SMTP, so it uses Supabase's built-in mailer at 2 emails per hour for
+ * the WHOLE project. A resend button that silently does nothing past that is
+ * the same failure the sign-up state was filed for.
+ */
+export async function resendConfirmation(formData: FormData): Promise<AuthResult> {
+  const t = await getT();
+  const captchaToken = requireToken(formData.get(TURNSTILE_FIELD));
+  if (!captchaToken) {
+    return { ok: false, message: t("auth.turnstileRequired") };
+  }
+
+  const email = String(formData.get("email") ?? "").trim();
+  const emailCheck = checkEmail(email);
+  if (!emailCheck.ok) return { ok: false, message: t(emailCheck.problem) };
+
+  const origin = requestOrigin(await headers(), process.env.NEXT_PUBLIC_APP_URL);
+  if (!isAbsoluteOrigin(origin)) {
+    return { ok: false, message: t("authError.noOrigin") };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email,
+    options: { captchaToken, emailRedirectTo: callbackUrl(origin) },
+  });
+
+  if (error && saysNothingAboutTheAccount(error.message)) {
+    return { ok: false, message: readableAuthError(t, error.message) };
+  }
+
+  return { ok: true, needsEmailConfirmation: true };
+}
+
+/**
+ * An ALLOW-LIST, not a deny-list: a Supabase error message nobody has seen
+ * before is hidden by default. Hiding one that should have been shown is a
+ * smaller harm than leaking one that should have been hidden.
+ */
+function saysNothingAboutTheAccount(message: string): boolean {
+  const m = message.toLowerCase();
+  return (
+    /captcha|timeout-or-duplicate/.test(m) ||
+    /rate limit|too many|over_email_send_rate_limit/.test(m) ||
+    /error sending|smtp|mail(er)?\b/.test(m)
+  );
+}
+
+/** The machine tag behind an error message. See `AuthFailureReason`. */
+function failureReason(message: string): AuthFailureReason | null {
+  return message.toLowerCase().includes("email not confirmed") ? "unconfirmed" : null;
 }
 
 /**
@@ -196,50 +308,20 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthResu
   if (!emailCheck.ok) return { ok: false, message: t(emailCheck.problem) };
 
   /*
-    THE ORIGIN COMES FROM THE REQUEST, NOT FROM AN ENVIRONMENT VARIABLE.
+    THE ORIGIN COMES FROM THE REQUEST, NOT FROM AN ENVIRONMENT VARIABLE. The
+    measurement behind that — and what it still cannot fix — moved to
+    `src/lib/auth/origin.ts` when sign-up needed the same derivation (#15).
 
-    ---------------------------------------------------------------------------
-    MEASURED 2026-08-04, IN PRODUCTION
-    ---------------------------------------------------------------------------
-
-    The first version read `NEXT_PUBLIC_APP_URL`. It is set locally and was not
-    set on Vercel, so `origin` was "" and `redirectTo` came out as the RELATIVE
-    `/auth/callback?next=%2Freset-password`. Supabase requires an absolute URL,
-    discarded it without complaint, and substituted the project's Site URL. The
-    mail that arrived carried:
-
-        redirect_to=https://karant-ai.vercel.app
-
-    — the bare origin. The recovery `code` therefore landed on `/`, middleware
-    sent that to `/login`, and nothing ever exchanged it. The user saw a sign-in
-    page and no way to set a password, with no error anywhere.
-
-    `headers()` cannot be empty: it describes the deployment actually serving
-    this request, so it is right on localhost, on a preview URL and in
-    production, with nothing to configure and nothing to forget. The env var
-    remains only as a fallback for a context with no request headers.
-
-    NOTE, and it is not something code can fix: Supabase ALSO substitutes the
-    Site URL when `redirect_to` is not on the project's Redirect URLs allow-list.
-    `<origin>/auth/callback` must be listed under Authentication > URL
-    Configuration or this silently regresses to the same broken behaviour.
-  */
-  const h = await headers();
-  const forwardedHost = h.get("x-forwarded-host") ?? h.get("host");
-  const forwardedProto = h.get("x-forwarded-proto") ?? (forwardedHost?.startsWith("localhost") ? "http" : "https");
-  const fromRequest = forwardedHost ? `${forwardedProto}://${forwardedHost}` : "";
-  const origin = (fromRequest || (process.env.NEXT_PUBLIC_APP_URL ?? "")).trim().replace(/\/$/, "");
-
-  /*
     Refused rather than sent. A relative `redirectTo` is not a smaller problem
     than no email — it produces an email whose link goes somewhere useless, which
     is harder to diagnose than a failure at the point of asking.
   */
-  if (!/^https?:\/\//.test(origin)) {
+  const origin = requestOrigin(await headers(), process.env.NEXT_PUBLIC_APP_URL);
+  if (!isAbsoluteOrigin(origin)) {
     return { ok: false, message: t("authError.noOrigin") };
   }
 
-  const redirectTo = `${origin}/auth/callback?next=%2Freset-password`;
+  const redirectTo = callbackUrl(origin, "/reset-password");
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -279,16 +361,8 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthResu
     hidden by default, and hiding one that should have been shown is a smaller
     harm than leaking one that should have been hidden.
   */
-  if (error) {
-    const m = error.message.toLowerCase();
-    const saysNothingAboutTheAccount =
-      /captcha|timeout-or-duplicate/.test(m) ||
-      /rate limit|too many|over_email_send_rate_limit/.test(m) ||
-      /error sending|smtp|mail(er)?\b/.test(m);
-
-    if (saysNothingAboutTheAccount) {
-      return { ok: false, message: readableAuthError(t, error.message) };
-    }
+  if (error && saysNothingAboutTheAccount(error.message)) {
+    return { ok: false, message: readableAuthError(t, error.message) };
   }
 
   return { ok: true, needsEmailConfirmation: false };
