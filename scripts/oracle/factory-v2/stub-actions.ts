@@ -27,7 +27,8 @@
 export type Call = { fn: string; args: unknown[] };
 
 const calls: Call[] = [];
-let script: Record<string, (...args: unknown[]) => unknown> = {};
+type Handler = ((...args: never[]) => unknown) | "never";
+let script: Record<string, Handler> = {};
 
 export function resetCalls() {
   calls.length = 0;
@@ -35,7 +36,7 @@ export function resetCalls() {
 export function getCalls(): Call[] {
   return calls.map((c) => ({ fn: c.fn, args: c.args }));
 }
-export function setScript(next: Record<string, (...args: unknown[]) => unknown>) {
+export function setScript(next: Record<string, Handler>) {
   script = next;
 }
 
@@ -66,7 +67,11 @@ function describe(v: unknown): unknown {
 function record<T>(fn: string, args: unknown[], fallback: T): Promise<T> {
   calls.push({ fn, args: args.map(describe) });
   const handler = script[fn];
-  const value = handler ? handler(...args) : fallback;
+  /* "never" is a call that never settles. It is the only way to hold the
+     component in its in-flight states — `working`, `attaching`, `packing` —
+     which are three of the states a person actually sees. */
+  if (handler === "never") return new Promise<T>(() => {});
+  const value = handler ? (handler as (...a: unknown[]) => unknown)(...args) : fallback;
   return Promise.resolve(value as T);
 }
 
