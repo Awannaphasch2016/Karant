@@ -1,3 +1,4 @@
+import type { SpendAuthorization } from "../../usage/authorize.ts";
 import { callModel, type CallResult } from "../../ai/client.ts";
 import { nfc } from "../normalise.ts";
 
@@ -127,6 +128,15 @@ export const ILLEGIBLE = "[illegible]";
 export async function ocrPage(
   page: OcrPage,
   modelId: string,
+  /**
+   * The reservation `ocr-run.ts` took for THIS page before calling. 0074.
+   *
+   * Threaded through rather than taken here, because the decision belongs to
+   * the runner: it knows the org, the project and the per-page idempotency key
+   * the ledger row will carry, and this function knows none of them. Required,
+   * so a new caller of `ocrPage` cannot reach the vendor without one.
+   */
+  authorizationId: SpendAuthorization | null,
   deps: { call?: typeof callModel } = {},
 ): Promise<OcrPageResult> {
   const call = deps.call ?? callModel;
@@ -137,6 +147,7 @@ export async function ocrPage(
 
   const result: CallResult = await call({
     modelId,
+    authorizationId,
     system: SYSTEM_PROMPT,
     /*
       Generous, because a dense Thai contract page runs long and a truncated

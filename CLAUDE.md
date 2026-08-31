@@ -571,6 +571,13 @@ npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
 npm run thai-checks             # S0 · the Thai rules that need no database and no vendor
 npm run corpus-checks           # S3 acceptance, against the LIVE INDEXED CORPUS
 npm run spend-checks            # S4 · the spend cap tested as a CAP, not as a table that exists
+npm run spend-authorize-checks  # 34 — 0074, BEHAVIOURAL and rolled back: the gate leaves a
+                       #   RESERVATION, an expired one releases headroom, a replay reuses
+                       #   its own, and record_usage stamps or drops the id but NEVER
+                       #   refuses the row. The unauthorised-spend query is the fact that
+                       #   replaced the indexOf ordering check deleted from
+                       #   s10-factory-checks. CANARIED by removing the reservation term
+                       #   from spend_authorize on stage: 34/34 -> 32/34 -> 34/34
 npm run reaper-checks           # S4 · the reaper covers BOTH stages, with distinct reasons
 npm run typed-checks            # S4 · typed test-case extraction
 npm run cascade-checks          # S4 · the free CPU filter cascade

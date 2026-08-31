@@ -1,3 +1,4 @@
+import type { SpendAuthorization } from "../../usage/authorize.ts";
 import { callModel, type CallResult } from "../../ai/client.ts";
 
 /**
@@ -169,6 +170,14 @@ export const NO_CONTENT = "NO_CONTENT";
 export async function captionImage(
   input: CaptionInput,
   modelId: string,
+  /**
+   * The reservation `caption-run.ts` took for THIS image before calling. 0074.
+   *
+   * Threaded through rather than taken here, for the reason in `vision-ocr.ts`:
+   * the runner owns the org, the project and the per-image idempotency key.
+   * Required, so a new caller cannot reach the vendor without one.
+   */
+  authorizationId: SpendAuthorization | null,
   deps: {
     resize?: (bytes: Uint8Array, w: number, h: number) => Promise<{ bytes: Uint8Array; mediaType: string }>;
     call?: typeof callModel;
@@ -213,6 +222,7 @@ export async function captionImage(
 
   const result: CallResult = await call({
     modelId,
+    authorizationId,
     system: SYSTEM_PROMPT,
     maxTokens: CAPTION_MAX_TOKENS,
     messages: [

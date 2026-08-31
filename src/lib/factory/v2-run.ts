@@ -54,6 +54,7 @@ import { resolveModel } from "@/lib/ai/catalogue";
 import { estimateStationUsd } from "@/lib/factory/spend-estimate";
 import { RUN_BUDGET_USD } from "@/lib/factory/config";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
+import { spendAuthorize } from "@/lib/usage/authorize";
 import { putArtifact, putBytes, downloadUrl } from "@/lib/factory/engine";
 import { validateBundle, type ProposedFile } from "@/lib/factory/bundle";
 import {
@@ -1000,23 +1001,43 @@ export async function runStation(ctx: V2Ctx, input: {
       }),
     };
   }
-  const { data: gate, error: gateError } = await supabase.rpc("spend_gate", {
-    p_org_id: run.org_id as string,
-    p_kind: "generation",
-    p_estimated_usd: estimate,
-    p_project_id: (run.project_id as string | null) ?? undefined,
+  /*
+    THE KEY IS BUILT BEFORE THE GATE, not beside the ledger write, because 0074
+    reserves against the SAME key the ledger row will carry. That is what makes
+    a retry reuse its reservation instead of consuming headroom once per
+    attempt — a flaky network would otherwise present as a budget refusal.
+
+    The ITERATION is in it, or turn 2 of Execute reuses turn 1's row and bills
+    nothing while spending real money.
+  */
+  const stationKey = usageKey(
+    input.runId,
+    isExecute ? "station_" + input.station + "_iter_" + iteration : "station_" + input.station,
+  );
+
+  /*
+    0074: spend_authorize, not spend_gate. The difference is that this one
+    leaves a row — so this station's dollar is visibly authorised, and a
+    concurrent station of the same org cannot spend the same headroom.
+  */
+  const auth = await spendAuthorize({
+    client: supabase,
+    orgId: run.org_id as string,
+    kind: "generation",
+    estimatedUsd: estimate,
+    idempotencyKey: stationKey,
+    projectId: (run.project_id as string | null) ?? undefined,
   });
-  if (gateError) {
-    return { ok: false, message: t("factoryV2.error.spendGateUnavailable", { error: gateError.message }) };
+  if (!auth.ok && auth.kind === "unavailable") {
+    return { ok: false, message: t("factoryV2.error.spendGateUnavailable", { error: auth.message }) };
   }
-  const verdict = gate?.[0];
-  if (!verdict?.allowed) {
+  if (!auth.ok) {
     return {
       ok: false,
       message: t("factoryV2.error.spendRefused", {
-        reason: verdict?.reason ?? "refused",
+        reason: auth.reason,
         estimated: estimate.toFixed(4),
-        headroom: Number(verdict?.headroom ?? 0).toFixed(4),
+        headroom: Number(auth.headroom ?? 0).toFixed(4),
       }),
     };
   }
@@ -1029,6 +1050,7 @@ export async function runStation(ctx: V2Ctx, input: {
     maxTokens,
     effort: input.effort ?? undefined,
     messages: [{ role: "user", content: userContent }],
+    authorizationId: auth.authorizationId,
   });
 
   if (!call.ok) {
@@ -1064,12 +1086,9 @@ export async function runStation(ctx: V2Ctx, input: {
     vendor: call.provider,
     units: call.inputTokens + call.outputTokens,
     usd: call.vendorCostUsd ?? 0,
-    /* The ITERATION is in the key, or turn 2 of Execute would reuse turn 1's
-       row and bill nothing while spending real money. */
-    idempotencyKey: usageKey(
-      input.runId,
-      isExecute ? "station_" + input.station + "_iter_" + iteration : "station_" + input.station,
-    ),
+    /* The same key the reservation above was taken against. 0074. */
+    idempotencyKey: stationKey,
+    authorizationId: auth.authorizationId,
     projectId: run.project_id as string,
     runId: input.runId,
     model: call.model,
@@ -1101,16 +1120,38 @@ export async function runStation(ctx: V2Ctx, input: {
   let testNote: string[] = [];
   if (stationId === "plan") {
     try {
+      /*
+        ITS OWN AUTHORISATION. #93's third finding: this call and the one below
+        were made under the single verdict taken for the station call above —
+        consulted once, spent three times, and the estimate covered only the
+        first. Each purchase now reserves what it will cost.
+
+        A refusal throws into the surrounding catch, which is the existing
+        contract for this block: the plan is already written and paid for, so
+        losing the matrix costs the run its tests and nothing else, and the
+        reason lands in the note.
+      */
+      const reqUserContent = "The request, word for word:" + NEWLINE + input.brief + attachmentBlock +
+        NEWLINE + NEWLINE + "The plan proposed for it:" + NEWLINE + call.text.slice(0, 6000);
+      const reqKey = usageKey(input.runId, "station_" + input.station + "_requirements");
+      const reqAuth = await spendAuthorize({
+        client: supabase,
+        orgId: run.org_id as string,
+        kind: "generation",
+        estimatedUsd: estimateStationUsd(
+          V2_REQUIREMENTS_SYSTEM.length + reqUserContent.length, 2000, resolved.model.pricing),
+        idempotencyKey: reqKey,
+        projectId: (run.project_id as string | null) ?? undefined,
+      });
+      if (!reqAuth.ok) throw new Error(reqAuth.reason);
+
       const reqCall = await callModel({
         modelId: resolved.model.id,
         system: V2_REQUIREMENTS_SYSTEM,
         maxTokens: 2000,
         effort: input.effort ?? undefined,
-        messages: [{
-          role: "user",
-          content: "The request, word for word:" + NEWLINE + input.brief + attachmentBlock +
-            NEWLINE + NEWLINE + "The plan proposed for it:" + NEWLINE + call.text.slice(0, 6000),
-        }],
+        messages: [{ role: "user", content: reqUserContent }],
+        authorizationId: reqAuth.authorizationId,
       });
       /* A refusal here is not the plan failing — the plan is written. It costs
          the matrix, and the reason is put in the note below. */
@@ -1119,7 +1160,7 @@ export async function runStation(ctx: V2Ctx, input: {
         client: supabase,
         orgId: run.org_id as string, kind: "generation", vendor: reqCall.provider,
         units: reqCall.inputTokens + reqCall.outputTokens, usd: reqCall.vendorCostUsd ?? 0,
-        idempotencyKey: usageKey(input.runId, "station_" + input.station + "_requirements"),
+        idempotencyKey: reqKey, authorizationId: reqAuth.authorizationId,
         projectId: run.project_id as string, runId: input.runId, model: reqCall.model,
         functionId: input.station,
       });
@@ -1148,22 +1189,33 @@ export async function runStation(ctx: V2Ctx, input: {
       );
 
       if (traced.requirements.length > 0) {
+        const testUserContent = "The requirements:" + NEWLINE + briefRequirementBlock(traced.requirements);
+        const testKey = usageKey(input.runId, "station_" + input.station + "_tests");
+        const testAuth = await spendAuthorize({
+          client: supabase,
+          orgId: run.org_id as string,
+          kind: "generation",
+          estimatedUsd: estimateStationUsd(
+            TESTS_SYSTEM.length + testUserContent.length, 3000, resolved.model.pricing),
+          idempotencyKey: testKey,
+          projectId: (run.project_id as string | null) ?? undefined,
+        });
+        if (!testAuth.ok) throw new Error(testAuth.reason);
+
         const testCall = await callModel({
           modelId: resolved.model.id,
           system: TESTS_SYSTEM,
           maxTokens: 3000,
           effort: input.effort ?? undefined,
-          messages: [{
-            role: "user",
-            content: "The requirements:" + NEWLINE + briefRequirementBlock(traced.requirements),
-          }],
+          messages: [{ role: "user", content: testUserContent }],
+          authorizationId: testAuth.authorizationId,
         });
         if (!testCall.ok) throw new Error(testCall.error);
         await recordUsage({
           client: supabase,
           orgId: run.org_id as string, kind: "generation", vendor: testCall.provider,
           units: testCall.inputTokens + testCall.outputTokens, usd: testCall.vendorCostUsd ?? 0,
-          idempotencyKey: usageKey(input.runId, "station_" + input.station + "_tests"),
+          idempotencyKey: testKey, authorizationId: testAuth.authorizationId,
           projectId: run.project_id as string, runId: input.runId, model: testCall.model,
           functionId: input.station,
         });

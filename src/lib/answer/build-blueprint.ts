@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { callModel } from "@/lib/ai/client";
+import { authorizeGeneration } from "../usage/authorize.ts";
+import { recordUsage } from "../usage/ledger.ts";
 import { resolveModel } from "@/lib/ai/catalogue";
 import {
   sweepEvidence,
@@ -103,13 +105,58 @@ export async function buildBlueprint(ctx: Ctx, projectIds: string[]): Promise<Bl
     return { ok: false, message: t("act.plan.nothingRetrieved") };
   }
 
+  /*
+    ---------------------------------------------------------------------------
+    THE GATE, BEFORE THE VENDOR. 0074, closing #93.
+    ---------------------------------------------------------------------------
+
+    This path called a paid model and wrote NO LEDGER ROW at all. Because
+    `spend_gate` computes headroom by summing `usage_ledger`, that did not
+    merely under-count once — it made every org's `generation` cap read HIGH
+    for every other caller, permanently and in the permissive direction.
+  */
+  const orgId = await ctx.getOrgId();
+  if (!orgId) return { ok: false, message: t("act.plan.noProject") };
+  const userContent = `SOURCE PASSAGES\n\n${sourceBlock(sweep.sent)}`;
+  const auth = await authorizeGeneration({
+    client: supabase,
+    orgId,
+    /* One cap for a multi-project sweep is not a thing that exists: bill the
+       org-wide line unless exactly one project is in scope. */
+    projectId: projectIds.length === 1 ? projectIds[0] : null,
+    promptChars: REQUIREMENTS_SYSTEM.length + userContent.length,
+    maxTokens: MAX_TOKENS,
+    pricing: picked.model.pricing,
+    step: "blueprint.requirements",
+  });
+  if (!auth.ok) return { ok: false, message: auth.message };
+
   const result = await callModel({
     modelId: picked.model.id,
     system: REQUIREMENTS_SYSTEM,
     maxTokens: MAX_TOKENS,
-    messages: [{ role: "user", content: `SOURCE PASSAGES\n\n${sourceBlock(sweep.sent)}` }] as never,
+    messages: [{ role: "user", content: userContent }] as never,
+    authorizationId: auth.authorizationId,
   });
   if (!result.ok) return { ok: false, message: t("act.plan.generateFailed", { error: result.error }) };
+
+  /*
+    METERED IMMEDIATELY, and reported rather than fatal. 0020: the alternative
+    to recording a spend is a ledger that drifts below the invoice, and
+    refusing a document already paid for does not unspend it.
+  */
+  const metered = await recordUsage({
+    client: supabase, orgId, kind: "generation",
+    vendor: result.provider, model: result.model,
+    units: result.inputTokens + result.outputTokens,
+    usd: result.vendorCostUsd ?? 0,
+    idempotencyKey: auth.idempotencyKey,
+    authorizationId: auth.authorizationId,
+    projectId: projectIds.length === 1 ? projectIds[0] : null,
+  });
+  if (!metered.ok) {
+    console.error("[karant] blueprint ledger write failed — spend is UNDER-recorded: " + metered.message);
+  }
 
   let parsed: RequirementsShape;
   try {

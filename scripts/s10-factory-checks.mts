@@ -453,37 +453,36 @@ try {
     `decision=$${decision.toFixed(4)} execute=$${execute.toFixed(4)} — output dominates, and maxTokens is exact`);
 
   /*
-    FOLLOW THE POINTER, NEVER MEMORISE THE ADDRESS.
+    ---------------------------------------------------------------------------
+    THE `indexOf` ORDERING CHECK LIVED HERE AND HAS BEEN DELETED. 0074, #93.
+    ---------------------------------------------------------------------------
 
-    This check used to read `factory-v2/actions.ts` directly. On 2026-08-20
-    the one-door lift (4823c7c) moved 1,665 lines — runStation among them —
-    out of that action and into `src/lib/factory/v2-run.ts`. The check was not
-    edited, so from that day it read a file with no gate call in it and
-    reported "NO spend_gate CALL AT ALL": ten days of a red that was about a
-    MOVED FILE, not a missing safeguard. The safeguard was never absent.
+    It read the module named by the `// one-door:` marker and asserted that the
+    offset of `rpc("spend_gate"` was smaller than the offset of
+    `const call = await callModel(`. Two things were wrong with it, and only
+    the first was ever fixed.
 
-    Two fixes, and the second matters more than the first:
-      1. resolve the module through the `// one-door:` marker the wrapper
-         carries — `npm run guards` already keeps that marker honest, so the
-         check now moves whenever the code does;
-      2. report "cannot locate" and "not there" as DIFFERENT facts. Conflating
-         them is what let a relocation masquerade as a missing spend gate.
+    The first was staleness: the one-door lift (4823c7c, 2026-08-20) moved
+    runStation into `src/lib/factory/v2-run.ts`, the check was not edited, and
+    for ten days it reported "NO spend_gate CALL AT ALL" about a MOVED FILE.
+    ca5dd91 repaired that by following the marker.
+
+    The second is that it was a check about ONE module, and it is the only
+    thing that ever asked the question. `/ask`, the blueprint, the sprint plan
+    and the whole V1 document line spent money with no gate at all, and this
+    check was silent about every one of them because it never looked.
+
+    It is not replaced by a better grep. It is replaced by two things that
+    cannot go stale from a file move:
+      * a REQUIRED, branded `authorizationId` on `CallRequest`
+        (src/lib/ai/client.ts), so `npm run build` refuses an unauthorised paid
+        call site anywhere in `src/`;
+      * `select count(*) from usage_ledger where usd > 0 and authorization_id
+        is null`, asserted in `npm run spend-authorize-checks`.
+
+    Two checks for one fact means the weaker one is what people read, so this
+    one is gone rather than left beside them.
   */
-  const ACTIONS = "src/app/(app)/factory-v2/actions.ts";
-  const marker = /^\/\/ one-door: (\S+)$/m.exec(readFileSync(ACTIONS, "utf8"))?.[1];
-  check("the one-door marker names the module runStation lives in",
-    Boolean(marker),
-    marker ?? `ABSENT in ${ACTIONS} — the module cannot be located, which is NOT the same as a missing gate`);
-
-  const src = marker ? readFileSync(marker, "utf8") : "";
-  const askedAt = src.indexOf('rpc("spend_gate"');
-  const calledAt = src.indexOf("const call = await callModel(");
-  if (!marker) skip("runStation asks the gate BEFORE it calls the model",
-    "module not located — see the check above. NOT a statement about the gate");
-  else check("runStation asks the gate BEFORE it calls the model",
-    askedAt > 0 && calledAt > 0 && askedAt < calledAt,
-    askedAt < 0 ? `NO spend_gate CALL in ${marker}`
-      : `${marker}: gate@${askedAt} call@${calledAt} — a gate consulted afterwards is a log entry`);
 } catch (e) {
   /*
     An aborted transaction turns every later statement into 25P02, which is a

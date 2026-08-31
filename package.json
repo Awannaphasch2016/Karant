@@ -109,7 +109,8 @@
     "report-seed": "node --no-warnings --env-file-if-exists=.env.local scripts/s20-report-seed.mts",
     "egress-canary": "node scripts/egress-canary.mjs",
     "rework-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/s21-rework-checks.mts",
-    "inngest-canary": "node scripts/inngest-canary.mjs"
+    "inngest-canary": "node scripts/inngest-canary.mjs",
+    "spend-authorize-checks": "node --no-warnings scripts/s4-spend-authorize-checks.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

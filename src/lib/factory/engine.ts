@@ -1,10 +1,12 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { callModel } from "@/lib/ai/client";
+import { callModel, findModel } from "@/lib/ai/client";
 import { signedRequest, presign } from "@/lib/r2/sign";
 import { workflowOutputKey, toSafeStem } from "./key.ts";
 import { MEDIA_TYPES, ARCHIVE_MEDIA_TYPE, mediaTypeFor, substitute } from "./formats.ts";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
+import { spendAuthorize } from "@/lib/usage/authorize";
+import { estimateStationUsd } from "./spend-estimate.ts";
 import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
 import { bannerForRun } from "@/lib/factory/built-runs";
 import { runAssertions, bundleAssertions, requiredStringsFrom, allPassed, type Assertion } from "./assert.ts";
@@ -190,12 +192,67 @@ async function generate(input: {
   user: string;
   maxTokens: number;
 }): Promise<{ ok: true; text: string; usd: number; outputTokens: number } | { ok: false; message: string }> {
+  /*
+    ---------------------------------------------------------------------------
+    THE GATE THIS FUNCTION DID NOT HAVE. 0074, closing #93.
+    ---------------------------------------------------------------------------
+
+    `grep -n spend_gate src/lib/factory/engine.ts` returned NOTHING before this
+    change. The V1 document line metered every call below and asked no ceiling
+    for any of them — the comment at the ledger write ("metered before the text
+    is used") is about ordering with respect to PARSING, not with respect to a
+    budget, and it read as though a control were present.
+
+    It goes HERE, in `generate`, rather than at each of the five stages that
+    call it, because this is the only place the V1 line reaches a paid model.
+    A control at one chokepoint is a control; five copies of it are five things
+    that can drift apart.
+  */
+  const model = findModel(input.modelId);
+  const usageIdempotencyKey = usageKey(input.runId, input.step ?? `stage.${input.stage}`);
+  let estimate: number;
+  try {
+    estimate = estimateStationUsd(
+      input.system.length + input.user.length, input.maxTokens, model?.pricing);
+  } catch (e) {
+    /*
+      An unpriceable model REFUSES rather than proceeding ungated. A zero
+      estimate passes every cap, which is a gate that never fires — the failure
+      `spend-estimate.ts` throws about, and the reason it throws rather than
+      returning 0.
+    */
+    return { ok: false, message: e instanceof Error ? e.message : String(e) };
+  }
+
+  const auth = await spendAuthorize({
+    client: input.client,
+    orgId: input.orgId,
+    kind: "generation",
+    estimatedUsd: estimate,
+    idempotencyKey: usageIdempotencyKey,
+    projectId: input.projectId,
+  });
+  if (!auth.ok) {
+    /*
+      FAIL CLOSED on both branches. A ceiling that could not be read is not a
+      ceiling that was cleared; waving the call through because Postgres was
+      briefly unavailable spends an unknown amount against an unknown limit.
+    */
+    return {
+      ok: false,
+      message: auth.kind === "unavailable"
+        ? `The spend ceiling could not be read: ${auth.message}`
+        : `Refused by the spend ceiling: ${auth.reason} (estimated $${estimate.toFixed(4)}).`,
+    };
+  }
+
   const result = await callModel({
     modelId: input.modelId,
     system: input.system,
     messages: [{ role: "user", content: input.user }],
     maxTokens: input.maxTokens,
     temperature: 0,
+    authorizationId: auth.authorizationId,
   });
 
   if (!result.ok) return { ok: false, message: result.error };
@@ -216,7 +273,8 @@ async function generate(input: {
     model: result.model,
     units: result.inputTokens + result.outputTokens,
     usd,
-    idempotencyKey: usageKey(input.runId, input.step ?? `stage.${input.stage}`),
+    idempotencyKey: usageIdempotencyKey,
+    authorizationId: auth.authorizationId,
   });
 
   return { ok: true, text: result.text, usd, outputTokens: result.outputTokens };

@@ -64,6 +64,7 @@ import { estimateStationUsd } from "@/lib/factory/spend-estimate";
 import { resolveModel } from "@/lib/ai/catalogue";
 import { callModel } from "@/lib/ai/client";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
+import { spendAuthorize } from "@/lib/usage/authorize";
 import { retrieve } from "@/lib/answer/retrieve";
 import { appendRetrieved, stripRetrieved } from "@/lib/factory/chain-blocks";
 
@@ -458,32 +459,17 @@ async function propose(request: NextRequest) {
   const estimate = estimateStationUsd(
     system.length + prompt.length, MAX_TOKENS, resolved.model.pricing);
 
-  const { data: gate, error: gateError } = await supabase.rpc("spend_gate", {
-    p_org_id: chain.org_id as string,
-    p_kind: "generation",
-    p_estimated_usd: estimate,
-    p_project_id: chain.project_id as string,
-  });
-  if (gateError) {
-    return NextResponse.json(
-      { error: `The spend ceiling could not be read: ${gateError.message}` }, { status: 500 });
-  }
-  const verdict = gate?.[0];
-  if (!verdict?.allowed) {
-    return NextResponse.json(
-      {
-        error: `Refused by the spend ceiling: ${verdict?.reason ?? "refused"}`,
-        estimatedUsd: estimate, headroomUsd: Number(verdict?.headroom ?? 0),
-      },
-      { status: 402 },
-    );
-  }
-
   /*
-    THE CHAIN'S OWN CEILING TOO. §7 gives every chain a budget, and station 0 is
-    inside it — a proposal is the chain's first expense, not something outside
-    its accounting. Checked here rather than only in the walk, because the walk
-    never sees a chain that dies before it starts.
+    THE CHAIN'S OWN CEILING FIRST. §7 gives every chain a budget, and station 0
+    is inside it — a proposal is the chain's first expense, not something
+    outside its accounting. Checked here rather than only in the walk, because
+    the walk never sees a chain that dies before it starts.
+
+    0074 MOVED THIS ABOVE THE ORG GATE. The org gate now WRITES a reservation,
+    and a reservation taken for a call the chain budget then refuses is
+    headroom held for work that will never happen — it expires, so the harm is
+    bounded, but the cheapest refusal should come first. The per-run and
+    per-chain fuses bound one run; only the org cap bounds the tenant.
   */
   const spent = Number(chain.spend_usd ?? 0);
   const budget = Number(chain.budget_usd ?? 0);
@@ -492,6 +478,34 @@ async function propose(request: NextRequest) {
       {
         error: "This proposal would exceed the chain's own budget.",
         estimatedUsd: estimate, spentUsd: spent, budgetUsd: budget,
+      },
+      { status: 402 },
+    );
+  }
+
+  /*
+    0074: authorise against the SAME key the ledger row will carry, so pressing
+    the button twice on one chain reuses the reservation instead of taking a
+    second one.
+  */
+  const proposeKey = usageKey(chainId, "station_0_propose");
+  const auth = await spendAuthorize({
+    client: supabase,
+    orgId: chain.org_id as string,
+    kind: "generation",
+    estimatedUsd: estimate,
+    idempotencyKey: proposeKey,
+    projectId: chain.project_id as string,
+  });
+  if (!auth.ok && auth.kind === "unavailable") {
+    return NextResponse.json(
+      { error: `The spend ceiling could not be read: ${auth.message}` }, { status: 500 });
+  }
+  if (!auth.ok) {
+    return NextResponse.json(
+      {
+        error: `Refused by the spend ceiling: ${auth.reason}`,
+        estimatedUsd: estimate, headroomUsd: Number(auth.headroom ?? 0),
       },
       { status: 402 },
     );
@@ -506,6 +520,7 @@ async function propose(request: NextRequest) {
     maxTokens: MAX_TOKENS,
     effort,
     messages: [{ role: "user", content: prompt }],
+    authorizationId: auth.authorizationId,
   });
   if (!call.ok) {
     return NextResponse.json({ error: `The proposal failed: ${call.error}` }, { status: 502 });
@@ -560,7 +575,8 @@ async function propose(request: NextRequest) {
     /* One proposal per chain is billed once. Pressing the button twice on the
        same chain reuses this key and writes no second row — which is right: the
        second press replaces the first proposal rather than adding to it. */
-    idempotencyKey: usageKey(chainId, "station_0_propose"),
+    idempotencyKey: proposeKey,
+    authorizationId: auth.authorizationId,
     projectId: chain.project_id as string,
     model: call.model,
   });

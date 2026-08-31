@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SpendAuthorization } from "./authorize.ts";
 
 /**
  * The metered-spend ledger — SPRINTS.md S1 item 8.
@@ -39,8 +40,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * below rejects it before the round trip.
  */
 
-/** The closed vocabulary from `usage_ledger.kind` in 0001. */
-export type UsageKind = "ocr_page" | "vision_image" | "embedding" | "generation" | "rerank";
+/* The key rule and the kind vocabulary live in `key.ts`, which carries no
+   `server-only` marker — see that file's header. Re-exported here so every
+   existing `from "@/lib/usage/ledger"` import keeps working. */
+export { usageKey, type UsageKind } from "./key.ts";
+import type { UsageKind } from "./key.ts";
 
 export type RecordUsageInput = {
   /**
@@ -67,6 +71,21 @@ export type RecordUsageInput = {
   usd: number;
   /** Build it with `usageKey()`. */
   idempotencyKey: string;
+  /**
+   * The reservation `spendAuthorize()` took before the vendor was called. 0074.
+   *
+   * REQUIRED, and required is the whole point (#93). Optional would have left
+   * every existing call site compiling untouched, and the paths that were
+   * spending without asking are exactly the paths nobody was looking at. Making
+   * it required turned each of them into a compile error that had to be read.
+   *
+   * `null` is a legal value and means "this dollar was spent without asking".
+   * The database RECORDS such a row and never refuses it — 0020 lines 10-29 —
+   * and it is then visible as `usage_ledger where authorization_id is null and
+   * usd > 0`, which `spend-authorize-checks` asserts is empty. Writing `null`
+   * here is therefore a declaration, not a shortcut: it will show up.
+   */
+  authorizationId: SpendAuthorization | null;
   projectId?: string | null;
   runId?: string | null;
   documentId?: string | null;
@@ -76,36 +95,6 @@ export type RecordUsageInput = {
 export type RecordUsageResult =
   | { ok: true; ledgerId: number; charged: boolean }
   | { ok: false; message: string };
-
-/**
- * Mirrors `is_stable_idempotency_key()` in 0010. The database is the authority;
- * this exists so a bad key fails where it was written rather than one network
- * hop away, and so the rule is legible in the language the caller is using.
- */
-const STABLE_KEY = /^[A-Za-z0-9][A-Za-z0-9._-]*(:[A-Za-z0-9][A-Za-z0-9._-]*)+$/;
-const CLOCK_PREFIX = /^[0-9]{10,13}:/;
-
-/**
- * Compose an idempotency key from state that survives a crash.
- *
- * `jobId` must be something already written down — a run id, a document id, an
- * extraction job row. If you find yourself reaching for `Date.now()`,
- * `crypto.randomUUID()` or a loop counter that is not persisted, the step is
- * not yet resumable and the ledger is not the place to paper over it.
- *
- * @throws if the result is not a stable shape. Throwing beats returning null:
- *         a caller that swallows the null bills twice.
- */
-export function usageKey(jobId: string, step: string): string {
-  const key = `${jobId}:${step}`;
-  if (!STABLE_KEY.test(key) || CLOCK_PREFIX.test(key) || key.length < 5 || key.length > 200) {
-    throw new Error(
-      `Refusing to build an unstable idempotency key from (${jobId}, ${step}). ` +
-        "Use '{job_id}:{step_name}' derived from persisted state — never a timestamp, never a random value.",
-    );
-  }
-  return key;
-}
 
 /**
  * Record metered spend. Safe to call again with the same key.
@@ -132,6 +121,9 @@ export async function recordUsage(input: RecordUsageInput): Promise<RecordUsageR
     /* 0066. NULL for spend with no station — OCR, captioning, embedding.
        The interface renders that as NO DATA, never as zero. */
     p_function_id: input.functionId ?? undefined,
+    /* 0074. A foreign or unknown id is dropped to NULL by record_usage rather
+       than raised on — the money is already spent and the row must land. */
+    p_authorization_id: input.authorizationId ?? undefined,
   });
 
   if (error) return { ok: false, message: error.message };

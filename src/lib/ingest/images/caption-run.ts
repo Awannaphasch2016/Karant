@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { runCascade, type CandidateImage } from "./cascade.ts";
+import { spendAuthorize } from "../../usage/authorize.ts";
 import { captionImage, estimateCaptionUsd, captionIdempotencyKey, NO_CONTENT,
   CAPTION_VERSION } from "./caption.ts";
 import { sha256Hex, findArtifact, saveArtifact, type ArtifactStore } from "../artifacts.ts";
@@ -72,7 +73,7 @@ export async function captionDocumentImages(args: {
   images: CandidateImage[];
   modelId: string;
   /** Injected in tests so the cascade and the model can both be stubbed. */
-  deps?: Parameters<typeof captionImage>[2];
+  deps?: Parameters<typeof captionImage>[3];
   /**
    * The paid-response cache. Without it, re-captioning a document buys every
    * image again AND `record_usage` declines to record the second purchase,
@@ -136,36 +137,37 @@ export async function captionDocumentImages(args: {
 
       /*
         BEFORE the call. A gate consulted afterwards is a log entry.
+
+        0074: spend_authorize, not spend_gate — the decision is 0020's, and it
+        now leaves a reservation against THIS IMAGE'S idempotency key, the same
+        one the ledger row below carries.
       */
-      const { data: gate, error: gateError } = await supabase.rpc("spend_gate", {
-        p_org_id: orgId,
-        p_kind: "vision_image",
-        p_estimated_usd: estimate,
-        p_project_id: projectId ?? undefined,
+      const imageKey = captionIdempotencyKey(documentId, image.id);
+      const auth = await spendAuthorize({
+        client: supabase,
+        orgId,
+        kind: "vision_image",
+        estimatedUsd: estimate,
+        idempotencyKey: imageKey,
+        projectId: projectId ?? undefined,
       });
 
-      if (gateError) {
+      if (!auth.ok) {
         /*
           A gate that cannot be reached must STOP the run, not wave it through.
           "Fail open" here means spending an unknown amount against an unknown
           ceiling because Postgres was briefly unavailable.
         */
-        result.errors.push(`Spend gate unavailable: ${gateError.message}`);
+        if (auth.kind === "unavailable") result.errors.push(`Spend gate unavailable: ${auth.message}`);
         result.spendRefused = survivors.length - result.captioned;
-        result.spendReason = "gate_unavailable";
-        break;
-      }
-
-      const verdict = gate?.[0] as { allowed: boolean; reason: string } | undefined;
-      if (!verdict?.allowed) {
-        result.spendRefused = survivors.length - result.captioned;
-        result.spendReason = verdict?.reason ?? "refused";
+        result.spendReason = auth.reason;
         break;
       }
 
       const caption = await captionImage(
         { id: image.id, bytes: image.bytes, filename: image.id, pageIndex: image.pageIndex },
         modelId,
+        auth.authorizationId,
         deps,
       );
 
@@ -191,7 +193,8 @@ export async function captionDocumentImages(args: {
         p_units: caption.inputTokens + caption.outputTokens,
         p_usd: usd,
         // `{job_id}:{step_name}`, derived from persisted state — never a clock.
-        p_idempotency_key: captionIdempotencyKey(documentId, image.id),
+        p_idempotency_key: imageKey,
+        p_authorization_id: auth.authorizationId,
         p_project_id: projectId ?? undefined,
         p_document_id: documentId,
       });

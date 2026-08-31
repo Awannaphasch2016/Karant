@@ -43,7 +43,7 @@ const chunk = (over: Partial<RetrievedChunk> = {}): RetrievedChunk => ({
 /** A stubbed database that answers `coverage_gate` and `doc_type_labels`. */
 function db(gate: Record<string, unknown>) {
   return {
-    rpc: async () => ({ data: [gate], error: null }),
+    rpc: withSpend(async () => ({ data: [gate], error: null })),
     from: () => ({
       select: () => ({
         in: async () => ({
@@ -55,6 +55,43 @@ function db(gate: Record<string, unknown>) {
   } as unknown as SupabaseClient;
 }
 
+
+/*
+  0074 (#93): `/ask` now asks `spend_authorize` before the model and writes a
+  `record_usage` row after it. This suite stubs the database, so both arms have
+  to exist here or every answer refuses on an unreachable ceiling — which is
+  the CORRECT behaviour and would make twenty-one checks fail for a reason that
+  has nothing to do with the answer contract.
+
+  Name-aware rather than a blanket `data: [gate]`: a stub that answers every
+  RPC with the same row is how a spend refusal would silently pass as a
+  coverage verdict.
+*/
+const AUTH_OK = {
+  data: [{
+    allowed: true, reason: "within_cap",
+    authorization_id: "00000000-0000-4000-8000-000000000001",
+    cap_usd: 10, spent_usd: 0, reserved_usd: 0, headroom: 10, estimated: 0.01,
+  }],
+  error: null,
+};
+const LEDGER_OK = { data: [{ ledger_id: 1, charged: true }], error: null };
+
+/** Wrap a coverage-gate stub so the two spend RPCs answer for themselves. */
+function withSpend(inner: (fn?: string) => Promise<unknown>) {
+  return async (fn?: string) => {
+    if (fn === "spend_authorize") return AUTH_OK;
+    if (fn === "record_usage") return LEDGER_OK;
+    return inner(fn);
+  };
+}
+
+/** A real catalogue id, because the spend gate estimates from a PUBLISHED
+    price and refuses a model that has none — a zero estimate passes every cap. */
+const MODEL_ID = "claude-haiku-4-5";
+/** Who pays. Required since 0074; the module no longer derives it. */
+const SPEND = { orgId: "00000000-0000-4000-8000-0000000000aa", projectId: null };
+
 const OK_GATE = { allowed: true, reason: "ok", message: null, missing_files: [], absent_doc_types: [], docs_total: 1, docs_embedded: 1, critical_total: 1, critical_embedded: 1 };
 
 console.log("\nKarant — the answer contract\n");
@@ -64,7 +101,7 @@ console.log("\nKarant — the answer contract\n");
   let retrieved = 0, called = 0;
   const r = await answerQuestion({
     supabase: db({ ...OK_GATE, absent_doc_types: ["contract"] }),
-    projectIds: ["p1"], question: "What are the penalty terms?", modelId: "m",
+    projectIds: ["p1"], question: "What are the penalty terms?", modelId: MODEL_ID, spend: SPEND,
     requiredDocTypes: ["contract"],
     retrieve: async () => { retrieved++; return { chunks: [chunk()] }; },
     deps: { call: (async () => { called++; return { ok: true, text: "x", blocks: [] } as unknown as CallResult; }) as never },
@@ -83,7 +120,7 @@ console.log("\nKarant — the answer contract\n");
   let called = 0;
   const r = await answerQuestion({
     supabase: db(OK_GATE), projectIds: ["p1"], question: "Who owns the coffee machine?",
-    modelId: "m", retrieve: async () => ({ chunks: [] }),
+    modelId: MODEL_ID, spend: SPEND, retrieve: async () => ({ chunks: [] }),
     deps: { call: (async () => { called++; return { ok: true, text: "x", blocks: [] } as unknown as CallResult; }) as never },
   });
   check("nothing retrieved gives SILENT, not absent", r.state === "silent", r.state);
@@ -97,7 +134,7 @@ console.log("\nKarant — the answer contract\n");
   const evidence = [chunk()];
   const r = await answerQuestion({
     supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
-    modelId: "m", retrieve: async () => ({ chunks: evidence }),
+    modelId: MODEL_ID, spend: SPEND, retrieve: async () => ({ chunks: evidence }),
     deps: {
       call: (async () => ({
         ok: true, provider: "openrouter", model: "haiku", inputTokens: 1, outputTokens: 1,
@@ -120,7 +157,7 @@ console.log("\nKarant — the answer contract\n");
 {
   const r = await answerQuestion({
     supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
-    modelId: "m", retrieve: async () => ({ chunks: [chunk()] }),
+    modelId: MODEL_ID, spend: SPEND, retrieve: async () => ({ chunks: [chunk()] }),
     deps: {
       call: (async () => ({
         ok: true, provider: "openrouter", model: "haiku", inputTokens: 1, outputTokens: 1,
@@ -159,7 +196,7 @@ console.log("\nKarant — the answer contract\n");
 {
   const r = await answerQuestion({
     supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
-    modelId: "m", retrieve: async () => ({ chunks: [chunk()] }),
+    modelId: MODEL_ID, spend: SPEND, retrieve: async () => ({ chunks: [chunk()] }),
     deps: {
       call: (async () => ({
         ok: true, provider: "openrouter", model: "haiku", inputTokens: 1, outputTokens: 1,
@@ -192,7 +229,7 @@ console.log("\nKarant — the answer contract\n");
 {
   const r = await answerQuestion({
     supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
-    modelId: "m",
+    modelId: MODEL_ID, spend: SPEND,
     /*
       An OCR transcription and a clean text-layer passage, both quoted. The
       second is what keeps this a test of `not_citable` rather than of the
@@ -227,7 +264,7 @@ console.log("\nKarant — the answer contract\n");
   */
   let calls = 0;
   const supabase = {
-    rpc: async () => {
+    rpc: withSpend(async () => {
       calls++;
       return {
         data: [calls === 1
@@ -235,13 +272,13 @@ console.log("\nKarant — the answer contract\n");
           : { ...OK_GATE, absent_doc_types: [] }],
         error: null,
       };
-    },
+    }),
     from: () => ({ select: () => ({ in: async () => ({ data: [], error: null }) }) }),
   } as unknown as SupabaseClient;
 
   const r = await answerQuestion({
     supabase, projectIds: ["p1", "p2"], question: "What are the penalty terms?",
-    modelId: "m", requiredDocTypes: ["contract"],
+    modelId: MODEL_ID, spend: SPEND, requiredDocTypes: ["contract"],
     retrieve: async () => ({ chunks: [chunk()] }),
     deps: {
       call: (async () => ({
@@ -335,7 +372,7 @@ console.log("\nKarant — the answer contract\n");
   /* The gate would refuse — absent — and in demo mode it answers anyway. */
   const r = await answerQuestion({
     supabase: db({ ...OK_GATE, absent_doc_types: ["contract"] }),
-    projectIds: ["p1"], question: "What are the penalty terms?", modelId: "m",
+    projectIds: ["p1"], question: "What are the penalty terms?", modelId: MODEL_ID, spend: SPEND,
     requiredDocTypes: ["contract"],
     demoMode: true,
     retrieve: async () => ({ chunks: [chunk()] }),
@@ -359,7 +396,7 @@ console.log("\nKarant — the answer contract\n");
   /* The second refusal: no surviving citation is normally not an answer. */
   const none = await answerQuestion({
     supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
-    modelId: "m", demoMode: true,
+    modelId: MODEL_ID, spend: SPEND, demoMode: true,
     retrieve: async () => ({ chunks: [chunk()] }),
     deps: {
       call: (async () => ({
@@ -378,7 +415,7 @@ console.log("\nKarant — the answer contract\n");
   */
   const strict = await answerQuestion({
     supabase: db({ ...OK_GATE, absent_doc_types: ["contract"] }),
-    projectIds: ["p1"], question: "What are the penalty terms?", modelId: "m",
+    projectIds: ["p1"], question: "What are the penalty terms?", modelId: MODEL_ID, spend: SPEND,
     requiredDocTypes: ["contract"],
     retrieve: async () => ({ chunks: [chunk()] }),
     deps: { call: (async () => ({ ok: true, text: "x", blocks: [] })) as never },
@@ -391,7 +428,7 @@ console.log("\nKarant — the answer contract\n");
 {
   const supabase = { rpc: async () => ({ data: null, error: { message: "connection lost" } }) } as unknown as SupabaseClient;
   const r = await answerQuestion({
-    supabase, projectIds: ["p1"], question: "anything", modelId: "m",
+    supabase, projectIds: ["p1"], question: "anything", modelId: MODEL_ID, spend: SPEND,
     /*
       Explicitly none, so this test still fails where it says it does. Since the
       router landed, OMITTING this asks the answer path to derive it, which
@@ -412,7 +449,7 @@ console.log("\nKarant — the answer contract\n");
     rpc: async () => ({ data: [{ allowed: true, reason: "ok", message: "", missing_files: [], absent_doc_types: [] }], error: null }),
   } as unknown as SupabaseClient;
   const r = await answerQuestion({
-    supabase, projectIds: ["p1"], question: "What are the penalty terms?", modelId: "m",
+    supabase, projectIds: ["p1"], question: "What are the penalty terms?", modelId: MODEL_ID, spend: SPEND,
     deps: { loadTriggers: async () => { throw new Error("connection lost"); } },
     retrieve: async () => ({ chunks: [chunk()] }),
   });
@@ -444,7 +481,7 @@ console.log("\nKarant — the answer contract\n");
 
   const good = await answerQuestion({
     supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
-    modelId: "m", retrieve: async () => ({ chunks: evidence }),
+    modelId: MODEL_ID, spend: SPEND, retrieve: async () => ({ chunks: evidence }),
     deps: { call: say(`The limit is 500 metres, per «${THAI_CLAUSE}».`) },
   });
 
@@ -461,7 +498,7 @@ console.log("\nKarant — the answer contract\n");
   // A quote nobody wrote.
   const bad = await answerQuestion({
     supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
-    modelId: "m", retrieve: async () => ({ chunks: evidence }),
+    modelId: MODEL_ID, spend: SPEND, retrieve: async () => ({ chunks: evidence }),
     /*
       One invented span and one real one. The real one keeps this a test of the
       DROP; with only the invented span every citation would fail and the reply
@@ -479,7 +516,7 @@ console.log("\nKarant — the answer contract\n");
   // The same clause quoted twice is one citation, not two.
   const twice = await answerQuestion({
     supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
-    modelId: "m", retrieve: async () => ({ chunks: evidence }),
+    modelId: MODEL_ID, spend: SPEND, retrieve: async () => ({ chunks: evidence }),
     deps: { call: say(`«${THAI_CLAUSE}» applies. To repeat: «${THAI_CLAUSE}».`) },
   });
   check("the same span quoted twice counts once",
@@ -489,7 +526,7 @@ console.log("\nKarant — the answer contract\n");
   // The citable rule applies identically on this path.
   const ocr = await answerQuestion({
     supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
-    modelId: "m",
+    modelId: MODEL_ID, spend: SPEND,
     /*
       The same clause in two files — an OCR transcription and a clean text
       layer. This corpus really does that: the test suite is filed twice, as a
@@ -515,7 +552,7 @@ console.log("\nKarant — the answer contract\n");
   */
   const nativeRun = await answerQuestion({
     supabase: db(OK_GATE), projectIds: ["p1"], question: "How far may a buoy drift?",
-    modelId: "m", retrieve: async () => ({ chunks: evidence }),
+    modelId: MODEL_ID, spend: SPEND, retrieve: async () => ({ chunks: evidence }),
     deps: {
       call: (async () => ({
         ok: true, provider: "anthropic", model: "sonnet", inputTokens: 1, outputTokens: 1,

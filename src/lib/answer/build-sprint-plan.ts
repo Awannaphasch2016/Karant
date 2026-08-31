@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { callModel } from "@/lib/ai/client";
+import { authorizeGeneration } from "../usage/authorize.ts";
+import { recordUsage } from "../usage/ledger.ts";
 import { resolveModel } from "@/lib/ai/catalogue";
 import {
   sweepEvidence,
@@ -146,15 +148,53 @@ export async function buildSprintPlan(ctx: Ctx, projectIds: string[]): Promise<S
     return { ok: false, message: t("act.plan.nothingRetrieved") };
   }
 
+  /*
+    ---------------------------------------------------------------------------
+    THE GATE, BEFORE THE VENDOR — AND ONCE PER CALL. 0074, closing #93.
+    ---------------------------------------------------------------------------
+
+    This operation makes TWO billed calls and used to gate and meter NEITHER.
+    Each gets its own authorisation rather than sharing one, because #93's
+    third finding was exactly a verdict consulted once and spent three times:
+    the estimate for the first call says nothing about the second.
+  */
+  const orgId = await ctx.getOrgId();
+  if (!orgId) return { ok: false, message: t("act.plan.noProject") };
+  /* One cap for a multi-project sweep is not a thing that exists: bill the
+     org-wide line unless exactly one project is in scope. */
+  const capProjectId = projectIds.length === 1 ? projectIds[0] : null;
+
   /* ---------------------------------------------------- call one: requirements */
+  const reqContent = `SOURCE PASSAGES\n\n${sourceBlock(sweep.sent)}`;
+  const reqAuth = await authorizeGeneration({
+    client: supabase, orgId, projectId: capProjectId,
+    promptChars: REQUIREMENTS_SYSTEM.length + reqContent.length,
+    maxTokens: MAX_TOKENS, pricing: picked.model.pricing,
+    step: "sprintplan.requirements",
+  });
+  if (!reqAuth.ok) return { ok: false, message: reqAuth.message };
+
   const extraction = await callModel({
     modelId: picked.model.id,
     system: REQUIREMENTS_SYSTEM,
     maxTokens: MAX_TOKENS,
-    messages: [{ role: "user", content: `SOURCE PASSAGES\n\n${sourceBlock(sweep.sent)}` }] as never,
+    messages: [{ role: "user", content: reqContent }] as never,
+    authorizationId: reqAuth.authorizationId,
   });
   if (!extraction.ok) {
     return { ok: false, message: t("act.plan.reqFailed", { error: extraction.error }) };
+  }
+  const reqMetered = await recordUsage({
+    client: supabase, orgId, kind: "generation",
+    vendor: extraction.provider, model: extraction.model,
+    units: extraction.inputTokens + extraction.outputTokens,
+    usd: extraction.vendorCostUsd ?? 0,
+    idempotencyKey: reqAuth.idempotencyKey,
+    authorizationId: reqAuth.authorizationId,
+    projectId: capProjectId,
+  });
+  if (!reqMetered.ok) {
+    console.error("[karant] sprint-plan ledger write failed — spend is UNDER-recorded: " + reqMetered.message);
   }
 
   let extracted: RequirementsShape;
@@ -212,14 +252,36 @@ export async function buildSprintPlan(ctx: Ctx, projectIds: string[]): Promise<S
       openDecisions.map((d, i) => `${i}. ${d.question} — ${d.whyItMatters}`).join("\n")
     : "";
 
+  const seqContent = `REQUIREMENTS\n\n${refList}${decisionList}`;
+  const seqAuth = await authorizeGeneration({
+    client: supabase, orgId, projectId: capProjectId,
+    promptChars: SEQUENCE_SYSTEM.length + seqContent.length,
+    maxTokens: MAX_TOKENS, pricing: picked.model.pricing,
+    step: "sprintplan.sequence",
+  });
+  if (!seqAuth.ok) return { ok: false, message: seqAuth.message };
+
   const sequence = await callModel({
     modelId: picked.model.id,
     system: SEQUENCE_SYSTEM,
     maxTokens: MAX_TOKENS,
-    messages: [{ role: "user", content: `REQUIREMENTS\n\n${refList}${decisionList}` }] as never,
+    messages: [{ role: "user", content: seqContent }] as never,
+    authorizationId: seqAuth.authorizationId,
   });
   if (!sequence.ok)
     return { ok: false, message: t("act.plan.sprintFailed", { error: sequence.error }) };
+  const seqMetered = await recordUsage({
+    client: supabase, orgId, kind: "generation",
+    vendor: sequence.provider, model: sequence.model,
+    units: sequence.inputTokens + sequence.outputTokens,
+    usd: sequence.vendorCostUsd ?? 0,
+    idempotencyKey: seqAuth.idempotencyKey,
+    authorizationId: seqAuth.authorizationId,
+    projectId: capProjectId,
+  });
+  if (!seqMetered.ok) {
+    console.error("[karant] sprint-plan ledger write failed — spend is UNDER-recorded: " + seqMetered.message);
+  }
 
   let parsed: SequenceShape;
   try {

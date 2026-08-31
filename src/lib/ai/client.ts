@@ -1,4 +1,5 @@
 import { MODELS, PROVIDERS, isClaudeModel, type Model, type ProviderId } from "./catalogue.ts";
+import type { SpendAuthorization } from "../usage/authorize.ts";
 
 /**
  * One call shape, two transports.
@@ -82,6 +83,33 @@ export type CallRequest = {
   /** Ignored on a non-Claude model — see `THINKING_BUDGET` above. */
   effort?: Effort;
   signal?: AbortSignal;
+  /**
+   * THE RESERVATION THAT PAYS FOR THIS CALL. 0074, closing #93.
+   *
+   * Required, and branded, so `tsc --strict` refuses a paid call site that
+   * never asked the database for budget. `SpendAuthorization` is a uuid the
+   * type system will not let you write down: the only values of that type in
+   * `src/` come back from `spendAuthorize()`. This is what replaces the
+   * `indexOf` ordering check in `scripts/s10-factory-checks.mts` — a type
+   * cannot go stale because a module moved, which is the exact defect ca5dd91
+   * repaired after ten days of a red about a MOVED FILE.
+   *
+   * `null` is accepted and means the caller is declaring an unauthorised
+   * spend. It is legal because a refusal here would be worse: the alternative
+   * to a recorded ungated call is an unrecorded one. It is not free — the
+   * ledger row it produces carries a null `authorization_id` and shows up in
+   * the unauthorised-spend query. There is deliberately no default: a call site
+   * must SAY which of the two it is.
+   *
+   * WHAT THIS DOES NOT DO: it is not verified here. This module holds no auth
+   * context and opens no database connection — it is the transport, and giving
+   * it a Supabase client would put a round trip in front of every call to
+   * re-ask a question the authorising caller answered microseconds earlier.
+   * The verification that matters happened in `spendAuthorize()`, under a lock,
+   * before the bytes moved. Postgres is not in the path to the vendor and
+   * cannot make this `fetch` fail.
+   */
+  authorizationId: SpendAuthorization | null;
 };
 
 export type CallResult =

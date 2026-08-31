@@ -165,11 +165,29 @@ export async function ask(ctx: Ctx, input: AskInput): Promise<AskResult> {
   }
 
   try {
+    /*
+      WHO PAYS. 0074, #93: this path spent `generation` money and wrote nothing
+      to `usage_ledger`, which made every org's cap read high for every other
+      caller. The org comes from the Ctx rather than from the form — a browser
+      naming its own billing org is not a boundary.
+    */
+    const orgId = await ctx.getOrgId();
+    if (!orgId) return { kind: "error", message: t("act.ask.noProject") };
+
     const result = await answerQuestion({
       supabase,
       projectIds,
       question: q,
       modelId: picked.model.id,
+      /*
+        ONE project id, or none. `spend_caps` is keyed on (org, project, kind)
+        with an org-wide default, and a question may span several projects —
+        there is no honest way to charge one of them. Passing null bills the
+        ORG-WIDE line, which is the only cap that is true for a multi-project
+        question. A single-project question names its project so a per-project
+        ceiling still applies.
+      */
+      spend: { orgId, projectId: projectIds.length === 1 ? projectIds[0] : null },
       demoMode,
       language: language === "th" || language === "auto" ? language : "en",
       /*

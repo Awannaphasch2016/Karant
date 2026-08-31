@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { callModel, type ResponseBlock } from "../ai/client.ts";
+import { estimateStationUsd } from "../factory/spend-estimate.ts";
+import { spendAuthorize, requestScopedUsageKey } from "../usage/authorize.ts";
+
 import { classify, type CoverageRow, type DocTypeLabel, type Verdict } from "./gate.ts";
 import { validateCitations, type RetrievedChunk, type DroppedCitation, type ValidCitation, type RawCitation } from "./cite.ts";
 import { citationsFromQuotes, stripQuoteMarkers, QUOTE_INSTRUCTION } from "./quote-fallback.ts";
@@ -239,6 +242,21 @@ export async function answerQuestion(args: {
    * See `attach-action.ts`.
    */
   attachments?: { name: string; text: string }[];
+  /**
+   * WHO PAYS FOR THIS ANSWER, AND WHERE THE DOLLAR IS RECORDED. 0074, #93.
+   *
+   * Required. Until 2026-08-31 this path called a paid model at the bottom of
+   * this function, asked no ceiling and wrote NO LEDGER ROW AT ALL — and
+   * because `spend_gate` computes headroom by SUMMING `usage_ledger`, the
+   * missing rows did not merely under-count: they made every org's
+   * `generation` cap read HIGH for every OTHER caller, permanently, erring in
+   * the permissive direction with nothing surfacing it.
+   *
+   * It is an argument rather than something derived here because this module
+   * is deliberately ignorant of who is calling — `ask.ts` holds the Ctx and
+   * the org.
+   */
+  spend: { orgId: string; projectId: string | null };
   deps?: { call?: typeof callModel; loadTriggers?: () => Promise<Trigger[]> };
 }): Promise<AnswerResult> {
   const { supabase, projectIds, question, modelId, retrieve, deps } = args;
@@ -484,15 +502,116 @@ export async function answerQuestion(args: {
         ].join("\n"),
       }];
 
+  /*
+    ---------------------------------------------------------------------------
+    THE GATE, BEFORE THE VENDOR. 0074, closing #93.
+    ---------------------------------------------------------------------------
+
+    The coverage gate above decides whether the DOCUMENTS can answer. This one
+    decides whether the ORG can afford to ask. They are two gates because they
+    are two questions, and the second one did not exist here at all.
+
+    An unpriceable model REFUSES rather than proceeding ungated: a zero
+    estimate passes every cap, which is a gate that never fires.
+  */
+  const system = systemFor(args.language ?? "en");
+  const priced = findModel(modelId);
+  let estimate: number;
+  try {
+    estimate = estimateStationUsd(system.length + JSON.stringify(content).length, 1500, priced?.pricing);
+  } catch (e) {
+    const sentence =
+      "I cannot answer this: the cost of the call could not be estimated, so the spend ceiling " +
+      `cannot be applied (${e instanceof Error ? e.message : String(e)}). Refusing rather than spending ungated.`;
+    return { state: "failed", sentence, error: sentence };
+  }
+
+  /*
+    THE KEY IS REQUEST-SCOPED, and `requestScopedUsageKey` explains why at
+    length: /ask persists nothing before it calls, so there is no resumption to
+    protect, and a CONTENT hash would be worse than random — two readers asking
+    the same question would collide and the second purchase would be recorded
+    as `charged: false`, UNDER-counting spend in exactly the direction #93 was
+    filed about.
+  */
+  const spendKey = requestScopedUsageKey("ask");
+  const auth = await spendAuthorize({
+    client: supabase,
+    orgId: args.spend.orgId,
+    kind: "generation",
+    estimatedUsd: estimate,
+    idempotencyKey: spendKey,
+    projectId: args.spend.projectId,
+  });
+  if (!auth.ok) {
+    /*
+      FAIL CLOSED, and say which. `pending` is the state for "I could not
+      establish whether I may answer" — the same state an unreachable coverage
+      gate produces, and for the same reason.
+    */
+    const sentence = auth.kind === "unavailable"
+      ? "I cannot answer this: the spend ceiling could not be read, so I do not know whether this " +
+        `question may be paid for (${auth.message}). Refusing rather than spending blind.`
+      : `I cannot answer this: it would exceed the spend ceiling for this project (${auth.reason}). ` +
+        "An administrator can raise the cap.";
+    return {
+      state: "pending",
+      sentence,
+      verdict: { state: "pending", reason: "spend_refused", sentence, missingFiles: [] },
+    };
+  }
+
   const result = await call({
     modelId,
-    system: systemFor(args.language ?? "en"),
+    system,
     maxTokens: 1500,
     messages: [{ role: "user", content }] as never,
+    authorizationId: auth.authorizationId,
   });
 
+  /*
+    METERED HERE, NOT AT THE BOTTOM. The money is gone the moment `call`
+    returns, and the states below include two — `silent` and `failed` — that do
+    not carry a cost field at all. Recording after the branching would leave a
+    refused-but-paid-for answer invisible to every future gate call.
+
+    A failed call is NOT metered: no vendor response means no reported cost,
+    and `record_usage` would write a $0 row that consumed the reservation while
+    saying nothing. The reservation is simply left to expire, which is the
+    conservative direction — the org is refused work it could afford for at
+    most thirty minutes.
+  */
   if (!result.ok) {
     return { state: "failed", sentence: "The answer could not be generated.", error: result.error };
+  }
+
+  /*
+    The RPC directly, not `recordUsage` from `ledger.ts` — that module carries
+    `import "server-only"`, and this one is loaded by `s5-answer-checks.mts`
+    under plain node, which has no such shim. `ocr-run.ts`, `caption-run.ts`
+    and the drain route call `record_usage` the same way for the same reason.
+    The function is still the ONLY writer of `usage_ledger`; what varies is
+    which wrapper reaches it.
+  */
+  const { error: meterError } = await supabase.rpc("record_usage", {
+    p_org_id: args.spend.orgId,
+    p_kind: "generation",
+    p_vendor: result.provider,
+    p_model: result.model,
+    p_units: result.inputTokens + result.outputTokens,
+    p_usd: result.vendorCostUsd ?? 0,
+    p_idempotency_key: spendKey,
+    p_authorization_id: auth.authorizationId,
+    p_project_id: args.spend.projectId ?? undefined,
+  });
+  /*
+    REPORTED, NEVER FATAL. 0020: the alternative to recording a spend is a
+    ledger that drifts below the invoice, and refusing the answer the reader
+    has already paid for does not unspend it. The reader gets the answer; the
+    console gets the discrepancy.
+  */
+  if (meterError) {
+    console.error("[karant] /ask ledger write failed — spend is UNDER-recorded: " + meterError.message);
   }
 
   // --- 4. validation --------------------------------------------------------

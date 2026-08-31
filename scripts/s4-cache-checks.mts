@@ -80,6 +80,17 @@ function fakeDb(objects: Map<string, string>) {
   const supabase = {
     rpc: async (name: string, p: Record<string, any> = {}) => {
       if (name === "spend_gate") return { data: [{ allowed: true, reason: "ok" }], error: null };
+      /* 0074: the runners ask spend_authorize now, and it returns an ID as well
+         as a verdict. A stub returning `allowed` with no `authorization_id` is
+         read by `spendAuthorize()` as a REFUSAL — correctly, because an
+         approval with nothing to consume is not an approval. */
+      if (name === "spend_authorize") {
+        return { data: [{
+          allowed: true, reason: "within_cap",
+          authorization_id: "00000000-0000-4000-8000-000000000001",
+          cap_usd: 10, spent_usd: 0, reserved_usd: 0, headroom: 10, estimated: 0.01,
+        }], error: null };
+      }
 
       if (name === "record_usage") {
         if (ledgerKeys.has(p.p_idempotency_key)) { usageReplayed++; return { data: [{ created: false }], error: null }; }

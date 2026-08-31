@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { spendAuthorize } from "../../usage/authorize.ts";
 import { ocrPage, ocrIdempotencyKey, estimateOcrUsd, ILLEGIBLE, VISION_OCR_VERSION,
   type OcrPageResult } from "./vision-ocr.ts";
 import { sha256Hex, findArtifact, saveArtifact, type ArtifactStore } from "../artifacts.ts";
@@ -69,7 +70,7 @@ export async function ocrDocument(args: {
    * the idempotency key already exists. See `../artifacts.ts`.
    */
   store?: ArtifactStore;
-  deps?: Parameters<typeof ocrPage>[2];
+  deps?: Parameters<typeof ocrPage>[3];
 }): Promise<{ result: OcrRunResult; chunks: ChunkRow[] }> {
   const { supabase, documentId, orgId, projectId, pages, modelId, price, deps, store } = args;
 
@@ -127,33 +128,36 @@ export async function ocrDocument(args: {
     if (!page_) {
       const estimate = estimateOcrUsd(page.width, page.height, price);
 
-      // BEFORE the call. A gate consulted afterwards is a log entry.
-      const { data: gate, error: gateError } = await supabase.rpc("spend_gate", {
-        p_org_id: orgId,
-        p_kind: "ocr_page",
-        p_estimated_usd: estimate,
-        p_project_id: projectId ?? undefined,
+      /*
+        BEFORE the call. A gate consulted afterwards is a log entry.
+
+        0074: spend_authorize, not spend_gate — same decision, but it leaves a
+        reservation against THIS PAGE'S idempotency key, so the page's dollar is
+        visibly authorised and a concurrent ingest of the same org cannot spend
+        the same headroom. The key is the one the ledger row carries below.
+      */
+      const pageKey = ocrIdempotencyKey(documentId, page.pageIndex);
+      const auth = await spendAuthorize({
+        client: supabase,
+        orgId,
+        kind: "ocr_page",
+        estimatedUsd: estimate,
+        idempotencyKey: pageKey,
+        projectId: projectId ?? undefined,
       });
 
-      if (gateError) {
+      if (!auth.ok) {
         // Failing open means spending an unknown amount against an unknown
         // ceiling because Postgres was briefly unavailable.
-        result.errors.push(`Spend gate unavailable: ${gateError.message}`);
+        if (auth.kind === "unavailable") result.errors.push(`Spend gate unavailable: ${auth.message}`);
         result.spendRefused = pages.length - result.transcribed;
-        result.spendReason = "gate_unavailable";
-        break;
-      }
-
-      const verdict = gate?.[0] as { allowed: boolean; reason: string } | undefined;
-      if (!verdict?.allowed) {
-        result.spendRefused = pages.length - result.transcribed;
-        result.spendReason = verdict?.reason ?? "refused";
+        result.spendReason = auth.reason;
         break;
       }
 
       const bought = await ocrPage(
         { pageIndex: page.pageIndex, bytes: page.bytes, mediaType: page.mediaType ?? "image/jpeg" },
-        modelId, deps);
+        modelId, auth.authorizationId, deps);
 
       if (!bought.ok) {
         result.failed++;
@@ -175,7 +179,8 @@ export async function ocrDocument(args: {
         p_model: bought.model,
         p_units: bought.inputTokens + bought.outputTokens,
         p_usd: usd,
-        p_idempotency_key: ocrIdempotencyKey(documentId, page.pageIndex),
+        p_idempotency_key: pageKey,
+        p_authorization_id: auth.authorizationId,
         p_project_id: projectId ?? undefined,
         p_document_id: documentId,
       });
