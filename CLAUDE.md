@@ -503,7 +503,9 @@ npm run env-check      # validate .env.local — shape, then live read-only prob
 npm run db:push        # supabase db push — applies 0001 → 0038
 npm run db:types       # regenerate src/lib/supabase/database.types.ts
 npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY
-npm run db-checks      # 9 read-only checks against the live schema
+npm run db-checks      # 13 read-only checks against the live schema. Said 9 until
+                       #   2026-08-31 — the count drifted as checks were added and
+                       #   nothing compares this ledger's numbers to the suites
 npm run clearance-checks # 6 · router-checks 13 · drain-resume-checks 13 — all live,
                        #   and all UNDOCUMENTED until 2026-08-06. Run them.
 npm run ingest-checks  # 91 — extraction, classification, xlsx records
