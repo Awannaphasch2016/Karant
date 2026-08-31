@@ -56,7 +56,7 @@ export default async function WorkflowConversationPage({
   const { data: run } = await supabase
     .from("runs")
     .select(
-      "id, org_id, project_id, workflow_row, prompt, status, current_function, segment_no, open_items, output_name, created_at, ended_at, spend_usd, pending_ask_id",
+      "id, org_id, project_id, engine, workflow_row, prompt, status, current_function, segment_no, open_items, output_name, created_at, ended_at, spend_usd, pending_ask_id",
     )
     .eq("id", runId)
     .maybeSingle();
@@ -99,6 +99,7 @@ export default async function WorkflowConversationPage({
   const rows: ThreadRows = {
     run: {
       id: run.id,
+      engine: run.engine,
       workflow_row: run.workflow_row,
       prompt: run.prompt,
       status: run.status,

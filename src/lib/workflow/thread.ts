@@ -61,6 +61,12 @@ import { WORKFLOW_TYPES, FUNCTION_IDS, functionNumber, STATION_NOTE_PREFIX, ARCH
 
 export type ThreadRun = {
   id: string;
+  /**
+   * Which machine produced this run — `runs.engine`, added by 0069 precisely
+   * so nothing has to infer it. NOT NULL with a two-value CHECK, so an unknown
+   * string here is a schema change, not a case to handle politely.
+   */
+  engine: string;
   workflow_row: string | null;
   prompt: string;
   status: string;
@@ -256,7 +262,21 @@ function qualify(workflowRow: string, decisionPoint: string): { id: string; poin
 
 export function threadMeta(rows: ThreadRows): ThreadMeta {
   const { run } = rows;
-  const machine: Machine = rows.gates.length > 0 ? "documents" : "software";
+  /*
+    READ THE FACT, DO NOT INFER IT. Until 2026-08-30 this line asked whether
+    the run had any `run_gates` rows. Migration 0069 had already replaced that
+    inference with `runs.engine`, calling the old way "correct and it is
+    unusable" for two stated reasons: it needs a side table, and it is
+    AMBIGUOUS AT THE START, because a Factory run that has not opened gate 1
+    has no gate rows and therefore reads as V2 — "the exact moment somebody is
+    watching". Five surfaces adopted the column on day one; this module did
+    not, and carried the stale inference for ten days.
+
+    'factory' is now history-only: the eight-gate machine was deleted in
+    change/cut-v1-factory, so no new run can ever carry it. Existing rows
+    still can, and still render as the documents machine.
+  */
+  const machine: Machine = run.engine === "factory" ? "documents" : "software";
   const workflowRow = run.workflow_row ?? "";
   const line = WORKFLOW_TYPES.find((w) => w.id === workflowRow);
   const uses = line?.uses ?? [];
