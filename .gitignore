@@ -97,3 +97,7 @@ prompt/
 # ephemeral: agent worktrees and generated deliverables (Changework: residue, never tracked)
 .claude/worktrees/
 deliverables/
+
+# personal harness config — the shared .claude/settings.json is tracked and
+# imposes on both developers; #27/#28 have not settled multi-dev .claude yet
+.claude/settings.local.json
