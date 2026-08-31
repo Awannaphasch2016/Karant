@@ -97,3 +97,15 @@ never hand-drawn, because a hand-drawn graph rots exactly as the board did.
 - To treat a captured concept as a closed gap — **capture masquerades as
   closure**, and a glossary entry with nothing built against it is still open.
 - To decide what the sponsor should want. It orders; it does not choose goals.
+
+## Pushed items (armored 2026-08-31)
+
+The sponsor may **push** an item — elevate it above where this mode placed it
+(CONTEXT.md: Push). A push is not an override: the ordering's objection stays
+on the record beside it, so a later reader sees both what was advised and what
+was chosen. Render a pushed item in its new position, marked, with the position
+it was given and the reason it was placed there. An ordering that quietly
+absorbs a push has destroyed the only evidence that the two disagreed.
+
+In prose this mode is **work-graph-sequence**, never bare "sequence" — that word
+belongs to the sequence diagram.

@@ -677,6 +677,34 @@ _Avoid_: blame (git's word, and it names a mechanism not a practice), root
 cause analysis (that asks why a fault happened; this asks who decided, and
 against what)
 
+**Handback**:
+What an intelligent unit returns when it finishes: its result, its evidence,
+and what it could not do. Pairs with **handoff** — a handoff goes SIDEWAYS,
+from one workflow to the next; a handback goes UP, to whoever dispatched the
+unit. Coined because "report" was carrying four jobs at once (a suite's
+output, an agent's return, a published page, an admission record) and the
+middle one had no word.
+_Provenance_: coined 2026-08-31, at the sponsor's observation that the report
+semantic was crowded
+_Realization_: the six subagent returns of 2026-08-31 — each carried a result,
+the commands it ran, and (in three cases) something it refused to do and why.
+_Avoid_: report (reserved for the published human-facing artifact), output
+(a suite's), findings (this glossary's H·n / F·n)
+
+**Push**:
+The sponsor's deliberate elevation of an item above where the ordering placed
+it — taken WITH the ordering's objection on the record rather than erased.
+Subordination is a recommendation, never a law; what makes a push different
+from an override is that the disagreement survives it, so a later reader can
+see both what was advised and what was chosen.
+_Provenance_: coined 2026-08-31 (the racing register's own word — the sponsor
+already pushes for a record inside a fixed race; this is the same act applied
+to a queue)
+_Realization_: #93's structural fix, pushed to now against an ordering that
+placed it after the delivery pin, 2026-08-31.
+_Avoid_: override (erases the objection), escalate (implies someone above),
+expedite
+
 **Gap**:
 Something missing that should exist. Gaps become visible in two ways, and the
 difference decides who can find them: **judged** — noticed by someone with
@@ -699,6 +727,12 @@ vocabulary about vocabulary. **vibe coding** — refused as a borrow whose sourc
 definition (Karpathy, 2025: accept generated code without reading it) is
 contradicted by the observed behaviour it would name; the role itself already
 has Sponsor, deliberately narrow, and is left that way.
+A SECOND AXIS, added 2026-08-31: **recurrence**. A gap captured more than
+once is not a gap being ignored — it is evidence that WHAT WAS CAPTURED IS A
+SYMPTOM rather than the cause. The response to a recurring gap is therefore
+not to close it harder but to ask what it is downstream of. The felt signal
+that this is happening is that the gap NAGS; the detectable fact is that it
+recurs, and the fact is what the file records.
 _Avoid_: finding (this glossary's H·n / F·n — a FILED, numbered nonconformity
 from a walk report; a gap may become one, but most gaps are noticed outside any
 walk), bug, todo, tech debt
@@ -1186,7 +1220,13 @@ _Avoid_: rule (bare — collides with acceptance rule), policy, guideline
 **Procedure**:
 A passage made untrue by the next person running it and failing. Kept alive
 by use and deleted when nobody runs it; a skill's mode is one.
-_Avoid_: how-to, runbook, workflow (that word belongs to the factory)
+_Avoid_: how-to, runbook, workflow — but NOT for the reason this entry gave
+until 2026-08-31. It read "that word belongs to the factory", which told the
+reader to avoid the word ADR-0007 made canonical, on the grounds of the
+framing the register audit retires. The avoid stands on a different footing:
+a workflow is a NAMED THING THE RUNTIME EXECUTES, with stations and stops; a
+procedure is prose a person follows. Calling a procedure a workflow claims
+machinery it does not have.
 
 **Working note**:
 A passage made untrue by the branch merging. Lives on the branch's issue or

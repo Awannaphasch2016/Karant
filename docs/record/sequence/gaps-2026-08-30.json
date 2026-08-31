@@ -211,6 +211,12 @@
       "label": "DSL preview from trails (#86)",
       "kind": "design",
       "est": 1.0
+    },
+    {
+      "id": "spend-gate-c-fix",
+      "label": "#93 spend gate: the reservation design (PUSHED)",
+      "kind": "pushed",
+      "est": 1.0
     }
   ],
   "edges": [
@@ -318,6 +324,11 @@
       "from": "run-gates",
       "to": "factory-md",
       "why": "dropping the table is only coherent once the document stops describing the machine that used it"
+    },
+    {
+      "from": "spend-gate-c-fix",
+      "to": "spend-gate-c",
+      "why": "the proposal names the design; the fix implements it"
     }
   ]
 }

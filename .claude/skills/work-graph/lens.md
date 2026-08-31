@@ -299,3 +299,16 @@ Every render of the board:
 
 This section is a pointer, not a copy: if it disagrees with BOARD-SPEC.md,
 the spec wins and this pointer gets fixed.
+
+## The gap file is part of the population (armored 2026-08-31)
+
+`lens` read only the tracker until the sponsor asked whether it saw gaps. It
+did not — `docs/record/gaps.jsonl` was read by `work-graph-sequence`'s census
+alone, so two modes of one skill ranked two different populations. Every lens
+run now sweeps the gap file as well, and says so in its coverage: a gap nobody
+filed as an issue is still work, and an ordering that cannot see it is ordering
+a fiction.
+
+Naming note from the same exchange: write **work-graph-sequence** in prose, never
+bare "sequence" — that word already belongs to the sequence DIAGRAM in the
+evidence grammar.
