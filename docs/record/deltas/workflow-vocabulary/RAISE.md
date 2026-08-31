@@ -5,11 +5,16 @@
 Karant reads documents and proposes approaches. It cannot execute code.
 ```
 
-**Status: RAISE. Nothing here has been applied.** No migration was written to
-`supabase/migrations/`, no application code changed, no database touched, no
-suite run. Every piece of SQL below is a sketch inside a document.
+**Status: RAISE, PARTLY DISCHARGED — amended 2026-08-31.** The three designs
+in §3 are still a raise: no `workflow_types` table exists, no `CHECK` was
+changed, no database was touched. What HAS been applied, later the same day and
+recorded in §1a, is the part of the recommendation that needed nobody's
+permission: the `guards` filename pin is gone, three call sites now fall back to
+the raw id, and the two stale documents are corrected. Every piece of SQL below
+is still a sketch inside a document.
 
-Written 2026-08-31 on `anak_dev_ui` at `7ae9b9c`.
+Written 2026-08-31 on `anak_dev_ui` at `7ae9b9c`; amended the same day on the
+same branch, with the measurements re-taken rather than re-read.
 
 The trigger: adding a workflow type today requires a migration, because the legal
 values live in a `CHECK` on `runs.workflow_row` born in `0001`. `CLAUDE.md`:
@@ -23,22 +28,164 @@ accept or refuse.
 
 ---
 
-## 1 · The fact pattern — nine files, four suites
+## 1 · The fact pattern — nine files, six suites
+
+**Amended 2026-08-31. The count is still nine, and it is a DIFFERENT nine.**
+The original table was assembled by reading; it was then MEASURED — an eleventh
+workflow (`legal_review`) was added to `v2-model.ts` and to one new migration,
+every suite was run, and the files were read off the failures. Two corrections
+came out of that: rows 1–3 (three applied migrations) collapse to ONE NEW
+migration now that `guards` resolves the current definition instead of three
+filenames (§1a), and two suite scripts that carry the vocabulary's ARITHMETIC as
+literals were missing from the table entirely. §1b is the measurement.
+
+Do not confuse this with the MENTION spread. Sixty-three tracked files name
+`workflow_row`, `WORKFLOW_ROWS` or `WORKFLOW_TYPES`, six of them migrations
+(`0001`, `0055`, `0058`, `0060`, `0065`, `0070`). Almost all of those read the
+column; they do not hold the list. The number that matters to somebody adding a
+workflow is the number of files that must CHANGE, and that is what is below.
 
 To add ONE workflow type today, nine files must change together. Naming them, in
 the order a failure would bite:
 
-| # | File | What it holds | Enforced by |
+| # | File | What it holds | Proven necessary by |
 |---|---|---|---|
-| 1 | `supabase/migrations/0055_workflow_rows_ten.sql` | `runs_workflow_row_check` — the ten string literals | `guards` `workflow-row-vocabulary` (reads the FILE); `db-checks` check 9 (reads `pg_constraint`) |
-| 2 | `supabase/migrations/0065_run_chains.sql` | `karant_workflow_rows()` — the same ten, as `text[]`, because a `CHECK` cannot subquery and `run_chains.plan_lines` needed them | `guards` `workflow-row-vocabulary` (reads the FILE) |
-| 3 | `supabase/migrations/0060_decision_points.sql` | `asks_decision_point_check` **and** `decisions_decision_point_check` — twenty-nine `<line>.<decision>` values, two constraints, one file | `guards` `decision-point-vocabulary` (reads the FILE) |
-| 4 | `src/lib/factory/config.ts` | `WORKFLOW_ROWS` | `db-checks` check 9, against the LIVE constraint |
-| 5 | `src/lib/factory/v2-model.ts` | `WORKFLOW_TYPES` — `id`, `uses` (the station sequence), `decisions` with their `at` | `guards` (both rules), `dsl-parity-checks` |
-| 6 | `src/lib/dsl/lines.ts` | `DSL_LINES` — the same line authored in the DSL | `dsl-parity-checks` (deep equality, order included, canaried) |
-| 7 | `src/lib/factory/chain-plan.ts` | `PHASE` — where the line sits on the rough order of work | `chain-plan-checks` ("CANARY: all ten known lines are placed on the ladder") |
-| 8 | `src/messages/en.json` | 6 keys per line: `factory.row.<id>`, `factoryV2.workflow.<id>.name`, `.desc`, `factoryV2.decision.<d>` × 3 | `messages-checks` — **key parity with Thai only** |
-| 9 | `src/messages/th.json` | the same 6 | `messages-checks` — **key parity with English only** |
+| 1 | **one NEW** `supabase/migrations/00NN_*.sql` | re-issues `runs_workflow_row_check`, `karant_workflow_rows()`, `asks_decision_point_check` and `decisions_decision_point_check` — four constraints/routines, one file | `guards` `workflow-row-vocabulary` + `decision-point-vocabulary`, which now resolve the LATEST migration defining each (§1a) |
+| 2 | `src/lib/factory/v2-model.ts` | `WORKFLOW_TYPES` — `id`, `uses` (the station sequence), `decisions` with their `at` | the addition itself; also `guards` (both vocabulary rules), `dsl-parity-checks` |
+| 3 | `src/lib/dsl/lines.ts` | `DSL_LINES` — the same workflow authored in the DSL | `dsl-parity-checks` — measured: `ERR_ASSERTION actual: 10, expected: 11` |
+| 4 | `src/lib/factory/chain-plan.ts` | `PHASE` — where the workflow sits on the rough order of work | `chain-plan-checks` — measured: *"CANARY: all ten known lines are placed on the ladder — missing: legal_review"* |
+| 5 | `src/messages/en.json` | `factoryV2.workflow.<id>.name`, `.desc`, and `factoryV2.decision.<d>` per new decision | `guards` `v2-message-keys` — measured: *"missing from a dictionary: factoryV2.workflow.legal_review.name, .desc"* |
+| 6 | `src/messages/th.json` | the same keys | the same rule — it checks BOTH dictionaries |
+| 7 | `scripts/s12-chain-walk-checks.mts` | the vocabulary's arithmetic as a literal | measured: *"twenty-nine DECISION POINTS across the ten lines — 30"* |
+| 8 | `scripts/s13-chain-plan-checks.mts` | the same arithmetic, again as literals | measured: *"all ten lines: 27 stops carrying 29 decisions — 28 stops, 30 decisions"* |
+| 9 | `src/lib/factory/config.ts` | `WORKFLOW_ROWS` | `db-checks` check 9, against the LIVE constraint — the one row on this list no static suite catches, because it is only ever compared with a database |
+
+And a tenth that **nothing enforces**: `docs/spec/FACTORY.md` §2 and §3 name the
+workflows in prose. That is why they sat at six for three weeks after `0055`
+widened the CHECK (corrected 2026-08-31, §1a).
+
+### 1a · What has since been applied
+
+Three items from §5's cost list are done, on `anak_dev_ui`, 2026-08-31:
+
+- **`guards` no longer reads migrations by filename.** `workflow-row-vocabulary`
+  and `decision-point-vocabulary` walk `supabase/migrations/`, strip SQL
+  comments, and take the value from the HIGHEST-numbered migration that defines
+  each constraint or routine — and each rule now REPORTS which file it resolved,
+  so a guard that silently changes its input can be audited. Canaried both ways;
+  the transcript is in §1b.
+- **Three `t(workflowLabelKey(…))` call sites moved to the `labelOrRaw` path** —
+  `FactoryV2.tsx` (a client component, so the one-liner is restated locally as
+  `ConversationClient.tsx` already does), `RunTranscript.tsx` and
+  `ClosingReport.tsx`. An unlabelled workflow now prints its raw id instead of
+  putting `factoryV2.workflow.<id>.name` on screen as a headline.
+- **`docs/spec/FACTORY.md` §2 and §3 corrected from six to ten**, with the four
+  `0055` workflows added to the table and the superseded `0001` CHECK replaced
+  by `0055`'s.
+
+**The dictionaries did NOT need a new guard, and §1's original claim that
+"8 or 9 missed — nothing fails" is WRONG.** It is true of
+`messages-checks`, which compares the two dictionaries against each other and is
+blind to a key absent from both. It is not true of the suite as a whole:
+`guards` `v2-message-keys` enumerates every id in `WORKFLOW_TYPES` and asks both
+dictionaries for `.name` and `.desc`. Canaried 2026-08-31 by deleting
+`factoryV2.workflow.sales_deal_closing` from BOTH files:
+
+```
+FAIL  v2-message-keys
+      missing from a dictionary: factoryV2.workflow.sales_deal_closing.name,
+      factoryV2.workflow.sales_deal_closing.desc
+SUMMARY guards 29/30 · 1 failed · 4 skipped
+SUMMARY messages-checks 9/9          <- parity holds over two identically broken files
+```
+
+Adding a second rule for this would have been a duplicate, so none was added.
+
+**What is NOT done: the other twelve `t(workflowLabelKey(…))` lines.** The
+original count of three was low. There are fifteen calls across twelve lines and
+nine files:
+
+```
+src/app/(app)/factory-v2/FactoryV2.tsx:959                     w.id            (model)
+src/app/(app)/projects/[id]/StartWorkflow.tsx:101              id              (model)
+src/app/(app)/projects/[id]/WorkflowCard.tsx:68                w.workflowRow   (DATA)
+src/app/(app)/projects/[id]/workflows/[runId]/WorkflowRail.tsx:71   w.workflowRow   (DATA)
+src/app/(app)/projects/[id]/workflows/[runId]/page.tsx:149     run.workflow_row (DATA)
+src/app/(app)/chains/page.tsx:264                              line            (DATA)
+src/app/(app)/chains/new/NewChainForm.tsx:710,747,851,1229     r.line/n.from/n.to/p.line (DATA)
+src/app/(app)/factory/[orgSlug]/chains/[chainId]/page.tsx:309  line            (DATA)
+src/app/(app)/factory/[orgSlug]/chains/[chainId]/[runId]/page.tsx:113  run.workflow_row (DATA)
+```
+
+Ten of the twelve take a value the DATABASE supplied and belong on `labelOrRaw`.
+They were left because they are outside the lane that made this change and are
+being edited by other streams; converting them is one small change, and only
+AFTER all of them are converted can a `guards` rule ban `t(` directly around a
+`*LabelKey(` — a rule added before that would fail the build on twelve lines it
+cannot fix. **No such rule was added, deliberately.** Enforcement by allowlist,
+or by pinning the rule to three filenames, would repeat exactly the mistake §1a
+just removed from `guards`.
+
+### 1b · The measurement, and the canary
+
+`legal_review` was added to `WORKFLOW_TYPES` with one decision
+(`root_cause_unclear at evaluate`), and a new `0074_workflow_rows_eleven.sql`
+re-issued the four constraints. Nothing else was touched. Both were removed
+afterwards and every suite re-run green.
+
+**The guard, before and after, on the SAME tree** — the old rule and the new one
+were imported side by side into one driver so the comparison is not a memory:
+
+```
+--- OLD guard (pinned to 0055/0060/0065 by filename) ---
+FAIL  decision-point-vocabulary
+      in the model, NOT in 0060: legal_review.root_cause_unclear
+FAIL  workflow-row-vocabulary
+      legal_review missing from 0055 and 0065
+
+--- NEW guard (resolves the latest defining migration) ---
+PASS  decision-point-vocabulary
+      30 decision points, identical in v2-model.ts and 0074_workflow_rows_eleven.sql's CHECK
+PASS  workflow-row-vocabulary
+      11 workflows, identical in v2-model.ts, 0074_workflow_rows_eleven.sql's CHECK
+      and 0074_workflow_rows_eleven.sql's karant_workflow_rows()
+```
+
+**And the new rule still goes red on a REAL drift.** With the migration deleted
+and the model edit left in place — a workflow added to TypeScript and to no
+migration, which is the failure the rule exists for:
+
+```
+--- NEW guard (resolves the latest defining migration) ---
+FAIL  decision-point-vocabulary
+      in the model, NOT in 0060_decision_points.sql: legal_review.root_cause_unclear
+FAIL  workflow-row-vocabulary
+      legal_review missing from 0055 and 0065
+      Read from 0055_workflow_rows_ten.sql (CHECK) and 0065_run_chains.sql
+      (karant_workflow_rows()) — the latest migration defining each.
+```
+
+**Suite-by-suite, with the new migration in place and nothing else changed** —
+this is the table above, read off the failures rather than off the source:
+
+```
+guards                     SUMMARY guards 29/30 · 1 failed · 4 skipped   <- v2-message-keys (rows 5,6)
+messages-checks            SUMMARY messages-checks 9/9                   <- blind, as §1a says
+dsl-parity-checks          crash: ERR_ASSERTION actual: 10, expected: 11 <- row 3
+chain-walk-checks          SUMMARY chain-walk-checks 37/39 · 2 failed    <- row 7
+chain-plan-checks          SUMMARY chain-plan-checks 27/29 · 2 failed    <- rows 4, 8
+chain-obligation-checks    SUMMARY chain-obligation-checks 48/48         <- derives KNOWN; needs nothing
+```
+
+`chain-walk-checks`' second failure — *"legal_review: its last model station is
+a decision"* — is a property of the fabricated workflow, not a file that needs
+changing. It is left in the transcript because omitting it would make the
+measurement look tidier than it was.
+
+Row 9 (`config.ts`) is the one this canary could NOT prove: `db-checks` check 9
+compares `WORKFLOW_ROWS` with `pg_constraint`, and `DIRECT_URL` is not set on
+this checkout, so it reports SKIP rather than red. It stays on the list on the
+strength of the check's own header, not on evidence taken here.
 
 Plus two things that are not files: the migration has to be pushed to
 **both** `karant-stage` and `karant-prod`, and `db-checks` check 9 compares
@@ -85,17 +232,51 @@ say what the miss costs. Quoting them rather than paraphrasing:
 
 Two smaller findings from the same sweep, recorded so they are not re-derived:
 
-- **`rowLabelKey()` in `config.ts` has no caller.** Nothing in `src/` imports
-  it, yet `factory.row.<id>` × 10 sits in both dictionaries. Ten pairs of
-  translated strings are maintained for a function nobody calls.
-- **`docs/spec/FACTORY.md` still says six.** Line 95: `| **Rows** — which
-  product line | runs.workflow_row | 6 | none — a label |`, and line 132 quotes
-  `0001`'s six-value CHECK. That prose has been wrong since `0055`. It is a
-  tenth place, unenforced by anything.
+- **`rowLabelKey()` in `config.ts` has no caller — SETTLED 2026-08-31: the ten
+  `factory.row.*` pairs are DEAD WEIGHT, not reached another way.** Three pieces
+  of evidence, in the order they close the question:
+
+  1. `git grep rowLabelKey -- src/ scripts/ mcp/` returns exactly one line: the
+     definition at `config.ts:63`. Nothing imports it.
+  2. `rowLabelKey` is the ONLY thing in the repository that can produce the
+     string `factory.row.<id>` — it is built as a template, and
+     `git grep '"factory\.row\.'` over the whole tree finds no literal. So
+     there is no second door: a key nothing constructs cannot be asked for.
+  3. Deleting all ten pairs from BOTH dictionaries leaves the suite green —
+     `SUMMARY guards 30/30 · 4 skipped`, `SUMMARY messages-checks 9/9`. Neither
+     `v2-message-keys` (which enumerates `factoryV2.*` from the model) nor
+     `message-keys-resolve` (which reads literal `t("…")` keys) covers them,
+     because neither can see a key nothing asks for.
+
+  They are a superseded vocabulary, not a spare one: every surface that labels a
+  workflow uses `workflowLabelKey` → `factoryV2.workflow.<id>.name`, and the ten
+  `factory.row.*` pairs are the older form left behind. **Twenty translated
+  strings, ten of them Thai, maintained for nobody** — and they are a live
+  hazard as well as waste, because the next person adding a workflow will see
+  ten `factory.row.*` siblings and add an eleventh that also does nothing.
+
+  The remedy is a deletion (the function and both blocks of ten) and it is NOT
+  taken here: `config.ts` is not this lane's file, and deleting an export is a
+  change a person should approve rather than find. It is now a decision with
+  evidence behind it instead of an open question.
+- **`docs/spec/FACTORY.md` still says six — CORRECTED 2026-08-31.** Line 95
+  read `| **Rows** — which product line | runs.workflow_row | 6 | none — a
+  label |` and line 132 quoted `0001`'s six-value CHECK; that prose had been
+  wrong since `0055`. §2's count is now ten, §3 is retitled, quotes `0055`
+  instead of `0001`, carries the four non-software workflows in its table, and
+  says out loud that it was wrong and for how long. It remains a tenth place
+  that **nothing enforces** — which is why it was able to drift for three weeks
+  in the first place.
 
 ### The sharpest fact: two of the three SQL places cannot legally be edited
 
-`guards` reads its SQL by **filename**:
+**FIXED 2026-08-31 — this section is kept as the record of a defect that no
+longer exists, because it is the reason the fix was made.** `guards` now
+resolves the latest migration defining each constraint; the canary in §1b shows
+the same tree going red on the old rule and green on the new one. What follows
+described the state on the morning of 2026-08-31.
+
+`guards` read its SQL by **filename**:
 
 ```js
 const sql55 = readFileSync(join(ROOT, "supabase/migrations/0055_workflow_rows_ten.sql"), "utf8");
@@ -113,10 +294,14 @@ header says is the worse option:
 > applied history is worse than a comment that disagrees with a constraint
 > sitting one file away."*
 
-**That is a real defect in the fence, independent of this raise, and it is the
-strongest single argument that the mechanism needs work.** The guards are
-correct about the invariant and pinned to the wrong artefacts: they check three
-historical files, where the invariant is about the CURRENT definition.
+**That was a real defect in the fence, independent of this raise, and it is the
+strongest single argument that the mechanism needed work.** The guards were
+correct about the invariant and pinned to the wrong artefacts: they checked three
+historical files, where the invariant is about the CURRENT definition. A guard
+that punishes the correct behaviour and rewards editing applied history is worse
+than no guard, because the way people make it green is the wrong way — and once
+a rule has been overruled to get a build through, the next real drift it reports
+is read as the pin being stale again.
 
 ---
 

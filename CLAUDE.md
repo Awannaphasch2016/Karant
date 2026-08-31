@@ -563,7 +563,7 @@ npm run mcp-checks     # the MCP server, over stdio. Asserts the tool AND prompt
                        #   gate, that no prompt asks for one, and that the prompts
                        #   which ANSWER name the coverage gate first
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`
-npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, four interlocks
+npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, five interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
 # ---- the rest of the suite ledger (union completed at the chain merge,
 # 2026-08-28 — command-list-is-real now enforces that every *-checks script in
@@ -655,7 +655,7 @@ suite runs against the same project development uses. → docs/record/lessons.md
 on 6543 rejects `SET LOCAL ROLE`, which every policy test depends on — and it
 fails looking like a policy bug, not a connection one.
 
-**`npm run rls-test` deletes orgs. Four interlocks:**
+**`npm run rls-test` deletes orgs. Five interlocks:**
 
 1. not the transaction pooler
 2. `KARANT_ALLOW_DESTRUCTIVE_TEST=1`
@@ -667,6 +667,17 @@ fails looking like a policy bug, not a connection one.
 4. `KARANT_TEST_PROJECT_REF` must **equal** the target ref. Keep it and
    `KARANT_ALLOW_DESTRUCTIVE_TEST` **blank** in `.env.local` and pass them per
    command, so wiping a database stays a decision rather than an ambient setting
+5. **the census arms interlock 3** — added 2026-08-31, because 3 was dead.
+   `KARANT_PROD_PROJECT_REF` cannot be set today: `karant-prod` does not exist,
+   so the guard CLAUDE.md called unarguable was switched off and no value could
+   arm it. Both `rls-test` and `env-check` now take a read-only project census
+   (`GET /v1/projects` with the `sbp_` PAT) and **refuse when the account holds
+   more than one project while the ref is blank**. One project and a blank ref
+   passes, and says out loud that it becomes a refusal the moment there are two.
+   A census that cannot be taken is reported **UNKNOWN and does not refuse** —
+   refusing on "I could not look" makes an offline run impossible and gets
+   routed around, which is how an interlock dies. The condition is the guard;
+   the value was never the guard
 
 **A Supabase pooler string carries the project REF and never the project
 NAME** — measured. Never infer the target from the URL's text; compare refs. → docs/record/lessons.md#compare-refs-not-url-text

@@ -73,6 +73,30 @@ declares poor coverage and says so.
 - Nothing here overrides a goal's calendar: a delivery pin is a fact, not a
   priority.
 
+**3b · lanes — the width, not just the line** *(added 2026-08-31)*
+
+An order alone cannot answer "how many of these can run at once", and it looks
+as though it can: a reader takes the top three and starts them, when two of the
+three may sit in one chain. So station 3 does not finish at a ranked list.
+
+- Cut the graph into **lanes** (CONTEXT.md: Lane) — chains that share no
+  dependency edge, each workable start to finish by one seat.
+- State the **width** (CONTEXT.md: Width) — the largest set with no edge among
+  its members. This is the ceiling, and it is a fact about the graph.
+- Then state the three bounds SEPARATELY, because they are three different
+  things and only the first is in the graph:
+  1. **width** — what the dependencies permit
+  2. **seats** — how many branches have a worktree (`npm run family`, the `⑂`
+     column). Two lanes cannot run on one seat
+  3. **shared mutable resources** — two lanes with no edge between them still
+     collide if both edit the same file, and the build is the common one: a
+     lane touching `scripts/guards/` or a message dictionary red-lights every
+     other lane's commit. **This bound has no representation in the graph and
+     must be checked by hand at every cut.**
+- Where the constraint is a freeze or a date, say which lanes are FROZEN and
+  which are free. A frozen lane is not a lane that is slow; it is a lane that
+  cannot legally start, and the difference decides what to do this afternoon.
+
 **4 · repeat edge — declare when this dies**
 - ToC's fifth step, which is the one everyone skips: *if the constraint is
   broken, go back to step one — do not let inertia become the constraint.*
@@ -97,6 +121,9 @@ never hand-drawn, because a hand-drawn graph rots exactly as the board did.
 - To treat a captured concept as a closed gap — **capture masquerades as
   closure**, and a glossary entry with nothing built against it is still open.
 - To decide what the sponsor should want. It orders; it does not choose goals.
+- **To report width as capacity.** Width is what the graph permits; seats and
+  file collisions are what the world permits, and a plan quoting the first as
+  though it were the third sends four agents at two worktrees.
 
 ## Pushed items (armored 2026-08-31)
 

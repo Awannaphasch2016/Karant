@@ -398,3 +398,37 @@ leg: PRE-PUBLISH FULL-PAGE READ — the fetch-and-look this run finally did.
 Sponsor: "thank god. this looks right to how I want it." Run 29 frozen as
 the approved structural baseline (archive/APPROVED-run29-baseline.html);
 BOARD-SPEC.md updated — future runs diff against the golden copy.
+
+## run 30 · 2026-08-31 15:32 BKK · the constraint left the schedule
+Spoken lens: "just wanna look at work is have left… I still have to be caution
+about the output rather than assuming this 'feeling in control to run parallel
+coordinated long agent sessions' is not permanent."
+
+The pin MOVED (Tue 1 Sep → Thu 3 Sep 10:00), so every run-29 instrument was
+drawn against the wrong line and is re-derived. Fresh model: 2.77d to the line,
+0.20d of work REQUIRED for G1, slack 2.57d against a 1.0d buffer — the fullest
+fuel has ever read, and not because of speed: G1 simply asks almost nothing
+more. Required rate 0.072 d/d.
+
+Two structural readings, both new:
+- THE PUSH WEDGE IS GONE. Run 29 asked "will you push?"; the question is void
+  now. The two largest remaining bars (spend branch, FactoryV2) are held by a
+  DATE, not by pace, so no rate reaches them. The wedge is replaced by a FREEZE
+  WALL whose width is itself the answer to "should I go faster": no. Grammar
+  extended by declaration — red already meant fixed-in-time; a frozen bar is
+  one more instance, not a new mark.
+- TRACTION would read ≈0 today (five lanes, none on the G1 chain) and was
+  LEFT DASHED anyway. Promoting a gauge off one run — to say something
+  flattering or damning — is how instruments start lying.
+
+Census defect found and fixed: 23 gaps were stranded on the frozen branch, so
+the same command read 17 lines on anak_dev_ui and 40 on
+change/spend-gate-reservation. Append-only protects a file from being
+overwritten, not from having its appends stranded. Reconciled to 53.
+
+Hygiene finding, unresolved: G1 AND G1.1 both hold ZERO issues while due in
+2.77d — every slack number on the page is computed against an empty milestone.
+Put to the sponsor as constraint ③.
+
+Baseline diff: element roster and order identical to APPROVED-run29-baseline;
+one unmatched </div> carried by the baseline removed (27 open / 28 close → 33/33).

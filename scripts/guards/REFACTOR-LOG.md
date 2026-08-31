@@ -3,6 +3,28 @@
 **Date:** 2026-08-31 · **Branch:** `anak_dev_ui` · **Scope:** structure only, no
 behaviour change.
 
+> **Promoted. This is a record, not a procedure** (`docs/agents/storage.md` §1).
+> The reusable half of this log is now `.claude/skills/refactor/SKILL.md`, which
+> names this run as its founding instance. **Audited passage by passage on
+> 2026-08-31: everything generalisable here is already in the skill, and nothing
+> was moved.** The mapping, so nobody has to re-derive it — §1 → station 2 · §2 →
+> station 3 · §3 → station 4 · §4 → station 5 · §5 → station 6 · §6 and §11 →
+> *"The tree can move underneath you"* · §7 → station 2 (the baseline dance) ·
+> §8 → station 8 (the path-list motion) · §9 → stations 7 and 8 (scripted
+> transcription, the comment move) · §10 → *"The oracle, before anything"* and
+> station 7 (the hoisting pass) · §12 → station 9 · §13 → station 8 · *"The
+> reusable shape"* → the ten stations.
+>
+> What stays here and belongs nowhere else is the **instance**: the 34 guard ids
+> in append order, the `EXEMPT_FILES` widening as it actually happened, the
+> `no-nfkc` canary transcript, the `1388 → 1386` diff line. A procedure that
+> carried those would be describing one file instead of a shape. Read this when
+> you want to see the skill's rules with a real run behind them; read the skill
+> when you are about to refactor something.
+>
+> **Read the skill first.** `/refactor` is the door; nothing below is a
+> workflow, and this file records no invariant that a check can hold.
+
 The oracle, fixed before anything moved:
 
 ```

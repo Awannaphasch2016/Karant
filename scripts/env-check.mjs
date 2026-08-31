@@ -147,25 +147,132 @@ if (allowDestructive === "1" && testRef && urlRef && testRef === urlRef) {
   must be PERMANENTLY SET, because it is the only guard in rls-test.mjs with no
   override — and it can only refuse a ref it has been told about.
 
-  The estate is two projects, karant-stage and karant-prod (decided 2026-08-01,
-  no separate karant-test). That makes "never prod" the single thing the
-  interlocks exist to enforce, and a Supabase pooler string carries only the
-  ref, never the project name — so nothing can be inferred from the URL.
+  The estate was DECIDED as two projects, karant-stage and karant-prod
+  (2026-08-01, no separate karant-test). Only one of them was ever created:
+  measured 2026-08-31, `supabase projects list` returns karant-stage alone.
+  That makes "never prod" the single thing the interlocks exist to enforce, a
+  Supabase pooler string carries only the ref and never the project name — so
+  nothing can be inferred from the URL — and it makes this variable
+  unsettable until the second project exists. Hence the census that follows,
+  which guards the CONDITION rather than waiting for the value.
 */
+/*
+  THE CENSUS — because this guard is armed by a CONDITION, not by a value.
+
+  KARANT_PROD_PROJECT_REF is blank on 2026-08-31, and it cannot be filled:
+  `supabase projects list` returns exactly ONE project, karant-stage. There is
+  no prod ref to name. So the guard below is inactive for a correct reason
+  today, and it will stay inactive on the day that stops being true — nobody
+  gets a reminder when a second project is created.
+
+  A variable nobody can set today, protecting against a thing that does not
+  exist yet, is a guard that arms itself the day it is needed only if something
+  WATCHES for that day. That is what this does: it counts the projects on the
+  account, and turns the skip below into a failure the moment there is more
+  than one of them with the ref still blank.
+
+  ONE read-only GET against the Management API. It spends nothing and writes
+  nothing. Deliberately keyed on SUPABASE_ACCESS_TOKEN (the sbp_ management
+  PAT) — the only credential in this repo that can see an ACCOUNT rather than a
+  project.
+
+  When the census cannot be taken the answer is UNKNOWN, and unknown is
+  reported as unknown. A census that guessed "probably one" would be the same
+  failure this file exists to catch: a confident sentence about something
+  unobserved.
+
+  scripts/rls-test.mjs carries the same function, on purpose. It is the file
+  that actually deletes orgs and it must not depend on anyone having run this
+  one; the two are kept in step by hand, and both name the other.
+*/
+async function supabaseProjectCensus() {
+  const pat = env("SUPABASE_ACCESS_TOKEN");
+  if (!pat) return { known: false, why: "SUPABASE_ACCESS_TOKEN is blank — no credential can list an account's projects" };
+  if (!pat.startsWith("sbp_"))
+    return { known: false, why: "SUPABASE_ACCESS_TOKEN is not an sbp_ management PAT — only that kind can list projects" };
+  try {
+    const res = await fetch("https://api.supabase.com/v1/projects", {
+      headers: { Authorization: `Bearer ${pat}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return { known: false, why: `Management API answered HTTP ${res.status} to GET /v1/projects` };
+    const body = await res.json().catch(() => null);
+    if (!Array.isArray(body)) return { known: false, why: "GET /v1/projects did not return a list" };
+    return {
+      known: true,
+      projects: body.map((p) => ({ ref: String(p?.id ?? "?"), name: String(p?.name ?? "?") })),
+    };
+  } catch (e) {
+    return { known: false, why: `network: ${e.message}` };
+  }
+}
+
+const census = await supabaseProjectCensus();
+const censusLine = (ps) => ps.map((p) => `  ${p.ref}  ${p.name}`).join("\n");
+
+if (!census.known) {
+  skip(
+    "Supabase project census",
+    `${census.why}.\n` +
+      "Without it, the production guard below can only report whether the variable is SET —\n" +
+      "never whether it NEEDS to be. Set SUPABASE_ACCESS_TOKEN (it is also what db:types uses).",
+  );
+} else if (census.projects.length === 1) {
+  pass(
+    "Supabase project census",
+    `1 project on this account:\n${censusLine(census.projects)}\n` +
+      "One project is the whole estate today, so there is nothing for the production guard to name.",
+  );
+} else {
+  pass(
+    "Supabase project census",
+    `${census.projects.length} projects on this account:\n${censusLine(census.projects)}`,
+  );
+}
+
 const prodRef = env("KARANT_PROD_PROJECT_REF");
 
-if (!prodRef) {
+if (!prodRef && census.known && census.projects.length > 1) {
   /*
-    SKIP, not FAIL. karant-prod does not exist yet, so there is nothing for the
-    guard to protect and a red line here would be red for weeks — which is how
-    checks get skimmed past. This file prints "A skipped check has NOT passed"
-    at the end, which is exactly the right weight: visible, never counted green.
+    THE CONDITION THIS GUARD IS ACTUALLY ARMED BY, and the only branch that is
+    allowed to be red about it.
+
+    Blank is correct while the estate is one disposable project. It stops being
+    correct the moment a second project exists, and NOTHING used to notice that
+    — the skip below would have kept printing its reassuring "correct only
+    while karant-prod does not exist" against an account that had just grown a
+    karant-prod. The variable cannot be pre-set (there is no ref to type), so
+    the day it becomes necessary has to be detected rather than remembered.
+  */
+  fail(
+    "rls-test production guard",
+    `THIS ACCOUNT NOW HOLDS ${census.projects.length} PROJECTS AND KARANT_PROD_PROJECT_REF IS BLANK:\n` +
+      `${censusLine(census.projects)}\n` +
+      "rls-test deletes orgs, and its one refusal that has NO override compares the target ref\n" +
+      "against this variable. Blank matches nothing, so that refusal is off — on an estate where\n" +
+      "there is now a wrong database to point DIRECT_URL at.\n" +
+      "Set KARANT_PROD_PROJECT_REF to the ref of the project that must never be wiped. The ref is\n" +
+      "not a secret, and a Supabase pooler string carries no project name to infer it from.",
+  );
+} else if (!prodRef) {
+  /*
+    SKIP, not FAIL. karant-prod does not exist — measured 2026-08-31, one
+    project on the account — so there is nothing for the guard to protect and a
+    red line here would be red for weeks, which is how checks get skimmed past.
+    This file prints "A skipped check has NOT passed" at the end, which is
+    exactly the right weight: visible, never counted green.
+
+    The branch above is what stops this staying a skip after the estate grows.
   */
   skip(
     "rls-test production guard",
     "KARANT_PROD_PROJECT_REF is blank, so rls-test's one UN-OVERRIDABLE refusal is inactive.\n" +
-      "Correct only while karant-prod does not exist. Set it the moment it does — the ref is\n" +
-      "not a secret, and a Supabase pooler string carries no project name to infer it from.",
+      (census.known
+        ? `Correct while the account holds ${census.projects.length} project(s) — there is no prod ref to name.\n` +
+          "The census above is what turns this line RED the day a second project appears."
+        : `The census could not be taken (${census.why}), so this line reports the VARIABLE and not\n` +
+          "the CONDITION: it cannot tell you whether a second project now exists.") +
+      "\nSet it the moment there is a prod project — the ref is not a secret, and a Supabase\npooler string carries no project name to infer it from.",
   );
 } else if (!/^[a-z0-9]{20}$/.test(prodRef)) {
   /*
@@ -204,8 +311,38 @@ if (!prodRef) {
     `DIRECT_URL points at ${urlRef}, which is declared as PRODUCTION. Local development must\n` +
       "never point at prod. Change DIRECT_URL to karant-stage.",
   );
+} else if (
+  census.known &&
+  urlRef &&
+  census.projects.some((p) => p.ref === urlRef) &&
+  !census.projects.some((p) => p.ref === prodRef)
+) {
+  /*
+    SHAPED LIKE A REF, AND NAMING NOTHING.
+
+    The shape check above catches `KARANT_PROD_PROJECT_REF=karant-prod`. It
+    cannot catch twenty lowercase alphanumerics that belong to no project — a
+    transposed character reads as armed and refuses nothing, forever.
+
+    Only claimed when the census can SEE this app's own project, which is what
+    proves the PAT and DIRECT_URL are looking at the same account. Without that
+    the census is about somebody else's estate and says nothing about this ref.
+  */
+  fail(
+    "rls-test production guard",
+    `KARANT_PROD_PROJECT_REF=${prodRef} is not a project on this account:\n` +
+      `${censusLine(census.projects)}\n` +
+      "It is a well-formed ref that matches nothing, so rls-test's un-overridable refusal can\n" +
+      "never fire — while this check used to report it GREEN. Fix the ref, or blank it.",
+  );
 } else {
-  pass("rls-test production guard", `prod is ${prodRef}; DIRECT_URL is ${urlRef} — rls-test will refuse prod outright`);
+  pass(
+    "rls-test production guard",
+    `prod is ${prodRef}; DIRECT_URL is ${urlRef} — rls-test will refuse prod outright` +
+      (census.known && census.projects.some((p) => p.ref === prodRef)
+        ? `\nthe census sees that ref on this account: ${census.projects.find((p) => p.ref === prodRef).name}`
+        : ""),
+  );
 }
 
 /*

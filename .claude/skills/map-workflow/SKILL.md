@@ -61,8 +61,14 @@ mapping is recorded.
 
 **6 · record the residue** — what did NOT fit, stated as findings with
 addresses (#86 for grammar strains, #73 for instance-layer needs), never
-worked around silently. The founding residue: an 11th line may not join
-`lines.ts` (WORKFLOW_TYPES parity), so foreign lines stay JSON callers.
+worked around silently. The founding residue: an 11th WORKFLOW may not join the
+DSL's `lines.ts` (parity with `WORKFLOW_TYPES` and the database CHECK is
+guarded), so a foreign workflow stays a JSON caller.
+
+  (Two senses of "line" meet in that sentence and are kept apart here. A
+  WORKFLOW is the register word — `runs.workflow_row`, ten values, swept out of
+  "line" on 2026-08-29. A DSL *line* is the construct `line()` in
+  `src/lib/dsl/core.ts` builds and `lines.ts` holds; that sense stays.)
 
 ## Layering — what the mapping may and may not contain
 

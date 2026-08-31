@@ -28,6 +28,14 @@ this skill's own runs, so memory goes stale. `docs/adr/0007-borrowed-vocabulary.
 holds why they exist and the dated instance counts. The age test and the shelves
 are `docs/agents/storage.md` §1–2, reached through `/shelve`.
 
+Those rules reason **word by word**. The layer above them — the analogical
+domains a word arrives from and drags structure in behind — is
+`docs/record/analogy-register.md`: which domains are live, what each supplies,
+and the **feasibility test** that says when one has stopped fitting. Station 4
+reads it, station 5 obeys its pre-identifier trigger, station 9 updates it. An
+analogy propagates into schema, not just prose, so a domain caught late cannot
+be unwound cheaply — the register exists to catch one early.
+
 ## The line this skill is, before it is one
 
 Like `/shelve`, this is the reference implementation of a Karant line that does
@@ -75,7 +83,9 @@ any station has walked.
 - **reconcile** — prose and the glossary disagree (absorbs CHALLENGE: when a
   person uses a term against its glossary sense, say so at the moment of use —
   "the glossary defines X as …; you seem to mean Y — which is it?")
-- **audit** — a section is read for drift with no term in hand
+- **audit** — a section is read for drift with no term in hand; also the mode a
+  **domain review** runs as, when station 4's feasibility test fires — the
+  subject is then a domain in `analogy-register.md`, not a term in the glossary
 - **stress** — absorbed from `/domain-modeling`: invent concrete scenarios
   that probe a fuzzy boundary between two concepts and force precision;
   outputs either a sharpened entry or a recorded ambiguity the sponsor rules on
@@ -100,13 +110,31 @@ forming any opinion. The glossary has been the outlier before.
 it. Then find every existing term that could already be it. A concept that maps
 onto an entry already present is a `_Collision_`, not a new term.
 
-**4 · evaluate** — borrow or coin.
-- Search the source fields first — organization and management theory, BPM,
-  enterprise architecture, decision management, linguistics, psychology.
-- Borrowing means **quoting the source's own definition**. A borrow you cannot
-  quote is a coinage wearing a borrowed name.
-- Then decide superset or sibling. A superset takes the whole lexicon; a
+**4 · evaluate** — **extend, then borrow, then coin, in that order.** Extending
+is cheapest and arrives pre-structured; coining is last.
+- **Extend first.** Read `docs/record/analogy-register.md` — the fifteen
+  analogical domains this repo is already live in, what each supplies, and how
+  far each has been extended. Ask whether one of them already reasons about
+  this concept. Extending a domain along its own axis is nearly free
+  (`CONTEXT.md`'s *the two registers* is the standing rule); a concept a live
+  domain already implies needs no new source field at all.
+- **Then borrow**, if no live domain reaches it. Search the source fields —
+  organization and management theory, BPM, enterprise architecture, decision
+  management, linguistics, psychology. Borrowing means **quoting the source's
+  own definition**. A borrow you cannot quote is a coinage wearing a borrowed
+  name.
+- **Then coin**, last, and only after naming which domains were searched and
+  what each refused to supply. That note is not decoration: three coinages
+  inside one domain's own subject matter is a feasibility signal against the
+  domain, and the signal is unreadable if the rejections were never written
+  down.
+- Either way, decide superset or sibling. A superset takes the whole lexicon; a
   sibling takes the word and owes `_Tradition_` plus `_Where we depart_`.
+- **Then run the register's feasibility test on the domain you extended or
+  borrowed from** — `docs/record/analogy-register.md` §4. It is falsifiable and
+  it is not restated here. Two signals on one domain, or any signal on a domain
+  whose words have reached an identifier, makes this run a **domain review**
+  rather than a term entry: the subject at station 8 becomes the domain.
 
 **5 · decide** — placement and markers.
 - Constitutive structure goes in the body; merely-current structure goes under
@@ -115,6 +143,12 @@ onto an entry already present is a `_Collision_`, not a new term.
 - Write a marker only where the argument that produced it actually happened.
   Every marker is optional, permanently.
 - `_Not a departure_` is for components absent without meaning anything.
+- **The pre-identifier trigger.** If this term's word is headed for an
+  identifier — a column, a CHECK value, a table, a route segment, a message-key
+  prefix — its domain must already carry a `_Tradition_` line. One sentence of
+  prose before one line of DDL, because an analogy in a CHECK constraint does
+  not unwind without a migration and every file that reads the column. Two
+  domains are already past that point; `analogy-register.md` §0 names both.
 
 **6 · execute** — write the entry. Definition first, two sentences at most,
 saying what it IS. Markers after.
@@ -123,7 +157,9 @@ saying what it IS. Markers after.
 - **code** — the entry agrees with the schema, the constants and the strings, or
   the disagreement is stated in the entry
 - **altitude** — every departure sits at the level of the tradition named. A
-  missing component is not a departure from a way of thinking
+  missing component is not a departure from a way of thinking. A fault here is
+  also the *altitude fault* signal against the whole domain, so record it in
+  `analogy-register.md` and not only in the entry
 - **spread** — the new word appears in no other entry's `_Avoid_` list, and its
   own `_Avoid_` names the words it displaces
 
@@ -131,7 +167,11 @@ saying what it IS. Markers after.
 the three verify results, and let a person accept it. This station is a **Human
 Gate**; do not answer it yourself.
 
-**9 · continue** — two questions.
+**9 · continue** — three questions.
+- Did this run extend a domain, add one, or move a count? Then update
+  `docs/record/analogy-register.md` — its counts are a dated reading and go
+  stale silently. Re-measure with the commands in its §1 rather than
+  incrementing by hand.
 - Did a canonical word change? Then sweep **rule-shaped prose only**. Records
   are dated and stay exactly as written; say in the entry which you left and
   why. A record is not repaired.

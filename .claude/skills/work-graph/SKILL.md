@@ -43,7 +43,7 @@ any mode has run.
 | `frontier` | built — read-only | [frontier.md](frontier.md) |
 | `render` | built — runs last in any writing plan | [render.md](render.md) |
 | `lens` | built — read-only; priorities in as ARGUMENTS, ordered slice out, persists nothing (#48, reframed 2026-08-26) | [lens.md](lens.md) |
-| `sequence` | built 2026-08-30 — read-only; a gap census, its dependency graph, and a ToC order with the knots' cuts named | [sequence.md](sequence.md) |
+| `sequence` | built 2026-08-30 — read-only; a gap census, its dependency graph, a ToC order with the knots' cuts named, and (2026-08-31) the **lanes** that order permits, with width kept distinct from capacity | [sequence.md](sequence.md) |
 | `sweep` | **outside v1** by decision (2026-08-13); proposed as Nordize/karant#57, build undecided | — |
 
 ## Not this skill's job
