@@ -1220,13 +1220,14 @@ _Avoid_: rule (bare — collides with acceptance rule), policy, guideline
 **Procedure**:
 A passage made untrue by the next person running it and failing. Kept alive
 by use and deleted when nobody runs it; a skill's mode is one.
-_Avoid_: how-to, runbook, workflow — but NOT for the reason this entry gave
-until 2026-08-31. It read "that word belongs to the factory", which told the
-reader to avoid the word ADR-0007 made canonical, on the grounds of the
-framing the register audit retires. The avoid stands on a different footing:
-a workflow is a NAMED THING THE RUNTIME EXECUTES, with stations and stops; a
-procedure is prose a person follows. Calling a procedure a workflow claims
-machinery it does not have.
+_Avoid_: how-to, runbook, **Karant workflow** — the qualified form, per the
+sponsor's ruling of 2026-08-31, which frees plain "workflow" for ordinary
+English instead of making everyone walk on eggshells. A **Karant workflow** is
+a named thing the runtime executes, with stations and stops; a procedure is
+prose a person follows, and calling one the other claims machinery it does not
+have. (Until 2026-08-31 this entry forbade "workflow" outright, on the grounds
+that "that word belongs to the factory" — which told readers to shun the word
+ADR-0007 had made canonical, using the framing the register audit retires.)
 
 **Working note**:
 A passage made untrue by the branch merging. Lives on the branch's issue or
