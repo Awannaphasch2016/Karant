@@ -66,8 +66,13 @@ post-merge, contract-guided — see the comment on #91.
 - **The chain runtime**: consume through the one door
   (`src/lib/chains/ops.ts` + `/api/v1/chains`); RLS decides everything;
   the walk stops at every decision.
-- **Deliberately NOT decided**: visual styling of the chains entry (the
-  one `// ui-restyle:` seam at the `/chains` NAV entry — #85's resolution);
+- **Deliberately NOT decided**: visual styling of the chains entry.
+  CORRECTION 2026-08-31: this clause named a `// ui-restyle:` seam at the
+  `/chains` nav entry; that seam no longer exists in `src/` because the nav
+  entry itself was removed by the two-group shell. The freedom it granted
+  still stands — the presentation of the chains entry is his — but the
+  pointer was stale, and a continuation clause exists to be READ, so it is
+  corrected here rather than left to mislead. (#85's resolution.)
   the conversational workflow surface's final form (a UI walk-off is in
   progress; #91 carries the direction).
 - **Known defects riding along, filed not fixed**: Nordize/karant#87
