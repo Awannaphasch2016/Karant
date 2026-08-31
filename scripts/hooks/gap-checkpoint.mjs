@@ -345,8 +345,45 @@ function message(event, input, entries, drift) {
     out.push("", ...driftLines(drift));
   }
 
+  const lanes = runningLanes(input);
+  if (lanes.length > 0) {
+    out.push("", ...laneLines(lanes));
+  }
+
   out.push("", "Silence off (this session): KARANT_GAP_CHECKPOINT=0");
   return out.join("\n");
+}
+
+// THE LANES STILL RUNNING. `background_tasks` is in the OBSERVED Stop payload
+// (docs/record/hook-payloads.md, captured 2026-08-31) and in NO published
+// documentation, so this reads it defensively: absent is normal, never an error.
+//
+// It exists for CLAUDE.md's "never stop without a report" rule — specifically
+// its sharpest clause, that a report saying "waiting on you" while
+// agent-runnable work sits undone is the failure the rule is against. Until
+// this field was observed, nothing could see that condition at the moment it
+// happened. It reports; it never blocks.
+function runningLanes(input) {
+  const tasks = input && input.background_tasks;
+  if (!Array.isArray(tasks)) return [];
+  return tasks.filter((t) => t && t.status === "running" && t.type !== "monitor");
+}
+
+function laneLines(lanes) {
+  const n = lanes.length;
+  const out = [
+    `${n} background lane${n === 1 ? "" : "s"} still running as this turn ends:`,
+  ];
+  for (const l of lanes.slice(0, 5)) {
+    out.push(`  ${String(l.type || "task")}  ${String(l.description || l.id || "").slice(0, 88)}`);
+  }
+  if (n > 5) out.push(`  … and ${n - 5} more`);
+  out.push(
+    "",
+    "Stopping is fine — they report when they finish. But if this turn handed",
+    "back a decision while work it depends on is still in flight, say which.",
+  );
+  return out;
 }
 
 // A header that promises a list and then shows none is the verifies-nothing

@@ -232,3 +232,31 @@ Set either in the `env` block of `settings.json` to change behaviour without
 unregistering. Delete an event's entry to remove that one moment and keep the
 others. Deleting the state file (`.git/karant-gap-checkpoint.json`) only resets
 the backoff.
+
+## The observed payload — and why the docs were not enough
+
+`docs/record/hook-payloads.md` holds one REAL Stop payload, captured
+2026-08-31 by this hook recording its own stdin. Read it before writing any
+hook here. Three things it settled:
+
+- **Three fields arrive that no documentation mentions**: `effort`,
+  `background_tasks`, `session_crons`.
+- **Two fields the documentation names for Stop were not sent**: `stop_reason`
+  and `tool_use_count`. A hook branching on `stop_reason` reads `undefined`,
+  concludes there is nothing to do, and exits quietly — indistinguishable from
+  a hook with nothing to say. Writing to the docs would have shipped a silent
+  no-op.
+- **`stop_hook_active` IS sent on Stop**, which the documentation states only
+  for `SubagentStop`. This hook's re-entry guard depends on it and works —
+  nothing in the documentation said it would.
+
+`SubagentStop` and `PreCompact` are still **unobserved**. The recorder is armed
+for them; until one fires, everything believed about their shape is assumption,
+and the record says so rather than showing an empty table.
+
+Two corrections to what this README said before the capture:
+- The default hook timeout is **600 seconds**, not the 10 the install snippet
+  pins. Ten is a deliberate choice for this hook (it must never delay a stop),
+  not the platform default.
+- `SubagentStop` **does** support a matcher, on agent type. Omitting it here is
+  a choice — every handback is checked — not a limitation.
