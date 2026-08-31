@@ -12,6 +12,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "hotspots": "node scripts/hotspots.mjs",
     "guards": "node scripts/guards.mjs",
     "guards:bundle": "node scripts/guards.mjs --bundle",
     "seam-check": "node scripts/seam-check.mjs",

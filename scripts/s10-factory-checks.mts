@@ -33,7 +33,17 @@ import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
+let skipped = 0;
 const problems: string[] = [];
+/*
+  A check that could not be RUN is neither a pass (that would claim an
+  untested invariant holds) nor a fail (that is the conflation the 2026-08-30
+  ten-day false red was made of). summary() counts skips separately, outside
+  the denominator. Pattern borrowed from s5-drain-resume-checks the same day.
+*/
+const skip = (name: string, why: string) => {
+  skipped++; console.log(`  \x1b[33mSKIP\x1b[0m  ${name}  —  ${why}`);
+};
 const check = (name: string, ok: boolean, detail?: string) => {
   if (ok) { passed++; console.log(`  \x1b[32mPASS\x1b[0m  ${name}${detail ? `  —  ${detail}` : ""}`); }
   else { failed++; problems.push(name); console.log(`  \x1b[31mFAIL\x1b[0m  ${name}${detail ? `  —  ${detail}` : ""}`); }
@@ -468,10 +478,11 @@ try {
   const src = marker ? readFileSync(marker, "utf8") : "";
   const askedAt = src.indexOf('rpc("spend_gate"');
   const calledAt = src.indexOf("const call = await callModel(");
-  check("runStation asks the gate BEFORE it calls the model",
+  if (!marker) skip("runStation asks the gate BEFORE it calls the model",
+    "module not located — see the check above. NOT a statement about the gate");
+  else check("runStation asks the gate BEFORE it calls the model",
     askedAt > 0 && calledAt > 0 && askedAt < calledAt,
-    !marker ? "SKIPPED — module not located (see the marker check above)"
-      : askedAt < 0 ? `NO spend_gate CALL in ${marker}`
+    askedAt < 0 ? `NO spend_gate CALL in ${marker}`
       : `${marker}: gate@${askedAt} call@${calledAt} — a gate consulted afterwards is a log entry`);
 } catch (e) {
   /*
@@ -490,4 +501,4 @@ try {
 }
 
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
-summary({ name: "factory-checks", passed, failed });
+summary({ name: "factory-checks", passed, failed, skipped });
