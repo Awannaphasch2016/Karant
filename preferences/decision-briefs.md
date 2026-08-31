@@ -142,6 +142,35 @@ relationship, properties, etc. then declare clearly what each are and how its
 related."* Two blocks failed this on the same page — one named two coinages
 with neither defined, the other described three gaps entirely in abstractions.
 
+## The forks resolved alone (added 2026-08-31)
+
+**Every report carries a short section naming the choices the agent made
+without asking, and the alternative it rejected.** Two or three lines each, no
+figure, near the foot.
+
+This exists because of what a report structurally cannot do. A report is a
+compression built around a decision the agent already knows how to pose — so it
+can carry a *verdict* well and cannot carry a *reframe* at all. The reader
+cannot correct a question they were never shown was a question.
+
+The evidence is one day, 2026-08-31, where the highest-value corrections the
+sponsor made were all rejections of the agent's question-space rather than
+answers to its questions: that vocabulary work was reasoning word-by-word when
+an analogy carries a whole domain; that an ordering needed to state its WIDTH
+and not just its sequence; that a report needs an address per item because he
+answers by voice; that "no work" means no gap AND no backlog. **None of those
+was an answer to anything asked.** Each arrived because he saw the working, not
+the report.
+
+So the section is the cheapest way to put frame-level choices where an async
+reader can reach them. It names the fork, the branch taken, and the branch not
+taken — and it is explicitly NOT a list of everything considered, which would be
+noise. The test: would the sponsor plausibly have chosen differently, and would
+that have changed the shape of the work rather than one of its values?
+
+A report with no forks worth naming says so in one line. That is a real state
+and is different from omitting the section.
+
 ## Color is legend-bound
 
 **Any figure whose colors carry meaning states the mapping in a visible legend
