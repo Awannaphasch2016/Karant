@@ -38,6 +38,20 @@ the first station's whole output, and it is stated even when it is poor.
 - Done when: the population is stated, every item is classified, and the
   exclusions are named.
 
+**The standing capture file — `docs/record/gaps.jsonl`**
+
+It is a census source, and it is the only one that is already classified:
+each line carries `kind: "judged" | "derived"` as `/gap` recorded it at the
+moment of noticing. Read it with `node scripts/gap.mjs list` (or
+`list --kind derived`); it is append-only, so a line is never removed and a
+gap closed since capture is reported as closed rather than dropped.
+
+Sweeping it is not optional and not sufficient. Not optional: it is the only
+source that holds gaps nobody filed anywhere else — that is why it exists.
+Not sufficient: it holds only what someone thought to type, so the other
+sources above are still swept, and a census that names this file alone
+declares poor coverage and says so.
+
 **2 · structure — build the graph, condense the knots**
 - One edge per dependency, each carrying its REASON in the sponsor's terms
   ("X waits on Y because…"). An unlabelled edge is an assertion with no
