@@ -432,3 +432,29 @@ Put to the sponsor as constraint ③.
 
 Baseline diff: element roster and order identical to APPROVED-run29-baseline;
 one unmatched </div> carried by the baseline removed (27 open / 28 close → 33/33).
+
+## run 31 · 2026-09-01 13:55 BKK · the agent lane emptied into the reading pile
+Spoken lens: "show me current state of work-graph lens. I want to get overview
+of what left to be done" — ahead of a goals/milestones think, and a proposed
+mode where deadline-less ideas are thrown in and the machine holds the order.
+
+Fresh model: 1.84d to the flag, 0.20d required, slack 1.64d (down ~0.9d from
+run 30 — ALL calendar burn; the required work did not grow). Required rate
+0.109; all-unfrozen 0.38. Comfort 0.75 STILL PROVISIONAL since run 25, and now
+load-bearing: the ETA-forecast mode he just asked for computes with it.
+
+Shape change: 21 gap closures verified against the tree (lane 121 → ~103, and
+lane.mjs itself fixed — closure records were counted as new gaps, so paying the
+queue down lengthened it); the Buzz spike RAN (MX); CP pane standing with the
+hook writing its ledger automatically; reports LI · MX · AC · CP published; the
+lap collision DISSOLVED by his FT-2 ruling — drawn greyed with the ruling
+quoted, not deleted. Unfrozen agent queue is ONE item (ladder specialist,
+→ Wed midday at comfort). Frozen at the flag: spend branch (merged forward,
+green), FactoryV2 (oracle 31/31, ten-move plan).
+
+Constraint: leverage-bound, and it is THE READING PILE — 8 unopened reports
+with real choices at MX-4 · LI-3 · AC-4 · FT-1 — plus one number (comfort) and
+one paste (the two hook keys). The board's job this run: say plainly the
+machine is not the constraint this week.
+
+Board regenerated whole; roster identical to the run-29 golden baseline.

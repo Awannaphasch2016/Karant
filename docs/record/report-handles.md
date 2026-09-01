@@ -9,6 +9,7 @@ Append at the bottom. Check this file before minting.
 
 | handle | report | published | address |
 |---|---|---|---|
+| `AC` | Two positions are unclaimed — the coordination-interface survey: piggyback ranking, the confirmed gaps, and the steal list | 2026-09-01 | https://claude.ai/code/artifact/5fadca29-2a05-4017-b079-38f65e5ab07d |
 | `BZ` | The hole in Buzz is Karant-shaped — the approval gate Buzz has not built, its closed event vocabulary, reaching into a live session, and what survives the switchability test | 2026-08-31 | https://claude.ai/code/artifact/311b6bc1-a5d5-4048-af8c-451a61b9c894 |
 | `CO` | Local search and what it hid — answering three critiques of my reasoning, the unnamed read-write race, conflict resolution as the superset, an audit of unreported work, and where maturity ladders belong | 2026-08-31 | https://claude.ai/code/artifact/fab7a2e5-da70-4525-a4e1-10a93e52ccd6 |
 | `CP` | The agent lanes, observed — the coordination control pane's observation rung: every run with its why, branch, ChangeWork unit and report handle | (standing, from 2026-09-01) | https://claude.ai/code/artifact/d6426abc-5c45-45f6-bc2a-9042b189bb7b |
