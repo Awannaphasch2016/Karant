@@ -1,0 +1,107 @@
+<div class="page">
+
+<header>
+  <p class="eyebrow">Report <strong>CL</strong> · 2026-09-01 · client tenancy, provisioned and measured</p>
+  <h1>Your five tenants exist — and the authority model reaches roles, not yet persons</h1>
+  <p class="lede">You asked for client isolation, an organization scheme, and an honest answer on whether HITL workflows can know <em>which human</em> to ask. All three are below; the provisioning ran against the live database and is quoted, not assumed.</p>
+
+  <div class="verdict">
+    <p class="vh">The short version</p>
+    <p><strong>Done:</strong> five isolated orgs live in karant-stage — <span class="mono">robert · bogdan · wewebplus · yuanta · karant-team</span> — you as owner of each, one "Intake" project per org. (<span class="mono">wewebplus</span> already existed with you as owner; it got only its Intake project.)</p>
+    <p><strong>Capability verdict:</strong> isolation <b>proven</b> · roles/permissions/authority <b>yes, five ranks with two separate ladders</b> · "ask the right person" <b>half-built</b>: Karant knows who <em>may</em> answer (rank + project visibility), not who <em>should</em> (no addressee on an ask, no notification). That half is CL-4.</p>
+    <p>Items <span class="mono">CL-1</span>…<span class="mono">CL-4</span>. <strong>Answer any subset; anything unmentioned stays open.</strong></p>
+  </div>
+</header>
+
+<section class="entry">
+  <div class="gut"><dl>
+    <dt>Item</dt><dd class="mono">CL-1</dd>
+    <dt>Kind</dt><dd>What now exists</dd>
+    <dt>Evidence</dt><dd>live rows, quoted below</dd>
+  </dl></div>
+  <div class="body">
+    <h2>CL-1 · The tenancy, verified against karant-stage</h2>
+    <div class="scroller"><table class="bind">
+      <thead><tr><th>org (slug)</th><th>who it isolates</th><th>your role</th><th>starter project</th></tr></thead>
+      <tbody>
+        <tr><td class="k">robert</td><td>Robert's engagements (accounting workflow first)</td><td>owner</td><td>Intake</td></tr>
+        <tr><td class="k">bogdan</td><td>Bogdan (FDE track)</td><td>owner</td><td>Intake</td></tr>
+        <tr><td class="k">wewebplus</td><td>Wewebplus — P'Tar, P'Jojo</td><td>owner (pre-existing)</td><td>Intake (added)</td></tr>
+        <tr><td class="k">yuanta</td><td>Yuanta — P'Kob, P'Top</td><td>owner</td><td>Intake</td></tr>
+        <tr><td class="k">karant-team</td><td>you + Nordize — the shared workflow home</td><td>owner</td><td>Intake</td></tr>
+      </tbody>
+    </table></div>
+    <p>Verification was by <b>project-ref comparison, never URL text</b>: pooler user ref <span class="mono">exdhpltvkxgimdgvzagv</span> = the Management-API census's <span class="mono">karant-stage</span>, the account's only project. Nothing existing was modified; writes mirrored the sanctioned <span class="mono">bootstrap_org</span> shape (org → owner membership → client → project) in one transaction. Cross-org reads are impossible by RLS — the property with 23/23 isolation invariants behind it — so Robert's documents and Yuanta's demo corpus cannot meet, by construction.</p>
+    <div class="worry"><b>Honesty note on the write path:</b> provisioning ran as <span class="mono">postgres</span> over <span class="mono">DIRECT_URL</span> — the documented scripts path, which bypasses RLS by nature of the role. That is why the sanctioned <em>shape</em> was mirrored exactly rather than improvised. Day-to-day membership changes go through the product's own <span class="mono">/admin</span> door instead.</div>
+  </div>
+</section>
+
+<section class="entry">
+  <div class="gut"><dl>
+    <dt>Item</dt><dd class="mono">CL-2</dd>
+    <dt>Kind</dt><dd>The authority model, measured</dd>
+    <dt>Source</dt><dd class="mono">0003 · 0047, quoted</dd>
+  </dl></div>
+  <div class="body">
+    <h2>CL-2 · What "roles/permissions/authority" already means here</h2>
+    <p>Five ranks — <span class="mono">owner 50 · admin 40 · manager 30 · senior 20 · junior 10</span> — and, deliberately, <b>two separate ladders</b>: <b>clearance</b> (vertical — sensitivity 30 documents like contracts need manager+; sensitivity 20 like SOW/TOR need senior+) and <b>assignment</b> (horizontal — manager+ see every project in their org; senior/junior only projects they are assigned to). A third capability sits apart on purpose: only admin/owner may manage permissions.</p>
+    <dl class="objects">
+      <dt>who may answer an ask</dt><dd>derived per ask: money or risk (<span class="mono">budget</span>, auth/payments/PII/prod-write/destructive/public/client-comms) → manager+; everything else → senior+. A junior sees the ask and cannot answer it — visibility and authority are separate facts.</dd>
+      <dt>who may open a gate</dt><dd>senior+ humans on a visible run — and <b>an agent never</b>: the one policy in the schema with no escape clause. "An agent may do all the work behind a gate. It may never open one."</dd>
+      <dt>what this gives your clients</dt><dd>P'Jojo as <b>senior</b> in wewebplus answers routine asks and opens gates but never sees another client's org; P'Tar as <b>manager</b> also clears budget-class asks and sees every wewebplus project. Same pattern for P'Kob/P'Top in yuanta. Suggested defaults — your call per person.</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="entry">
+  <div class="gut"><dl>
+    <dt>Item</dt><dd class="mono">CL-3</dd>
+    <dt>Kind</dt><dd>Your lane — invitations</dd>
+    <dt>Needs</dt><dd>six sign-ups, then six clicks</dd>
+  </dl></div>
+  <div class="body">
+    <h2>CL-3 · Getting the people in — the exact sequence</h2>
+    <p>Adding a member requires that the person <b>already has a confirmed Karant account</b> — the add-by-email door refuses unconfirmed or absent accounts on purpose. So the order is:</p>
+    <dl class="objects">
+      <dt>1 · each person signs up</dt><dd>they create an account with their email and confirm it (this is why I asked for the six addresses — the invitation message can be drafted for you the moment you send them).</dd>
+      <dt>2 · you add them in /admin</dt><dd>inside each org: Admin → members → add by email, choosing the role (CL-2's suggested defaults, or your own).</dd>
+      <dt>3 · assignment where needed</dt><dd>senior/junior members additionally get assigned to their projects; manager+ need no assignment.</dd>
+    </dl>
+    <p>Multi-org membership (you in all five) is supported; the old one-org-per-person refusal was lifted at 0046.</p>
+  </div>
+</section>
+
+<section class="entry">
+  <div class="gut"><dl>
+    <dt>Item</dt><dd class="mono">CL-4</dd>
+    <dt>Kind</dt><dd>The honest gap + the Change it implies</dd>
+    <dt>Verdict</dt><dd>may-answer: built · should-answer: not built</dd>
+  </dl></div>
+  <div class="body">
+    <h2>CL-4 · Can a workflow ask the RIGHT person? Half of it exists</h2>
+    <p>An ask today is <b>org-broadcast</b>: everyone with project visibility sees it; everyone at or above its required rank may answer it; <span class="mono">answered_by</span> records who did — after the fact. <b>There is no addressee column, no per-person routing, and no notification</b> — the ask waits to be found. Meanwhile the DSL's organization layer already <em>declares</em> exactly what's missing — <span class="mono">Role</span>, <span class="mono">filledBy</span>, <span class="mono">DecisionParties</span> (accountable/consulted/informed/independentOf) — and, confirmed in code, <b>nothing in the runtime executes those declarations</b>. The pipe from declared authority to executed routing is the gap.</p>
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">file the Change: ask addressee + notification <span class="pill">recommended</span></div>
+        <div class="cw">A post-0038 migration adding an optional addressee (role or member) to asks, honoured by attention.ts and the asks UI, plus one notification path. Small, additive, and it is the runtime landing the DSL's DecisionParties have waited for. Post-freeze build.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">live with broadcast for now</div>
+        <div class="cw">Workable while each client org has two or three people — the rank filter alone nearly identifies the person. Costs you the "Karant told P'Jojo directly" demo moment.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">What happens if you say nothing</h3>
+  <p>The five orgs stand and cost nothing; nobody can be invited until the addresses arrive; CL-4 stays an unfiled gap recorded here and in the ledger.</p>
+</section>
+
+<footer>
+  <p><strong>⚠ AI draft · not reviewed.</strong> Every schema claim above was read from the migrations by an agent this hour and is quoted with its source; the provisioning rows were re-queried after the write and matched. Not verified: no client person has logged in — the role behaviour described is what the tested policies enforce, not yet what a Wewebplus user has experienced.</p>
+  <p><strong>Referenced off this page:</strong> <a href="https://claude.ai/code/artifact/b4cf1ce1-164f-472c-9c05-1ba91ee7810c">RD — today's digest</a> · <a href="https://github.com/Nordize/karant/issues/96">#96 — the pane Change this tenancy will populate</a> · DSL org layer <span class="mono">src/lib/dsl/core.ts</span> · role ladder <span class="mono">supabase/migrations/0003_roles.sql</span>.</p>
+</footer>
+
+</div>

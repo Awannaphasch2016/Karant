@@ -42,3 +42,7 @@ are reserved and cannot be minted for something else.
 - https://claude.ai/code/artifact/b4cf1ce1-164f-472c-9c05-1ba91ee7810c
 - source: docs/reports/rd-body.html · items RD-1…RD-6 (Daytona, hosting verdict, LICENSE, #94-#96, fleet, client tenancy)
 - CL reserved: client-org tenancy report, publishing next
+
+## CL — Client Tenancy, Provisioned · 2026-09-01
+- https://claude.ai/code/artifact/2ba228be-cd26-4ba5-a6ee-b17136b7f86b
+- source: docs/reports/cl-body.html · CL-1 tenancy rows · CL-2 authority model · CL-3 invitation sequence · CL-4 ask-routing gap
