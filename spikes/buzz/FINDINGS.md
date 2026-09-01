@@ -260,3 +260,104 @@ point in a way Buzz's own UI would understand — the only two verbs of ours tha
 map are `request_approval` and `send_message`.
 
 ---
+## Q2, AMENDED BY A LATER OBSERVATION — the foreign keys are kept in the log and SILENTLY DROPPED by the engine
+
+While running Q3 I dumped the relay's own `workflows` table for the definition
+published in Q2/A, which was accepted `OK=true` and read back byte-identical:
+
+```
+$ docker compose exec -T postgres psql -U buzz -d buzz -x -c "select id,name,definition from workflows limit 3;"
+definition | {"name": "Karant line — S1 Requirements",
+  "steps": [{"id": "station_00_walk", "if": null, "name": "Station 0 — Walk the chain",
+             "text": "Station 0 — walk complete", "action": "send_message",
+             "channel": null, "timeout_secs": null, "reply_in_thread": false},
+            {"id": "station_04_validate", "if": null, "from": "@anak",
+             "name": "Station 4 — Validate", "action": "request_approval",
+             "message": "Decision point 4.3 — open the gate?",
+             "timeout": "24h", "timeout_secs": null}],
+  "enabled": true,
+  "trigger": {"on": "message_posted", "filter": "trigger_text == \"start line\""},
+  "description": "Eleven-station line, expressed as a Buzz workflow"}
+```
+
+`karant_line_version`, `karant_decision_points`, `karant_station`,
+`karant_decision_point` and `karant_raci` are **all gone**. No error, no warning,
+no field recording that anything was discarded — the relay answered `OK=true`
+with a workflow id and then normalised them away.
+
+That is a sharper finding than "accepted". **The event log keeps your vocabulary;
+the engine keeps only its own, and it does not tell you which half it kept.**
+An adapter that put Karant's station and decision-point identifiers in a
+`WORKFLOW_DEF` would get a green `OK`, would be able to read its own keys back
+off the event, and would be reasoning about a definition Buzz is not running.
+
+---
+
+## Q3 — what does a workflow run reaching an approval gate ACTUALLY do? (OBSERVED)
+
+The Q2/A definition ends in a `request_approval` step. Triggered it by posting
+the trigger message into the channel and subscribing live to **every** workflow
+lifecycle kind (46001–46012, 46020, 46030, 46031) plus messages, `#h` scoped to
+the channel.
+
+```
+POST TRIGGER MESSAGE -> OK=true MSG=""
+
+--- live events seen on the channel (2) ---
+kind=9 id=76e27de5b891 content="start line" tags=[["h","011fb3b9-…"]]
+kind=9 id=a9c43c9996f9 content="Station 0 — walk complete"
+   tags=[["p","e569b49a…"],["h","011fb3b9-…"],["buzz:workflow","true"],
+         ["buzz:workflow-owner","e569b49a…"]]
+```
+
+**Two events. The workflow really ran — step 0 executed and posted its message,
+tagged `buzz:workflow`. Then nothing. No 46010. No approval event of any kind,
+in fifteen seconds of a live subscription that would have caught one.**
+
+The relay's own log for that run, verbatim:
+
+```
+"Workflow triggered — spawning execution" workflow_id=d8c993f9-… run_id=058c5949-…
+"SendMessage → 011fb3b9-…: Station 0 — walk complete" step=station_00_walk
+"Workflow SendMessage: posting kind 9 event" event_id=a9c43c99…
+"Step completed" step=station_00_walk
+"RequestApproval from=@anak timeout=24h: Decision point 4.3 — open the gate?" step=station_04_validate
+"Step suspended — awaiting approval (token: <redacted>)" step=station_04_validate
+{"level":"WARN","message":"Workflow hit approval gate — not yet implemented, marking as failed","run_id":"058c5949-791f-4582-862e-d724b5a1cbf0","step_index":1,"target":"buzz_workflow"}
+```
+
+And the row it wrote:
+
+```
+status           | failed
+current_step     | 1
+execution_trace  | [{"output": {"sent": true, "event_id": "a9c43c99…"},
+                    "status": "completed", "step_id": "station_00_walk"}]
+error_message    | approval gates not yet implemented — see WF-08
+error_code       | approval_not_supported
+completed_at     | 2026-09-01 06:31:13.725477+00   (71 ms after started_at)
+
+$ select * from workflow_approvals;
+(0 rows)
+```
+
+**Finding: the earlier report was right, and running it added three things a
+reading did not give.**
+
+1. The gate is not skipped or ignored — the executor *does* the approval step.
+   It logs `RequestApproval`, it logs `Step suspended — awaiting approval` and it
+   mints a token. Then a layer above it converts that suspension into `failed`.
+   **Two components disagree about whether approvals exist**, and the one that
+   wins is the outer one.
+2. **`workflow_approvals` is empty.** The token it said it minted was never
+   persisted, so there is nothing for anyone to approve later even if a UI
+   existed. The whole thing is over 71 milliseconds after it started.
+3. **The failure is invisible in the channel.** The only thing a person in that
+   channel sees is "Station 0 — walk complete". A run that stopped dead at the
+   gate posted no message saying so, and emitted no event any client subscribes
+   to. To learn it failed you must read the relay log or the database.
+
+There is no "approval card" to reach: the desktop app subscribes to 46010, and
+no 46010 was ever emitted. The named ticket is **WF-08**.
+
+---
