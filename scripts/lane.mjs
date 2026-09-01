@@ -102,6 +102,56 @@ function looksGated(text) {
   );
 }
 
+/*
+  THE CANARY FOR THE RULE ABOVE — `node scripts/lane.mjs --selftest`.
+
+  The record-about-a-gap rule is now load-bearing for the lane COUNT, and the
+  count is the number a stopping decision is made against. A rule that silently
+  widened would hide open work; a rule that silently narrowed would resurrect
+  closed work as a permanent backlog. Neither failure announces itself, so the
+  rule is driven both ways here rather than trusted.
+
+  It lives with the code it protects rather than in a suite, because it tests
+  one regular expression and a suite would be a bigger thing than the thing.
+*/
+function selftest() {
+  const cases = [
+    // [text, expected: true = a RECORD (filtered out), false = a real gap]
+    ["CLOSES g-20260831-abc123 — the suite is green, verified by running it", true],
+    ["closes g-20260831-abc123 — lower case, which sat dead for a day", true],
+    ["PARTIAL g-20260831-abc123 still open — the engine half is unbuilt", true],
+    ["ANSWERS g-20260831-abc123 — kept, and here is why", true],
+    ["Supersedes g-20260831-abc123, same defect", true],
+    // The two REAL gaps that cite an id in passing. A "mentions an id anywhere"
+    // rule would swallow both, and both are absences that must stay counted.
+    [
+      "the racing register has ALREADY reached DDL and nobody named it — same racing word, two referents. Supersedes g-20260831-1c0bff, which stored the word 'add' as its text",
+      false,
+    ],
+    [
+      "nothing in this repo has ever captured a REAL hook payload. Supersedes g-20260831-648621, same 'add' defect",
+      false,
+    ],
+    // Ordinary gaps, no id at all.
+    ["the flagship /ask path is still unmetered — zero hits for spend_gate", false],
+    ["a performer of a station may not also be accountable for a decision there", false],
+  ];
+  let bad = 0;
+  for (const [text, expected] of cases) {
+    const got = RECORD_ABOUT_A_GAP.test(text);
+    if (got !== expected) {
+      bad++;
+      console.error(
+        `  FAIL  expected ${expected ? "RECORD" : "GAP"}, got ${got ? "RECORD" : "GAP"}\n        ${text.slice(0, 88)}`,
+      );
+    }
+  }
+  if (bad === 0) console.log(`  ok  ${cases.length} cases — records filtered, real gaps kept`);
+  console.log(`SUMMARY lane-selftest ${cases.length - bad}/${cases.length}${bad ? ` · ${bad} failed` : ""}`);
+  process.exit(bad > 0 ? 1 : 0);
+}
+if (process.argv.includes("--selftest")) selftest();
+
 /* ── the tracker ─────────────────────────────────────────────────────────── */
 
 function issues() {
