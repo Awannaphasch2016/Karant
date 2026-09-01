@@ -467,3 +467,37 @@ readings of named sources against a named constraint table; what would make it
 untrue is a source misquoted or a constraint misread, not the repo moving.
 Naming (department vs clan, showrunner, all role names) is reserved to the
 sponsor throughout.*
+
+## 10 · Dispatch-and-continue, with a homecoming junction *(the sponsor's coin, 2026-09-01 — appended after the catalog's first delivery)*
+
+**Source tradition:** concurrent engineering / set-based design (Toyota's
+parallel exploration of alternatives while the main line proceeds), and the
+military "reconnaissance pull" — the main body advances on current best
+knowledge while scouts range; contact with scout intelligence is a DECISION
+POINT, not an automatic course change.
+
+**The check-and-balance:** discovery and execution are separated into lanes
+so neither blocks the other; the RETURN is governed — every homecoming is
+classified at a three-exit junction: **absorb** (update quietly) ·
+**escalate** (human picks the path) · **adjudicate** (an agent independent
+of BOTH the builder and the researcher weighs alternative against incumbent
+on stated criteria).
+
+**Human-assumption check:** the tradition assumed scouts are expensive and
+slow (so you send few, late) and that the main body resents rework (career
+and sunk-cost incentives against absorbing contradicting intelligence).
+Agents invert both: scouts are cheap and fast (dispatch early, often), and
+the builder has no ego — but a WORSE failure appears: the builder judging
+its own path against the challenger is self-assessment wearing a junction's
+clothes, and it fails silently in the incumbent's favor.
+
+**Adapted form:** dispatch freely; the ledger records each lane's question
+and what it feeds; the harness's task-notification IS the homecoming; absorb
+and escalate run today (five instances 2026-09-01: the RC fact-check
+mid-draft correction, the divergence report, the preflight re-run, the Buzz
+spike, the seat check-in). **The adjudicate exit is the unclimbed rung** —
+wire it with the LANDING_LINE verifier machinery post-flag, never as the
+builder's own judgment.
+
+**Use when:** the unknown is scoped enough to brief, the main lane has its
+own obligations, and the answer could change course — i.e., most real work.
