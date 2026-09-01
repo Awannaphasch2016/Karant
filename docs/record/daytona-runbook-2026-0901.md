@@ -17,15 +17,15 @@ claim in the details.
    includes starting credits — note what it says; that number goes in FINDINGS.
 2. **Create an API key**: Dashboard → Keys → New key.
 3. **Paste it into Doppler** (dashboard works on phone):
-   project **`daytona`** → config **`dev`** → new secret
-   **`DAYTONA_API_KEY`** = the key. The Doppler project already exists.
+   project **`ai-pilot`** → config **`dev`** → new secret
+   **`DAYTONA_API_KEY`** = the key. Sponsor ruled 2026-09-01: the key lives beside the other karant-adjacent credentials, not in its own project.
 4. Say "key is in" to the session. Everything below is agent-lane until step 8.
 
 ## Agent-lane steps (from any machine with Doppler access)
 
 5. Install CLI (amd64):
    `sudo curl -fL https://github.com/daytonaio/daytona/releases/latest/download/daytona-linux-amd64 -o /usr/local/bin/daytona && sudo chmod +x /usr/local/bin/daytona`
-6. `doppler run --project daytona --config dev -- bash -c 'daytona login --api-key "$DAYTONA_API_KEY"'`
+6. `doppler run --project ai-pilot --config dev -- bash -c 'daytona login --api-key "$DAYTONA_API_KEY"'`
 7. Create the sandbox — sized for real work, never auto-stopped
    (org ceiling is 4 vCPU / 8 GB / 10 GB):
    `daytona create --cpu 4 --memory 8192 --disk 10 --auto-stop 0 --auto-archive 0`
@@ -55,4 +55,4 @@ claim in the details.
 ## Rollback
 
 `daytona delete <id>` removes the sandbox; revoke the API key in the Daytona
-dashboard; the Doppler project can stay (empty keys cost nothing).
+dashboard; delete the DAYTONA_API_KEY secret from ai-pilot/dev.
