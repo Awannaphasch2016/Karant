@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { bannerForRun, runBuilt } from "@/lib/factory/built-runs";
+import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
 import { getT, labelOrRaw } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
@@ -37,21 +37,12 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
       to it, so every column came back as `GenericStringError` and each access
       was a type error. Legible in one line is worth more than legible in two.
     */
-    .select("id, headline, reason, decision_point, risk_keys, options, recommended_option_id, precedent, lookup_audit, state, deadline, answer, answered_at, created_at, project_id, run_id")
+    .select("id, headline, reason, decision_point, risk_keys, options, recommended_option_id, precedent, lookup_audit, state, deadline, answer, answered_at, created_at, project_id")
     .eq("id", id)
     .maybeSingle();
 
   /* Zero rows is both "no such ask" and "not yours". One answer, deliberately. */
   if (!ask) notFound();
-
-  /*
-    WHICH BANNER, DECIDED BY THE RUN THIS ASK BELONGS TO.
-
-    `asks.run_id` is NOT NULL in 0001, so there is always exactly one run to ask
-    about — this page was hard-coding the banner that says "It cannot execute
-    code", which is false whenever `local-build.ts` executed on that run.
-  */
-  const ranABuild = await runBuilt(supabase, ask.run_id as string);
 
   const options = (Array.isArray(ask.options) ? ask.options : []) as Option[];
   const recommended = ask.recommended_option_id as string | null;
@@ -163,7 +154,7 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
         className="k-muted text-xs mt-8 whitespace-pre-line"
         style={{ borderTop: "1px solid var(--line)", paddingTop: "0.6rem" }}
       >
-        {bannerForRun(ranABuild)}
+        {AI_DRAFT_BANNER}
       </p>
     </main>
   );

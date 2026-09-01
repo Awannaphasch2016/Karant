@@ -9,9 +9,9 @@ import {
   decisionLabelKey,
   type WorkflowType,
 } from "@/lib/factory/v2-model";
-import { Ribbon } from "@/app/(app)/factory-v2/Ribbon";
+import { Ribbon } from "../Ribbon";
 import { BuildPanel } from "@/components/BuildPanel";
-import { TestMatrix } from "@/app/(app)/factory-v2/TestMatrix";
+import { TestMatrix } from "../TestMatrix";
 
 /**
  * A finished run, read back rather than re-run.

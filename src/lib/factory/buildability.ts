@@ -798,63 +798,6 @@ export function checkBuildability(files: readonly SourceFile[]): Finding[] {
 }
 
 /** What Execute is asked to fix. Advisory findings are for a person to read. */
-/**
- * Should a job be DISPATCHED when reading the source already found faults?
- *
- * prompt/CHAINS.md §9 Phase 5 asks for "the cascade holds — blocking findings
- * mean the sandbox never runs". Answering it uncovered that the two builds this
- * product can perform want OPPOSITE answers, and giving them one would be wrong
- * for whichever got the other's.
- *
- * -----------------------------------------------------------------------------
- * A PAID BUILD IS GATED. A FREE ONE IS NOT
- * -----------------------------------------------------------------------------
- *
- *   PAID (a sandbox)  a blocking finding means don't spend. Money on a build
- *                     that reading says is broken buys a failure already known.
- *
- *   FREE (local-build) run it ANYWAY, and this is the half that surprises.
- *
- * The reason is in this file's own history. The first shadcn matcher produced
- * FOUR blocking findings against a repository that had already been fixed
- * correctly — the word-boundary guard refused `hsl(var(--primary-foreground))`
- * because the character before the name is a dash. Had a cascade suppressed the
- * build on blocking findings, that run would have lost the only thing capable of
- * refuting them: `next build`'s own exit code.
- *
- * This module can say "this is wrong". It can NEVER say "this builds" — its
- * header says so, and `CLAUDE.md` repeats it. A reading that suppresses the
- * compiler has promoted itself from evidence to verdict, and the one class of
- * error it cannot detect is its own false positive.
- *
- * So: a free build is ground truth and always runs. A paid one is a purchase,
- * and a purchase against known-broken input is refused. Neither answer is the
- * timid one; they differ because what is at stake differs.
- */
-export function shouldDispatchBuild(
-  findings: readonly Finding[],
-  /** `free` is Karant's own process; `paid` is any metered sandbox. */
-  cost: "free" | "paid",
-): { dispatch: boolean; reason: string | null } {
-  if (cost === "free") {
-    /* Always. The compiler is the only thing that can contradict a false
-       blocking finding, and suppressing it would make this module unfalsifiable
-       — the exact property `cite.ts`'s `{undefined}.has(undefined)` bug had. */
-    return { dispatch: true, reason: null };
-  }
-  const blocking = blockingOf(findings);
-  if (blocking.length === 0) return { dispatch: true, reason: null };
-  return {
-    dispatch: false,
-    /* NAMES them. "Refused" with no list is a refusal nobody can act on, and the
-       whole point is that the fix is already known. */
-    reason:
-      `${blocking.length} blocking finding(s) were read out of the source, so no paid build ` +
-      `was dispatched: ${blocking.map((b) => b.id).join(", ")}. Nothing was spent, and this ` +
-      `is not a statement that the project would otherwise have built.`,
-  };
-}
-
 export function blockingOf(findings: readonly Finding[]): Finding[] {
   return findings.filter((f) => f.severity === "blocking");
 }

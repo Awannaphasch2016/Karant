@@ -55,23 +55,9 @@ function requireToken(token: unknown): string | null {
 export async function signIn(formData: FormData): Promise<AuthResult> {
   const t = await getT();
   const captchaToken = requireToken(formData.get(TURNSTILE_FIELD));
-
-  /*
-    TURNSTILE TEMPORARILY DISABLED ON SIGN-IN — 2026-08-28. Paired with
-    `TURNSTILE_OFF` in `AuthForm.tsx`; `signUp` and `requestPasswordReset`
-    below are UNCHANGED and still refuse a missing token.
-
-    TO RESTORE: un-comment the three lines below and drop the `?? undefined`
-    from the `options` argument.
-
-    ⚠ This does not turn the captcha off. Supabase runs siteverify (see the
-    block comment at the top of this file), so while "Enable Captcha
-    protection" is on in the dashboard, sign-in without a token still fails
-    with `captcha protection: request disallowed`.
-  */
-  // if (!captchaToken) {
-  //   return { ok: false, message: t("auth.turnstileRequired") };
-  // }
+  if (!captchaToken) {
+    return { ok: false, message: t("auth.turnstileRequired") };
+  }
 
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -90,8 +76,7 @@ export async function signIn(formData: FormData): Promise<AuthResult> {
   const { error } = await supabase.auth.signInWithPassword({
     email,
     password,
-    // `?? undefined` so the key is absent rather than null when no widget ran.
-    options: { captchaToken: captchaToken ?? undefined },
+    options: { captchaToken },
   });
   if (error) return { ok: false, message: readableAuthError(t, error.message) };
 

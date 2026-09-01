@@ -76,10 +76,6 @@ export async function startRun(input: {
       client_id: project.client_id,
       project_id: project.id,
       mode: "run",
-      /* 0069. STATED, never left to the default — a default that silently
-         applied would rebuild the ambiguity this column exists to remove the
-         first time somebody added a third machine. */
-      engine: "factory",
       workflow_row: input.workflowRow,
       prompt,
       status: "queued",
@@ -260,10 +256,6 @@ export async function advanceGate(runId: string, target?: number): Promise<Facto
 
   let latest: { filename: string; text: string; r2Key: string } | null = null;
   let bundle: { filename: string; text: string }[] = [];
-  /* What gate 5's build printed, when one ran. Decides the archive's banner AND
-     supplies the file that banner tells the reader to look at — one value, so
-     the two cannot disagree. */
-  let buildLog: string | null = null;
   let appFiles: { filename: string; text: string }[] | undefined;
   let priorAssertions: unknown[] = [];
   if ((next === 5 || next === 7) && built) {
@@ -367,27 +359,6 @@ export async function advanceGate(runId: string, target?: number): Promise<Facto
     }
 
     /*
-      GATE 5'S BUILD LOG, FETCHED SEPARATELY BECAUSE IT IS NOT A WORKING PAPER.
-
-      The query above collects stages 2, 3 and 4 — the spec, the plan and the
-      deliverable — and `build.log` is written at stage 5, so it was never
-      collected and never reached the archive, despite `dispatch-actions.ts`
-      saying it "travels in the archive".
-
-      It is not appended to `bundle` because everything in `bundle` is packed
-      under `docs/`, and the log belongs at the ROOT where the README's own
-      banner says to look for it. Gate 7 places it; this only supplies it.
-    */
-    const { data: logRow } = await supabase
-      .from("workflow_artifacts")
-      .select("r2_key")
-      .eq("run_id", runId)
-      .eq("filename", "build.log")
-      .limit(1)
-      .maybeSingle();
-    if (logRow?.r2_key) buildLog = await presignedGet(logRow.r2_key as string);
-
-    /*
       AN APPLICATION IS MANY FILES, so gate 7 packs all of them under `output/`.
       With one file this is the document path unchanged; with four it is the
       calculator. `latest` carries the entry, which is what the README points a
@@ -441,7 +412,6 @@ export async function advanceGate(runId: string, target?: number): Promise<Facto
           droppedFiles,
           appFiles,
           assertions: priorAssertions as Parameters<typeof runStage>[0]["assertions"],
-          buildLog,
         });
   } catch (e) {
     return { ok: false, message: (e as Error).message.slice(0, 300) };
