@@ -22,6 +22,7 @@ Append at the bottom. Check this file before minting.
 | `DO` | The Thursday demo-ops pack — objection map (https://claude.ai/code/artifact/d84e0035-63e0-4fd5-94b4-00cbadfc93d1) · arc read (https://claude.ai/code/artifact/e9b89de8-a7d2-449f-b1cf-dd1d15d5ae92) · leave-behind draft (docs/reports/demo-leave-behind.md, his to edit) | 2026-09-01 | (three artifacts, one handle) |
 | `MB` | The Move Board — the standing lens view, republished every lens run | (standing, from run 1) | https://claude.ai/code/artifact/0d0a2c00-fa1e-415a-8966-a64df558b6be |
 | `MX` | Open carrier, closed engine — the Buzz spike's observations, the two components that disagree about approvals, the capability map, and the three combinations with their costs | 2026-09-01 | https://claude.ai/code/artifact/1471dc04-c3e7-4adf-8e5e-26d631c58957 |
+| `OX` | The outreach pack — the master explainer (https://claude.ai/code/artifact/7403cd9b-5f58-454f-9389-412018cc223b) and the Chris one-pager, print-to-PDF ready (https://claude.ai/code/artifact/8d9ccd3c-dba2-48c9-bfec-46991114def1); sources in docs/outreach/ | 2026-09-01 | (two artifacts, one handle) |
 | `WF` | Sixteen workflows are already running here — the census, the six-rung ladder, the identification test and mapping method, and the declared line nothing executes | 2026-09-01 | https://claude.ai/code/artifact/075c3fe2-cb3c-45f5-9327-5ca1689e2e56 |
 | `WG` | Work Graph — Shared View, reconstructed on demand | (standing) | https://claude.ai/code/artifact/ba107910-26bb-4ea9-95b6-80db65e0477d |
 

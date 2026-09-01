@@ -15,3 +15,6 @@
 {"type":"snapshot","at":"2026-09-01T07:32:58.931Z","session":"d797e007","tasks":[{"id":"aa36c4773f0cc22a8","type":"subagent","status":"running","description":"Thursday demo augmentation prep"}]}
 {"type":"snapshot","at":"2026-09-01T07:36:17.420Z","session":"d797e007","tasks":[{"id":"aa36c4773f0cc22a8","type":"subagent","status":"running","description":"Thursday demo augmentation prep"}]}
 {"type":"done","at":"2026-09-01T07:36:41.753Z","id":"demo-ops-thursday","note":"3 artifacts committed 4d18cbe; 14 objections; step-6 loaded gun found","status":"done","source":"session"}
+{"type":"record","at":"2026-09-01T07:47:41.974Z","id":"karant-explainer","task":"master explainer + Chris one-pager (md + print-ready HTML)","why":"the elevated-path node four obligations project from","branch":"anak_dev_ui","status":"running","source":"session"}
+{"type":"snapshot","at":"2026-09-01T07:48:04.867Z","session":"d797e007","tasks":[{"id":"a4b905bc73e553f3e","type":"subagent","status":"running","description":"Karant explainer + Chris one-pager"}]}
+{"type":"done","at":"2026-09-01T07:50:17.999Z","id":"karant-explainer","note":"0cf5045; 8 sourced footnotes; 9 tempting claims cut","status":"done","source":"session"}
