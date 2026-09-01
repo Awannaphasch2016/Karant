@@ -21,6 +21,7 @@ Append at the bottom. Check this file before minting.
 | `LI` | You are protecting the wrong asset — the licence answer for the rental model, the one act that would invert it, three deadlines that pass silently, and a challenge to the premise | 2026-08-31 | https://claude.ai/code/artifact/fd078163-093d-4f36-a50e-92ba5cb387b0 |
 | `MB` | The Move Board — the standing lens view, republished every lens run | (standing, from run 1) | https://claude.ai/code/artifact/0d0a2c00-fa1e-415a-8966-a64df558b6be |
 | `MX` | Open carrier, closed engine — the Buzz spike's observations, the two components that disagree about approvals, the capability map, and the three combinations with their costs | 2026-09-01 | https://claude.ai/code/artifact/1471dc04-c3e7-4adf-8e5e-26d631c58957 |
+| `WF` | Sixteen workflows are already running here — the census, the six-rung ladder, the identification test and mapping method, and the declared line nothing executes | 2026-09-01 | https://claude.ai/code/artifact/075c3fe2-cb3c-45f5-9327-5ca1689e2e56 |
 | `WG` | Work Graph — Shared View, reconstructed on demand | (standing) | https://claude.ai/code/artifact/ba107910-26bb-4ea9-95b6-80db65e0477d |
 
 Sources live in `docs/reports/` and build with `docs/reports/build.sh <handle> "<title>"`.
