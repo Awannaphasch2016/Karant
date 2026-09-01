@@ -6,6 +6,24 @@ node_modules/
 .vercel/
 .env*
 
+# .env.example is deliberately NOT ignored, and the negation MUST stay below
+# `.env*` or git never reaches it.
+#
+# It was ignored until 2026-08-13, which made it a template nobody received: a
+# new developer cloning this repo got no list of what to set, and the file went
+# on describing a three-project Supabase estate — with a `karant-test` cut on
+# 2026-08-01 — because the only copy lived on one machine where nothing could
+# contradict it. Same failure as `tools/mermaid.min.js` above: a file that
+# exists locally, is depended on, and is in no commit.
+#
+# It holds NO credential, and must never come to hold one. Every value in it is
+# blank or a non-secret default (localhost URL, `development`, `debug`, `1`).
+# The real values live in `.env.local`, which `.env*.local` and `.env*` both
+# still catch — verified with a canary file, not assumed. `npm run guards`
+# (no-public-connstring) already scopes `.env.example` and fails the build on a
+# connection string behind a NEXT_PUBLIC_ name.
+!.env.example
+
 # Playwright MCP scratch: screenshots, a11y snapshots, console logs. Evidence
 # for one verification run, not source.
 .playwright-mcp/

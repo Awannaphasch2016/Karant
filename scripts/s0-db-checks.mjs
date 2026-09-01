@@ -524,6 +524,169 @@ try {
           ].filter(Boolean).join('\n'),
   )
 
+  // -------------------------------------------------------------------------
+  // 10. runs.engine — the column that says WHICH MACHINE made a run
+  // -------------------------------------------------------------------------
+  /*
+    0069. Until it existed, a Factory run and a V2 run were told apart by
+    whether `run_gates` rows existed — correct for a run past gate 1, and
+    AMBIGUOUS for a Factory run sitting at the beginning, which is exactly when
+    somebody is watching. The URL tree cannot be built on that: a route has to
+    refuse the other machine's run rather than render the wrong view over it.
+
+    Two things are checked, and the second is the one that rots. The CHECK must
+    hold the two values the code writes; and NO ROW may disagree with the
+    evidence — a `factory` run with no gates, or a `v2` run with gates, means a
+    writer forgot the column and the default silently filed it wrong.
+  */
+  const { rows: engCheck } = await client.query(`
+    select pg_get_constraintdef(oid) as def
+      from pg_constraint
+     where conrelid = 'runs'::regclass and conname = 'runs_engine_known'`)
+  const engValues = [...(engCheck[0]?.def ?? '').matchAll(/'([a-z0-9_]+)'/g)]
+    .map((m) => m[1]).sort()
+
+  const { rows: engRows } = await client.query(`
+    select
+      /*
+        ONLY A FINISHED FACTORY RUN. A Factory run that has not opened gate 1
+        legitimately has NO gates — 0069's own header says so: "AMBIGUOUS for a
+        Factory run that has not yet opened gate 1, which is when somebody is
+        watching." The first version asserted that factory implies gates and
+        went red on a real run somebody had just started, which is a check
+        reporting a defect that is not one.
+
+        (No backticks in this comment: it sits inside a JS template literal, and
+        a stray pair terminated the string mid-SQL.)
+      */
+      count(*) filter (
+        where engine = 'factory'
+          and status in ('done', 'failed')
+          and not exists (select 1 from run_gates g where g.run_id = r.id)
+      )::int as factory_without_gates,
+      count(*) filter (
+        where engine = 'v2'
+          and exists (select 1 from run_gates g where g.run_id = r.id)
+      )::int as v2_with_gates
+    from runs r`)
+  const bad = engRows[0] ?? { factory_without_gates: 0, v2_with_gates: 0 }
+  const disagree = Number(bad.factory_without_gates) + Number(bad.v2_with_gates)
+
+  record(
+    10,
+    'runs.engine names both machines, and no FINISHED row contradicts its gates',
+    engCheck.length === 1
+      && engValues.join(',') === 'factory,v2'
+      && disagree === 0,
+    engCheck.length !== 1
+      ? 'runs_engine_known not found — 0069 may not be applied.'
+      : engValues.join(',') !== 'factory,v2'
+        ? `the CHECK allows ${engValues.join(', ')}; expected factory, v2`
+        : disagree === 0
+          ? `${engValues.join(' / ')}; every row agrees with whether it has gates.`
+          : [
+              Number(bad.factory_without_gates)
+                ? `${bad.factory_without_gates} FINISHED run(s) marked 'factory' have no gates — a run cannot reach done or failed without opening one, so this is a V2 run filed under the other machine`
+                : '',
+              Number(bad.v2_with_gates)
+                ? `${bad.v2_with_gates} run(s) marked 'v2' HAVE gates — a Factory run filed as V2`
+                : '',
+            ].filter(Boolean).join('\n'),
+  )
+
+  // -------------------------------------------------------------------------
+  // 11. every V2 run is a chain of one, and the run budget has not drifted
+  // -------------------------------------------------------------------------
+  /*
+    0070. CHAINS.md §7 always said a chain of ONE is exactly a V2 run; 0070 made
+    it literal. There is deliberately NO CHECK constraint enforcing it — `runs`
+    and `run_chains` are written in two statements and a constraint would refuse
+    the run before its chain could be attached. So the invariant is asserted
+    here, where a violation is REPORTED with a count rather than surfacing as a
+    constraint name inside a server action.
+
+    The second half pins `RUN_BUDGET_USD` against the live column default.
+    `startRun` copies it onto the chain it creates, and a copy that drifts would
+    hand a single run five times the headroom it has always had — silently, in
+    the expensive direction.
+  */
+  const { rows: unchained } = await client.query(`
+    select count(*)::int n from runs where engine = 'v2' and chain_id is null`)
+  const { rows: chainedFactory } = await client.query(`
+    select count(*)::int n from runs where engine = 'factory' and chain_id is not null`)
+
+  const { rows: budgetDefault } = await client.query(`
+    select column_default from information_schema.columns
+     where table_name = 'runs' and column_name = 'budget_usd'`)
+  const dbBudget = Number((budgetDefault[0]?.column_default ?? '').match(/[0-9.]+/)?.[0] ?? NaN)
+
+  const configSrc2 = await readFile('src/lib/factory/config.ts', 'utf8')
+  const tsBudget = Number(
+    configSrc2.match(/export const RUN_BUDGET_USD = ([0-9.]+)/)?.[1] ?? NaN)
+
+  record(
+    11,
+    'every v2 run has a chain, and RUN_BUDGET_USD matches the live default',
+    unchained[0].n === 0 && chainedFactory[0].n === 0 && dbBudget === tsBudget,
+    unchained[0].n !== 0
+      ? `${unchained[0].n} v2 run(s) have no chain — 0070 says every one is a chain of ONE, and /chains silently omits them`
+      : chainedFactory[0].n !== 0
+        ? `${chainedFactory[0].n} FACTORY run(s) carry a chain_id — only v2 is chained`
+        : dbBudget !== tsBudget
+          ? `RUN_BUDGET_USD is ${tsBudget} but runs.budget_usd defaults to ${dbBudget}` +
+            `\n  startRun copies the constant onto the chain it creates, so the drift is a wrong ceiling`
+          : `every v2 run is a chain of one; RUN_BUDGET_USD = ${tsBudget} matches the column default.`,
+  )
+
+  // -------------------------------------------------------------------------
+  // 12. the rework-lap ceiling, and the audit that cannot be forged
+  // -------------------------------------------------------------------------
+  /*
+    0071 / CHAINS.md §6.4. Laps + 1 is the paid-station count, so this column
+    multiplies spend linearly and "an admin typing 50 is a budget in a for loop".
+    Two things are asserted, and the second is the one 0006's precedent demands.
+
+    THE CEILING must not exceed MAX_EXECUTE_ITERATIONS. A rework ceiling above
+    the iteration ceiling lets the slower and more expensive loop outrun the
+    faster one, and both numbers live in v2-loop.ts where nothing but this
+    compares them to the database.
+
+    THE AUDIT must be unforgeable: `rework_laps_audit` gets SELECT and nothing
+    else, so a row can be read and never written, rewritten or removed by a
+    signed-in person. 0006's shape, and the reason a spend multiplier is
+    attributable later.
+  */
+  const { rows: lapCheck } = await client.query(`
+    select pg_get_constraintdef(oid) as def
+      from pg_constraint
+     where conrelid = 'orgs'::regclass and conname = 'orgs_rework_laps_range'`)
+  const lapBounds = [...(lapCheck[0]?.def ?? '').matchAll(/[0-9]+/g)].map((m) => Number(m[0]))
+  const lapCeiling = lapBounds.length ? Math.max(...lapBounds) : NaN
+
+  const loopSrc = await readFile('src/lib/factory/v2-loop.ts', 'utf8')
+  const iterations = Number(loopSrc.match(/MAX_EXECUTE_ITERATIONS = ([0-9]+)/)?.[1] ?? NaN)
+
+  const { rows: auditGrants } = await client.query(`
+    select string_agg(distinct privilege_type, ',' order by privilege_type) as p
+      from information_schema.role_table_grants
+     where table_name = 'rework_laps_audit' and grantee = 'authenticated'`)
+  const grants = auditGrants[0]?.p ?? ''
+
+  record(
+    12,
+    'the rework-lap CHECK is ceilinged by MAX_EXECUTE_ITERATIONS, and its audit is read-only',
+    lapCheck.length === 1 && lapCeiling === iterations && grants === 'SELECT',
+    lapCheck.length !== 1
+      ? 'orgs_rework_laps_range not found — 0071 may not be applied.'
+      : lapCeiling !== iterations
+        ? `the CHECK ceiling is ${lapCeiling} but MAX_EXECUTE_ITERATIONS is ${iterations}` +
+          `\n  a rework ceiling above the iteration ceiling lets the more expensive loop outrun the faster one`
+        : grants !== 'SELECT'
+          ? `authenticated holds ${grants || 'no'} on rework_laps_audit; it must hold SELECT and nothing else` +
+            `\n  an append-only audit a person can INSERT into is an audit that can be forged`
+          : `ceiling ${lapCeiling} = MAX_EXECUTE_ITERATIONS; audit grants are SELECT only.`,
+  )
+
   await client.query('rollback')
 } catch (err) {
   console.error(`\n\x1b[31mA check threw:\x1b[0m ${err.message}\n`)

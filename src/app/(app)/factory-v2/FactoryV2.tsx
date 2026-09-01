@@ -22,8 +22,10 @@ import {
   modelStations,
   type WorkflowType,
 } from "@/lib/factory/v2-model";
+import { stopsFor } from "@/lib/factory/chain-walk";
 import { MAX_EXECUTE_ITERATIONS, MAX_REWORK_LAPS } from "@/lib/factory/v2-loop";
 import { isSafeFolderName } from "@/lib/factory/key";
+import { isKnownRow } from "@/lib/factory/config";
 import { Ribbon } from "./Ribbon";
 import { BuildPanel } from "@/components/BuildPanel";
 
@@ -116,6 +118,17 @@ export type ResumeState = {
   wantsClaudeMd: boolean;
   /** Empty when nobody chose; the archive then falls back to the line name. */
   outputName: string;
+  /**
+   * Rework laps ALREADY USED, counted from `run_events` — not remembered.
+   *
+   * This was `useState(0)` and rehydrated from nothing, so the ceiling reset on
+   * every page reload while the comment beside it said "BOUNDED TWICE". The
+   * server enforces it now (`sendBack`), and this exists so the button agrees
+   * with the server instead of offering a lap that is about to be refused.
+   */
+  lapsUsed: number;
+  /** This org's ceiling, clamped. `0071` puts the number on the org. */
+  lapsCeiling: number;
 };
 
 export function FactoryV2({
@@ -161,6 +174,14 @@ export function FactoryV2({
   const [brief, setBrief] = useState(resume?.brief ?? "");
   const [projectId, setProjectId] = useState(resume?.projectId ?? projects[0]?.id ?? "");
   const [modelId, setModelId] = useState(defaultModelId ?? models[0]?.id ?? "");
+  /*
+    Extended thinking. Chosen fresh per press, same as `modelId` above and for
+    the same reason `wantsClaudeMd` below is NOT: this is read by `runStation`
+    at the SAME press that supplies it, never at a later station after a
+    resume, so nothing here needs to survive one. "" means today's default —
+    no thinking block sent at all.
+  */
+  const [effort, setEffort] = useState<"" | "high" | "max">("");
   /*
     ---------------------------------------------------------------------------
     PRODUCE A `CLAUDE.md`?
@@ -264,12 +285,29 @@ export function FactoryV2({
     of from a claim. The findings become open items, Execute reopens, and the
     run walks forward again.
 
-    BOUNDED TWICE. `laps` caps how many times this happens, and Execute's own
-    ceiling still caps the passes inside each lap — so a project the checker
-    keeps objecting to ends with the objection on the open list rather than
-    going round until the budget stops it.
+    BOUNDED TWICE — AND FOR A LONG TIME ONE OF THE TWO WAS NOT A BOUND.
+
+    `laps` caps how many times this happens and Execute's own ceiling caps the
+    passes inside each lap. That was true of the second and, until 2026-08-21,
+    false of the first: this count was `useState(0)` rehydrated from nothing and
+    `sendBack` checked nothing, so a page reload handed the run a fresh set of
+    laps, indefinitely, on the control that decides how much a run may spend.
+
+    The bound is the SERVER's now — `sendBack` counts `gate.reopened` events and
+    reads the org's ceiling — and this state is seeded from the database so the
+    button agrees with it rather than offering a lap about to be refused.
   */
-  const [laps, setLaps] = useState(0);
+  /*
+    SEEDED FROM THE DATABASE, not from zero.
+
+    The count is derived from `gate.reopened` events at page load, so a reload
+    no longer hands the run two fresh laps. It stays local state after that only
+    so the button updates without a round trip — the SERVER is the enforcement
+    (`sendBack` refuses past the ceiling), and this is presentation agreeing
+    with it rather than standing in for it.
+  */
+  const [laps, setLaps] = useState(resume?.lapsUsed ?? 0);
+  const lapCeiling = resume?.lapsCeiling ?? MAX_REWORK_LAPS;
   const [reworking, setReworking] = useState(false);
   const [defects, setDefects] = useState(0);
   /*
@@ -498,6 +536,7 @@ export function FactoryV2({
       station,
       brief: brief.trim(),
       modelId: modelId || null,
+      effort: (modelIsClaude && effort ? effort : null),
       prior: Object.entries(outputs)
         .map(([n, text]) => ({ station: Number(n), text }))
         .sort((a, b) => a.station - b.station),
@@ -530,7 +569,7 @@ export function FactoryV2({
       if (
         r.blocking && r.blocking > 0 &&
         FUNCTION_IDS[station - 1] === "verify" &&
-        laps < MAX_REWORK_LAPS &&
+        laps < lapCeiling &&
         pass < MAX_EXECUTE_ITERATIONS
       ) {
         setLaps((l) => l + 1);
@@ -857,6 +896,33 @@ export function FactoryV2({
                 </span>
               </span>
             </label>
+
+            {/*
+              GREYED, NOT HIDDEN — same reason as the CLAUDE.md checkbox above:
+              a control that disappears when the model changes reads as a
+              glitch. Kept whatever was picked; ignored while a non-Claude
+              model is selected, same "computed once, at the call site" shape
+              `runStation` above already applies.
+            */}
+            <label
+              className="flex flex-col gap-1 mt-1.5"
+              style={{ opacity: modelIsClaude ? 1 : 0.45, cursor: modelIsClaude ? "pointer" : "not-allowed" }}
+            >
+              <span className="text-xs font-bold">{t("factoryV2.effortLabel")}</span>
+              <select
+                className="k-select px-3 py-2 text-sm"
+                value={effort}
+                disabled={!modelIsClaude}
+                onChange={(e) => setEffort(e.target.value as "" | "high" | "max")}
+              >
+                <option value="">{t("factoryV2.effort.standard")}</option>
+                <option value="high">{t("factoryV2.effort.high")}</option>
+                <option value="max">{t("factoryV2.effort.max")}</option>
+              </select>
+              <span className="k-muted text-[11px] leading-relaxed">
+                {t(modelIsClaude ? "factoryV2.effortHint" : "factoryV2.effortOnlyClaude")}
+              </span>
+            </label>
           </label>
         </section>
 
@@ -883,20 +949,50 @@ export function FactoryV2({
                 type="button"
                 onClick={() => choose(w.id)}
                 className="k-card k-card-pick p-4 text-left"
-                style={{ borderLeft: `3px solid var(--${w.inFactory ? "verify" : "stale"})` }}
+                style={{ borderLeft: `3px solid var(--${isKnownRow(w.id) ? "verify" : "stale"})` }}
               >
                 <div className="flex items-baseline gap-2 flex-wrap mb-1">
                   <span className="font-bold text-sm">{t(workflowLabelKey(w.id))}</span>
-                  <span className={`k-chip ${w.inFactory ? "k-chip-verify" : "k-chip-quiet"}`}>
-                    {t(w.inFactory ? "factoryV2.inFactory" : "factoryV2.notInFactory")}
+                  {/*
+                    DERIVED, not declared. `inFactory` was a hard-coded boolean
+                    that went stale for four lines when 0055 widened the CHECK,
+                    and four cards told people a line could not be run for months
+                    after the database had accepted it. `isKnownRow` asks
+                    WORKFLOW_ROWS — the copy of the CHECK — at render.
+                  */}
+                  <span className={`k-chip ${isKnownRow(w.id) ? "k-chip-verify" : "k-chip-quiet"}`}>
+                    {t(isKnownRow(w.id) ? "factoryV2.inFactory" : "factoryV2.notInFactory")}
                   </span>
                 </div>
                 <p className="k-muted text-xs leading-relaxed mb-2.5">{t(workflowDescKey(w.id))}</p>
                 <Ribbon uses={w.uses} />
                 <div className="flex gap-2 flex-wrap mt-2.5">
                   <span className="k-chip">{t("factoryV2.usesCount", { n: w.uses.length })}</span>
+                  {/*
+                    STOPS, NOT DECISIONS — and they are not the same number.
+
+                    This chip counted `w.decisions.length` and called it "human
+                    decision point(s)". True to 0060's vocabulary, and it is not
+                    what a person reads it as: they read "how many times will
+                    this pull me back". Requirement Discovery and Customer
+                    Support each put TWO decisions on `decide` (station 6), so
+                    both cards promised three interruptions and deliver two.
+
+                    Measured 2026-08-19 by chain-walk-checks, and visible on this
+                    page before it was. Where the two differ the chip says both,
+                    because the decision count is still the number 0060 carries
+                    and dropping it would trade one wrong impression for another.
+                  */}
                   <span className="k-chip k-chip-crit">
-                    {t("factoryV2.decisionCount", { n: w.decisions.length })}
+                    {(() => {
+                      const stops = stopsFor({
+                        stations: modelStations(w),
+                        decisions: w.decisions.map((d) => ({ station: functionNumber(d.at), id: d.id })),
+                      }).length;
+                      return stops === w.decisions.length
+                        ? t("factoryV2.stopCount", { n: stops })
+                        : t("factoryV2.stopCountSplit", { n: stops, d: w.decisions.length });
+                    })()}
                   </span>
                 </div>
               </button>
@@ -940,7 +1036,7 @@ export function FactoryV2({
         <span className={`k-chip ${halted ? "k-chip-crit" : paused ? "k-chip-quiet" : "k-chip-verify"}`}>
           {t(halted ? "factoryV2.waiting" : paused ? "factoryV2.paused" : done ? "factoryV2.complete" : "factoryV2.running")}
         </span>
-        {!workflow.inFactory && (
+        {!isKnownRow(workflow.id) && (
           <span className="k-chip k-chip-quiet">{t("factoryV2.notInFactory")}</span>
         )}
       </div>
@@ -995,7 +1091,7 @@ export function FactoryV2({
             </a>
           </div>
         )}
-        {!workflow.inFactory && (
+        {!isKnownRow(workflow.id) && (
           <p className="text-xs mt-3 px-3 py-2 rounded leading-relaxed"
              style={{ background: "var(--stale-bg)", color: "var(--stale)" }}>
             {t("factoryV2.notInFactoryNote")}
@@ -1056,7 +1152,7 @@ export function FactoryV2({
                   )}
                   {reworking && (
                     <span className="k-chip k-chip-crit">
-                      {t("factoryV2.reworkLap", { n: laps, max: MAX_REWORK_LAPS })}
+                      {t("factoryV2.reworkLap", { n: laps, max: lapCeiling })}
                     </span>
                   )}
                 </div>
@@ -1250,9 +1346,9 @@ export function FactoryV2({
               */}
               {isConfirmStation && hasExecute && (
                 <div className="mt-3 pt-3" style={{ borderTop: "1px solid var(--line)" }}>
-                  {laps >= MAX_REWORK_LAPS ? (
+                  {laps >= lapCeiling ? (
                     <p className="k-muted text-[11px] leading-relaxed">
-                      {t("factoryV2.sendBackSpent", { max: MAX_REWORK_LAPS })}
+                      {t("factoryV2.sendBackSpent", { max: lapCeiling })}
                     </p>
                   ) : !sendBackOpen ? (
                     <button

@@ -641,7 +641,11 @@ for two orgs to generate `report.md`.
 |---|---|
 | `/factory` | every org you belong to, with per-org counts: on the floor, waiting on you, spent today |
 | `/factory/[orgSlug]` | the floor — six production lines, runs grouped by project |
-| `/factory/[orgSlug]/[runId]` | one run: the gate card, the station ribbon, the artifact, the assertions |
+| `/factory/[orgSlug]/runs/[runId]` | one run: the gate card, the station ribbon, the artifact, the assertions |
+| `/factory/[orgSlug]/v2/[runId]` | one **Factory V2** run — §17's second machine, eleven stations |
+| `/factory/[orgSlug]/chains/[chainId]` | one chain, and every line in it — CHAINS.md §14 |
+| `/factory/[orgSlug]/chains/[chainId]/[runId]` | ONE LINE of a chain |
+| `/factory/[orgSlug]/[runId]` | **the old flat address.** Still live; redirects by `runs.engine` and `chain_id` |
 
 **Runs, grouped by project — not projects.** `runs.project_id` is many-to-one;
 a project can hold many runs. Counting projects works until the first person
@@ -768,7 +772,8 @@ rather than in conversation.
    worse than no button. `/factory` redirects when you belong to one org: a
    list of one teaches nothing.
 5. ~~**The gate pages and the assertion registry.**~~ Done 2026-08-06.
-   `/factory/[orgSlug]/[runId]`, a Continue button per gate, the start form,
+   `/factory/[orgSlug]/runs/[runId]` (`/factory/[orgSlug]/[runId]` until
+   2026-08-20 — CHAINS.md §14), a Continue button per gate, the start form,
    and `src/lib/factory/{engine,assert,formats,key,inputs}.ts`. Gates 2 and 4
    call a model; 3, 5, 6, 7 are free. `npm run gate-engine-checks`: 30/30.
 6. ~~**`factory-checks`**, and a canary for each.~~ Two suites, 52 checks,
