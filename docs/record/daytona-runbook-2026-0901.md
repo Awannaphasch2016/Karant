@@ -56,3 +56,18 @@ claim in the details.
 
 `daytona delete <id>` removes the sandbox; revoke the API key in the Daytona
 dashboard; delete the DAYTONA_API_KEY secret from ai-pilot/dev.
+
+## Status 2026-09-01 10:46 UTC — sandbox live, waiting on sponsor's claude login
+
+Sandbox `eadff164-65c1-4b8a-9efe-660c36b50ecb` · snapshot `daytona-large` · us ·
+auto-stop 0 · tmux 3.7b (static binary — apt had no candidate) · Claude Code
+2.1.19 preinstalled · detached tmux session `rc` waiting.
+Web terminal (gated by Daytona login, verified 401 anonymous):
+https://22222-eadff164-65c1-4b8a-9efe-660c36b50ecb.daytonaproxy01.net
+
+Early FINDINGS: 8cpu snapshot refused (per-sandbox ceiling 4); resources may
+not be set when a snapshot is named; CLI v0.190 vs API v0.207 drift warned on
+every call; `daytona exec` mangles quoted compound commands and pipes (a
+base64-ship landed a 0-byte file) — one unquoted command per exec is the
+reliable transport; container sees host memory (773 GB) so `free` is useless
+for limits; web terminal auth is real.
