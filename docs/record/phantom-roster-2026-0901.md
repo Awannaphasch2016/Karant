@@ -20,10 +20,37 @@ default, sponsor-overridable.
 `.invalid` is the reserved TLD that can never resolve or receive mail — a
 phantom address that cannot accidentally become an outreach.
 
-**Not yet provisioned as accounts.** The add-member door requires a confirmed
-auth account, so wiring phantoms in means creating auth users directly in
-karant-stage — exactly the phantom-human first walk the sponsor ruled should
-happen **post-freeze or away from demo data**. That ruling stands: accounts
-are created after Thursday's flag (or on the sponsor's explicit early word),
-then each phantom is added via the product's own /admin door, and the
-Decision-Surface routing demo (CL-4) runs against them.
+**Provisioned 2026-09-01.** The earlier deferral (post-freeze or away from
+demo data) was superseded by the sponsor's explicit ruling: *"mock it up for
+now. only I and Nordize will actually use and try it."* All six phantoms now
+exist as confirmed auth accounts in **karant-stage** (target verified by ref
+comparison, `exdhpltvkxgimdgvzagv`), created directly over `DIRECT_URL` in one
+transaction — additive inserts only, no migration touched:
+
+- `auth.users` rows mirroring a real email signup's column shape
+  (instance_id zeros, aud/role `authenticated`, bcrypt password,
+  `email_confirmed_at` set, empty-string GoTrue tokens; `confirmed_at` is
+  GENERATED and was omitted), plus matching `auth.identities` rows
+  (provider `email`). `raw_user_meta_data` carries
+  `{"phantom": true, "roster": "docs/record/phantom-roster-2026-0901.md"}` —
+  declared, never disguised. User ids follow
+  `f1000000-0000-4000-8000-00000000000N` (N = roster order).
+- The `profiles` mirror populated via 0007's `auth_users_sync_profile`
+  trigger (asserted inside the transaction: 6/6).
+- `org_members` seated per the table above (robert/bogdan/tar/kob manager,
+  jojo/top senior); `project_members` assigns jojo and top to their org's
+  Intake project, since seniors see only assigned projects.
+
+**Password:** one shared password for all six, stored as `PHANTOM_PASSWORD`
+in Doppler project `ai-pilot`, config `dev`. Never written anywhere else.
+
+**Verified 2026-09-01:** (a) membership re-queried joined to profiles — six
+rows, each phantom in its roster org with its roster role; both
+project_members rows present. (b) RLS impersonation using the
+`scripts/rls-test.mjs` pattern (`set local role authenticated` + forged
+`request.jwt.claims`, rolled back): as jojo@ (senior, wewebplus), `select
+from projects` returned only the wewebplus Intake project and `select from
+orgs` only the wewebplus org.
+
+The remaining step from the old plan — the Decision-Surface routing demo
+(CL-4) against these accounts — is still open.
