@@ -50,3 +50,7 @@ are reserved and cannot be minted for something else.
 ## GP — The Gap Ledger, Readable · standing · 2026-09-01
 - https://claude.ai/code/artifact/4187dc8a-b64f-4291-8cf8-c0d09de86e80
 - source: docs/reports/gp-body.html · regenerate: node scripts/gap-report.mjs → build.sh gp
+
+## Y1 — Yuanta Demo Pack · 2026-09-01 (demo 09-02 11:00 BKK)
+- plan: https://claude.ai/code/artifact/2575d0de-1046-485c-91e9-830d40dba195
+- sources: docs/outreach/yuanta/{demo-plan,objection-map,discovery-questions}.md · milestone Y1
