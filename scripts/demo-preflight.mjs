@@ -209,9 +209,25 @@ if (!token) {
       body: JSON.stringify({ p_project_id: demoProject.id }),
     });
     const covRow = (await cov.json().catch(() => null))?.[0];
+    /*
+      Report the CLASSIFIED verdict, never raw (ready, reason) side by side.
+      gate.ts's header is the law here: "BRANCH ON reason === 'ok'. NEVER ON
+      ready" — two of the three refusing states carry ready=true, so printing
+      the pair invites exactly the misreading this script's first run made
+      (filed and closed 2026-09-01: a documented trap re-discovered as an
+      "oddity"). `ready` is pipeline health; `reason` is the coverage story.
+    */
+    const covVerdict =
+      covRow?.reason === "ok"
+        ? "answers proceed"
+        : covRow?.reason === "commercial_documents_not_ready"
+          ? "commercial questions PENDING (ingestion incomplete)"
+          : covRow
+            ? `commercial questions REFUSED (${covRow.reason}) — correct for this corpus, and the demo's magic moment`
+            : "";
     check("coverage gate answers on the demo project", covRow && typeof covRow.ready === "boolean" ? "PASS" : "FAIL",
       covRow
-        ? `ready=${covRow.ready} reason=${covRow.reason} (${covRow.docs_embedded}/${covRow.docs_total} docs embedded) — the gate ANSWERED; ready=false is a state the talk track covers, not a fault`
+        ? `gate verdict: ${covVerdict} · ${covRow.docs_embedded}/${covRow.docs_total} docs embedded`
         : `rpc check_coverage -> ${cov.status}`);
   } else {
     check("demo project has indexed chunks", "SKIP", "no demo project row");
