@@ -1,13 +1,13 @@
 <div class="page">
 
 <header>
-  <p class="eyebrow">Control pane <strong>CP</strong> · standing view · regenerated 2026-09-01 13:55 UTC</p>
+  <p class="eyebrow">Control pane <strong>CP</strong> · standing view · regenerated 2026-09-01 17:17 UTC</p>
   <h1>The agent lanes, observed</h1>
   <p class="lede">Every agent run this harness launches, with why it ran, the branch it worked, the ChangeWork unit it belonged to, and the report its output landed in. <em>Observation only — see the honesty box.</em></p>
   <div class="verdict">
     <p class="vh">Right now</p>
-    <p><strong>15 running · 20 finished · 15 seen by the hook but never recorded by the launcher.</strong></p>
-    <p>Last automatic snapshot: <span class="mono">2026-09-01T13:47:59.025Z</span>.</p>
+    <p><strong>20 running · 24 finished · 20 seen by the hook but never recorded by the launcher.</strong></p>
+    <p>Last automatic snapshot: <span class="mono">2026-09-01T17:15:55.698Z</span>.</p>
   </div>
 </header>
 
@@ -17,7 +17,7 @@
   <dt>Writers</dt><dd>the launcher (rich) + the Stop hook (automatic)</dd>
 </dl></div><div class="body">
   <h2>Runs</h2>
-  <h3>Running (15)</h3>
+  <h3>Running (20)</h3>
   <div class="scroller"><table class="bind">
     <thead><tr><th>id</th><th>status</th><th>task · why</th><th>branch</th><th>Change</th><th>report</th><th>at</th></tr></thead>
     <tbody>
@@ -155,9 +155,54 @@
         <td class="k">—</td>
         <td class="k">—</td>
         <td class="k" style="color:var(--muted)">2026-09-01 13:47</td>
+      </tr>
+      <tr>
+        <td class="k">a046b2a12830bbf55</td>
+        <td><span class="mv agent">running</span></td>
+        <td>Re-run preflight after auth change</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 16:18</td>
+      </tr>
+      <tr>
+        <td class="k">bzus3hn05</td>
+        <td><span class="mv agent">running</span></td>
+        <td>Start dev server under doppler in background</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 16:18</td>
+      </tr>
+      <tr>
+        <td class="k">a1735609979cac09d</td>
+        <td><span class="mv agent">running</span></td>
+        <td>Demo-ops run 2: Yuanta pack</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 17:15</td>
+      </tr>
+      <tr>
+        <td class="k">a2423252a720c34cd</td>
+        <td><span class="mv agent">running</span></td>
+        <td>Coordination-pattern catalog for the clan</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 17:15</td>
+      </tr>
+      <tr>
+        <td class="k">ab7ec345ef2817502</td>
+        <td><span class="mv agent">running</span></td>
+        <td>Branch-history divergence report</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 17:13</td>
       </tr></tbody>
   </table></div>
-  <h3>Finished (20)</h3>
+  <h3>Finished (24)</h3>
   <div class="scroller"><table class="bind">
     <thead><tr><th>id</th><th>status</th><th>task · why</th><th>branch</th><th>Change</th><th>report</th><th>at</th></tr></thead>
     <tbody>
@@ -340,6 +385,42 @@
         <td class="k">—</td>
         <td class="k">CP</td>
         <td class="k" style="color:var(--muted)">2026-09-01 13:55</td>
+      </tr>
+      <tr>
+        <td class="k">preflight-rerun</td>
+        <td><span class="mv done">done</span></td>
+        <td>verify demo machinery after Nordize's turnstile-disable (46bb33b) on the frozen branch<br><span style="color:var(--muted);font-size:12px">auth front door changed 40h before the demo; verify, don't assume</span></td>
+        <td class="k">anak_dev_ui</td>
+        <td class="k">—</td>
+        <td class="k">CP</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 16:19</td>
+      </tr>
+      <tr>
+        <td class="k">demo-ops-yuanta</td>
+        <td><span class="mv done">done</span></td>
+        <td>demo-ops run 2: Yuanta pack (plan + objections + discovery) for tomorrow 11:00 BKK<br><span style="color:var(--muted);font-size:12px">Y1 milestone, sponsor's urgent goal</span></td>
+        <td class="k">anak_dev_ui</td>
+        <td class="k">Y1</td>
+        <td class="k">CP</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 17:17</td>
+      </tr>
+      <tr>
+        <td class="k">coordination-pattern</td>
+        <td><span class="mv done">done</span></td>
+        <td>org-theory pattern catalog with human-assumption constraint checks, adapted for mixed human-agent units<br><span style="color:var(--muted);font-size:12px">the clan's constitution; feeds demo-ops + #92</span></td>
+        <td class="k">anak_dev_ui</td>
+        <td class="k">—</td>
+        <td class="k">CP</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 17:16</td>
+      </tr>
+      <tr>
+        <td class="k">branch-divergence</td>
+        <td><span class="mv done">done</span></td>
+        <td>anak_dev vs anak_dev_ui Wh-report for the homecoming decision<br><span style="color:var(--muted);font-size:12px">sponsor's merge fear answered with facts, not reassurance</span></td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k">CP</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 17:15</td>
       </tr></tbody>
   </table></div>
   <div class="worry"><b>What this page is not, said before anyone relies on it.</b>
