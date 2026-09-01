@@ -500,6 +500,10 @@ npm run family  -- [X] # the FAMILY of one branch: ancestors above, every branch
                        #   two sessions can run in parallel only on branches that each have one
 npm run verify         # thai + zip + ingest + guards + typecheck + build + bundle
 npm run env-check      # validate .env.local — shape, then live read-only probes
+npm run demo-preflight # the automated half of a demo dry-run: vendor credit, app up,
+                       #   sign-in, demo-org data, the chain door, the demo-ops files.
+                       #   Proves the MACHINERY ANSWERED, never that the demo lands;
+                       #   run under doppler (ai-pilot/dev) with the dev server up
 npm run db:push        # supabase db push — applies 0001 → 0038
 npm run db:types       # regenerate src/lib/supabase/database.types.ts
 npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY

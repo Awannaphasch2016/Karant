@@ -31,6 +31,7 @@
     "mcp:inspect": "npm --prefix mcp run inspect",
     "db:types": "node scripts/gen-types.mjs",
     "env-check": "node scripts/env-check.mjs",
+    "demo-preflight": "node scripts/demo-preflight.mjs",
     "prebuild": "node scripts/build-mermaid-bundle.mjs && node scripts/copy-pdfjs-assets.mjs && node scripts/check-build-env.mjs",
     "admin:sync": "node scripts/admin-sync.mjs",
     "zip-checks": "node --no-warnings scripts/s12-zip-writer-checks.mts",
