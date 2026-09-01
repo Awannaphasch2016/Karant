@@ -28,7 +28,6 @@
  * Run: npm run buildability-checks
  */
 import { checkBuildability, blockingOf, shouldDispatchBuild, assessCoverage, describeReport, parseJsonc } from "../src/lib/factory/buildability.ts";
-import { checkBuildability, blockingOf, assessCoverage, describeReport, parseJsonc } from "../src/lib/factory/buildability.ts";
 import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
