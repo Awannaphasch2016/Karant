@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
 import { FilePicker } from "@/components/FilePicker";
-import { editBrief } from "../../actions";
-import { attachToRun, detachFromRun } from "../../attach-actions";
+import { editBrief } from "../actions";
+import { attachToRun, detachFromRun } from "../attach-actions";
 
 /**
  * Change the brief, at Draft.

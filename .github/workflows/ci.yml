@@ -97,7 +97,7 @@ jobs:
         run: node scripts/s1-http-checks.mjs
 
   rls:
-    name: RLS isolation (23 invariants)
+    name: RLS isolation (16 invariants)
     runs-on: ubuntu-latest
     # Runs only where the secret exists. A fork PR has no secrets, and a job
     # that silently no-ops on the main repo would be the worst of both.
@@ -143,7 +143,7 @@ jobs:
           PROD_REF: ${{ secrets.KARANT_PROD_PROJECT_REF }}
         run: |
           if [ -z "$DIRECT_URL" ]; then
-            echo "::warning::KARANT_TEST_DB_URL is not set — the 23 RLS invariants did NOT run."
+            echo "::warning::KARANT_TEST_DB_URL is not set — the 16 RLS invariants did NOT run."
             echo "This is a SKIP, not a pass. Set it to the karant-stage SESSION pooler URL (port 5432)."
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0

@@ -48,25 +48,6 @@ const BUILD_TIMEOUT_MS = Number(process.env.KARANT_BUILD_TIMEOUT_MS ?? 5 * 60 * 
 /** The tail is what carries the error, so the head is what gets dropped. */
 const MAX_LOG_CHARS = 120_000;
 
-/**
- * The steps a job attempts, in order — and the reason this is a NAMED CONSTANT
- * rather than a comment.
- *
- * `RUNNER.md` §12 recorded that two job shapes existed and nothing reconciled
- * them. Counted 2026-08-20, there were THREE, and two of them were inside §6:
- *
- *   §6 headline        install · typecheck · test · report
- *   §6's own amendment install, then build + test
- *   this file          install · lint · build
- *
- * §6 is now amended to this one, and `typecheck` and `test` were dropped for
- * reasons written down there rather than here. What matters at this end is that
- * the shape is RECORDED IN THE LOG, so a result read a year from now says which
- * steps were attempted instead of leaving a reader to infer it from which ones
- * appear. §7's rule — "a result that does not say cannot be read".
- */
-export const JOB_SHAPE = ["install", "lint", "build"] as const;
-
 export type BuildOutcome = {
   /** `ok` · `failed` · `skipped` — never a bare boolean, because there are three. */
   state: "ok" | "failed" | "skipped";
@@ -256,17 +237,7 @@ export async function buildLocally(
       await writeFile(dest, f.content, "utf8");
     }
 
-    lines.push(`[karant] ${files.length} file(s) written to a temporary directory`);
-    /*
-      THE SHAPE, AT THE TOP OF THE LOG.
-
-      `build.log` travels in the archive and outlives every screen that showed
-      it. A reader finding no `npm test` in it cannot otherwise tell whether the
-      suite passed silently, was skipped, or was never part of the job at all —
-      three very different facts that an absent line renders identically.
-    */
-    lines.push(`[karant] job shape: ${JOB_SHAPE.join(" · ")}` +
-      " (a step is skipped when the manifest does not declare it, and the skip is logged)", "");
+    lines.push(`[karant] ${files.length} file(s) written to a temporary directory`, "");
 
     lines.push("$ npm install --no-audit --no-fund --ignore-scripts");
     /*

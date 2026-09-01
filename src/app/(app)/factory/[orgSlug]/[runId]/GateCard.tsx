@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
-import { advanceGate, sendBack, goBack } from "../../actions";
-import { buildAtGateFive } from "../../dispatch-actions";
+import { advanceGate, sendBack, goBack } from "../actions";
+import { buildAtGateFive } from "../dispatch-actions";
 import { GATES, gateLabelKey } from "@/lib/factory/config";
 
 /**

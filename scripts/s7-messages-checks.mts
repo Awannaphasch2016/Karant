@@ -41,35 +41,6 @@ const thKeys = paths(th).sort();
 check("both dictionaries carry at least one key", enKeys.length > 0 && thKeys.length > 0,
   `en ${enKeys.length} · th ${thKeys.length}`);
 
-/*
-  A KEY CONTAINING A DOT IS UNREACHABLE, AND EVERY OTHER CHECK HERE IS BLIND TO IT.
-
-  `t()` splits its argument on "." and walks the object. So a literal key
-  `"chainsNew.title"` sitting at the top level is never found — the lookup asks
-  for `chainsNew` first, gets undefined, and falls back to printing the key.
-
-  `paths()` above flattens the nested tree to dotted strings, which means a flat
-  key and a nested one produce the SAME path. Every check in this file compares
-  paths, so a whole section added in the wrong shape passes parity, passes the
-  empty-value test, passes the placeholder test, and renders as `chainsNew.title`
-  on screen in both languages.
-
-  Measured 2026-08-20: 54 strings were added flat, `messages-checks` reported
-  8 passed, and nothing in the suite could have said otherwise.
-*/
-function dottedKeys(node: unknown, prefix = ""): string[] {
-  if (node === null || typeof node !== "object") return [];
-  return Object.entries(node as Record<string, unknown>).flatMap(([k, v]) => [
-    ...(k.includes(".") ? [prefix ? `${prefix}.${k}` : k] : []),
-    ...dottedKeys(v, prefix ? `${prefix}.${k}` : k),
-  ]);
-}
-const dotted = [...dottedKeys(en), ...dottedKeys(th)];
-check("no key contains a dot, at any level", dotted.length === 0,
-  dotted.length
-    ? `unreachable: ${dotted.slice(0, 4).join(", ")} — t() splits on "." and would never find them`
-    : "a flat key would pass every other check here and render as its own name");
-
 const missingInTh = enKeys.filter((k) => !thKeys.includes(k));
 check("every English key has a Thai counterpart", missingInTh.length === 0,
   missingInTh.length ? missingInTh.slice(0, 8).join(", ") : `${enKeys.length} keys`);

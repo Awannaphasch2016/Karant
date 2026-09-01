@@ -129,27 +129,13 @@ const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/forgot-password", "/reset-
 export const config = {
   matcher: [
     /*
-     * Everything except static assets AND the two machine-to-machine callbacks.
+     * Everything except static assets AND the ingest callbacks.  
      *
      * api/ingest/* is excluded deliberately: an OCR vendor's webhook carries no
      * session cookie, so middleware would redirect it to /login and the
      * document would sit in `extracting` until the reaper failed it. Those
      * routes authenticate by HMAC over the raw body instead.
-     *
-     * api/inngest is excluded for the same reason and is NOT the same word.
-     * Inngest calls this app to run a step; it carries no session cookie and
-     * authenticates by a signature over the request, which `serve` verifies
-     * against INNGEST_SIGNING_KEY. Without this exclusion middleware answers
-     * every one of those calls with a redirect to /login: the post-deploy sync
-     * fails, no function is ever registered, and NOTHING REPORTS IT. That is
-     * the fourth failure mode of this integration that presents as silence —
-     * .env.example lists the other three.
-     *
-     * READ THE TWO PATHS AGAIN. `api/ingest` and `api/inngest` differ by one
-     * letter and mean different vendors. A reader who sees the first and
-     * assumes the second is covered is wrong, which is why both are spelled
-     * out rather than folded into one pattern.
      */
-    "/((?!_next/static|_next/image|favicon.ico|api/ingest|api/inngest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/ingest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

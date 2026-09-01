@@ -7,17 +7,12 @@
  * three for the chunk writer in 0014, two for the coverage gate in 0017, and
  * two for classification-as-security in 0018.
  *
- * COUNT CORRECTED 2026-08-04, AND THE SUITE RUN 2026-08-06. This header said
- * "Sixteen" for as long as there have been more than sixteen, and README.md,
- * CLAUDE.md and PHASE-1.md all copied it. `record()` is called with n = 1..23
- * and main() awaits t1..t23, so a clean run prints 23/23 — which for two days
- * it never had, because 17-23 postdated the 16/16 of 2026-07-31 and had never
- * executed once. They were run on 2026-08-06: 23/23, recorded in SPRINTS.md
- * under "Invariants 17-23 have now been run".
- *
- * Run it, and put the output somewhere, before quoting a number again — the
- * figure has since been wrong in the other direction too, left at "only 16
- * have ever been run" for a week after all 23 had.
+ * COUNT CORRECTED 2026-08-04. This header said "Sixteen" for as long as there
+ * have been more than sixteen, and README.md, CLAUDE.md and PHASE-1.md all
+ * copied it. `record()` is called with n = 1..23 and main() awaits t1..t23, so
+ * a clean run prints 23/23 — but the last run this repository records is 16/16
+ * on 2026-07-31, which predates 17-23. Those seven have never executed.
+ * Run it, and put the output somewhere, before quoting a number again.
  *
  * These are not unit tests in the usual sense
  * — they are the artifact you hand a client's procurement officer when they ask

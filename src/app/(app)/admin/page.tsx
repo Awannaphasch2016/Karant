@@ -2,8 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/org/current";
-import { ReworkLaps } from "./ReworkLaps";
-import { REWORK_LAPS_CEILING, reworkCeiling } from "@/lib/factory/v2-loop";
 import { AiComponentRow, type ComponentView } from "./AiComponentRow";
 import { providerEnvStatus } from "./ai-actions";
 import {
@@ -59,16 +57,6 @@ export default async function AdminPage() {
   // is not admin or owner even with this removed — org_member_list() gates
   // internally and every write policy refuses.
   if (!me?.can_manage_people) redirect("/projects");
-
-  /*
-    The org's current ceiling. Read here rather than in the component because
-    `orgs` is readable to every member through `org_read` and a client component
-    cannot query — and because a value fetched on the server cannot disagree
-    with the one `set_rework_laps` will compare against.
-  */
-  const { data: orgRow } = await supabase
-    .from("orgs").select("rework_laps").eq("id", me.org_id as string).maybeSingle();
-  const reworkLaps = reworkCeiling(orgRow?.rework_laps ?? null);
 
   const [{ data: members }, { data: projects }, { data: audit }, { data: aiSaved }, envReady] =
     await Promise.all([
@@ -372,25 +360,6 @@ export default async function AdminPage() {
           {t("admin.paid.noteRest")}
         </p>
       </section>
-
-      {/* ---------------------------------------------------------------- */}
-      {/*
-        THE REWORK CEILING — CHAINS.md §6.4.
-
-        It sits here rather than on the factory floor because it is a SPEND
-        control and this is the page where spend controls live, and because
-        §6.4 gives it the same bar as the per-org model choice: admin or owner.
-        A manager sees every cost line and still cannot change what a run may
-        spend on being reworked.
-      */}
-      <ReworkLaps
-        current={reworkLaps}
-        ceiling={REWORK_LAPS_CEILING}
-        /* `can_manage_people` is the same capability 0006 uses for the model
-           choice, and `set_rework_laps` checks it again in the database — this
-           only decides whether a control is rendered. */
-        canEdit={Boolean(me?.can_manage_people)}
-      />
 
       {/* ---------------------------------------------------------------- */}
       <section>

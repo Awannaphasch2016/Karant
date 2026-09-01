@@ -20,7 +20,6 @@ import { workflowOutputKey, isSafeArtifactName, isSafeArtifactPath, isSafeFolder
 import { parseInputs } from "../src/lib/factory/inputs.ts";
 import { runAssertions, requiredStringsFrom, allPassed } from "../src/lib/factory/assert.ts";
 import { substitute, mediaTypeFor, isFactoryArchive, ARCHIVE_MEDIA_TYPE } from "../src/lib/factory/formats.ts";
-import { bannerForRun, AI_DRAFT_BANNER, AI_DRAFT_BANNER_BUILT } from "../src/lib/ai/draft-banner.ts";
 
 let passed = 0;
 let failed = 0;
@@ -228,48 +227,7 @@ check("a stage-7 README.md is NOT an archive", !isFactoryArchive("text/markdown;
   "the exact row that produced the wrong download");
 check("...and neither is an absent type", !isFactoryArchive(null) && !isFactoryArchive(undefined));
 
-/* -------------------------------------------------------------- the banner */
-/*
-  WHICH BANNER AN ARCHIVE CARRIES, AND WHY IT IS NOT A CONSTANT.
-
-  `engine.ts` gate 7 hard-coded `AI_DRAFT_BANNER` into both the README and the
-  validation report — the sentence "It cannot execute code" — while gate 5 of
-  the same factory runs `npm install` and `npm run build` through
-  `local-build.ts`. V2's README was fixed for exactly this on 2026-08-09; the
-  finding was recorded against one factory and applied to one factory.
-
-  The selector is tested here rather than in the engine because the engine opens
-  with `import "server-only"` and calls a vendor. `draft-banner.ts` imports
-  nothing, which is the whole reason `bannerForRun` lives there.
-*/
-console.log("\nWhich banner a run's archive carries\n");
-
-check("a run that did NOT build gets the sentence about not executing",
-  bannerForRun(false) === AI_DRAFT_BANNER
-  && bannerForRun(false).includes("It cannot execute code"));
-
-check("THE ONE THAT WAS WRONG: a run that DID build does not deny it",
-  !bannerForRun(true).includes("It cannot execute code"),
-  "gate 5 runs npm install and npm run build in Karant's own process");
-
-check("the built banner points at the log",
-  bannerForRun(true).includes("build.log"),
-  "so gate 7 must PACK build.log — a banner naming a file the archive omits fails its own check");
-
-check("the built banner drops 'not run' and keeps the rest",
-  !bannerForRun(true).includes("not run")
-  && bannerForRun(true).includes("not tested")
-  && bannerForRun(true).includes("not reviewed"),
-  "a build WAS run, so that word is false; nothing else about the claim changed");
-
-check("NEITHER banner claims an outcome",
-  bannerForRun(true).includes("not evidence the software")
-  && !/\bpassed\b|\bsucceeded\b|\bit works\b/i.test(bannerForRun(true)),
-  "a run can build several times before packaging, and can be packaged at the rework ceiling with a FAILING build");
-
-check("CANARY: the two are actually different strings",
-  AI_DRAFT_BANNER !== AI_DRAFT_BANNER_BUILT,
-  "or every check above is satisfied by one constant wearing two names");
-
 console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
+console.log();
+process.exit(failed ? 1 : 0);

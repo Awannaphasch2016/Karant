@@ -114,7 +114,7 @@ export default async function FactoryV2Page({
   const { data: historyRows, count: runCount } = await supabase
     .from("runs")
     .select(
-      "id, workflow_row, prompt, status, spend_usd, created_at, chain_id, orgs(slug), workflow_artifacts!workflow_artifacts_run_id_fkey(filename, r2_key, byte_size, stage)",
+      "id, workflow_row, prompt, status, spend_usd, created_at, workflow_artifacts!workflow_artifacts_run_id_fkey(filename, r2_key, byte_size, stage)",
       { count: "exact" },
     )
     .in("workflow_row", V2_LINES)
@@ -134,11 +134,6 @@ export default async function FactoryV2Page({
       status: r.status as string,
       spend: Number(r.spend_usd ?? 0),
       createdAt: r.created_at as string,
-      /* For the canonical address. Mapped field by field like everything else
-         here — `retrieve.ts` shipped `as X[]` over a shape the function never
-         returned, and nothing said so for months. */
-      orgSlug: (r.orgs as { slug?: string } | null)?.slug ?? null,
-      chainId: (r.chain_id as string | null) ?? null,
       fileCount: arts.filter((a) => a.stage === 4).length,
       /* Signed here, on the server. A key is not a capability — the URL is, and
          it expires. */
@@ -231,17 +226,7 @@ export default async function FactoryV2Page({
                     Only the LABEL differs, because "Resume" on a run that ended
                     a week ago promises something that will not happen.
                   */}
-                  {/* The canonical address — `/factory/<org>/v2/<run>`. The org-less shape
-                      still resolves (it redirects) but a list hands out the real URL,
-                      or every link copied off this page is the legacy one. */}
-                  <Link
-                    href={h.orgSlug
-                      ? (h.chainId
-                          ? `/factory/${h.orgSlug}/chains/${h.chainId}/${h.id}`
-                          : `/factory/${h.orgSlug}/v2/${h.id}`)
-                      : `/factory-v2/${h.id}`}
-                    className="k-btn text-xs px-3 py-1.5"
-                  >
+                  <Link href={`/factory-v2/${h.id}`} className="k-btn text-xs px-3 py-1.5">
                     {t(TERMINAL.has(h.status) ? "factoryV2.viewRun" : "factoryV2.resume")}
                   </Link>
                   {h.archive ? (

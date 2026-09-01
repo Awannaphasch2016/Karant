@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getT, labelOrRaw } from "@/lib/i18n/dictionary";
-import { StopButton } from "@/app/(app)/agents/StopButton";
 
 export const dynamic = "force-dynamic";
 
@@ -50,26 +49,12 @@ export default async function AsksPage() {
   */
   const { data: rows } = await supabase
     .from("asks")
-    .select("id, headline, reason, state, deadline, created_at, project_id, decision_point, run_id")
+    .select("id, headline, reason, state, deadline, created_at, project_id, decision_point")
     .order("created_at", { ascending: false })
     .limit(100);
 
   const asks = rows ?? [];
   const open = asks.filter((a) => a.state === "open");
-
-  /*
-    The escalation is read-only (see the file header), but the run behind it
-    is not — an ask does not stop paying for the next station on its own,
-    and `/agents` already carries the button that does. Same component, same
-    clearance bar, reused rather than rebuilt: it self-hides on any run that
-    is not live, so an answered or expired ask's Stop button never renders.
-  */
-  const runIds = [...new Set(asks.map((a) => a.run_id as string | null).filter(Boolean))] as string[];
-  const runStatusById = new Map<string, string>();
-  if (runIds.length) {
-    const { data: runRows } = await supabase.from("runs").select("id, status").in("id", runIds);
-    for (const r of runRows ?? []) runStatusById.set(r.id as string, r.status as string);
-  }
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-8">
@@ -106,12 +91,6 @@ export default async function AsksPage() {
                     <Link href={`/asks/${a.id}`} className="ml-auto underline text-sm">
                       {t("asks.open")}
                     </Link>
-                    {a.run_id && (
-                      <StopButton
-                        runId={a.run_id as string}
-                        status={runStatusById.get(a.run_id as string) ?? ""}
-                      />
-                    )}
                   </div>
                   <p className="mt-1.5 font-semibold" lang="th">
                     {(a.headline as string) ?? t("asks.untitled")}

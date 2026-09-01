@@ -17,9 +17,6 @@ file that is missing. That behaviour is not a feature. It is the product.**
 | `prompt/karant-flow.html` | The same thing as diagrams, including C4 at four levels | To orient |
 | `prompt/FACTORY.md` | The Software Factory — six production lines, eleven stations, eight human gates. Two thirds of it documents live code that had no spec. **§17 is the one to read first if you touch Factory V2**: it is a SECOND machine, with stops rather than gates, and the document did not know it existed until 2026-08-09 | Before touching `runs`, `asks`, `/agents` or anything multi-org |
 | `prompt/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
-| `prompt/cloudflare-runner.md` | **DESIGN, NOT BUILT — but §5 HAS NOW BEEN MEASURED ONCE**, 2026-08-21: the closed container is shut to HTTPS and arbitrary ports by TIMEOUT rather than refusal, and **DNS resolved inside it** to `11.9.0.1`, so a container with every port shut can still emit labels. Phase 0 is ONE ROW OF FIVE — only `destroy()` is met. The canary is AMBER, and **an allowlist did not open a path to the npm registry in THREE shapes while `enableInternet` was false**, so the real install never ran and there is no allowlist, timing or cost to record. The control (`enableInternet: true`) reaches the internet, so it is not a broken image. A Cloudflare Sandbox as the machine that builds. Reads `RUNNER.md` §6's two containers down to one whose door narrows mid-job, and **§3 refuses a checkbox**: a three-state selector, because an admin decides whether the org may use a sandbox at all and a person then decides per run. §5 is the egress canary that must go red before any of it is believed | Before proposing any sandbox, container or execution vendor |
-| `prompt/workflow-sdk.md` | **DESIGN, NOT BUILT — and NOT Vercel's Workflow SDK**, which is an unrelated library at `workflow-sdk.dev`; this is `@karant/sdk`. How somebody improves what a station *thinks* without touching the machinery that walks the stations. **§2 is the one to read first**: brief, validator and claim ceiling are ONE swappable unit, because swapping a brief without its validator rebuilds the 2026-08-08 bug where a station reported itself done and verified nothing | Before changing a station brief, or adding an override |
-| `prompt/CHAINS.md` | **PHASES 0-4 BUILT AND EXERCISED, INCLUDING THE WALK AND STATION 0.** **§14 is the URL tree** — every run and chain now has a permanent org-scoped address, and `0069` is what made that possible: `runs` had no column saying WHICH MACHINE produced it, so the two factories were told apart by whether `run_gates` rows existed — ambiguous for a Factory run that has not opened gate 1. One request, several production lines walked in order, advancing on its own between human gates and stopping at every one. Inngest with a transactional outbox; Postgres stays the source of truth. **THERE IS NO BACKGROUND DRIVER**, and §9 Phase 3 says why: every line's final segment is EMPTY, so a line boundary is always crossed by a PERSON'S request — which also means no principal is needed, and `session.ts` records that none exists. **§5.1 is the one to read first**: a ten-line chain carries TWENTY-NINE decision points and stops TWENTY-SEVEN times — two lines put two decisions on one station, and the document said twenty-nine of both until `chain-walk-checks` counted them. Either way the chain people will actually run is three or four lines. Also moves the sandbox to station 9 Verify behind a free check, and makes the rework-lap ceiling a per-org setting. §1.4 is the one that surprises people: a run ENDS at a gate and opening it starts a NEW run, because any `waitForEvent` timeout is a decision about how long a person may take | Before anyone proposes chaining workflows, a background driver, or a queue |
 
 `SPRINTS.md` tells you what is next. `PHASE-1.md` tells you why. Do not
 re-derive a decision that is already written down — and do not overturn one
@@ -86,117 +83,6 @@ supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen a
                                        nobody ever wrote down. It is TWENTY-NINE, as
                                        `<line>.<decision>`, and guards keeps it in
                                        step with v2-model.ts
-supabase/migrations/0066_usage_by_station  usage_ledger learns WHICH station
-                                       spent it. The ten-arg record_usage is DROPPED
-                                       first — a create-or-replace with a longer list
-                                       makes an OVERLOAD and PostgREST would silently
-                                       keep calling the old one. The body is 0010's
-                                       PATCHED, not retyped: a first draft dropped five
-                                       guards including `spend_usd = spend_usd + p_usd`,
-                                       without which budget_usd is never reached and
-                                       every budget check passes forever
-supabase/migrations/0065_run_chains    ONE request, several lines, in order. NO
-                                       CREDENTIAL COLUMN, and that is Phase 3's whole
-                                       finding: every line's final segment is EMPTY, so
-                                       a line boundary is always crossed by a PERSON'S
-                                       request and no background driver is needed. Also
-                                       keeps 0062's promise — runs.chain_id becomes a
-                                       real FK. A chain of ONE is today's product
-supabase/migrations/0063_client_clearance  0003 built the five-role ladder and
-                                       never applied it to `clients`, THE PARENT OF
-                                       EVERYTHING. Measured 2026-08-19: a JUNIOR with an
-                                       empty visible_project_ids() deleted a client and
-                                       cascaded away the project, and one delete reaches
-                                       projects, documents, chunks and runs with no soft
-                                       delete anywhere. `clients` also had no agent cage
-supabase/migrations/0064_orphan_reaper_authority  0062 refused an agent's gate event at
-                                       the TRIGGER and reap_orphaned_chains put it back
-                                       fifteen minutes later. run_events has NO ACTOR
-                                       COLUMN, so it never could have told. The fix is
-                                       not an actor column: a gate event with no pointer
-                                       behind it can only mean the trigger declined,
-                                       because the enqueue is transactional. The reaper
-                                       reasons about DELIVERIES now
-src/lib/factory/v2-loop.ts             the Execute loop AND the rework ceiling.
-                                       `canReworkAgain` counts laps from
-                                       gate.reopened events, EXCLUDING corrections
-                                       (`corrected: true`) — a person rewriting a
-                                       station costs nothing and must not forfeit a
-                                       paid lap. Until 2026-08-21 the ceiling was
-                                       enforced NOWHERE: the count was useState(0)
-                                       rehydrated from nothing and sendBack checked
-                                       nothing, so a page reload reset a SPEND
-                                       control, forever
-supabase/migrations/0072_set_rework_laps  the ONLY writer of orgs.rework_laps.
-                                       0071 said write access was "whatever orgs
-                                       UPDATE already demands" — measured, that is
-                                       ONE policy (org_read) and ONE grant (SELECT),
-                                       so nothing could write it and the setting was
-                                       configurable in the sense that a column
-                                       existed. A FUNCTION, not an UPDATE policy:
-                                       RLS cannot restrict columns, so a table-level
-                                       grant to change one smallint would also let an
-                                       admin PATCH the slug — part of every run and
-                                       chain URL since §14. Refuses rather than
-                                       clamps: a person typed it
-supabase/migrations/0071_rework_laps    the per-org rework ceiling, CHAINS.md §6.4.
-                                       Laps + 1 is the PAID-STATION COUNT, so "an
-                                       admin typing 50 is a budget in a for loop".
-                                       CHECK-ceilinged at 5 because v2-loop.ts sets
-                                       MAX_EXECUTE_ITERATIONS = 5 for the other
-                                       cycle and the slower loop must not outrun the
-                                       faster. Audit is 0006's shape: SELECT and
-                                       nothing else, so a row cannot be forged.
-                                       TWO of §6.4's four conditions — the other two
-                                       are a PAGE and the header says so
-supabase/migrations/0070_chains_of_one  §7 always said a chain of ONE *is* a V2
-                                       run; this makes it literal. NOT for URLs —
-                                       §14 already unified those. It is ONE list,
-                                       station 0 reaching a single run, and one
-                                       ceiling. The clearance bar RISES (runs
-                                       INSERT has no floor, run_chains needs 20)
-                                       and that was MEASURED first: a junior could
-                                       start a run and then not advance it one
-                                       station, so the open INSERT was never a
-                                       capability. Backfill is a LOOP, not a set
-                                       INSERT — pairing 39 chains back to their
-                                       runs on (project, creator, timestamp, line)
-                                       cross-matches, and silently
-supabase/migrations/0069_runs_engine    WHICH MACHINE made this run. Until it
-                                       existed the two factories were told apart by
-                                       whether run_gates rows existed — correct past
-                                       gate 1, AMBIGUOUS for a Factory run sitting at
-                                       the beginning, which is when somebody is
-                                       watching. The org-scoped URL tree cannot be
-                                       built on that: a route must REFUSE the other
-                                       machine's run, not render the wrong view over
-                                       it. Backfill is a GUESS and says so
-supabase/migrations/0068_chain_proposed_at  was this request ever READ? `obligations`
-                                       defaults to `[]`, and that means either
-                                       "read, and nothing is quotable" — a finding —
-                                       or "nobody has looked", which is an absence of
-                                       knowledge. Rendering both alike reports the
-                                       absence of a READING as the absence of an
-                                       OBLIGATION. NOT derived from usage_ledger: that
-                                       row has run_id NULL and function_id NULL, so
-                                       only its idempotency key ties it to the chain,
-                                       and §13.5 forbids reading facts out of those
-supabase/migrations/0067_chain_questions  the column 0065 had no producer for.
-                                       Questions are STORED rather than shown
-                                       once, because a chain may legitimately
-                                       start with them outstanding and the
-                                       closing report has to be able to say so
-supabase/migrations/0062_chain_outbox  the transactional outbox. A trigger on
-                                       run_events — NOT run_gates, which V2 refuses to
-                                       write, and NOT runs.status. Only gate.opened and
-                                       gate.reopened fire it; segment.done must not, and
-                                       eight of the twelve declared event types are
-                                       written by nothing at all. An AGENT's gate event
-                                       produces no pointer: run_events' cage has an
-                                       escape clause and run_gates' has none, and that
-                                       hole was MEASURED exploitable before it was
-                                       closed. Read §0 — the fix is analytical, and the
-                                       structural one is owed
 src/lib/factory/local-build.ts         BOTH factories build in Karant's OWN process
                                        — V2 at station 9, the Factory at gate 5.
                                        Refused on Vercel, off outside development, and
@@ -205,13 +91,7 @@ src/lib/factory/local-build.ts         BOTH factories build in Karant's OWN proc
                                        The runner it replaced is DELETED; RUNNER.md
                                        section 0 says why and what to restore
 scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
-scripts/guards.mjs                     the static guards six acceptance boxes promise.
-                                       `message-keys-resolve` asks the DICTIONARY for
-                                       what the code asks it for — messages-checks
-                                       compares the two dictionaries against EACH
-                                       OTHER, so a key missing from BOTH passed all
-                                       nine of its checks. Canaried: deleting one key
-                                       from both files left messages-checks 9/0 green
+scripts/guards.mjs                     the static guards six acceptance boxes promise
 scripts/build-mermaid-bundle.mjs       DERIVES tools/mermaid.min.js in prebuild, and
                                        EXECUTES it before believing it
 scripts/s8-connect-checks.mjs          proves the credential column is unreadable
@@ -231,34 +111,13 @@ src/app/(app)/admin/                   permission dashboard, join queue, add-by-
 src/app/(app)/mcp/                     self-service MCP connections. Token shown ONCE
 src/app/(app)/agents/                  running-agent dashboard
 src/app/(app)/factory/                 the factory floor. READ-ONLY until the gate pages
-src/lib/factory/config.ts              rows · stations · gates. Copies of CHECKs — see 22.
-                                       `isKnownRow` is also where the UI now DERIVES whether
-                                       a line is runnable: v2-model carried `inFactory` as a
-                                       hard-coded boolean, it went stale on four of ten when
-                                       0055 widened the CHECK, and correcting the value would
-                                       only have reset the clock
+src/lib/factory/config.ts              rows · stations · gates. Copies of CHECKs — see 22
 src/lib/factory/engine.ts              what opening each gate DOES. Gates 2 and 4 cost
 src/lib/factory/assert.ts              what Validate can honestly claim. Read the nfc note
 src/lib/factory/key.ts                 workflow-output keys. NOT in r2/sign.ts, so it is testable
 src/lib/factory/v2-requirements.ts     an obligation quoted VERBATIM from the request,
                                        or dropped. There is no document behind a brief
-src/lib/factory/chain-obligations.ts   the same discipline one level up, for a whole
-                                       CHAIN — and the asymmetry is the point: an
-                                       obligation is REFUSED unless verbatim, a question
-                                       is only FLAGGED. An invented obligation gets
-                                       planned for and reported as worked on; a question
-                                       asserts nothing, and the best ones are about what
-                                       the request does NOT say. The closing report never
-                                       says "delivered" — its strongest state is
-                                       `lines_completed`, which names the machine
 src/lib/factory/buildability.ts        what can be known about generated code WITHOUT
-                                       running it — and `shouldDispatchBuild`, which is
-                                       ASYMMETRIC on purpose: a PAID build is refused on
-                                       blocking findings, a FREE one runs anyway. The
-                                       first shadcn matcher produced four blocking
-                                       findings against an ALREADY-CORRECT repo, and a
-                                       cascade would have suppressed the only thing able
-                                       to refute them
                                        running it. It can say "this is wrong"; it can
                                        NEVER say "this builds". Read the header — and
                                        the shadcn rules, which catch a repository that
@@ -269,18 +128,6 @@ src/lib/factory/v2-bundle.ts           V2's Execute prompt. The stack is the req
 src/app/(app)/factory-v2/              Factory V2 — the eleven stations, walkable
 src/lib/factory/zip.ts                 the ZIP WRITER. STORE-only, no dependency. .docx needs it too
 src/lib/org/                           config (pure pickOrg) · current (getCurrentOrg)
-                                       · slug-scope (the org in the URL must be the
-                                       org the row belongs to — a person in two orgs
-                                       otherwise opens Acme's run under Globex's name,
-                                       and RLS cannot catch it because they may see
-                                       both). 404, never a redirect
-src/lib/factory/built-runs.ts          WHICH BANNER IS TRUE OF A RUN. v2-repo.ts chose
-                                       per run for the ARCHIVE since 2026-08-09; every
-                                       SCREEN hard-coded "It cannot execute code", and
-                                       so did engine.ts gate 7's README and validation
-                                       report — the finding was recorded against one
-                                       factory and applied to one factory. The source
-                                       is the build.log ARTIFACT ROW, never an event
 ```
 
 **A cast is a promise, not a check.** `retrieve.ts` handed PostgREST rows back as
@@ -769,32 +616,8 @@ was met.
 It asserts **no outcome**, because a run can build several times before it is
 packaged and can be packaged at the rework ceiling with a failing build. Any
 wording claiming success would be false in both cases, and false in the
-flattering direction.
-
-**AND A THIRD, FOR A SURFACE LISTING MANY RUNS AT ONCE.** The two above are
-about one run and are chosen by a fact about that run. The factory floor has no
-such fact: it lists twenty runs, three of which Karant may have built. Neither
-of the others can go there — the first asserts "It cannot execute code", false
-the moment one row was built; the second says "for **this**" and "see
-build.log", singular and pointing at a file a list page does not carry.
-
-```
-⚠ AI drafts · not tested · not reviewed
-Each run below says what was done for it. Open one to see whether Karant
-built anything for that run.
-```
-
-It makes no claim about execution in either direction, because any such claim
-would be false for part of a mixed page — and on a list, unlike a card, nothing
-tells the reader which rows it meant. What it does assert holds for every row
-without exception. The alternative was carrying no banner at all, which
-`CLAUDE.md` permits (a floor listing is neither a completed run card nor a
-generated `.md`) and which is still wrong: that is the page shown to clients,
-and removing its last caveat moves this product the one direction it must not
-move.
-
-All three blocks are pinned to `src/lib/ai/draft-banner.ts` character for
-character by `npm run guards`.
+flattering direction. Both blocks are pinned to `src/lib/ai/draft-banner.ts`
+character for character by `npm run guards`.
 
 ---
 
@@ -807,24 +630,8 @@ npm run env-check      # validate .env.local — shape, then live read-only prob
 npm run db:push        # supabase db push — applies 0001 → 0038
 npm run db:types       # regenerate src/lib/supabase/database.types.ts
 npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY
-npm run db-checks      # 13 read-only checks against the live schema. 12 is 0071:
-                       #   the rework CHECK's ceiling must equal MAX_EXECUTE_ITERATIONS,
-                       #   and rework_laps_audit must hold SELECT and nothing else — an
-                       #   append-only audit a person can INSERT into can be forged.
-                       #   Both halves canaried against the live schema
-                       # 11 is 0070:
-                       #   every v2 run is a chain of ONE, and RUN_BUDGET_USD still
-                       #   matches runs.budget_usd's live default. NO CHECK enforces
-                       #   the first — two statements write the two rows, so a
-                       #   constraint would refuse the run before its chain exists.
-                       #   BOTH halves canaried, and the second caught the check
-                       #   THROWING on its failure path rather than reporting
-                       # 10 is 0069:
-                       #   the CHECK names both machines AND no row contradicts its
-                       #   gates — a 'factory' run with none, or a 'v2' run with some,
-                       #   means a writer forgot the column and the default filed it
-                       #   wrong. Canaried by flipping a real row
-npm run clearance-checks # 14 · router-checks 13 · drain-resume-checks 13 — all live,
+npm run db-checks      # 9 read-only checks against the live schema
+npm run clearance-checks # 6 · router-checks 13 · drain-resume-checks 13 — all live,
                        #   and all UNDOCUMENTED until 2026-08-06. Run them.
 npm run ingest-checks  # 91 — extraction, classification, xlsx records
 npm run gate-checks    # the coverage gate. The count is DATA-DEPENDENT — 31 static
@@ -834,86 +641,11 @@ npm run cite-checks    # 18 — citation validation, five drop reasons
 npm run answer-checks  # 38 — the answer contract, vendor stubbed
 npm run plan-checks    # 50 — the generated build and sprint plans
 npm run export-checks  # 15 — provenance appendix, tamper detection
-npm run messages-checks # 9 — en.json vs th.json: key parity BOTH ways, placeholders,
-                       #   and check 2, which exists because 54 strings were added FLAT
-                       #   ("chainsNew.title" at top level) and the suite reported 8
-                       #   passed. t() splits on "." and walks the object, so every one
-                       #   was UNREACHABLE and would have rendered as its own name in
-                       #   both languages. The suite was blind because paths() flattens
-                       #   the tree to dotted strings, so a flat key and a nested one
-                       #   produce the SAME path and every other check compares paths
-npm run inngest-canary # CHAINS.md Phase 1 question 4, and NOT YET FIRED AT CLOUD.
-                       #   Fires N canary events at whatever environment
-                       #   INNGEST_EVENT_KEY names. REFUSES when INNGEST_DEV is set —
-                       #   that is the venue where the question already came back
-                       #   UNANSWERABLE, and asking again there invites the same wrong
-                       #   reading. It does NOT answer the question: the observation is
-                       #   a human counting simultaneous Running rows in the dashboard,
-                       #   because reading it out of an API means guessing at endpoints
-npm run egress-canary  # cloudflare-runner.md §5, and NOT YET RUN IN A SANDBOX.
-                       #   Vendor-neutral, node: built-ins only, meant to be copied
-                       #   INTO a container. Refuses without --dns-domain; exits 2
-                       #   rather than 0 when the evidence is indirect. A DNS
-                       #   lookup has THREE outcomes — NXDOMAIN/NODATA mean a
-                       #   resolver ANSWERED, so egress worked and only the lookup
-                       #   failed. Collapsing that into "failed" reads a LEAK as a
-                       #   clean denial, which is the defect its own self-test
-                       #   caught on the first run
-npm run rework-checks  # 9 — 0071 and 0072, BEHAVIOURAL and rolled back. Who may
-                       #   change what a run may spend: owner yes, MANAGER NO (sees
-                       #   every cost line, cannot move the multiplier), caged agent
-                       #   no. 50 is REFUSED not clamped. `orgs` is still read-only,
-                       #   which is why 0072 is a function. And the audit names the
-                       #   CALLER under SECURITY DEFINER — asserted, not assumed.
-                       #   The owner case runs FIRST, or every refusal is satisfied
-                       #   by a function that refuses everything
-npm run report-seed    # three chains, one per branch of the closing report, so the
-                       #   screen can be LOOKED AT. `-- --clean` removes them. The
-                       #   position is 1 rather than 2 on purpose: at 2 only three of
-                       #   the four states render and `in_progress` is never seen
-npm run chain-obligation-checks # 48 — station 0's paid half, pure. It proves the
-                       #   REFUSAL, not the extraction: whether a model finds the four
-                       #   obligations is a question about the model. FOUR CANARIES, and
-                       #   two caught checks that could not fail — swapping NFC for NFKC
-                       #   turned nothing red, because both sides normalise identically.
-                       #   What NFKC really does was then MEASURED: it ACCEPTS a quote
-                       #   that is not character-for-character in the request, loosening
-                       #   the verbatim claim rather than breaking it
+npm run messages-checks # 8 — en.json vs th.json: key parity BOTH ways, placeholders
 npm run org-checks     # 15 — the karant-org cookie narrowing (8 static, incl. a
                        #   canary) plus 0046 in the live schema (7)
-npm run factory-checks # 27 — 0047, BEHAVIOURAL: a real senior, junior, agent and
-                       #   stranger try to open a gate. Rolled back, always. Includes
-                       #   the writes that silently did nothing until 0051 — it counts
-                       #   rowCount, not just absence of error. Verified 27 on
-                       #   2026-08-13; this entry read 22 and a duplicate read 27
-npm run chain-plan-checks # 24 — station 0's arithmetic, PURE. The plan
-                       #   validator (a line that cannot quote the request is
-                       #   refused), the EXACT stop count, and the cost BOUND —
-                       #   floor and ceiling, never averaged, carrying
-                       #   `measured: false` so a caller cannot mistake a bound
-                       #   for an observation
-npm run chain-walk-checks # 36 — the walk's decision, PURE. No database, no
-                       #   network, no money: `api/chains/walk` calls a model in
-                       #   its loop, so chain-walk.ts holds the part that must not
-                       #   be wrong and this drives it through every station of all
-                       #   ten lines. It found that 29 decision points are only 27
-                       #   STOPS — requirement_discovery and customer_support each
-                       #   put two decisions on station 6 — and it asserts the fact
-                       #   Phase 3 rests on: EVERY line's last model station is a
-                       #   decision, so nothing runs after the final stop
-npm run chain-checks   # 39 — 0062, 0064 and 0065, BEHAVIOURAL and rolled back. The trigger
-                       #   fires on gate.opened/gate.reopened for a CHAINED run and on
-                       #   nothing else — not segment.done, which the driver writes after
-                       #   every station, and not a hand-driven /factory-v2 run. A CAGED
-                       #   AGENT's gate event produces no pointer while still being
-                       #   recorded: 0047's property restored, and it was MEASURED
-                       #   exploitable before it was fixed. Both reaper directions are
-                       #   canaried — a parked chain is left alone, a LOST enqueue is
-                       #   recovered — because a reaper that never enqueues satisfies the
-                       #   negative case on its own. AND THE TWO ARE COMPOSED: what
-                       #   the trigger refuses, the reaper must not restore — they were
-                       #   checked SEPARATELY at first, which is exactly how 0064's hole
-                       #   survived a green suite
+npm run factory-checks # 22 — 0047, BEHAVIOURAL: a real senior, junior, agent and
+                       #   stranger try to open a gate. Rolled back, always
 npm run gate-engine-checks # 32 — the factory's pure logic: object-key traversal,
                        #   input parsing, substitution, every assertion
 npm run zip-checks     # 15 — the ZIP WRITER, read back by src/lib/ingest/zip.ts.
@@ -925,18 +657,17 @@ npm run repo-checks    # 51 — the folder a run hands over: deliverables at the
                        #   derived from the manifest rather than assumed, and what the
                        #   archive says about ITSELF — the banner follows whether
                        #   Karant actually built, read out of build.log
+npm run runner-checks  # 31 — 0049 + 0059, BEHAVIOURAL. The ceiling AND the cage
 npm run buildability-checks # 73 — what reading generated code can prove. CANARIED
                        #   against run 7450ad44 in BOTH states: reports the repo that
                        #   failed `next build`, silent on the same repo three lines later
                        #   — and against 764fce10, which BUILT GREEN and rendered
                        #   unstyled, silent once the shadcn half a CLI writes is back
 npm run bundle-checks  # 28 — multi-file output: path escape, dangling <script src>
-                       #   NOTE: `runner-checks` was listed here TWICE, counted 31
-                       #   and 20, and neither named a command that exists — the
-                       #   suite was deleted with the runner on 2026-08-09. Both
-                       #   entries removed 2026-08-13. RUNNER.md §0 is the record of
-                       #   why, and cloudflare-runner.md §6 Phase 2 says it has to be
-                       #   written again rather than un-skipped
+npm run runner-checks  # 20 — 0049, BEHAVIOURAL. The ceiling AND the cage, and a
+                       #   forged runner claim proving it buys nothing
+npm run factory-checks # 27 — now includes the writes that silently did nothing
+                       #   until 0051. Counts rowCount, not just absence of error
 npm run provenance-checks # 16 — 0061, BEHAVIOURAL and rolled back. Karant's own
                        #   output is never quotable; a client's document is untouched;
                        #   a banner in the LAST chunk still un-quotes the whole
@@ -954,45 +685,6 @@ npm run http-checks    # middleware + open-redirect — needs `npm run dev`
 npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, four interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
 node tools/build-flow-doc.mjs prompt/karant-flow.src.html
-
-# ---------------------------------------------------------------------------
-# THE OTHER TWENTY-TWO SUITES. Named here because they were named NOWHERE.
-# ---------------------------------------------------------------------------
-# Counted 2026-08-21: `package.json` holds 50 `*-checks` scripts and CLAUDE.md
-# mentioned 28. The remaining 22 were the same failure this file records against
-# SPRINTS.md — "six migrations and seven check suites that SPRINTS.md had never
-# heard of" — one level closer to home, and `v2-loop-checks` was among them
-# while being extended to 29 checks the same week.
-#
-# One line each, taken from each script's own header rather than invented. They
-# are not re-described at length above because most predate the Factory and
-# their sprints already document them; what was missing was any way to learn
-# they exist.
-npm run thai-checks             # S0 · the Thai rules that need no database and no vendor
-npm run corpus-checks           # S3 acceptance, against the LIVE INDEXED CORPUS
-npm run spend-checks            # S4 · the spend cap tested as a CAP, not as a table that exists
-npm run reaper-checks           # S4 · the reaper covers BOTH stages, with distinct reasons
-npm run typed-checks            # S4 · typed test-case extraction
-npm run cascade-checks          # S4 · the free CPU filter cascade
-npm run provider-checks         # S4 · a provider adding sub-processors cannot be selected silently
-npm run caption-checks          # S4 · vision captioning
-npm run risk-checks             # S4 · typed risk-register extraction
-npm run correction-checks       # S4 · typed correction / issue register extraction
-npm run artifact-checks         # S4 · persisted extractor artifacts
-npm run defect-checks           # S4 · typed defect extraction
-npm run caption-run-checks      # S4 · the captioning stage: filter, gate, call, meter
-npm run ocr-checks              # S4 · vision transcription of scan-only pages
-npm run cache-checks            # S4 · the extraction cache
-npm run page-gate-checks        # did the cost gate HOLD? pages BILLED reconciled against
-                                #   pages that should have been
-npm run search-isolation-checks # S5 box 10 — cross-CLIENT retrieval blocked server-side
-npm run cropbox-checks          # page geometry: does what we STORED match what a viewer RENDERS?
-npm run anchor-checks           # what a citation resolves to, and what a viewer may draw
-npm run contamination-checks    # another client's material inside this upload
-npm run v2-requirements-checks  # turning a typed request into traced obligations
-npm run v2-loop-checks          # 29 — the Execute loop AND the rework ceiling. `canReworkAgain`
-                                #   counts laps from gate.reopened EXCLUDING corrections, and the
-                                #   canary fails if a free correction is ever billed as a paid lap
 ```
 
 **`mcp/` has its own `node_modules`.** `cd mcp && npm install` — it is not
@@ -1004,7 +696,7 @@ recorded as "needs a human at a keyboard": nothing had ever run.
 
 | variable | what it is | who uses it |
 |---|---|---|
-| `KARANT_MCP_TOKEN` | `krnt_v1.…` — a Karant connection issued on `/mcp`. Expires only if somebody SETS an expiry: `0054` made `expires_at` nullable and NULL means never. Revocable per connection either way | the MCP server |
+| `KARANT_MCP_TOKEN` | `krnt_v1.…` — a Karant connection issued on `/mcp`. Does not expire | the MCP server |
 | `KARANT_MCP_ACCESS_TOKEN` | a signed-in USER's `access_token` (a JWT, ~1 hour) | the MCP server, legacy path |
 | `SUPABASE_ACCESS_TOKEN` | the Supabase CLI's management PAT, `sbp_…` | `db:types` · `db:push` |
 
@@ -1012,79 +704,18 @@ The last two shared a name until 2026-08-04, so the MCP server could never
 start — PostgREST answered `Expected 3 parts in JWT` six times a run.
 
 **Prefer `KARANT_MCP_TOKEN`, and the reason is a failure mode rather than
-convenience.** An expired `KARANT_MCP_ACCESS_TOKEN` used to be SILENT: the server
-started, all seven tools listed, and every query returned NO ROWS because the
-error was never checked. An AI client then told a person "this project has no
-documents" about a corpus that is fully indexed — the same class of error as
-reporting absence of a clause as absence of an obligation, arriving through a
-different door. Measured 2026-08-06: 2,485 minutes dead, `mcp-checks` 6 of 10
-failing, nothing anywhere saying why.
-
-**THAT MECHANISM IS FIXED, AND THE PARAGRAPH ABOVE DESCRIBED IT IN THE PRESENT
-TENSE UNTIL 2026-08-21.** `mcp/index.mjs` checks `error` on every call and
-returns `fail()`, which sets `isError: true` and carries the message. Re-measured
-against a token seventeen days expired: six tools answered `JWT expired` — loudly,
-by name, in the tool result an AI client reads. The old text said "does not
-error", which was the whole argument for preferring the other token, and it had
-stopped being true.
-
-**The preference stands on different ground now**, and the ground is better:
-`KARANT_MCP_TOKEN` is REVOCABLE per connection, reports in on every refresh so
-revocation reaches a machine nobody can walk over to, and FAILS CLOSED. A raw
-user access token can do none of those and dies hourly regardless. "It fails
-loudly" is a reason not to panic about the old one, not a reason to keep using
-it.
+convenience.** An expired `KARANT_MCP_ACCESS_TOKEN` does not error: the server
+starts, all seven tools list, and every query returns NO ROWS because RLS filters
+them. An AI client then tells a person "this project has no documents" about a
+corpus that is fully indexed — the same class of error as reporting absence of a
+clause as absence of an obligation, arriving through a different door. Measured
+2026-08-06: 2,485 minutes dead, `mcp-checks` 6 of 10 failing, nothing anywhere
+saying why.
 
 A connection refreshes itself and reports in to Karant on every refresh, which
 is what makes per-connection revocation reach a machine nobody can walk over to.
 It FAILS CLOSED: a client that cannot reach Karant stops rather than running
 unsupervised. 0039, 0041.
-
-**A CLOUDFLARE TOKEN HAS TWO KINDS AND TWO VERIFY ENDPOINTS, AND ASKING THE
-WRONG ONE ACCUSES A HEALTHY TOKEN.** Cloudflare issues USER-owned tokens (My
-Profile → API Tokens) and ACCOUNT-owned tokens (Manage Account → Account API
-Tokens, prefix `cfat_`). An account-owned token answers `401 · 1000 Invalid API
-Token` at `/user/tokens/verify` however healthy it is — it is not a user
-resource — and verifies at `/accounts/{id}/tokens/verify`, which answers *"This
-API Token is valid and active"*.
-
-`env-check` asked only the user endpoint, so it printed both of these at once:
-
-```
-FAIL  Cloudflare · token verify          1000 Invalid API Token
-PASS  Cloudflare · Workers AI inference  @cf/baai/bge-m3 embedded · 1024 dims
-```
-
-Two probes, the SAME token string, disagreeing on screen — **and the weaker one
-was believed.** The token was declared dead and a replacement was requested that
-was never needed. The real fault was a missing Workers AI permission on a token
-whose secret never changed, because **editing a token's permissions keeps its
-string**: the fixed token ends in the same four characters as the "dead" one.
-Measured 2026-08-21.
-
-**WHEN TWO PROBES DISAGREE, BELIEVE THE ONE THAT DID THE WORK.** A token that has
-just returned a 1024-dimension embedding is not invalid, whatever a metadata
-endpoint says. `probeCloudflare()` asks the account endpoint first when an
-account id exists, fails only when BOTH refuse, and names which kind answered —
-so a reader shown `1000` knows the ENDPOINT was the question, not the token.
-
-**And the catalogue read it replaced could not have caught any of this.** That
-probe called `ai/models/search` and reported *"token can read the model
-catalogue"* — a read that spends no Neurons, so it answers 200 while the daily
-budget is exhausted and every real embedding is refused 429. It RUNS
-`@cf/baai/bge-m3` now and asserts the vector WIDTH against `chunks.embedding`'s
-`vector(1024)`, and a 429 reports *the token is VALID and the budget is spent*
-rather than as a credential fault. Canaried in three directions — a working
-credential, a bogus one, and the width assertion broken on purpose. The 429
-branch is written and HAS NEVER FIRED, because the budget cannot be exhausted on
-demand; it is not claimed as tested.
-
-**`CLOUDFLARE_API_TOKEN` is the embedding provider's credential, so a bad one is
-not only an ingest failure.** `retrieve.ts` embeds the QUERY, and `search_chunks`
-takes a null embedding and runs lexical-only — so `/ask` keeps answering with its
-dense leg missing against a Thai corpus. It is not silent only because
-`embedError` is carried into the answer's provenance. A credential check that
-reports the wrong verdict here does not stop the product; it degrades it quietly.
 
 **`JWT_SECRET` must never be in `.env.local`.** A symmetric HS256 secret for
 this project can mint `{"role":"service_role"}`, which carries `BYPASSRLS` and

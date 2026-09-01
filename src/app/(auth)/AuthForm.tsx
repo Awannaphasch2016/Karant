@@ -49,24 +49,6 @@ export function AuthForm({
   const [notice, setNotice] = useState<string | null>(null);
 
   const isSignup = mode === "signup";
-
-  /*
-    TURNSTILE TEMPORARILY DISABLED ON /login ONLY — 2026-08-28.
-
-    Signup, /forgot-password and the MCP panel are untouched and still require
-    a token. Everything this flag guards is left in place rather than deleted.
-
-    TO RESTORE: delete this constant and the four `TURNSTILE_OFF` references
-    (two guards in onSubmit, the widget render, the submit button's disabled).
-
-    ⚠ THIS ALONE DOES NOT DISABLE THE CAPTCHA. Supabase performs siteverify,
-    not us — see the block comment in `actions.ts`. While "Enable Captcha
-    protection" is on in the Supabase dashboard (Authentication > Settings),
-    sign-in without a token is refused with `captcha protection: request
-    disallowed`. Turn it off there too, or /login cannot sign anyone in.
-  */
-  const TURNSTILE_OFF = !isSignup;
-
   const t = useT();
   const strength = isSignup ? passwordStrength(password) : 0;
   const localCheck = isSignup && password ? checkPassword(password, email) : { ok: true as const };
@@ -88,15 +70,13 @@ export function AuthForm({
     setProblems([]);
     setNotice(null);
 
-    if (!TURNSTILE_OFF) {
-      if (!turnstileSiteKey) {
-        setError(t("auth.turnstileMissingRedeploy"));
-        return;
-      }
-      if (!token) {
-        setError(t("auth.turnstileRequiredBelow"));
-        return;
-      }
+    if (!turnstileSiteKey) {
+      setError(t("auth.turnstileMissingRedeploy"));
+      return;
+    }
+    if (!token) {
+      setError(t("auth.turnstileRequiredBelow"));
+      return;
     }
     if (isSignup && !localCheck.ok) {
       setError(t("auth.passwordPolicyFailed"));
@@ -109,9 +89,7 @@ export function AuthForm({
     const formData = new FormData();
     formData.set("email", email);
     formData.set("password", password);
-    // Guarded rather than unconditional: with TURNSTILE_OFF no widget renders,
-    // so there is no token to send. On signup the check above guarantees one.
-    if (token) formData.set(TURNSTILE_FIELD_NAME, token);
+    formData.set(TURNSTILE_FIELD_NAME, token);
 
     let result;
     try {
@@ -206,10 +184,7 @@ export function AuthForm({
             </ul>
           )}
 
-          {/* TURNSTILE_OFF renders nothing here — neither the widget nor the
-              "TURNSTILE_SITE_KEY is missing" warning, which would be wrong to
-              show when the omission is deliberate. */}
-          {TURNSTILE_OFF ? null : turnstileSiteKey ? (
+          {turnstileSiteKey ? (
             <div className="mt-1">
               <TurnstileWidget
                 siteKey={turnstileSiteKey}
@@ -271,7 +246,7 @@ export function AuthForm({
           <button
             type="submit"
             className="k-btn px-4 py-2 text-sm mt-1"
-            disabled={busy || (!TURNSTILE_OFF && !turnstileSiteKey)}
+            disabled={busy || !turnstileSiteKey}
           >
             {busy ? t("auth.working") : t(isSignup ? "auth.signUp.submit" : "auth.signIn.submit")}
           </button>
