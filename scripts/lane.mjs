@@ -38,7 +38,7 @@ const only = process.argv.includes("--agent") ? "agent" : "both";
 
 /* ── the gap ledger ──────────────────────────────────────────────────────── */
 
-function gaps() {
+export function gaps() {
   if (!existsSync(GAPS)) return [];
   const rows = [];
   for (const l of readFileSync(GAPS, "utf8").split("\n")) {
@@ -77,7 +77,7 @@ function gaps() {
 const RECORD_ABOUT_A_GAP =
   /^\s*(CLOSES|CLOSED|ANSWERS|SUPERSEDES|Supersedes|PARTIAL|closes|answers|partial)\b[^.]{0,40}?g-\d{8}-[0-9a-f]{6}/;
 
-function openGaps(rows) {
+export function openGaps(rows) {
   const closed = new Set();
   for (const r of rows) {
     const t = String(r.text ?? "");
@@ -96,7 +96,7 @@ function openGaps(rows) {
   means a person found it, which correlates with needing a person, and the
   correlation is far from perfect. Nothing here is a verdict.
 */
-function looksGated(text) {
+export function looksGated(text) {
   return /\b(his word|your word|awaiting|needs? (a )?rulin|sponsor|only he|only you|a person must|human gate|station 8)\b/i.test(
     text,
   );
@@ -172,6 +172,11 @@ function issues() {
 
 /* ── report ──────────────────────────────────────────────────────────────── */
 
+/* Importable seam (added 2026-09-01): gap-report.mjs renders the SAME split,
+   so the page and this tool can never disagree. The report below only runs
+   when lane.mjs is the entry script. */
+const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop());
+if (isMain) {
 const all = gaps();
 const open = openGaps(all);
 const gatedGaps = open.filter((g) => looksGated(String(g.text ?? "")));
@@ -233,3 +238,4 @@ line("The split above is a FILTER, not a verdict — it reads the wording of a g
 line("is often wrong in both directions. It exists so the population cannot be");
 line("claimed empty from memory, which is the failure it was written for.");
 line();
+}

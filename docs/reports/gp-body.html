@@ -1,11 +1,12 @@
 <div class="page">
 <header>
-  <p class="eyebrow">Report <strong>GP</strong> · standing census view · regenerated 2026-09-01 11:54 UTC</p>
+  <p class="eyebrow">Report <strong>GP</strong> · standing census view · regenerated 2026-09-01 11:58 UTC</p>
   <h1>The gap ledger, readable</h1>
   <p class="lede">Every gap ever captured, exactly as captured — newest first, UNRANKED on purpose (ordering is work-graph-sequence's job). <em>A gap here is a noticing, not a ticket.</em></p>
   <div class="verdict">
     <p class="vh">The census</p>
-    <p><strong>185 captured · 141 open (81 judged · 60 derived) · 21 closed by a later record · 13 carrying partial progress.</strong></p>
+    <p><strong>185 captured · 127 open (78 judged · 49 derived) · 21 closed by a later record · 13 carrying partial progress.</strong></p>
+    <p><strong>The lanes (same filter as <span class="mono">npm run lane</span>):</strong> 11 read as needing the sponsor's word · 116 agent-startable. The filter is a wording heuristic and lane.mjs's own header says it is often wrong in both directions — a chip below marks each gap's lane, never a verdict.</p>
     <p>Closure is only ever a later line opening with CLOSES/ANSWERS/SUPERSEDES naming the id — the file is append-only and a noticing is never deleted. Regenerate: <span class="mono">node scripts/gap-report.mjs</span> then the build.</p>
   </div>
 </header>
@@ -14,7 +15,7 @@
   <dt>Split rule</dt><dd>same anchored regex as <span class="mono">lane.mjs</span></dd>
   <dt>What this is not</dt><dd>a ranking, a plan, or a tracker</dd>
 </dl></div><div class="body">
-  <h2>Open (141)</h2>
+  <h2>Open — his-word first (11), then the agent lane (116)</h2>
   <style>
     .item{border-bottom:1px solid var(--rule);padding:10px 0}
     .item .k{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:12.5px}
@@ -24,107 +25,41 @@
     .mv{font:800 10px "IBM Plex Mono",monospace;border-radius:3px;padding:2px 7px;margin-left:8px}
     .mv.human{background:var(--unknown-soft);color:var(--unknown)}
     .mv.agent{background:var(--sound-soft);color:var(--sound)}
+    .mv.gated{background:var(--mark-soft);color:var(--mark)}
+    .mv.lane{background:var(--gutter);color:var(--muted)}
   </style>
   
   <div class="item">
-    <span class="k">g-20260901-03a7d1</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-09-01</span>
-    <p>PARTIAL on g-20260901-88a5a1 — CL-4 ruled 2026-09-01: sponsor agrees with the recommended Change; filed as Nordize/karant#97 (ask addressee narrows attention never widens authority; DSL DecisionParties' first runtime landing; phantom first-walk written into the issue). WHAT REMAINS: the build itself, post-freeze.</p>
-    <span class="src">docs/reports/cl-body.html</span>
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-a0c677</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>semantic-alignment is named the census's strongest declare candidate while failing the census's own stillness rule verbatim — SKILL.md changed four times in the week ending 08-31, the exact too-hot-to-freeze disqualifier</p>
-    <span class="src">docs/record/ladder-run-2026-0901.md</span>
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-ce86de</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>shelve's census evidence is a LINE count wearing a run count: shelve-runs.md is 47 lines holding exactly ONE run (2026-08-23, single commit), so its 'YES -&gt; declared' verdict fails WF-2 criteria 1 and 6</p>
-    <span class="src">docs/record/ladder-run-2026-0901.md</span>
-  </div>
-
-  <div class="item">
     <span class="k">g-20260901-75ee10</span>
     <span class="mv human">judged</span>
+    <span class="mv gated">his word?</span>
     <span class="d">2026-09-01</span>
     <p>Six phantom member addresses mocked at sponsor's word (.invalid TLD, declared-never-disguised); account provisioning deferred to post-freeze per the phantom-human ruling; roster docs/record/phantom-roster-2026-0901.md</p>
     <span class="src">docs/record/phantom-roster-2026-0901.md</span>
   </div>
 
   <div class="item">
-    <span class="k">g-20260901-9c815e</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-09-01</span>
-    <p>settings.json statusLine pins cockpit 0.7.0 cache path while 0.8.0 is installed — stale path breaks silently on fresh installs; playbook records the fix</p>
-    <span class="src">docs/agents/install-f1-car.md</span>
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-46d909</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-09-01</span>
-    <p>settings.json statusLine pins cockpit 0.7.0 cache path while 0.8.0 is installed — stale path breaks silently on fresh installs; playbook docs/agents/install-f1-car.md records it and the fix</p>
-    <span class="src">docs/agents/install-f1-car.md</span>
-  </div>
-
-  <div class="item">
     <span class="k">g-20260901-88a5a1</span>
     <span class="mv human">judged</span>
+    <span class="mv gated">his word?</span>
     <span class="d">2026-09-01 · <b>partial progress recorded</b></span>
     <p>Ask routing is org-broadcast only: asks have no addressee column, no notification; rank+visibility decide who MAY answer, nothing decides who SHOULD. DSL DecisionParties declared, unexecuted (confirmed by grep 2026-09-01). CL-4 offers the Change: post-0038 optional addressee (role or member) honoured by attention.ts + asks UI + one notify path. Sponsor word pending.</p>
     <span class="src">docs/reports/cl-body.html</span>
   </div>
 
   <div class="item">
-    <span class="k">g-20260901-2a0fd2</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-09-01</span>
-    <p>LI rulings landed 2026-09-01: LI-2 accepted; LI-3 most-protective-license-under-uncertainty; LI-4 lawyer-free items proceed, lawyer later; LI-5 proprietary LICENSE committed ac954f9 (All Rights Reserved + UNLICENSED manifests); LI-6 customers own generated output EXCEPT workflow-definitions generated by Karant workflows, which stay the holder's — encoded in LICENSE. Buzz-infra trigger filed #94; coordination-tooling deferral filed #95.</p>
-    <span class="src">LICENSE</span>
-  </div>
-
-  <div class="item">
     <span class="k">g-20260901-0ff625</span>
     <span class="mv human">judged</span>
+    <span class="mv gated">his word?</span>
     <span class="d">2026-09-01</span>
     <p>No reusable VM exists: Doppler sweep of 35 projects found zero SSH/VPS credentials; openclaw DIGITALOCEAN_API_TOKEN is dead (401); remote-computer project is an empty shell; scrape LAPTOP_TAILNET_IP points at the laptop being retired. Sponsor's stated conditional fires: move to a Daytona spike (observe-not-adopt, Buzz-style, no Karant credentials), post-Thursday.</p>
     <span class="src">docs/record/race-index-2026-0831.md</span>
   </div>
 
   <div class="item">
-    <span class="k">g-20260901-143425</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>~/.claude/settings.local.json NO LONGER EXISTS on this machine — the Stop-hook registration that was verified present on 08-31 is gone, so gap-checkpoint and the agent-ledger snapshot writer are currently UNREGISTERED and every stop since the file vanished was silent. Found during the new-codespace diff audit; cause unknown scripts/hooks/README.md</p>
-    
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-b777ac</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-09-01</span>
-    <p>RACE VOCABULARY floated for the register, his gate: 'in the car' = terminal (full control) · 'on the road' / 'practice race' = phone (steering, eyes off the road) · the STINT as the auditable unit of an async collaboration. Extends the racing domain — which the analogy register flagged as most-extended-least-examined, so minting these should also pay that domain its first _Tradition_ line docs/record/race-index-2026-0831.md</p>
-    
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-8efcae</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-09-01</span>
-    <p>COMPANY-WIDE CONCERNS ENTER THE SAME MACHINERY, Anak's ruling by example: seven non-dev obligations (cohort, Yuanta, FDE, Chris, GIT agents, P'Jojo workflow, Robert accounting) decompose into task units under ToC exactly like dev work — and his ELEVATED-PATH move is ToC's leverage node made explicit: one shared upstream artifact (the Karant explainer) that four downstream obligations project from. Also: Robert's accounting workflow is the first REAL external instance of a registered workflow type (accounting_finance), and P'Jojo's is a second real mapping candidate — the dogfood pipeline's missing ingredient was always real foreign workflows docs/record/gaps.jsonl</p>
-    
-  </div>
-
-  <div class="item">
     <span class="k">g-20260901-a8982a</span>
     <span class="mv human">judged</span>
+    <span class="mv gated">his word?</span>
     <span class="d">2026-09-01</span>
     <p>THE ASSISTANT'S HARD LINE: it synthesizes DIRECTION, never URGENCY. Invented deadlines are the same defect as unratified dates in the instruments — urgency is legitimate only as HIS commitment, made by dating an initiative into a goal at a human gate. And 'you were thinking about X' must be COUNTED from records (judged gaps, lens quotes, report answers) with the evidence cited — an agent guessing the boss's mind and steering by vibes inverts the relationship</p>
     <span class="src">docs/record/gaps.jsonl</span>
@@ -133,14 +68,143 @@
   <div class="item">
     <span class="k">g-20260901-497f24</span>
     <span class="mv human">judged</span>
+    <span class="mv gated">his word?</span>
     <span class="d">2026-09-01</span>
     <p>POST-MILESTONE VACUUM, Anak's worry made computable: after Thursday no dated goal exists anywhere, and the board already states the consequence — nothing can be late when nothing is dated. His fix: a standing ASSISTANT agent (chief-of-staff / race-engineer pattern, name at his gate) that detects the vacuum, cites his REVEALED themes from the records, proposes candidates, and prioritizes on his word. Standing-agent instance #2 after demo-ops</p>
     <span class="src">docs/record/gaps.jsonl</span>
   </div>
 
   <div class="item">
+    <span class="k">g-20260901-aad649</span>
+    <span class="mv human">judged</span>
+    <span class="mv gated">his word?</span>
+    <span class="d">2026-09-01</span>
+    <p>THE PHANTOM LINE that must hold: a phantom may EXERCISE permissions and may never ORIGINATE binding judgment — the sponsor role is filledBy person for the reason our-loop.ts states, and a phantom CEO answering REAL gates would launder agent judgment into human authority. So: declared in the record as phantom (never disguised — else it is identity laundering), real seeded identities in a DISPOSABLE org (so RLS binds for real), and its findings labelled by kind: mechanics findings trustworthy, experience findings weak, because agents read too well and tolerate too much</p>
+    <span class="src">src/lib/dsl/our-loop.ts</span>
+  </div>
+
+  <div class="item">
+    <span class="k">g-20260901-cf0aad</span>
+    <span class="mv human">judged</span>
+    <span class="mv gated">his word?</span>
+    <span class="d">2026-09-01</span>
+    <p>REFACTOR-ON-CADENCE would violate the house's own refactor doctrine if taken literally — a refactor needs an ORACLE and an evidence-named TARGET, and clock-triggered structural change by unsupervised agents is the exact thing the worry is ABOUT. The computable form is: DETECTOR on cadence (hotspots, guards, suites, simplify-scan -&gt; a report), action evidence-gated, mechanical cleanups threshold-delegated, structural moves behind a human gate. That workflow maps cleanly onto the DSL's authority patterns and is a registration candidate AFTER the freeze</p>
+    <span class="src">.claude/skills/refactor/SKILL.md</span>
+  </div>
+
+  <div class="item">
+    <span class="k">g-20260901-2d6d15</span>
+    <span class="mv human">judged</span>
+    <span class="mv gated">his word?</span>
+    <span class="d">2026-09-01</span>
+    <p>FINDING_LOOP is DECLARED and nothing EXECUTES it — gap.mjs does not know the line exists, the classification decision it declares happens ad hoc, and the sponsor gate it names is the report series unaware it is a station. A declaration nothing runs is one rung above a diagram, not one rung below the product. The ladder needs an execution question at every rung</p>
+    <span class="src">src/lib/dsl/our-loop.ts</span>
+  </div>
+
+  <div class="item">
+    <span class="k">g-20260901-a4bc39</span>
+    <span class="mv human">judged</span>
+    <span class="mv gated">his word?</span>
+    <span class="d">2026-09-01</span>
+    <p>OBSERVED: two Buzz components DISAGREE about whether approvals exist. The executor honours the gate — logs RequestApproval, suspends the step, mints a token — and an outer layer converts the suspension to FAILED 71ms after start. The token is never persisted (workflow_approvals: 0 rows), no event is emitted, and THE CHANNEL SHOWS NOTHING WRONG: a run that stopped dead at a human gate is invisible from inside the product. Their instance of silence-indistinguishable-from-working</p>
+    <span class="src">changes/portable-intelligence/contract.md</span>
+  </div>
+
+  <div class="item">
+    <span class="k">g-20260901-fd061c</span>
+    <span class="mv human">judged</span>
+    <span class="mv gated">his word?</span>
+    <span class="d">2026-09-01</span>
+    <p>the SubagentStop and PreCompact handling is fully built in gap-checkpoint.mjs and .claude/settings.local.json registers Stop ONLY — the mechanism is built and not armed, and only he can paste the two keys. Until then both moments stay unobserved and the payload recorder never sees them</p>
+    <span class="src">scripts/hooks/README.md</span>
+  </div>
+
+  <div class="item">
+    <span class="k">g-20260901-d9a913</span>
+    <span class="mv human">judged</span>
+    <span class="mv gated">his word?</span>
+    <span class="d">2026-09-01</span>
+    <p>Buzz's adapter path is REAL and severely constrained: 10-second timeout, no long-wait primitive, response body is an unparsed string so structured decisions round-trip as substring matching, and the SSRF check rejects private addresses — A SELF-HOSTED ADAPTER CANNOT BE CALLED AT ALL. A human gate measured in hours is not expressible through it</p>
+    <span class="src">changes/portable-intelligence/contract.md</span>
+  </div>
+  <h2 style="margin-top:26px">The agent lane (116)</h2>
+  
+  <div class="item">
+    <span class="k">g-20260901-a0c677</span>
+    <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
+    <span class="d">2026-09-01</span>
+    <p>semantic-alignment is named the census's strongest declare candidate while failing the census's own stillness rule verbatim — SKILL.md changed four times in the week ending 08-31, the exact too-hot-to-freeze disqualifier</p>
+    <span class="src">docs/record/ladder-run-2026-0901.md</span>
+  </div>
+
+  <div class="item">
+    <span class="k">g-20260901-ce86de</span>
+    <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
+    <span class="d">2026-09-01</span>
+    <p>shelve's census evidence is a LINE count wearing a run count: shelve-runs.md is 47 lines holding exactly ONE run (2026-08-23, single commit), so its 'YES -&gt; declared' verdict fails WF-2 criteria 1 and 6</p>
+    <span class="src">docs/record/ladder-run-2026-0901.md</span>
+  </div>
+
+  <div class="item">
+    <span class="k">g-20260901-9c815e</span>
+    <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
+    <span class="d">2026-09-01</span>
+    <p>settings.json statusLine pins cockpit 0.7.0 cache path while 0.8.0 is installed — stale path breaks silently on fresh installs; playbook records the fix</p>
+    <span class="src">docs/agents/install-f1-car.md</span>
+  </div>
+
+  <div class="item">
+    <span class="k">g-20260901-46d909</span>
+    <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
+    <span class="d">2026-09-01</span>
+    <p>settings.json statusLine pins cockpit 0.7.0 cache path while 0.8.0 is installed — stale path breaks silently on fresh installs; playbook docs/agents/install-f1-car.md records it and the fix</p>
+    <span class="src">docs/agents/install-f1-car.md</span>
+  </div>
+
+  <div class="item">
+    <span class="k">g-20260901-2a0fd2</span>
+    <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
+    <span class="d">2026-09-01</span>
+    <p>LI rulings landed 2026-09-01: LI-2 accepted; LI-3 most-protective-license-under-uncertainty; LI-4 lawyer-free items proceed, lawyer later; LI-5 proprietary LICENSE committed ac954f9 (All Rights Reserved + UNLICENSED manifests); LI-6 customers own generated output EXCEPT workflow-definitions generated by Karant workflows, which stay the holder's — encoded in LICENSE. Buzz-infra trigger filed #94; coordination-tooling deferral filed #95.</p>
+    <span class="src">LICENSE</span>
+  </div>
+
+  <div class="item">
+    <span class="k">g-20260901-143425</span>
+    <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
+    <span class="d">2026-09-01</span>
+    <p>~/.claude/settings.local.json NO LONGER EXISTS on this machine — the Stop-hook registration that was verified present on 08-31 is gone, so gap-checkpoint and the agent-ledger snapshot writer are currently UNREGISTERED and every stop since the file vanished was silent. Found during the new-codespace diff audit; cause unknown scripts/hooks/README.md</p>
+    
+  </div>
+
+  <div class="item">
+    <span class="k">g-20260901-b777ac</span>
+    <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
+    <span class="d">2026-09-01</span>
+    <p>RACE VOCABULARY floated for the register, his gate: 'in the car' = terminal (full control) · 'on the road' / 'practice race' = phone (steering, eyes off the road) · the STINT as the auditable unit of an async collaboration. Extends the racing domain — which the analogy register flagged as most-extended-least-examined, so minting these should also pay that domain its first _Tradition_ line docs/record/race-index-2026-0831.md</p>
+    
+  </div>
+
+  <div class="item">
+    <span class="k">g-20260901-8efcae</span>
+    <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
+    <span class="d">2026-09-01</span>
+    <p>COMPANY-WIDE CONCERNS ENTER THE SAME MACHINERY, Anak's ruling by example: seven non-dev obligations (cohort, Yuanta, FDE, Chris, GIT agents, P'Jojo workflow, Robert accounting) decompose into task units under ToC exactly like dev work — and his ELEVATED-PATH move is ToC's leverage node made explicit: one shared upstream artifact (the Karant explainer) that four downstream obligations project from. Also: Robert's accounting workflow is the first REAL external instance of a registered workflow type (accounting_finance), and P'Jojo's is a second real mapping candidate — the dogfood pipeline's missing ingredient was always real foreign workflows docs/record/gaps.jsonl</p>
+    
+  </div>
+
+  <div class="item">
     <span class="k">g-20260901-ed8d6a</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>THE DEMO UNIT'S BRAND CONSTRAINT is the product itself: Karant's differentiator is refusal-grade honesty, so 'impressive' may never be bought with inflation — the never-claim-completion doctrine binds the stage too. The strategic inversion: the coverage gate REFUSING to answer is the magic moment, the three-state contract is the theater. Sell by demonstrating what it will not do</p>
     <span class="src">CLAUDE.md</span>
@@ -149,38 +213,25 @@
   <div class="item">
     <span class="k">g-20260901-dc6eae</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>DEMO-OPS UNIT, Anak's ask: a standing 'department of agents' — strategist, presenter-craft, brand voice, objection desk, audience-empathy — the CEO relies on to make each demo impressive, aiming at buy-in without sales pressure. This is the FIRST REAL INSTANCE of the standing-agent gap (only task agents exist), and the DSL org layer can now express its roles, RACI and the CEO's human_gate on message. Name at his gate: candidates include the GTM borrow and 'showrunner' for the accountable role</p>
     <span class="src">docs/record/gaps.jsonl</span>
   </div>
 
   <div class="item">
-    <span class="k">g-20260901-aad649</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-09-01</span>
-    <p>THE PHANTOM LINE that must hold: a phantom may EXERCISE permissions and may never ORIGINATE binding judgment — the sponsor role is filledBy person for the reason our-loop.ts states, and a phantom CEO answering REAL gates would launder agent judgment into human authority. So: declared in the record as phantom (never disguised — else it is identity laundering), real seeded identities in a DISPOSABLE org (so RLS binds for real), and its findings labelled by kind: mechanics findings trustworthy, experience findings weak, because agents read too well and tolerate too much</p>
-    <span class="src">src/lib/dsl/our-loop.ts</span>
-  </div>
-
-  <div class="item">
     <span class="k">g-20260901-cb6394</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>PHANTOM HUMAN, Anak's coin: an agent other agents treat as human — role, permissions, identity — with USER-AGENTS as the first instance: agents that pick Karant up as a tool and figure it out themselves, stress-testing it as a thing humans use. The one-door architecture is the payoff waiting for this: ADR-0006 built every operation so a script is a first-class caller, so a phantom user exercises the REAL modules, the REAL RLS, the REAL gates — not a mock. Precedent already in the house: Nordize is a simulated actor</p>
     <span class="src">.claude/skills/scenario-test/SKILL.md</span>
   </div>
 
   <div class="item">
-    <span class="k">g-20260901-cf0aad</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-09-01</span>
-    <p>REFACTOR-ON-CADENCE would violate the house's own refactor doctrine if taken literally — a refactor needs an ORACLE and an evidence-named TARGET, and clock-triggered structural change by unsupervised agents is the exact thing the worry is ABOUT. The computable form is: DETECTOR on cadence (hotspots, guards, suites, simplify-scan -&gt; a report), action evidence-gated, mechanical cleanups threshold-delegated, structural moves behind a human gate. That workflow maps cleanly onto the DSL's authority patterns and is a registration candidate AFTER the freeze</p>
-    <span class="src">.claude/skills/refactor/SKILL.md</span>
-  </div>
-
-  <div class="item">
     <span class="k">g-20260901-f3dcdb</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>WORRY AS AN UNARMED TRIPWIRE, Anak's generalization: solve the FEELING by finding its computable detector — his instance being code-quality worry from unsupervised agents, converted to a cadence. The house already holds both halves: the tripwire pattern (armed condition + pre-decided route) and the felt/derived mark split where DIVERGENCE is the meter. The borrow is GTD's open loop: a worry is an uncaptured loop, released only into a system the mind trusts, on a review cadence</p>
     <span class="src">CONTEXT.md</span>
@@ -189,6 +240,7 @@
   <div class="item">
     <span class="k">g-20260901-cde68b</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>REPORTS INTO KARANT UI, Anak's direction: the report series should mature from claude.ai artifacts into Karant's own surface — the local CLI+harness framed as an intelligent unit whose OUTPUT is a report, landing where the human answers. The fit is exact: a report item IS an ask with a judgment shape, his answer becomes a decision bound to auth.uid() — which claims the actor-bound-record position MX found unclaimed — and the async shape SIDESTEPS the reach-into-a-live-session hard problem entirely: answers wait in a durable inbox the next session reads. Post-freeze Change; the cage rule holds (agents write questions, only humans write answers)</p>
     <span class="src">docs/reports/wf-body.html</span>
@@ -197,22 +249,16 @@
   <div class="item">
     <span class="k">g-20260901-13ba9e</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>the six-rung workflow ladder written down at last (asked, skilled, delegated, orchestrated, declared, registered), each rung pinning one more dimension — Anak's insight that the goal stays A-to-B while rungs add necessary specification is stepwise refinement, and the harness supplies rungs 2-4 for free (/agents, /subtask, the Workflow tool), which is his convenience-over-performance reading confirmed</p>
     <span class="src">docs/reports/wf-body.html</span>
   </div>
 
   <div class="item">
-    <span class="k">g-20260901-2d6d15</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-09-01</span>
-    <p>FINDING_LOOP is DECLARED and nothing EXECUTES it — gap.mjs does not know the line exists, the classification decision it declares happens ad hoc, and the sponsor gate it names is the report series unaware it is a station. A declaration nothing runs is one rung above a diagram, not one rung below the product. The ladder needs an execution question at every rung</p>
-    <span class="src">src/lib/dsl/our-loop.ts</span>
-  </div>
-
-  <div class="item">
     <span class="k">g-20260901-55e1d3</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>launcher rows in the agent ledger depend on the orchestrator's DISCIPLINE — nothing forces a record at Agent-tool launch time. The hook snapshot cross-checks (a snapshot id with no record row is a lane never written down) but only at Stop moments. The gap between launch and first Stop is unobserved</p>
     <span class="src">scripts/agents.mjs</span>
@@ -221,6 +267,7 @@
   <div class="item">
     <span class="k">g-20260901-daecdf</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>the control pane's DECLARE and ENFORCE rungs are unbuilt by ORDER, not omission: a UI that lets you declare a file scope before anything enforces it is a label wearing authority. Declare needs the Change read-set; enforce needs a PreToolUse hook or worktree isolation. Both wait behind observe proving itself</p>
     <span class="src">scripts/agents.mjs</span>
@@ -229,22 +276,16 @@
   <div class="item">
     <span class="k">g-20260901-5e2548</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>OBSERVED: connecting to the Buzz relay by IP literal 404s on the WebSocket upgrade with no body — the relay resolves the tenant from the Host header. The same code against a hostname connects. An hour-class integration trap only running it reveals</p>
     <span class="src">changes/portable-intelligence/contract.md</span>
   </div>
 
   <div class="item">
-    <span class="k">g-20260901-a4bc39</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-09-01</span>
-    <p>OBSERVED: two Buzz components DISAGREE about whether approvals exist. The executor honours the gate — logs RequestApproval, suspends the step, mints a token — and an outer layer converts the suspension to FAILED 71ms after start. The token is never persisted (workflow_approvals: 0 rows), no event is emitted, and THE CHANNEL SHOWS NOTHING WRONG: a run that stopped dead at a human gate is invisible from inside the product. Their instance of silence-indistinguishable-from-working</p>
-    <span class="src">changes/portable-intelligence/contract.md</span>
-  </div>
-
-  <div class="item">
     <span class="k">g-20260901-1783d0</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>OBSERVED on a running relay: Buzz is an OPEN CARRIER and a CLOSED ENGINE. Foreign vocabulary attached to a valid workflow survives byte-for-byte and reads back identical; a foreign VERB is refused at ingest with the seven allowed actions named in the error; the workflow lifecycle kinds are unpublishable even by an authenticated OWNER in his own channel. Both halves of the argument were right and both are now observed</p>
     <span class="src">changes/portable-intelligence/contract.md</span>
@@ -253,22 +294,16 @@
   <div class="item">
     <span class="k">g-20260901-b8d09b</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>the flagship /ask path is STILL UNMETERED on this branch — zero hits for spend_gate, recordUsage or record_usage in answer.ts, build-blueprint.ts and build-sprint-plan.ts. The fix exists on change/spend-gate-reservation and is not landed, so every org's generation cap still reads permissively high</p>
     <span class="src">src/lib/answer/answer.ts</span>
   </div>
 
   <div class="item">
-    <span class="k">g-20260901-fd061c</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-09-01</span>
-    <p>the SubagentStop and PreCompact handling is fully built in gap-checkpoint.mjs and .claude/settings.local.json registers Stop ONLY — the mechanism is built and not armed, and only he can paste the two keys. Until then both moments stay unobserved and the payload recorder never sees them</p>
-    <span class="src">scripts/hooks/README.md</span>
-  </div>
-
-  <div class="item">
     <span class="k">g-20260901-ca97d6</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>CLOSING GAPS MADE THE LANE LONGER — lane.mjs counted every closure record as a new open gap, so verifying twenty-one and writing them down lengthened the queue. A ledger where paying down the backlog increases it is one nobody will pay down. Fixed by a rule anchored at the start of the text, and the rule now has a canary driven BOTH ways</p>
     <span class="src">scripts/lane.mjs</span>
@@ -277,102 +312,16 @@
   <div class="item">
     <span class="k">g-20260901-16b7d7</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>lane.mjs's census rules have NO canary and nothing exercises them. Found 2026-09-01 the hard way: openGaps counted every closure record as a new open gap, so verifying and closing twenty-one gaps made the agent lane LONGER, and a queue where paying down lengthens the count is one nobody pays down. Fixed in scripts/lane.mjs with a deliberately narrow record-about-a-gap rule anchored at the start of the text, checked by hand against two real gaps that cite an id in passing. The closure regex also has no i flag, which is why three lower-case 'closes' records had been invisible for a day. Both rules are now load-bearing on a census the stopping rule depends on and neither has a test</p>
     <span class="src">scripts/lane.mjs</span>
   </div>
 
   <div class="item">
-    <span class="k">g-20260901-d2024f</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>PARTIAL on g-20260831-4d1248, still open. A signal now exists: scripts/hooks/gap-checkpoint.mjs is registered on Stop and reports when the census has drifted far enough to be worth a hand run. WHAT REMAINS is exactly what the gap says, and gap.mjs's own header admits it: the hook RE RUNS NOTHING, so the repeat edge that sequence station 4 declares still has no trigger behind it and a person running the cadence is the bootstrap cut</p>
-    <span class="src">.claude/skills/work-graph/sequence.md</span>
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-b6428e</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>PARTIAL on g-20260831-404e7e, still open. The structural half is built and CHECKED: src/lib/dsl/our-loop.ts separates finder, classifier and sponsor, the what_kind decision declares independentOf finder, and compile() refuses a line whose accountable role is one it declared independence from. npm run dsl-org-checks 18/18 on 2026-09-01 includes 'THE FINDER IS NOT THE JUDGE' and a canary that was refused. WHAT REMAINS is the question the gap actually asks and no code answers: whether coordinating those four roles produces higher quality than one actor doing all four</p>
-    <span class="src">src/lib/dsl/our-loop.ts</span>
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-8c2069</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>PARTIAL on g-20260831-7acb67, still open. The architectural goal IS now written somewhere in the repository: docs/reports/bz-body.html states it twice, at the framing question and at the verdict, since report sources moved in under docs/reports. WHAT REMAINS is that it is not where a build-versus-adopt decision would meet it: grepped CONTEXT.md and changes/portable-intelligence/contract.md on 2026-09-01 and neither states it, and this gap calls it the criterion for every such decision</p>
-    <span class="src">CONTEXT.md</span>
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-010f78</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>PARTIAL on g-20260831-2920ca, still open. ONE real payload has now been captured: docs/record/hook-payloads.md records a verbatim Stop payload of 2026-08-31 09:26 UTC and ~/.claude/hook-payloads/Stop.json holds it. WHAT REMAINS is two thirds of the gap: that directory contains Stop.json and nothing else on 2026-09-01, so SubagentStop and PreCompact are still tolerance-tested against synthetic input, which is the state g-20260831-571379 records</p>
-    <span class="src">docs/record/hook-payloads.md</span>
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-a79465</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>PARTIAL on g-20260831-b85a78, still open. The DATA half was reconciled by commit 41343a8, so the 23 gaps that were visible only from the frozen branch are in this branch's ledger and a census run here reads them. WHAT REMAINS is the declaration, which is what the gap actually asks for: .claude/skills/work-graph/sequence.md grepped on 2026-09-01 names no working tree and no branch in its coverage declaration, so the next census still cannot say which tree it stood in. Live evidence that the problem is not gone: migrations stop at 0073 here while three open gaps cite 0074_spend_authorizations.sql and src/lib/usage/authorize.ts, which exist only on change/spend-gate-reservation</p>
-    <span class="src">.claude/skills/work-graph/sequence.md</span>
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-5f5282</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>PARTIAL on g-20260831-5b8816, still open. The mechanism now exists in code: gap-checkpoint.mjs handles PreCompact, choosing a precompact lane, and its header explains why. WHAT REMAINS is that it is not armed: .claude/settings.local.json has no PreCompact entry on 2026-09-01, so sweeping gaps before compaction is still a practice with nothing behind it</p>
-    <span class="src">.claude/settings.local.json</span>
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-6f2c61</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>PARTIAL on g-20260831-199ec9, still open. scripts/hooks/gap-checkpoint.mjs already SERVES SubagentStop: eventOf() returns SubagentStop or PreCompact from hook_event_name and the body branches on it, so the gap was right that no code change is needed. WHAT REMAINS is the registration, which is the whole of the gap: .claude/settings.local.json read on 2026-09-01 declares a Stop array and nothing else, so a handback that rounds something off still reaches nobody</p>
-    <span class="src">.claude/settings.local.json</span>
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-ff8989</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>PARTIAL on g-20260831-443db2, still open. The repository half landed: scripts/notify.mjs exists and posts to KARANT_SLACK_WEBHOOK, silent and exit 0 when unset, and scripts/wizards/slack-webhook.sh exists for the human half. WHAT REMAINS is the credential, which is what this gap said had never been provisioned: doppler secrets --project ai-pilot --config dev --only-names on 2026-09-01 lists no secret matching slack, so the poster is code that cannot post</p>
-    <span class="src">scripts/notify.mjs</span>
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-4f6358</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>PARTIAL on g-20260831-724268, still open. The number is corrected: CLAUDE.md's command ledger now says db-checks is 13 and records that it said 9 until 2026-08-31. WHAT REMAINS is the mechanism, which this gap names in the same sentence: nothing compares the ledger's counts to the suites' own SUMMARY lines, and command-list-is-real still only proves each script exists. That remainder is the whole of g-20260831-4dcf90, which stays open</p>
-    <span class="src">CLAUDE.md</span>
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-d22b7a</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>PARTIAL on g-20260831-4280f4, still open. The five English values are fixed: on 2026-09-01 en.json reads planTooLong 'at most {max} workflows', emptyPlan 'no workflows are ticked', tooLong 'more than {max} workflows', outputNameHelp 'the workflow name', linesCompleted 'workflows finished'. WHAT REMAINS is the half this gap says nothing catches: no check compares a label's WORD against the canonical register, so the same drift can recur silently in either direction and messages-checks still cannot see it</p>
-    <span class="src">src/messages/en.json</span>
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260901-de0ff1</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-09-01</span>
-    <p>PARTIAL on g-20260831-b7ce13, still open. Half landed: .claude/skills/map-workflow/SKILL.md now opens with a section 'line means two things here, and only one of them survived the sweep' that separates the register word from the DSL construct and rules that the page says workflow for the register unit. WHAT REMAINS is the second half verbatim: the audit's backtick test is still written down nowhere a skill author would meet it. Grepped for 'backtick' across .claude/skills on 2026-09-01 and found nothing; it lives only in docs/record/deltas/register-audit/PROPOSAL.md sections 390 to 403 and docs/adr/0002</p>
-    <span class="src">.claude/skills/map-workflow/SKILL.md</span>
-  </div>
-
-  <div class="item">
     <span class="k">g-20260901-893d4a</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>A HASH CHAIN WHOSE ONLY COPY LIVES IN THE DATABASE IT AUDITS IS A CHECKSUM, NOT A PROOF — anyone who can write the table can recompute it forward, including postgres, BYPASSRLS, and anyone holding DIRECT_URL. The cheap fix is a day's work and needs no new vendor: chain the gate rows, then publish the periodic digest to R2 with object lock, which is already in the stack. Without a digest leaving the database the honest ceiling is tamper-EVIDENT, never tamper-proof</p>
     <span class="src">supabase/migrations/0047_factory_objects.sql</span>
@@ -381,6 +330,7 @@
   <div class="item">
     <span class="k">g-20260901-6e0ac4</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>I said per-agent permission was impossible in Buzz and it is not: approver_spec accepts an exact pubkey, so 'agent A may open this gate and B may not' IS expressible, composable with a delegation conditioned on the approval kind. Undocumented, disjoint from the documented syntax, and unreachable until the engine gap closes — but possible, and I should not have said otherwise</p>
     <span class="src">CONTEXT.md</span>
@@ -389,22 +339,16 @@
   <div class="item">
     <span class="k">g-20260901-f3e1f8</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>an open RFC on Buzz asks maintainers for STABLE EXTENSION POINTS so downstream teams can avoid a permanently divergent fork, and names the exact question we are asking. Five weeks old, three community comments, NO MAINTAINER REPLY — as with four related threads. Nobody has solved this; they are queued behind an unanswered question. That is the answer to 'look at how other people solved it'</p>
     <span class="src">changes/portable-intelligence/contract.md</span>
   </div>
 
   <div class="item">
-    <span class="k">g-20260901-d9a913</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-09-01</span>
-    <p>Buzz's adapter path is REAL and severely constrained: 10-second timeout, no long-wait primitive, response body is an unparsed string so structured decisions round-trip as substring matching, and the SSRF check rejects private addresses — A SELF-HOSTED ADAPTER CANNOT BE CALLED AT ALL. A human gate measured in hours is not expressible through it</p>
-    <span class="src">changes/portable-intelligence/contract.md</span>
-  </div>
-
-  <div class="item">
     <span class="k">g-20260901-2c0543</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>BUZZ'S WALL IS THE SCHEMA, NOT THE KIND LIST — corrected: the relay PARSES AND VALIDATES workflow YAML at ingest against a CLOSED seven-action enum, and re-serialises from the parsed struct so unknown keys are silently dropped and never stored. My 'closed vocabulary' claim was true but named the weaker reason. Anak was right that an adapter path exists: call_webhook out plus a webhook trigger in, with the response bound into later conditions</p>
     <span class="src">changes/portable-intelligence/contract.md</span>
@@ -413,6 +357,7 @@
   <div class="item">
     <span class="k">g-20260901-930583</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>map-workflow's frontmatter description still says 'could this run as a Karant line?' — the retired register word, left deliberately because it is a DISCOVERY TRIGGER phrase and editing it changes when the skill fires. It cannot simply become 'Karant workflow' either: CONTEXT.md's Procedure entry forbids that qualified form. Needs a ruling or a semantic-alignment run, not a sweep</p>
     <span class="src">.claude/skills/map-workflow/SKILL.md</span>
@@ -421,6 +366,7 @@
   <div class="item">
     <span class="k">g-20260901-fdcd9f</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-09-01</span>
     <p>NO CHECK COVERS DOCUMENTATION PROSE. guards has nothing that reads CLAUDE.md's reading-order table or a skill's body, so the evidence for the FACTORY.md warning and the map-workflow disambiguation is a READING, not a command. ai-draft-banner-verbatim only confirms the pinned banner blocks stayed byte-identical — the one way that file could have gone red</p>
     <span class="src">scripts/guards.mjs</span>
@@ -429,6 +375,7 @@
   <div class="item">
     <span class="k">g-20260831-8b9fb4</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>waiting on my OWN subagents was treated as being blocked. It is not — their work is in the agent lane, not his. The Stop payload's background_tasks field already reports running lanes; what nothing computed was the inverse, that no lanes running plus a non-empty queue is the condition to ACT scripts/hooks/gap-checkpoint.mjs</p>
     
@@ -437,6 +384,7 @@
   <div class="item">
     <span class="k">g-20260831-45de7c</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>I STOPPED WITH 115 ITEMS IN MY OWN LANE and Anak had to ask why nothing was running. Not judged finished — RECALLED as finished. Same defect as the audit that scanned artifacts instead of walking his asks: memory is not a queue, and a lane held in the head empties silently whenever attention moves, which is indistinguishable from the work being done. A report became a reason to stop, inverting the rule that says never stop without one scripts/lane.mjs</p>
     
@@ -445,6 +393,7 @@
   <div class="item">
     <span class="k">g-20260831-e6c84b</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the first independence rule was INFERRED FROM THE STATION GRAPH — the performer of a station may not be accountable for a decision there — and its own dogfood refused it on first run: a classifier that performs the interpretation and answers for it is ordinary RACI, whose rule is 'exactly one accountable', not 'accountable differs from responsible'. Independence is a property of a particular judgement and is now DECLARED</p>
     <span class="src">src/lib/dsl/core.ts</span>
@@ -453,6 +402,7 @@
   <div class="item">
     <span class="k">g-20260831-385676</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the DSL borrows ORGANIZATION abstractions rather than lowering itself to model agents — Anak's ruling. Roles, responsibility, and who answers, reused for agents on AGENT EQUIVALENCE: an agent is shaped like a person in every property this layer cares about and differs in exactly one. Keeping the abstraction high is what carries the analogy, and the analogy is the lift</p>
     <span class="src">src/lib/dsl/core.ts</span>
@@ -461,6 +411,7 @@
   <div class="item">
     <span class="k">g-20260831-763573</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>'decidable' is a narrowed borrow and the departure should be recorded: in computability, decidability is a property of a PROBLEM CLASS and asserts a total algorithm exists; Anak means a change has been projected into a form where a yes/no can be mechanically taken. The exact fit for the gradient's own role is a CONVERGENCE CRITERION — stop when the measure falls below epsilon — which makes 'did it change enough' literally a stopping rule</p>
     <span class="src">CONTEXT.md</span>
@@ -469,6 +420,7 @@
   <div class="item">
     <span class="k">g-20260831-e87711</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the gradient IS a signal — Anak's correction: it fits the signal layer as a way to QUANTIFY and QUALIFY, not as a separate mechanism. His architecture: log -&gt; projection (the projection IS a signal) -&gt; properties (gradient-like among them) -&gt; a DECIDABLE state -&gt; a judge/threshold/filter/detector that interprets and triggers. That pipeline is SIGNAL DETECTION THEORY, which also supplies the four outcomes and the false-alarm-versus-miss tradeoff every detector we build has and none of them names</p>
     <span class="src">supabase/migrations/0069_runs_engine.sql</span>
@@ -477,6 +429,7 @@
   <div class="item">
     <span class="k">g-20260831-a4953c</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>our Inngest position checked and clear: the client library is Apache-2.0 and we use the hosted scheduler while station code runs in our own deployment. The SSPL covers their SERVER, which we do not run — it becomes a live constraint only if self-hosting were ever needed</p>
     <span class="src">src/lib/inngest/client.ts</span>
@@ -485,6 +438,7 @@
   <div class="item">
     <span class="k">g-20260831-422e75</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>GitHub Next's Ace is not adoptable for a reason prior to architecture: there is NO REPOSITORY. githubnext/ace and githubnext/Ace both 404 and the org's repo list has no Ace. A closed research prototype — no code, no licence, nothing to self-host</p>
     <span class="src">CONTEXT.md</span>
@@ -493,6 +447,7 @@
   <div class="item">
     <span class="k">g-20260831-3fb699</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>Restate's licence Additional Use Grant EXPLICITLY PERMITS building a workflow platform presenting an abstraction layer such as a GUI builder, a DOMAIN-SPECIFIC LANGUAGE, or proprietary API — Karant's exact shape, permitted by name. Worth knowing before any durable-execution decision</p>
     <span class="src">CONTEXT.md</span>
@@ -501,6 +456,7 @@
   <div class="item">
     <span class="k">g-20260831-2986f7</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the switchability goal is met by a COMPOSITION, not a product — durable execution keeping the record in our own Postgres, plus an actor bound to the event, plus real tamper-evidence — because no single product supplies all three. That is the useful answer to 'are we rebuilding something': the combination does not exist yet</p>
     <span class="src">changes/portable-intelligence/contract.md</span>
@@ -509,6 +465,7 @@
   <div class="item">
     <span class="k">g-20260831-daba47</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>NOTHING IN THE ADOPTION SPACE BINDS AN AUTHENTICATED PRINCIPAL TO A RECORDED EVENT: A2A's spec says messages may not persist and must not be relied on; Temporal records who signalled as a self-reported string for debugging; Inngest authenticates with an environment-shared secret; AG-UI's resume record has no actor field. Buzz alone solves it, by making everyone a keypair — which brings the desktop app, key custody and a closed vocabulary with it</p>
     <span class="src">CONTEXT.md</span>
@@ -517,6 +474,7 @@
   <div class="item">
     <span class="k">g-20260831-db58c5</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>Buzz's workflow engine writes a run reaching an approval gate straight to FAILED with code approval_not_supported, while shipping the approvals table, hashed single-use tokens, grant/deny endpoints, a waiting_approval status and a desktop approval card — a UI offering a card for a state the engine cannot enter. Their instance of the station-that-verifies-nothing failure, in someone else's codebase, and the primitive is the whole subject of Karant</p>
     <span class="src">changes/portable-intelligence/contract.md</span>
@@ -525,6 +483,7 @@
   <div class="item">
     <span class="k">g-20260831-7d1f7e</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>Buzz's PROVIDER CONTRACT plus buzz-conformance is the swappable-substrate pattern Anak wants FOR Karant, already built by someone else: a contract that never mentions containers, a conformance suite pinning the behaviours, and the substrate reduced to a detail. Worth reading as a design precedent regardless of whether Buzz is adopted</p>
     <span class="src">changes/portable-intelligence/contract.md</span>
@@ -533,6 +492,7 @@
   <div class="item">
     <span class="k">g-20260831-d4d46e</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>Buzz (block/buzz, Apache-2.0, announced 2026-07-21) carries VISION_REMOTE_AGENTS.md describing the portable-intelligence goal almost exactly and in more depth than we had reached — the desktop retains no substrate control channel after deploy, the agent bounds its own lifetime, identity and history live on the relay while the body is disposable. 31 Rust crates including buzz-acp, buzz-agent, buzz-backend-kubernetes and buzz-conformance; last commit today. Built-versus-vision is unestablished</p>
     <span class="src">changes/portable-intelligence/contract.md</span>
@@ -541,6 +501,7 @@
   <div class="item">
     <span class="k">g-20260831-7acb67</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31 · <b>partial progress recorded</b></span>
     <p>KARANT'S ARCHITECTURAL GOAL stated by Anak 2026-08-31: it is not a product that does a thing, it is a solution whose selling point is the IDEA with implementation left out — the best Karant is one you can switch an implementation into, the way a test harness swaps in any agent. Nothing in the repo states this, and it is the criterion by which every build-versus-adopt decision should be made</p>
     <span class="src">CONTEXT.md</span>
@@ -549,6 +510,7 @@
   <div class="item">
     <span class="k">g-20260831-d14394</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>SELF-ASSESSMENT AGENT ANTI-PATTERN, named by Anak — and its remedy is BALANCE OF POWER: no single party strong enough to dominate. Once the concept is established, consistency and effectiveness become an infrastructure question (coordination infra, tooling) rather than a prompting one</p>
     <span class="src">.claude/skills/work-graph/sequence.md</span>
@@ -557,6 +519,7 @@
   <div class="item">
     <span class="k">g-20260831-077e0a</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>Anak's reading is right that divergent understanding sits in the concurrency family; the exact member is CACHE INCOHERENCE rather than deadlock — two holders of the same address with different values, which has a whole theory (coherence protocols, invalidation, write-through vs write-back). Deadlock is a cycle of waiting; nobody here waits, and that is why locking had nothing to bite on</p>
     <span class="src">CONTEXT.md</span>
@@ -565,6 +528,7 @@
   <div class="item">
     <span class="k">g-20260831-dea71d</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>agent-kernel-mcp already implements the CO-1 fix and one part I did not have: route_command IS problem-typing (intent to primitive), /reflect is metacognition with blindspot and stuck_state as first-class entities and composes with the research skill, and evaluate_gradient supplies a TERMINATION CRITERION on knowledge/invariant/evidence/confidence — the guard against my proposed step becoming ritual, which I named as its failure mode without having an answer</p>
     <span class="src">.claude/skills/semantic-alignment/SKILL.md</span>
@@ -573,6 +537,7 @@
   <div class="item">
     <span class="k">g-20260831-aa9400</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>ISSUE 18's fix touches migration 0017's INTENT, which CLAUDE.md forbids overturning without raising — and this is the SECOND raise: a comment on 2026-08-06 raised the same thing and was never answered. Buried in a chat paragraph rather than reported, which under report-only means it does not exist</p>
     <span class="src">supabase/migrations/0017_coverage_gate.sql</span>
@@ -581,6 +546,7 @@
   <div class="item">
     <span class="k">g-20260831-006f12</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>SIX maturity ladders have been detected and NONE is in work-graph: the harness's written-tooled-registered-enforced rungs; the intelligent-unit ladder skill to skill-plus-isolated-context to coordinated-set; the workflow-infrastructure ladder; the events ladder pull to derived to routed; the multi-dev ladder; and the signal layer's three rungs. All live in prose in reports and gaps, where nothing sequences or tracks them</p>
     <span class="src">.claude/skills/work-graph/SKILL.md</span>
@@ -589,6 +555,7 @@
   <div class="item">
     <span class="k">g-20260831-3cf4af</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>a MATURITY LADDER I detect belongs in work-graph, not in a report as an observation — Anak 2026-08-31. And the ladder machinery has its own promotion path already ruled: detection and storage in work-graph now, matured into signal-to-action infrastructure later, absorbed into the DSL if it proves useful or impactful. Recursive, consistent with intelligent-unit recursion</p>
     <span class="src">.claude/skills/work-graph/SKILL.md</span>
@@ -597,6 +564,7 @@
   <div class="item">
     <span class="k">g-20260831-3bf6a5</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>REPORT-ONLY IS A TRAINING CONSTRAINT, not a convenience — Anak 2026-08-31: he refuses to read the terminal so that the report is forced to become complete. Work that does not reach a report did not happen. This makes an UNREPORTED-WORK AUDIT part of every report: what did I produce that he asked for and never surfaced</p>
     <span class="src">preferences/decision-briefs.md</span>
@@ -605,6 +573,7 @@
   <div class="item">
     <span class="k">g-20260831-0e23b0</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the signal layer is a DELIVERY mechanism and the semantics of Change are its CONTENT — Anak's ordering: settle what a Change is and what it carries before building the layer that routes it. Building delivery before content is backwards, and #46/#54/#81 are all delivery</p>
     <span class="src">supabase/migrations/0069_runs_engine.sql</span>
@@ -613,6 +582,7 @@
   <div class="item">
     <span class="k">g-20260831-1dc98e</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the agent-to-boss report has no name and is its own concept, not merely a decision surface. Candidate borrow: DISPATCH — journalism and military, a report sent from the field by the person who was there, carrying what happened and what needs deciding</p>
     <span class="src">preferences/decision-briefs.md</span>
@@ -621,6 +591,7 @@
   <div class="item">
     <span class="k">g-20260831-ee5caa</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the async collaboration style has no NAME and Anak believes it has unique characteristics — human supplies judgement and reframing only, never operates the machine, work continues while away, the report is the decision surface. Candidate to extend rather than coin: the racing register's pit wall, where the strategist reads telemetry and radios decisions without driving</p>
     <span class="src">CONTEXT.md</span>
@@ -629,6 +600,7 @@
   <div class="item">
     <span class="k">g-20260831-7ba1db</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>our own collaboration IS a HITL workflow and the report IS a decision surface — Karant is workflow-runtime infrastructure for HITL workflow creation, so the reply path that is not a session should be built INTO Karant rather than beside it. The strongest dogfood available and it has never been proposed</p>
     <span class="src">CONTEXT.md</span>
@@ -637,6 +609,7 @@
   <div class="item">
     <span class="k">g-20260831-464020</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>ORGANIZATION THEORY is the unborrowed domain for the async collaboration: specialist, department, governance, span of control, principal-agent, information flow up and down. Anak's point is that reaching CEO-level 'I only read reports and reply' is blocked by missing CONCEPTS, not missing infrastructure — workers must coordinate to understand the boss correctly by clarifying, asking and interpreting before executing</p>
     <span class="src">CONTEXT.md</span>
@@ -645,6 +618,7 @@
   <div class="item">
     <span class="k">g-20260831-fcdbe8</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the intelligent-unit ladder is recursive and unwritten as a ladder: skills, then subagent = skills + isolated context, then subagent = a coordinated SET of agents. CONTEXT.md holds Intelligent unit with its degenerations but not the recursion, and nothing says which rung a given piece of work should sit on</p>
     <span class="src">CONTEXT.md</span>
@@ -653,6 +627,7 @@
   <div class="item">
     <span class="k">g-20260831-404e7e</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31 · <b>partial progress recorded</b></span>
     <p>'every finding declares its kind' collapses FOUR ROLES into one actor — who found it, who judges the kind, who declares it, who picks the rule. A finder judging its own finding is self-assessment, the same defect already filed against agent-declared felt marks. Anak's question is whether coordinating those roles produces higher quality than one actor doing all four</p>
     <span class="src">.claude/skills/work-graph/sequence.md</span>
@@ -661,6 +636,7 @@
   <div class="item">
     <span class="k">g-20260831-d67e14</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>CONFLICT RESOLUTION is the superset; coordination patterns sit inside it; consensus is one instance. Master-slave (agent and subagent) is a coordination pattern whose conflict resolution is that the master may overrule. Other mechanisms unexplored: an independent verifier, judge-and-jury where an agent must persuade by sound reason. HK-4 answered inside consensus and never lifted to the superset</p>
     <span class="src">.claude/skills/work-graph/sequence.md</span>
@@ -669,6 +645,7 @@
   <div class="item">
     <span class="k">g-20260831-e9a0ad</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>what caught the payload defect was REASON PLUS CONTEXT, not a history log — Anak's inference: therefore the context AROUND an action must be logged, not just the action. Converges with his earlier ask for a per-Change record of what a set of agents did: same missing object, reached from two directions</p>
     <span class="src">docs/record/hook-payloads.md</span>
@@ -677,6 +654,7 @@
   <div class="item">
     <span class="k">g-20260831-741d24</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>HK-3's failure is contract drift between two systems that never touch; the CONCURRENCY problem is a different and bigger one — read-then-changed between parallel agents. Anak points at deadlock/OS concurrency theory as the domain, and at branch + Changework as the isolation primitive. Isolation of CODE exists (worktrees); isolation of the SEMANTICS OF A CHANGE does not</p>
     <span class="src">docs/agents/changework.md</span>
@@ -685,6 +663,7 @@
   <div class="item">
     <span class="k">g-20260831-c70800</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>TWO AGENTS HIT A READ-WRITE RACE TODAY AND I DID NOT NAME IT AS A CLASS: the spend-branch agent reported 'anak_dev_ui moved mid-operation' and the oracle agent 'the tree moved underneath me, two commits appeared'. My claim that file-DISJOINTNESS is the stricter discipline covers WRITE sets only — an agent READING a file another agent writes is a race even when their write-sets are disjoint</p>
     <span class="src">CONTEXT.md</span>
@@ -693,6 +672,7 @@
   <div class="item">
     <span class="k">g-20260831-795ae3</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the analogy register built 2026-08-31 registers domains for VOCABULARY only. The same register is needed for PROBLEMS: given a problem, which live domain already has a theory of it, and if none, which field does. A proposal naming no domain is a local-search result and should be marked as one</p>
     <span class="src">docs/record/analogy-register.md</span>
@@ -701,6 +681,7 @@
   <div class="item">
     <span class="k">g-20260831-22dea6</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>SOLUTION-PROXIMITY BIAS, named by Anak 2026-08-31: I search for solutions in the space nearest to a similar problem already solved, rather than re-typing the problem to find which domain has already studied it. Evidence in one day: five different problems, four mechanisms, all one family — canary it, record it, guard it, declare it. Structural/architectural/domain inference is the missing move</p>
     <span class="src">CONTEXT.md</span>
@@ -709,6 +690,7 @@
   <div class="item">
     <span class="k">g-20260831-adf85d</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the board's two staleness sources are different and only one is work: the ORDER changes when work changes, but the GAUGES are time-derived and drain whether or not anyone works. An event-only cadence therefore goes stale precisely during quiet periods — which are the away-periods the cadence exists for</p>
     <span class="src">.claude/skills/work-graph/lens.md</span>
@@ -717,6 +699,7 @@
   <div class="item">
     <span class="k">g-20260831-984055</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the lens is the RIGHT first autonomous routine and the reason is a property, not a preference: it persists nothing, writes nothing to the tracker, and reuses a last-confirmed lens under a watermark. Routines run fully autonomous with no approval gate, which is safe for a read-only render and would NOT be safe for intake, which proposes tracker writes</p>
     <span class="src">.claude/skills/work-graph/lens.md</span>
@@ -725,6 +708,7 @@
   <div class="item">
     <span class="k">g-20260831-d121a1</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>#81's cadence loop is specified as a CODESPACE-RESIDENT watcher, which the 2026-08-31 timeout finding just made the wrong substrate: a codespace cannot exceed a 4-hour idle ceiling and cannot disable it, so a watcher living there dies exactly during the away-periods it exists to cover. Routines run on Anthropic infrastructure and survive the machine stopping — the mechanism should be re-pointed, the design above it is unaffected</p>
     <span class="src">docs/record/gaps.jsonl</span>
@@ -733,6 +717,7 @@
   <div class="item">
     <span class="k">g-20260831-704181</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>I printed a live GITHUB_TOKEN into the transcript: my redaction was 'sed s/=.*TOKEN.*/=&lt;redacted&gt;/', which matches TOKEN on the VALUE side and so misses every variable whose NAME ends in TOKEN. Nothing in this repo provides a safe way to inspect the environment, so every agent improvises the filter and the wrong one looks identical to the right one until it fails</p>
     <span class="src">scripts/env-check.mjs</span>
@@ -741,6 +726,7 @@
   <div class="item">
     <span class="k">g-20260831-9a5991</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the workspace disk hit 99 percent and npm ci produced a SILENTLY CORRUPT tree twice — a segfaulting esbuild and a mermaid package missing 41 of 44 dist files, npm exiting 0 both times. Nothing checks free space before an install, and a corrupt install presents as unrelated build failures</p>
     <span class="src">scripts/wizards/slack-webhook.sh</span>
@@ -749,6 +735,7 @@
   <div class="item">
     <span class="k">g-20260831-ddd327</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>Anak's steering comments are DIRECTION, not absences, and I have been capturing them with /gap — the wrong shelf. work-graph intake exists and classifies exactly this (new work · constraint · taste · goal · covered) into tracker units. Knowing a rule and not invoking the tool that enforces it, third instance</p>
     <span class="src">.claude/skills/work-graph/intake.md</span>
@@ -757,6 +744,7 @@
   <div class="item">
     <span class="k">g-20260831-e5147a</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>there is NO record of what a set of agents did as a unit of work. Contracts carry a hand-written delta record, git carries commits, transcripts live outside the repo entirely and are per-session — nothing groups a set of agents' work by the Change it belonged to. Anak's scoping insight is the load-bearing half: scoped per-Change, agents on unrelated work never carry someone else's history rotting in their context</p>
     <span class="src">changes/91-ui-consolidation/contract.md</span>
@@ -765,6 +753,7 @@
   <div class="item">
     <span class="k">g-20260831-ad52bf</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>before-after/SKILL.md:84 cites 'E2 is the instance' and E2 resolves to NOTHING in this repo — traced to commit c3cf4ab with no definition anywhere. A page-scoped id leaked into a durable record, which is exactly the failure the new Addressing rule names; not fixed because guessing what it pointed at would replace an unresolvable reference with a wrong one</p>
     <span class="src">.claude/skills/before-after/SKILL.md</span>
@@ -773,6 +762,7 @@
   <div class="item">
     <span class="k">g-20260831-443db2</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31 · <b>partial progress recorded</b></span>
     <p>no Slack path exists at all — no MCP server connected, no webhook secret in Doppler, no code in the repo — while issues 46 and 54 have designed one twice. The design is two issues old and the credential has never been provisioned</p>
     <span class="src">scripts/notify.mjs</span>
@@ -781,6 +771,7 @@
   <div class="item">
     <span class="k">g-20260831-571379</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>SubagentStop and PreCompact payloads are still UNOBSERVED — the recorder is armed and one file appears per event the first time each fires, so the absence is visible rather than assumed. Everything the hooks believe about those two shapes is still a guess</p>
     <span class="src">scripts/hooks/gap-checkpoint.mjs</span>
@@ -789,6 +780,7 @@
   <div class="item">
     <span class="k">g-20260831-0af488</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the two senses of 'lap' are DEFERRED by ruling, not resolved: Anak 2026-08-31 — it does not hurt, so do not fix it yet. The route is pre-decided (keep both, write the split down); what is missing is the armed condition that says WHEN, which is what makes this a tripwire rather than a dropped item</p>
     <span class="src">CONTEXT.md</span>
@@ -797,6 +789,7 @@
   <div class="item">
     <span class="k">g-20260831-9c70be</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>when multiple agents disagree there is no CONSENSUS MECHANISM — nothing says whether a finding needs all to agree, any one, or a threshold (three of five). Today a lone agent's verdict is taken as the answer, and lanes that contradict each other are reconciled by whichever report the orchestrator read last</p>
     <span class="src">.claude/skills/work-graph/sequence.md</span>
@@ -805,6 +798,7 @@
   <div class="item">
     <span class="k">g-20260831-4dcf90</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>add a check that the command ledger's counts match the suites</p>
     <span class="src">CLAUDE.md</span>
@@ -813,6 +807,7 @@
   <div class="item">
     <span class="k">g-20260831-3e1d7c</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>a blind 'git add -A' during parallel agent work swept two of another agent's in-progress files (oracle entry.tsx and stub-actions.ts) into an unrelated commit about caption-run-checks — file-disjoint lanes protect the WORKING TREE from collision but nothing protects the COMMIT from a greedy add; the fix is to stage by path when any lane is live</p>
     <span class="src">.claude/skills/work-graph/sequence.md</span>
@@ -821,6 +816,7 @@
   <div class="item">
     <span class="k">g-20260831-df2bc0</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the spend-gate reservation work has never been walked in a BROWSER — every claim about it comes from a command, and no person has used the spend gate through the product. A green suite is not a used feature, and the demo is the first time anyone will touch it</p>
     <span class="src">src/lib/usage/authorize.ts</span>
@@ -829,6 +825,7 @@
   <div class="item">
     <span class="k">g-20260831-724268</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31 · <b>partial progress recorded</b></span>
     <p>CLAUDE.md's command ledger claimed db-checks was 9 checks; it is 13. The counts in that table drift as suites grow and NOTHING compares them to the suites' own SUMMARY lines — the command-list-is-real guard proves each script EXISTS, never that its stated count is current</p>
     <span class="src">CLAUDE.md</span>
@@ -837,6 +834,7 @@
   <div class="item">
     <span class="k">g-20260831-8cc51c</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>FactoryV2.tsx line 1156 hard-codes max: 5 in the iteration chip while every other reference uses MAX_EXECUTE_ITERATIONS; and useTransition's busy at line 233 is destructured and never read</p>
     <span class="src">src/app/(app)/factory-v2/FactoryV2.tsx</span>
@@ -845,6 +843,7 @@
   <div class="item">
     <span class="k">g-20260831-a844c9</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>FactoryV2.tsx has an executed oracle (scripts/factory-v2-oracle.mts, 31/31, two canaries) and a map, and NO move is made — frozen for the client demo 2026-09-03</p>
     <span class="src">scripts/factory-v2-oracle.mts</span>
@@ -853,6 +852,7 @@
   <div class="item">
     <span class="k">g-20260831-a9a1fe</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the live suites assume they are alone on karant-stage: no advisory lock, so a committed vision_image row written against the probe document between the baseline read and the assertions would be counted as this run's by the three document-scoped checks</p>
     <span class="src">scripts/s4-caption-run-checks.mts</span>
@@ -861,6 +861,7 @@
   <div class="item">
     <span class="k">g-20260831-6f9e7d</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>caption-run-checks picks its probe org by 'order by role_rank desc limit 1' with NO tiebreak, so a new equal-ranked membership silently switches the suite to a different org/project/document — the baseline stays self-consistent, but the REASON the residue is tolerable changes with nothing said</p>
     <span class="src">scripts/s4-caption-run-checks.mts</span>
@@ -869,6 +870,7 @@
   <div class="item">
     <span class="k">g-20260831-b85a78</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31 · <b>partial progress recorded</b></span>
     <p>the gap census is BRANCH-LOCAL and nothing says so: 23 gaps from the pre-compaction sweep landed only on change/spend-gate-reservation, so a census run from anak_dev_ui read 17 lines while the same command on the frozen branch read 40. sequence's coverage declaration names sources but never the WORKING TREE it stands in — an append-only file gives no protection when the appends are on a branch nobody merges</p>
     <span class="src">docs/record/gaps.jsonl</span>
@@ -877,6 +879,7 @@
   <div class="item">
     <span class="k">g-20260831-92518a</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>fifteen calls over twelve lines in nine files use t(workflowLabelKey(...)) where ten take a DATA value and belong on labelOrRaw — a guard for that class cannot be added yet without failing the build on twelve lines, and enforcing it by allowlist or filename pinning would repeat the mistake just removed from guards</p>
     <span class="src">src/lib/factory/config.ts</span>
@@ -885,6 +888,7 @@
   <div class="item">
     <span class="k">g-20260831-13dd3d</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>rowLabelKey() and its ten factory.row.* key-pairs in BOTH dictionaries are proven dead weight — one definition, no caller, no second door, and deleting all ten leaves guards 30/30 and messages-checks 9/9. Twenty translated strings maintained for nobody, and a live hazard: the next person adding a workflow sees ten siblings and adds an eleventh that does nothing. Removal is a person's call, not an agent's</p>
     <span class="src">src/lib/factory/config.ts</span>
@@ -893,6 +897,7 @@
   <div class="item">
     <span class="k">g-20260831-4280f4</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31 · <b>partial progress recorded</b></span>
     <p>the 08-29 line-&gt;workflow sweep updated the THAI dictionary and left ENGLISH behind in five keys (planTooLong, emptyPlan, tooLong, outputNameHelp, linesCompleted) — drift ran in the unexpected direction, and messages-checks cannot catch it because both sides are non-empty and placeholder-parity holds; nothing compares a label's WORD against the canonical register</p>
     <span class="src">src/messages/en.json</span>
@@ -901,6 +906,7 @@
   <div class="item">
     <span class="k">g-20260831-2920ca</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31 · <b>partial progress recorded</b></span>
     <p>nothing in this repo has ever captured a REAL hook payload — every hook is written against a field list the docs only partially state, so SubagentStop and PreCompact handling is tolerance-tested against synthetic input, never observed input. Supersedes g-20260831-648621, same 'add' defect</p>
     <span class="src">scripts/hooks/gap-checkpoint.mjs</span>
@@ -909,38 +915,16 @@
   <div class="item">
     <span class="k">g-20260831-5dd390</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the racing register has ALREADY reached DDL and nobody named it: orgs.rework_laps + a range CHECK + rework_laps_audit across 22 files, while the glossary defines 'lap' as one compact of a session's context — same racing word, two referents, one of them in a constraint. Supersedes g-20260831-1c0bff, which stored the word 'add' as its text</p>
     <span class="src">CONTEXT.md</span>
   </div>
 
   <div class="item">
-    <span class="k">g-20260831-648621</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-08-31</span>
-    <p>add</p>
-    
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260831-1c0bff</span>
-    <span class="mv human">judged</span>
-    <span class="d">2026-08-31</span>
-    <p>add</p>
-    
-  </div>
-
-  <div class="item">
-    <span class="k">g-20260831-d3f196</span>
-    <span class="mv agent">derived</span>
-    <span class="d">2026-08-31</span>
-    <p>PARTIAL on g-20260831-3732e5 — a contract-pointers-resolve guard is now proposed with evidence in changes/91-ui-consolidation/contract.md §6 (grammar, three unsettled findings, a canary that already exists in git). Still UNBUILT, so contract pointers remain unchecked</p>
-    <span class="src">changes/91-ui-consolidation/contract.md</span>
-  </div>
-
-  <div class="item">
     <span class="k">g-20260831-ebb459</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>standing agents and task agents are different things and only task agents exist here: a standing agent has its own cadence, audits work it did not do, and outlives the task that spawned it</p>
     <span class="src">.claude/agents</span>
@@ -949,6 +933,7 @@
   <div class="item">
     <span class="k">g-20260831-763b25</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>CLAUDE.md described infrastructure that does not exist (two Supabase projects; one exists) — nothing checks the file's claims about the world against the world</p>
     <span class="src">CLAUDE.md</span>
@@ -957,6 +942,7 @@
   <div class="item">
     <span class="k">g-20260831-38ed6d</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>no_cap_configured is still unlimited — 0074's own proposal calls it the highest-leverage open question in the spend area, larger than the mechanism it built</p>
     <span class="src">supabase/migrations/0074_spend_authorizations.sql</span>
@@ -965,6 +951,7 @@
   <div class="item">
     <span class="k">g-20260831-49a714</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>agent-declared session marks should be DERIVED not felt — inferred from retries, reverts, corrections and red canaries — and the value is the DIVERGENCE from the human's judged marks; 2026-08-30 produced the signal already (not-in-control logged while the agent reported success after success)</p>
     <span class="src">scripts/hooks</span>
@@ -973,6 +960,7 @@
   <div class="item">
     <span class="k">g-20260831-f11f52</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the maturity ladder wants a STANDING specialist agent — proposes never promotes, triggered by evidence (a charter changed four times this week, or unchanged for six sessions) rather than by a clock; demotion is the move nobody ever makes</p>
     <span class="src">docs/agents/storage.md</span>
@@ -981,6 +969,7 @@
   <div class="item">
     <span class="k">g-20260831-e7240f</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>Procedure and Handback are the weakest entries minted this session: general words narrowed, borrowing no semantic domain; they should be revisited once the analogy layer exists</p>
     <span class="src">CONTEXT.md</span>
@@ -989,6 +978,7 @@
   <div class="item">
     <span class="k">g-20260831-99622f</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the glossary counts departures as evidence of original work, and that count is also the STRAIN signal for an analogy — nobody reads it that way and nothing watches it</p>
     <span class="src">CONTEXT.md</span>
@@ -997,6 +987,7 @@
   <div class="item">
     <span class="k">g-20260831-36269c</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>FactoryV2.tsx (1548 lines, top hotspot) is approved for refactor and not started</p>
     <span class="src">src/app/(app)/factory-v2/FactoryV2.tsx</span>
@@ -1005,6 +996,7 @@
   <div class="item">
     <span class="k">g-20260831-5b8816</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31 · <b>partial progress recorded</b></span>
     <p>sweeping gaps before compaction is a practice with no mechanism — a PreCompact hook would arm it, and cockpit already uses PreCompact for the felt nudge</p>
     <span class="src">scripts/hooks/README.md</span>
@@ -1013,6 +1005,7 @@
   <div class="item">
     <span class="k">g-20260831-199ec9</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31 · <b>partial progress recorded</b></span>
     <p>the gap checkpoint is registered on Stop only; SubagentStop would catch a handback rounding something off before the parent ever sees it, and needs no code change to serve both</p>
     <span class="src">scripts/hooks/gap-checkpoint.mjs</span>
@@ -1021,6 +1014,7 @@
   <div class="item">
     <span class="k">g-20260831-ac3089</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the agent-coordination UI needs observe -&gt; declare -&gt; enforce in that order; a UI can DECLARE a file scope but declaring is a label not an authority, and enforcement needs a PreToolUse hook or worktree isolation</p>
     <span class="src">src/app/(app)/agents</span>
@@ -1029,14 +1023,25 @@
   <div class="item">
     <span class="k">g-20260831-59beba</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>agent runs do not report into run_events, so Karant cannot see any agent that worked on it today — monitoring needs a reporting path before a UI can show anything</p>
     <span class="src">src/app/api/chains/walk/route.ts</span>
   </div>
 
   <div class="item">
+    <span class="k">g-20260831-f891b4</span>
+    <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
+    <span class="d">2026-08-31</span>
+    <p>/refactor names no target and hotspots writes to no record, so evidence and method are separated but not CONNECTED — the surfaced evidence should be recorded where the method can read it</p>
+    <span class="src">.claude/skills/refactor/SKILL.md</span>
+  </div>
+
+  <div class="item">
     <span class="k">g-20260831-8e4004</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>statusline lacks an agent/tool/user turn ratio per goal row — the metric that would distinguish 'I parallelised eight agents' from 'I steered every corner'</p>
     <span class="src">scripts/hooks</span>
@@ -1045,6 +1050,7 @@
   <div class="item">
     <span class="k">g-20260831-6f08f7</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>signal layer rung 2 (typed signals derived from the event log, queryable) is unbuilt; rung 3 is routing and should wait — the seven armed tripwires are already subscription in embryo and should be the proof of concept before a router</p>
     <span class="src">supabase/migrations/0069_runs_engine.sql</span>
@@ -1053,6 +1059,7 @@
   <div class="item">
     <span class="k">g-20260831-36a094</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the maturity ladder for workflow infrastructure is unwritten though we have used it all day: workflow = procedure -&gt; skill -&gt; DSL line on a guest runtime -&gt; registered type; events = pull -&gt; derived signals -&gt; routed push</p>
     <span class="src">CONTEXT.md</span>
@@ -1061,6 +1068,7 @@
   <div class="item">
     <span class="k">g-20260831-ce7045</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>multi-dev config via Karant org member profiles: right ladder (local -&gt; single profile -&gt; multi -&gt; company) but it is a SYNC problem not a storage one — Claude Code reads the filesystem, so a profile needs a materialization step and gains a stale-render failure mode; secrets stay in Doppler</p>
     <span class="src">.claude/settings.local.json</span>
@@ -1069,6 +1077,7 @@
   <div class="item">
     <span class="k">g-20260831-b1df42</span>
     <span class="mv human">judged</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>/ask should be a Karant workflow reached from inside a project, not a peer interface — and it must be DEGENERATE (one or two stations, no human stop in the normal path) or asking stops feeling instant. #93 is the evidence: /ask spends unmetered precisely because it sits outside the runtime where gating and metering live</p>
     <span class="src">src/lib/answer/answer.ts</span>
@@ -1077,6 +1086,7 @@
   <div class="item">
     <span class="k">g-20260831-3293c5</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>an agent can know a rule and still not invoke the tool that enforces it — three instances on 2026-08-31: #93 filed with gh instead of work-graph intake, the first census built by hand instead of by capture, and a term minted carrying a word the sweep had just retired</p>
     <span class="src">CONTEXT.md</span>
@@ -1085,6 +1095,7 @@
   <div class="item">
     <span class="k">g-20260831-f7574f</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>adding one workflow type requires NINE files to move together, not five as previously stated; FACTORY.md:95 and :132 still say six rows, and rowLabelKey() has no caller though ten key-pairs are maintained in both dictionaries</p>
     <span class="src">docs/record/deltas/workflow-vocabulary/RAISE.md</span>
@@ -1093,6 +1104,7 @@
   <div class="item">
     <span class="k">g-20260831-bc759f</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the two message dictionaries are unguarded for workflow labels, and three call sites use t(workflowLabelKey(...)) instead of labelOrRaw — so an unlabelled workflow renders the raw key 'factoryV2.workflow.&lt;id&gt;.name' as a HEADLINE</p>
     <span class="src">src/messages/en.json</span>
@@ -1101,6 +1113,7 @@
   <div class="item">
     <span class="k">g-20260831-3732e5</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31 · <b>partial progress recorded</b></span>
     <p>a Changework continuation clause can go stale silently — 91-ui-consolidation pointed at a code seam that no longer exists, and nothing checks a contract's pointers against the tree</p>
     <span class="src">changes/91-ui-consolidation/contract.md</span>
@@ -1109,6 +1122,7 @@
   <div class="item">
     <span class="k">g-20260831-cbc98d</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>v2-run.ts makes three billed calls (1026, 1104, 1151) under a single gate verdict obtained at 1003 — the gate is consulted once, money leaves three times</p>
     <span class="src">src/lib/factory/v2-run.ts</span>
@@ -1117,6 +1131,7 @@
   <div class="item">
     <span class="k">g-20260831-ea614d</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>spend_gate is stable and takes no lock, so two concurrent stations of one org read the same spend-to-date and both spend it</p>
     <span class="src">src/lib/factory/v2-run.ts:1003</span>
@@ -1125,6 +1140,7 @@
   <div class="item">
     <span class="k">g-20260831-bfb854</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>because spend_gate computes headroom by SUMMING usage_ledger, the unmetered answer traffic makes every org's generation cap read HIGH for every other caller — the cap errs permissive, silently and permanently</p>
     <span class="src">supabase/migrations/0020_spend_caps.sql</span>
@@ -1133,6 +1149,7 @@
   <div class="item">
     <span class="k">g-20260831-06a0e1</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31</span>
     <p>the three answer-side generation paths call a paid model with NO spend_gate and NO ledger write: answer.ts (the flagship /ask), build-blueprint.ts, build-sprint-plan.ts. Verified by mapping every callModel caller against recordUsage and rpc(record_usage)</p>
     <span class="src">src/lib/answer/answer.ts</span>
@@ -1141,6 +1158,7 @@
   <div class="item">
     <span class="k">g-20260831-4d1248</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31 · <b>partial progress recorded</b></span>
     <p>nothing consumes docs/record/gaps.jsonl on a cadence — sequence's census can now read it, but no event or schedule re-runs sequence when a gap is filed, so the repeat edge station 4 declares has no trigger behind it</p>
     <span class="src">.claude/skills/work-graph/sequence.md</span>
@@ -1149,6 +1167,7 @@
   <div class="item">
     <span class="k">g-20260831-b7ce13</span>
     <span class="mv agent">derived</span>
+    <span class="mv lane">agent lane</span>
     <span class="d">2026-08-31 · <b>partial progress recorded</b></span>
     <p>map-workflow/SKILL.md line 65 uses both senses of 'line' in one sentence — the retired register word and the DSL construct lines.ts — with no signal between them, and the audit's backtick test is written down nowhere a skill author would meet it</p>
     <span class="src">.claude/skills/map-workflow/SKILL.md:65</span>

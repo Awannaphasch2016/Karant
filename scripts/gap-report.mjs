@@ -6,17 +6,17 @@
 // work-graph-sequence's job; this page exists because the sponsor reads
 // published pages, and the ledger only ever lived in a terminal.
 //
-// Closure rule COPIED from scripts/lane.mjs (anchored at text start — two
-// real gaps cite ids in passing and must stay open): CLOSES/CLOSED/ANSWERS/
-// SUPERSEDES close the cited ids; PARTIAL records progress and keeps them open.
+// Closure + lane rules IMPORTED from scripts/lane.mjs (its --selftest is the
+// canary for both), so this page and `npm run lane` can never disagree.
+// PARTIAL records progress and keeps the cited gap open.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gaps, openGaps, looksGated } from "./lane.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const rows = readFileSync(resolve(REPO, "docs/record/gaps.jsonl"), "utf8")
-  .split("\n").filter(l => l.trim()).map(l => JSON.parse(l));
+const rows = gaps();
 
 const CLOSER = /^\s*(CLOSES|CLOSED|ANSWERS|SUPERSEDES|Supersedes|closes|answers)\b[^.]{0,40}?(g-\d{8}-[0-9a-f]{6})/;
 const PARTIAL = /^\s*(PARTIAL|partial)\b[^.]{0,40}?(g-\d{8}-[0-9a-f]{6})/;
@@ -30,13 +30,16 @@ for (const r of rows) {
 }
 
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const open = rows.filter(r => !closed.has(r.id) && !CLOSER.test(r.text ?? ""));
+const open = openGaps(rows);
 const judged = open.filter(r => r.kind === "judged").length;
+const gated = open.filter(r => looksGated(String(r.text ?? "")));
+const agentLane = open.filter(r => !looksGated(String(r.text ?? "")));
 
 const item = r => `
   <div class="item">
     <span class="k">${esc(r.id)}</span>
     <span class="mv ${r.kind === "judged" ? "human" : "agent"}">${esc(r.kind)}</span>
+    <span class="mv ${looksGated(String(r.text ?? "")) ? "gated" : "lane"}">${looksGated(String(r.text ?? "")) ? "his word?" : "agent lane"}</span>
     <span class="d">${esc((r.at ?? "").slice(0, 10))}${partial.has(r.id) ? " · <b>partial progress recorded</b>" : ""}</span>
     <p>${esc(r.text)}</p>
     ${r.source ? `<span class="src">${esc(r.source)}</span>` : ""}
@@ -50,6 +53,7 @@ const body = `<div class="page">
   <div class="verdict">
     <p class="vh">The census</p>
     <p><strong>${rows.length} captured · ${open.length} open (${judged} judged · ${open.length - judged} derived) · ${closed.size} closed by a later record · ${partial.size} carrying partial progress.</strong></p>
+    <p><strong>The lanes (same filter as <span class="mono">npm run lane</span>):</strong> ${gated.length} read as needing the sponsor's word · ${agentLane.length} agent-startable. The filter is a wording heuristic and lane.mjs's own header says it is often wrong in both directions — a chip below marks each gap's lane, never a verdict.</p>
     <p>Closure is only ever a later line opening with CLOSES/ANSWERS/SUPERSEDES naming the id — the file is append-only and a noticing is never deleted. Regenerate: <span class="mono">node scripts/gap-report.mjs</span> then the build.</p>
   </div>
 </header>
@@ -58,7 +62,7 @@ const body = `<div class="page">
   <dt>Split rule</dt><dd>same anchored regex as <span class="mono">lane.mjs</span></dd>
   <dt>What this is not</dt><dd>a ranking, a plan, or a tracker</dd>
 </dl></div><div class="body">
-  <h2>Open (${open.length})</h2>
+  <h2>Open — his-word first (${gated.length}), then the agent lane (${agentLane.length})</h2>
   <style>
     .item{border-bottom:1px solid var(--rule);padding:10px 0}
     .item .k{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:12.5px}
@@ -68,8 +72,12 @@ const body = `<div class="page">
     .mv{font:800 10px "IBM Plex Mono",monospace;border-radius:3px;padding:2px 7px;margin-left:8px}
     .mv.human{background:var(--unknown-soft);color:var(--unknown)}
     .mv.agent{background:var(--sound-soft);color:var(--sound)}
+    .mv.gated{background:var(--mark-soft);color:var(--mark)}
+    .mv.lane{background:var(--gutter);color:var(--muted)}
   </style>
-  ${open.slice().reverse().map(item).join("\n")}
+  ${gated.slice().reverse().map(item).join("\n")}
+  <h2 style="margin-top:26px">The agent lane (${agentLane.length})</h2>
+  ${agentLane.slice().reverse().map(item).join("\n")}
 </div></section>
 <section class="silence">
   <h3 class="eyebrow">The ${closed.size} closed</h3>
