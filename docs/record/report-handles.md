@@ -37,3 +37,8 @@ that must survive a machine.
 `MB` and `WG` are recorded retroactively: both predate the handle rule and
 neither prints its handle on the page yet. They are listed so the two addresses
 are reserved and cannot be minted for something else.
+
+## RD — The Road-Session Digest · 2026-09-01
+- https://claude.ai/code/artifact/b4cf1ce1-164f-472c-9c05-1ba91ee7810c
+- source: docs/reports/rd-body.html · items RD-1…RD-6 (Daytona, hosting verdict, LICENSE, #94-#96, fleet, client tenancy)
+- CL reserved: client-org tenancy report, publishing next
