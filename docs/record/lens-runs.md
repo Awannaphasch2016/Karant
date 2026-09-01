@@ -458,3 +458,28 @@ one paste (the two hook keys). The board's job this run: say plainly the
 machine is not the constraint this week.
 
 Board regenerated whole; roster identical to the run-29 golden baseline.
+
+## run 32 · 2026-09-01 18:40 BKK · the max-pace day; the pane exists
+Spoken lens: "lens — I wanna see ToC of the main track too", on the confirmed
+session focus: "use Karant UI to feel in control managing multi-agent +
+ChangeWork + ToC prioritized tasks in parallel; when this piece is done, I
+would slow down." Ran paired with a work-graph-sequence pass (ToC in chat).
+
+Fresh model: 1.64d to the flag, 0.20d required, slack 1.44d (down 0.20d from
+run 31 — all calendar burn). Required rate 0.122; unfrozen stretch 0.43;
+comfort 0.75 STILL PROVISIONAL since run 25. THE FREEZE WALL GREW to 1.35d:
+merge-of-three-branches (0.30) joined spend (0.30) and FactoryV2 (0.75).
+
+Shape change: max-pace fleet — /pane BUILT on change/coordination-pane (first
+UI over runners/runner_jobs; attention 49/49; next build green); #91 found
+mostly pre-built, slice+plan pushed; five client orgs provisioned (report CL);
+LICENSE landed (ac954f9); #94 #95 #96 filed; Daytona second body live with /rc
+active; F1-car playbook from live inventory; reports RD + CL published. NEW
+RED: settings.local.json vanished — all three hook moments unobserved.
+Reading-pile turnover: LI · BZ · MX · AC answered by the sponsor today.
+
+Constraint: leverage-bound, YOUR DESK, narrowed to four words — CL-4 · the
+hook paste (now red) · comfort number · the empty milestones (expire Wed).
+
+Board regenerated whole; roster identical to the run-29 golden baseline
+(31/31 divs). Pace cache updated to run 32.
