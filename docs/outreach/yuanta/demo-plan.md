@@ -154,3 +154,22 @@ the sponsor's real pitch: *the same honesty discipline governs how the whole
 operation is run — every report you saw on that phone is written under rules
 that forbid claiming what was not verified.* For a quantitative audience,
 that discipline is not the caveat to the pitch. It is the pitch.
+
+---
+
+## Sponsor rulings, late 2026-09-01 (read before the walk)
+
+1. **Confirmed: the Aha lands on visual/prototype.** The sponsor's own read of
+   this team: they form their "aha" moment at visual + prototype demo style —
+   which ratifies act 1's cold-open (live CP pane) and argues for keeping every
+   act SHOWN, never described, wherever a surface exists.
+2. **New closing beat — the VENUE roadmap (describe, never fake).** After the
+   discovery pivot, one minute on the most-mature future: a shared venue
+   (channel-style) where each member's seat — phantom identities already exist
+   holding their real roles — coordinates on ONE problem at different paces,
+   each from their own tools, harvesting Karant workflows as they go. Say
+   plainly it is a roadmap, not built; the phantom roster + tenancy report are
+   the evidence the foundation exists. Do NOT attempt to stand a venue up
+   before 11:00.
+3. **Nordize is not part of this demo** (clarified out-of-band): he is
+   clearing the infrastructure backlog; the demo is the sponsor's alone.
