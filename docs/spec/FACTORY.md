@@ -1,5 +1,23 @@
 # The Karant Software Factory
 
+> **READ THIS BEFORE THE REST. THE MACHINE §§1–16 DESCRIBE NO LONGER EXISTS.**
+>
+> Factory V1 — the eight-gate document machine — was **CUT on 2026-08-30**,
+> commit `2bfd2ac` ("Cut Factory V1: the eight-gate document machine deleted;
+> V2 keeps the field"). Sections 1 through 16 are a **dated record of a deleted
+> subsystem**, kept because the reasoning in them (what a gate is, what
+> "validate" can honestly claim, why factory output must never become corpus
+> evidence) outlived the code. They are **not** a description of anything
+> running today, and nothing in them should be used to orient in the codebase.
+>
+> **Start at [§17](#17-factory-v2-is-a-second-machine-and-this-document-did-not-know-it-existed).**
+> That is where the machine that still exists — Factory V2, eleven stations,
+> stops rather than gates — is described. Read §§1–16 only when you want the
+> history behind a decision §17 inherited.
+>
+> This warning was added 2026-09-01. The document below it is left as it was
+> written: a record is not repaired.
+
 A production workflow for the documents a software house delivers, with a human at
 every gate.
 

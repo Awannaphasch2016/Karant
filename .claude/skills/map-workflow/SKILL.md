@@ -15,19 +15,35 @@ rendered at the 🛤️ "Rail on the Line" page. The DSL anticipated this skill
 by name (`src/lib/dsl/core.ts`, the authority comment: "the field the
 mapping skill was blocked on" — unblocked when `authority` landed).
 
+## "line" means two things here, and only one of them survived the sweep
+
+Read this before anything below, because both senses appear on this page.
+
+- A **workflow** is the register word — `runs.workflow_row`, ten values, one
+  of them the unit a run belongs to. It was called a "line" until the
+  2026-08-29 sweep retired that word from the register and from every screen.
+  **Where this page means the register unit it says "workflow", never "line".**
+- A **DSL line** is the construct: `line()` in `src/lib/dsl/core.ts`, held by
+  `src/lib/dsl/lines.ts`. That sense was NOT swept and stays. It is always
+  written `line()`, "a DSL line", or "the mapped line", and it is what "the
+  eleven-station line model" in this skill's title refers to.
+
+A third, unrelated sense — a line of text or code — appears only in file-size
+asides and is written "lines of code".
+
 ## Convertibility — detect before mapping
 
 A workflow is karant-workflow-convertible when all three hold:
 1. **Discrete acts** — it decomposes into steps a runtime could execute or
    a person could perform, each with a stateable outcome.
 2. **At least one human judgment** — somewhere a person decides on
-   evidence. A fully automatic pipeline is a script, not a line; map it
-   only if a gate is being ADDED deliberately.
+   evidence. A fully automatic pipeline is a script, not a
+   DSL line; map it only if a gate is being ADDED deliberately.
 3. **Order compatibility** — its acts can be assigned to stations without
    violating strictly-ascending order, possibly by relocating an act (see
    station 2's arbitration rule). A workflow that genuinely loops
    station-backwards is chain-tier or instance-tier material (#73, #86),
-   not a single line — say so and stop.
+   not a single DSL line — say so and stop.
 
 ## The stations (walk in order; say which you are at)
 
@@ -44,7 +60,7 @@ finding recorded is the dogfood paying; a workaround smuggled is the
 model corrupted.
 
 **3 · place the judgments** — every point where a person decides becomes a
-decision `{id, at}` on a station the line walks. If a judgment has no
+decision `{id, at}` on a station the DSL line walks. If a judgment has no
 station to sit on, the station list is wrong — revisit 2.
 
 **4 · shape and authority** — per decision: judgment shape
@@ -65,10 +81,8 @@ worked around silently. The founding residue: an 11th WORKFLOW may not join the
 DSL's `lines.ts` (parity with `WORKFLOW_TYPES` and the database CHECK is
 guarded), so a foreign workflow stays a JSON caller.
 
-  (Two senses of "line" meet in that sentence and are kept apart here. A
-  WORKFLOW is the register word — `runs.workflow_row`, ten values, swept out of
-  "line" on 2026-08-29. A DSL *line* is the construct `line()` in
-  `src/lib/dsl/core.ts` builds and `lines.ts` holds; that sense stays.)
+  (Both senses meet in that sentence: the WORKFLOW is the register unit, the
+  `lines.ts` it may not join holds DSL lines. See the vocabulary note above.)
 
 ## Layering — what the mapping may and may not contain
 
@@ -76,13 +90,15 @@ Per the DSL's own law: the mapped line is ORGANIZATION only — which
 stations, where judgments sit, what shape and authority. Execution (what a
 station does in shell/code), presentation (how a surface renders), and
 infrastructure stay in the consuming runtime; the founding split is
-`rail.line.json` (org) vs `rail.mjs` (execution, ~100 lines, revalidates
+`rail.line.json` (org) vs `rail.mjs` (execution, ~100 lines of code,
+revalidates
 the invariants, honors the stop).
 
 ## What this skill does not do
 
 It does not execute the mapped line (the consumer builds its runtime); it
-does not add lines to karant's `lines.ts` (parity forbids; see residue);
+does not add DSL lines to karant's `lines.ts` (parity forbids; see
+residue);
 it does not design the chain tier (#86 owns composition). A mapping's
 findings feed those places — this skill only ever produces a validated
 line and an honest residue list.

@@ -15,7 +15,7 @@ file that is missing. That behaviour is not a feature. It is the product.**
 | `docs/spec/SPRINTS.md` | **Execution order.** Eleven sprints (S0–S10), acceptance criteria each | Start of any work session |
 | `docs/spec/PHASE-1.md` | Reference spec — what to build and why each decision went that way | Before touching an area |
 | `docs/diagrams/karant-flow.src.html` | The same thing as diagrams, including C4 at four levels. Built output is not tracked: `node tools/build-flow-doc.mjs docs/diagrams/karant-flow.src.html` | To orient |
-| `docs/spec/FACTORY.md` | The Software Factory — six workflows, eleven stations, eight human gates. Two thirds of it documents live code that had no spec. **§17 is the one to read first if you touch Factory V2**: it is a SECOND machine, with stops rather than gates, and the document did not know it existed until 2026-08-09 | Before touching `runs`, `asks`, `/agents` or anything multi-org |
+| `docs/spec/FACTORY.md` | **START AT §17. §§1–16 DESCRIBE A DELETED MACHINE** — Factory V1, the eight-gate document machine, was CUT on 2026-08-30 (`2bfd2ac`), so §§1–16 — over 800 lines — are a dated record, not the product. §17 onward is Factory V2: eleven stations, stops rather than gates, the machine that still runs. Read §§1–16 only for the history behind a decision §17 inherited | Before touching `runs`, `asks`, `/agents` or anything multi-org |
 | `docs/spec/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
 
 `SPRINTS.md` tells you what is next. `PHASE-1.md` tells you why. Do not
