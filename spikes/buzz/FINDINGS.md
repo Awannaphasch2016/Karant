@@ -361,3 +361,35 @@ There is no "approval card" to reach: the desktop app subscribes to 46010, and
 no 46010 was ever emitted. The named ticket is **WF-08**.
 
 ---
+## Q4 — can something outside address a live agent session and get its output back? (NOT REACHED — two independent blockers, both OBSERVED)
+
+**Blocker 1: no model credential exists on this machine.**
+
+```
+$ env | grep -iE "anthropic|openai|api_key"
+(no output)
+```
+
+Per the spike's own rules no Karant credential or Doppler secret may be used
+here, and none is set in this environment anyway. Observing an agent session
+means watching a harness actually answer, so this is not something to work
+around.
+
+**Blocker 2: the ACP sidecar is not in the published image.**
+
+```
+$ docker compose exec -T relay ls /usr/local/bin/
+buzz-admin
+buzz-pair-relay
+buzz-relay
+```
+
+`crates/buzz-acp` produces no binary in `ghcr.io/block/buzz:main`. Running it
+would mean `cargo build` — and there is no Rust toolchain installed here and no
+disk for a `target/` directory (the workspace volume was already at 95% with the
+relay stack running). **The prebuilt-image route that made Q1 possible does not
+reach Q4 at all.**
+
+Recorded as NOT OBSERVED. Nothing about Q4 is claimed either way.
+
+---
