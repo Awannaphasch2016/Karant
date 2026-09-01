@@ -46,3 +46,7 @@ are reserved and cannot be minted for something else.
 ## CL — Client Tenancy, Provisioned · 2026-09-01
 - https://claude.ai/code/artifact/2ba228be-cd26-4ba5-a6ee-b17136b7f86b
 - source: docs/reports/cl-body.html · CL-1 tenancy rows · CL-2 authority model · CL-3 invitation sequence · CL-4 ask-routing gap
+
+## GP — The Gap Ledger, Readable · standing · 2026-09-01
+- https://claude.ai/code/artifact/4187dc8a-b64f-4291-8cf8-c0d09de86e80
+- source: docs/reports/gp-body.html · regenerate: node scripts/gap-report.mjs → build.sh gp
