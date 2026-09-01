@@ -108,3 +108,155 @@ this machine — there is no Rust toolchain installed and no disk for a target
 directory. **The prebuilt image is the only self-host path that fits here.**
 
 ---
+## Q2 — can an outside system express foreign workflow semantics inside kinds Buzz already accepts? (OBSERVED)
+
+Method: a Node client (`spikes/buzz/client/`, nostr-tools + ws) that speaks
+NIP-42 AUTH against the running relay, publishes events as the relay OWNER, and
+reads them back over a `REQ`. Every `OK` / rejection below is the relay's own
+message, quoted verbatim.
+
+### Precondition worth recording (OBSERVED)
+
+```
+$ node q2-step1-auth-channel.mjs      # ws://127.0.0.1:3000
+Error: Unexpected server response: 404
+```
+
+The same code against `ws://localhost:3000` connects. **The relay resolves the
+tenant from the Host header, so an IP literal 404s on the WebSocket upgrade with
+no explanatory body.** With `localhost`:
+
+```
+CONNECTED. pubkey= e569b49a062578b057c6c816c011e2b1abfead35bb37256fd9d09ffdead63c8b
+AUTH -> {"ok":true,"msg":""}
+CREATE_CHANNEL -> {"ok":true,"msg":""}
+CHANNEL_ID=011fb3b9-ee07-4711-92d3-5ccae773c44b
+```
+
+NIP-42 with a plain generated keypair was enough; the owner pubkey in `.env` was
+already a relay member at boot (`./run.sh list-members` shows it with role
+`owner`), so no separate provisioning step was needed.
+
+### A — Karant vocabulary as EXTRA keys inside a valid workflow: ACCEPTED (OBSERVED)
+
+Published a `KIND_WORKFLOW_DEF` (30620) whose YAML carries `karant_line_version`,
+`karant_decision_points`, and per-step `karant_station`, `karant_decision_point`
+and `karant_raci` — none of which exist in Buzz's schema — around steps that use
+Buzz's own `send_message` and `request_approval` verbs.
+
+```
+OK=true  MESSAGE="response:{\"workflow_id\":\"d8c993f9-5087-479a-be59-d0990a33388c\"}"
+```
+
+Read back over `REQ {"kinds":[30620],"authors":[…],"#d":[…]}`:
+
+```
+events returned = 1 CLOSED= null
+content identical to what was published?  true
+```
+
+**Every foreign key survived byte-for-byte, including the em dashes and the
+escaped quotes.** The relay stores the YAML as authored.
+
+### B — foreign VERBS: REJECTED AT INGEST, with the allowed set named (OBSERVED)
+
+```
+--- B  action: karant_station
+OK=false  MESSAGE="invalid: workflow YAML parse error: invalid YAML: steps[0]:
+unknown variant `karant_station`, expected one of `send_message`, `send_dm`,
+`set_channel_topic`, `add_reaction`, `call_webhook`, `request_approval`, `delay`
+at line 5 column 5"
+
+--- B2  trigger on: karant_ask_raised
+OK=false  MESSAGE="invalid: workflow YAML parse error: invalid YAML: trigger.on:
+unknown variant `karant_ask_raised`, expected one of `message_posted`,
+`reaction_added`, `diff_posted`, `schedule`, `webhook` at line 3 column 7"
+
+--- B3  content is an arbitrary foreign JSON document, no Buzz schema at all
+OK=false  MESSAGE="invalid: workflow YAML parse error: invalid YAML: missing field `name`"
+```
+
+So 30620 is **not** a free-form document slot. The relay deserialises the YAML at
+ingest and refuses anything that is not a `WorkflowDef`. Seven action verbs, five
+triggers, and that is the whole executable vocabulary.
+
+### C — unknown kinds: REJECTED, verbatim (OBSERVED)
+
+```
+--- C  kind 47999 (in no Buzz range)
+OK=false  MESSAGE="restricted: unknown event kind"
+--- C2 kind 46099 (inside the 46xxx workflow band, but undefined)
+OK=false  MESSAGE="restricted: unknown event kind"
+```
+
+### D — THE ONE THAT SETTLES THE PUSHBACK (OBSERVED)
+
+The workflow kind range my sponsor pointed at — `KIND_WORKFLOW_APPROVAL_REQUESTED`
+46010, `GRANTED` 46011, `DENIED` 46012, and the step-lifecycle kinds 46001–46007 —
+was published by an authenticated relay OWNER, in a channel he created:
+
+```
+--- D1 kind 46010 KIND_WORKFLOW_APPROVAL_REQUESTED published by a client
+OK=false  MESSAGE="restricted: unknown event kind"
+--- D2 kind 46011 KIND_WORKFLOW_APPROVAL_GRANTED published by a client
+OK=false  MESSAGE="restricted: unknown event kind"
+--- D3 kind 46001 KIND_WORKFLOW_TRIGGERED published by a client
+OK=false  MESSAGE="restricted: unknown event kind"
+--- D4 kind 46002 KIND_WORKFLOW_STEP_STARTED published by a client
+OK=false  MESSAGE="restricted: unknown event kind"
+```
+
+**Those kinds exist in `buzz-core`, are subscribed to by the desktop app and the
+agent sidecar, and are refused from a client with the same three words as a kind
+nobody has ever defined.** They are relay-emitted only. The relay is the sole
+author of workflow lifecycle. An outside system cannot say "an approval is
+pending" in Buzz's own vocabulary; it can only cause Buzz to say it, by
+publishing a definition Buzz itself will execute.
+
+The two kinds a client MAY write are `KIND_WORKFLOW_DEF` (30620) and
+`KIND_WORKFLOW_TRIGGER` (46020) — the two in `required_scope_for_kind`.
+
+### E — the escape hatch that DOES exist (OBSERVED)
+
+```
+--- E1 kind 1 TEXT_NOTE, arbitrary foreign JSON payload + 4 foreign tag names
+OK=true  MESSAGE=""
+--- E2 kind 30023 LONG_FORM, same
+OK=true  MESSAGE=""
+--- E3 read back
+content identical?  true
+tags returned verbatim: [["h","011fb3b9-…"],["karant_station","4"],
+  ["karant_decision_point","4.3"],["karant_run","7450ad44"],["t","karant"]]
+```
+
+**Ordinary message kinds take arbitrary content and arbitrary tag names and give
+them back unchanged.** Nothing validates a kind:1 payload. So foreign semantics
+CAN live in a Buzz event log — as data on a message, not as workflow.
+
+### Verdict on the "closed vocabulary" claim
+
+**Right about the wall, wrong about where the wall is, and the correction
+matters.**
+
+- Right: `restricted: unknown event kind` is real, and it was observed, not read.
+- Wrong in one direction: the workflow kind range the sponsor named is not a way
+  in. It is *more* closed than the general kind gate, not less — a client cannot
+  write any of 46001–46012.
+- Wrong in the other direction: the vocabulary is not closed to foreign *nouns*.
+  30620 accepted every Karant-shaped extra key and returned it byte-identical,
+  and kind:1 / 30023 accept arbitrary payloads with arbitrary tags.
+
+The accurate statement is narrower and more useful than "closed vocabulary":
+
+> **Buzz's event log is an open carrier and a closed engine.** Foreign names,
+> structures and identifiers travel through it intact. Foreign *verbs* — a step
+> Buzz would have to execute, or a lifecycle fact Buzz would have to believe —
+> do not exist and cannot be introduced from outside. Seven actions, five
+> triggers, and every lifecycle event authored by the relay itself.
+
+For Karant that reads: Buzz can hold a Karant run's record. It cannot run a
+Karant line, and it cannot be told that a Karant station reached a decision
+point in a way Buzz's own UI would understand — the only two verbs of ours that
+map are `request_approval` and `send_message`.
+
+---
