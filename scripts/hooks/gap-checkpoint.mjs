@@ -51,7 +51,7 @@
 // and is NOT applied for you — a person's harness config is theirs to change.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, mkdirSync, appendFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
@@ -82,6 +82,33 @@ function main() {
   const cwd = (input && typeof input.cwd === "string" && input.cwd) || process.cwd();
   const root = git(cwd, ["rev-parse", "--show-toplevel"]);
   if (!root) return; // not a git repo — nothing to compare against, so nothing to say
+
+  // THE CONTROL PANE'S AUTOMATIC WRITER. The observed Stop payload carries
+  // background_tasks (docs/record/hook-payloads.md) — every lane alive as the
+  // turn ends. Appending it here is what makes the agent ledger honest without
+  // anyone remembering: the launcher's rows say what SHOULD run; these say
+  // what WAS running. A lane in a snapshot with no launcher row is a finding.
+  // Wrapped whole and off under KARANT_AGENT_LEDGER=0 — the recorder is never
+  // allowed to matter.
+  try {
+    if (process.env.KARANT_AGENT_LEDGER !== "0") {
+      const tasks = (input?.background_tasks ?? []).filter((t) => t && t.type !== "monitor");
+      if (tasks.length > 0) {
+        appendFileSync(
+          join(root, "docs/record/agent-runs.jsonl"),
+          JSON.stringify({
+            type: "snapshot",
+            at: new Date().toISOString(),
+            session: input?.session_id?.slice(0, 8),
+            tasks: tasks.map((t) => ({ id: t.id, type: t.type, status: t.status, description: t.description })),
+          }) + "\n",
+          "utf8",
+        );
+      }
+    }
+  } catch {
+    /* never fatal */
+  }
 
   // --porcelain covers tracked modifications AND untracked files; a new file
   // nobody staged is exactly the kind of work that claims to be done.

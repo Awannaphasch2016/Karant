@@ -1,0 +1,149 @@
+<div class="page">
+
+<header>
+  <p class="eyebrow">Control pane <strong>CP</strong> · standing view · regenerated 2026-09-01 06:44 UTC</p>
+  <h1>The agent lanes, observed</h1>
+  <p class="lede">Every agent run this harness launches, with why it ran, the branch it worked, the ChangeWork unit it belonged to, and the report its output landed in. <em>Observation only — see the honesty box.</em></p>
+  <div class="verdict">
+    <p class="vh">Right now</p>
+    <p><strong>1 running · 10 finished · 0 seen by the hook but never recorded by the launcher.</strong></p>
+    <p>Last automatic snapshot: <span class="mono">NEVER</span> — the Stop hook has not observed a lane yet; until it does, this page shows only what the launcher remembered to write.</p>
+  </div>
+</header>
+
+<section class="entry"><div class="gut"><dl>
+  <dt>What this is</dt><dd>The OBSERVE rung, only</dd>
+  <dt>Substrate</dt><dd><span class="mono">docs/record/agent-runs.jsonl</span>, append-only</dd>
+  <dt>Writers</dt><dd>the launcher (rich) + the Stop hook (automatic)</dd>
+</dl></div><div class="body">
+  <h2>Runs</h2>
+  <h3>Running (1)</h3>
+  <div class="scroller"><table class="bind">
+    <thead><tr><th>id</th><th>status</th><th>task · why</th><th>branch</th><th>Change</th><th>report</th><th>at</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="k">coordination-ui-rese</td>
+        <td><span class="mv agent">running</span></td>
+        <td>deep search: existing agent-coordination interfaces + piggyback candidates<br><span style="color:var(--muted);font-size:12px">asked by Anak before building the pane into Karant UI</span></td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k">CP</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 06:44</td>
+      </tr></tbody>
+  </table></div>
+  <h3>Finished (10)</h3>
+  <div class="scroller"><table class="bind">
+    <thead><tr><th>id</th><th>status</th><th>task · why</th><th>branch</th><th>Change</th><th>report</th><th>at</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="k">buzz-spike</td>
+        <td><span class="mv done">done</span></td>
+        <td>run Buzz: relay up, vocabulary published, approval gate driven</td>
+        <td class="k">spike/buzz</td>
+        <td class="k">portable-intelligence</td>
+        <td class="k">MX</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 06:44</td>
+      </tr>
+      <tr>
+        <td class="k">buzz-extensibility</td>
+        <td><span class="mv done">done</span></td>
+        <td>adapter paths, WF-08, how others solved it (tracker read)</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k">MX</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 06:44</td>
+      </tr>
+      <tr>
+        <td class="k">capability-matrix</td>
+        <td><span class="mv done">done</span></td>
+        <td>8-component matrix + combinations for the diagram</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k">MX</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 06:44</td>
+      </tr>
+      <tr>
+        <td class="k">licence-strategy</td>
+        <td><span class="mv done">done</span></td>
+        <td>inbound/outbound licences + the unasked questions</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k">LI</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 06:44</td>
+      </tr>
+      <tr>
+        <td class="k">ledger-sweep</td>
+        <td><span class="mv done">done</span></td>
+        <td>verify 21 gap closures against the tree, fix lane counting</td>
+        <td class="k">anak_dev_ui</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 06:44</td>
+      </tr>
+      <tr>
+        <td class="k">docs-vocab</td>
+        <td><span class="mv done">done</span></td>
+        <td>FACTORY.md warning, line/workflow senses, 2 already closed</td>
+        <td class="k">anak_dev_ui</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 06:44</td>
+      </tr>
+      <tr>
+        <td class="k">spend-branch-merge</td>
+        <td><span class="mv done">done</span></td>
+        <td>merge anak_dev_ui forward into the frozen spend branch, all suites green</td>
+        <td class="k">change/spend-gate-reservation</td>
+        <td class="k">spend-gate-c</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 06:44</td>
+      </tr>
+      <tr>
+        <td class="k">factoryv2-oracle</td>
+        <td><span class="mv done">done</span></td>
+        <td>31-scenario behaviour oracle before the refactor, canaried twice</td>
+        <td class="k">anak_dev_ui</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 06:44</td>
+      </tr>
+      <tr>
+        <td class="k">issues-16-15</td>
+        <td><span class="mv done">done</span></td>
+        <td>upload wrong-project + signup confirmation, on their own branch</td>
+        <td class="k">change/16-15-upload-and-signup</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 06:44</td>
+      </tr>
+      <tr>
+        <td class="k">issue-18-diagnosis</td>
+        <td><span class="mv done">done</span></td>
+        <td>three bugs not one; all four screen numbers true</td>
+        <td class="k">anak_dev_ui</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 06:44</td>
+      </tr></tbody>
+  </table></div>
+  <div class="worry"><b>What this page is not, said before anyone relies on it.</b>
+  It cannot DECLARE a file scope and it cannot ENFORCE one — those are the next
+  two rungs (observe → declare → enforce) and building them out of order was the
+  named failure this page exists to avoid. A run absent here is <em>unrecorded, not
+  idle</em>: the launcher writes rows by discipline and the hook only sees lanes
+  alive at a Stop. Coordination between runs is shown only as far as the
+  <em>branch</em> and <em>Change</em> columns imply it — nothing here knows two agents
+  share a file. And rows marked <span class="mono">backfilled</span> were reconstructed
+  from session memory, which this project has measured to be an unreliable queue.</div>
+</div></section>
+
+<section class="silence">
+  <h3 class="eyebrow">The promotion path, already ruled</h3>
+  <p>File in the work graph now → typed signals later → absorbed into Karant (agent runs into <span class="mono">run_events</span>, this pane into the product UI) if it proves useful. The Karant-UI half is a Change for after the 2026-09-03 freeze; this page is what can exist during it.</p>
+</section>
+
+<footer>
+  <p><strong>⚠ AI draft · not reviewed.</strong> Regenerate with <span class="mono">node scripts/agents.mjs render</span> then republish. Status colours: teal running · outline done · amber failed. The ledger is append-only; a run's end is a second line, never an edit.</p>
+</footer>
+
+</div>

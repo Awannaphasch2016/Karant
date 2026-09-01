@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "agents": "node scripts/agents.mjs",
     "lane": "node scripts/lane.mjs",
     "gap": "node scripts/gap.mjs",
     "build": "next build",
