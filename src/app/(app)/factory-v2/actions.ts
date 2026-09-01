@@ -1083,6 +1083,21 @@ export async function runStation(input: {
     maxTokens,
     effort: input.effort ?? undefined,
     messages: [{ role: "user", content: userContent }],
+    system: isExecute
+      ? EXECUTE_SYSTEM + (wantsClaudeMd ? CLAUDE_MD_INSTRUCTION : "")
+      : STATION_SYSTEM,
+    maxTokens: isExecute ? 16000 : 1200,
+    messages: [
+      {
+        role: "user",
+        content: isExecute
+          ? "The request:\n" + input.brief + attachmentBlock + "\n\n" + (context ? context + "\n\n" : "") + openBlock
+          : "The request:\n" + input.brief + attachmentBlock + "\n\n" +
+            (context ? context + "\n\n" : "") +
+            "Your station is " + input.station + " — " + stationId + ".\n" + instruction +
+            verifyBlock,
+      },
+    ],
   });
 
   if (!call.ok) {
