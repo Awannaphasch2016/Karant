@@ -11,6 +11,7 @@ import { DocumentsTab } from "./DocumentsTab";
 import { AskTab } from "./AskTab";
 import { WorkflowCard } from "./WorkflowCard";
 import { StartWorkflow } from "./StartWorkflow";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 export const dynamic = "force-dynamic";
 
@@ -102,11 +103,10 @@ export default async function ProjectPage({
 
   return (
     <div className="p-4 sm:p-6 lg:p-10 max-w-6xl mx-auto w-full">
-      <nav aria-label={t("workspace.breadcrumbAria")} className="k-muted text-sm">
-        <Link href="/projects" className="hover:underline">{t("nav.projects")}</Link>
-        <span aria-hidden="true"> › </span>
-        <span>{project.name}</span>
-      </nav>
+      <Breadcrumbs
+        ariaLabel={t("workspace.breadcrumbAria")}
+        items={[{ href: "/projects", label: t("nav.projects") }, { label: project.name }]}
+      />
 
       <header className="flex items-start justify-between gap-4 flex-wrap mt-3 mb-5">
         <div className="min-w-0">
