@@ -77,6 +77,12 @@ walk the asks, not the artifacts.
 | **DS** — the rule that made partial answers impossible | not opened | 5 items · DS-1 needs nothing, it is already fixed |
 | **LI** — you are protecting the wrong asset | not opened | 6 items · LI-3 challenges his premise and every other item is downstream of it |
 
+### Added 2026-09-01 — MX
+
+| report | read? | state |
+|---|---|---|
+| **MX** — open carrier, closed engine | not opened | 4 items · the spike's observed answers and the capability map; only MX-4 carries a choice |
+
 ### The rule that changed, 2026-08-31
 
 **Silence is no longer consent.** He hit the batch trap from inside it — tried

@@ -18,6 +18,7 @@ Append at the bottom. Check this file before minting.
 | `IN` | Working from a phone — the machine's hard timeout, scheduled work that survives it, the Slack channel, and when the board should refresh | 2026-08-31 | https://claude.ai/code/artifact/50b62d68-b569-4ce7-b177-f156fa6c8bb7 |
 | `LI` | You are protecting the wrong asset — the licence answer for the rental model, the one act that would invert it, three deadlines that pass silently, and a challenge to the premise | 2026-08-31 | https://claude.ai/code/artifact/fd078163-093d-4f36-a50e-92ba5cb387b0 |
 | `MB` | The Move Board — the standing lens view, republished every lens run | (standing, from run 1) | https://claude.ai/code/artifact/0d0a2c00-fa1e-415a-8966-a64df558b6be |
+| `MX` | Open carrier, closed engine — the Buzz spike's observations, the two components that disagree about approvals, the capability map, and the three combinations with their costs | 2026-09-01 | https://claude.ai/code/artifact/1471dc04-c3e7-4adf-8e5e-26d631c58957 |
 | `WG` | Work Graph — Shared View, reconstructed on demand | (standing) | https://claude.ai/code/artifact/ba107910-26bb-4ea9-95b6-80db65e0477d |
 
 Sources live in `docs/reports/` and build with `docs/reports/build.sh <handle> "<title>"`.
