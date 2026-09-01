@@ -58,6 +58,25 @@ function gaps() {
   append-only, so this is the only way closure can be expressed — and reading it
   here means a closed gap stops appearing without anything being deleted.
 */
+/*
+  AND A RECORD ABOUT A GAP IS NOT ITSELF A GAP. Found 2026-09-01, by the sweep
+  that closed twenty-one of these: every closure written costs one line, and
+  that line was counted as a new open gap. Verifying twenty gaps therefore made
+  the lane LONGER. A ledger where paying down the queue lengthens it is one
+  nobody will pay down.
+
+  The test is DELIBERATELY narrow — the text must OPEN with a record verb and
+  name a gap immediately. Two real gaps in this file cite an id in passing
+  ("Supersedes g-…" at the end of a sentence that is itself an absence), and a
+  rule keyed on "mentions an id anywhere" would swallow both. Anchoring at the
+  start distinguishes "this is about that gap" from "this is a gap, and by the
+  way it replaces that one".
+
+  Nothing is dropped from the FILE. This is a reading rule for the census only.
+*/
+const RECORD_ABOUT_A_GAP =
+  /^\s*(CLOSES|CLOSED|ANSWERS|SUPERSEDES|Supersedes|PARTIAL|closes|answers|partial)\b[^.]{0,40}?g-\d{8}-[0-9a-f]{6}/;
+
 function openGaps(rows) {
   const closed = new Set();
   for (const r of rows) {
@@ -66,7 +85,9 @@ function openGaps(rows) {
       for (const m of t.matchAll(/g-\d{8}-[0-9a-f]{6}/g)) closed.add(m[0]);
     }
   }
-  return rows.filter((r) => !closed.has(r.id));
+  return rows.filter(
+    (r) => !closed.has(r.id) && !RECORD_ABOUT_A_GAP.test(String(r.text ?? "")),
+  );
 }
 
 /*
