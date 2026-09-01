@@ -135,6 +135,16 @@ is cheapest and arrives pre-structured; coining is last.
   it is not restated here. Two signals on one domain, or any signal on a domain
   whose words have reached an identifier, makes this run a **domain review**
   rather than a term entry: the subject at station 8 becomes the domain.
+- **Then permute** (the sponsor's rule, 2026-09-01). Walk the candidate
+  through the repo's REAL contexts — enumerate the sentences our work would
+  actually make it say ("the car is empty", "an agent rides the car", "the
+  car's authority") and find where the narrative breaks; the break is the
+  finding, exactly as the DSL's first independence rule was killed by its own
+  dogfood refusing it. **Creator ≠ verifier**: the permutation walk is run by
+  a party independent of whoever proposed the word — self-assessment is the
+  named anti-pattern, and this is `independentOf` applied to vocabulary. The
+  permutation record travels to station 8 with the entry, so the gate spends
+  judgment on survivors rather than patience on candidates.
 
 **5 · decide** — placement and markers.
 - Constitutive structure goes in the body; merely-current structure goes under
@@ -184,6 +194,26 @@ A concept earns a term when it has **instances** — places in this repo where t
 thing already happens and is currently described the long way. Name the
 instances in the entry. A term with none describes a state nothing is in, and
 should say so where it stands.
+
+## When this walk is owed — the load-bearing threshold (ruled 2026-09-01)
+
+One-off prose stays free: a word that lives and dies in one sentence needs no
+ceremony, or the gate becomes a queue and gets routed around — which is how
+interlocks die. The walk fires when a word is about to become **load-bearing**:
+entering a ledger, a report title or handle, an issue title, a skill, a schema
+identifier, or visibly recurring across artifacts. Reuse is the tripwire, not
+utterance.
+
+The threshold cannot rely on the coiner noticing: four coinages went un-gated
+on 2026-09-01 alone ("north-star", "second body", "rung-claim violation",
+"decision-surface *protocol*") — a live instance of *an agent can know a rule
+and still not invoke the tool that enforces it*. So detection is mechanized:
+`node scripts/vocab-drift.mjs` sweeps recent ledgers and report bodies for
+candidate coinage absent from `CONTEXT.md` and the analogy register, on a
+cadence. It is a wording heuristic and says so (the lane.mjs pattern — a
+filter so the population cannot be claimed empty from memory, never a
+verdict); its queue drains through this skill's normal walk, and only
+station-8 survivors reach the sponsor.
 
 ## What this skill does not do
 
