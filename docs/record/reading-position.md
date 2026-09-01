@@ -69,6 +69,14 @@ answers that produced a decision and some code instead of a record were
 invisible to it. The rule is corrected in `preferences/decision-briefs.md` —
 walk the asks, not the artifacts.
 
+### Added later still — BZ, DS, LI
+
+| report | read? | state |
+|---|---|---|
+| **BZ** — the hole in Buzz is Karant-shaped | commented on, item by item | he pushed back on BZ-1's "closed vocabulary" and was RIGHT — see the correction in the next report |
+| **DS** — the rule that made partial answers impossible | not opened | 5 items · DS-1 needs nothing, it is already fixed |
+| **LI** — you are protecting the wrong asset | not opened | 6 items · LI-3 challenges his premise and every other item is downstream of it |
+
 ### The rule that changed, 2026-08-31
 
 **Silence is no longer consent.** He hit the batch trap from inside it — tried
