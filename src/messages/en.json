@@ -1691,6 +1691,7 @@
       "spendGateUnavailable": "The spend ceiling could not be read, so nothing was spent: {error}. Try again — a station is never run against an unknown ceiling.",
       "spendRefused": "Refused by your organisation's spend ceiling ({reason}). This station was estimated at ${estimated} and ${headroom} remains. An admin can raise the ceiling in the admin area.",
       "chainRefused": "This run could not be started: {error}. Starting work needs senior clearance — every run now opens a request, and opening one is senior work.",
+      "virtualRefused": "The virtual station provider is refused outside development. Unset KARANT_STATION_PROVIDER, or run the demo on a development server.",
       "reworkSpent": "This run has used all {ceiling} of its rework laps ({used} used). Anything a model has failed to fix that many times, with the exact problem quoted at it each time, needs a person rather than another paid pass. The findings are on the open list."
     },
     "stationWorking": "Working…",

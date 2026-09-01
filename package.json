@@ -102,6 +102,7 @@
     "v2-requirements-checks": "node --no-warnings scripts/s18-v2-requirements-checks.mts",
     "v2-loop-checks": "node --no-warnings scripts/s9-v2-loop-checks.mts",
     "v2:drive": "node --env-file-if-exists=.env.local scripts/v2-drive.mjs",
+    "virtual-walk-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/virtual-walk-checks.mts",
     "dsl-org-checks": "node --no-warnings scripts/s14-dsl-org-checks.mts",
     "dsl-parity-checks": "node --no-warnings scripts/dsl-parity-checks.mts",
     "new-branch": "scripts/new-branch.sh",

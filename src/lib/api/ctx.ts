@@ -8,6 +8,7 @@ import { SUPABASE_URL, SUPABASE_PUBLIC_KEY } from "@/lib/supabase/public-env";
 import type { Database } from "@/lib/supabase/database.types";
 import { getT, translateWith, type Translate } from "@/lib/i18n/dictionary";
 import type { V2Ctx } from "@/lib/factory/v2-run";
+import { resolveStationProvider } from "@/lib/factory/v2-virtual";
 
 /**
  * The ONE DOOR context — docs/adr/0006-one-door.md.
@@ -120,6 +121,13 @@ export async function buildCtx(credential: Credential): Promise<Ctx> {
     supabase,
     t: bearer ? apiT : await getT(),
     revalidate: bearer ? () => {} : revalidatePath,
+    /* #74 — the station provider is an ENVIRONMENT fact, resolved here for
+       both transports alike (which is how scripts/v2-drive.mjs gets the
+       virtual provider for free), and never an argument: a browser or a
+       bearer caller that could choose it could choose it on anybody's run.
+       Outside development a set flag resolves to `virtual_refused`, which
+       runStation turns into a refusal rather than either path. */
+    stationProvider: resolveStationProvider(),
     getOrgId: bearer
       ? async () => {
           const { data: rows } = await supabase.from("org_members").select("org_id").limit(1);
