@@ -1,13 +1,13 @@
 <div class="page">
 
 <header>
-  <p class="eyebrow">Control pane <strong>CP</strong> · standing view · regenerated 2026-09-01 06:52 UTC</p>
+  <p class="eyebrow">Control pane <strong>CP</strong> · standing view · regenerated 2026-09-01 11:00 UTC</p>
   <h1>The agent lanes, observed</h1>
   <p class="lede">Every agent run this harness launches, with why it ran, the branch it worked, the ChangeWork unit it belonged to, and the report its output landed in. <em>Observation only — see the honesty box.</em></p>
   <div class="verdict">
     <p class="vh">Right now</p>
-    <p><strong>5 running · 11 finished · 5 seen by the hook but never recorded by the launcher.</strong></p>
-    <p>Last automatic snapshot: <span class="mono">2026-09-01T06:45:56.660Z</span>.</p>
+    <p><strong>11 running · 13 finished · 8 seen by the hook but never recorded by the launcher.</strong></p>
+    <p>Last automatic snapshot: <span class="mono">2026-09-01T10:07:51.260Z</span>.</p>
   </div>
 </header>
 
@@ -17,7 +17,7 @@
   <dt>Writers</dt><dd>the launcher (rich) + the Stop hook (automatic)</dd>
 </dl></div><div class="body">
   <h2>Runs</h2>
-  <h3>Running (5)</h3>
+  <h3>Running (11)</h3>
   <div class="scroller"><table class="bind">
     <thead><tr><th>id</th><th>status</th><th>task · why</th><th>branch</th><th>Change</th><th>report</th><th>at</th></tr></thead>
     <tbody>
@@ -65,9 +65,63 @@
         <td class="k">—</td>
         <td class="k">—</td>
         <td class="k" style="color:var(--muted)">2026-09-01 06:45</td>
+      </tr>
+      <tr>
+        <td class="k">aa36c4773f0cc22a8</td>
+        <td><span class="mv agent">running</span></td>
+        <td>Thursday demo augmentation prep</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 07:36</td>
+      </tr>
+      <tr>
+        <td class="k">a4b905bc73e553f3e</td>
+        <td><span class="mv agent">running</span></td>
+        <td>Karant explainer + Chris one-pager</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 07:48</td>
+      </tr>
+      <tr>
+        <td class="k">a5677db8dbaf18708</td>
+        <td><span class="mv agent">running</span></td>
+        <td>Verify RC/cloud hosting options</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 10:07</td>
+      </tr>
+      <tr>
+        <td class="k">solver-happy-path</td>
+        <td><span class="mv agent">running</span></td>
+        <td>implement #74 virtual happy path for /solver-live<br><span style="color:var(--muted);font-size:12px">sponsor pace directive 2026-09-01: max parallel toward Karant-UI HITL dogfood</span></td>
+        <td class="k">change/solver-happy-path</td>
+        <td class="k">#74</td>
+        <td class="k">CP</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 11:00</td>
+      </tr>
+      <tr>
+        <td class="k">coordination-pane</td>
+        <td><span class="mv agent">running</span></td>
+        <td>implement #96 items 1-2: loadOrgWorkflows + first UI over runners/runner_jobs<br><span style="color:var(--muted);font-size:12px">sponsor priority: multi-agent control pane in Karant UI</span></td>
+        <td class="k">change/coordination-pane</td>
+        <td class="k">#96</td>
+        <td class="k">CP</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 11:00</td>
+      </tr>
+      <tr>
+        <td class="k">ui-consolidation</td>
+        <td><span class="mv agent">running</span></td>
+        <td>implement #91 nav frame Company&gt;Projects&gt;Workflows&gt;Conversation<br><span style="color:var(--muted);font-size:12px">the frame both pane and dogfood surfaces land inside</span></td>
+        <td class="k">change/ui-consolidation</td>
+        <td class="k">#91</td>
+        <td class="k">CP</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 11:00</td>
       </tr></tbody>
   </table></div>
-  <h3>Finished (11)</h3>
+  <h3>Finished (13)</h3>
   <div class="scroller"><table class="bind">
     <thead><tr><th>id</th><th>status</th><th>task · why</th><th>branch</th><th>Change</th><th>report</th><th>at</th></tr></thead>
     <tbody>
@@ -169,6 +223,24 @@
         <td class="k">—</td>
         <td class="k">AC</td>
         <td class="k" style="color:var(--muted)">2026-09-01 06:52</td>
+      </tr>
+      <tr>
+        <td class="k">demo-ops-thursday</td>
+        <td><span class="mv done">done</span></td>
+        <td>objection map + emotional arc read + leave-behind draft for the Thu demo<br><span style="color:var(--muted);font-size:12px">first run of the demo-ops function, Anak's ask</span></td>
+        <td class="k">anak_dev_ui</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 07:36</td>
+      </tr>
+      <tr>
+        <td class="k">karant-explainer</td>
+        <td><span class="mv done">done</span></td>
+        <td>master explainer + Chris one-pager (md + print-ready HTML)<br><span style="color:var(--muted);font-size:12px">the elevated-path node four obligations project from</span></td>
+        <td class="k">anak_dev_ui</td>
+        <td class="k">—</td>
+        <td class="k">—</td>
+        <td class="k" style="color:var(--muted)">2026-09-01 07:50</td>
       </tr></tbody>
   </table></div>
   <div class="worry"><b>What this page is not, said before anyone relies on it.</b>
