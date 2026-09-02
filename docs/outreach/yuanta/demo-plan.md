@@ -173,3 +173,17 @@ that discipline is not the caveat to the pitch. It is the pitch.
    before 11:00.
 3. **Nordize is not part of this demo** (clarified out-of-band): he is
    clearing the infrastructure backlog; the demo is the sponsor's alone.
+
+## 03:0x UTC UPDATE — THE VENUE IS LIVE (roadmap beat upgraded to a live act)
+
+**URL: https://opulent-parakeet-6v75vxp74xrh5j-3000.app.github.dev/assets/venue.html**
+(no login needed; loads in ~1.2s from the public internet — verified end to end)
+
+Insert as act 5b, after the discovery pivot (~3 min): open the venue — channel
+`yuanta-venue`, five declared demo identities matching THEIR five roles, a
+seeded in-character storyline (new DR listing → MM parameter review). ONE live
+action: pick Client-Desk in the dropdown, post a line, watch it appear. The
+honest frame, verbatim from the crib: an open-source venue we evaluated —
+carrier open, engine closed — used AS a venue, not adopted as infrastructure.
+DO NOT demo approvals. 30-second abort rule applies; the roadmap slide remains
+the fallback. Full crib: docs/outreach/yuanta/venue-crib.md.
