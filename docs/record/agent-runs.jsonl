@@ -87,3 +87,6 @@
 {"type":"snapshot","at":"2026-09-02T03:29:55.337Z","session":"d797e007","tasks":[{"id":"a59f117d8fcb4846c","type":"subagent","status":"running","description":"Add sponsor seat + driver scenario to venue"}]}
 {"type":"snapshot","at":"2026-09-02T03:34:06.427Z","session":"d797e007","tasks":[{"id":"afb601944ebf874f5","type":"subagent","status":"running","description":"Scout: moldable Slack-like UI to piggyback"}]}
 {"type":"done","at":"2026-09-02T03:34:17.296Z","id":"venue-driver-seat","note":"Anak(driver) seat live + verified over public URL; six-message driver scenario seeded in persona voices (routing by name, zero out-of-band); crib 5d0249c","status":"done","source":"session"}
+{"type":"snapshot","at":"2026-09-02T03:34:31.719Z","session":"d797e007","tasks":[{"id":"afb601944ebf874f5","type":"subagent","status":"running","description":"Scout: moldable Slack-like UI to piggyback"}]}
+{"type":"snapshot","at":"2026-09-02T03:35:28.893Z","session":"d797e007","tasks":[{"id":"afb601944ebf874f5","type":"subagent","status":"running","description":"Scout: moldable Slack-like UI to piggyback"}]}
+{"type":"done","at":"2026-09-02T03:39:19.996Z","id":"venue-ui-scout","status":"done","source":"session"}
