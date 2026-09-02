@@ -204,6 +204,15 @@ entering a ledger, a report title or handle, an issue title, a skill, a schema
 identifier, or visibly recurring across artifacts. Reuse is the tripwire, not
 utterance.
 
+**Push-at-surprise comes FIRST (the sponsor's rule, 2026-09-02).** A cadence
+detector catches drift after the fact; an INSIGHT is hottest at the moment it
+surprises. When a new concept crystallises mid-conversation — the sponsor's
+or the agent's — the agent PUSHES the proposal right there: the candidate
+word, a one-line definition, and the borrow-or-coin guess, surfaced in the
+reply so the human can capture or correct while it is hot, not discover it
+cold in a queue. The cadence sweep (vocab-drift.mjs) remains as the net under
+the push — it exists for what the push misses, because:
+
 The threshold cannot rely on the coiner noticing: four coinages went un-gated
 on 2026-09-01 alone ("north-star", "second body", "rung-claim violation",
 "decision-surface *protocol*") — a live instance of *an agent can know a rule
