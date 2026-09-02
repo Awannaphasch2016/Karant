@@ -33,3 +33,11 @@ Professional notes about real people — written as if they might read it.
 - The 80/20 + no-shared-infra story maps onto Karant's pitch with no stretch:
   workflows with priced machine stretches and human gates ARE the streamline
   they lack
+
+## GitHub side (resolved 2026-09-02)
+- **GitHub org: `yuanta-quant`** (2 repos, 6 projects; owned by the sponsor) —
+  voice renderings "UNTAC1"/"Yuanta1" refer to this
+- **Pico's GitHub handle: `k0b126`** — invited as Member (sponsor's phone act);
+  works with the sponsor on a new repo in this org
+- Note: P'Kob's phantom email is kob@… and Pico's handle is k0b126 — two
+  DIFFERENT people despite the similar strings; do not conflate
