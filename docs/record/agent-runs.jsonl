@@ -91,3 +91,5 @@
 {"type":"snapshot","at":"2026-09-02T03:35:28.893Z","session":"d797e007","tasks":[{"id":"afb601944ebf874f5","type":"subagent","status":"running","description":"Scout: moldable Slack-like UI to piggyback"}]}
 {"type":"done","at":"2026-09-02T03:39:19.996Z","id":"venue-ui-scout","status":"done","source":"session"}
 {"type":"record","at":"2026-09-02T04:12:55.815Z","id":"hosted-venue-scout","task":"hosted Buzz / commodity-relay venue market, prices, recommended buy","why":"sponsor: buy hosted if it exists; agents as native members beats server-bound Slack/Discord","report":"CP","status":"running","source":"session"}
+{"type":"snapshot","at":"2026-09-02T04:13:07.251Z","session":"d797e007","tasks":[{"id":"a57b68b9d207f4593","type":"subagent","status":"running","description":"Scout: hosted Buzz / hosted venue options"}]}
+{"type":"done","at":"2026-09-02T04:15:39.368Z","id":"hosted-venue-scout","note":"hosted Buzz EXISTS: buzz.xyz (Block's beta, free) + official Railway template ~$15-30/mo (recommended buy) + xCloud $9.99; commodity relays DEAD (Buzz relay is its own build); Apache clean","status":"done","source":"session"}
