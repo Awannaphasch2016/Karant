@@ -483,3 +483,13 @@ hook paste (now red) · comfort number · the empty milestones (expire Wed).
 
 Board regenerated whole; roster identical to the run-29 golden baseline
 (31/31 divs). Pace cache updated to run 32.
+
+## run 33 · 2026-09-02 12:55 BKK · deadline-bound — the flag entered the buffer
+Spoken lens: "regenerate the board so we know the task priorities — I carry
+this script with me in the demo" (Yuanta, today). Fresh model: 0.88d to the
+G1 flag, 0.20d required, slack 0.68d — BELOW the 1d buffer for the first
+time since the pin moved: the slack rule preempts, constraint is ⏰ the
+Thursday walk (finish-only, conversion OFF). Y1 due today: venue + pane
+props live, demo-ops pack delivered. Shape: 147 gaps all tracker-anchored;
+four recon pulls home; answer model hardened to Sonnet-5. Board regenerated
+whole (17+1 edits over run-32 file); roster vs golden baseline unchanged.
