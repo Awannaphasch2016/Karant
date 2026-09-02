@@ -77,6 +77,19 @@ export function gaps() {
 const RECORD_ABOUT_A_GAP =
   /^\s*(CLOSES|CLOSED|ANSWERS|SUPERSEDES|Supersedes|PARTIAL|closes|answers|partial)\b[^.]{0,40}?g-\d{8}-[0-9a-f]{6}/;
 
+/*
+  AND AN ANCHORING RECORD IS NOT A GAP EITHER. Found 2026-09-02, the day the
+  consolidation ran: eight "ANCHORED in Nordize/karant#NN" records — the lines
+  that made 146 open gaps tracker-durable — each counted as a NEW open gap,
+  lengthening the lane by exactly the act of consolidating it. Same defect as
+  the closure records, new verb. Anchoring does NOT close the gaps it names
+  (they stay open until closed in the ledger), so ANCHORED must never join the
+  closure verb list above openGaps — it is a reading rule only. The pattern is
+  anchored at the start and requires the tracker reference, so a real gap that
+  merely mentions anchoring mid-sentence stays counted.
+*/
+const ANCHORING_RECORD = /^\s*ANCHORED\b[^.]{0,60}?Nordize\/karant#\d/;
+
 export function openGaps(rows) {
   const closed = new Set();
   for (const r of rows) {
@@ -85,9 +98,10 @@ export function openGaps(rows) {
       for (const m of t.matchAll(/g-\d{8}-[0-9a-f]{6}/g)) closed.add(m[0]);
     }
   }
-  return rows.filter(
-    (r) => !closed.has(r.id) && !RECORD_ABOUT_A_GAP.test(String(r.text ?? "")),
-  );
+  return rows.filter((r) => {
+    const t = String(r.text ?? "");
+    return !closed.has(r.id) && !RECORD_ABOUT_A_GAP.test(t) && !ANCHORING_RECORD.test(t);
+  });
 }
 
 /*
@@ -135,10 +149,24 @@ function selftest() {
     // Ordinary gaps, no id at all.
     ["the flagship /ask path is still unmetered — zero hits for spend_gate", false],
     ["a performer of a station may not also be accountable for a decision there", false],
+    // Anchoring records (2026-09-02): the consolidation line is a record, and a
+    // gap that merely mentions being anchored mid-sentence is still a gap.
+    [
+      "ANCHORED in Nordize/karant#108: spend-gate correctness — gap ids g-20260831-ea614d now tracker-durable; ledger remains source of record",
+      true,
+    ],
+    [
+      "ANCHORED by comment in existing issues Nordize/karant#93 #94 — 55 open gaps listed under their existing anchors",
+      true,
+    ],
+    [
+      "nothing re-checks that a gap anchored in Nordize/karant#107 is still open when the issue closes",
+      false,
+    ],
   ];
   let bad = 0;
   for (const [text, expected] of cases) {
-    const got = RECORD_ABOUT_A_GAP.test(text);
+    const got = RECORD_ABOUT_A_GAP.test(text) || ANCHORING_RECORD.test(text);
     if (got !== expected) {
       bad++;
       console.error(
