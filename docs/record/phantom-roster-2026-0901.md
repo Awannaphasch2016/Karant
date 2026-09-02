@@ -16,6 +16,7 @@ default, sponsor-overridable.
 | P'Jojo | jojo@phantom.karant.invalid | wewebplus | senior |
 | P'Kob | kob@phantom.karant.invalid | yuanta | manager |
 | P'Top | top@phantom.karant.invalid | yuanta | senior |
+| Pico | pico@phantom.karant.invalid | yuanta | **admin** (sponsor's word, 2026-09-02; id f1…07) |
 
 `.invalid` is the reserved TLD that can never resolve or receive mail — a
 phantom address that cannot accidentally become an outreach.
