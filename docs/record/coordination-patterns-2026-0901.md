@@ -131,11 +131,15 @@ separation of duties applied to *sentences*.
 ## 3 · Dual authorization — the four-eyes principle
 
 **Source tradition.** Banking and payments control. The "four-eyes principle"
-(Vier-Augen-Prinzip), long standard in German banking supervision and in the
-Basel Committee's operational-risk guidance: certain transactions require two
-authorized individuals to approve independently before execution. Related to,
-but narrower than, separation of duties — here both parties hold the SAME
-power and both must exercise it.
+(Vier-Augen-Prinzip) as a *named* rule traces to German banking law and its EU
+descendant — the KWG's dual-management requirement, carried into the EU Capital
+Requirements Directive: certain transactions require two authorized individuals
+to approve independently before execution. The Basel Committee's
+operational-risk guidance (BCBS 96, 2003; BCBS 195, 2011) supplies only the
+broader segregation-of-duties principle, not the named four-eyes rule —
+attributing the rule to Basel conflates the two (citation tightened 2026-09-03
+per the literature audit). Related to, but narrower than, separation of duties
+— here both parties hold the SAME power and both must exercise it.
 
 **Check-and-balance encoded.** A single point of judgment failure cannot
 commit the org; the second signature is a redundant, independent check on the
@@ -211,14 +215,22 @@ done honestly ("every message there is a defect found, never a verdict").
 
 ## 5 · Consensus and equal-weight voting
 
-**Source tradition.** Two citable strands. Consensus decision-making as
-practiced by the Religious Society of Friends (Quaker business method): the
-group labors until "the sense of the meeting" is reached; no vote, and a
-single weighty objection can hold the decision. Equal-weight voting's formal
-warrant is Condorcet's jury theorem (*Essai sur l'application de l'analyse à
-la probabilité des décisions rendues à la pluralité des voix*, 1785): if each
-voter is independently more likely right than wrong, majority accuracy rises
-toward certainty as voters are added.
+**Source tradition.** Two citable strands — and they back DIFFERENT halves of
+this pattern's name, which the first version of this file conflated (corrected
+2026-09-03 per the literature audit). Consensus decision-making as practiced by
+the Religious Society of Friends (Quaker business method): the group labors
+until "the sense of the meeting" is reached; explicitly a NON-voting
+discernment process that rejects majority voting — it backs the *consensus*
+strand only and cannot be cited for equal-weight voting. Equal-weight voting's
+formal warrant is Condorcet's jury theorem (*Essai sur l'application de
+l'analyse à la probabilité des décisions rendues à la pluralité des voix*,
+1785): if each voter is independently more likely right than wrong, majority
+accuracy rises toward certainty as voters are added. The agent-side evidence
+for the voting strand is self-consistency (Wang et al., "Self-Consistency
+Improves Chain-of-Thought Reasoning," arXiv:2203.11171, 2022) — majority
+voting over sampled reasoning paths works, but LLM errors are strongly
+correlated, so it hits an error floor rather than driving error to zero:
+Condorcet's independence premise failing empirically.
 
 **Check-and-balance encoded.** No single member's judgment — including the
 convener's — can commit the group; power is distributed across all members
@@ -414,8 +426,9 @@ draws between ABSENT ("not yet decided") and explicit `human_gate` ("CHOSEN")
 is what keeps this auditable.
 
 **Use when.** Every standing unit, as the substrate the other patterns are
-declared in — the other eight patterns in this catalog all compile down to
-some arrangement of `parties`, `authority`, `performers`, and `independentOf`.
+declared in — the other eleven patterns in this catalog all compile down to
+some arrangement of `parties`, `authority`, `performers`, and `independentOf`
+(the count read "eight" until 2026-09-03; patterns 10–12 arrived after).
 
 ---
 
@@ -501,3 +514,96 @@ builder's own judgment.
 
 **Use when:** the unknown is scoped enough to brief, the main lane has its
 own obligations, and the answer could change course — i.e., most real work.
+
+## 11 · Multiagent debate *(added 2026-09-03 after the literature audit; Anak approved)*
+
+**Source tradition.** Du, Li, Torralba, Tenenbaum, Mordatch, "Improving
+Factuality and Reasoning in Language Models through Multiagent Debate,"
+arXiv:2305.14325 (2023; ICML 2024). Unusually for this catalog, the
+crystallization IS the agent paper — the mechanism has argumentation-theory
+pedigree, but its citable form was written for language models: "multiple
+language model instances propose and debate their individual responses and
+reasoning processes over multiple rounds to arrive at a common final answer."
+
+**Check-and-balance encoded.** Mutual revision under scrutiny: every
+participant's answer is exposed to every other participant's full reasoning,
+and every participant must revise (or defend) over rounds. No answer survives
+unexamined, including the eventual winner's. This is what distinguishes it
+from the catalog's neighbours: peer review (pattern 4) is *asymmetric* — a
+reviewer judges an author's artifact and the roles do not swap; consensus
+voting (pattern 5) is *independent aggregation* — votes are cast without
+cross-influence and then tallied. Debate is *symmetric, iterative,
+convergent*: the cross-influence is the mechanism, not the contamination.
+
+**Constraint check.** The agent evidence is direct and from the source paper:
+debate "significantly enhances mathematical and strategic reasoning" and
+"improves the factual validity… reducing fallacious answers and
+hallucinations." But the catalog's standing constraint bites here exactly as
+the 2026-09-03 audit's cross-cutting finding states: same-model debaters share
+blind spots, so a debate among N copies of one model can converge on the
+shared error as fluently as on the truth — convergence is then the one lens
+agreeing with itself at length, and the rounds add confidence without adding
+independence. Human debate assumed the debaters brought different knowledge
+and different stakes; agent debate must MANUFACTURE that difference or it is
+theater with turn-taking.
+
+**Adapted form.** Use debate as a *draft-improvement* procedure, never as a
+decision procedure — the same boundary pattern 5 draws for voting. Force
+heterogeneity where it matters (different models, or at minimum different
+declared lenses and context diets), surface the final-round DISAGREEMENT to
+the accountable human rather than reporting only the converged answer, and
+never let "the debate converged" stand as verification — convergence across
+one model is the noise-in-a-robe failure from pattern 5, iterated. In DSL
+terms the debating panel is `consulted`; `authority` is untouched.
+
+**Use when.** Reasoning-heavy drafts where the first answer is likely wrong in
+a way a second reading can catch: derivations, estimates, plan critiques —
+upstream of, not instead of, a human gate.
+
+## 12 · SOP-structured assembly line *(added 2026-09-03 after the literature audit; Anak approved)*
+
+**Source tradition.** Sirui Hong et al., "MetaGPT: Meta Programming for a
+Multi-Agent Collaborative Framework," arXiv:2308.00352 (ICLR 2024, Oral):
+"MetaGPT encodes Standardized Operating Procedures (SOPs) into prompt
+sequences… allowing agents… to verify intermediate results and reduce errors,"
+on "an assembly line paradigm." The SOP itself is a heavily established
+operations/quality construct (ISO, manufacturing practice); MetaGPT
+crystallizes porting it into agent teams. Corroborating family evidence:
+ChatDev (Qian et al., 2023).
+
+**Check-and-balance encoded.** Error containment at each staged handoff: the
+sequence of operations and the SCHEMA of the artifact passed between stations
+are fixed in advance, and each stage's output is verified before the next
+stage consumes it — a defect is caught at the station that made it, not three
+stations downstream wearing the later stations' work. Distinct from RACI
+(pattern 9), which is a static *responsibility* matrix (who owns what); SOP
+fixes the orthogonal axis of *sequence and handoff shape*. Distinct from
+dispatch-and-continue (pattern 10): sequential staged handoff, not concurrent
+lanes with a homecoming.
+
+**Constraint check.** Agent evidence from the source paper: with GPT-4,
+Pass@1 of 85.9% on HumanEval and 87.7% on MBPP, ahead of GPT-4 alone and
+prior code LLMs. The tradition assumed workers deviate from procedure
+(fatigue, shortcuts, judgment calls), so the SOP's value was compliance;
+agents follow an encoded sequence natively, so that half is free — but the
+audit's cross-cutting correlation finding lands on the VERIFY half: a station
+verifying the previous station's artifact on the same model shares its blind
+spots, so inter-station verification must be grounded in the artifact itself
+(files read, commands run — the `buildability.ts` discipline: findings, never
+verdicts) rather than in a same-model reading that will miss what the writer
+missed.
+
+**Adapted form.** Karant already embodies this pattern — the addition NAMES
+what the product practices rather than proposing anything new. Factory V2's
+eleven-station line (FACTORY.md §17; `src/lib/factory/v2-model.ts`) is an
+SOP-structured assembly line by construction: fixed station sequence, typed
+artifacts between stations, stops where a person rules, and station checks
+that read files rather than trusting the upstream station's account of
+itself. The adaptation the literature owes US here is thin; what the catalog
+gains is the citation-grade name and the evidence that the shape measurably
+outperforms a single agent doing everything in one breath.
+
+**Use when.** Repeatable multi-stage production where the handoff artifact can
+be schematized and each stage's output can be checked against the artifact
+itself: document lines, code-generation lines, ingest pipelines. Repo
+instance: the eleven stations, walkable at `src/app/(app)/factory-v2/`.

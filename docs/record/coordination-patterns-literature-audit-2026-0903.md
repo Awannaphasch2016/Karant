@@ -331,3 +331,9 @@ untrue is a source misquoted or a verdict misjudged, not the repo moving. Nothin
 here is adopted: the catalog file is unchanged, and every promotion, correction
 (the Quaker miscite, the four-eyes citation tightening, the four shortlist
 additions) is the sponsor's gate to rule on.*
+
+**Applied 2026-09-03 (Anak approved):** four changes landed in the catalog — the
+Quaker miscite corrected (pattern 5, Condorcet + self-consistency kept), the
+four-eyes citation tightened to KWG/EU CRD vs Basel (pattern 3), and S1
+(Multiagent debate) and S4 (SOP assembly line) added as patterns 11 and 12 with
+the same-model-correlation caveat; S2 (Contract Net) and S3 (blackboard) held.
