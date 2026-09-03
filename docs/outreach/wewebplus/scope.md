@@ -37,6 +37,10 @@ not; where we could not see the exact clause text, that is said so.
   wording is not yet confirmed.
 - ห้ามสร้างข้อผูกพันที่ ToR ไม่ได้ระบุ — A requirement with no ToR quote behind it
   is an assumption, and it is labelled as one.
+- **เรื่องเลขหัวข้อ / On numbering.** เลข **๑.๑–๒.๒ (§1.1–§2.2)** คือเลขข้อของ
+  **ToR**; ส่วน §0/§1/§3–§6 คือหัวข้อของ**เอกสารฉบับนี้เอง** — คนละระบบเลข.
+  §1.1–§2.2 (ToR clause numbers) live under this document's section "๒ / Scope";
+  do not confuse "§1.5" (a ToR subsystem) with this document's "§1 Objective".
 
 ---
 
@@ -237,8 +241,10 @@ client's live data** from what **needs their data, confirmation, or UAT**.
 ### เฟส A — ร่างได้ทันที / Draftable now (mock data, no client dependency)
 - โครง UI ระบบแสดงผล ๑.๕: แดชบอร์ด real-time, กราฟเส้น/ตาราง/แผนที่, การปรับแต่งหน้าจอ,
   มุมมองพยากรณ์ — ด้วย **ข้อมูล mock** (อุณหภูมิน้ำ + ดัชนีสะสมความร้อน). Stack: Next.js +
-  Tailwind. *(มีต้นแบบ prototype แล้ว)*
-  Display-subsystem (§1.5) UI on mock data — a working prototype already exists.
+  Tailwind. *(มีต้นแบบเชิงภาพแล้ว — ข้อมูล mock, ยังไม่ใช่ระบบที่รันจริง)*
+  Display-subsystem (§1.5) UI on mock data — **an AI-drafted visual prototype
+  has been produced** to show the target. It is a mockup (mock data, not run,
+  not tested), a picture of the display system — **not a running system.**
 - ฟังก์ชันส่งออก ๑.๖ (.docx/.xlsx/.pdf) จากข้อมูลตัวอย่าง.
   Export functions (§1.6) driven by sample data.
 - เอกสารออกแบบสถาปัตยกรรม ๒.๑ (ฉบับร่างเพื่อทบทวน).
@@ -271,8 +277,9 @@ client's live data** from what **needs their data, confirmation, or UAT**.
 ## ๖. สิ่งที่ทีมจะได้รับไปทำงานต่อ / What the team receives
 
 1. เอกสารขอบเขตนี้ (ฉบับร่างเพื่อพิจารณา) — this scope proposal.
-2. ต้นแบบระบบแสดงผล ๑.๕ บน Next.js + Tailwind พร้อมข้อมูล mock — the §1.5 display
-   prototype (mock data).
+2. ต้นแบบ **เชิงภาพ** ของระบบแสดงผล ๑.๕ (Next.js + Tailwind, ข้อมูล mock) — a
+   **visual** §1.5 display prototype (mock data, AI-drafted; a picture of the
+   target, not a running system).
 3. รายการคำถาม Q1–Q9 เพื่อส่งกลับลูกค้า — the Q1–Q9 list to take back to the client.
 
 **ขั้นถัดไป / Next step:** ทีม Wewebplus ทบทวนข้อ ⚑ ทั้งหมด, แก้ส่วนที่อ่าน ToR คลาด,
