@@ -41,6 +41,7 @@ rather than resolved quietly.
 | [asks-on-you.md](asks-on-you.md) | Every reply ends with a structured ask block or the words "no asks on you"; the Move Board carries the open asks as a standing strip |
 | [demo-access.md](demo-access.md) | Demos on a Codespace are reached through the forwarded localhost URL (`npm run dev`), never Vercel; the port-public and Server-Actions-origin conditions that make an outsider's login work |
 | [deliverable-format.md](deliverable-format.md) | Client deliverables are produced as HTML (inspectable, controllable, render-checkable), never authored as PDF; PDF/DOCX/XLSX is a downstream conversion on request |
+| [agent-sender-identity.md](agent-sender-identity.md) | Outward messages are sent by the agent IN Anak's name, never as Anak — recipients always know which words are the AI's; pairs with the permanent per-send gate |
 
 ## Changing one
 
