@@ -155,7 +155,7 @@ const CLAIMED: { href: string; test: RegExp }[] = [
     these routes under /projects/[id]; the 2026-08-23 lesson (a lit link must
     not lie) is preserved by lighting the truthful ancestor, not a sibling.
   */
-  { href: "/projects", test: /^\/(factory|factory-v2|chains|agents|upload|asks)(\/|$)/ },
+  { href: "/projects", test: /^\/(factory|factory-v2|chains|agents|upload|asks|pane)(\/|$)/ },
 ];
 
 /**
