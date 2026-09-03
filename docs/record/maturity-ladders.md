@@ -58,6 +58,20 @@ both are unearned-climb guards already in CLAUDE.md.)
   longer needed access and Anak had it revoked — rather than keep relying on the
   read-only rule.
 - **proof-to-enter** — the test the rung below must pass to earn this one.
+- **artifact scope** *(fifth field, added 2026-09-04 — proposed by the
+  racing-Nordize seat, approved by Anak)* — what the rung's own records,
+  registries, and rules **survive**, and **who can reach them**, with the rule
+  **scope ≥ reach**: a governance artifact must be reachable at least as widely
+  as the population it governs. The first four fields look *outbound* (what a
+  mistake damages); this one looks *inbound* at the rung's own substrate — the
+  failure class the anatomy could not previously see. Founding instances: the
+  multi-seat harness governing a would-be multi-machine population from one
+  codespace's disk (registry/hook/protocol in a gitignored local file); the
+  `settings.local.json` loss that silently unregistered the Stop-hook; three
+  same-day "process died with the session" failures (dev server ×2, MCP
+  endpoint) — all scope &lt; reach. Scope taxonomy for the field's vocabulary:
+  **session → process → checkout → OS-user → codespace → git-branch →
+  account**. This gives the config-scope gap its framework home.
 
 ## Early-detection signals (how the agent spots a ladder before it's named)
 
@@ -79,7 +93,7 @@ both are unearned-climb guards already in CLAUDE.md.)
 1. **Detect** — sweep events / outputs / conversation for the signals above and
    name a candidate ladder.
 2. **Name the rungs** — enumerate them with the rung anatomy (reach, blast
-   radius, guardrail, teardown, proof-to-enter).
+   radius, guardrail, teardown, proof-to-enter, artifact scope).
 3. **Locate** — which rung is each thing at now, and **does it have the proof**
    for that rung?
 4. **Flag unearned climbs** — anything at rung N without proof of N-1.
