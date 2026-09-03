@@ -127,3 +127,37 @@ both are unearned-climb guards already in CLAUDE.md.)
 ⚠ AI draft · framework synthesised with Anak, not a running system.
 The maturity-ladder agent is not built; this is its foundation.
 ```
+
+## Backfill pass — artifact-scope applied to the existing corpus (2026-09-04)
+
+*When the anatomy gained its fifth field, every corpus ladder was re-read
+against it. "Unchanged" is a **checked verdict**, not an omission (absent ≠
+zero). One line each:*
+
+- **Workflow harvesting (#103)** — unchanged: records live at repo/account
+  scope, already ≥ its population.
+- **Decision surface → MCP-UI** — **relevant, already bitten**: the endpoint
+  artifact sat at process scope for a phone-anytime population (died twice);
+  daemonized = one rung up, codespace scope still < the eventual population.
+- **KB as agent-memory** — **relevant as design input**: the store IS the
+  artifact; its scope must ≥ the project's population before rung 1 is built.
+- **Live-repo testing** — unchanged: teardown-centric; the clone artifact's
+  scope is deliberately narrow.
+- **Cloud-scheduler for cadences** — **the field is its essence**: the ladder
+  was always session→cloud scope; now expressible in anatomy terms.
+- **Reach-out** — **relevant**: click-log lived at session-scratchpad scope
+  while future senders/recipients span accounts (scope < reach today, known).
+- **Codespace-as-remote** — **the field is its essence** (the scope taxonomy
+  is this ladder's spine).
+- **DSL delegable** — mildly relevant: the declaration lives on an unmerged
+  branch (git-branch scope) while governing runs on karant-stage; resolves at
+  merge.
+- **Exception-knowledge (tool×usage×env)** — **relevant**: the store must
+  reach every future session or the knowledge re-dies; repo/memory scope
+  required.
+- **Config-scope management** — **absorbed**: this gap was the field's
+  founding instance; the field is now its framework home.
+
+*Verdict shape confirmed: 4 unchanged/mild · 5 relevant (2 of them the field's
+own essence) · 1 absorbed. A schema change to the theory obliges a checked
+pass over the corpus, never a silent assumption that old entries still hold.*
