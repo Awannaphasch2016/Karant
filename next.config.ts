@@ -99,6 +99,11 @@ const nextConfig: NextConfig = {
         ? {
             allowedOrigins: [
               "localhost:3000",
+              // The Codespaces proxy rewrites Origin to localhost:<forwarded port>;
+              // the dev server can run on 3001 when 3000 is taken (e.g. the Buzz
+              // relay), so both ports are allowed. Measured 2026-09-03: a 3001
+              // forward aborted sign-in with only :3000 present.
+              "localhost:3001",
               `*.${process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN ?? "app.github.dev"}`,
             ],
           }
