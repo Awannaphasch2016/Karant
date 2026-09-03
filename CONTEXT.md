@@ -398,6 +398,20 @@ _Provenance_: borrowed (motor racing/aviation), split applied by Anak
 2026-08-27
 _Avoid_: analytics dashboard (a dashboard conflates the two consumers)
 
+**The Garage**:
+The live-coding cohort session: invited people who already understand
+live-coding basics build alongside the agent, and each person's own workflow is
+**harvested** and built live into a capability they keep. It is a hands-on build
+space, not a lecture — the counterpart to the pit wall (where a race is *run*),
+the garage is where the car is *built and tuned*, together. Named 2026-09-03
+(Anak chose it over *Paddock* / *Build Jam*); it doubles as the public/marketing
+name for the cohort.
+_Provenance_: extended (motor racing — the garage as the team's hands-on build
+bay; sits in the same domain as car/seat/driver/pit-wall)
+_Realization_: milestone C1; `docs/outreach/cohort/` (session plan + marketing)
+_Avoid_: **workshop** (overloaded — a code workspace, and a training seminar);
+naming it a "class" or "course" (it is a build session, not instruction)
+
 **Glory sweep**:
 The deliberate batch-clearing of side quests from a position of surplus —
 work that scores **championship points, never race points**: it does not

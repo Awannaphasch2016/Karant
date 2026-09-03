@@ -1,4 +1,4 @@
-# First cohort session — live coding + workflow harvesting
+# The Garage — first cohort session (live coding + workflow harvesting)
 
 > ⚠ AI draft · not run · not tested · not reviewed
 > Karant reads documents and proposes approaches. It cannot execute code.
