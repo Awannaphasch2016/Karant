@@ -40,6 +40,7 @@ rather than resolved quietly.
 | [self-describing-references.md](self-describing-references.md) | Never make the reader resolve a reference — name options, spell out counts, and link anything that lives off the page |
 | [asks-on-you.md](asks-on-you.md) | Every reply ends with a structured ask block or the words "no asks on you"; the Move Board carries the open asks as a standing strip |
 | [demo-access.md](demo-access.md) | Demos on a Codespace are reached through the forwarded localhost URL (`npm run dev`), never Vercel; the port-public and Server-Actions-origin conditions that make an outsider's login work |
+| [deliverable-format.md](deliverable-format.md) | Client deliverables are produced as HTML (inspectable, controllable, render-checkable), never authored as PDF; PDF/DOCX/XLSX is a downstream conversion on request |
 
 ## Changing one
 
