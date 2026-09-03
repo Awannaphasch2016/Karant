@@ -1,6 +1,6 @@
 ---
 name: work-graph
-description: "Front door to the Nordize/karant issue graph. Use when the user pastes a brain-dump or asks to capture/file work (intake); asks what to work on or who is waiting on whom (frontier); asks what to do first under a spoken priority or deadline (lens — an ordered slice, optionally drawn as 🎯 quadrants, persisting nothing); or asks to refresh the shared 🧭 view (render). Plans before acting; writes only through an itemised human confirm."
+description: "Front door to the Nordize/karant issue graph. Use when the user pastes a brain-dump or asks to capture/file work (intake); asks what to work on or who is waiting on whom (frontier); asks what to do first under a spoken priority or deadline (lens — an ordered slice, optionally drawn as 🎯 quadrants, persisting nothing); asks to triage the whole backlog — gaps AND issues — into close/aligned/wait/unclear against a stated focus (triage); or asks to refresh the shared 🧭 view (render). Plans before acting; writes only through an itemised human confirm."
 ---
 
 # /work-graph
@@ -24,6 +24,14 @@ runs a tracker command or spells a label string itself.
      question, not a spoken priority → `sequence`. The two are distinct doors:
      `lens` orders a slice under priorities you speak; `sequence` derives the
      order from what waits on what, and always runs its census first.
+   - "triage the backlog / what can we close / what's done already / which of
+     these align with what we're focusing on / gap + backlog analysis" —
+     BUCKETING the whole graph (gaps AND issues) against the current focus is
+     the question → `triage`. Distinct from its neighbours: `frontier` answers
+     "who's waiting / am I blocking" on the tracker alone; `sequence` derives a
+     dependency ORDER; `triage` sorts everything into close · aligned · wait ·
+     unclear against a stated focus, and spans BOTH the gap ledger and the
+     tracker.
    - nothing detected + declarative content → assume `intake`; nothing
      detected + a question → ask the user, in one line, which mode they meant.
 2. **Close** over the rules: any write-mode in the plan appends `render` last —
@@ -44,6 +52,7 @@ any mode has run.
 | `render` | built — runs last in any writing plan | [render.md](render.md) |
 | `lens` | built — read-only; priorities in as ARGUMENTS, ordered slice out, persists nothing (#48, reframed 2026-08-26) | [lens.md](lens.md) |
 | `sequence` | built 2026-08-30 — read-only; a gap census, its dependency graph, a ToC order with the knots' cuts named, and (2026-08-31) the **lanes** that order permits, with width kept distinct from capacity | [sequence.md](sequence.md) |
+| `triage` | built 2026-09-03 — read-only; buckets the WHOLE graph (gap ledger + tracker) into close · aligned · wait · unclear against a stated focus; proposes closures through the confirm gate, closes nothing itself | [triage.md](triage.md) |
 | `sweep` | **outside v1** by decision (2026-08-13); proposed as Nordize/karant#57, build undecided | — |
 
 ## Not this skill's job
