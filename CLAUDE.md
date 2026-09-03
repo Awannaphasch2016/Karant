@@ -97,9 +97,13 @@ src/lib/answer/answer.ts               the three states, in order: gate → retr
 src/lib/answer/cite.ts                 five drop reasons; an unresolvable citation is never rendered
 src/lib/answer/retrieve.ts             maps chunk_id → id EXPLICITLY. Never cast the rows
 src/lib/answer/doc-style.ts            ONE stylesheet for every generated document
-mcp/index.mjs                          MCP server, 11 tools + 6 PROMPTS. Tools are
+mcp/index.mjs                          MCP server, 12 tools + 6 PROMPTS. Tools are
                                        READ-ONLY on purpose: no tool may open a gate,
-                                       and no prompt may ask for one either
+                                       and no prompt may ask for one either. The 12th
+                                       (list_pending_decisions) is the DECISION
+                                       SURFACE's read half; the answer half is a
+                                       posture change awaiting a ruling —
+                                       docs/spec/MCP-ANSWER-SURFACE.md
 src/lib/supabase/database.types.ts     GENERATED — npm run db:types, never by hand
 src/lib/i18n/                          config · dictionary (server) · provider (client)
 src/messages/en.json · th.json         EVERY user-facing string. Nothing in a component

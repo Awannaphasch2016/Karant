@@ -1352,7 +1352,8 @@
       "listRuns": "What is on the factory floor, and which gate each run waits at.",
       "listRequirements": "Clause to requirement to test, for one run, with every quote verbatim.",
       "getTestResults": "Which tests have actually run, and which machine reported each verdict.",
-      "findPrecedent": "Whether the team already decided this, and the reason they gave."
+      "findPrecedent": "Whether the team already decided this, and the reason they gave.",
+      "listPendingDecisions": "What is waiting on you — open asks, since when, and where in Karant to answer. It cannot answer for you."
     },
     "create": {
       "heading": "New connection",

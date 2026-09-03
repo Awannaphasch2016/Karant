@@ -287,7 +287,15 @@ try {
     "karant_get_test_results",
     "karant_find_precedent",
   ];
-  const EXPECTED = [...S6_SEVEN, ...FACTORY_FOUR];
+  /*
+    The decision surface — SPIKE, branch change/mcp-asks-surface, 2026-09-03.
+    READ-ONLY like everything else: it lists open asks and where to answer
+    them in Karant. The ANSWER half is deliberately absent — see
+    docs/spec/MCP-ANSWER-SURFACE.md — and `karant_answer_ask` is asserted
+    forbidden below so adding it becomes an argued decision, not a slipped line.
+  */
+  const ATTENTION_ONE = ["karant_list_pending_decisions"];
+  const EXPECTED = [...S6_SEVEN, ...FACTORY_FOUR, ...ATTENTION_ONE];
 
   const listed = await rpc("tools/list");
   const tools = ((listed.result as { tools?: { name: string }[] })?.tools ?? []).map((t) => t.name);
@@ -312,7 +320,13 @@ try {
     `karant_open_gate` is asserted rather than assumed. Adding either is a
     design decision, and this is where it gets argued.
   */
-  const FORBIDDEN = ["karant_start_run", "karant_open_gate", "karant_advance_gate", "karant_dispatch"];
+  const FORBIDDEN = [
+    "karant_start_run", "karant_open_gate", "karant_advance_gate", "karant_dispatch",
+    /* The ANSWER half of the decision surface. An MCP tool that resolved an
+       ask would clear the human-in-the-loop boundary from inside a chat
+       window — a posture change awaiting a ruling, not a feature to slip in. */
+    "karant_answer_ask", "karant_approve", "karant_decide",
+  ];
   const present = FORBIDDEN.filter((t) => tools.includes(t));
   check("no tool can start a run or open a gate",
     present.length === 0,
@@ -477,6 +491,7 @@ try {
       return one that does.
     */
     ["karant_get_document", { document_id: documentId }],
+    ["karant_list_pending_decisions", {}],
   ] as const;
 
   const results: { name: string; reached: boolean; correct: boolean; detail: string }[] = [];
@@ -490,9 +505,9 @@ try {
   }
 
   check(
-    "all six read-only tools were REACHED over the wire",
+    `all ${results.length} read-only tools were REACHED over the wire`,
     results.every((r) => r.reached),
-    results.filter((r) => !r.reached).map((r) => r.name).join(", ") || "six of six",
+    results.filter((r) => !r.reached).map((r) => r.name).join(", ") || `${results.length} of ${results.length}`,
   );
 
   for (const r of results) {

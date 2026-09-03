@@ -67,6 +67,7 @@ const TOOLS = [
   { key: "listRequirements", name: "karant_list_requirements" },
   { key: "getTestResults", name: "karant_get_test_results" },
   { key: "findPrecedent", name: "karant_find_precedent" },
+  { key: "listPendingDecisions", name: "karant_list_pending_decisions" },
 ] as const;
 
 /** Where the reader's own answer is remembered. Per browser, never sent. */

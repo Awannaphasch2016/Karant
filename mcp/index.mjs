@@ -1163,6 +1163,117 @@ server.registerTool(
   },
 )
 
+// --- the decision surface --------------------------------------------------
+//
+// SPIKE (2026-09-03, branch change/mcp-asks-surface) — DRAFTED, NOT REVIEWED.
+//
+// The READ half only. This tool reports what is waiting on the caller and
+// where to go to answer it. It cannot answer, approve, or decide anything —
+// that would be a posture change to the read-only doctrine above, and it is
+// laid out for a ruling in docs/spec/MCP-ANSWER-SURFACE.md rather than built.
+//
+// SCOPE, stated so nobody mistakes this for attention.ts: the ONE definition
+// of "waiting on you" is `src/lib/workflow/attention.ts`, which derives three
+// waiting reasons — ask, gate, decision. The last two need the station/decision
+// vocabulary in `src/lib/factory/v2-model.ts`, TypeScript this plain-Node
+// server cannot import, and a copy here would drift (a CHECK constraint with
+// no prose behind it, in reverse). So this tool reports the ASK reason —
+// the one attention.ts says "wins" because it is the one thing only a person
+// can clear — from the `asks` table directly, plus the runs sitting in
+// `blocked_ask`. Decision- and gate-waits are named as NOT COVERED in the
+// output, never silently omitted: an empty list that means "no asks" must not
+// read as "nothing is waiting".
+
+/*
+  The URL a person opens to answer. The MCP server has no idea where the web
+  app is deployed — Supabase's URL is not it — so the base is an optional env
+  var and the fallback is the app-relative path, labelled as such.
+*/
+const APP_BASE = (process.env.KARANT_APP_URL ?? '').trim().replace(/\/$/, '')
+const appUrl = (path) => (APP_BASE ? `${APP_BASE}${path}` : `${path}  (path in Karant — set KARANT_APP_URL for a full link)`)
+
+server.registerTool(
+  'karant_list_pending_decisions',
+  {
+    title: 'What is waiting on you',
+    description:
+      'List the open asks — questions a running workflow stopped to put to a person — ' +
+      'visible to this user: what each run is asking, why it stopped, since when, the ' +
+      'deadline it expires at, and the URL in Karant where a person answers it. ' +
+      'THIS TOOL CANNOT ANSWER AN ASK, and no tool here can: an ask is cleared by a ' +
+      'person in Karant, on purpose. When the user asks "what is waiting on me", call ' +
+      'this; when they want to answer one, give them the URL. An empty result means no ' +
+      'OPEN ASKS — a run can also wait at a gate or a station decision, which this ' +
+      'tool does not see; the workflow pages in Karant show those.',
+    inputSchema: {},
+  },
+  async () => {
+    /*
+      RLS scopes this to the caller's org (`sel on asks … is_org_member`), and
+      `karant_whoami` reports whether they may ANSWER (`can_answer_asks`) —
+      seeing an ask and being permitted to answer it are different facts, and
+      this tool reports the first without implying the second.
+    */
+    const { data: asks, error } = await db
+      .from('asks')
+      .select('id, run_id, project_id, reason, decision_point, headline, options, recommended_option_id, deadline, created_at')
+      .eq('state', 'open')
+      .order('created_at', { ascending: true }) // waiting longest first
+      .limit(40)
+    if (error) return fail(`Query failed: ${error.message}`)
+
+    if (!asks?.length) {
+      return text(
+        'No open asks. That means no run has a QUESTION waiting on a person — a run can ' +
+        'still be waiting at a gate or a station decision, which this tool does not see. ' +
+        'karant_list_runs shows what is live; the workflow pages in Karant show where ' +
+        'each run actually stands.',
+      )
+    }
+
+    /* Names for the ids, so the reader is not handed bare UUIDs. Both reads
+       are best-effort: an ask whose run or project cannot be resolved still
+       lists, with the id, rather than being dropped. */
+    const runIds = [...new Set(asks.map((a) => a.run_id))]
+    const projIds = [...new Set(asks.map((a) => a.project_id))]
+    const [{ data: runs }, { data: projs }] = await Promise.all([
+      db.from('runs').select('id, workflow_row, output_name, status, prompt').in('id', runIds),
+      db.from('projects').select('id, name').in('id', projIds),
+    ])
+    const runOf = new Map((runs ?? []).map((r) => [r.id, r]))
+    const projOf = new Map((projs ?? []).map((p) => [p.id, p]))
+
+    const blocks = asks.map((a) => {
+      const r = runOf.get(a.run_id)
+      const p = projOf.get(a.project_id)
+      const opts = Array.isArray(a.options) ? a.options : []
+      const optLines = opts.map((o) => {
+        const id = o?.id ?? o?.option_id ?? '?'
+        const label = o?.label ?? o?.title ?? JSON.stringify(o).slice(0, 80)
+        const rec = a.recommended_option_id && id === a.recommended_option_id ? '  ← recommended' : ''
+        return `    · [${id}] ${nfc(String(label))}${rec}`
+      })
+      return (
+        `⏳ ${nfc(String(a.headline))}\n` +
+        `  project: ${p?.name ?? a.project_id}` +
+        ` · run: ${r?.output_name ?? r?.workflow_row ?? a.run_id}${r?.status ? ` (${r.status})` : ''}\n` +
+        `  reason: ${a.reason}` +
+        (a.decision_point ? ` · decision point: ${a.decision_point}` : '') + '\n' +
+        `  waiting since: ${a.created_at} · expires: ${a.deadline}` +
+        ' — on expiry the run is ABANDONED, never auto-answered\n' +
+        (optLines.length ? `  options:\n${optLines.join('\n')}\n` : '') +
+        `  answer it here: ${appUrl(`/projects/${a.project_id}/workflows/${a.run_id}`)}`
+      )
+    })
+
+    return text(
+      `${asks.length} open ask(s), waiting longest first. Each one has STOPPED its run ` +
+      `until a person answers in Karant — nothing here can answer for them.\n\n` +
+      blocks.join('\n\n'),
+    )
+  },
+)
+
 // ===========================================================================
 // PROMPTS
 // ===========================================================================
