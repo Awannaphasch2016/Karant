@@ -74,6 +74,17 @@ const httpServer = createServer(async (req, res) => {
       return
     }
 
+    /* A person checking the URL in a BROWSER lands here: GET, no session, no
+       SSE Accept. Answer a plain 200 so "is it up?" is answerable by eye —
+       an MCP client's GET carries Accept: text/event-stream and skips this. */
+    if (req.method === 'GET' && !sid && !String(req.headers.accept ?? '').includes('text/event-stream')) {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(
+        'Karant MCP endpoint (Streamable HTTP) is up.\n' +
+        'This URL is for an MCP client — add it as a custom connector, not a web page.\n',
+      )
+      return
+    }
+
     if (req.method === 'POST') {
       const body = await readBody(req)
       if (isInitializeRequest(body)) {
