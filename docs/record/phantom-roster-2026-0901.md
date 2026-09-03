@@ -76,3 +76,13 @@ self-test to Anak's own Gmail.
 
 P'Pilat's real email is not yet supplied (the calendar screenshot showed only
 P'Tar + P'Jo; the invite named "P'Tar, Jojo, Terng").
+
+**Identity correction + first direct reach-out (2026-09-03 ~22:45 BKK):**
+Anak confirmed **GitHub `k0b126` (the HFT repo author) = P'Kob** (Visarut
+"Quan" Pugdeepunt, Visarut.P@yuanta.co.th) — the earlier note "Pico ≠ P'Kob"
+was the agent's wrong inference; "Pico" as a separate person is now doubtful
+(treat k0b126/HFT work as P'Kob's unless Anak says otherwise). First
+agent-sent third-party email went to him (HFT issues reminder, Gmail id
+1a067fc32bd09ef0), under the per-send gate — Anak approved recipient+content
+explicitly. Click-tracking rung was proven the same evening (Anak's own click
+logged: anak-test-02, iPhone, 15:32Z).
