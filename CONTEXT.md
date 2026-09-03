@@ -412,6 +412,24 @@ _Realization_: milestone C1; `docs/outreach/cohort/` (session plan + marketing)
 _Avoid_: **workshop** (overloaded — a code workspace, and a training seminar);
 naming it a "class" or "course" (it is a build session, not instruction)
 
+**Pit board** (vs **tick**):
+A **human/world-activated** signal that changes what the agent does — fired by a
+person who can see the real world (the crew hold a board up to the driver as the
+car passes), at the moment the world is ready, NOT by a clock. Its pair is the
+**tick**: a clock-activated cadence (the 10/15-min wakeups). A pit board is
+raised by the human ("I'm about to leave — remind me of X") or, higher up the
+ladder, by an external world-signal (a location feed); the agent cannot know its
+moment on its own. Named 2026-09-03 (Anak chose it over *cue* to stay in the
+racing domain and keep the analogy leak low).
+_Provenance_: extended (motor racing — the pit board the crew signals the driver
+with; same domain as car/seat/driver/pit-wall/garage)
+_Realization_: the flag/leave-reminders (rung 0: human says the word → agent
+fires held reminders); rung 1 = a location signal fires it proactively. Gap
+holds the ladder.
+_Avoid_: **flag** (too crowded — flag=boolean/mark and flag=raise-an-issue in
+software); **cue** (borrows the theatre domain — a leak); **tick** is its
+opposite, not a synonym
+
 **Glory sweep**:
 The deliberate batch-clearing of side quests from a position of surplus —
 work that scores **championship points, never race points**: it does not
