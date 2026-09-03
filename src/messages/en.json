@@ -1037,6 +1037,20 @@
       "risk": "The risk needs a person"
     }
   },
+  "decisions": {
+    "title": "Your decisions",
+    "lede": "Every workflow in this company waiting on a person - what your clearance can clear, first.",
+    "noOrg": "You are not in an organisation yet.",
+    "loadFailed": "Could not load the decision inbox: {error}",
+    "yours": "Yours to decide",
+    "yoursEmpty": "Nothing is waiting on you.",
+    "others": "Needs higher clearance",
+    "othersLede": "Waiting on someone with more clearance than you have. You can see these; you cannot answer them.",
+    "count": "{count} waiting",
+    "needsRole": "needs {role} or above",
+    "by": "by {when}",
+    "open": "Open"
+  },
   "source": {
     "back": "← Back to the project",
     "unclassified": "Unclassified",
