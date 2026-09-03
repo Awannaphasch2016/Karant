@@ -74,10 +74,15 @@ const httpServer = createServer(async (req, res) => {
       return
     }
 
-    /* A person checking the URL in a BROWSER lands here: GET, no session, no
-       SSE Accept. Answer a plain 200 so "is it up?" is answerable by eye —
-       an MCP client's GET carries Accept: text/event-stream and skips this. */
-    if (req.method === 'GET' && !sid && !String(req.headers.accept ?? '').includes('text/event-stream')) {
+    /* A person checking the URL in a BROWSER lands here: GET, no session,
+       Accept says text/html and not SSE. Answer a plain 200 so "is it up?"
+       is answerable by eye. ONLY for browsers — the streamable-HTTP spec says
+       a GET MUST get an SSE stream or a 405, and claude.ai's add-connector
+       flow "checks the URL" programmatically; a 200 text page to that checker
+       is a spec violation that can fail the check. A non-browser GET falls
+       through to the transport, which answers per spec. */
+    const accept = String(req.headers.accept ?? '')
+    if (req.method === 'GET' && !sid && accept.includes('text/html') && !accept.includes('text/event-stream')) {
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end(
         'Karant MCP endpoint (Streamable HTTP) is up.\n' +
         'This URL is for an MCP client — add it as a custom connector, not a web page.\n',
