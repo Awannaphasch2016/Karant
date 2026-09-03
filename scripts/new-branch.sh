@@ -10,8 +10,11 @@
 # scripts/lineage.sh prints the tree and checks both against merge-base.
 #
 # THE SHAPE (2026-08-21, stated by Anak): TWO HOPS DEEP, WIDE AT THE LEAVES.
-#   develop › anak_dev › <stream>
-# Every stream is a sibling under anak_dev; none stacks on another. A stream
+#   develop › <person>_dev › <stream>
+# AMENDED 2026-09-04 (Anak's ruling, proposed from the Nordize seat): the hub
+# generalizes — every <person>_dev is a sibling under develop (anak_dev,
+# nordize_dev, …), and each person's streams are siblings under their own hub.
+# Every stream is a sibling under its person's hub; none stacks on another. A stream
 # that needs what another stream built waits for that stream to merge up, then
 # merge-parent brings it down — one hop. Stacking was how a six-deep chain grew
 # in one week, where a fix needed five merges to reach the leaf. The exception
@@ -23,10 +26,13 @@ name="${1:?usage: scripts/new-branch.sh <branch-name> [parent=anak_dev]}"
 parent="${2:-anak_dev}"
 case "$name" in
   proto/*) ;;                                     # ephemeral: any parent
-  anak_dev) [ "$parent" = develop ] || { echo "refusing: anak_dev's parent is develop" >&2; exit 1; } ;;
-  *) [ "$parent" = anak_dev ] || { echo "refusing: $name would be three hops deep (develop › anak_dev › $parent › $name)." >&2
-       echo "  The shape is two hops: streams are siblings under anak_dev. If you need what $parent built," >&2
-       echo "  merge $parent up first, then branch from anak_dev. Prototypes may stack: name it proto/$name" >&2; exit 1; } ;;
+  *_dev) [ "$parent" = develop ] || { echo "refusing: $name is a person hub — a hub's parent is develop (ruling 2026-09-04)" >&2; exit 1; } ;;
+  *) case "$parent" in
+       *_dev) ;;                                  # a stream hangs off its person's hub
+       *) echo "refusing: $name would be three hops deep (develop › <person>_dev › $parent › $name)." >&2
+          echo "  The shape is two hops: streams are siblings under their person's hub (anak_dev, nordize_dev, …)." >&2
+          echo "  If you need what $parent built, merge it up first, then branch from the hub. Prototypes may stack: name it proto/$name" >&2; exit 1 ;;
+     esac ;;
 esac
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   echo "refusing: uncommitted tracked changes — commit them, or move them by path" >&2; exit 1
