@@ -88,6 +88,23 @@ export type LineDecision = {
     same line. `authority` says how the accountable party exercises it.
   */
   parties?: DecisionParties;
+  /*
+    MAY this decision be satisfied without a live human press — i.e. by an
+    already-authorized actor (an agent, or a declared phantom seat) executing a
+    class a human declared delegable IN ADVANCE. Same shape as `authority`:
+    ABSENT means "not declared" and behaves as non-delegable (a human decides);
+    an explicit `false` means CHOSEN non-delegable, so "chosen" and "the only
+    thing expressible" stay distinguishable. Ruled by Anak 2026-09-03 as a
+    bottom-of-the-ladder CAPABILITY flag; the binding judgment it encodes is the
+    human's up-front declaration, never the executor's. Like `authority`, this
+    is a CLASSIFICATION and enforces nothing: run_gates (0047) still decides who
+    may open a gate, and a phantom clears it as a real login, not as the caged
+    machine. What auto-satisfaction MUST record — auto-satisfied via a delegable
+    declaration, who declared it, which seat executed — is the honesty spine and
+    lives in run_events, never as a human `answered_by`. See
+    docs/record/phantom-gate-authorization-2026-0903.md.
+  */
+  delegable?: boolean;
 };
 
 export type AuthorityPattern =
@@ -353,6 +370,24 @@ export function surfaces(lines: readonly DslLine[]): Map<string, JudgmentShape> 
   for (const l of lines) {
     for (const d of l.decisions) {
       if (d.surface) out.set(decisionPointId(l.id, d.id), d.surface);
+    }
+  }
+  return out;
+}
+
+/*
+  The delegability projection: decisionPointId → whether a human declared this
+  decision-class satisfiable without a live press. Like `authorities`/`surfaces`
+  it is projected, NOT emitted by compile(), so the WORKFLOW_TYPES parity holds
+  by construction. Only decisions that DECLARE delegable appear; an absent entry
+  is non-delegable (a human decides), exactly as an absent `authority` defaults
+  to human_gate. This map classifies; it never enforces — run_gates does.
+*/
+export function delegable(lines: readonly DslLine[]): Map<string, boolean> {
+  const out = new Map<string, boolean>();
+  for (const l of lines) {
+    for (const d of l.decisions) {
+      if (d.delegable !== undefined) out.set(decisionPointId(l.id, d.id), d.delegable);
     }
   }
   return out;

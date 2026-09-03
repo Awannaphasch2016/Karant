@@ -33,6 +33,7 @@ import {
   roles,
   performers,
   parties,
+  delegable,
   canBeFilledBy,
   type Role,
 } from "../src/lib/dsl/core.ts";
@@ -71,6 +72,30 @@ ok(`the ${DSL_LINES.length} shipped lines declare no roles yet — absent, not r
   }));
   assert.equal(JSON.stringify(compile(withRoles)), before);
   ok("a line that declares roles compiles to the SAME BYTES — the parity contract holds");
+}
+
+{
+  /* delegable is org-layer classification: declared, projected, NEVER emitted. */
+  const before = JSON.stringify(compile(DSL_LINES));
+  const withDelegable = DSL_LINES.map((l) => ({
+    ...l,
+    decisions: l.decisions.map((d, i) => (i === 0 ? { ...d, delegable: true } : d)),
+  }));
+  assert.equal(JSON.stringify(compile(withDelegable)), before);
+  ok("a line that declares `delegable` compiles to the SAME BYTES — parity holds");
+
+  const dl = line("deleg", {
+    stations: ["perceive", "decide"],
+    decisions: [
+      { id: "auto_ok", at: "decide", delegable: true },
+      { id: "must_ask", at: "decide", delegable: false },
+    ],
+  });
+  const m = delegable([dl]);
+  assert.equal(m.get("deleg.auto_ok"), true);
+  assert.equal(m.get("deleg.must_ask"), false);
+  assert.ok(!JSON.stringify(compile([dl])).includes("delegable"), "compile() leaked delegable");
+  ok("delegable() projects declared decisions (true/false), absent stays undeclared, compile() emits none");
 }
 
 /* ── the separation rule, both directions ────────────────────────────────── */
