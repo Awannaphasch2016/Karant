@@ -56,3 +56,23 @@ orgs` only the wewebplus org.
 
 The remaining step from the old plan — the Decision-Surface routing demo
 (CL-4) against these accounts — is still open.
+
+---
+
+## Real digital identities for reach-out (supplied by Anak 2026-09-03)
+
+These are REAL email addresses for the reach-out channel — distinct from the
+`.invalid` phantom LOGIN seats above (different use: emailing a person vs a
+Karant test login). Do NOT auto-replace the phantom login accounts with these.
+Sending to any of them is OUTWARD-FACING and stays behind the human consent
+gate (agent prepares → Anak says yes → send); the only send done so far is a
+self-test to Anak's own Gmail.
+
+| person | nickname | real email | org | note |
+|---|---|---|---|---|
+| P'Tar | Pita / Wata | wattar@wewebplus.com | wewebplus | board director |
+| P'Jo (Jojo) | Nattapon | natthapon.k@wewebplus.com | wewebplus | board director; created the recurring "WWP AI Enterprise (Onsite)" weekly Thu 10:00–11:00 Google Meet |
+| P'Kob | Quan / Visarut | Visarut.P@yuanta.co.th | yuanta | Visarut Pugdeepunt — **note only, ping NEXT time, do not send now** (Anak 2026-09-03) |
+
+P'Pilat's real email is not yet supplied (the calendar screenshot showed only
+P'Tar + P'Jo; the invite named "P'Tar, Jojo, Terng").
