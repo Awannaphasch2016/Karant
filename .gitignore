@@ -64,6 +64,8 @@ docs/diagrams/*.html
 # by the next build — track the source, never the built page.
 docs/outreach/**/*.html
 !docs/outreach/**/*.src.html
+# factory-tutorial.html is hand-authored — a self-contained tutorial, no .src, not built.
+!docs/outreach/wewebplus/factory-tutorial.html
 
 # Issue attachments: PNGs pasted into tracker threads. They belong to the issue,
 # not the repository — the uploader in #20 exists so they stop living on disk.

@@ -1,0 +1,268 @@
+<meta charset="utf-8">
+<title>Karant Software Factory — Tutorial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --ink:#0E1D21; --ink-2:#26383D; --muted:#5F7377; --line:#D6DEDE;
+    --ground:#F4F7F6; --card:#FFFFFF; --accent:#0C6B6D; --accent-dim:#E2EFEE;
+    --amber:#9A5B00; --amber-dim:#FBF0DC; --red:#9E362B; --red-dim:#FAE7E4;
+    --green:#2C6449; --green-dim:#E2F0E8;
+    --sans:"Sarabun","Leelawadee UI","Noto Sans Thai","Segoe UI",system-ui,sans-serif;
+    --mono:"IBM Plex Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink:#E8EFEE; --ink-2:#B9C9C8; --muted:#83999C; --line:#2A3B3E;
+      --ground:#0B1618; --card:#101F22; --accent:#4FBDB6; --accent-dim:#10312F;
+      --amber:#D99A3C; --amber-dim:#2E2312; --red:#E08277; --red-dim:#331915;
+      --green:#6FBF95; --green-dim:#12291F;
+    }
+  }
+  :root[data-theme="dark"]{--ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;--ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;--amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;--green:#6FBF95;--green-dim:#12291F;}
+
+  *{box-sizing:border-box;}
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.7;-webkit-font-smoothing:antialiased;margin:0;}
+  .wrap{max-width:1000px;margin:0 auto;padding:4rem 1.5rem 6rem;}
+
+  .mast{border-bottom:2px solid var(--ink);padding-bottom:1.5rem;margin-bottom:2.4rem;}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.9rem;}
+  h1{font-size:clamp(1.9rem,4.2vw,2.7rem);line-height:1.14;font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin:0 0 .6rem;}
+  h1 .en{display:block;font-size:.62em;color:var(--muted);font-weight:500;margin-top:.35rem;}
+  .sub{color:var(--ink-2);max-width:70ch;font-size:1rem;}
+  .sub .en{color:var(--muted);display:block;margin-top:.3rem;}
+
+  section{margin-top:3.4rem;}
+  h2{font-size:1.5rem;font-weight:700;letter-spacing:-.01em;padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.4rem;display:flex;align-items:baseline;gap:.75rem;text-wrap:balance;}
+  h2 .num{font-family:var(--mono);font-size:.78rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:.1rem .45rem;letter-spacing:.04em;flex:none;}
+  h2 .en{font-size:.62em;color:var(--muted);font-weight:500;}
+  .lede{color:var(--ink-2);max-width:74ch;margin:.9rem 0 1.6rem;}
+  .lede .en{color:var(--muted);display:block;margin-top:.3rem;}
+  h3{font-size:1.06rem;font-weight:700;margin:2rem 0 .8rem;letter-spacing:-.005em;}
+
+  code,.inline{font-family:var(--mono);font-size:.84em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.05em .35em;}
+
+  .steps{list-style:none;counter-reset:step;padding:0;margin:1.4rem 0;}
+  .steps>li{counter-increment:step;position:relative;padding:0 0 1.6rem 3.2rem;border-left:2px solid var(--line);margin-left:1.1rem;}
+  .steps>li:last-child{border-left-color:transparent;padding-bottom:0;}
+  .steps>li::before{content:counter(step);position:absolute;left:-1.15rem;top:-.15rem;width:2.2rem;height:2.2rem;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--mono);font-weight:500;font-size:.95rem;display:flex;align-items:center;justify-content:center;}
+  .steps h4{margin:.1rem 0 .5rem;font-size:1.05rem;font-weight:700;}
+  .steps h4 .en{color:var(--muted);font-weight:500;font-size:.82em;margin-left:.4rem;}
+  .steps p{margin:.4rem 0;color:var(--ink-2);}
+  .steps p .en{color:var(--muted);}
+  .shot{font-family:var(--mono);font-size:.76rem;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:4px;padding:.5rem .75rem;margin:.7rem 0;display:inline-block;}
+
+  .quote{border-left:3px solid var(--accent);background:var(--accent-dim);padding:.7rem 1rem;border-radius:0 4px 4px 0;margin:.9rem 0;font-size:.95rem;color:var(--ink);}
+  .quote .lbl{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);display:block;margin-bottom:.3rem;}
+
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:1.2rem 0;background:var(--card);}
+  table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:520px;}
+  th,td{text-align:left;padding:.58rem .8rem;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{font-size:.7rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:0;}
+  td .en{color:var(--muted);display:block;font-size:.9em;}
+  td.n{font-family:var(--mono);color:var(--accent);white-space:nowrap;font-size:.86rem;}
+  td.stop{font-family:var(--mono);font-size:.78rem;}
+
+  .note{margin:.7rem 0;padding:.55rem .75rem .55rem 2.1rem;border-radius:3px;font-size:.9rem;line-height:1.6;position:relative;}
+  .note::before{position:absolute;left:.7rem;top:.5rem;font-weight:700;}
+  .note.warn{background:var(--amber-dim);border-left:2px solid var(--amber);}
+  .note.warn::before{content:"!";color:var(--amber);}
+  .note.stop{background:var(--red-dim);border-left:2px solid var(--red);}
+  .note.stop::before{content:"\270B";color:var(--red);}
+  .note.ok{background:var(--green-dim);border-left:2px solid var(--green);}
+  .note.ok::before{content:"\2713";color:var(--green);}
+  .note b{font-weight:700;}
+
+  .banner{font-family:var(--mono);font-size:.8rem;line-height:1.55;background:var(--amber-dim);border:1px solid var(--amber);border-left:3px solid var(--amber);border-radius:4px;padding:.9rem 1.1rem;color:var(--ink);white-space:pre-wrap;margin:1.4rem 0 0;}
+
+  .fn{display:flex;gap:.7rem;align-items:baseline;padding:.5rem 0;border-bottom:1px solid var(--line);}
+  .fn:last-child{border-bottom:0;}
+  .fn .k{font-family:var(--mono);font-size:.8rem;color:#fff;background:var(--accent);border-radius:3px;padding:.1rem .5rem;flex:none;min-width:1.6rem;text-align:center;}
+  .fn .nm{font-weight:700;flex:none;min-width:9rem;}
+  .fn .nm .en{color:var(--muted);font-weight:500;font-size:.82em;display:block;}
+  .fn .d{color:var(--ink-2);font-size:.92rem;}
+
+  ul.tight{padding-left:1.15rem;}
+  ul.tight li{margin:.35rem 0;color:var(--ink-2);font-size:.95rem;}
+  strong{font-weight:700;color:var(--ink);}
+  hr.soft{border:0;border-top:1px solid var(--line);margin:3rem 0 0;}
+  .foot{color:var(--muted);font-size:.86rem;margin-top:1.4rem;}
+  a{color:var(--accent);}
+
+  @media print{
+    :root{--ground:#fff;--card:#fff;--ink:#000;--ink-2:#222;--muted:#555;--line:#bbb;}
+    .wrap{max-width:none;padding:0;}
+    .steps>li,.fn,.tw{break-inside:avoid;}
+    h2,h3{break-after:avoid;}
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="mast">
+    <div class="eyebrow">Karant · Software Factory · Wewebplus · P'Tar · P'Pilat · P'Jojo</div>
+    <h1>คู่มือใช้งาน Software Factory ของ Karant
+      <span class="en">The Karant Software Factory — a step-by-step tutorial</span></h1>
+    <p class="sub">คู่มือนี้พาคุณเดินตั้งแต่ล็อกอินจนได้ไฟล์ส่งมอบ ทำตามทีละขั้นได้เลยโดยไม่ต้องถามใคร. Factory คือเครื่องที่ให้ AI ทำงานพัฒนาซอฟต์แวร์ตาม “เส้นทางงาน” (workflow) แล้ว <strong>หยุดทุกจุดที่ต้องให้คนตัดสินใจ</strong>.
+      <span class="en">This guide walks you from sign-in to a downloadable deliverable, one step at a time, so no one has to ask how. The Factory runs an AI through a chosen workflow and <strong>stops at every point where a person must decide.</strong></span></p>
+    <div class="banner">⚠ AI drafts · not tested · not reviewed
+Each run says what was done for it. Open one to see whether Karant built anything
+for that run. Karant reads documents and proposes approaches; what it writes is a
+draft until a person runs, builds, tests and reviews it.</div>
+  </header>
+
+  <!-- ============ BEFORE YOU START ============ -->
+  <section>
+    <h2><span class="num">§0</span> ก่อนเริ่ม <span class="en">Before you start</span></h2>
+    <p class="lede">คุณต้องมี: บัญชีอีเมล + รหัสผ่านของ Karant, และลิงก์แอป (localhost หรือ URL ที่ทีมส่งให้). ทั้งหมดทำในเบราว์เซอร์ ไม่ต้องติดตั้งอะไร.
+      <span class="en">You need a Karant email + password and the app link (a localhost URL or the one the team shares). Everything happens in the browser — nothing to install.</span></p>
+    <div class="note warn"><b>เงินจริง / Real money.</b> การรัน 1 ครั้งใช้เงินจริง (โมเดล AI ผ่าน OpenRouter) และมีเพดานที่ <code>$25.00</code> ต่อรัน. เริ่มด้วยงานเล็กก่อน. <span class="en">One run spends real money and is capped at <code>$25.00</code>. Start with something small.</span></div>
+  </section>
+
+  <!-- ============ WALKTHROUGH ============ -->
+  <section>
+    <h2><span class="num">§1</span> เดินทีละขั้น <span class="en">The walkthrough, step by step</span></h2>
+    <p class="lede">ทำตามลำดับนี้. ตรงไหนมี <span class="shot" style="margin:0">[screenshot: …]</span> คือจุดที่ควรมีภาพหน้าจอประกอบ (ยังไม่ได้ใส่ภาพจริง).
+      <span class="en">Follow this order. Each <span class="shot" style="margin:0">[screenshot: …]</span> marks where a picture belongs — the images are not embedded yet.</span></p>
+
+    <ol class="steps">
+
+      <li>
+        <h4>ล็อกอิน <span class="en">Sign in</span></h4>
+        <p>เปิดหน้า <code>/login</code> ใส่อีเมลและรหัสผ่าน แล้วกดเข้าสู่ระบบ.
+          <span class="en">Open <code>/login</code>, enter your email and password, and sign in.</span></p>
+        <div class="shot">[screenshot: login page — email + password fields]</div>
+      </li>
+
+      <li>
+        <h4>ไปที่โปรเจกต์ <span class="en">Go to your project</span></h4>
+        <p>แถบซ้ายภายใต้ <strong>WORK</strong> เลือก <strong>Projects</strong>. ตรวจว่าองค์กรที่มุมบนคือ <strong>WEWEBPLUS</strong> แล้วคลิกเปิดโปรเจกต์.
+          <span class="en">In the left nav under <strong>WORK</strong>, choose <strong>Projects</strong>. Confirm the org shown is <strong>WEWEBPLUS</strong>, then open the project.</span></p>
+        <div class="shot">[screenshot: left nav WORK → Projects, org badge WEWEBPLUS]</div>
+      </li>
+
+      <li>
+        <h4>เปิด Factory <span class="en">Open the Factory</span></h4>
+        <p>ไปหน้า <code>/factory-v2</code>. อ่านหัวเรื่องและป้ายเตือนก่อนหนึ่งรอบ — มันบอกตรงๆ ว่าเครื่องนี้ทำอะไรและไม่ทำอะไร.
+          <span class="en">Go to <code>/factory-v2</code>. Read the header and banner once — they say plainly what the machine does and does not do.</span></p>
+        <div class="quote"><span class="lbl">Header</span>Every workflow is a subset and sequence of eleven universal cognitive functions. Pick a workflow, then walk it — the run stops at every point where a person has to decide.</div>
+        <div class="quote"><span class="lbl">Banner</span>This is a real run: it is saved, it appears on Running agents, and it spends money. What it does NOT do is execute anything — Karant has no filesystem and no shell, so the code it writes is never installed, built, run or tested.</div>
+        <div class="shot">[screenshot: /factory-v2 header + banner]</div>
+      </li>
+
+      <li>
+        <h4>เลือกเส้นทางงาน (workflow) <span class="en">Pick a workflow line</span></h4>
+        <p>เลือกโดย <strong>คลิกที่การ์ด</strong> ของเส้นทางที่ตรงกับงานคุณ. ตัวเลข เช่น <code>9/11</code> คือใช้ฟังก์ชันกี่ตัวจาก 11, และ “<strong>3 stops for a person</strong>” คือมีจุดให้คนตัดสินใจกี่จุด.
+          <span class="en">Choose by <strong>clicking the card</strong> for the line that matches your task. A figure like <code>9/11</code> is how many of the eleven functions it uses; “<strong>3 stops for a person</strong>” is how many human decision gates it has.</span></p>
+        <div class="tw"><table>
+          <thead><tr><th>Workflow</th><th>Functions</th><th>Stops</th><th>ใช้เมื่อ / Use it for</th></tr></thead>
+          <tbody>
+            <tr><td>Bug Fixing<span class="en">แก้บั๊ก</span></td><td class="n">9/11</td><td class="n">3</td><td>แก้ข้อผิดพลาดที่รู้อาการ <span class="en">a known, reproducible defect</span></td></tr>
+            <tr><td>Feature Development<span class="en">พัฒนาฟีเจอร์</span></td><td class="n">11/11</td><td class="n">3</td><td>สร้างของใหม่ตั้งแต่ต้น <span class="en">building something new end to end</span></td></tr>
+            <tr><td>Code Review<span class="en">รีวิวโค้ด</span></td><td class="n">6/11</td><td class="n">2</td><td>อ่านและประเมินโค้ดที่มีอยู่ <span class="en">assessing existing code</span></td></tr>
+            <tr><td>Incident Response<span class="en">รับมือเหตุขัดข้อง</span></td><td class="n">10/11</td><td class="n">3</td><td>เหตุด่วนที่ต้องวินิจฉัยก่อนแก้ <span class="en">an urgent issue needing diagnosis first</span></td></tr>
+          </tbody>
+        </table></div>
+        <div class="shot">[screenshot: four workflow cards with N/11 and “stops for a person”]</div>
+      </li>
+
+      <li>
+        <h4>เลือกโมเดลและระดับความพยายาม <span class="en">Pick a model and an effort</span></h4>
+        <p>เลือกโมเดล — <strong>Haiku 4.5</strong> (เร็ว/ถูก), <strong>Sonnet 5</strong> (สมดุล), <strong>Opus 5</strong> (เก่งสุด/แพงสุด), <strong>Fable 5</strong> — ทั้งหมดผ่าน OpenRouter. แล้วเลือกความพยายาม: <strong>Standard / High / Max</strong>. โมเดลแรงและ Max = คุณภาพสูงขึ้นแต่ค่าใช้จ่ายและเวลามากขึ้น.
+          <span class="en">Choose a model — <strong>Haiku 4.5</strong> (fast, cheap), <strong>Sonnet 5</strong> (balanced), <strong>Opus 5</strong> (strongest, priciest), <strong>Fable 5</strong> — all via OpenRouter. Then an effort: <strong>Standard / High / Max</strong>. Stronger model and higher effort mean better quality but more cost and time.</span></p>
+        <div class="shot">[screenshot: model picker + effort selector]</div>
+      </li>
+
+      <li>
+        <h4>เขียนคำสั่งงาน แล้วเริ่ม <span class="en">Write the request and start</span></h4>
+        <p>ในกล่องข้อความ (placeholder: “<em>Describe what you want done first.</em>”) พิมพ์สิ่งที่ต้องการให้ทำ ให้ชัดและเจาะจง. ช่องชื่อโฟลเดอร์ผลลัพธ์ (output-folder name) เป็น <strong>ตัวเลือก</strong> ใส่หรือไม่ใส่ก็ได้. จากนั้นกดเริ่มรัน.
+          <span class="en">In the textarea (placeholder “<em>Describe what you want done first.</em>”) type what you want done — be specific. The output-folder name is <strong>optional</strong>. Then start the run.</span></p>
+        <div class="note warn"><b>ชัดเข้าไว้ / Be concrete.</b> คำสั่งที่คลุมเครือได้ผลคลุมเครือ. บอกไฟล์/ฟังก์ชัน/อาการ/ผลลัพธ์ที่ต้องการให้ครบ. <span class="en">A vague request gets a vague draft. Name the files, the symptom, and the outcome you want.</span></div>
+        <div class="shot">[screenshot: request textarea + optional output-folder + start]</div>
+      </li>
+
+      <li>
+        <h4>อ่านตารางสถานี <span class="en">Read the station table</span></h4>
+        <p>รันจะแสดงเป็นตารางของสถานีต่างๆ เช่น <code>Interpret ✓</code>, <code>Decide — stops here</code>, <code>Plan</code>, <code>Execute</code>, <code>Verify</code>, <code>Confirm — stops here</code>. แต่ละแถวบอกโมเดลที่ใช้ ค่าใช้จ่าย และจำนวนโทเคน. มิเตอร์ค่าใช้จ่ายด้านบนอ่านว่า <code>$ / $25.00</code>.
+          <span class="en">The run shows as a table of stations — e.g. <code>Interpret ✓</code>, <code>Decide (stops here)</code>, <code>Plan</code>, <code>Execute</code>, <code>Verify</code>, <code>Confirm (stops here)</code>. Each row shows the model, the cost, and the tokens. The cost meter at the top reads <code>$ / $25.00</code>.</span></p>
+        <div class="shot">[screenshot: station table with model/cost/tokens columns + cost meter]</div>
+      </li>
+
+      <li>
+        <h4>ขับด้วยปุ่ม “Run to the next stop” <span class="en">Drive with “Run to the next stop”</span></h4>
+        <p>กด <strong>Run to the next stop</strong>. เครื่องจะรันสถานีต่อเนื่องไปจนถึง <strong>จุดตัดสินใจของคนถัดไป</strong> แล้วหยุด. คนบันทึกการตัดสินใจ (ดู §3) แล้วกดปุ่มเดิมอีกครั้งเพื่อไปต่อ. ทำซ้ำจนครบทุก stop.
+          <span class="en">Press <strong>Run to the next stop</strong>. It runs stations until the next human decision gate, then halts. A person records the decision (see §3), then presses the same button to continue. Repeat until every stop is cleared.</span></p>
+        <div class="note stop"><b>ทุก stop รอคุณ / Every stop waits for you.</b> เครื่องจะไม่ข้ามการตัดสินใจของคน — ถ้ามันหยุด แปลว่าถึงคิวคุณแล้ว. <span class="en">The machine never skips a human decision — if it stopped, it is your turn.</span></div>
+        <div class="shot">[screenshot: “Run to the next stop” button + a halted decision gate]</div>
+      </li>
+
+      <li>
+        <h4>ดาวน์โหลดผลลัพธ์ <span class="en">Take the deliverables</span></h4>
+        <p>เมื่อรันจบ มีปุ่มให้ดาวน์โหลดสามแบบ: <strong>Summary (.md)</strong>, <strong>Summary (.html)</strong>, และ <strong>Download everything (.zip)</strong>. ใต้ปุ่มเขียนกำกับว่า “<em>What ran and what it cost. Not a statement that anything was delivered.</em>” ทุกไฟล์ติดป้าย AI-draft.
+          <span class="en">When the run finishes, three downloads appear: <strong>Summary (.md)</strong>, <strong>Summary (.html)</strong>, and <strong>Download everything (.zip)</strong>. The line under them reads “<em>What ran and what it cost. Not a statement that anything was delivered.</em>” Every output carries the AI-draft banner.</span></p>
+        <div class="shot">[screenshot: Summary .md / Summary .html / Download everything .zip]</div>
+      </li>
+
+    </ol>
+  </section>
+
+  <!-- ============ THE ELEVEN FUNCTIONS ============ -->
+  <section>
+    <h2><span class="num">§2</span> สิบเอ็ดฟังก์ชัน (อ้างอิงเร็ว) <span class="en">The eleven functions — quick reference</span></h2>
+    <p class="lede">ทุก workflow เป็น “ส่วนหนึ่งและลำดับ” ของสิบเอ็ดฟังก์ชันนี้. เส้นทางที่ต่างกันหยิบไปใช้ไม่เท่ากัน (เช่น Code Review ใช้ 6, Feature Development ใช้ครบ 11).
+      <span class="en">Every workflow is a subset and sequence of these eleven. Different lines use different ones (Code Review uses 6; Feature Development uses all 11).</span></p>
+    <div class="tw" style="padding:.4rem 1rem;">
+      <div class="fn"><span class="k">1</span><span class="nm">Trigger<span class="en">จุดเริ่ม</span></span><span class="d">อะไรทำให้งานนี้เริ่ม — คำสั่งที่คุณพิมพ์. <span class="en">what set the work off — your request.</span></span></div>
+      <div class="fn"><span class="k">2</span><span class="nm">Perceive<span class="en">รับรู้</span></span><span class="d">อ่านสิ่งที่มีอยู่ตรงหน้า. <span class="en">take in what is in front of it.</span></span></div>
+      <div class="fn"><span class="k">3</span><span class="nm">Interpret<span class="en">ตีความ</span></span><span class="d">เข้าใจว่าคำขอหมายถึงอะไรจริงๆ. <span class="en">work out what the request actually means.</span></span></div>
+      <div class="fn"><span class="k">4</span><span class="nm">Reconstruct Context<span class="en">ปะติดบริบท</span></span><span class="d">ประกอบภาพรอบข้างที่จำเป็น. <span class="en">rebuild the surrounding context it needs.</span></span></div>
+      <div class="fn"><span class="k">5</span><span class="nm">Evaluate<span class="en">ประเมิน</span></span><span class="d">ชั่งทางเลือกและความเสี่ยง. <span class="en">weigh options and risks.</span></span></div>
+      <div class="fn"><span class="k">6</span><span class="nm">Decide<span class="en">ตัดสินใจ</span></span><span class="d">เลือกทาง — มักเป็นจุดที่ <b>หยุดรอคน</b>. <span class="en">choose a path — often a human <b>stop</b>.</span></span></div>
+      <div class="fn"><span class="k">7</span><span class="nm">Plan<span class="en">วางแผน</span></span><span class="d">แตกงานเป็นขั้นตอน. <span class="en">break the work into steps.</span></span></div>
+      <div class="fn"><span class="k">8</span><span class="nm">Execute<span class="en">ลงมือ</span></span><span class="d">เขียนโค้ด/เอกสารตามแผน (แต่ไม่รัน). <span class="en">produce the code/docs — but never runs them.</span></span></div>
+      <div class="fn"><span class="k">9</span><span class="nm">Verify<span class="en">ตรวจ</span></span><span class="d">ตรวจงานเทียบกับที่ตั้งใจไว้. <span class="en">check the work against intent.</span></span></div>
+      <div class="fn"><span class="k">10</span><span class="nm">Confirm<span class="en">ยืนยัน</span></span><span class="d">ให้คนรับรองก่อนปิด — มักเป็นจุด <b>หยุดรอคน</b>. <span class="en">a person signs off — often a human <b>stop</b>.</span></span></div>
+      <div class="fn"><span class="k">11</span><span class="nm">Continue<span class="en">ดำเนินต่อ</span></span><span class="d">ส่งต่อ/รอบถัดไป. <span class="en">hand off or loop onward.</span></span></div>
+    </div>
+  </section>
+
+  <!-- ============ HUMAN STOPS ============ -->
+  <section>
+    <h2><span class="num">§3</span> จุดหยุดให้คนตัดสินใจ — ตอบยังไง <span class="en">The human decision stops, and how to answer them</span></h2>
+    <p class="lede">“stop” คือจุดที่เครื่องหยุดและรอให้คน <strong>บันทึกการตัดสินใจ</strong> ก่อนไปต่อ. มันไม่ตัดสินใจแทนคุณ. นี่คือสิ่งที่มักเจอและวิธีตอบ.
+      <span class="en">A “stop” is where the machine halts and waits for a person to <strong>record a decision</strong> before it goes on. It will not decide for you. Here is what you typically meet, and how to answer.</span></p>
+
+    <h3>ที่ <strong>Decide</strong> (ฟังก์ชัน 6) <span class="en" style="color:var(--muted);font-weight:400;">— at the Decide gate</span></h3>
+    <ul class="tight">
+      <li>เครื่องเสนอแนวทาง อ่านให้เข้าใจ แล้ว <strong>อนุมัติ / เลือกทางอื่น / แก้คำสั่ง</strong>. <span class="en">It proposes an approach — read it, then approve it, pick a different one, or refine the request.</span></li>
+      <li>ถ้าข้อสมมติของมันผิด ให้แก้ตรงนี้ก่อนไป Plan/Execute — แก้ทีหลังแพงกว่า. <span class="en">If an assumption is wrong, correct it here before Plan/Execute — later is costlier.</span></li>
+    </ul>
+
+    <h3>ที่ <strong>Confirm</strong> (ฟังก์ชัน 10) <span class="en" style="color:var(--muted);font-weight:400;">— at the Confirm gate</span></h3>
+    <ul class="tight">
+      <li>ตรวจงานที่ Execute ผลิตกับที่ Verify รายงาน. รับรองก็ต่อเมื่อ <strong>คุณเองพอใจ</strong> — Karant ไม่ได้รันหรือทดสอบให้. <span class="en">Review what Execute produced and what Verify reported. Sign off only when <strong>you</strong> are satisfied — Karant did not run or test it.</span></li>
+      <li>ยังไม่พอใจ? ให้มันวนแก้ (loop) หรือแก้คำสั่งแล้วรันสถานีซ้ำ. <span class="en">Not satisfied? Send it back to loop, or refine and re-run the stations.</span></li>
+    </ul>
+
+    <div class="note ok"><b>กฎเดียวที่ต้องจำ / One rule to remember.</b> ทุกครั้งที่มันหยุด = ถึงคิวคุณ. บันทึกการตัดสินใจแล้วกด <strong>Run to the next stop</strong>. เครื่องจะไม่เดินต่อเองจนกว่าคุณจะตอบ. <span class="en">Every halt is your turn: record the decision, then press <strong>Run to the next stop</strong>. It will not move on until you do.</span></div>
+  </section>
+
+  <!-- ============ HONESTY BOX ============ -->
+  <section>
+    <h2><span class="num">§4</span> ความจริงที่ต้องเข้าใจ <span class="en">The honesty box — the Factory writes, it never runs</span></h2>
+    <div class="quote" style="border-color:var(--red);background:var(--red-dim);">
+      <span class="lbl" style="color:var(--red);">อ่านก่อนส่งงานให้ลูกค้า / Read before you ship anything</span>
+      Karant ไม่มีระบบไฟล์และไม่มี shell. โค้ดที่มันเขียน <strong>ไม่เคยถูกติดตั้ง คอมไพล์ รัน หรือทดสอบ</strong>. ทุกอย่างที่ได้คือ <strong>ฉบับร่าง</strong>. รันที่ “จบแล้ว” แปลว่าเครื่องเดินครบสถานีและใช้เงินไปเท่านั้น — <strong>ไม่ได้แปลว่าซอฟต์แวร์ถูกต้องหรือทำงานได้</strong>.
+      <br><br>
+      <span style="color:var(--muted);">Karant has no filesystem and no shell. The code it writes is <strong>never installed, built, run or tested</strong>. Everything it hands you is a <strong>draft</strong>. A “finished” run means the stations completed and money was spent — it is <strong>not</strong> a statement that the software is correct or that your request was met. A person must build it, run the tests, and review it before it is real.</span>
+    </div>
+    <div class="banner">⚠ AI draft · not run · not tested · not reviewed
+Karant reads documents and proposes approaches. It cannot execute code.</div>
+    <p class="foot">เอกสารนี้เป็นคู่มือใช้งาน สะท้อนหน้าจอที่เดินจริงบน localhost:3001 เมื่อ 2026-09-03. ตัวเลข ป้าย และคำในเครื่องหมายคำพูดคัดจากหน้าจอ ไม่ได้แต่งขึ้น — ภาพหน้าจอ [screenshot: …] ยังไม่ได้ใส่.
+      <br><span style="color:var(--muted);">This tutorial mirrors the live UI walked on localhost:3001 on 2026-09-03. Figures, labels and quoted strings are taken from the screen, not invented; the [screenshot: …] images are not yet embedded.</span></p>
+  </section>
+
+</div>
