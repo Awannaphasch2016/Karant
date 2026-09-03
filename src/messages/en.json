@@ -2206,5 +2206,27 @@
     "finished": "finished",
     "eventCount": "{n} recorded event(s) for this workflow.",
     "openTranscript": "Open the full station transcript"
+  },
+  "pane": {
+    "title": "Agent coordination",
+    "lede": "Every workflow in this company, the runners registered to execute for it, and what each is waiting on.",
+    "waiting": "Waiting on you ({count})",
+    "running": "In progress ({count})",
+    "noneRunning": "Nothing is in progress.",
+    "recent": "Recently finished ({count})",
+    "runnersAdminOnly": "Runner registrations are visible to admins and owners. An empty list here does not mean none exist.",
+    "runnersLoadFailed": "Runners could not be loaded: {error}",
+    "stale": "stale",
+    "jobs": "Runner jobs",
+    "jobsNone": "No jobs have been queued for a runner.",
+    "jobsLoadFailed": "Runner jobs could not be loaded: {error}",
+    "attempts": "attempts: {count}",
+    "jobState": {
+      "queued": "Queued",
+      "claimed": "Claimed",
+      "done": "Done",
+      "failed": "Failed",
+      "abandoned": "Abandoned"
+    }
   }
 }

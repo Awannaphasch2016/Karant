@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { AutoRefresh } from "./AutoRefresh";
 import { bannerForRun, builtRunIds } from "@/lib/factory/built-runs";
 import { getT, type Translate } from "@/lib/i18n/dictionary";
+/* Where a run actually lives — lifted into a shared module (#96) so the
+   coordination pane cannot drift from this dashboard on a run's canonical URL. */
+import { runHref } from "@/lib/runs/href";
 
 export const dynamic = "force-dynamic";
 
@@ -161,24 +164,6 @@ export default async function AgentsPage() {
       )}
     </div>
   );
-}
-
-/**
- * Where a run actually lives.
- *
- * Three shapes, decided by two columns 0062 and 0069 put on the row: a CHAINED
- * run belongs to its line inside its chain, a V2 run to the eleven-station view,
- * a Factory run to the eight-gate one. The legacy flat URL is the fallback
- * rather than an error — that page redirects by engine, so a row that somehow
- * arrives without its slug still lands somewhere true.
- */
-function runHref(run: any): string {
-  const slug = run.orgs?.slug as string | undefined;
-  if (!slug) return `/agents/${run.id}`;
-  if (run.chain_id) return `/factory/${slug}/chains/${run.chain_id}/${run.id}`;
-  return run.engine === "v2"
-    ? `/factory/${slug}/v2/${run.id}`
-    : `/factory/${slug}/runs/${run.id}`;
 }
 
 function RunCard({ run, t, built }: { run: any; t: Translate; built: boolean }) {
