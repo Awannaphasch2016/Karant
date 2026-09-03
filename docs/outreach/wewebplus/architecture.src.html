@@ -1,0 +1,268 @@
+<title>Coral-Bleaching Monitoring — Architecture Description</title>
+
+<style>
+  :root {
+    --ink:#0E1D21; --ink-2:#26383D; --muted:#5F7377; --line:#D6DEDE;
+    --ground:#F4F7F6; --card:#FFFFFF; --accent:#0C6B6D; --accent-dim:#E2EFEE;
+    --amber:#9A5B00; --amber-dim:#FBF0DC; --red:#9E362B; --red-dim:#FAE7E4;
+    --green:#2C6449; --green-dim:#E2F0E8;
+    --sans:"Sarabun","Leelawadee UI","Noto Sans Thai","Segoe UI",system-ui,sans-serif;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink:#E8EFEE; --ink-2:#B9C9C8; --muted:#83999C; --line:#2A3B3E;
+      --ground:#0B1618; --card:#101F22; --accent:#4FBDB6; --accent-dim:#10312F;
+      --amber:#D99A3C; --amber-dim:#2E2312; --red:#E08277; --red-dim:#331915;
+      --green:#6FBF95; --green-dim:#12291F;
+    }
+  }
+  :root[data-theme="dark"]{--ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;--ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;--amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;--green:#6FBF95;--green-dim:#12291F;}
+  :root[data-theme="light"]{--ink:#0E1D21;--ink-2:#26383D;--muted:#5F7377;--line:#D6DEDE;--ground:#F4F7F6;--card:#FFFFFF;--accent:#0C6B6D;--accent-dim:#E2EFEE;--amber:#9A5B00;--amber-dim:#FBF0DC;--red:#9E362B;--red-dim:#FAE7E4;--green:#2C6449;--green-dim:#E2F0E8;}
+
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.7;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1120px;margin:0 auto;padding:4rem 1.5rem 6rem;}
+
+  .mast{border-bottom:2px solid var(--ink);padding-bottom:1.5rem;margin-bottom:3rem;}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.9rem;}
+  h1{font-size:clamp(2rem,4.4vw,3rem);line-height:1.12;font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin-bottom:.6rem;}
+  .sub{color:var(--muted);max-width:64ch;font-size:1rem;}
+  .sub .th{color:var(--ink-2);display:block;margin-bottom:.35rem;}
+
+  section{margin-top:4.5rem;}
+  h2{font-size:1.55rem;font-weight:700;letter-spacing:-.01em;padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.4rem;display:flex;align-items:baseline;gap:.75rem;text-wrap:balance;}
+  h2 .num{font-family:var(--mono);font-size:.78rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:.1rem .4rem;letter-spacing:.04em;flex:none;}
+  .lede{color:var(--muted);max-width:74ch;margin:.9rem 0 2rem;}
+  .lede .th{color:var(--ink-2);display:block;margin-bottom:.35rem;}
+  h3{font-size:1.08rem;font-weight:700;margin:2.4rem 0 .9rem;letter-spacing:-.005em;}
+
+  .sd code,.inline{font-family:var(--mono);font-size:.84em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.05em .35em;}
+  code{font-family:var(--mono);font-size:.84em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.05em .35em;}
+
+  .tag{font-family:var(--mono);font-size:.74em;padding:.05em .4em;border-radius:3px;border:1px solid;white-space:nowrap;}
+  .tag.tor{color:var(--green);border-color:var(--green);background:var(--green-dim);}
+  .tag.assume{color:var(--amber);border-color:var(--amber);background:var(--amber-dim);}
+
+  .note{margin-top:.6rem;padding:.55rem .75rem;border-radius:3px;font-size:.89rem;line-height:1.6;position:relative;padding-left:2.1rem;}
+  .note::before{position:absolute;left:.7rem;top:.5rem;font-weight:700;font-size:.95em;}
+  .note.warn{background:var(--amber-dim);color:var(--ink);border-left:2px solid var(--amber);}
+  .note.warn::before{content:"!";color:var(--amber);}
+  .note.bad{background:var(--red-dim);color:var(--ink);border-left:2px solid var(--red);}
+  .note.bad::before{content:"\00d7";color:var(--red);}
+  .note.ok{background:var(--green-dim);color:var(--ink);border-left:2px solid var(--green);}
+  .note.ok::before{content:"\2713";color:var(--green);}
+  .note b{font-weight:700;}
+
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem 1rem;overflow-x:auto;margin:1.5rem 0;}
+  .diagram pre.mermaid{background:transparent;border:0;margin:0;}
+
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:1.2rem 0;background:var(--card);}
+  table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:560px;}
+  th,td{text-align:left;padding:.62rem .85rem;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:0;}
+  td code{font-family:var(--mono);font-size:.85em;}
+  td .th{color:var(--ink);display:block;}
+  td .en{color:var(--muted);display:block;font-size:.92em;}
+
+  ul.tight{padding-left:1.15rem;}
+  ul.tight li{margin:.35rem 0;color:var(--ink-2);font-size:.95rem;}
+  strong{font-weight:700;color:var(--ink);}
+  a{color:var(--accent);}
+  hr.soft{border:0;border-top:1px solid var(--line);margin:3rem 0 0;}
+
+  .banner{font-family:var(--mono);font-size:.82rem;line-height:1.55;background:var(--amber-dim);border:1px solid var(--amber);border-left:3px solid var(--amber);border-radius:4px;padding:.9rem 1.1rem;color:var(--ink);white-space:pre-wrap;margin:1.4rem 0 0;}
+
+  @media print {
+    :root{--ground:#fff;--card:#fff;--ink:#000;--ink-2:#222;--muted:#555;--line:#bbb;}
+    .wrap{max-width:none;padding:0;}
+    section{break-inside:auto;}
+    .diagram,.tw{break-inside:avoid;overflow:visible;}
+    h2,h3{break-after:avoid;}
+    a::after{content:" (" attr(href) ")";font-size:.8em;color:#555;}
+  }
+  .foot{color:var(--muted);font-size:.88rem;margin-top:1.2rem;}
+</style>
+
+<div class="wrap">
+
+  <header class="mast">
+    <div class="eyebrow">DMCR · Coral-Bleaching Monitoring · Architecture Description · ISO/IEC/IEEE 42010</div>
+    <h1>ระบบติดตามปะการังฟอกขาว — คำอธิบายสถาปัตยกรรม<br/>Coral-Bleaching Monitoring, described as an architecture</h1>
+    <p class="sub"><span class="th">คำอธิบายสถาปัตยกรรม (ISO/IEC/IEEE 42010) ของ<strong>ระบบที่จะสร้างให้กรมทรัพยากรทางทะเลและชายฝั่ง (DMCR)</strong> — ไม่ใช่สถาปัตยกรรมของ Karant เอง. ทุกข้ออ้างสืบย้อนไปยังข้อ ToR (◦) หรือถูกกำกับว่าเป็นข้อสมมติฐานที่ต้องยืนยัน (⚑).</span>An ISO/IEC/IEEE 42010 description of <strong>the system to be built for the Department of Marine and Coastal Resources</strong> — the subject is the coral system in the ToR, not Karant's own platform. Every architectural claim traces to a ToR clause (◦) or is flagged as an assumption for the client to confirm (⚑).</p>
+    <div class="banner">⚠ AI draft · not run · not tested · not reviewed
+Karant reads documents and proposes approaches. It cannot execute code.
+This is a PROPOSAL for client review — not a signed design and not an SOW. It is
+a draft toward the §2.1 architecture-study deliverable, to be reconciled against
+the original ToR and confirmed with the Department before anything is relied on.</div>
+  </header>
+
+  <section>
+    <h2><span class="num">§1</span> Stakeholders and concerns</h2>
+    <p class="lede"><span class="th">ผู้มีส่วนได้ส่วนเสียและข้อกังวลของแต่ละกลุ่ม. ToR ที่เราถืออยู่ระบุ <em>วัตถุประสงค์</em> และ <em>ระบบย่อย</em> แต่ <strong>ไม่ได้ระบุบทบาทผู้ใช้ สิทธิ์ หรือว่าใครเห็นข้อมูลใด</strong> — ทั้งตารางนี้จึงเป็นการอ่านของเรา กำกับ ⚑ ทั้งหมด (ดู Q7).</span>The ToR states the objective (§1) and the subsystems (§1.1–§2.2) but names <strong>no user roles, permissions, or data-access rules</strong> (scope.md §1 audience, Q7). Every stakeholder row below is therefore <em>our inferred reading</em> and is flagged <span class="tag assume">⚑</span>; only the subsystem concerns each cares about trace to a clause.</p>
+
+    <div class="tw"><table>
+      <thead><tr><th>Stakeholder <span style="text-transform:none">/ ผู้ใช้</span></th><th>Primary concern / ข้อกังวลหลัก</th><th>Trace</th><th>Framed by</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="th">เจ้าหน้าที่/นักวิชาการกรมฯ</span><span class="en">DMCR operational &amp; technical staff</span></td>
+          <td><span class="th">ติดตามสถานะปัจจุบันแบบ real-time และแนวโน้ม/ความเสี่ยงการฟอกขาว</span><span class="en">Real-time state and bleaching risk — watch the sea now, act early</span></td>
+          <td><span class="tag tor">◦ §1.5</span> <span class="tag assume">⚑ role</span></td>
+          <td>§2 Context · §3 Pipeline</td>
+        </tr>
+        <tr>
+          <td><span class="th">ผู้บริหาร</span><span class="en">Executives / management</span></td>
+          <td><span class="th">รายงานสรุปและไฟล์ส่งออกพร้อมใช้ (.docx/.xlsx/.pdf)</span><span class="en">Summary reports and ready-to-use exports</span></td>
+          <td><span class="tag tor">◦ §1.6</span> <span class="tag assume">⚑ role</span></td>
+          <td>§3 Pipeline (export) · §4 Containers</td>
+        </tr>
+        <tr>
+          <td><span class="th">ผู้ดูแลระบบ / ผู้ดูแลเนื้อหา (CMS)</span><span class="en">System / content administrators</span></td>
+          <td><span class="th">ดูแลเว็บไซต์สาธารณะสองภาษาผ่าน CMS</span><span class="en">Maintain the bilingual public site through a CMS</span></td>
+          <td><span class="tag tor">◦ §2.1–2.2</span> <span class="tag assume">⚑ role</span></td>
+          <td>§4 Containers (CMS)</td>
+        </tr>
+        <tr>
+          <td><span class="th">สาธารณะ</span><span class="en">The public</span></td>
+          <td><span class="th">เข้าถึงเว็บไซต์เผยแพร่ข้อมูลสองภาษา ไทย/อังกฤษ</span><span class="en">A bilingual TH/EN public information website</span></td>
+          <td><span class="tag tor">◦ §2</span></td>
+          <td>§2 Context · §4 Containers</td>
+        </tr>
+      </tbody>
+    </table></div>
+
+    <h3>Concerns declared, and where the ToR does — and does not — support them</h3>
+    <ul class="tight">
+      <li><strong>Real-time monitoring / ติดตามแบบ real-time</strong> — <span class="tag tor">◦ §1.5</span> the ToR names a "แดชบอร์ดอัจฉริยะแบบ Real-time" verbatim. Framed by §2, §3.</li>
+      <li><strong>Forecast accuracy / ความแม่นยำของการพยากรณ์</strong> — <span class="tag tor">◦ §1.4/§1.5</span> a heat-accumulation forecast is required; but <span class="tag assume">⚑</span> the DHW formula, MMM baseline and risk-tier cut-offs are unconfirmed (Q4), and <strong>scientific validity is the Department's expert judgement, not a software guarantee</strong> (scope.md §1.4 boundary note, §3 out-of-scope). Framed by §3.</li>
+      <li><strong>Data provenance / validation / ที่มาและการคัดกรองข้อมูล</strong> — <span class="tag tor">◦ §1.1</span> validation/screening before storage is required; <span class="tag assume">⚑</span> acceptance ranges and missing/outlier handling are unspecified (Q2). Framed by §3.</li>
+      <li><strong>Bilingual public site / เว็บไซต์สองภาษา</strong> — <span class="tag tor">◦ §2.1</span> a TH/EN website via CMS; <span class="tag assume">⚑</span> off-the-shelf vs custom CMS is an engineering choice to agree (Q8). Framed by §4.</li>
+      <li><strong>Exports / การส่งออก</strong> — <span class="tag tor">◦ §1.6</span> .docx, .xlsx, .pdf verbatim; <span class="tag assume">⚑</span> government report templates / letterhead unconfirmed (Q6). Framed by §3, §4.</li>
+    </ul>
+    <div class="note warn"><b>What this description does not assert.</b> Roles, permissions and who-sees-what (Q7); data volume, sampling rate, retention (Q3); ingest device list and protocols (Q1); remote-sensing sources and field-survey schema (Q5); CMS choice, hosting and post-handover ownership (Q8); timeline and UAT criteria (Q9). Each is an open question in <code>scope.md §4</code>, and no view below invents an answer to it.</div>
+  </section>
+
+  <section>
+    <h2><span class="num">§2</span> System context — a context view</h2>
+    <p class="lede"><span class="th">มุมมองบริบท: แหล่งข้อมูล → ระบบย่อยหกส่วน (๑.๑ นำเข้า → ๑.๒ จัดเก็บ → ๑.๓ ประมวลผล → ๑.๔ วิเคราะห์/พยากรณ์ → ๑.๕ แสดงผล → ๑.๖ ส่งออก) → ผู้ใช้. อุปกรณ์เซนเซอร์อยู่ <strong>นอกขอบเขตการจัดหา</strong> (ข้อ ๓) — ระบบ <em>รับ</em> ข้อมูล ไม่ได้จัดหาอุปกรณ์.</span>The system sits between marine data sources and its consumers. It <em>consumes</em> sensor data; supply and maintenance of buoys, USVs and temperature sensors is <strong>explicitly out of scope</strong> (scope.md §3), drawn dashed here. Sources: scope.md §1.1–§2.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+  subgraph srcbox["แหล่งข้อมูล / Data sources — นอกขอบเขตการจัดหา (out of scope §3)"]
+    buoy["ทุ่นสมุทรศาสตร์<br/>Oceanographic buoys<br/>◦ §1.1 · ⚑ list/protocol"]
+    usv["ยานผิวน้ำไร้คนขับ<br/>USV<br/>◦ §1.1 · ⚑ list/protocol"]
+    temp["เซนเซอร์อุณหภูมิ<br/>Temperature sensors<br/>◦ §1.1 · ⚑ list/protocol"]
+    sec["ข้อมูลทุติยภูมิ / remote sensing + field survey<br/>Secondary feeds<br/>◦ §1.4 · ⚑ source/format"]
+  end
+
+  subgraph sysbox["ระบบติดตามปะการังฟอกขาว / Coral-bleaching monitoring system"]
+    ingest["๑.๑ นำเข้า<br/>Ingest ◦"]
+    store["๑.๒ จัดเก็บ<br/>Store ◦"]
+    process["๑.๓ ประมวลผล<br/>Process ◦"]
+    analyse["๑.๔ วิเคราะห์ / พยากรณ์<br/>Analyse / forecast ◦"]
+    display["๑.๕ แสดงผล<br/>Display ◦"]
+    export["๑.๖ ส่งออก<br/>Export ◦"]
+  end
+
+  subgraph outbox["ผู้ใช้ / Consumers"]
+    staff["เจ้าหน้าที่กรมฯ<br/>DMCR staff ⚑"]
+    exec["ผู้บริหาร / ผู้รับรายงาน<br/>Report recipients ⚑"]
+    public["สาธารณะ · เว็บไซต์สองภาษา ๒<br/>Public site ◦ §2"]
+  end
+
+  buoy -.-> ingest
+  usv -.-> ingest
+  temp -.-> ingest
+  sec -.-> analyse
+
+  ingest --> store --> process --> analyse --> display --> export
+
+  display --> staff
+  export --> exec
+  display --> public
+</pre>
+    </div>
+    <div class="note ok"><b>The six subsystems are ToR titles, verbatim.</b> §1.1 ingest, §1.2 store, §1.3 process, §1.4 analyse, §1.5 display, §1.6 export — each is a <span class="tag tor">◦</span> titled trace (scope.md §1.1–§1.6). The <em>order</em> shown is the objective sentence of §1 ("ingests, stores, processes, analyses, displays, and shares"), also verbatim.</div>
+    <div class="note warn"><b>Secondary feeds enter at analysis, not ingest.</b> scope.md §1.4 asks to "integrate remote-sensing data and field-survey results into the analysis"; whether they instead land through §1.1 ingest is <span class="tag assume">⚑</span> a modelling choice pending Q5. Drawn as entering §1.4 to match the clause wording.</div>
+  </section>
+
+  <section>
+    <h2><span class="num">§3</span> The data-flow / pipeline — a process view</h2>
+    <p class="lede"><span class="th">มุมมองกระบวนการ: เส้นทางข้อมูลจากรับเข้า → คัดกรอง → จัดเก็บ → ประมวลผล → วิเคราะห์ (การสะสมความร้อน DHW) → พยากรณ์การฟอกขาว → แสดงผล → ส่งออก. แต่ละขั้นกำกับด้วยข้อ ToR ที่อ้างอิง.</span>Each stage carries the ToR clause it traces to. Where a clause names an outcome but not a method, the method is flagged <span class="tag assume">⚑</span> pending the matching open question. Sources: scope.md §1.1–§1.6, §1.4 verbatim forecast clause.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  A["รับข้อมูล<br/>Ingest<br/>◦ §1.1"]
+  B["ตรวจสอบ / คัดกรอง<br/>Validate / screen<br/>◦ §1.1 · ⚑ Q2 rules"]
+  C["จัดเก็บ big-data<br/>Store<br/>◦ §1.2 · ⚑ Q3 size"]
+  D["ประมวลผล<br/>Process — clean + transform<br/>◦ §1.3 · ⚑ Q steps"]
+  E["วิเคราะห์<br/>Analyse — DHW / heat accumulation<br/>◦ §1.4 · ⚑ Q4 formula"]
+  F["พยากรณ์การฟอกขาว + ระดับความเสี่ยง<br/>Bleaching forecast + risk tiers<br/>◦ §1.4/§1.5 · ⚑ Q4 tiers"]
+  G["แสดงผล<br/>Display — dashboard · charts · GIS map<br/>◦ §1.5"]
+  H["ส่งออก<br/>Export — .docx · .xlsx · .pdf<br/>◦ §1.6 · ⚑ Q6 template"]
+  RS["remote sensing + field survey<br/>◦ §1.4 · ⚑ Q5"]
+
+  A --> B --> C --> D --> E --> F --> G --> H
+  RS --> E
+</pre>
+    </div>
+    <div class="note warn"><b>The forecast stage is where the honest boundary sits.</b> scope.md §1.4 records it: the system "computes and displays a forecast per an agreed formula; the scientific validity of that forecast is the Department's expert judgement, not something the software certifies." A green pipeline proves data flowed, <strong>not that a bleaching prediction is correct</strong>.</div>
+    <div class="note ok"><b>Only §1.5 and §1.6 carry verbatim clause text.</b> The dashboard tools (line charts, data tables, GIS maps) and the export formats (.docx, .xlsx, .pdf) are quoted directly in the ToR (scope.md §1.5, §1.6). Stages A–E rest on verbatim <em>titles</em> with summarised detail — hence the ⚑ tags where a method is assumed.</div>
+  </section>
+
+  <section>
+    <h2><span class="num">§4</span> Logical containers — a development view</h2>
+    <p class="lede"><span class="th">มุมมองเชิงตรรกะของ "ระบบ" ที่ ToR ตั้งชื่อไว้. ที่ ToR ให้มาเพียง <em>ชื่อ</em> ระบบย่อย ตัวเลือกเทคโนโลยีเป็น <strong>ข้อเสนอทางวิศวกรรม ไม่ใช่ข้อบังคับ</strong> — กำกับ ⚑ ทุกจุด.</span>The containers named by the ToR as subsystems. Where the ToR gives only a title, any technology named is <strong>our engineering proposal, not a ToR obligation</strong> (scope.md §1.2, §2.2) and is flagged <span class="tag assume">⚑</span>. Sources: scope.md §1.1–§2.2, §5 (an existing Next.js + Tailwind §1.5 prototype).</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+  ing["บริการนำเข้า<br/>Ingestion service<br/>◦ §1.1 · ⚑ protocol"]
+  db[("ฐานข้อมูล big-data<br/>Scalable store<br/>◦ §1.2 · ⚑ time-series?")]
+  proc["บริการประมวลผล<br/>Processing service<br/>◦ §1.3"]
+  model["บริการวิเคราะห์ / แบบจำลอง<br/>Analysis / forecast model<br/>◦ §1.4 · ⚑ DHW method"]
+  web["เว็บแอปแสดงผล<br/>Display web-app<br/>◦ §1.5 · ⚑ Next.js+Tailwind"]
+  exp["บริการส่งออก<br/>Export service<br/>◦ §1.6"]
+  cms["CMS + เว็บไซต์สาธารณะสองภาษา<br/>CMS / bilingual public site<br/>◦ §2.1-2.2 · ⚑ off-shelf vs custom"]
+
+  ing --> db
+  db --> proc
+  proc --> db
+  db --> model
+  model --> db
+  model --> web
+  db --> web
+  web --> exp
+  cms --> web
+</pre>
+    </div>
+    <div class="note warn"><b>Every technology label here is a proposal, not a requirement.</b> "Time-series store" (§1.2), the DHW method (§1.4), Next.js + Tailwind for the display app (§1.5, from the existing prototype in scope.md §5), and off-the-shelf vs custom CMS (§2.2) are all <span class="tag assume">⚑</span> engineering choices to agree jointly. The ToR obligates the <em>subsystem</em>, never the stack.</div>
+    <div class="note ok"><b>The architecture study is itself a deliverable.</b> scope.md §2.1 lists "ศึกษาและออกแบบสถาปัตยกรรมระบบ / architecture study &amp; design" as a ToR item (◦), depth to confirm. This document is a draft toward that deliverable — its containers will be refined once Q1–Q9 are answered.</div>
+  </section>
+
+  <section>
+    <h2><span class="num">§5</span> Concerns → views correspondence</h2>
+    <p class="lede"><span class="th">ตารางเทียบข้อกังวลกับมุมมองที่ตอบข้อกังวลนั้น — คำอธิบายสถาปัตยกรรมจะสมบูรณ์ก็ต่อเมื่อทุกข้อกังวลมีอย่างน้อยหนึ่งมุมมองมากรอบไว้.</span>An architecture description is complete only when every declared concern is framed by at least one view. Each row also names the open question that must close before the view can be relied on.</p>
+
+    <div class="tw"><table>
+      <thead><tr><th>Concern / ข้อกังวล</th><th>Stakeholder</th><th>Framed by view</th><th>Trace · open question</th></tr></thead>
+      <tbody>
+        <tr><td><span class="th">ติดตามแบบ real-time</span><span class="en">Real-time monitoring</span></td><td>DMCR staff</td><td>§2 Context · §3 Pipeline (display)</td><td><span class="tag tor">◦ §1.5</span></td></tr>
+        <tr><td><span class="th">ความแม่นยำของการพยากรณ์</span><span class="en">Forecast accuracy</span></td><td>DMCR staff, executives</td><td>§3 Pipeline (analyse → forecast)</td><td><span class="tag tor">◦ §1.4/§1.5</span> · <span class="tag assume">⚑ Q4</span></td></tr>
+        <tr><td><span class="th">ที่มา/การคัดกรองข้อมูล</span><span class="en">Data provenance &amp; validation</span></td><td>DMCR staff</td><td>§3 Pipeline (validate) · §4 (ingest)</td><td><span class="tag tor">◦ §1.1</span> · <span class="tag assume">⚑ Q2</span></td></tr>
+        <tr><td><span class="th">เว็บไซต์สาธารณะสองภาษา</span><span class="en">Bilingual public site</span></td><td>Public, content admin</td><td>§2 Context · §4 Containers (CMS)</td><td><span class="tag tor">◦ §2.1</span> · <span class="tag assume">⚑ Q8</span></td></tr>
+        <tr><td><span class="th">การส่งออกไฟล์</span><span class="en">Exports</span></td><td>Executives</td><td>§3 Pipeline (export) · §4 (export svc)</td><td><span class="tag tor">◦ §1.6</span> · <span class="tag assume">⚑ Q6</span></td></tr>
+        <tr><td><span class="th">ปริมาณ/ระยะเก็บข้อมูล</span><span class="en">Storage scale &amp; retention</span></td><td>System admin</td><td>§4 Containers (store)</td><td><span class="tag tor">◦ §1.2</span> · <span class="tag assume">⚑ Q3</span></td></tr>
+        <tr><td><span class="th">บทบาท/สิทธิ์การเข้าถึง</span><span class="en">Roles &amp; access control</span></td><td>All</td><td><em>no view — unspecified in ToR</em></td><td><span class="tag assume">⚑ Q7 (gap)</span></td></tr>
+      </tbody>
+    </table></div>
+    <div class="note bad"><b>One concern has no view on purpose.</b> Roles and data-access permissions (Q7) are not in the material we hold, so no view frames them — drawing an access model would invent a requirement. That empty cell is the honest state, and it is the first thing to close with the Department before build.</div>
+    <div class="note warn"><b>Deferred views, and why.</b> No <em>deployment</em> view (hosting is out of scope unless separately agreed, scope.md §3; Q8) and no <em>information / ER</em> view (the data schema depends on device payloads Q1, storage figures Q3, and the field-survey schema Q5 — none confirmed). Both are drawable once the client answers, and belong in the §2.1 study, not in a proposal.</div>
+  </section>
+
+  <hr class="soft"/>
+  <p class="foot">A proposal for client review — <strong>not a signed design and not an SOW</strong>. Subject: the DMCR coral-bleaching monitoring system in the ToR, not Karant's own platform (that is <code>docs/diagrams/karant-architecture.src.html</code>, reused here only as the style/pattern template). Requirements source: <code>docs/outreach/wewebplus/scope.md</code>; every ◦ traces to a clause there, every ⚑ is an assumption gathered in that document's Q1–Q9. Built with <code>node tools/build-flow-doc.mjs docs/outreach/wewebplus/architecture.src.html</code>. Work counts as meeting the ToR only after the Department's acceptance (UAT), never on our say-so.</p>
+
+</div>

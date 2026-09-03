@@ -59,6 +59,11 @@ docs/diagrams/*.html
 !docs/diagrams/*.src.html
 # karant-agents.html is hand-authored — four HTML tables, no .src, not built.
 !docs/diagrams/karant-agents.html
+# Same rule for outreach architecture pages: the .html is built from the .src.html
+# beside it by tools/build-flow-doc.mjs (3.3 MB, mermaid inlined) and is discarded
+# by the next build — track the source, never the built page.
+docs/outreach/**/*.html
+!docs/outreach/**/*.src.html
 
 # Issue attachments: PNGs pasted into tracker threads. They belong to the issue,
 # not the repository — the uploader in #20 exists so they stop living on disk.
