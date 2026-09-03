@@ -15,6 +15,16 @@ deployment.
   step. (The pattern, parked for later generalization: gap
   `g-20260903-131b3d`.)
 
+**The GitHub interstitial — a real trust wrinkle (measured 2026-09-03).** The
+first time an *anonymous* visitor opens a public forwarded port, GitHub shows a
+**"Codespaces Access Port"** warning page with a **Continue** button (shown once
+per session). Its text includes *"personal information you disclose such as
+credit card numbers or passwords may be available to the developer of this
+site."* A human clicks Continue → the app. But on a **login** page that warning
+undercuts a client's confidence — so for a polished *client-facing* login,
+prefer a real deploy; the Codespace-as-remote path is right for internal use
+and the trust-earning rung, not for a first impression that must feel safe.
+
 **The two things that must be true for someone else to reach it:**
 1. **Port visibility = Public.** Default is private (GitHub-authed as the owner
    only) — an outsider on a private port is bounced to GitHub's own sign-in.
