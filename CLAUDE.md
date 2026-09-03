@@ -598,6 +598,9 @@ npm run anchor-checks           # citation anchors
 npm run contamination-checks    # cross-corpus contamination
 npm run v2-requirements-checks  # clause → requirement extraction, V2 side
 npm run v2-loop-checks          # Execute's loop arithmetic + the rework ceiling (0071)
+npm run virtual-walk-checks     # #74 · the virtual station provider: flag resolution, the
+                       #   planted-defect fixture in BOTH states against the REAL checker,
+                       #   and (gated, KARANT_VIRTUAL_WALK=1) a full zero-spend walk
 npm run dsl-parity-checks       # the DSL compiles to v2-model VERBATIM — 15, canaried
 npm run dsl-org-checks          # 18 — the DSL's ORGANIZATION layer: roles, performers, RACI
                        #   parties, and INDEPENDENCE declared per decision. The first
