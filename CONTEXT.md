@@ -430,6 +430,58 @@ _Avoid_: **flag** (too crowded — flag=boolean/mark and flag=raise-an-issue in
 software); **cue** (borrows the theatre domain — a leak); **tick** is its
 opposite, not a synonym
 
+**Watch** (meta-object):
+A persistent observation of a source that remembers its last-seen **baseline**
+and, on each look, surfaces only the **diff** to its **subscribers**, then
+advances the baseline. State held by a watch is *derived by folding its event
+stream*, never mutated in place. The first formally coined meta-object
+(Anak's naming ruling, 2026-09-04); a candidate DSL primitive.
+_Provenance_: borrowed (etcd/Kubernetes `watch` — an established observation
+from a revision baseline that streams changes to subscribers).
+_Where we depart_: the subscriber/notify half and the baseline-advance are
+explicit parts of the object, and it runs cross-domain (issues, inboxes,
+transcripts, people) rather than over one store's keys.
+_Realization_: the label-transition notifier; the email thread watcher; the
+seat knowledge-state diff; `scripts/poke.mjs` (state = fold(events)).
+_Avoid_: **watcher/observer/tracker** as loose synonyms (this is the canonical
+term); **polling** (a transport mechanism a watch may use, not the object).
+
+**Authorizer** (meta-object):
+The derivation of what a principal may do: effective capability is **computed
+at the point of use** as (the identity's attributes) ∩ (the environment's
+policies) — and **never stored on the principal**. It is the "what it can do"
+half of the what-it-is / what-it-can-do split; storing capability per-user is
+its anti-pattern, because a stored grant cannot auto-adjust when identities or
+policies change. Layers compose restrictively (AND, never OR) under one
+declared policy source.
+_Provenance_: coined here, 2026-09-04 (the working name is the agent's; the
+naming gate stays Anak's — rename freely).
+_Realization_: RLS is the reference implementation (row visibility derived at
+query time from `auth.uid()` + policies); the 5-role ladder's clearance vs
+assignment (0003).
+_Avoid_: **permission table / per-user role list** (the stored-capability
+anti-pattern); **ACL** (names a storage shape, not the derivation).
+
+**Agenthood** (status):
+The **earned status** by which a meta-object or unit may act as an agent —
+granted by **charter** (declared purpose, capabilities, duties), requiring
+**registration** in a registry to have **standing**, holding **licenses**
+(scoped, expiring, revocable capability grants), bearing **liability** (blast
+radius traced to the charter), and ending in **dissolution** (revocation).
+The personhood test: a thing earns agenthood only if it needs autonomy,
+longevity, or concurrency — otherwise it stays a function. Under one
+sovereign: Anak charters and revokes.
+_Provenance_: borrowed (legal personhood / incorporation — a conceptual object
+granted the status of an acting person by a defined process).
+_Where we depart_: **one sovereign** — no separation of powers and no rights
+against the sovereign; checks are hierarchical conformance to the declared
+source, not co-equal branches.
+_Realization_: the seat-casting registry (the census); MCP connection expiry
+(0054) as a license; the intelligent-unit charter.
+_Avoid_: calling anything that runs an "agent" (agenthood is earned by
+charter, not conferred by execution); **citizenship** (close, but imports
+rights-against-the-state we explicitly do not have).
+
 **Glory sweep**:
 The deliberate batch-clearing of side quests from a position of surplus —
 work that scores **championship points, never race points**: it does not
