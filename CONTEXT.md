@@ -454,8 +454,8 @@ half of the what-it-is / what-it-can-do split; storing capability per-user is
 its anti-pattern, because a stored grant cannot auto-adjust when identities or
 policies change. Layers compose restrictively (AND, never OR) under one
 declared policy source.
-_Provenance_: coined here, 2026-09-04 (the working name is the agent's; the
-naming gate stays Anak's — rename freely).
+_Provenance_: coined here 2026-09-04; **name ruled by Anak the same day**
+("authorizer is good"), so it is canonical rather than a working label.
 _Realization_: RLS is the reference implementation (row visibility derived at
 query time from `auth.uid()` + policies); the 5-role ladder's clearance vs
 assignment (0003).
