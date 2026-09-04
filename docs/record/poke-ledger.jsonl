@@ -34,3 +34,5 @@
 {"type":"state","poke_id":"pk-02bf7bdd","ts":"2026-09-04T11:23:58.100Z","state":"delivered","note":"P'Jo attention"}
 {"type":"poke","poke_id":"pk-0c78481d","ts":"2026-09-04T12:47:44.757Z","from":"racing","to":"racing-Anan","person":"อนันต์","intent":"welcome","text":"warm welcome to Anak's father — Wannaphas org ready"}
 {"type":"state","poke_id":"pk-0c78481d","ts":"2026-09-04T12:47:44.944Z","state":"sent"}
+{"type":"poke","poke_id":"pk-b6af58f7","ts":"2026-09-04T15:54:52.274Z","from":"racing","to":"racing-Bogdan","person":"Bogdan","intent":"welcome","text":"welcome + ask his media-buyer daily loop + Vibe Coding invite"}
+{"type":"state","poke_id":"pk-b6af58f7","ts":"2026-09-04T15:54:53.204Z","state":"sent"}
