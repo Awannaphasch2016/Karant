@@ -30,3 +30,5 @@
 {"type":"state","poke_id":"pk-84b0238a","ts":"2026-09-04T11:23:30.942Z","state":"sent"}
 {"type":"poke","poke_id":"pk-02bf7bdd","ts":"2026-09-04T11:23:31.931Z","from":"racing","to":"racing-Jo","person":"Jo","intent":"broadcast","text":"Fable 5 weekly 96% — last chance before Tue 1AM reset"}
 {"type":"state","poke_id":"pk-02bf7bdd","ts":"2026-09-04T11:23:31.939Z","state":"sent"}
+{"type":"state","poke_id":"pk-84b0238a","ts":"2026-09-04T11:23:57.502Z","state":"delivered","note":"P'Kob attention"}
+{"type":"state","poke_id":"pk-02bf7bdd","ts":"2026-09-04T11:23:58.100Z","state":"delivered","note":"P'Jo attention"}
