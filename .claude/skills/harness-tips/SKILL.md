@@ -28,18 +28,34 @@ survives the session.
 1. **Locate sessions.** `~/.claude/projects/-workspaces-karant/*.jsonl`, one
    file per session, newest by mtime. Every seat on the machine writes here.
 2. **Read from the baseline, not the beginning.** The corpus records a
-   `_baseline_` line per session file (last byte/line covered). Read only past
-   it, then advance it. Without this the unit re-reads history every run and
-   calls it discovery. (This is the `watch` primitive — CONTEXT.md.)
-3. **Extract only what the transcript shows working.** A technique earns a
+   `_baseline_` line per session file (last line covered). Read only past it,
+   then advance it. Without this the unit re-reads history every run and calls
+   it discovery. (This is the `watch` primitive — CONTEXT.md.)
+   - **The baseline is a RESUMABLE WINDOW, not a skip-or-read switch.** Take a
+     per-run line budget (~2,000 user-turn lines is comfortable) and advance
+     each file by that much. A 27k-line session gets harvested over several
+     runs; it is never skipped for being large.
+   - **Largest files are the richest — never let size exclude them.** Found the
+     hard way on the first run (2026-09-04): the two biggest sessions, both
+     Anak's, were skipped on size, which is precisely backwards.
+3. **Extract user turns only, then verify against the assistant's reply.** The
+   technique lives in the human's phrasing — 823 session lines reduce to ~22
+   user turns, cheap to read whole. Then read the narrow assistant range around
+   the cited line to confirm the *result*. **This verify step is
+   non-negotiable:** on the first run it killed three plausible candidates whose
+   transcripts showed no outcome.
+4. **Dedupe by MECHANISM, not by title.** Before appending, check each
+   candidate against existing tips by *what failure it avoids* — the same
+   technique will otherwise reappear under a new name every few runs.
+5. **Extract only what the transcript shows working.** A technique earns a
    tip when the session shows the technique AND the result. Candidates:
    - a phrasing that produced a better answer than the obvious phrasing
    - a workflow order that avoided rework
    - a tool or skill used where most people would do it by hand
    - a correction the person made that the agent then generalised
    - a constraint stated up front that prevented a whole class of failure
-4. **Write the tip in the corpus shape** (below). One tip, one technique.
-5. **Never invent a tip.** A plausible-sounding technique with no session
+6. **Write the tip in the corpus shape** (below). One tip, one technique.
+7. **Never invent a tip.** A plausible-sounding technique with no session
    behind it poisons the audit half — the corpus is evidence, not advice.
 
 ### audit — check one person against the corpus
