@@ -36,3 +36,4 @@
 {"type":"state","poke_id":"pk-0c78481d","ts":"2026-09-04T12:47:44.944Z","state":"sent"}
 {"type":"poke","poke_id":"pk-b6af58f7","ts":"2026-09-04T15:54:52.274Z","from":"racing","to":"racing-Bogdan","person":"Bogdan","intent":"welcome","text":"welcome + ask his media-buyer daily loop + Vibe Coding invite"}
 {"type":"state","poke_id":"pk-b6af58f7","ts":"2026-09-04T15:54:53.204Z","state":"sent"}
+{"type":"state","poke_id":"pk-b6af58f7","ts":"2026-09-04T16:05:46.268Z","state":"acknowledged","note":"Bogdan replied: says hi, seat works, no asks yet"}
