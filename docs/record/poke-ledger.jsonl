@@ -1,0 +1,13 @@
+{"type":"poke","poke_id":"pk-aba0cc6c","ts":"2026-09-04T10:04:39.553Z","from":"racing","to":"racing-Top","person":"P'Top","intent":"ping","text":"ping for pong / cross-harness proof"}
+{"type":"state","poke_id":"pk-aba0cc6c","ts":"2026-09-04T10:04:39.561Z","state":"sent"}
+{"type":"state","poke_id":"pk-aba0cc6c","ts":"2026-09-04T10:04:39.600Z","state":"delivered","note":"backfill"}
+{"type":"state","poke_id":"pk-aba0cc6c","ts":"2026-09-04T10:04:39.634Z","state":"acknowledged","note":"backfill: P'Top typed pong"}
+{"type":"poke","poke_id":"pk-0914c4f6","ts":"2026-09-04T10:04:39.675Z","from":"racing","to":"racing-Top","person":"P'Top","intent":"inform","text":"DR (depositary-receipt) bot coming to harness"}
+{"type":"state","poke_id":"pk-0914c4f6","ts":"2026-09-04T10:04:39.675Z","state":"sent"}
+{"type":"state","poke_id":"pk-0914c4f6","ts":"2026-09-04T10:04:39.739Z","state":"delivered","note":"backfill"}
+{"type":"poke","poke_id":"pk-6ddfbe29","ts":"2026-09-04T10:04:39.801Z","from":"racing","to":"racing-Kob","person":"P'Kob","intent":"welcome","text":"welcome to the team"}
+{"type":"state","poke_id":"pk-6ddfbe29","ts":"2026-09-04T10:04:39.803Z","state":"sent"}
+{"type":"state","poke_id":"pk-6ddfbe29","ts":"2026-09-04T10:04:39.870Z","state":"delivered","note":"backfill"}
+{"type":"poke","poke_id":"pk-e6fcebe3","ts":"2026-09-04T10:04:39.926Z","from":"racing","to":"racing-Jo","person":"P'Jo","intent":"welcome","text":"welcome to the team"}
+{"type":"state","poke_id":"pk-e6fcebe3","ts":"2026-09-04T10:04:39.927Z","state":"sent"}
+{"type":"state","poke_id":"pk-e6fcebe3","ts":"2026-09-04T10:04:39.966Z","state":"delivered","note":"backfill"}
