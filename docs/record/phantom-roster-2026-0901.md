@@ -86,3 +86,31 @@ agent-sent third-party email went to him (HFT issues reminder, Gmail id
 1a067fc32bd09ef0), under the per-send gate — Anak approved recipient+content
 explicitly. Click-tracking rung was proven the same evening (Anak's own click
 logged: anak-test-02, iPhone, 15:32Z).
+
+## Name-accent registry — corrections (2026-09-04, Anak)
+
+Outward reach resolves through the WRITTEN name, never the agent's accent.
+- **"Pico" = my accent for P'Kob.** Written name: **P'Kob**. The "Pico project" = P'Kob's (HFT / yuanta-quant). Seat: racing-Kob. NEVER reach out as "Pico".
+- **P'Bank → address confirmed by Anak: Charnwit.T@yuanta.co.th.** DISCREPANCY held open: the email display name is "Charnwit Teekawatthanathikul (Quan)" — nickname shown is *Quan*, Anak refers to him as *P'Bank*. Salutation NOT resolved; asked Anak before sending. Address is trusted (Anak gave it); the greeting word is not yet.
+
+## Two-Quan disambiguation (2026-09-04, Anak confirmed)
+
+Two DIFFERENT Yuanta people share the nickname "Quan" — do not conflate:
+- **P'Bank** = Charnwit Teekawatthanathikul (Quan) = **Charnwit.T@yuanta.co.th**.
+  Alignment email (Pico-first/Vietnam) sent here 2026-09-04 — CONFIRMED correct by Anak.
+- **P'Top / Peteop** = Chetathorn Songmuang (Quan) = **Chetathorn.S@yuanta.co.th**.
+  = the racing-Top seat driver (self-declared พี่ทอป), and the DR requester.
+  ("Peteop" and "JR Thornton" are Anak's/agent's accent renderings of P'Top / Chetathorn.)
+Salutation: address as Anak names them — P'Bank, P'Top.
+
+## Different Gravy — Bogdan (2026-09-04)
+
+- **Org:** Different Gravy · orgId `4d58df51-2676-47f6-ad9e-a5ddecb6e457` (karant-stage)
+- **Owner identity:** Bogdan — marketing, **media buyer specialist**
+- **Karant account:** `anakwannaphaschaiyong+differentgravy-bogdan@gmail.com`
+- **Onboarded:** 2026-09-04, at Bogdan's own request for a seat. Also on the
+  Vibe Coding invite roster (#121, later round).
+- **Why he matters to the roadmap:** the first org whose owner is a *media
+  buyer* — the closest real user to the cohort/Meta-Ads funnel work
+  ([[meta-ad-pipeline-reminder]]), so his usage is the best early signal for
+  whether Karant serves marketing workflows at all.
