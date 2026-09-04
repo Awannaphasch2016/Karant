@@ -17,3 +17,6 @@
 {"type":"state","poke_id":"pk-2842f31e","ts":"2026-09-04T10:20:00.854Z","state":"sent"}
 {"type":"poke","poke_id":"pk-4353507d","ts":"2026-09-04T10:20:01.451Z","from":"racing","to":"racing-Jo","person":"P'Jo","intent":"checkin","text":"back up + warm welcome"}
 {"type":"state","poke_id":"pk-4353507d","ts":"2026-09-04T10:20:01.459Z","state":"sent"}
+{"type":"state","poke_id":"pk-32036d6c","ts":"2026-09-04T10:20:32.681Z","state":"delivered","note":"Nordize active at seat"}
+{"type":"state","poke_id":"pk-2842f31e","ts":"2026-09-04T10:20:33.027Z","state":"delivered","note":"P'Kob delivered-to-attention"}
+{"type":"state","poke_id":"pk-4353507d","ts":"2026-09-04T10:20:33.259Z","state":"delivered","note":"P'Jo active"}
