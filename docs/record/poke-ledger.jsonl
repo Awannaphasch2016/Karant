@@ -11,3 +11,9 @@
 {"type":"poke","poke_id":"pk-e6fcebe3","ts":"2026-09-04T10:04:39.926Z","from":"racing","to":"racing-Jo","person":"P'Jo","intent":"welcome","text":"welcome to the team"}
 {"type":"state","poke_id":"pk-e6fcebe3","ts":"2026-09-04T10:04:39.927Z","state":"sent"}
 {"type":"state","poke_id":"pk-e6fcebe3","ts":"2026-09-04T10:04:39.966Z","state":"delivered","note":"backfill"}
+{"type":"poke","poke_id":"pk-32036d6c","ts":"2026-09-04T10:20:00.042Z","from":"racing","to":"racing-Nordize","person":"Nordize","intent":"checkin","text":"back up + sorry + work-left-off (credential queue)"}
+{"type":"state","poke_id":"pk-32036d6c","ts":"2026-09-04T10:20:00.148Z","state":"sent"}
+{"type":"poke","poke_id":"pk-2842f31e","ts":"2026-09-04T10:20:00.853Z","from":"racing","to":"racing-Kob","person":"P'Kob","intent":"checkin","text":"back up + warm welcome (HFT/Yuanta)"}
+{"type":"state","poke_id":"pk-2842f31e","ts":"2026-09-04T10:20:00.854Z","state":"sent"}
+{"type":"poke","poke_id":"pk-4353507d","ts":"2026-09-04T10:20:01.451Z","from":"racing","to":"racing-Jo","person":"P'Jo","intent":"checkin","text":"back up + warm welcome"}
+{"type":"state","poke_id":"pk-4353507d","ts":"2026-09-04T10:20:01.459Z","state":"sent"}
