@@ -20,3 +20,13 @@
 {"type":"state","poke_id":"pk-32036d6c","ts":"2026-09-04T10:20:32.681Z","state":"delivered","note":"Nordize active at seat"}
 {"type":"state","poke_id":"pk-2842f31e","ts":"2026-09-04T10:20:33.027Z","state":"delivered","note":"P'Kob delivered-to-attention"}
 {"type":"state","poke_id":"pk-4353507d","ts":"2026-09-04T10:20:33.259Z","state":"delivered","note":"P'Jo active"}
+{"type":"poke","poke_id":"pk-dbab8b2f","ts":"2026-09-04T11:23:27.781Z","from":"racing","to":"racing-Nordize","person":"Nordize","intent":"broadcast","text":"Fable 5 weekly 96% — last chance before Tue 1AM reset"}
+{"type":"state","poke_id":"pk-dbab8b2f","ts":"2026-09-04T11:23:28.345Z","state":"sent"}
+{"type":"poke","poke_id":"pk-5d0b6971","ts":"2026-09-04T11:23:29.363Z","from":"racing","to":"racing-Tar","person":"Tar","intent":"broadcast","text":"Fable 5 weekly 96% — last chance before Tue 1AM reset"}
+{"type":"state","poke_id":"pk-5d0b6971","ts":"2026-09-04T11:23:29.391Z","state":"sent"}
+{"type":"poke","poke_id":"pk-0f5d0636","ts":"2026-09-04T11:23:30.315Z","from":"racing","to":"racing-Top","person":"Top","intent":"broadcast","text":"Fable 5 weekly 96% — last chance before Tue 1AM reset"}
+{"type":"state","poke_id":"pk-0f5d0636","ts":"2026-09-04T11:23:30.320Z","state":"sent"}
+{"type":"poke","poke_id":"pk-84b0238a","ts":"2026-09-04T11:23:30.932Z","from":"racing","to":"racing-Kob","person":"Kob","intent":"broadcast","text":"Fable 5 weekly 96% — last chance before Tue 1AM reset"}
+{"type":"state","poke_id":"pk-84b0238a","ts":"2026-09-04T11:23:30.942Z","state":"sent"}
+{"type":"poke","poke_id":"pk-02bf7bdd","ts":"2026-09-04T11:23:31.931Z","from":"racing","to":"racing-Jo","person":"Jo","intent":"broadcast","text":"Fable 5 weekly 96% — last chance before Tue 1AM reset"}
+{"type":"state","poke_id":"pk-02bf7bdd","ts":"2026-09-04T11:23:31.939Z","state":"sent"}
