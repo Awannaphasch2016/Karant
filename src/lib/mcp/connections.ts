@@ -99,7 +99,6 @@ export async function createConnection(
   ctx: Ctx,
   label: string,
   password: string,
-  captchaToken?: string,
   ttlDays?: TtlDays,
 ): Promise<IssueResult> {
   const { t, supabase } = ctx;
@@ -123,19 +122,9 @@ export async function createConnection(
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  /*
-    THE CAPTCHA TOKEN IS NOT OPTIONAL ON THIS PROJECT.
-
-    `security_captcha_enabled` is true with Turnstile, which applies to
-    `signInWithPassword` and not only to signup. A server-side sign-in with no
-    token is refused with `captcha_failed` — and until 2026-08-07 that landed in
-    the same branch as a wrong password, so the page said "That password was not
-    accepted" to somebody typing the correct one. Forever.
-  */
   const { data: signIn, error: signInError } = await fresh.auth.signInWithPassword({
     email: user.email,
     password,
-    ...(captchaToken ? { options: { captchaToken } } : {}),
   });
 
   /*
@@ -155,6 +144,10 @@ export async function createConnection(
     because the password was never checked. Reporting it as a bad password is
     the same shape of error as reporting absence of a clause as absence of an
     obligation — a fact about the system, told as a fact about the user.
+
+    The captcha widget was removed on 2026-09-05, so no token is sent; this
+    branch stays so that a Supabase project with "Enable Captcha protection"
+    still on reports the misconfiguration honestly instead of "bad password".
   */
   if (signInError && /captcha/i.test(signInError.message)) {
     return { ok: false, message: t("mcp.error.captcha") };

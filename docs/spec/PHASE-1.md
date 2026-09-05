@@ -175,6 +175,10 @@ written reason.
 | An execution sandbox | Functions 8 (Execute) and 9 (Verify) have no compute home on this stack. Karant is advisory. Buying an executor is a separate product decision |
 | Frozen `.html` reports | Render on demand from live rows with a generated-at stamp and a "N cited decisions have changed" banner |
 
+> 2026-09-05: Turnstile removed by driver ruling (racing-Nordize seat);
+> signup/login/forgot ship without captcha. Supersedes the 2026-08-28
+> login-only bypass and the #101 restore tripwire.
+
 ---
 
 ## 4. Stack — locked, with the reason each was chosen

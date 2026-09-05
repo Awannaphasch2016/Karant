@@ -23,10 +23,9 @@ export type { IssueResult, RevokeResult } from "@/lib/mcp/connections";
 export async function createConnection(
   label: string,
   password: string,
-  captchaToken?: string,
   ttlDays?: TtlDays,
 ): Promise<mcp.IssueResult> {
-  return mcp.createConnection(await buildCtx({ kind: "cookie" }), label, password, captchaToken, ttlDays);
+  return mcp.createConnection(await buildCtx({ kind: "cookie" }), label, password, ttlDays);
 }
 
 export async function revokeConnection(connectionId: string): Promise<mcp.RevokeResult> {

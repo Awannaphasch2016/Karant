@@ -70,9 +70,9 @@ export function checkUiStrings() {
     start, which no URL has.
 
     The exemption is `guard-allow:no-hardcoded-ui-string`, and nothing in the tree
-    needs it today. The wordmark `Karant` and the env-var name `TURNSTILE_SITE_KEY`
-    survive on their own, because both are single words and the pattern demands
-    two — a proper noun is not prose, and neither is translated in any language.
+    needs it today. The wordmark `Karant` survives on its own, because it is a
+    single word and the pattern demands two — a proper noun is not prose, and it
+    is not translated in any language.
   */
   grepRule({
     id: "no-hardcoded-ui-string",
