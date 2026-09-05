@@ -15,6 +15,13 @@ AI's and which are Anak's own.
   author is an unearned claim.
 - The per-send gate (show what/to-whom/via → Anak's yes → send) remains a
   separate, permanent guardrail; this rule governs the message's own voice.
+- **Hardened by Anak 2026-09-05 ("let me gate it ALWAYS!!!"):** the gate is on
+  the ACT of sending and fires before execution, WITHOUT EXCEPTION — a "blast"
+  or bulk send does not bypass it, and even Anak saying "just send it" / "blast
+  it" still means: show him the exact recipient list and exact wording FIRST,
+  he approves, THEN it sends. The agent may gather/draft/assemble candidate
+  recipients freely; it may never let an email leave without Anak seeing who
+  and what. No standing pre-authorization for outbound email exists.
 - GitHub issues/comments already carry the equivalent footer ("Drafted by the
   Karant agent … approved by Anak"). Keep both halves: drafted-by whom,
   approved-by whom.
