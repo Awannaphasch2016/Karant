@@ -114,3 +114,20 @@ Salutation: address as Anak names them — P'Bank, P'Top.
   buyer* — the closest real user to the cohort/Meta-Ads funnel work
   ([[meta-ad-pipeline-reminder]]), so his usage is the best early signal for
   whether Karant serves marketing workflows at all.
+
+## Wewebplus — Nordize (2026-09-05)
+
+- **Org:** wewebplus · orgId `ac26457b-b226-44e1-a1c8-8f16054bd43e` (karant-stage)
+- **Identity:** Nordize — Panupong Wongsupa, driver of the racing-Nordize seat
+- **Karant account:** `anakwannaphaschaiyong+wewebplus-nordize@gmail.com`
+  (uid `8cbec2ab-b1a0-4113-a423-11f1d5f25f38`), role **manager**
+- **Onboarded:** 2026-09-05, at Nordize's own request from his seat, per the
+  phantom-provisioning shape (additive transaction over `DIRECT_URL`;
+  profiles trigger and org_members insert asserted before commit). Password
+  is the shared `PHANTOM_PASSWORD` (Doppler ai-pilot/dev).
+- **Verified:** GoTrue `signInWithPassword` succeeded the same minute, and a
+  recovery email from `noreply@mail.app.supabase.io` was confirmed DELIVERED
+  to the address (Gmail thread `1a06ff749b216fd2`, 05:07Z) — the first
+  proven Karant→user email round-trip for a seat driver.
+- **Note:** the `+` alias delivers into Anak's inbox — emailing Nordize's
+  real inbox is a separate, outward-facing act behind the per-send gate.
