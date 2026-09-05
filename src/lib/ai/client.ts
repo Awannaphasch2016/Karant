@@ -265,6 +265,7 @@ export async function callModel(req: CallRequest): Promise<CallResult> {
   const parsed = (await res.json()) as {
     id?: string;
     content?: ResponseBlock[];
+    stop_reason?: string;
     usage?: {
       input_tokens?: number;
       output_tokens?: number;
@@ -280,9 +281,22 @@ export async function callModel(req: CallRequest): Promise<CallResult> {
     .join("");
 
   if (!text) {
+    /*
+      SAY WHAT CAME BACK INSTEAD. An empty answer has at least three distinct
+      causes needing three different responses: `max_tokens` with only
+      thinking blocks means the budget died mid-reasoning (raise maxTokens),
+      a refusal is a content decision, and a bare empty array is a provider
+      fault. "No text content" alone sent a real run's Verify station in
+      circles on 2026-08-19 — the sentence carried nothing to act on.
+    */
+    const blocks = (parsed.content ?? []).map((b) => b.type).join(", ") || "none";
     return {
-      ok: false, provider, retryable: false,
-      error: `${PROVIDERS[provider].label} returned no text content.`,
+      ok: false, provider,
+      retryable: parsed.stop_reason !== "max_tokens",
+      error:
+        `${PROVIDERS[provider].label} returned no text content ` +
+        `(blocks: ${blocks}; stop_reason: ${parsed.stop_reason ?? "unknown"}; ` +
+        `output_tokens: ${parsed.usage?.output_tokens ?? "unknown"}).`,
     };
   }
 

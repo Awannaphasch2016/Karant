@@ -1,0 +1,120 @@
+import type { OpenApiFragment } from "./index";
+
+/**
+ * OpenAPI fragment for `/api/v1/admin/...` — people and AI settings. Kept
+ * beside the routes by hand; if a route and this disagree, fix both.
+ */
+
+const RESULT = { $ref: "#/components/schemas/Result" };
+const R = {
+  ok: { description: "ok · message", content: { "application/json": { schema: RESULT } } },
+  refused: { description: "Refused, with a sentence", content: { "application/json": { schema: RESULT } } },
+  unauthorized: { description: "No or invalid bearer token" },
+};
+const uuid = (name: string) => ({ name, in: "path", required: true, schema: { type: "string", format: "uuid" } });
+const json = (schema: unknown) => ({ required: true, content: { "application/json": { schema } } });
+
+export const paths: OpenApiFragment["paths"] = {
+  "/api/v1/admin/members": {
+    post: {
+      summary: "Add a person to the organisation by the email they registered with (0040)",
+      description:
+        "not_available deliberately covers no-such-account, unconfirmed and belongs-elsewhere, " +
+        "so this is not an account oracle. orgId defaults to the first org the token belongs to.",
+      requestBody: json({
+        type: "object",
+        required: ["email", "role"],
+        properties: {
+          orgId: { type: "string", format: "uuid" },
+          email: { type: "string", format: "email" },
+          role: { type: "string", enum: ["owner", "manager", "senior", "junior"] },
+        },
+      }),
+      responses: { "200": R.ok, "400": R.refused, "401": R.unauthorized },
+    },
+  },
+  "/api/v1/admin/members/{userId}/role": {
+    post: {
+      summary: "Change a member's role — the clearance ladder and last-owner guard are 0003/0004's",
+      parameters: [uuid("userId")],
+      requestBody: json({
+        type: "object",
+        required: ["role"],
+        properties: { role: { type: "string", enum: ["owner", "manager", "senior", "junior"] } },
+      }),
+      responses: { "200": R.ok, "400": R.refused, "401": R.unauthorized },
+    },
+  },
+  "/api/v1/admin/assignments": {
+    get: {
+      summary: "Projects one member is assigned to, as org_member_projects() answers it",
+      parameters: [{ name: "user", in: "query", required: true, schema: { type: "string", format: "uuid" } }],
+      responses: { "200": { description: "ok · projects[]" }, "400": R.refused, "401": R.unauthorized },
+    },
+    put: {
+      summary: "Assign or unassign a member on a project",
+      requestBody: json({
+        type: "object",
+        required: ["userId", "projectId", "assigned"],
+        properties: {
+          userId: { type: "string", format: "uuid" },
+          projectId: { type: "string", format: "uuid" },
+          assigned: { type: "boolean" },
+        },
+      }),
+      responses: { "200": R.ok, "400": R.refused, "401": R.unauthorized },
+    },
+  },
+  "/api/v1/admin/join-requests/{id}/decision": {
+    post: {
+      summary: "Approve or deny a join request — admin and owner, not manager (0004, org_decide_join)",
+      parameters: [uuid("id")],
+      requestBody: json({
+        type: "object",
+        required: ["approve", "role"],
+        properties: {
+          approve: { type: "boolean" },
+          role: { type: "string", enum: ["owner", "manager", "senior", "junior"] },
+          email: { type: "string", description: "Echoed into the confirmation sentence only" },
+        },
+      }),
+      responses: { "200": R.ok, "400": R.refused, "401": R.unauthorized },
+    },
+  },
+  "/api/v1/admin/ai/components/{componentId}/model": {
+    put: {
+      summary: "Set the org's model for one AI component (set_ai_model_acknowledged, 0023)",
+      parameters: [{ name: "componentId", in: "path", required: true, schema: { type: "string" } }],
+      requestBody: json({
+        type: "object",
+        required: ["modelId"],
+        properties: {
+          modelId: { type: "string" },
+          acknowledgedNoticeVersion: {
+            type: "string",
+            description: "Required when the provider adds a sub-processor; must equal the current notice version",
+          },
+        },
+      }),
+      responses: { "200": R.ok, "400": R.refused, "401": R.unauthorized },
+    },
+    delete: {
+      summary: "Revert one component to the catalogue default",
+      parameters: [{ name: "componentId", in: "path", required: true, schema: { type: "string" } }],
+      responses: { "200": R.ok, "400": R.refused, "401": R.unauthorized },
+    },
+  },
+  "/api/v1/admin/ai/components/{componentId}/options": {
+    get: {
+      summary: "Models the catalogue offers for one component",
+      parameters: [{ name: "componentId", in: "path", required: true, schema: { type: "string" } }],
+      responses: { "200": { description: "ok · options[] {id, label, provider, note, readiness}" }, "401": R.unauthorized },
+    },
+  },
+  "/api/v1/admin/ai/providers": {
+    get: {
+      summary: "Which providers have credentials on this deployment — presence only, never a value",
+      responses: { "200": { description: "ok · providers {providerId: boolean}" }, "401": R.unauthorized },
+    },
+  },
+};

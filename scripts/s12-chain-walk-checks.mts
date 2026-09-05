@@ -15,6 +15,7 @@
  *
  * Run: npm run chain-walk-checks
  */
+import { summary } from "./lib/summary.mjs";
 import { WORKFLOW_TYPES, modelStations, functionNumber } from "../src/lib/factory/v2-model.ts";
 import {
   nextStep, stopsFor, decisionCount, longestUnattended, endsOnAStop, type LineShape,
@@ -153,4 +154,4 @@ check("a run that has not started begins at its first model station",
 console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
 console.log();
-process.exit(failed ? 1 : 0);
+summary({ name: "chain-walk-checks", passed, failed });

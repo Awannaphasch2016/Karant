@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { answerQuestion } from "../src/lib/answer/answer.ts";
 import type { RetrievedChunk } from "../src/lib/answer/cite.ts";
 import type { CallResult } from "../src/lib/ai/client.ts";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * The answer contract, end to end: gate -> retrieve -> generate -> validate.
@@ -528,6 +529,5 @@ console.log("\nKarant — the answer contract\n");
     nativeRun.state === "answered" ? nativeRun.citationSource : "");
 }
 
-console.log(`\n${passed} passed · ${failed} failed`);
 if (failed) { console.log("\nProblems:"); for (const p of problems) console.log(`  · ${p}`); }
-process.exit(failed ? 1 : 0);
+summary({ name: "answer-checks", passed, failed });

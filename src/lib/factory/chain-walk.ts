@@ -23,7 +23,7 @@
  * writing one that did.
  *
  * So this takes the SHAPE of a line rather than a workflow. It does not need to
- * know what a production line is; it needs to know which stations run and which
+ * know what a workflow is; it needs to know which stations run and which
  * of them owe somebody a stop.
  *
  * -----------------------------------------------------------------------------

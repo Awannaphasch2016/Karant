@@ -1,5 +1,6 @@
 import { renderExport, verifyExport, type ExportInput } from "../src/lib/answer/export.ts";
 import { AI_DRAFT_BANNER } from "../src/lib/ai/draft-banner.ts";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * Exports carry provenance, and tampering is detectable.
@@ -124,5 +125,4 @@ check("the same answer exports identically twice",
   check("the renderer exposes no option to omit provenance", !hasToggle);
 }
 
-console.log(`\n${pass} passed · ${fail} failed\n`);
-process.exit(fail ? 1 : 0);
+summary({ name: "export-checks", passed: pass, failed: fail });

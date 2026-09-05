@@ -5,7 +5,7 @@
  * WHAT THIS IS PROVING, AND WHY READING THE MIGRATION IS NOT ENOUGH
  * ---------------------------------------------------------------------------
  *
- * `prompt/FACTORY.md` §9 called this the sharpest risk in that document: a
+ * `docs/spec/FACTORY.md` §9 called this the sharpest risk in that document: a
  * factory artifact is a document, documents get uploaded, and once ingested
  * `cite.ts` will quote it back as a source indistinguishable from a clause in a
  * client's TOR. `0061` closes it with a statement trigger on `chunks`.
@@ -32,6 +32,7 @@
  */
 import pg from "pg";
 import "./load-env.mjs";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -290,7 +291,5 @@ try {
   await client.end();
 }
 
-console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
-console.log();
-process.exit(failed ? 1 : 0);
+summary({ name: "provenance-checks", passed, failed });

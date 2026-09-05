@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * The MCP server, driven by a client that is not Anthropic's.
@@ -239,6 +240,10 @@ try {
     Refusing to start on a bad token is the server behaving correctly, so this
     is reported as a configuration state and not as a failing check — a red
     count here would say the server is broken when it is the environment.
+
+    It still exits NON-ZERO (2, a refusal — distinct from 1, a failure), with
+    no SUMMARY line: until 2026-08-21 this path exited 0, and a green run that
+    tested nothing is the exact failure CLAUDE.md's runner paragraph describes.
   */
   if (exited) {
     console.log(`  \x1b[33mSKIP\x1b[0m  the server refused to start — nothing was tested\n\n${exited}\n`);
@@ -250,7 +255,7 @@ try {
       "    sb-<project-ref>-auth-token  ->  access_token\n",
     );
     child.kill();
-    process.exit(0);
+    process.exit(2);
   }
 
   check(
@@ -593,6 +598,6 @@ if (stderr.trim() && !/ready \(stdio\)/.test(stderr.trim())) {
   console.log(`\n  server stderr:\n${stderr.trim().split("\n").map((l) => `    ${l}`).join("\n")}`);
 }
 
-console.log(`\n${pass} passed · ${fail} failed\n`);
-exitCode = fail === 0 ? 0 : 1;
+console.log("");
+exitCode = summary({ name: "mcp-checks", passed: pass, failed: fail, exit: false });
 process.exit(exitCode);

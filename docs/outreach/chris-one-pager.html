@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karant — One Pager</title>
+<!-- DRAFT: the grey banner near the top is the unapproved-AI-draft marker.
+     The sponsor deletes that <div class="draft"> block on approval.
+     Fill every [bracketed slot] before sending. -->
+<!-- Print to PDF: File > Print > Save as PDF, A4, default margins off
+     (the page carries its own). Laid out to fit one A4 page. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1a1d21; --muted:#5b6470; --line:#d8dde3; --accent:#0f4c5c;
+    --bg:#ffffff; --wash:#f4f6f8;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{background:var(--wash)}
+  .page{
+    width:210mm; min-height:297mm; margin:0 auto; background:var(--bg);
+    color:var(--ink); padding:16mm 18mm 12mm;
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    font-size:9.3pt; line-height:1.42;
+  }
+  @media print{
+    html,body{background:var(--bg)}
+    .page{width:auto;min-height:auto;margin:0;padding:10mm 12mm}
+    @page{size:A4;margin:0}
+  }
+  .draft{
+    border:1px solid var(--line); background:var(--wash); color:var(--muted);
+    font-size:7.6pt; padding:5px 9px; margin-bottom:11px; border-radius:3px;
+    white-space:pre-line;
+  }
+  h1{
+    font-family:'Source Serif 4',Georgia,serif; font-weight:600;
+    font-size:19pt; letter-spacing:-.01em; margin-bottom:2px;
+  }
+  .sub{color:var(--muted); font-size:9pt; margin-bottom:12px}
+  .sub em{font-style:italic}
+  h2{
+    font-size:8.2pt; text-transform:uppercase; letter-spacing:.09em;
+    color:var(--accent); font-weight:600; margin:13px 0 5px;
+    padding-top:9px; border-top:1px solid var(--line);
+  }
+  section:first-of-type h2{border-top:none;padding-top:0;margin-top:0}
+  p{margin-bottom:6px}
+  strong{font-weight:600}
+  .slot{background:#fdf3d7; border-radius:2px; padding:0 2px; font-style:italic}
+  ol,ul{padding-left:16px; margin-bottom:4px}
+  li{margin-bottom:4px}
+  ul.refuse li{margin-bottom:3px}
+  sup{font-size:6.5pt; color:var(--muted)}
+  .foot{
+    margin-top:12px; padding-top:7px; border-top:1px solid var(--line);
+    color:var(--muted); font-size:6.9pt; line-height:1.5;
+  }
+  .foot code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:6.7pt}
+  .rule{
+    font-family:'Source Serif 4',Georgia,serif; font-size:10.3pt;
+    border-left:3px solid var(--accent); padding:4px 0 4px 10px; margin:7px 0;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="draft">⚠ AI draft · not run · not tested · not reviewed
+Karant reads documents and proposes approaches. It cannot execute code.</div>
+
+  <h1>Karant, for <span class="slot">[Chris's domain]</span></h1>
+  <p class="sub"><em>A one-page projection of Karant onto your work.</em></p>
+
+  <section>
+    <h2>What it does, in three sentences</h2>
+    <p>Karant holds your working documents — for you, <span class="slot">[his
+    document types, e.g. contracts, scopes of work, meeting records]</span> —
+    and answers questions about them with one hard rule:</p>
+    <p class="rule"><strong>Every answer resolves to a page, clause or cell in
+    a real file — or it names the file that is missing.</strong></p>
+    <p>When the documents are silent, it says so instead of improvising; when
+    the document that would answer was never uploaded, it tells you which file
+    to go find. It also runs multi-step workflows that price themselves before
+    they spend and stop at the points where a decision belongs to you.</p>
+  </section>
+
+  <section>
+    <h2>What you would do with it, in three steps</h2>
+    <ol>
+      <li><strong>Upload</strong> a live <span class="slot">[project /
+      matter / engagement]</span>'s documents. Common formats ingest free and
+      without limit; scanned pages needing OCR are the only paid ingest step,
+      gated and metered — on the measured reference corpus, gating cut
+      per-project OCR from $5.51 to about $0.78.<sup>1</sup></li>
+      <li><strong>Ask</strong> the questions you currently answer from memory
+      — e.g. <span class="slot">“[one example question from Chris's
+      world]”</span> — and get one of three states: a verbatim quote with a
+      resolvable citation; an explicit “the documents do not address this”;
+      or the name of the missing file.</li>
+      <li><strong>Run a workflow</strong> for a recurring piece of work and
+      treat it as a conversation you can leave and return to — everything is
+      persisted, and the machine waits at each human stop until you
+      decide.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>What it will refuse to do — and why that is the point</h2>
+    <ul class="refuse">
+      <li>It never reports absence of a clause as absence of an obligation.</li>
+      <li>A citation it cannot resolve against retrieved text is dropped, not
+      shown — five distinct drop reasons, each recorded.<sup>2</sup></li>
+      <li>It cannot open its own gates: the human stops are enforced in the
+      database, not in the prompt, and that is tested
+      behaviourally.<sup>3</sup></li>
+      <li>It never quotes its own generated output as evidence.<sup>4</sup></li>
+      <li>It never claims generated work is correct, tested, or ready — every
+      artifact carries a banner saying what was and was not done, its wording
+      pinned by an automated check.<sup>5</sup></li>
+      <li>Your data is isolated per organisation at the database row level —
+      23 of 23 destructive isolation invariants passing on the last
+      run<sup>6</sup> (our own tests; no third-party audit exists, and we say
+      so).</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How to start</h2>
+    <p>Bring one real <span class="slot">[project / matter]</span> — its
+    documents and the three questions about it you would least like to get
+    wrong. <span class="slot">[Sponsor's name]</span> sets up an organisation,
+    you upload, and the first session is simply asking those three questions
+    and judging the three answers against the files you already know.</p>
+  </section>
+
+  <div class="foot">
+    1&nbsp;Measured 2026-07-30: 78 OCR-needing pages/project after dedupe
+    ≈ $0.78 vs $5.51 ungated (<code>scripts/s0-text-layer.py</code>;
+    <code>docs/spec/PHASE-1.md</code> §1).&ensp;
+    2&nbsp;<code>src/lib/answer/cite.ts</code>; 18 automated checks.&ensp;
+    3&nbsp;Migration <code>0047</code>; <code>factory-checks</code>, rolled
+    back every run.&ensp;
+    4&nbsp;Migration <code>0061</code>; <code>provenance-checks</code>,
+    16 behavioural checks.&ensp;
+    5&nbsp;<code>src/lib/ai/draft-banner.ts</code>, pinned by
+    <code>npm run guards</code>.&ensp;
+    6&nbsp;<code>scripts/rls-test.mjs</code>, 23/23, run 2026-08-06.
+  </div>
+
+</div>
+</body>
+</html>

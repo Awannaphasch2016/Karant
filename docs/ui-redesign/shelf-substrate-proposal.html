@@ -1,0 +1,150 @@
+<meta charset="utf-8">
+<title>Shelves Behind a Seam</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--paper:#fafaf6;--card:#fff;--line:#e4e7de;--muted:#66716a;--text:#18211b;--code-bg:#f1f3ec;--verify:#1e8f55;--stale:#b96a1b;--crit:#b3362b;--why:#2f6fb3;--verify-bg:#e7f4ec;--stale-bg:#fbf0e0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0c1410;--card:#121d17;--line:#24352c;--muted:#86988c;--text:#e6efe8;--code-bg:#0f1913;--verify:#4fbd83;--stale:#d99a3c;--crit:#e08277;--why:#6fa3e0;--verify-bg:#102c1e;--stale-bg:#2e2312}}
+:root[data-theme="dark"]{--paper:#0c1410;--card:#121d17;--line:#24352c;--muted:#86988c;--text:#e6efe8;--code-bg:#0f1913;--verify:#4fbd83;--stale:#d99a3c;--crit:#e08277;--why:#6fa3e0;--verify-bg:#102c1e;--stale-bg:#2e2312}
+body{background:var(--paper);color:var(--text);font:16px/1.6 Sarabun,"Noto Sans Thai",system-ui,sans-serif;margin:0}
+.wrap{max-width:52rem;margin:0 auto;padding:3rem 1.25rem 5rem}
+h1{font-size:2rem;line-height:1.15;margin:0 0 .25rem;text-wrap:balance}
+h2{font-size:1.3rem;margin:3rem 0 .75rem;text-wrap:balance}
+h3{font-size:1.05rem;margin:1.5rem 0 .5rem}
+p,li{max-width:68ch}
+.eyebrow{font:500 .72rem/1 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);font-size:1.05rem}
+code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.85em;background:var(--code-bg);padding:.05em .35em;border-radius:3px}
+figure{margin:1.5rem 0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1rem;overflow-x:auto}
+figure svg{max-width:100%;height:auto;display:block;font-family:"IBM Plex Mono",monospace}
+figcaption{font-size:.9rem;color:var(--muted);margin-top:.75rem;max-width:68ch}
+table{border-collapse:collapse;width:100%;font-size:.92rem;margin:.75rem 0}
+th,td{text-align:left;vertical-align:top;padding:.5rem .6rem;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:.78rem;letter-spacing:.04em;text-transform:uppercase}
+.tbl{overflow-x:auto}
+.callout{border-left:3px solid var(--why);padding:.6rem 1rem;background:var(--card);margin:1.25rem 0;border-radius:0 6px 6px 0}
+.callout.warn{border-left-color:var(--stale)}
+.q{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.75rem 1rem;margin:.75rem 0}
+.q b{display:block}
+.q span{color:var(--muted);font-size:.92rem}
+</style>
+<div class="wrap">
+<p class="eyebrow">proposal · for discussion · 2026-08-21</p>
+<h1>Shelves Behind a Seam</h1>
+<p class="lede">Where agent-facing writing should be stored so the same classification works in any codebase and any chat client — and how the work graph's two halves become Karant workflows.</p>
+
+<h2>What I think you are trying to accomplish</h2>
+<p>You want the layer of writing that surrounds a codebase — rules, records, procedures, tripwires, preferences — to stop being a <i>convention of one repo</i> and become a <b>capability</b>: stored in a substrate any codebase can reach, served to any chat client through MCP, and operated by Karant's own workflow machinery rather than by prompts that happen to run inside Claude Code. The work graph is the first consumer, and your sketch of it — <code>agents[observers, editors]</code> as DSL lines — is the template for how every such capability would be operated.</p>
+<p>Said shorter: <b>Karant is a persistent knowledge layer for a client's documents. You want the same product pointed at the process of building Karant</b> — and you want the storage decision made once, behind a seam, so that "Supabase or GitHub or R2" never has to be answered again per file.</p>
+
+<h2>The one rule the proposal rests on</h2>
+<div class="callout">No content type picks a substrate. <b>Each shelf is a seam</b> (ADR-0002's word: a boundary you can substitute across without editing this side), and the substrate behind it is chosen by the <i>properties the type needs</i>. Today that gives three substrates; none of them is R2, and that is a finding, not an omission.</div>
+
+<figure>
+<svg viewBox="0 0 900 430" role="img" aria-label="Six content types each map through a shelf seam to one substrate: rules, procedures and repo-local records to git; precedent records, working notes and the tripwire register to GitHub Issues; preferences, the record index and tripwire state to Supabase with org scoping. MCP and the DSL lines sit on the seam, never on a substrate.">
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<style>text{fill:currentColor;font-size:12px}.g{font-size:11px;fill:var(--muted)}.box{fill:var(--card);stroke:currentColor;stroke-width:1}.e{fill:none;stroke:currentColor;stroke-width:1.5;marker-end:url(#m)}.seam{fill:none;stroke:var(--why);stroke-width:2;stroke-dasharray:6 4}</style>
+<text x="20" y="22" class="g">CONTENT TYPE (by the age test)</text>
+<text x="370" y="22" class="g">SHELF = SEAM</text>
+<text x="660" y="22" class="g">SUBSTRATE (by properties needed)</text>
+<rect x="20" y="40" width="230" height="34" rx="4" class="box"/><text x="30" y="62">rule · front door</text>
+<rect x="20" y="84" width="230" height="34" rx="4" class="box"/><text x="30" y="106">procedure</text>
+<rect x="20" y="128" width="230" height="34" rx="4" class="box"/><text x="30" y="150">record · rationale beside code</text>
+<rect x="20" y="172" width="230" height="34" rx="4" class="box"/><text x="30" y="194">record · precedent, shareable</text>
+<rect x="20" y="216" width="230" height="34" rx="4" class="box"/><text x="30" y="238">working note</text>
+<rect x="20" y="260" width="230" height="34" rx="4" class="box"/><text x="30" y="282">tripwire · register + state</text>
+<rect x="20" y="304" width="230" height="34" rx="4" class="box"/><text x="30" y="326">preference · per person / org</text>
+<rect x="20" y="348" width="230" height="34" rx="4" class="box"/><text x="30" y="370">one-off report</text>
+<!-- seam band -->
+<rect x="340" y="36" width="220" height="350" rx="6" class="seam"/>
+<text x="450" y="58" text-anchor="middle">shelf.put · get · list</text>
+<text x="450" y="76" text-anchor="middle">shelf.search · age · where</text>
+<text x="450" y="110" text-anchor="middle" class="g">opened by:</text>
+<rect x="360" y="120" width="180" height="30" rx="4" class="box"/><text x="450" y="140" text-anchor="middle">/shelve (skill)</text>
+<rect x="360" y="158" width="180" height="30" rx="4" class="box"/><text x="450" y="178" text-anchor="middle">MCP tools (read-only)</text>
+<rect x="360" y="196" width="180" height="30" rx="4" class="box"/><text x="450" y="216" text-anchor="middle">observer lines (DSL)</text>
+<rect x="360" y="234" width="180" height="30" rx="4" class="box"/><text x="450" y="254" text-anchor="middle">editor lines (DSL)</text>
+<text x="450" y="300" text-anchor="middle" class="g">nothing above this band</text>
+<text x="450" y="316" text-anchor="middle" class="g">names a substrate;</text>
+<text x="450" y="332" text-anchor="middle" class="g">seam-check already</text>
+<text x="450" y="348" text-anchor="middle" class="g">enforces this for the graph</text>
+<!-- substrates -->
+<rect x="650" y="40" width="230" height="100" rx="4" class="box"/><text x="660" y="60">git (the repo)</text><text x="660" y="78" class="g">versioned with the code it governs;</text><text x="660" y="94" class="g">rule must sit beside its check;</text><text x="660" y="110" class="g">procedure must ship with the tree;</text><text x="660" y="126" class="g">rationale must read offline</text>
+<rect x="650" y="160" width="230" height="100" rx="4" class="box"/><text x="660" y="180">GitHub Issues (the tracker)</text><text x="660" y="198" class="g">#N shared without context;</text><text x="660" y="214" class="g">append-only comments; labels = state;</text><text x="660" y="230" class="g">human-confirmed edges;</text><text x="660" y="246" class="g">movable per ADR-0001</text>
+<rect x="650" y="280" width="230" height="100" rx="4" class="box"/><text x="660" y="300">Supabase (Karant's own db)</text><text x="660" y="318" class="g">RLS: org-scoped, per-user;</text><text x="660" y="334" class="g">queryable by a workflow or MCP;</text><text x="660" y="350" class="g">cross-repo; search_chunks exists;</text><text x="660" y="366" class="g">NO daemon — read on a press</text>
+<!-- edges type -> seam -->
+<path d="M250 57 L340 57" class="e"/><path d="M250 101 L340 101" class="e"/><path d="M250 145 L340 145" class="e"/><path d="M250 189 L340 189" class="e"/><path d="M250 233 L340 233" class="e"/><path d="M250 277 L340 277" class="e"/><path d="M250 321 L340 321" class="e"/><path d="M250 365 L340 365" class="e"/>
+<!-- edges seam -> substrate -->
+<path d="M560 60 L650 70" class="e"/><path d="M560 100 L650 90" class="e"/><path d="M560 140 L650 110" class="e"/>
+<path d="M560 190 L650 200" class="e"/><path d="M560 232 L650 220" class="e"/><path d="M560 270 C 600 260, 620 240, 650 240" class="e"/>
+<path d="M560 290 C 600 300, 620 310, 650 315" class="e"/><path d="M560 320 L650 335" class="e"/>
+<path d="M560 365 C 600 370, 620 395, 650 395" class="e"/>
+<text x="700" y="410" class="g">one-off → a published artifact; URL stored as a record</text>
+</svg>
+<figcaption>Each content type reaches exactly one substrate, and only through the shelf seam. The three things that will operate the shelves — the <code>/shelve</code> skill, read-only MCP tools, and the DSL lines — sit on the seam, so moving a substrate rewrites the adapter and nothing above it. The tracker half of this is what <code>seam-check</code> already enforces for the work graph.</figcaption>
+</figure>
+
+<h3>Why those three, and why not R2</h3>
+<div class="tbl"><table>
+<tr><th>Substrate</th><th>Takes</th><th>Because the type needs…</th><th>Does not take</th></tr>
+<tr><td><b>git</b></td><td>rules, procedures, rationale beside code, diagram sources</td><td>to be versioned with the code it governs and to read offline; a rule that lives anywhere other than beside its check has no check</td><td>anything shared across repos — a rule is per-codebase by nature; only the <i>test</i> is portable</td></tr>
+<tr><td><b>GitHub Issues</b></td><td>precedent records (backfilled lessons), working notes, the tripwire register, every human-confirmed edge</td><td>an ID a human shares without context, append-only history, label-as-state, and a second human's comment — this is the social substrate</td><td>anything a workflow must query structurally or per-org; anything that must survive a tracker move unchanged</td></tr>
+<tr><td><b>Supabase</b></td><td>the record <i>index</i> (title, date, type, pointer, org), tripwire <i>state</i> (armed / fired / disarmed, last observed), preferences per person and org</td><td>RLS scoping so a second client's process never leaks into the first; a query a DSL line or an MCP tool can run; cross-repo reach. It is the only substrate Karant already trusts for per-tenant state</td><td>the <i>bodies</i> — a record's narrative stays in the file it was written in; the row points at it</td></tr>
+<tr><td><b>R2</b></td><td colspan="3">nothing new. R2 holds <i>files</i>, and every type here is either a small pointer (Supabase) or already a file in git or a page on the tracker. A one-off report is a published artifact with its URL stored as a record. If a record body ever becomes a file too large for git, R2 is where it goes — behind the same seam, without a new type</td></tr>
+</table></div>
+
+<div class="callout warn"><b>The invariant that must survive every stage:</b> nothing runs unattended. <code>FACTORY.md</code> §12 — there is no daemon and no cron; a person pressing Continue is the engine, and a green band never means "work is happening now". An observer line therefore runs <i>on a press</i> or <i>on an MCP call</i>, never on a clock. That is also what keeps it honest about the one substrate it cannot see: a tripwire whose condition is a fact in the world is still observed by a human on a cadence, and the line's job is to show what is armed, not to pretend to watch it.</div>
+
+<h2>The work graph: what it is, what it becomes</h2>
+<figure>
+<svg viewBox="0 0 900 330" role="img" aria-label="Left: today the work graph is four skill modes run by Claude in a session, reaching two seam files; intake alone opens the write seam. Right: the same split becomes two DSL lines — an observer line with no decision point and an editor line whose confirm station is the itemised human confirm — over the shelf seam.">
+<defs><marker id="n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<style>text{fill:currentColor;font-size:12px}.g{font-size:11px;fill:var(--muted)}.box{fill:var(--card);stroke:currentColor;stroke-width:1}.e{fill:none;stroke:currentColor;stroke-width:1.5;marker-end:url(#n)}.hum{fill:var(--stale-bg);stroke:var(--stale);stroke-width:1.5}.seam{fill:none;stroke:var(--why);stroke-width:2;stroke-dasharray:6 4}</style>
+<text x="20" y="22" class="g">TODAY — prompts + Claude as the agent</text>
+<rect x="20" y="40" width="380" height="60" rx="4" class="box"/><text x="30" y="60">/work-graph skill · modes</text><text x="30" y="80" class="g">intake · frontier · render · sweep — run by Claude in a session</text>
+<rect x="20" y="140" width="180" height="40" rx="4" class="box"/><text x="30" y="164">read-ops.md</text>
+<rect x="220" y="140" width="180" height="40" rx="4" class="box"/><text x="230" y="164">write-ops.md</text>
+<rect x="20" y="220" width="380" height="40" rx="4" class="box"/><text x="30" y="244">GitHub Issues</text>
+<path d="M110 100 L110 140" class="e"/><text x="118" y="124" class="g">every mode</text>
+<path d="M310 100 L310 140" class="e"/><text x="318" y="124" class="g">intake only</text>
+<path d="M110 180 L110 220" class="e"/><path d="M310 180 L310 220" class="e"/>
+<rect x="20" y="280" width="380" height="30" rx="4" class="hum"/><text x="30" y="300">itemised human confirm — inside intake's prose</text>
+<!-- right -->
+<text x="500" y="22" class="g">NEW — agents[observers, editors] as Karant lines</text>
+<rect x="500" y="40" width="180" height="60" rx="4" class="box"/><text x="510" y="60">observer line</text><text x="510" y="78" class="g">frontier · render · tripwire-scan</text><text x="510" y="93" class="g">decisions: none</text>
+<rect x="700" y="40" width="180" height="60" rx="4" class="box"/><text x="710" y="60">editor line</text><text x="710" y="78" class="g">intake · label change · backfill</text><text x="710" y="93" class="g">decision at confirm</text>
+<rect x="700" y="110" width="180" height="26" rx="4" class="hum"/><text x="710" y="128">stop: the itemised confirm</text>
+<rect x="500" y="160" width="380" height="50" rx="6" class="seam"/><text x="690" y="180" text-anchor="middle">shelf seam</text><text x="690" y="198" text-anchor="middle" class="g">read adapter · write adapter — split by permission, as today</text>
+<rect x="500" y="240" width="120" height="40" rx="4" class="box"/><text x="510" y="264">git</text>
+<rect x="630" y="240" width="120" height="40" rx="4" class="box"/><text x="640" y="264">GitHub Issues</text>
+<rect x="760" y="240" width="120" height="40" rx="4" class="box"/><text x="770" y="264">Supabase</text>
+<path d="M590 100 L590 160" class="e"/><text x="598" y="134" class="g">reads only</text>
+<path d="M790 136 L790 160" class="e"/>
+<path d="M560 210 L560 240" class="e"/><path d="M690 210 L690 240" class="e"/><path d="M820 210 L820 240" class="e"/>
+<text x="500" y="310" class="g">FACTORY.md §2: an observer may LABEL; only a stop held by a person carries AUTHORITY.</text>
+</svg>
+<figcaption>The split already exists — <code>read-ops.md</code> is the observer seam and <code>write-ops.md</code> the editor seam, opened only by <code>intake</code>, and <code>seam-check</code> proves it. The refactor promotes the four prose modes into two DSL lines: the observer line has no decision point; the editor line's <code>confirm</code> station <i>is</i> the itemised human confirm, which today lives as a paragraph inside <code>intake.md</code>. The seam files become adapters under the shelf seam, and the same two-line shape operates every other capability on it.</figcaption>
+</figure>
+
+<p>Three things make this a promotion rather than a rewrite. The <b>permission split</b> is already structural. The <b>human confirm</b> already has a name in the DSL — a decision point at a station — so it stops being a sentence an agent might skip. And <code>FACTORY.md</code> §2's label-versus-authority rule already says what an observer may and may not do: it may compute and show; it may never write a state a person did not confirm.</p>
+
+<h2>Stages, smallest first</h2>
+<div class="tbl"><table>
+<tr><th>Stage</th><th>What lands</th><th>Proof</th><th>What it does <i>not</i> do</th></tr>
+<tr><td><b>0 · classify</b></td><td><code>/shelve</code> skill (modes age · where · audit) on top of <code>docs/agents/storage.md</code>, with the tripwire row added. Repo-local</td><td><code>audit</code> run on the new 634-line <code>CLAUDE.md</code>; its output decides whether a guard is worth writing</td><td>no new substrate</td></tr>
+<tr><td><b>1 · seam</b></td><td>name the shelf seam: one file per adapter, the read/write split kept; the existing three work-graph seam files become the first adapters unchanged</td><td><code>seam-check</code> extended — a procedure that names a substrate goes red</td><td>no Supabase, no MCP</td></tr>
+<tr><td><b>2 · index</b></td><td>migration: <code>records</code> (pointer rows, org-scoped), <code>tripwires</code> (condition pointer, observer, route pointer, state, armed_on, last_observed). Read-only MCP tools: <code>records.search</code>, <code>tripwires.list</code>, <code>shelve.where</code></td><td>RLS checks in the existing style (a stranger reads nothing); <code>mcp-checks</code> asserts no tool writes</td><td>no writes through MCP — the rule in <code>mcp/index.mjs</code> stands</td></tr>
+<tr><td><b>3 · lines</b></td><td>observer line: frontier + tripwire-scan as a DSL line with no decisions, started from a project page or an MCP prompt. Editor line: intake with the confirm stop. The 29 lessons backfilled through it as the first real traversal</td><td>the DSL parity check; a refuse-canary showing the observer line cannot reach the write adapter</td><td>no scheduler. Runs on a press</td></tr>
+<tr><td><b>4 · other clients</b></td><td>the same observer line exposed as an MCP prompt so a chat client asks "what is armed? what now?"</td><td><code>mcp-checks</code></td><td>—</td></tr>
+</table></div>
+
+<h2>Where I need your decision before building</h2>
+<div class="q"><b>1 · Who is "any codebase"?</b><span>Every repo of <i>this</i> studio, one org per client (Supabase, RLS, the shape Karant already has) — or a public tool anyone installs? The first makes Supabase the obvious index; the second rules it out and leaves git + tracker only.</span></div>
+<div class="q"><b>2 · Are records corpus?</b><span>Should a lesson be ingestible so <code>/ask</code> can quote it with a citation — or stay outside the coverage gate? <code>0061</code> un-quotes Karant's generated output; a lesson a person wrote is a different thing, but the line has to be drawn on purpose.</span></div>
+<div class="q"><b>3 · Observers on a press only?</b><span>I have held to "nothing runs unattended". A tripwire-scan that only runs when someone presses is weaker than a cron — and honest. If you want a clock, that is a product-principle change and should be raised as one, not slipped in.</span></div>
+<div class="q"><b>4 · One seam or two?</b><span>Does the work-graph seam (ADR-0002) <i>become</i> the shelf seam's tracker adapter, or sit beside it as a sibling? I propose it becomes one — otherwise two seams hide the same substrate and <code>seam-check</code> has two vocabularies.</span></div>
+<div class="q"><b>5 · The editor line writes as whom?</b><span>On GitHub: the signed-in person's token, or a bot identity with the person named in the comment? The agent cage answers this for Postgres; nothing answers it for the tracker yet.</span></div>
+<div class="q"><b>6 · The tripwire mirror issue.</b><span>Guard- and hook-based tripwires would get a pointer issue so the register is complete — a second copy of a thing's <i>existence</i>, which §4 of the storage policy otherwise forbids. I think a pointer-plus-state is not a copy; say if you disagree.</span></div>
+
+<p class="eyebrow" style="margin-top:3rem">⚠ AI draft · not run · not reviewed</p>
+<p style="color:var(--muted);font-size:.9rem">Built from <code>CONTEXT.md</code>, ADR-0001/0002, <code>docs/agents/storage.md</code> on branch <code>refactor-agent-storage</code>, and the seam files under <code>.claude/skills/work-graph/</code>, read 2026-08-21.</p>
+</div>

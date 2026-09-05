@@ -551,6 +551,7 @@ async function propose(request: NextRequest) {
     this appears only in the chain's own total.
   */
   const usage = await recordUsage({
+    client: supabase,
     orgId: chain.org_id as string,
     kind: "generation",
     vendor: call.provider,

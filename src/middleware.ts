@@ -136,7 +136,18 @@ export const config = {
      * document would sit in `extracting` until the reaper failed it. Those
      * routes authenticate by HMAC over the raw body instead.
      *
-     * api/inngest is excluded for the same reason and is NOT the same word.
+     * api/factory-v2/* is excluded for the same shape of reason: a headless
+     * driver carries a bearer token and no cookie, so middleware would redirect
+     * it to /login with the token unread. Every route there verifies the token
+     * itself and fails closed — see src/lib/api/ctx.ts.
+     *
+     * api/v1/* is excluded because it is the ONE prefix every bearer route
+     * lives under from now on (docs/adr/0006-one-door.md): one matcher edit,
+     * made once, instead of a new exclusion per feature that somebody forgets
+     * and discovers as a 307 to /login. Each route there authenticates through
+     * src/lib/api/ctx.ts buildCtx() and fails closed the same way.
+     *
+* api/inngest is excluded for the same reason and is NOT the same word.
      * Inngest calls this app to run a step; it carries no session cookie and
      * authenticates by a signature over the request, which `serve` verifies
      * against INNGEST_SIGNING_KEY. Without this exclusion middleware answers
@@ -150,6 +161,6 @@ export const config = {
      * assumes the second is covered is wrong, which is why both are spelled
      * out rather than folded into one pattern.
      */
-    "/((?!_next/static|_next/image|favicon.ico|api/ingest|api/inngest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/ingest|api/inngest|api/factory-v2|api/v1|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

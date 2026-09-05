@@ -30,10 +30,9 @@ import type { ReactNode } from "react";
  * being clipped. Centring wins when there is room; the content wins when there
  * is not.
  *
- * Padding tightens below `sm`. It is only 16px, and at a 320px viewport 16px is
- * the difference between the Turnstile widget nearly fitting and obviously not:
- * Cloudflare renders it at a FIXED 300px, so the content box has to be measured
- * against that rather than assumed to flex.
+ * Padding tightens below `sm`. It is only 16px, and at a 320px viewport 16px
+ * is the difference between a fixed-width embedded element nearly fitting and
+ * obviously not, so the content box is measured rather than assumed to flex.
  */
 export function AuthCard({ children }: { children: ReactNode }) {
   return (

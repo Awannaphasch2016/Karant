@@ -25,8 +25,9 @@
  *
  * Run: npm run chain-checks
  */
+import { summary } from "./lib/summary.mjs";
 import pg from "pg";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 
 let passed = 0;
 let failed = 0;
@@ -37,12 +38,12 @@ const check = (name: string, ok: boolean, detail?: string) => {
 };
 
 const env = Object.fromEntries(
-  readFileSync(".env.local", "utf8").split(/\r?\n/)
+  (existsSync(".env.local") ? readFileSync(".env.local", "utf8") : "").split(/\r?\n/)
     .filter((l) => l && !l.startsWith("#") && l.includes("="))
     .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^['"]|['"]$/g, "")]; }),
 );
 
-const c = new pg.Client({ connectionString: env.DIRECT_URL, ssl: { rejectUnauthorized: false } });
+const c = new pg.Client({ connectionString: env.DIRECT_URL ?? process.env.DIRECT_URL, ssl: { rejectUnauthorized: false } });
 await c.connect();
 
 /** Run a statement inside a savepoint so an expected refusal does not abort. */
@@ -517,4 +518,4 @@ try {
 console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
 console.log();
-process.exit(failed ? 1 : 0);
+summary({ name: "chain-checks", passed, failed });

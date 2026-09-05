@@ -21,6 +21,7 @@ import { parseInputs } from "../src/lib/factory/inputs.ts";
 import { runAssertions, requiredStringsFrom, allPassed } from "../src/lib/factory/assert.ts";
 import { substitute, mediaTypeFor, isFactoryArchive, ARCHIVE_MEDIA_TYPE } from "../src/lib/factory/formats.ts";
 import { bannerForRun, AI_DRAFT_BANNER, AI_DRAFT_BANNER_BUILT } from "../src/lib/ai/draft-banner.ts";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -273,3 +274,6 @@ check("CANARY: the two are actually different strings",
 
 console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
+
+if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
+summary({ name: "gate-engine-checks", passed, failed });

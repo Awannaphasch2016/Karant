@@ -1,0 +1,17 @@
+Δ1 · pass A (static)
+  ✓ build — zero errors
+  ✓ guards — SUMMARY guards 30/30 · 4 skipped
+  ✓ parity — inFactory gone from dsl/
+  ✓ prompt/ — not resurrected
+Δ3 · semantic
+  ✓ grep 'production line' = 0 in src/ + scripts/ (docs exceptions recorded in d3)
+  ✓ messages-checks — SUMMARY messages-checks 9/9
+Δ4 · database (stage only, read-backed)
+  ✓ db-checks — SUMMARY db-checks 13/13
+  (applied-list vs files is scripts/deltas/d4-verify output — read it, it is the stateful evidence)
+Δ1 · pass B (live — requires Δ4 applied)
+  ✓ chain-checks — SUMMARY chain-checks 39/39
+  ✓ chain-walk-checks — SUMMARY chain-walk-checks 36/36
+  ✓ chain-plan-checks — SUMMARY chain-plan-checks 29/29
+  ✓ chain-obligation-checks — SUMMARY chain-obligation-checks 48/48
+ADMIT REPORT: 11 ok · 0 failed · 0 absent

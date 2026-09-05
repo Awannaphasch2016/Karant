@@ -1,5 +1,6 @@
 import pg from "pg";
 import { createHash, createHmac } from "node:crypto";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * Page geometry: does what we STORED match what a viewer will RENDER?
@@ -49,7 +50,7 @@ function check(name: string, ok: boolean, detail = "") {
 }
 
 const acct = process.env.R2_ACCOUNT_ID, ak = process.env.R2_ACCESS_KEY_ID;
-const secret = process.env.R2_SECRET_ACCESS_KEY, bucket = process.env.R2_BUCKET_NAME;
+const secret = process.env.R2_SECRET_ACCESS_KEY, bucket = process.env.R2_BUCKET_DOCUMENTS;
 if (!acct || !ak || !secret || !bucket) {
   console.error("R2_* are not set — cannot fetch document bytes.");
   process.exit(1);
@@ -217,5 +218,4 @@ check("stored page size agrees with what pdf.js will render",
     !near(612, 595.32), "612 vs 595.32");
 }
 
-console.log(`\n${pass} passed · ${fail} failed\n`);
-process.exit(fail ? 1 : 0);
+summary({ name: "cropbox-checks", passed: pass, failed: fail });

@@ -1,7 +1,7 @@
 /**
  * ONE LINE of a chain — the page that did not exist.
  *
- * A chain walks up to ten production lines and each is a `runs` row, but the
+ * A chain walks up to ten workflows and each is a `runs` row, but the
  * only way to look at one was `/chains/[chainId]`, which renders every line's
  * stations inline. So a person could reach a chain and never reach a LINE: no
  * address to bookmark, nothing to send to a colleague, no way back to the third

@@ -160,7 +160,7 @@ export const MODELS: readonly Model[] = [
       setting looked applied.
 
       This is TRIVIALLY REVERSIBLE and deliberately so — it is a missing
-      credential, not a judgement about the model. `prompt/DECISION-anthropic-
+      credential, not a judgement about the model. `docs/adr/0000-anthropic-
       direct-key.md` is the open question for the business; the day a key exists,
       delete this hold and these three become the best answer route available,
       because native citations return character offsets that the OpenRouter
@@ -168,7 +168,7 @@ export const MODELS: readonly Model[] = [
     */
     holdReason:
       "No ANTHROPIC_API_KEY is configured, so the direct Anthropic route cannot be called. " +
-      "Use the OpenRouter equivalent, or see prompt/DECISION-anthropic-direct-key.md.",
+      "Use the OpenRouter equivalent; an administrator can enable the direct route by adding the key.",
   },
   {
     id: "claude-opus-5",
@@ -188,7 +188,7 @@ export const MODELS: readonly Model[] = [
       setting looked applied.
 
       This is TRIVIALLY REVERSIBLE and deliberately so — it is a missing
-      credential, not a judgement about the model. `prompt/DECISION-anthropic-
+      credential, not a judgement about the model. `docs/adr/0000-anthropic-
       direct-key.md` is the open question for the business; the day a key exists,
       delete this hold and these three become the best answer route available,
       because native citations return character offsets that the OpenRouter
@@ -196,7 +196,7 @@ export const MODELS: readonly Model[] = [
     */
     holdReason:
       "No ANTHROPIC_API_KEY is configured, so the direct Anthropic route cannot be called. " +
-      "Use the OpenRouter equivalent, or see prompt/DECISION-anthropic-direct-key.md.",
+      "Use the OpenRouter equivalent; an administrator can enable the direct route by adding the key.",
   },
   {
     id: "claude-haiku-4-5",
@@ -216,7 +216,7 @@ export const MODELS: readonly Model[] = [
       setting looked applied.
 
       This is TRIVIALLY REVERSIBLE and deliberately so — it is a missing
-      credential, not a judgement about the model. `prompt/DECISION-anthropic-
+      credential, not a judgement about the model. `docs/adr/0000-anthropic-
       direct-key.md` is the open question for the business; the day a key exists,
       delete this hold and these three become the best answer route available,
       because native citations return character offsets that the OpenRouter
@@ -224,7 +224,7 @@ export const MODELS: readonly Model[] = [
     */
     holdReason:
       "No ANTHROPIC_API_KEY is configured, so the direct Anthropic route cannot be called. " +
-      "Use the OpenRouter equivalent, or see prompt/DECISION-anthropic-direct-key.md.",
+      "Use the OpenRouter equivalent; an administrator can enable the direct route by adding the key.",
   },
 
   // --- OpenRouter --------------------------------------------------------
@@ -530,7 +530,7 @@ export type ComponentId =
 
 export interface AiComponent {
   id: ComponentId;
-  /** Pipeline step as printed in prompt/karant-agents.html, for cross-reference. */
+  /** Pipeline step as printed in docs/diagrams/karant-agents.html, for cross-reference. */
   step: string;
   label: string;
   purpose: string;
@@ -567,7 +567,7 @@ export const AI_COMPONENTS: readonly AiComponent[] = [
   {
     id: "factory_v2",
     /*
-      `step` cross-references prompt/karant-agents.html, and this component is
+      `step` cross-references docs/diagrams/karant-agents.html, and this component is
       not in it — the workflow agent came from the Grand Unified Human Work
       Model, not the ingest pipeline. Saying "V2" is honest about that; putting
       a plausible number here would point a reader at a step that says something
@@ -576,7 +576,7 @@ export const AI_COMPONENTS: readonly AiComponent[] = [
     step: "V2",
     label: "Workflow Agent",
     purpose:
-      "Runs a production line's eleven cognitive stations for one brief, and stops at the decision points a person owns — three of eleven on Feature Development. It drafts; it executes nothing. Whatever it produces has not been built, run or tested, and the run card says so.",
+      "Runs a workflow's eleven cognitive stations for one brief, and stops at the decision points a person owns — three of eleven on Feature Development. It drafts; it executes nothing. Whatever it produces has not been built, run or tested, and the run card says so.",
     capability: "text",
     /*
       Sonnet rather than Haiku or Opus. The stations that call a model are the

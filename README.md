@@ -21,14 +21,14 @@ output this system can produce, so it never has two answer states. It has three:
 ## Status — 2026-08-06
 
 Phase 1, end of S8. **112 of 121 acceptance boxes** at the end of S6; S7 and S8
-added since and are recorded in `prompt/SPRINTS.md`. Everything that makes this
+added since and are recorded in `docs/spec/SPRINTS.md`. Everything that makes this
 a product is built and tested against the real corpus. **Nothing is deployed to
 production** — `karant-prod` does not exist, by choice.
 
 **Nine boxes remain and none is blocked on code that can be written and
 verified today.** Five wait on an Azure Document Intelligence subscription, one
 on documents nobody uploaded, one on a production project, two on a few minutes
-of clicking. See `prompt/SPRINTS.md` for each, with its evidence.
+of clicking. See `docs/spec/SPRINTS.md` for each, with its evidence.
 
 | | |
 |---|---|
@@ -46,7 +46,7 @@ of clicking. See `prompt/SPRINTS.md` for each, with its evidence.
 | MCP credentials | ✅ self-service, revocable per connection, never expire (`0039`–`0041`) |
 | Getting people in | ✅ request-to-join with approval · add-by-email (`0040`, `0042`–`0045`) |
 | Interface language | ✅ EN / TH, every string in `src/messages/` |
-| Auth | ✅ sign-in · sign-up · password reset · Turnstile |
+| Auth | ✅ sign-in · sign-up · password reset (captcha removed 2026-09-05) |
 | Corpus indexed | 56 documents · **3,123 chunks · 0 unembedded** · 4 projects |
 
 ### What the product cannot do yet
@@ -58,8 +58,8 @@ Fixing that needs Azure DI, which returns polygons. `src/lib/ai/azure-docintel.t
 is a complete client and **no file imports it**; it needs credentials *and*
 wiring.
 
-`prompt/SPRINTS.md` is the execution order and records what was measured.
-`prompt/PHASE-1.md` is the reference spec and records why.
+`docs/spec/SPRINTS.md` is the execution order and records what was measured.
+`docs/spec/PHASE-1.md` is the reference spec and records why.
 
 ---
 
@@ -361,17 +361,19 @@ Two things Vercel needs before any of this works:
   after a deployment changes nothing until the next build. `prebuild` refuses to
   build without them, so a missing value fails loudly instead of shipping a
   green deployment over a site that 500s on every route.
-- **`TURNSTILE_SECRET_KEY`.** `verifyTurnstile()` fails closed, so without it every
-  sign-in and sign-up is refused.
+- **Captcha: none.** Turnstile was removed end-to-end on 2026-09-05 (driver
+  ruling, racing-Nordize seat). Supabase's own "Enable Captcha protection"
+  toggle must stay OFF — the app no longer sends captcha tokens, so with the
+  toggle on every sign-in fails.
 
 ---
 
 ## Layout
 
 ```
-prompt/SPRINTS.md          execution order — what is next, and what was measured
-prompt/PHASE-1.md          reference spec — why each decision went that way
-prompt/karant-flow.html    the same thing as diagrams, including C4
+docs/spec/SPRINTS.md          execution order — what is next, and what was measured
+docs/spec/PHASE-1.md          reference spec — why each decision went that way
+docs/diagrams/karant-flow.src.html  the same thing as diagrams, including C4 (built on demand)
 CLAUDE.md                  operating rules, always loaded
 
 supabase/migrations/       0001 init · 0002 search · 0003 roles

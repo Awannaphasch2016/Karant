@@ -11,7 +11,7 @@
  * this module. If IT can read what `buildZip` emits — right paths, right sizes,
  * right CRCs, right encoding flag — the archive is real.
  *
- * This is the same principle `prompt/FACTORY.md` §8 sets out for `.docx` when
+ * This is the same principle `docs/spec/FACTORY.md` §8 sets out for `.docx` when
  * the ZIP tier lands: generate, read back with the ingest extractor, assert the
  * text survived. It is the closest thing to "running a test" available to a
  * product with no execution environment.
@@ -20,6 +20,7 @@
  */
 import { buildZip, crc32 } from "../src/lib/factory/zip.ts";
 import { readZipEntries, extractZipEntry } from "../src/lib/ingest/zip.ts";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -103,7 +104,5 @@ check("CANARY: a normal path is accepted",
 check("the same input produces the same bytes",
   Buffer.from(buildZip(FILES, WHEN)).equals(Buffer.from(buildZip(FILES, WHEN))));
 
-console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
-console.log();
-process.exit(failed ? 1 : 0);
+summary({ name: "zip-checks", passed, failed });

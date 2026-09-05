@@ -29,7 +29,7 @@ if (!dirs.length) {
 }
 
 const acct = process.env.R2_ACCOUNT_ID, ak = process.env.R2_ACCESS_KEY_ID;
-const secret = process.env.R2_SECRET_ACCESS_KEY, bucket = process.env.R2_BUCKET_NAME;
+const secret = process.env.R2_SECRET_ACCESS_KEY, bucket = process.env.R2_BUCKET_DOCUMENTS;
 const host = `${acct}.r2.cloudflarestorage.com`;
 
 function signPut(key, payload) {

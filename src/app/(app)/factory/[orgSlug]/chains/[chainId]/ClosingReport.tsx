@@ -15,7 +15,7 @@
  * -----------------------------------------------------------------------------
  *
  * `closingReport()`'s strongest state is `lines_completed`, which names the
- * MACHINE: every production line that claimed this obligation finished walking.
+ * MACHINE: every workflow that claimed this obligation finished walking.
  * Whether what they produced actually meets the obligation is a reading of the
  * output, and nobody has done it.
  *
@@ -50,7 +50,7 @@
  * output one level up. `0068`'s `proposed_at` is what tells them apart, and it
  * exists for no other reason.
  */
-import type { Translate } from "@/lib/i18n/dictionary";
+import { labelOrRaw, type Translate } from "@/lib/i18n/dictionary";
 import { workflowLabelKey } from "@/lib/factory/v2-model";
 import {
   closingReport, completedLines,
@@ -176,7 +176,9 @@ export function ClosingReport({
                       <span style={{ color: "var(--crit)" }}>{t("chains.report.noLine")}</span>
                     ) : (
                       <span className="k-muted">
-                        {o.lines.map((l) => t(workflowLabelKey(l))).join(" · ")}
+                        {/* labelOrRaw: `l` comes out of the stored plan, so it is a DATA
+                            value. An unlabelled one prints its raw id, never the key. */}
+                        {o.lines.map((l) => labelOrRaw(t, workflowLabelKey(l), l)).join(" · ")}
                         {o.completed.length > 0 && o.completed.length < o.lines.length && (
                           <span className="block">
                             {t("chains.report.someFinished", {

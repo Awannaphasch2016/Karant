@@ -1,0 +1,12 @@
+{
+  "// why": "Grant-only devcontainer: no image override, the default codespace image still applies. The one purpose: future codespaces on this repo ask ONCE at creation to authorize push access to the plugin repo, so the auto-minted GITHUB_TOKEN covers it and no PAT or gh login is needed. Rung 1 of preferences/own-repo-access.md's ladder (the grant is the unit of access, not the account).",
+  "customizations": {
+    "codespaces": {
+      "repositories": {
+        "Awannaphasch2016/claude-plugins": {
+          "permissions": { "contents": "write" }
+        }
+      }
+    }
+  }
+}

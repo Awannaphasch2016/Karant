@@ -1,5 +1,5 @@
 /**
- * Chains — one request walked across several production lines.
+ * Chains — one request walked across several workflows.
  *
  * prompt/CHAINS.md §13. The reference this was drawn from is Claude Code's
  * background-task panel, and §13.1 records what transfers from it and what does
