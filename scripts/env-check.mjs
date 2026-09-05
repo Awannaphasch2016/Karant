@@ -634,7 +634,7 @@ if (!userToken) {
 section("Cloudflare R2  (S2)");
 
 const r2Account = env("R2_ACCOUNT_ID");
-const r2Bucket = env("R2_BUCKET_NAME");
+const r2Bucket = env("R2_BUCKET_DOCUMENTS");
 const r2Key = env("R2_ACCESS_KEY_ID");
 const r2Secret = env("R2_SECRET_ACCESS_KEY");
 const r2Endpoint = env("R2_ENDPOINT");
@@ -857,7 +857,7 @@ function signR2(method, path, query = "") {
  * 403 there says nothing about whether the credentials work.
  *
  * What matters is whether they can read the bucket the app will actually use,
- * so fall through to ListObjectsV2 on R2_BUCKET_NAME. That is also the closest
+ * so fall through to ListObjectsV2 on R2_BUCKET_DOCUMENTS. That is also the closest
  * read-only analogue of what S2 will do.
  */
 async function probeR2() {
@@ -873,7 +873,7 @@ async function probeR2() {
       const buckets = [...xml.matchAll(/<Name>([^<]+)<\/Name>/g)].map((m) => m[1]);
       pass("R2 · account access", `account-scoped token · ${buckets.length} bucket(s): ${buckets.join(", ")}`);
       if (r2Bucket && !buckets.includes(r2Bucket))
-        fail("R2 · bucket name", `R2_BUCKET_NAME="${r2Bucket}" is not in this account`);
+        fail("R2 · bucket name", `R2_BUCKET_DOCUMENTS="${r2Bucket}" is not in this account`);
     }
   } catch {
     /* fall through to the bucket probe */
@@ -883,7 +883,7 @@ async function probeR2() {
     skip("R2 · account access", "ListBuckets denied — expected when the token is scoped to a single bucket, which is the right way to issue one. Checking the bucket directly instead.");
   }
 
-  if (!r2Bucket) return skip("R2 · bucket access", "R2_BUCKET_NAME is blank");
+  if (!r2Bucket) return skip("R2 · bucket access", "R2_BUCKET_DOCUMENTS is blank");
 
   try {
     const req = signR2("GET", `/${r2Bucket}`, "list-type=2&max-keys=1");
