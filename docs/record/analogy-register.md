@@ -316,7 +316,7 @@ prevents the departure ("initiative — nothing is routed") being read at the
 wrong altitude. One instance in the whole glossary; the altitude signal in §4
 exists because this pattern is not yet repeated anywhere.
 
-### The five small domains
+### The small domains (five at the 2026-09-01 census; six since 2026-09-05)
 
 **Internal controls & audit** (3 · 1 · 1) — Override, Held·Finding (ISO 19011),
 Verdict; the departure is that an override is also *the curriculum*.
@@ -330,6 +330,16 @@ departs by weighting refused operations equally with permitted ones.
 **Telecommunications** (1 · 0 · 1) — Out-of-band, alone, carrying a departure
 without a tradition. **Analogy theory** (1 · 1 · 0) — Narrative borrow
 (Gentner's structure-mapping), the meta-domain that licenses this file.
+**Agency law / scribal** (2 · 2 · 3, added 2026-09-05) — Amanuensis (ratified
+by Anak after an INDEPENDENT permutation walk — creator ≠ verifier's first
+full exercise; the walk found five required repairs, all now in the entry:
+two trait inversions as departures, two Avoid rules, one scope line) and,
+retroactively counted here, Agenthood's legal-personhood borrow. Adjacent
+candidate parked un-minted: "delegable vs non-delegable gate" (*delectus
+personae*) — proposed 2026-09-05 in the CAPTCHA/delegation exchange, awaits
+its own walk. Watch signal: the walk's verdict was survives-with-departures
+at an unusually heavy repair price; a third heavy-repair borrow from this
+domain is a feasibility flag per §4.
 
 ---
 

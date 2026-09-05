@@ -482,6 +482,40 @@ _Avoid_: calling anything that runs an "agent" (agenthood is earned by
 charter, not conferred by execution); **citizenship** (close, but imports
 rights-against-the-state we explicitly do not have).
 
+**Amanuensis** (role, per-act):
+The hand that executes an outward act — email, commit, PR, issue — in a
+principal's name, after the principal's ruling, under credentials that are
+not its own authority. A per-act role, never a standing status: PR #126 was
+Nordize's ruling executed by the hand at Anak's credentials, and nothing
+about that touches the sovereign ladder in **Agenthood**. Instances: every
+agent-sent email under `preferences/agent-sender-identity.md`; every commit
+authored as Anak with the agent trailer; the seat protocol's outward-facing
+clause.
+_Provenance_: borrowed (scribal/legal tradition — Merriam-Webster: "one
+employed to write from dictation or to copy manuscript"; law's *signature by
+amanuensis*: a signature made by another's hand at the signer's direction is
+the signer's own signature). Ratified by Anak 2026-09-05, after an
+independent permutation walk (record in `docs/record/analogy-register.md`).
+_Where we depart_ (two of the tradition's defining traits are inverted, on
+purpose):
+(1) **declared, never invisible** — the legal amanuensis is undetectable by
+design; ours must announce itself in the act. The phantom rule applied to
+the hand.
+(2) **drafting judgment allowed, ruling judgment reserved** — the
+tradition's hand transcribes verbatim; ours composes (wording, structure,
+framing), and only the RULING belongs to the principal at a gate. The
+tradition's word does not carry that craft-vs-ruling split; this entry is
+where it is stated.
+_Avoid_: **"X's amanuensis"** for the principal — "Anak's amanuensis"
+misparses as *serving Anak* even when Anak is the hand; write "amanuensis
+**for** X". And the word does NOT cover work at a non-delegable gate
+(drafting-for-review, presenting a decision): an amanuensis presumes a
+ruling already made, so it names the role only after the gate opens.
+_Note_: the racing-identity vocabulary (seat, driver — load-bearing in the
+roster and commits, not yet entries here) is this term's natural neighbor;
+whether amanuensis sits inside that domain or beside it is unreconciled,
+said here rather than stepped around.
+
 **Glory sweep**:
 The deliberate batch-clearing of side quests from a position of surplus —
 work that scores **championship points, never race points**: it does not
