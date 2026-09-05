@@ -18,3 +18,13 @@ AI's and which are Anak's own.
 - GitHub issues/comments already carry the equivalent footer ("Drafted by the
   Karant agent … approved by Anak"). Keep both halves: drafted-by whom,
   approved-by whom.
+
+## Sending account (amended by Anak, 2026-09-05)
+
+**For now, the Karant harness sends email from Anak's own account, under his
+name, declaring the sender as an admin of Karant** — e.g. "Sent by the Karant
+agent, as admin, on behalf of Anak" — the declared-never-disguised rule
+unchanged. This is an interim ruling: a **separate dedicated Karant account**
+(its own email identity for product sends) will be created later — tracked as
+a work-graph issue so it does not live only here. The per-send gate still
+applies to every third-party send.
