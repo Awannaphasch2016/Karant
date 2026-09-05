@@ -266,6 +266,83 @@ hosting, streaming-output), read 2026-09-05 via a claude-code-guide subagent —
 hosting (~1 GiB+1 CPU/session, no serverless), per-tenant isolation knobs.
 
 ---
+
+## BridgeMind re-look 2026-09-05
+
+Anak surfaced the name via Instagram (2026-09-05): "try BridgeMind. I may use
+that as UI for Karant." Web recon only — nothing installed, nothing run.
+
+**What resolves to "a UI for an agent/coding harness":** `bridgemind.ai` —
+**BridgeMind One**, marketed as an "Agent Super App," a closed, paid, **native
+desktop application** (Mac universal build shipping; Windows in development;
+Linux unsupported), gated behind a Pro subscription (~$40–50/mo, no free tier).
+It bundles four products — BridgeCode (CLI-first coding engine), BridgeSpace
+(a multi-pane terminal/Kanban workspace that dispatches agents, incl.
+"BridgeSwarm" multi-agent missions), BridgeVoice (local Whisper dictation),
+BridgeMCP (multi-agent MCP glue) — around a chat/agent-teammate pane (Dashboard
+· Routines · Plugins · Skills rail, a transcript, an "Ask anything…" composer).
+**Other name collisions checked and ruled out:** `bridgemindlabs.com` (a 24/7
+conversational-agent product, unrelated shape), `bridgemind.live` (a bridge
+*card-game* trainer), `bridgeu`/`brightmindsaiacademy` (education, unrelated).
+The `github.com/bridge-mind` org is real but publishes standalone open-source
+**agent skills** (BridgeSecurity, BridgeSpeak) — not the app itself, which has
+no public source.
+
+**Does it front a real agent?** Yes, in the #135 load-bearing sense — docs say
+Code mode "hosts Claude Code, Codex, and other CLIs **on your machine**, over
+your folders," sandboxed, nothing mounted unless the user mounts it, and those
+CLIs "still bill through your own accounts." So BridgeMind is a terminal/UI
+shell **around** real agent CLIs (including Claude Code) rather than a skin
+with no agent behind it — same category Anak has been testing (P'Tar's raw
+terminal, per the ranked verdict above), just productised and multi-pane.
+
+**Adoptability, against Karant's shape:** fails on form before it reaches
+tenancy. It is a **standalone native desktop app**, not a web component, npm
+package, iframe-able widget, or SDK — nothing in its docs or GitHub org exposes
+an embeddable chat surface for a Next.js app. Karant's chat surface has to run
+in the browser, inside `src/app/(app)/projects/[id]/workflows/[runId]/`, bound
+to Karant's own `runs`/`asks` tables and the signed-in user's RLS session
+(per the ranked verdict above). BridgeMind offers no seam to attach that to —
+there is no "mount BridgeMind's chat pane in our app" path, self-hosted or
+otherwise. It is closed-source and per-seat licensed on top of that, so even a
+vendored/self-hosted route (the bar Managed Agents and BAND failed) is not on
+the table — there is no source to vendor.
+
+**Tenancy verdict — moot, not passed.** The decisive filter from the rejection
+of Managed Agents/BAND was "does client conversation data leave Karant's own
+infra onto a third-party cloud." BridgeMind's local-CLI-hosting design (agents
+run on the user's own machine, credentials "never enter an engine prompt," own
+provider billing) suggests it is *less* cloud-centralizing than Managed Agents
+— but the question does not arise, because BridgeMind is not a thing that could
+sit inside Karant's Next.js app at all. It is a competing end-user product a
+developer installs on their own laptop, not infrastructure Karant could adopt
+as `karant.app`'s chat pane.
+
+**Verdict: LOSES TO the recon's conclusion.** It is not a Vercel-AI-SDK-shaped
+adoptable UI layer and not a self-hostable runner Karant could stand behind its
+own RLS boundary — it is a separate consumer/solo-developer desktop product.
+It does not beat build-it-ourselves (wrong form factor entirely) and it does
+not meaningfully complement it either (no embeddable artifact, no protocol, no
+open backend to borrow) — the only reusable idea is directional, not
+architectural: BridgeSpace's multi-pane/Kanban-dispatch treatment of "many
+agent threads at once" is a UX reference worth a glance if #96's runner
+dashboard ever needs a busier layout, nothing more. **Recommend: no change to
+the ranked verdict above** — build the chat surface on Vercel AI SDK 6 over
+Karant's own tables, and the agent runtime as a Karant-owned Agent-SDK runner.
+Report back to Anak that BridgeMind was checked and does not change the plan;
+flag the name ambiguity (bridgemindlabs.com, bridgemind.live) in case a
+different product was meant.
+
+Sources (web, fetched 2026-09-05, search-result summaries — direct fetch of
+bridgemind.ai and docs.bridgemind.ai returned HTTP 403 and was not read
+directly): bridgemind.ai homepage and product pages (BridgeAgent, BridgeSpace,
+BridgeVoice, BridgeMCP) via search snippets; docs.bridgemind.ai (Getting
+Started, macOS, BridgeSpace, BridgeVoice, BridgeCode) via search snippets;
+github.com/bridge-mind org listing; starsearn.com BridgeMind review/alternatives
+2026; vibecademy.ai "What Is BridgeMind.ai"; moge.ai and matthewmiller.ai
+product write-ups.
+
+---
 ⚠ AI draft · not run · not tested · not reviewed
 Karant reads documents and proposes approaches. It cannot execute code.
 </content>
