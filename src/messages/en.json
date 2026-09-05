@@ -1162,7 +1162,7 @@
     "emailRateLimit": "Too many emails have been sent from this system in the last hour. Wait an hour and try again, or ask an administrator to configure a mail provider.",
     "smtp": "The email could not be sent — the mail provider rejected it. This is a server problem, not yours; tell an administrator.",
     "rateLimit": "Too many attempts. Wait a moment and try again.",
-    "captcha": "Verification failed or expired. The challenge has been reset — try again.",
+    "captcha": "The server refused this because captcha protection is enabled in Supabase, but this app no longer sends captcha tokens. An administrator must turn captcha protection off in the Supabase dashboard.",
     "network": "Cannot reach the server — check that NEXT_PUBLIC_SUPABASE_URL is set correctly.",
     "noOrigin": "This server cannot work out its own address, so the link would not come back here. Tell an administrator.",
     "resetSpent": "This reset link has expired or was already used. Request a new one and open it from the same browser."
@@ -1405,7 +1405,7 @@
       "createFailed": "The connection could not be created: {error}",
       "revokeFailed": "The connection could not be revoked: {error}",
       "revokeGone": "That connection was already revoked.",
-      "captcha": "The verification challenge was not completed, so your password was never checked. Complete it and try again — this is not a problem with your password."
+      "captcha": "The server requires a captcha this app no longer provides, so your password was never checked. An administrator must turn captcha protection off in the Supabase dashboard — this is not a problem with your password."
     },
     "expiry": {
       "heading": "How long it lasts",

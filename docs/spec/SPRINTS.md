@@ -967,7 +967,8 @@ target's ref instead of merely being non-empty.
       protocol-relative, single-slash scheme, `javascript:`, bare host — are
       neutralised to `/projects` while same-site paths survive.
       The Turnstile widget renders with the right site key and
-      `data-action="turnstile-spin-v2"`.
+      `data-action="turnstile-spin-v2"`. *(2026-09-05: Turnstile has since been
+      removed end-to-end — this box records what was true when ticked.)*
       **The deploy jobs were REMOVED from `.github/workflows/ci.yml` on
       2026-08-01, at the product owner's request** — everything to do with
       deployment lives in Vercel, and no `VERCEL_*` secrets go into GitHub.

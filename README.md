@@ -46,7 +46,7 @@ of clicking. See `docs/spec/SPRINTS.md` for each, with its evidence.
 | MCP credentials | ✅ self-service, revocable per connection, never expire (`0039`–`0041`) |
 | Getting people in | ✅ request-to-join with approval · add-by-email (`0040`, `0042`–`0045`) |
 | Interface language | ✅ EN / TH, every string in `src/messages/` |
-| Auth | ✅ sign-in · sign-up · password reset · Turnstile |
+| Auth | ✅ sign-in · sign-up · password reset (captcha removed 2026-09-05) |
 | Corpus indexed | 56 documents · **3,123 chunks · 0 unembedded** · 4 projects |
 
 ### What the product cannot do yet
@@ -361,8 +361,10 @@ Two things Vercel needs before any of this works:
   after a deployment changes nothing until the next build. `prebuild` refuses to
   build without them, so a missing value fails loudly instead of shipping a
   green deployment over a site that 500s on every route.
-- **`TURNSTILE_SECRET_KEY`.** `verifyTurnstile()` fails closed, so without it every
-  sign-in and sign-up is refused.
+- **Captcha: none.** Turnstile was removed end-to-end on 2026-09-05 (driver
+  ruling, racing-Nordize seat). Supabase's own "Enable Captcha protection"
+  toggle must stay OFF — the app no longer sends captcha tokens, so with the
+  toggle on every sign-in fails.
 
 ---
 
