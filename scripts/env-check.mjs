@@ -639,6 +639,25 @@ const r2Key = env("R2_ACCESS_KEY_ID");
 const r2Secret = env("R2_SECRET_ACCESS_KEY");
 const r2Endpoint = env("R2_ENDPOINT");
 
+// The issue-images bucket (#19/#20/#22) is PUBLIC-READ. If its name ever equals
+// the corpus bucket's, the "public" uploads land in the private client corpus —
+// or worse, the public subdomain gets pointed at it. Refuse the config outright.
+{
+  const imgBucket = env("R2_BUCKET_ISSUE_IMAGES");
+  if (r2Bucket && imgBucket) {
+    if (imgBucket === r2Bucket) {
+      fail(
+        "R2 · bucket separation",
+        `R2_BUCKET_ISSUE_IMAGES equals R2_BUCKET_DOCUMENTS ("${r2Bucket}") — the public issue-images bucket must never be the private corpus bucket`,
+      );
+    } else {
+      pass("R2 · bucket separation", `documents "${r2Bucket}" · issue-images "${imgBucket}"`);
+    }
+  } else {
+    skip("R2 · bucket separation", "one or both bucket names blank — needed for #20, not before");
+  }
+}
+
 if (!r2Account || !r2Key || !r2Secret) {
   skip("R2 credentials", "incomplete — needed in S2, not before");
 } else {
