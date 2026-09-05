@@ -3777,6 +3777,10 @@ a browser.
 If this ever needs to run in CI, the route is Turnstile's always-pass test keys
 (`1x00000000000000000000AA`) on a separate Supabase project — not on this one.
 
+> 2026-09-05: Turnstile removed by driver ruling (racing-Nordize seat);
+> signup/login/forgot ship without captcha. Supersedes the 2026-08-28
+> login-only bypass and the #101 restore tripwire.
+
 **The fixture cleaned itself up, and that was checked rather than trusted:** 0
 rows left behind, and `org_members` still carries its 6 enabled triggers, which
 the teardown disables and re-enables. A leaked auth user would be worse than a

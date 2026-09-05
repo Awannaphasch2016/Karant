@@ -18,8 +18,7 @@ export const paths: OpenApiFragment["paths"] = {
       summary: "Issue an MCP connection — the token is returned ONCE, here, and never again",
       description:
         "Re-authenticates with the caller's password to open a separate Supabase session family " +
-        "(the browser's refresh token must never be shared with a second process). The project's " +
-        "captcha applies to that sign-in; a captcha refusal is reported as such, not as a bad password.",
+        "(the browser's refresh token must never be shared with a second process).",
       requestBody: {
         required: true,
         content: {
@@ -30,7 +29,6 @@ export const paths: OpenApiFragment["paths"] = {
               properties: {
                 label: { type: "string" },
                 password: { type: "string", format: "password" },
-                captchaToken: { type: "string" },
                 ttlDays: { type: "integer", description: "One of the TTL choices in src/lib/mcp/ttl.ts; absent means never" },
               },
             },

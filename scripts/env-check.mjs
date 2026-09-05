@@ -654,50 +654,6 @@ if (!r2Account || !r2Key || !r2Secret) {
   else pass("R2_SECRET_ACCESS_KEY", `64 hex chars`);
 }
 
-// ── Turnstile ──────────────────────────────────────────────────────────────
-section("Cloudflare Turnstile  (auth forms)");
-
-const tsSite = env("TURNSTILE_SITE_KEY");
-const tsSecret = env("TURNSTILE_SECRET_KEY");
-
-if (!tsSite) {
-  fail("TURNSTILE_SITE_KEY", "blank — /login and /signup refuse to submit without it");
-} else if (!/^0x[A-Za-z0-9_-]{10,}$/.test(tsSite)) {
-  fail("TURNSTILE_SITE_KEY", `expected 0x… got ${redact(tsSite, 10)}`);
-} else {
-  pass("TURNSTILE_SITE_KEY", `${tsSite} (public by design)`);
-}
-
-/*
-  The old message here said a blank secret means "every sign-in and sign-up is
-  refused". That was wrong, and wrong in the dangerous direction: it described a
-  loud failure where the real one is silent.
-
-  `signIn`/`signUp` hand the token to Supabase as `options.captchaToken`, and
-  Supabase verifies it against the secret configured in ITS dashboard — not this
-  one. That is the only arrangement that protects anything, because
-  /auth/v1/signup is publicly reachable with the publishable key and a check we
-  perform in a server action can simply be walked around.
-
-  So this variable has NO call site today: `verifyTurnstile()` in
-  src/lib/turnstile.ts is reserved for OUR endpoints, starting with the S2
-  upload routes. Blank means those endpoints will fail closed when they land,
-  which is correct behaviour and a bad surprise. Still a FAIL — it is required
-  configuration — but the reason has to be the true one.
-*/
-if (!tsSecret) {
-  fail(
-    "TURNSTILE_SECRET_KEY",
-    "blank. Auth is unaffected — Supabase verifies the token with the secret in ITS dashboard.\n" +
-      "This one is for our own endpoints (verifyTurnstile), which fail CLOSED without it. S2 uploads need it.\n" +
-      "Cloudflare dashboard > Turnstile > your widget > Settings.",
-  );
-} else if (tsSecret === tsSite) {
-  fail("TURNSTILE_SECRET_KEY", "this is the SITE key, not the secret. The site key is public; the secret is not.");
-} else {
-  pass("TURNSTILE_SECRET_KEY", redact(tsSecret, 6));
-}
-
 // ── Admin ──────────────────────────────────────────────────────────────────
 section("Platform admin  (break-glass)");
 

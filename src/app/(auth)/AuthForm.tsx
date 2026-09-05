@@ -3,7 +3,6 @@
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { signIn, signUp } from "./actions";
-import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { useT } from "@/lib/i18n/provider";
 import { actionErrorMessage } from "@/lib/stale-deployment";
 import type { PasswordProblem } from "@/lib/auth/password-policy";
@@ -11,7 +10,6 @@ import {
   checkPassword,
   passwordStrength,
   PASSWORD_MIN_LENGTH,
-  TURNSTILE_FIELD_NAME,
 } from "./form-constants";
 
 /**
@@ -20,29 +18,24 @@ import {
  * matters — a wrong password and an unconfirmed email are different problems
  * and must not both read "something went wrong".
  *
- * Submission goes to a SERVER ACTION, not to Supabase directly. Turnstile needs
- * the secret to verify, the secret cannot reach the browser, so the order is
- * browser → our action → siteverify → Supabase. See `actions.ts`.
+ * Submission goes to a SERVER ACTION, not to Supabase directly, so the error
+ * shaping in `actions.ts` runs on every path. Captcha was removed end-to-end
+ * on 2026-09-05 by driver ruling — see the amendment in docs/spec/PHASE-1.md.
  */
 export function AuthForm({
   mode,
   next,
   initialError,
-  turnstileSiteKey,
   footer,
 }: {
   mode: "signin" | "signup";
   next: string;
   initialError?: string;
-  /** Absent when TURNSTILE_SITE_KEY is unset — the form then refuses to submit. */
-  turnstileSiteKey: string | null;
   footer: ReactNode;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [token, setToken] = useState<string | null>(null);
-  const [resetSignal, setResetSignal] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [problems, setProblems] = useState<PasswordProblem[]>([]);
@@ -50,37 +43,14 @@ export function AuthForm({
 
   const isSignup = mode === "signup";
 
-  /*
-    TURNSTILE TEMPORARILY DISABLED ON /login ONLY — 2026-08-28.
-
-    Signup, /forgot-password and the MCP panel are untouched and still require
-    a token. Everything below that this flag guards is commented in place
-    rather than deleted.
-
-    TO RESTORE: delete this constant and the four `TURNSTILE_OFF` references
-    (two guards in onSubmit, the widget render, the submit button's disabled).
-
-    ⚠ THIS ALONE DOES NOT DISABLE THE CAPTCHA. Supabase performs siteverify,
-    not us — see the block comment in `actions.ts`. While "Enable Captcha
-    protection" is on in the Supabase dashboard (Authentication > Settings),
-    sign-in without a token is refused with `captcha protection: request
-    disallowed`. Turn it off there too, or /login cannot sign anyone in.
-  */
-  const TURNSTILE_OFF = !isSignup;
-
   const t = useT();
   const strength = isSignup ? passwordStrength(password) : 0;
   const localCheck = isSignup && password ? checkPassword(password, email) : { ok: true as const };
 
-  /** Every failure path lands here, because every one of them burns the token. */
   function fail(message: string, details: PasswordProblem[] = []) {
     setError(message);
     setProblems(details);
     setBusy(false);
-    // Tokens are single-use: Cloudflare already redeemed this one at siteverify,
-    // and a retry with it returns `timeout-or-duplicate`. Force a fresh one.
-    setToken(null);
-    setResetSignal((n) => n + 1);
   }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -89,16 +59,6 @@ export function AuthForm({
     setProblems([]);
     setNotice(null);
 
-    if (!TURNSTILE_OFF) {
-      if (!turnstileSiteKey) {
-        setError(t("auth.turnstileMissingRedeploy"));
-        return;
-      }
-      if (!token) {
-        setError(t("auth.turnstileRequiredBelow"));
-        return;
-      }
-    }
     if (isSignup && !localCheck.ok) {
       setError(t("auth.passwordPolicyFailed"));
       setProblems(localCheck.problems);
@@ -110,9 +70,6 @@ export function AuthForm({
     const formData = new FormData();
     formData.set("email", email);
     formData.set("password", password);
-    // Guarded rather than unconditional: with TURNSTILE_OFF no widget renders,
-    // so there is no token to send. On signup the check above guarantees one.
-    if (token) formData.set(TURNSTILE_FIELD_NAME, token);
 
     let result;
     try {
@@ -133,8 +90,6 @@ export function AuthForm({
         t("auth.accountCreated"),
       );
       setBusy(false);
-      setToken(null);
-      setResetSignal((n) => n + 1);
       return;
     }
 
@@ -207,33 +162,6 @@ export function AuthForm({
             </ul>
           )}
 
-          {/* TURNSTILE_OFF renders nothing here — neither the widget nor the
-              "TURNSTILE_SITE_KEY is missing" warning, which would be wrong to
-              show when the omission is deliberate. */}
-          {TURNSTILE_OFF ? null : turnstileSiteKey ? (
-            <div className="mt-1">
-              <TurnstileWidget
-                siteKey={turnstileSiteKey}
-                resetSignal={resetSignal}
-                onToken={setToken}
-              />
-            </div>
-          ) : (
-            <p
-              className="text-sm px-3 py-2 rounded"
-              style={{
-                background: "var(--crit-bg)",
-                color: "var(--crit)",
-                borderLeft: "2px solid var(--crit)",
-              }}
-              role="alert"
-            >
-              {t("auth.turnstileMissingLead")}{" "}
-              <span className="k-mono">TURNSTILE_SITE_KEY</span>{" "}
-              {t("auth.turnstileMissingRest")}
-            </p>
-          )}
-
           {error && (
             <div
               className="text-sm px-3 py-2 rounded"
@@ -272,7 +200,7 @@ export function AuthForm({
           <button
             type="submit"
             className="k-btn px-4 py-2 text-sm mt-1"
-            disabled={busy || (!TURNSTILE_OFF && !turnstileSiteKey)}
+            disabled={busy}
           >
             {busy ? t("auth.working") : t(isSignup ? "auth.signUp.submit" : "auth.signIn.submit")}
           </button>

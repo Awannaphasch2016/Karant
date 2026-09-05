@@ -265,8 +265,6 @@
     },
     "passwordHint": "At least {min} characters. A passphrase beats a short complicated one.",
     "passwordsDiffer": "The two passwords do not match.",
-    "turnstileRequired": "Complete the verification challenge, then submit.",
-    "turnstileMissing": "Bot verification is not configured — TURNSTILE_SITE_KEY is unset, so this form cannot be submitted.",
     "forgot": {
       "title": "Reset your password",
       "lede": "Enter the email you registered with and we will send a link to set a new one.",
@@ -293,8 +291,6 @@
       "deadBody": "A reset link works once, expires after about an hour, and only in the browser that requested it. This one is past one of those.",
       "requestNew": "Request a new link"
     },
-    "turnstileMissingRedeploy": "Bot verification is not configured. Set TURNSTILE_SITE_KEY and redeploy.",
-    "turnstileRequiredBelow": "Complete the verification challenge below, then submit.",
     "passwordPolicyFailed": "That password does not meet the requirements.",
     "accountCreated": "Account created. Check your email to confirm it, then come back and sign in.",
     "working": "Working…",
@@ -304,9 +300,7 @@
       "Fair",
       "Good",
       "Strong"
-    ],
-    "turnstileMissingLead": "Bot verification is not configured —",
-    "turnstileMissingRest": "is unset, so this form cannot be submitted."
+    ]
   },
   "projects": {
     "title": "Projects",
@@ -1330,16 +1324,6 @@
     "traceability1": "Which requirements are traced to which test cases?",
     "meeting_record1": "What was agreed at the most recent meeting?",
     "delivery_doc1": "What was handed over in each delivery phase?"
-  },
-  "turnstile": {
-    "alreadyUsed": "That verification has already been used. Reload the page and try again.",
-    "failed": "Verification failed. Complete the challenge and try again.",
-    "misconfigured": "Bot verification is misconfigured on the server (TURNSTILE_SECRET_KEY). This is not your fault.",
-    "failedCode": "Verification failed ({codes}). Try again.",
-    "noCode": "no code",
-    "notConfigured": "Bot verification is not configured on the server (TURNSTILE_SECRET_KEY is unset).",
-    "completeFirst": "Complete the bot-verification challenge before submitting.",
-    "unreachable": "Could not reach the bot-verification service. Try again in a moment."
   },
   "mcp": {
     "title": "MCP Integration",
