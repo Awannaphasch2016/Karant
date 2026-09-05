@@ -131,3 +131,38 @@ Salutation: address as Anak names them — P'Bank, P'Top.
   proven Karant→user email round-trip for a seat driver.
 - **Note:** the `+` alias delivers into Anak's inbox — emailing Nordize's
   real inbox is a separate, outward-facing act behind the per-send gate.
+
+## Reach Global Media — the robert org, renamed (2026-09-05)
+
+- **Org:** Reach Global Media · orgId `a1000000-0000-4000-8000-000000000001`
+  (karant-stage, target verified by ref comparison, `exdhpltvkxgimdgvzagv`)
+- **What happened:** #123 step 2 ("bootstrap the Reach Global Media org before
+  ingest"). Audit showed the placeholder org `robert` (name "Robert", slug
+  `robert`) already carried everything #123 asks for — Anak as owner
+  (`anakwannaphaschaiyong@gmail.com`), the robert phantom
+  (`robert@phantom.karant.invalid`, uid `f1…01`) seated manager, and an
+  Intake project (`c1000000-0000-4000-8000-000000000001`) — with zero
+  documents and zero usage_ledger rows. The smaller correct move was a
+  RENAME, not a new org: one `UPDATE` over `DIRECT_URL` in a transaction,
+  preconditions checked (no org holds slug `reachglobal`; no pending
+  `org_join_requests` reference slug `robert`), asserted before commit
+  (name+slug landed; membership still exactly 2; Intake project intact).
+  No migration touched, no policy changed.
+- **Now reads:** name **Reach Global Media**, slug **reachglobal**, plan
+  trial, `monthly_usd_cap` 50.00. `ai_settings`: none — like every client
+  org except test-org; defaults apply until a per-org model choice is made.
+- **Verified 2026-09-05** (rls-test.mjs pattern, `set local role
+  authenticated` + forged `request.jwt.claims`, rolled back): as robert@
+  (manager), `orgs` returns exactly the renamed org and `projects` exactly
+  Intake; as jojo@ (wewebplus senior), `orgs` returns only wewebplus and
+  the reachglobal org id counts 0 — cross-tenant isolation holds.
+- **Spend caps (same day, second additive transaction):** reachglobal had no
+  `spend_caps` rows, and `spend_gate` treats that as `no_cap_configured` =
+  allowed — `orgs.monthly_usd_cap` is enforced nowhere. Inserted two
+  project-scoped rows on Intake mirroring test-org's ingest shape:
+  `ocr_page` $2.50 and `vision_image` $0.60, asserted (2/2) before commit.
+- **Still open:** the ingest itself (handwritten-note photos, the paid OCR
+  path) waits on Anak supplying the pages — #123 steps 1 and 3. Photos must
+  arrive as a PDF: raw `.jpg`/`.png` uploads throw `UnsupportedFile` in
+  `src/lib/ingest/extract.ts` despite `file-types.ts` claiming ready, and
+  OCR runs only via `scripts/s4-ocr-run.mts`, org-unselectable.
