@@ -177,6 +177,21 @@ saying what it IS. Markers after.
 the three verify results, and let a person accept it. This station is a **Human
 Gate**; do not answer it yourself.
 
+**The person is Anak, sole and non-delegable (ruled 2026-09-05).** Adding,
+changing, updating or removing anything in Karant's semantic space is Anak's
+sign-off alone — not a seat's, not another user's, not the agent's. This was
+implicit while Anak worked solo; the multi-seat world makes it load-bearing,
+because the harness is an externalization of *his* way of thinking and the
+glossary is its spine. Without this gate, a user's framework (e.g. Bogdan's
+clarity gate) would leak into the canonical vocabulary unchecked, and Karant
+would stop being one coherent mind and become an unowned blend. A seat or user
+may **propose** a term and the agent may **map** another person's thinking into
+Karant's words (a reading, held as a candidate — a gap capture, never a glossary
+write); only Anak **ratifies** an entry into `CONTEXT.md`. Same shape as
+Agenthood's "one sovereign" and the amanuensis rule (exercise, never originate).
+Anak's working name for the harness-as-externalized-cognition this protects:
+*cognitive harness* — a candidate, itself awaiting this gate.
+
 **9 · continue** — three questions.
 - Did this run extend a domain, add one, or move a count? Then update
   `docs/record/analogy-register.md` — its counts are a dated reading and go
