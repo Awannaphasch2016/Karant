@@ -99,7 +99,7 @@ const key = process.env.OPENROUTER_API_KEY;
 if (!key) { console.error("OPENROUTER_API_KEY is not set."); process.exit(1); }
 
 const acct = process.env.R2_ACCOUNT_ID, ak = process.env.R2_ACCESS_KEY_ID;
-const secret = process.env.R2_SECRET_ACCESS_KEY, bucket = process.env.R2_BUCKET_NAME;
+const secret = process.env.R2_SECRET_ACCESS_KEY, bucket = process.env.R2_BUCKET_DOCUMENTS;
 const host = `${acct}.r2.cloudflarestorage.com`;
 function signGet(k: string) {
   const d = new Date().toISOString().replace(/[:-]|\.\d{3}/g, "");

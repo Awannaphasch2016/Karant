@@ -1,0 +1,13 @@
+{"type":"bind","session":"76f3761f-3f2a-4067-8cfd-79c0420313ba","driver":"Nordize","org":"Nordize","by":"Anak","ts":"2026-09-04T17:44:30.437Z","prev":"genesis","hash":"7a65f987f40bec75"}
+{"type":"bind","session":"302aa793","driver":"P'Tar","org":"Wewebplus","by":"Anak","ts":"2026-09-04T17:44:30.496Z","prev":"7a65f987f40bec75","hash":"8f5c851ac3310496"}
+{"type":"bind","session":"9953c281","driver":"P'Top","org":"Yuanta","by":"Anak","ts":"2026-09-04T17:44:30.548Z","prev":"8f5c851ac3310496","hash":"c0fb69fd30a66165"}
+{"type":"bind","session":"eadbef3e-49fa-499d-b29c-887194be426c","driver":"P'Jo","org":"Wewebplus","by":"Anak","ts":"2026-09-04T17:44:30.609Z","prev":"c0fb69fd30a66165","hash":"34428f70c166e584"}
+{"type":"bind","session":"f1332f63-0a50-4a49-9910-795399fee766","driver":"P'Kob","org":"Yuanta","by":"Anak","ts":"2026-09-04T17:44:30.661Z","prev":"34428f70c166e584","hash":"239bc5cd02ffb6a8"}
+{"type":"bind","session":"eda8687a-9b27-4d5a-bf1d-24fce74ace8a","driver":"Bogdan","org":"Different Gravy","by":"Anak","ts":"2026-09-04T17:44:30.712Z","prev":"239bc5cd02ffb6a8","hash":"4dc9bf2972fb73e7"}
+{"type":"bind","session":"d84cf677","driver":"Anan","org":"Wannaphas Lohakit","by":"Anak","ts":"2026-09-04T17:44:30.765Z","prev":"4dc9bf2972fb73e7","hash":"928af2260b3de3e1"}
+{"type":"claim","session":"76f3761f-3f2a-4067-8cfd-79c0420313ba","driver":"Nordize","ts":"2026-09-04T17:44:30.827Z","prev":"928af2260b3de3e1","hash":"5db990c78085d407"}
+{"type":"claim","session":"302aa793","driver":"P'Tar","ts":"2026-09-04T17:44:30.909Z","prev":"5db990c78085d407","hash":"f8f51604e3d8f773"}
+{"type":"claim","session":"9953c281","driver":"P'Top","ts":"2026-09-04T17:44:30.978Z","prev":"f8f51604e3d8f773","hash":"e223211c2732dc6e"}
+{"type":"claim","session":"eadbef3e-49fa-499d-b29c-887194be426c","driver":"P'Jo","ts":"2026-09-04T17:44:31.033Z","prev":"e223211c2732dc6e","hash":"e99808bd67114830"}
+{"type":"claim","session":"f1332f63-0a50-4a49-9910-795399fee766","driver":"P'Kob","ts":"2026-09-04T17:44:31.092Z","prev":"e99808bd67114830","hash":"3990ba2e1e5d546f"}
+{"type":"claim","session":"eda8687a-9b27-4d5a-bf1d-24fce74ace8a","driver":"Bogdan","ts":"2026-09-04T17:44:31.176Z","prev":"3990ba2e1e5d546f","hash":"c5dfb438a70dd051"}

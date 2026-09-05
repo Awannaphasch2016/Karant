@@ -1,0 +1,130 @@
+<div class="page">
+
+<header>
+  <p class="eyebrow">Report <strong>AC</strong> · 2026-09-01 · the coordination-interface survey you asked for</p>
+  <h1>Two positions are unclaimed, and they are both yours</h1>
+  <p class="lede">You asked whether the control pane could piggyback on something that already exists. The survey covered five clusters — local managers, hosted fleets, observability planes, orchestrator studios, and the wire protocols. <em>The answer is yes for observation, no for the two things Karant actually is.</em></p>
+
+  <div class="verdict">
+    <p class="vh">The short version</p>
+    <p><strong>Piggyback today:</strong> a kanban-per-worktree tool for the pane, plus Claude Code's own telemetry for your three custom fields — <em>why launched, ChangeWork unit, report handle</em> can be stamped onto every metric as resource attributes, per worktree, with one environment line.</p>
+    <p><strong>Nothing external will ever know those three fields natively.</strong> Across every product surveyed, task metadata tops out at a title and a free-text description.</p>
+    <p><strong>And the two unclaimed positions:</strong> nobody binds an agent to a branch+contract unit and makes it mean anything — and nobody shows "waiting on the human" across vendors as one inbox. Those are exactly the two things a Karant-native pane would be, so building it there is not reinventing anything.</p>
+    <p>Items are <span class="mono">AC-1</span> … <span class="mono">AC-4</span>. <strong>Answer any subset; anything you do not mention stays open.</strong> <em>No figures on this page — it is rankings and lists, and drawing a list adds a picture without adding a fact.</em></p>
+  </div>
+</header>
+
+<!-- ══════════════ AC-1 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">AC-1</dd>
+      <dt>Kind</dt><dd>The piggyback ranking</dd>
+      <dt>Weighed by</dt><dd>free value × room for your fields</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>AC-1 · What can be adopted today</h2>
+
+    <div class="scroller">
+    <table class="bind">
+      <thead><tr><th>#</th><th>Tool</th><th>Licence</th><th>What you get free</th><th>Your three fields?</th><th>What it will never show</th></tr></thead>
+      <tbody>
+        <tr><td class="k">1</td><td class="k">Vibe Kanban</td><td>Apache-2.0, local</td><td>A card per task bound to one worktree+branch; agent terminal; diff with inline comments; PR creation; Claude Code among 10+ backends. <span class="mono">npx vibe-kanban</span> and it runs.</td><td>Title + description only — "why" by convention, the rest needs a fork</td><td>Cost, a waiting-on-you list, anything contract-binding. And it is <strong>community-maintained</strong> — the company shut down mid-2026, so forkable but unstewarded</td></tr>
+        <tr><td class="k">2</td><td class="k">Omnara</td><td>Apache-2.0, self-hostable</td><td>Wraps the CLI, parses the session files live, web/mobile dashboard — and <strong>pushes a phone notification when the agent needs input</strong>, answerable from either side</td><td>An SDK step/question API — a documented door</td><td>Branches as first-class, diffs, contract. Caveat: the product has pivoted; verify its current shape before adopting</td></tr>
+        <tr><td class="k">3</td><td class="k">Claude Code's own telemetry</td><td>built in</td><td>Sessions, cost, tokens, tool decisions, commit counts into any metrics backend — official and sanctioned</td><td><strong>Exactly your three fields</strong>, stamped on every datapoint via resource attributes, per worktree</td><td>Anything live — no waiting state, no diffs, no control. Metrics and log events, not traces; you assemble the dashboard</td></tr>
+        <tr><td class="k">4</td><td class="k">Hook → swim-lane dashboard</td><td>a pattern, not a product</td><td>Every hook event posted to a local server, one lane per session — the tap we already use for the gap checkpoint and the agent ledger</td><td>One line each — the hook payload is ours</td><td>Nothing inherently; it is the most build of the four, and the natural substrate if the pane becomes a Karant feature</td></tr>
+        <tr><td class="k">5</td><td class="k">ccmanager</td><td>MIT</td><td>The only local manager where <strong>idle / busy / waiting-for-input is first-class in the list</strong>, with hooks that fire on every status transition</td><td>None</td><td>Metadata, diffs, web access. (Its better-known rival is AGPL — a real consideration given report LI)</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="worry"><b>The strategic one that is not adoptable today: the Agent Client Protocol.</b> Apache-2.0, implemented by Claude Code, Gemini, Codex, Copilot and ~50 agents; a client receives sessions, plan updates, tool streams, and — the key primitive — <em>permission requests as a blocking call</em>, with file access mediated through the client. Two limits: the pane must be the process that <em>spawns</em> the agent, and the enforcement is contract-level, not a sandbox. <strong>If Karant builds a pane, this is the one cross-vendor protocol it could speak</strong> — and it is also what Buzz uses, so the two investigations converge.</div>
+
+    <div class="worry"><b>Ruled out, so nobody re-walks them:</b> Conductor (closed, Mac-only), Crystal (deprecated for a closed successor), Terragon (service shut down), the observability planes (post-hoc traces, no live fleet), and every orchestrator studio (each hosts only agents written against its own framework).</div>
+  </div>
+</section>
+
+<!-- ══════════════ AC-2 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">AC-2</dd>
+      <dt>Kind</dt><dd>The hypothesis, checked</dd>
+      <dt>Verdict</dt><dd>One confirmed · one refuted-then-confirmed</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>AC-2 · What nobody does</h2>
+
+    <h3>"Nothing binds an agent to a branch+contract unit" — CONFIRMED, in all five clusters</h3>
+    <p>The universal pattern is <strong>placement, not contract</strong>: a worktree per task, or a container per task, isolates <em>where</em> the agent runs — and nothing anywhere binds a stated purpose, acceptance criteria or file scope to that branch and makes it binding. The closest artifacts are reusable prompts and card descriptions: declare-ish, none enforced. <strong>The ChangeWork unit — branch and contract as one first-class object — exists in no surveyed product.</strong></p>
+
+    <h3>"Nothing shows waiting-on-the-human as first-class" — refuted within silos, confirmed across them</h3>
+    <p>It exists, and richly, inside the closed fleets: one distinguishes <em>waiting for the user</em> from <em>waiting for approval</em>; another has separate states for plan approval versus feedback; the protocols carry <em>input-required</em> and blocking permission requests. <strong>What nobody has is that state across vendors, as one inbox.</strong> Every fleet showing it is single-vendor. And your own <span class="mono">attention.ts</span> — waiting derived, never stored, across two machines — is ahead of everything surveyed except one closed product's sidebar.</p>
+
+    <div class="worry"><b>Why this answers the build-versus-piggyback question by itself.</b> The pane's observation half is commodity — five tools do it and two are adoptable this afternoon. The two halves that are NOT commodity are precisely Karant's subjects: the contract-bound unit of work, and the human's obligation as a first-class state. <strong>Piggyback the commodity; build only the unclaimed.</strong> Also confirmed on the way: metadata nowhere exceeds title-plus-description, cost-on-the-row exists in exactly one closed product, and run→report provenance — your "which report did this land in" — is entirely absent everywhere.</div>
+  </div>
+</section>
+
+<!-- ══════════════ AC-3 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">AC-3</dd>
+      <dt>Kind</dt><dd>The steal list</dd>
+      <dt>For</dt><dd>the Karant-native pane, after the freeze</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>AC-3 · Five ideas worth copying, one sentence each</h2>
+    <dl class="objects">
+      <dt>1 · status labels written as YOUR next verb</dt><dd>"Approve session" · "Awaiting instructions" — the fleet list reads as an inbox of obligations, not a process monitor.</dd>
+      <dt>2 · ask the live run what it is blocked on</dt><dd>Query the run's actual stuck position instead of inferring from a status field — your derived-never-stored principle, given a tab.</dd>
+      <dt>3 · diff arithmetic on the list row</dt><dd>"Merged +24 −8" — blast radius and outcome triaged without opening anything.</dd>
+      <dt>4 · the interrupt declares which responses are legal</dt><dd>Accept / edit / respond / ignore as a schema per gate, so the pane renders exactly the buttons each ask permits — this one maps directly onto the DSL's judgment shapes.</dd>
+      <dt>5 · a review comment IS the next instruction</dt><dd>An inline comment on the diff becomes the follow-up prompt — judging output and steering the agent close into one gesture.</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ══════════════ AC-4 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">AC-4</dd>
+      <dt>Kind</dt><dd>Your word</dd>
+      <dt>Standing</dt><dd>The CP pane exists as of today</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>AC-4 · What to do with this</h2>
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">keep the CP ledger as the spine; try Vibe Kanban beside it for a week <span class="pill">recommended</span></div>
+        <div class="cw">The ledger already carries the three fields nothing else can; the kanban gives you the per-worktree cockpit free. If its gestures earn their keep, they go on the steal list for the Karant build; if not, we learned it for the cost of one command.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">go straight to the Karant-native pane after Thursday</div>
+        <div class="cw">Skip the trial. The unclaimed positions justify it, and AC-3 is the design brief. Costs the week of borrowed experience the trial would have bought.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">add the telemetry stamping now</div>
+        <div class="cw">One environment line per worktree puts why/Change/report on every metric. Independent of both other choices, and it is the cheapest thing on this page.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">What happens if you say nothing</h3>
+  <p><strong>Nothing.</strong> The CP pane keeps running on the ledger regardless; every item here stays open until you reach it.</p>
+</section>
+
+<footer>
+  <p><strong>⚠ AI draft · not reviewed.</strong> Synthesised from five background surveys; each claim carried a source class (repository · official docs · third-party) and the strongest claims here are repository-verified. <strong>Not verified:</strong> nothing in this report was run — unlike the Buzz spike, this is a reading of the field, and the "nobody does X" claims are negatives from documentation, not exhaustive audits. Several tools' current shape post-pivot or post-shutdown was flagged uncertain by the surveys and carried here as such.</p>
+  <p><strong>Referenced off this page:</strong> <a href="https://claude.ai/code/artifact/d6426abc-5c45-45f6-bc2a-9042b189bb7b">the CP pane</a>, whose ledger this survey now informs · <a href="https://claude.ai/code/artifact/1471dc04-c3e7-4adf-8e5e-26d631c58957">report MX</a>, where the protocol this page names strategic also appeared as Buzz's harness layer · <a href="https://claude.ai/code/artifact/fd078163-093d-4f36-a50e-92ba5cb387b0">report LI</a>, whose licence rules ruled one popular tool out.</p>
+</footer>
+
+</div>

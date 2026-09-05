@@ -39,7 +39,7 @@ const APPLY = process.argv.includes("--apply");
 const ONLY = process.argv.find((a) => a.startsWith("--only="))?.split("=")[1] ?? null;
 
 const acct = process.env.R2_ACCOUNT_ID, ak = process.env.R2_ACCESS_KEY_ID;
-const secret = process.env.R2_SECRET_ACCESS_KEY, bucket = process.env.R2_BUCKET_NAME;
+const secret = process.env.R2_SECRET_ACCESS_KEY, bucket = process.env.R2_BUCKET_DOCUMENTS;
 if (!acct || !ak || !secret || !bucket) { console.error("R2_* are not set."); process.exit(1); }
 const host = `${acct}.r2.cloudflarestorage.com`;
 function signGet(k: string) {

@@ -19,14 +19,5 @@ export default async function ForgotPasswordPage() {
   } = await supabase.auth.getUser();
   if (user) redirect("/projects");
 
-  return (
-    <ForgotPasswordForm
-      /*
-        Read on the SERVER and passed down — Next.js only inlines
-        `process.env.X` for a full static member expression, and a client
-        component reading it any other way gets `undefined` silently.
-      */
-      turnstileSiteKey={process.env.TURNSTILE_SITE_KEY?.trim() || null}
-    />
-  );
+  return <ForgotPasswordForm />;
 }

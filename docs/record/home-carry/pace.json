@@ -1,0 +1,11 @@
+{
+ "goal": "G1",
+ "due": "2026-09-03T03:00:00Z",
+ "required_d": 0.2,
+ "buffer_d": 1.0,
+ "rate_at_read": 0.109,
+ "head": "the reading pile — 8 reports, choices at MX-4 · LI-3 · AC-4 · FT-1, and one number: comfort pace",
+ "asof_run": "run 31",
+ "asof_ts": "2026-09-01T06:55:00Z",
+ "source": "session"
+}

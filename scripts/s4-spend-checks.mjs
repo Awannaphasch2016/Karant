@@ -19,6 +19,7 @@
  */
 import pg from "pg";
 import "./load-env.mjs";
+import { summary } from "./lib/summary.mjs";
 
 const URL_ = process.env.DIRECT_URL;
 if (!URL_) {
@@ -267,9 +268,5 @@ for (const f of acl) {
 await c.end();
 
 console.log(`\n${"=".repeat(72)}`);
-console.log(`${passed} passed · ${failed} failed`);
-if (failed) {
-  console.log(`\nfailing: ${problems.join(", ")}`);
-  process.exit(1);
-}
-console.log("");
+if (failed) console.log(`failing: ${problems.join(", ")}\n`);
+summary({ name: "spend-checks", passed, failed });

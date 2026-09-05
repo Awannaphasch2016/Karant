@@ -1,0 +1,207 @@
+<title>Karant — Doppler Alongside .env.local: Blast Radius</title>
+
+<style>
+  :root {
+    --ink:#0E1D21; --ink-2:#26383D; --muted:#5F7377; --line:#D6DEDE;
+    --ground:#F4F7F6; --card:#FFFFFF; --accent:#0C6B6D; --accent-dim:#E2EFEE;
+    --amber:#9A5B00; --amber-dim:#FBF0DC; --red:#9E362B; --red-dim:#FAE7E4;
+    --green:#2C6449; --green-dim:#E2F0E8;
+    --sans:"Sarabun","Leelawadee UI","Noto Sans Thai","Segoe UI",system-ui,sans-serif;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink:#E8EFEE; --ink-2:#B9C9C8; --muted:#83999C; --line:#2A3B3E;
+      --ground:#0B1618; --card:#101F22; --accent:#4FBDB6; --accent-dim:#10312F;
+      --amber:#D99A3C; --amber-dim:#2E2312; --red:#E08277; --red-dim:#331915;
+      --green:#6FBF95; --green-dim:#12291F;
+    }
+  }
+  :root[data-theme="dark"]{--ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;--ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;--amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;--green:#6FBF95;--green-dim:#12291F;}
+  :root[data-theme="light"]{--ink:#0E1D21;--ink-2:#26383D;--muted:#5F7377;--line:#D6DEDE;--ground:#F4F7F6;--card:#FFFFFF;--accent:#0C6B6D;--accent-dim:#E2EFEE;--amber:#9A5B00;--amber-dim:#FBF0DC;--red:#9E362B;--red-dim:#FAE7E4;--green:#2C6449;--green-dim:#E2F0E8;}
+
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.7;-webkit-font-smoothing:antialiased;margin:0;}
+  .wrap{max-width:1120px;margin:0 auto;padding:4rem 1.5rem 6rem;}
+  .mast{border-bottom:2px solid var(--ink);padding-bottom:1.5rem;margin-bottom:3rem;}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.9rem;}
+  h1{font-size:clamp(2rem,4.4vw,3rem);line-height:1.12;font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin-bottom:.6rem;}
+  .sub{color:var(--muted);max-width:66ch;font-size:1rem;}
+  section{margin-top:4.5rem;}
+  h2{font-size:1.55rem;font-weight:700;letter-spacing:-.01em;padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.4rem;display:flex;align-items:baseline;gap:.75rem;}
+  h2 .num{font-family:var(--mono);font-size:.78rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:.1rem .4rem;flex:none;}
+  .lede{color:var(--muted);max-width:70ch;margin:.9rem 0 2rem;}
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem 1rem;overflow-x:auto;margin:1.5rem 0;}
+  .diagram pre.mermaid{background:transparent;border:0;margin:0;}
+
+  .legend{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0;}
+  .lg{display:inline-flex;align-items:center;gap:.5rem;font-size:.85rem;font-family:var(--mono);}
+  .sw{width:1.05rem;height:1.05rem;border-radius:3px;display:inline-block;border:1.5px solid;}
+  .sw.mod{background:#FBF0DC;border-color:#9A5B00;}
+  .sw.ok{background:#E2F0E8;border-color:#2C6449;}
+  .sw.new{background:#E2EFEE;border-color:#0C6B6D;}
+
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:1.2rem 0;background:var(--card);}
+  table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:560px;}
+  th,td{text-align:left;padding:.62rem .85rem;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:0;}
+  td code,.inline{font-family:var(--mono);font-size:.85em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.05em .35em;}
+  .note{margin-top:.6rem;padding:.55rem .75rem .55rem 2.1rem;border-radius:3px;font-size:.89rem;line-height:1.6;position:relative;}
+  .note::before{position:absolute;left:.7rem;top:.5rem;font-weight:700;}
+  .note.warn{background:var(--amber-dim);border-left:2px solid var(--amber);}
+  .note.warn::before{content:"!";color:var(--amber);}
+  .note.ok{background:var(--green-dim);border-left:2px solid var(--green);}
+  .note.ok::before{content:"\2713";color:var(--green);}
+  .foot{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;}
+</style>
+
+<div class="wrap">
+  <header class="mast">
+    <div class="eyebrow">Karant · change review · 2026-08-06</div>
+    <h1>Doppler alongside <span style="font-family:var(--mono)">.env.local</span> — the blast radius, drawn</h1>
+    <p class="sub">The proposed change: environment and secrets may arrive from EITHER a local
+    <span class="inline">.env.local</span> file OR Doppler injection — both paths first-class.
+    Every box below is colored by what the change does to it. Approve or reject by color.</p>
+  </header>
+
+  <div class="legend">
+    <span class="lg"><span class="sw mod"></span> MODIFIED — existing, must change</span>
+    <span class="lg"><span class="sw ok"></span> UNTOUCHED — existing, no change</span>
+    <span class="lg"><span class="sw new"></span> NEW — does not exist yet</span>
+  </div>
+
+  <p class="note ok"><b>Measured before drawing:</b> when both sources define a variable, the real
+  environment wins — <span class="inline">PROBE=real node --env-file=f.env</span> printed
+  <span class="inline">real</span>, the file value only filling gaps. So Doppler-injected values
+  beat the file deterministically, and precedence is Node's rule, not ours.</p>
+
+  <section>
+    <h2><span class="num">01</span>Components — where the change lands</h2>
+    <p class="lede">The whole surface that touches environment or secrets. The centre of the
+    diagram is <span class="inline">process.env</span> — every consumer reads it and only it,
+    which is the single fact that keeps this blast radius small.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+  subgraph SOURCES["Delivery — how env reaches a process"]
+    DOPCFG["Doppler config<br/>karant project · dev env<br/>+ KARANT_TEST_EMAIL / PASSWORD"]:::new
+    DOPRUN["doppler run -- &lt;cmd&gt;<br/>per-terminal wrapper"]:::new
+    ENVFILE[".env.local<br/>now OPTIONAL, still first-class"]:::ok
+  end
+
+  PKG["package.json<br/>24 scripts: --env-file=<br/>→ --env-file-if-exists=<br/>ONE file, mechanical"]:::mod
+
+  ENV(("process.env<br/>the only contract")):::ok
+
+  subgraph CONSUMERS["Consumers — all read process.env, none change"]
+    NEXTAPP["Next.js app  src/**<br/>loads .env.local natively,<br/>accepts injected env"]:::ok
+    ENVCHK["scripts/env-check.mjs<br/>validates process.env<br/>wording says .env.local — stale, correct"]:::ok
+    SCRIPTS["70 npm scripts' bodies<br/>only their FLAG changes"]:::ok
+    MCP["mcp/index.mjs<br/>launch it under doppler run"]:::ok
+    UPCLI["scripts/upload-cli.mts"]:::ok
+  end
+
+  subgraph GOVERN["Rules and docs"]
+    RULES["What env may CONTAIN<br/>JWT_SECRET ban · interlocks per-command<br/>UNCHANGED in Doppler terms"]:::ok
+    DOCS["CLAUDE.md Commands wording<br/>README Getting started"]:::mod
+    PREF["preferences/secrets.md<br/>records this decision"]:::new
+  end
+
+  subgraph OUTSIDE["Out of scope entirely"]
+    VERCEL["Vercel deployment<br/>own env store, no filesystem"]:::ok
+    DB["Supabase · RLS · migrations<br/>no relation to delivery"]:::ok
+    VSYNC["Doppler → Vercel sync<br/>OPTIONAL, later"]:::new
+  end
+
+  DOPCFG --> DOPRUN
+  DOPRUN -->|"injects — WINS on conflict"| ENV
+  ENVFILE -->|"via flag or Next native load<br/>fills gaps only"| ENV
+  PKG -.->|"flag decides whether a<br/>missing file is fatal"| ENVFILE
+  ENV --> NEXTAPP
+  ENV --> ENVCHK
+  ENV --> SCRIPTS
+  ENV --> MCP
+  ENV --> UPCLI
+  RULES -.-> DOPCFG
+  RULES -.-> ENVFILE
+  VSYNC -.-> VERCEL
+
+  classDef mod fill:#FBF0DC,stroke:#9A5B00,stroke-width:2px,color:#3a2600
+  classDef ok  fill:#E2F0E8,stroke:#2C6449,stroke-width:1.3px,color:#12291F
+  classDef new fill:#E2EFEE,stroke:#0C6B6D,stroke-width:2px,stroke-dasharray:6 3,color:#08302f
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">02</span>Code level — modules, drawn as classes</h2>
+    <p class="lede">The same three-way split at file level. Drawn class-diagram-shaped (name ·
+    members · responsibility) but rendered as a flowchart, because mermaid's classDiagram cannot
+    carry per-node colors reliably and the colors ARE the content here.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  subgraph DELIVERY["delivery layer"]
+    DOP["«new» DopplerDelivery<br/>─────────────<br/>doppler.yaml (optional, repo root)<br/>run(cmd): injects config into child env<br/>─────────────<br/>owns: nothing in-repo executes it;<br/>it wraps every command"]:::new
+    FIL["«modified» FileDelivery<br/>─────────────<br/>.env.local (optional)<br/>--env-file-if-exists=.env.local ×24<br/>Next native loader for src/**<br/>─────────────<br/>change: flag no longer fatal<br/>when the file is absent"]:::mod
+  end
+
+  PE["«interface» ProcessEnv<br/>─────────────<br/>NEXT_PUBLIC_SUPABASE_URL<br/>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY<br/>KARANT_MCP_ACCESS_TOKEN · DIRECT_URL<br/>KARANT_TEST_EMAIL «new» · KARANT_TEST_PASSWORD «new»<br/>─────────────<br/>NEVER: JWT_SECRET · service-role key"]:::ok
+
+  subgraph CONS["consumers — zero edits"]
+    PUB["«unchanged» PublicEnv<br/>src/lib/supabase/public-env.ts<br/>─────────────<br/>SUPABASE_URL(): string<br/>SUPABASE_PUBLIC_KEY(): string"]:::ok
+    CHK["«unchanged» EnvCheck<br/>scripts/env-check.mjs<br/>─────────────<br/>shape checks · live probes<br/>fails on JWT_SECRET present"]:::ok
+    UPC["«unchanged» UploadCli<br/>scripts/upload-cli.mts<br/>─────────────<br/>reads KARANT_TEST_EMAIL/PASSWORD"]:::ok
+    MCPS["«unchanged» McpServer<br/>mcp/index.mjs<br/>─────────────<br/>reads KARANT_MCP_ACCESS_TOKEN"]:::ok
+  end
+
+  DOP -->|"populates (wins)"| PE
+  FIL -->|"populates (fills gaps)"| PE
+  PE --> PUB
+  PE --> CHK
+  PE --> UPC
+  PE --> MCPS
+
+  classDef mod fill:#FBF0DC,stroke:#9A5B00,stroke-width:2px,color:#3a2600
+  classDef ok  fill:#E2F0E8,stroke:#2C6449,stroke-width:1.3px,color:#12291F
+  classDef new fill:#E2EFEE,stroke:#0C6B6D,stroke-width:2px,stroke-dasharray:6 3,color:#08302f
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">03</span>The radius, counted</h2>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Color</th><th>What</th><th>Size of change</th></tr></thead>
+        <tbody>
+          <tr><td><span class="sw mod" style="vertical-align:-2px"></span> MODIFIED</td><td><code>package.json</code> — 24 script flags</td><td>One file, one mechanical substitution, reversible in one commit</td></tr>
+          <tr><td><span class="sw mod" style="vertical-align:-2px"></span> MODIFIED</td><td><code>CLAUDE.md</code> Commands wording · <code>README.md</code> setup steps</td><td>Documentation only — correct-the-record edits, no behaviour</td></tr>
+          <tr><td><span class="sw new" style="vertical-align:-2px"></span> NEW</td><td>Doppler config (project + dev env) · optional <code>doppler.yaml</code> · 2 new env vars · optional Vercel sync</td><td>All additive; deleting them restores today exactly</td></tr>
+          <tr><td><span class="sw ok" style="vertical-align:-2px"></span> UNTOUCHED</td><td><b>Everything else</b>: all of <code>src/</code>, all script bodies, <code>env-check</code>, <code>mcp/index.mjs</code>, every migration, RLS, Vercel</td><td>Zero code paths change — every consumer already reads <code>process.env</code> and nothing reads the file directly</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="note ok"><b>Why the radius is this small:</b> the repo already has exactly one seam —
+    <span class="inline">process.env</span>. No module opens <span class="inline">.env.local</span>
+    itself; the file is only ever mounted by Node's flag or Next's loader. Adding a second delivery
+    mechanism therefore touches the mounting, never the consuming.</p>
+
+    <p class="note warn"><b>The two risks worth respecting:</b> (1) <b>stale-file shadowing</b> —
+    running WITHOUT <span class="inline">doppler run</span>, a forgotten local file wins entirely
+    and can silently point at the wrong project; mitigate by keeping
+    <span class="inline">ls .env.local</span> in the check and treating a surviving file as
+    deliberate. (2) <b>per-terminal wrapper</b> — a bare <span class="inline">npm run dev</span>
+    in a second terminal runs env-less and fails looking like a config bug; the failure is loud,
+    not silent, which is the acceptable direction.</p>
+  </section>
+
+  <p class="foot">⚠ AI draft · not run · not tested · not reviewed — the 24-flag count, env-check's
+  <span class="inline">process.env</span> read, and the precedence probe were measured on 2026-08-06
+  at commit 3501430; the Doppler components are proposed, not built. Companion to
+  <span class="inline">preferences/secrets.md</span>, which this "alongside" model supersedes in part
+  — that file says "instead of", and should be amended if this plan is approved.</p>
+</div>

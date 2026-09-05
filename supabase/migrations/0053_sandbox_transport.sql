@@ -1,7 +1,7 @@
 -- ============================================================================
 -- 0053 — THE SANDBOX TRANSPORT, BEHIND AN ACKNOWLEDGEMENT
 --
--- `prompt/RUNNER.md` §11 and step 4. A managed sandbox (E2B, Modal, Daytona)
+-- `docs/spec/RUNNER.md` §11 and step 4. A managed sandbox (E2B, Modal, Daytona)
 -- executes generated code on a THIRD PARTY'S machines. The engineering is not
 -- the question; the disclosure is, and the customer — not Karant — has to be
 -- able to say yes to it.
@@ -72,7 +72,7 @@ grant execute on function runner_sandbox_acknowledged(uuid, text) to authenticat
 
 comment on function runner_sandbox_acknowledged(uuid, text) is
   'Whether an org agreed to a managed sandbox executing its generated code. '
-  'With a version, whether it agreed to THAT text. prompt/RUNNER.md §11.';
+  'With a version, whether it agreed to THAT text. docs/spec/RUNNER.md §11.';
 
 
 -- ----------------------------------------------------------------------------

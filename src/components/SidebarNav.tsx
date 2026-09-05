@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n/provider";
@@ -40,49 +41,39 @@ type Perms = {
  * of the product is worth showing — but are inert and say which sprint builds
  * them. Delete the `sprint` marker when the page lands, not before.
  */
-const NAV: NavItem[] = [
-  { href: "/projects", labelKey: "nav.projects", show: () => true, sprint: "S1" },
-  // Everyone assigned to a project may add to it — `ins on documents` is
-  // `project_id = any(visible_project_ids())` with no clearance floor, because
-  // taxing uploads with a role check is how vaults end up empty (0003).
-  { href: "/upload", labelKey: "nav.upload", show: () => true, sprint: "S2" },
-  { href: "/ask", labelKey: "nav.ask", show: () => true, sprint: "S5" },
-  { href: "/agents", labelKey: "nav.agents", show: () => true, sprint: "S1" },
-  /*
-    The factory floor. Everyone sees the link: looking at a floor grants
-    nothing, and `runs`' SELECT policy is `project_id = any(visible_project_ids())`
-    — a junior's floor is a junior's projects, decided in the database.
-  */
-  { href: "/factory", labelKey: "nav.factory", show: () => true, sprint: "S9" },
-  /*
-    `show: () => true` because the page reads nothing and writes nothing — there
-    is no row to scope and so no permission to gate it on.
+/*
+  TWO GROUPS, NOT ELEVEN ROWS — docs/ui-redesign/plan.html ("The sidebar"),
+  restored 2026-08-29 after the chain merge's take-theirs displaced it (the
+  record is on #85; the work is #91). WORK is what people come here to do;
+  COMPANY SETTINGS supports it, collapsed by default.
 
-    `sprint: "V2"` and not an S-number, because SPRINTS.md has no section for
-    this. Naming a real sprint would be the same failure CLAUDE.md already
-    records against `runs.workflow_row`: a subsystem that exists on disk and in
-    no plan, discovered later by grep. It is inert while the route is in BUILT;
-    it stops being inert the moment somebody removes it.
-  */
-  { href: "/factory-v2", labelKey: "nav.factoryV2", show: () => true, sprint: "V2" },
-  /*
-    Same reasoning as Factory V2 above: the list reads rows RLS already scopes,
-    so there is no permission to gate the link on that the database does not
-    already enforce. A chain a person cannot see simply is not in the list.
-  */
-  { href: "/chains", labelKey: "nav.chains", show: () => true, sprint: "V2" },
-  { href: "/asks", labelKey: "nav.asks", show: (p) => p.canAnswerAsks, sprint: "S5" },
-  { href: "/usage", labelKey: "nav.usage", show: (p) => p.canSeeCosts, sprint: "S6" },
+  Gone from the top level, per the design: /upload (belongs to a project's
+  Documents tab), /agents, /factory, /factory-v2, /chains (engine rooms —
+  workflows are entered from the project workspace). EVERY old URL keeps
+  answering; only the shell stopped advertising them. The former top-level
+  /asks entry is replaced by /waiting, the one page that shows every kind of
+  waiting (attention.ts), as the design specified.
+*/
+const WORK_NAV: NavItem[] = [
+  { href: "/projects", labelKey: "nav.projects", show: () => true, sprint: "S1" },
+  /* Every kind of waiting, every project — RLS scopes the list, so the link
+     shows for everyone; a junior's waiting is a junior's projects. */
+  { href: "/waiting", labelKey: "nav.asks", show: () => true, sprint: "S5" },
+  { href: "/ask", labelKey: "nav.ask", show: () => true, sprint: "S5" },
+];
+const SETTINGS_NAV: NavItem[] = [
   // Admin and owner only — a manager never sees this link, and would be
   // refused by the database even if they did.
   { href: "/admin/members", labelKey: "nav.members", show: (p) => p.canManagePeople, sprint: "S1" },
   { href: "/admin", labelKey: "nav.admin", show: (p) => p.canManagePeople, sprint: "S1" },
+  { href: "/usage", labelKey: "nav.usage", show: (p) => p.canSeeCosts, sprint: "S6" },
   /*
     Everyone may pair a client: a connection mints the caller's OWN token, so it
     grants nothing RLS would not already allow. 0039.
   */
   { href: "/mcp", labelKey: "nav.mcp", show: () => true, sprint: "S8" },
 ];
+const NAV: NavItem[] = [...WORK_NAV, ...SETTINGS_NAV];
 
 /**
  * Routes that exist on disk today. Everything else renders inert.
@@ -102,6 +93,9 @@ const NAV: NavItem[] = [
 const BUILT = new Set([
   "/factory-v2",
   "/chains",
+  /* /waiting landed with the workspace redesign (attention.ts) — the page
+     the design's sidebar row always pointed at. */
+  "/waiting",
   "/projects",
   "/upload",
   "/agents",
@@ -154,8 +148,14 @@ const BUILT = new Set([
  * elsewhere is telling you something untrue whatever it is called.
  */
 const CLAIMED: { href: string; test: RegExp }[] = [
-  { href: "/chains", test: /^\/factory\/[^/]+\/chains(\/|$)/ },
-  { href: "/factory-v2", test: /^\/factory\/[^/]+\/v2(\/|$)/ },
+  /*
+    With the engine rooms out of the shell, their pages claim PROJECTS — a
+    chain, a run, an upload all happen TO a project, and a shell that lights
+    nothing tells the reader they left the product. Interim until #91 moves
+    these routes under /projects/[id]; the 2026-08-23 lesson (a lit link must
+    not lie) is preserved by lighting the truthful ancestor, not a sibling.
+  */
+  { href: "/projects", test: /^\/(factory|factory-v2|chains|agents|upload|asks|pane)(\/|$)/ },
 ];
 
 /**
@@ -196,6 +196,23 @@ export function SidebarNav({
   currentOrgId: string | undefined;
 }) {
   const perms: Perms = { canAnswerAsks, canSeeCosts, canManagePeople };
+  /*
+    COLLAPSED BY DEFAULT, REMEMBERED — docs/ui-redesign/plan.html: settings
+    support the work and must not compete with it. localStorage, not a cookie:
+    this is per-device ergonomics carrying no authority, and the server never
+    needs to know. Hydration-safe: first paint always renders collapsed, the
+    effect then applies the remembered choice.
+  */
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  useEffect(() => {
+    try { setSettingsOpen(localStorage.getItem("karant-nav-settings") === "open"); } catch { /* private mode */ }
+  }, []);
+  function toggleSettings() {
+    setSettingsOpen((v) => {
+      try { localStorage.setItem("karant-nav-settings", v ? "closed" : "open"); } catch { /* private mode */ }
+      return !v;
+    });
+  }
   /* Computed ONCE for the whole nav: "which item owns this path" is a
      question about the SET, and asking it per item is what allowed two
      answers. */
@@ -252,48 +269,85 @@ export function SidebarNav({
           Every page re-checks server-side, and even with that check deleted the
           database still returns nothing.
         */}
-        {NAV.filter((n) => n.show(perms)).map(({ href, labelKey, sprint }) => {
-          const built = BUILT.has(href);
-          const body = (
-            <>
-              <span>{t(labelKey)}</span>
-              {built && href === "/asks" && openAsks > 0 && (
-                <span className="k-chip k-chip-stale k-tabular">{openAsks}</span>
-              )}
-              {!built && (
-                <span className="k-mono text-[10px]" style={{ color: "var(--nav-fg-dim)" }}>
-                  {sprint}
+        {(() => {
+          const renderItem = ({ href, labelKey, sprint }: NavItem) => {
+            const built = BUILT.has(href);
+            const body = (
+              <>
+                <span>{t(labelKey)}</span>
+                {built && href === "/waiting" && openAsks > 0 && (
+                  <span className="k-chip k-chip-stale k-tabular">{openAsks}</span>
+                )}
+                {!built && (
+                  <span className="k-mono text-[10px]" style={{ color: "var(--nav-fg-dim)" }}>
+                    {sprint}
+                  </span>
+                )}
+              </>
+            );
+            const className =
+              "k-nav px-5 py-3 text-sm flex items-center justify-between gap-2 whitespace-nowrap";
+            if (!built) {
+              return (
+                <span
+                  key={href}
+                  className={className}
+                  style={{ opacity: 0.45, cursor: "not-allowed" }}
+                  title={t("nav.notBuilt", { sprint })}
+                  aria-disabled="true"
+                >
+                  {body}
                 </span>
+              );
+            }
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`${className} ${href === active ? "active" : ""}`}
+              >
+                {body}
+              </Link>
+            );
+          };
+          const groupHeader = (label: string) => (
+            <div
+              className="hidden md:block px-5 pt-4 pb-1 k-mono text-[10px] uppercase tracking-widest"
+              style={{ color: "var(--nav-fg-dim)" }}
+            >
+              {label}
+            </div>
+          );
+          const settingsItems = SETTINGS_NAV.filter((n) => n.show(perms));
+          return (
+            <>
+              {groupHeader(t("nav.groupWork"))}
+              {WORK_NAV.filter((n) => n.show(perms)).map(renderItem)}
+              {settingsItems.length > 0 && (
+                <>
+                  {/* The header doubles as the disclosure control on md+; the
+                      mobile strip renders every item flat — grouping is a
+                      column affordance and a horizontal strip has no column. */}
+                  <button
+                    type="button"
+                    onClick={toggleSettings}
+                    aria-expanded={settingsOpen}
+                    className="hidden md:flex items-center gap-1.5 px-5 pt-5 pb-1 k-mono text-[10px] uppercase tracking-widest cursor-pointer bg-transparent border-0 text-left w-full"
+                    style={{ color: "var(--nav-fg-dim)" }}
+                  >
+                    <span aria-hidden="true">{settingsOpen ? "▾" : "▸"}</span>
+                    <span>{t("nav.groupSettings")}</span>
+                  </button>
+                  <div className={settingsOpen ? "md:contents" : "md:hidden"}>
+                    <div className="flex md:flex-col md:contents">
+                      {settingsItems.map(renderItem)}
+                    </div>
+                  </div>
+                </>
               )}
             </>
           );
-          const className =
-            "k-nav px-5 py-3 text-sm flex items-center justify-between gap-2 whitespace-nowrap";
-
-          if (!built) {
-            return (
-              <span
-                key={href}
-                className={className}
-                style={{ opacity: 0.45, cursor: "not-allowed" }}
-                title={t("nav.notBuilt", { sprint })}
-                aria-disabled="true"
-              >
-                {body}
-              </span>
-            );
-          }
-
-          return (
-            <Link
-              key={href}
-              href={href}
-              className={`${className} ${href === active ? "active" : ""}`}
-            >
-              {body}
-            </Link>
-          );
-        })}
+        })()}
       </nav>
 
       {/*

@@ -19,6 +19,7 @@
  *
  * Run: npm run rework-checks
  */
+import { summary } from "./lib/summary.mjs";
 import pg from "pg";
 
 const c = new pg.Client({ connectionString: process.env.DIRECT_URL, ssl: { rejectUnauthorized: false } });
@@ -117,4 +118,4 @@ await c.query("rollback");
 console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 console.log("every probe row rolled back\n");
 await c.end();
-process.exit(failed ? 1 : 0);
+summary({ name: "rework-checks", passed, failed });

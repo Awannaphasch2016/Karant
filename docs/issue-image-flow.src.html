@@ -1,0 +1,181 @@
+<title>Karant — Issue-image upload &amp; retrieval, Codespace ⇄ R2</title>
+
+<style>
+  :root {
+    --ink:#0E1D21; --ink-2:#26383D; --muted:#5F7377; --line:#D6DEDE;
+    --ground:#F4F7F6; --card:#FFFFFF; --accent:#0C6B6D; --accent-dim:#E2EFEE;
+    --amber:#9A5B00; --amber-dim:#FBF0DC; --red:#9E362B; --red-dim:#FAE7E4;
+    --green:#2C6449; --green-dim:#E2F0E8;
+    --sans:"Sarabun","Leelawadee UI","Noto Sans Thai","Segoe UI",system-ui,sans-serif;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink:#E8EFEE; --ink-2:#B9C9C8; --muted:#83999C; --line:#2A3B3E;
+      --ground:#0B1618; --card:#101F22; --accent:#4FBDB6; --accent-dim:#10312F;
+      --amber:#D99A3C; --amber-dim:#2E2312; --red:#E08277; --red-dim:#331915;
+      --green:#6FBF95; --green-dim:#12291F;
+    }
+  }
+  :root[data-theme="dark"]{--ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;--ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;--amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;--green:#6FBF95;--green-dim:#12291F;}
+  :root[data-theme="light"]{--ink:#0E1D21;--ink-2:#26383D;--muted:#5F7377;--line:#D6DEDE;--ground:#F4F7F6;--card:#FFFFFF;--accent:#0C6B6D;--accent-dim:#E2EFEE;--amber:#9A5B00;--amber-dim:#FBF0DC;--red:#9E362B;--red-dim:#FAE7E4;--green:#2C6449;--green-dim:#E2F0E8;}
+
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1080px;margin:0 auto;padding:3.5rem 1.5rem 5rem;}
+
+  .mast{border-bottom:2px solid var(--ink);padding-bottom:1.4rem;margin-bottom:2.2rem;}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.8rem;}
+  h1{font-size:clamp(1.9rem,4vw,2.7rem);line-height:1.14;font-weight:700;letter-spacing:-.015em;margin-bottom:.5rem;text-wrap:balance;}
+  .sub{color:var(--muted);max-width:68ch;}
+
+  h2{font-size:1.3rem;font-weight:700;padding-bottom:.5rem;border-bottom:1px solid var(--line);margin:3.2rem 0 .4rem;}
+  .lede{color:var(--muted);max-width:72ch;margin:.85rem 0 1.4rem;}
+
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1.3rem 1rem;overflow-x:auto;margin:1.4rem 0;}
+  .diagram pre.mermaid{background:transparent;border:0;margin:0;}
+  .mermaid-host{display:block;width:100%;}
+  .mermaid-host svg{max-width:100%!important;width:100%;height:auto;display:block;margin:0 auto;}
+
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:5px;margin:1.1rem 0;background:var(--card);}
+  table{border-collapse:collapse;width:100%;font-size:.89rem;min-width:640px;}
+  th,td{text-align:left;padding:.55rem .8rem;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{font-size:.68rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:0;}
+  td code,li code,p code{font-family:var(--mono);font-size:.85em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.03em .3em;}
+
+  .note{margin:1.1rem 0;padding:.65rem .85rem;border-radius:4px;font-size:.89rem;line-height:1.6;position:relative;padding-left:2.1rem;}
+  .note::before{position:absolute;left:.7rem;top:.6rem;font-weight:700;}
+  .note.warn{background:var(--amber-dim);border-left:2px solid var(--amber);}
+  .note.warn::before{content:"!";color:var(--amber);}
+  .note.bad{background:var(--red-dim);border-left:2px solid var(--red);}
+  .note.bad::before{content:"\00d7";color:var(--red);}
+  .note.ok{background:var(--green-dim);border-left:2px solid var(--green);}
+  .note.ok::before{content:"\2713";color:var(--green);}
+  p{max-width:78ch;margin:.7rem 0;}
+</style>
+
+<div class="wrap">
+<div class="mast">
+  <div class="eyebrow">dev workflow · issues #18 · #19</div>
+  <h1>Issue-image upload &amp; retrieval</h1>
+  <p class="sub">Every step and every component between a screenshot on this Codespace's
+  disk and the same image rendering inline in a private GitHub issue — via the public
+  <code>karant-issue-images</code> R2 bucket. Two sequences: upload happens once per
+  image, retrieval happens on every view.</p>
+</div>
+
+<div class="note warn"><b>AI draft · not run · not tested · not reviewed.</b> This
+documents the <em>design decided on 2026-08-06</em>. The bucket, its scoped token and
+<code>scripts/issue-image.mts</code> do not exist yet — nothing below has executed.
+When the pipeline runs for real, correct this document where it disagrees.</div>
+
+<h2>0 · The two buckets, and why the diagrams never touch the first</h2>
+<div class="tw"><table>
+  <thead><tr><th>Bucket</th><th>Visibility</th><th>Holds</th><th>Credentials</th></tr></thead>
+  <tbody>
+    <tr><td><code>karant-documents</code></td><td><b>Private</b></td>
+        <td>The corpus — Thai government source documents, OCR artifacts</td>
+        <td><code>R2_ACCESS_KEY_ID</code> / <code>R2_SECRET_ACCESS_KEY</code> — read by ~15 <code>scripts/</code> and <code>src/lib/r2/sign.ts</code></td></tr>
+    <tr><td><code>karant-issue-images</code></td><td><b>Public</b> (<code>r2.dev</code>)</td>
+        <td>Issue screenshots only — disposable, issue-scoped keys</td>
+        <td><code>R2_PUBLIC_ACCESS_KEY_ID</code> / <code>R2_PUBLIC_SECRET_ACCESS_KEY</code> — a per-bucket token that cannot read the corpus</td></tr>
+  </tbody>
+</table></div>
+<p class="lede">The separation is a <em>credential</em> boundary, not an account
+boundary: same Cloudflare account, two buckets, two tokens, and neither token can reach
+the other's bucket. <code>env-check</code> gains one assertion — fail when
+<code>R2_PUBLIC_BUCKET&nbsp;===&nbsp;R2_BUCKET_NAME</code>.</p>
+
+<h2>1 · Upload — once per screenshot</h2>
+<p class="lede">One command on the Codespace. Credentials are injected by Doppler for
+the lifetime of the process and never touch disk; GitHub never sees the image bytes —
+it stores only a line of markdown holding the URL.</p>
+
+<div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  actor A as Agent / human<br/>(Codespace terminal)
+  participant D as Doppler CLI<br/>(ai-pilot config)
+  participant U as scripts/issue-image.mts<br/>(reuses r2-store.mts SigV4)
+  participant R2 as R2 S3 API<br/>ACCOUNT.r2.cloudflarestorage.com
+  participant B as bucket<br/>karant-issue-images
+  participant GH as GitHub API<br/>(gh CLI)
+
+  A->>D: doppler run -- node scripts/issue-image.mts ask-page.png 18
+  D->>U: spawn with R2_PUBLIC_* injected as env<br/>(process env only — nothing written to disk)
+  U->>U: read file · sha256(body) ·<br/>SigV4 sign (region auto, service s3)
+  U->>R2: PUT /karant-issue-images/issues/18/ask-page.png<br/>Authorization: AWS4-HMAC-SHA256 · x-amz-content-sha256
+  R2->>B: store object at key issues/18/ask-page.png
+  R2-->>U: 200 OK
+  U-->>A: prints ready-to-paste markdown<br/>![ask-page](https://pub-ID.r2.dev/issues/18/ask-page.png)
+  A->>GH: gh issue comment 18 --body "…markdown…"
+  Note over GH: GitHub stores TEXT only.<br/>The image bytes never pass through GitHub.
+</pre>
+</div>
+
+<div class="note ok">Key scheme <code>issues/&lt;number&gt;/&lt;name&gt;.png</code> keeps
+every object attributable to the issue that owns it — artifact locality, applied to the
+bucket: when an issue is dead, its prefix can be deleted in one call.</div>
+
+<h2>2 · Retrieval — every time anyone views the issue</h2>
+<p class="lede">GitHub never serves the image either. It rewrites the URL to its Camo
+proxy at render time; Camo fetches from <code>r2.dev</code> anonymously — which is
+exactly why the bucket must be public — and caches the result.</p>
+
+<div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  actor V as Viewer's browser
+  participant GH as GitHub web<br/>(issue #18 page)
+  participant C as Camo proxy<br/>camo.githubusercontent.com
+  participant P as r2.dev public endpoint<br/>pub-ID.r2.dev
+  participant B as bucket<br/>karant-issue-images
+
+  V->>GH: GET issue #18 — signed in, private repo
+  GH-->>V: HTML · image src REWRITTEN to<br/>camo.githubusercontent.com/HMAC
+  V->>C: GET camo URL
+  alt Camo cache miss (roughly once per image)
+    C->>P: anonymous GET /issues/18/ask-page.png
+    P->>B: read object
+    B-->>P: image bytes
+    P-->>C: 200 · Camo caches the body
+  else Camo cache hit (every later view)
+    Note over C: served from Camo's cache —<br/>R2 is not contacted at all
+  end
+  C-->>V: image bytes → renders inline
+</pre>
+</div>
+
+<div class="note warn"><b>The asymmetry to keep in mind.</b> The issue <em>text</em> is
+access-controlled — a signed-out viewer gets a 404 from GitHub. The <em>image</em> is
+world-readable to anyone holding the <code>r2.dev</code> URL. Accepted 2026-08-06 as a
+prototyping trade-off (issues #18/#19); it ends the day a screenshot shows a real
+client's documents.</div>
+
+<div class="note ok"><b>Why the r2.dev rate limit does not matter here.</b> Camo's
+cache means R2 sees roughly one request per image, ever. The <code>r2.dev</code>
+throttle begins at hundreds of requests per second — four orders of magnitude away.
+The custom-domain step exists for the day these images serve real traffic, not now.</div>
+
+<h2>3 · What each component must never do</h2>
+<div class="tw"><table>
+  <thead><tr><th>Component</th><th>Never</th><th>Because</th></tr></thead>
+  <tbody>
+    <tr><td><code>issue-image.mts</code></td><td>read <code>R2_BUCKET_NAME</code> / <code>R2_ACCESS_KEY_ID</code></td>
+        <td>Those name the private corpus. One reused variable points screenshots at
+        <code>karant-documents</code> — or corpus scripts at the public bucket.</td></tr>
+    <tr><td>The per-bucket token</td><td>hold permission on <code>karant-documents</code></td>
+        <td>The uploader runs in agent sessions; its blast radius must be one disposable
+        public bucket.</td></tr>
+    <tr><td>The issue body</td><td>embed a <code>raw.githubusercontent.com</code> URL</td>
+        <td>Camo cannot authenticate to a private repo — it renders broken for everyone,
+        including the author.</td></tr>
+    <tr><td>The repo</td><td>hold the screenshots as commits</td>
+        <td>Wrong lifecycle: issue-scoped artifacts die with the issue; git history is
+        forever and public-repo history cannot be unpublished.</td></tr>
+  </tbody>
+</table></div>
+
+</div>

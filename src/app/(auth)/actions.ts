@@ -2,76 +2,30 @@
 
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { TURNSTILE_FIELD_NAME as TURNSTILE_FIELD } from "./form-constants";
 import { checkEmail, checkPassword, type PasswordProblem } from "@/lib/auth/password-policy";
 import { getT, type Translate } from "@/lib/i18n/dictionary";
 
 /**
  * Sign-in and sign-up, server-side.
  *
- * WHO VERIFIES THE TURNSTILE TOKEN, and why it is not us.
+ * Captcha was removed end-to-end on 2026-09-05 by driver ruling (see the
+ * amendment in docs/spec/PHASE-1.md) — these actions proceed straight to their
+ * Supabase call. Note Supabase performs its own captcha siteverify while
+ * "Enable Captcha protection" is on in its dashboard (Authentication >
+ * Settings); with no token sent, that setting must be OFF or every call here
+ * is refused with `captcha protection: request disallowed`. The
+ * `readableAuthError` captcha branch stays so a mismatch reports honestly.
  *
- * This file used to call `verifyTurnstile()` itself and then hand the request
- * to Supabase. That was wrong twice over, and both showed up the moment it met
- * a real project:
- *
- * 1. IT PROTECTED NOTHING. `POST /auth/v1/signup` is publicly reachable with
- *    the anon key — the key that is, by design, in the browser bundle. A bot
- *    skips this server action entirely and posts straight to Supabase.
- *    Demonstrated with one curl. A check on our endpoint cannot defend an
- *    endpoint that is not ours.
- *
- * 2. THE TOKEN IS SINGLE-USE. Cloudflare redeems it at siteverify. With
- *    Supabase's own captcha protection enabled, the token has to reach Supabase
- *    unspent; verifying it here first meant Supabase received a used one and
- *    answered `timeout-or-duplicate`.
- *
- * So the token is passed THROUGH to Supabase as `options.captchaToken`, and
- * Supabase performs siteverify at the endpoint that actually needs defending.
- * The secret lives in the Supabase dashboard (Authentication > Settings >
- * Enable Captcha protection), not in our environment.
- *
- * `src/lib/turnstile.ts` stays: it is the correct implementation for OUR OWN
- * endpoints — the S2 upload-init route and anything else we expose — where we
- * are the only server in the path and the argument above does not apply.
- *
- * Everything else is unchanged. The session lands in cookies via
- * `@supabase/ssr`, and RLS sees the same JWT and the same
- * `request.jwt.claims` it always did.
+ * The session lands in cookies via `@supabase/ssr`, and RLS sees the same JWT
+ * and the same `request.jwt.claims` it always did.
  */
 
 export type AuthResult =
   | { ok: true; needsEmailConfirmation: boolean }
   | { ok: false; message: string; problems?: PasswordProblem[] };
 
-/**
- * Fail fast when the widget produced nothing, so the user gets a sentence
- * instead of Supabase's `captcha protection: request disallowed`.
- */
-function requireToken(token: unknown): string | null {
-  return typeof token === "string" && token.length > 0 ? token : null;
-}
-
 export async function signIn(formData: FormData): Promise<AuthResult> {
   const t = await getT();
-  const captchaToken = requireToken(formData.get(TURNSTILE_FIELD));
-
-  /*
-    TURNSTILE TEMPORARILY DISABLED ON SIGN-IN — 2026-08-28. Paired with
-    `TURNSTILE_OFF` in `AuthForm.tsx`; `signUp` and `requestPasswordReset`
-    below are UNCHANGED and still refuse a missing token.
-
-    TO RESTORE: un-comment the three lines below and drop the `?? undefined`
-    from the `options` argument.
-
-    ⚠ This does not turn the captcha off. Supabase runs siteverify (see the
-    block comment at the top of this file), so while "Enable Captcha
-    protection" is on in the dashboard, sign-in without a token still fails
-    with `captcha protection: request disallowed`.
-  */
-  // if (!captchaToken) {
-  //   return { ok: false, message: t("auth.turnstileRequired") };
-  // }
 
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -90,8 +44,6 @@ export async function signIn(formData: FormData): Promise<AuthResult> {
   const { error } = await supabase.auth.signInWithPassword({
     email,
     password,
-    // `?? undefined` so the key is absent rather than null when no widget ran.
-    options: { captchaToken: captchaToken ?? undefined },
   });
   if (error) return { ok: false, message: readableAuthError(t, error.message) };
 
@@ -100,10 +52,6 @@ export async function signIn(formData: FormData): Promise<AuthResult> {
 
 export async function signUp(formData: FormData): Promise<AuthResult> {
   const t = await getT();
-  const captchaToken = requireToken(formData.get(TURNSTILE_FIELD));
-  if (!captchaToken) {
-    return { ok: false, message: t("auth.turnstileRequired") };
-  }
 
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -126,7 +74,6 @@ export async function signUp(formData: FormData): Promise<AuthResult> {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { captchaToken },
   });
   if (error) return { ok: false, message: readableAuthError(t, error.message) };
 
@@ -201,10 +148,6 @@ function readableAuthError(t: Translate, message: string): string {
  */
 export async function requestPasswordReset(formData: FormData): Promise<AuthResult> {
   const t = await getT();
-  const captchaToken = requireToken(formData.get(TURNSTILE_FIELD));
-  if (!captchaToken) {
-    return { ok: false, message: t("auth.turnstileRequired") };
-  }
 
   const email = String(formData.get("email") ?? "").trim();
   const emailCheck = checkEmail(email);
@@ -259,7 +202,6 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthResu
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo,
-    captchaToken,
   });
 
   /*

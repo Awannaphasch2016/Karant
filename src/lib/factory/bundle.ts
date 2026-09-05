@@ -11,7 +11,7 @@ import { isSafeArtifactName } from "./key.ts";
  * open `index.html` and it works. The runtime is the reader's own browser,
  * which is not Karant executing anything — it is the artifact being opened by
  * the person who asked for it. That distinction is what makes a working
- * calculator reachable today while `prompt/RUNNER.md` steps 2-6 are unbuilt.
+ * calculator reachable today while `docs/spec/RUNNER.md` steps 2-6 are unbuilt.
  *
  * It stops precisely where a build step begins. React, a bundler, `npm
  * install`, a test suite, Python — all of those need something to RUN, and

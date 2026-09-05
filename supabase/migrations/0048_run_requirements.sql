@@ -1,7 +1,7 @@
 -- ============================================================================
 -- 0048 — TRACED REQUIREMENTS AND GENERATED ACCEPTANCE TESTS
 --
--- `prompt/RUNNER.md` step 1. No runner, no execution, no new infrastructure —
+-- `docs/spec/RUNNER.md` step 1. No runner, no execution, no new infrastructure —
 -- the half that is valuable on its own and that has to be right before any
 -- execution environment is worth building.
 --
@@ -23,7 +23,7 @@
 --
 -- Putting a generated row in there makes an AI draft indistinguishable from a
 -- vendor's own record, inside the table an acceptance review reads. That is
--- exactly the failure `prompt/FACTORY.md` §9 names — factory output becoming
+-- exactly the failure `docs/spec/FACTORY.md` §9 names — factory output becoming
 -- corpus evidence — arriving through a different door.
 --
 -- Two further reasons, either of which would be sufficient on its own:
@@ -87,7 +87,7 @@ create index run_requirements_run_idx on run_requirements (run_id, id);
 -- `result` DEFAULTS TO 'not_run' AND THAT IS THE HONEST STATE. Karant has no
 -- execution environment; it writes a test and cannot run it. Every other value
 -- in this column is a claim about something that happened elsewhere, and until
--- `prompt/RUNNER.md` is built nothing can put one there.
+-- `docs/spec/RUNNER.md` is built nothing can put one there.
 --
 -- A test with no requirement is not permitted — `requirement_id` is NOT NULL.
 -- The entire value of this table is the chain from a clause to a verdict, and a
@@ -254,9 +254,9 @@ grant update (result, ran_at, ran_by, output_excerpt) on run_tests to authentica
 comment on table run_requirements is
   'What the corpus OBLIGES, traced to clauses, with citations cite.ts already '
   'validated. Karant-generated: never confuse with `traceability`, which holds '
-  'a delivered matrix. prompt/RUNNER.md step 1.';
+  'a delivered matrix. docs/spec/RUNNER.md step 1.';
 
 comment on table run_tests is
   'Acceptance tests Karant WROTE from run_requirements. `result` is ''not_run'' '
   'and stays there until something outside Vercel runs them — Karant has no '
-  'execution environment. prompt/RUNNER.md.';
+  'execution environment. docs/spec/RUNNER.md.';

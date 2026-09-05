@@ -82,9 +82,9 @@ function formatBytes(n: number): string {
   return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`;
 }
 
-export function UploadPanel({ projects }: { projects: Project[] }) {
+export function UploadPanel({ projects, initialProjectId }: { projects: Project[]; initialProjectId?: string }) {
   const t = useT();
-  const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
+  const [projectId, setProjectId] = useState(projects.find((p) => p.id === initialProjectId)?.id ?? projects[0]?.id ?? "");
   const [rows, setRows] = useState<FileProgress[]>([]);
   const [running, setRunning] = useState(false);
   const [dragging, setDragging] = useState(false);

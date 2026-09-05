@@ -13,6 +13,7 @@
  *
  * Run: npm run chain-plan-checks
  */
+import { summary } from "./lib/summary.mjs";
 import { WORKFLOW_TYPES, modelStations, functionNumber } from "../src/lib/factory/v2-model.ts";
 import { stopsFor, decisionCount, type LineShape } from "../src/lib/factory/chain-walk.ts";
 import {
@@ -209,4 +210,4 @@ console.log(`      ${w.stops} stops · ${w.decisions} decisions · $${bound.floo
 console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
 console.log();
-process.exit(failed ? 1 : 0);
+summary({ name: "chain-plan-checks", passed, failed });

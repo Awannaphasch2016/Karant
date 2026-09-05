@@ -23,7 +23,7 @@ import { BUNDLE_SYSTEM, validateBundle, danglingReferences, externalReferences, 
  * ONE PRESS, ONE STAGE, ONE REQUEST
  * ---------------------------------------------------------------------------
  *
- * `prompt/FACTORY.md` §5: advancement is user-triggered. There is no cron and
+ * `docs/spec/FACTORY.md` §5: advancement is user-triggered. There is no cron and
  * no daemon — Vercel has neither a filesystem nor a subprocess, so a person
  * pressing Continue IS the engine. That is also how this dodges the platform's
  * duration limit, exactly as the ingest drain does: each press does the work of
@@ -172,6 +172,8 @@ export async function putBytes(key: string, body: Uint8Array): Promise<void> {
 }
 
 async function generate(input: {
+  /** The caller's authenticated client — recordUsage refuses to guess one. */
+  client: SupabaseClient;
   orgId: string;
   projectId: string;
   runId: string;
@@ -205,6 +207,7 @@ async function generate(input: {
   */
   const usd = result.vendorCostUsd ?? 0;
   await recordUsage({
+    client: input.client,
     orgId: input.orgId,
     projectId: input.projectId,
     runId: input.runId,
@@ -274,6 +277,7 @@ async function traceRequirements(input: {
 
   /* --- what the documents oblige ---------------------------------------- */
   const reqGen = await generate({
+    client: input.supabase,
     orgId: input.orgId, projectId: input.projectId, runId: input.runId,
     stage: 3, step: "stage.3.requirements", modelId: input.modelId,
     system: REQUIREMENTS_SYSTEM,
@@ -301,6 +305,7 @@ async function traceRequirements(input: {
 
   /* --- one acceptance test per obligation -------------------------------- */
   const testGen = await generate({
+    client: input.supabase,
     orgId: input.orgId, projectId: input.projectId, runId: input.runId,
     stage: 3, step: "stage.3.tests", modelId: input.modelId,
     system: TESTS_SYSTEM,
@@ -348,6 +353,8 @@ async function traceRequirements(input: {
  * STORED, never from a variable this request happens to hold.
  */
 async function buildApplication(input: {
+  /** The caller's authenticated client — recordUsage refuses to guess one. */
+  client: SupabaseClient;
   orgId: string;
   projectId: string;
   runId: string;
@@ -369,6 +376,7 @@ async function buildApplication(input: {
     : "";
 
   const gen = await generate({
+    client: input.client,
     orgId: input.orgId, projectId: input.projectId, runId: input.runId,
     stage: input.stage, modelId: input.modelId,
     system: BUNDLE_SYSTEM,
@@ -491,10 +499,15 @@ export async function runStage(input: {
    * describes itself exactly as it always did.
    */
   buildLog?: string | null;
-  /** Gate 3 only: needed to sweep the corpus. Nothing else reads it. */
-  supabase?: SupabaseClient;
   /**
-   * The production line, which decides whether gate 4 writes a DOCUMENT or an
+   * The caller's authenticated client. Gate 3 sweeps the corpus with it, and
+   * every stage meters through it — recordUsage stopped building its own
+   * cookie client the day the first headless run arrived as `anon`. The one
+   * call site always passed it; the `?` was describing who READS it.
+   */
+  supabase: SupabaseClient;
+  /**
+   * The workflow, which decides whether gate 4 writes a DOCUMENT or an
    * APPLICATION.
    *
    * `feature_development` means "produce code", so it goes through the bundle
@@ -557,6 +570,7 @@ export async function runStage(input: {
     /* -------------------------------------------------- 2. Review --------- */
     case 2: {
       const gen = await generate({
+        client: input.supabase,
         orgId, projectId, runId, stage, modelId,
         system: SYSTEM,
         maxTokens: 1500,
@@ -593,7 +607,7 @@ export async function runStage(input: {
 
         Then, WHEN THE PROJECT HAS A CORPUS, this traces what the documents
         oblige and writes an acceptance test for each obligation. That is
-        `prompt/RUNNER.md` step 1, and it is the half of "can Karant build
+        `docs/spec/RUNNER.md` step 1, and it is the half of "can Karant build
         software" that needs no execution environment: a clause -> requirement
         -> test chain is what an acceptance review actually asks for, and a
         person can run the tests today.
@@ -673,13 +687,14 @@ export async function runStage(input: {
         A vanilla HTML/CSS/JS application has no build step and no dependencies:
         the reader opens `index.html` and it works. The runtime is their own
         browser, which is not Karant executing anything — so a working
-        calculator is reachable while `prompt/RUNNER.md` steps 2-6 are unbuilt.
+        calculator is reachable while `docs/spec/RUNNER.md` steps 2-6 are unbuilt.
 
         It stops where a build step begins. React, a bundler, `npm install`, a
         test suite: those need something to RUN, and this does not pretend to.
       */
       if (input.workflowRow === "feature_development") {
         return buildApplication({
+          client: input.supabase,
           orgId, projectId, runId, stage, modelId,
           prompt: resolvedPrompt, required,
           tracedRows: input.tracedRows ?? [],
@@ -721,6 +736,7 @@ export async function runStage(input: {
         : "";
 
       const gen = await generate({
+        client: input.supabase,
         orgId, projectId, runId, stage, modelId,
         system: SYSTEM,
         maxTokens: traced.length ? 12000 : 4000,

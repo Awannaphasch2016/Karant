@@ -10,6 +10,7 @@
  * a blank document.
  */
 import { sniff, sniffMagic, extensionKind } from "../src/lib/ingest/sniff.ts";
+import { summary } from "./lib/summary.mjs";
 
 const results: { name: string; pass: boolean; detail: string }[] = [];
 const record = (name: string, pass: boolean, detail = "") => {
@@ -1134,5 +1135,5 @@ record(
 
 // ---------------------------------------------------------------------------
 const failed = results.filter((r) => !r.pass);
-console.log(`\n${results.length - failed.length}/${results.length} passed\n`);
-process.exit(failed.length ? 1 : 0);
+console.log("");
+summary({ name: "ingest-checks", passed: results.length - failed.length, failed: failed.length });

@@ -147,25 +147,132 @@ if (allowDestructive === "1" && testRef && urlRef && testRef === urlRef) {
   must be PERMANENTLY SET, because it is the only guard in rls-test.mjs with no
   override — and it can only refuse a ref it has been told about.
 
-  The estate is two projects, karant-stage and karant-prod (decided 2026-08-01,
-  no separate karant-test). That makes "never prod" the single thing the
-  interlocks exist to enforce, and a Supabase pooler string carries only the
-  ref, never the project name — so nothing can be inferred from the URL.
+  The estate was DECIDED as two projects, karant-stage and karant-prod
+  (2026-08-01, no separate karant-test). Only one of them was ever created:
+  measured 2026-08-31, `supabase projects list` returns karant-stage alone.
+  That makes "never prod" the single thing the interlocks exist to enforce, a
+  Supabase pooler string carries only the ref and never the project name — so
+  nothing can be inferred from the URL — and it makes this variable
+  unsettable until the second project exists. Hence the census that follows,
+  which guards the CONDITION rather than waiting for the value.
 */
+/*
+  THE CENSUS — because this guard is armed by a CONDITION, not by a value.
+
+  KARANT_PROD_PROJECT_REF is blank on 2026-08-31, and it cannot be filled:
+  `supabase projects list` returns exactly ONE project, karant-stage. There is
+  no prod ref to name. So the guard below is inactive for a correct reason
+  today, and it will stay inactive on the day that stops being true — nobody
+  gets a reminder when a second project is created.
+
+  A variable nobody can set today, protecting against a thing that does not
+  exist yet, is a guard that arms itself the day it is needed only if something
+  WATCHES for that day. That is what this does: it counts the projects on the
+  account, and turns the skip below into a failure the moment there is more
+  than one of them with the ref still blank.
+
+  ONE read-only GET against the Management API. It spends nothing and writes
+  nothing. Deliberately keyed on SUPABASE_ACCESS_TOKEN (the sbp_ management
+  PAT) — the only credential in this repo that can see an ACCOUNT rather than a
+  project.
+
+  When the census cannot be taken the answer is UNKNOWN, and unknown is
+  reported as unknown. A census that guessed "probably one" would be the same
+  failure this file exists to catch: a confident sentence about something
+  unobserved.
+
+  scripts/rls-test.mjs carries the same function, on purpose. It is the file
+  that actually deletes orgs and it must not depend on anyone having run this
+  one; the two are kept in step by hand, and both name the other.
+*/
+async function supabaseProjectCensus() {
+  const pat = env("SUPABASE_ACCESS_TOKEN");
+  if (!pat) return { known: false, why: "SUPABASE_ACCESS_TOKEN is blank — no credential can list an account's projects" };
+  if (!pat.startsWith("sbp_"))
+    return { known: false, why: "SUPABASE_ACCESS_TOKEN is not an sbp_ management PAT — only that kind can list projects" };
+  try {
+    const res = await fetch("https://api.supabase.com/v1/projects", {
+      headers: { Authorization: `Bearer ${pat}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return { known: false, why: `Management API answered HTTP ${res.status} to GET /v1/projects` };
+    const body = await res.json().catch(() => null);
+    if (!Array.isArray(body)) return { known: false, why: "GET /v1/projects did not return a list" };
+    return {
+      known: true,
+      projects: body.map((p) => ({ ref: String(p?.id ?? "?"), name: String(p?.name ?? "?") })),
+    };
+  } catch (e) {
+    return { known: false, why: `network: ${e.message}` };
+  }
+}
+
+const census = await supabaseProjectCensus();
+const censusLine = (ps) => ps.map((p) => `  ${p.ref}  ${p.name}`).join("\n");
+
+if (!census.known) {
+  skip(
+    "Supabase project census",
+    `${census.why}.\n` +
+      "Without it, the production guard below can only report whether the variable is SET —\n" +
+      "never whether it NEEDS to be. Set SUPABASE_ACCESS_TOKEN (it is also what db:types uses).",
+  );
+} else if (census.projects.length === 1) {
+  pass(
+    "Supabase project census",
+    `1 project on this account:\n${censusLine(census.projects)}\n` +
+      "One project is the whole estate today, so there is nothing for the production guard to name.",
+  );
+} else {
+  pass(
+    "Supabase project census",
+    `${census.projects.length} projects on this account:\n${censusLine(census.projects)}`,
+  );
+}
+
 const prodRef = env("KARANT_PROD_PROJECT_REF");
 
-if (!prodRef) {
+if (!prodRef && census.known && census.projects.length > 1) {
   /*
-    SKIP, not FAIL. karant-prod does not exist yet, so there is nothing for the
-    guard to protect and a red line here would be red for weeks — which is how
-    checks get skimmed past. This file prints "A skipped check has NOT passed"
-    at the end, which is exactly the right weight: visible, never counted green.
+    THE CONDITION THIS GUARD IS ACTUALLY ARMED BY, and the only branch that is
+    allowed to be red about it.
+
+    Blank is correct while the estate is one disposable project. It stops being
+    correct the moment a second project exists, and NOTHING used to notice that
+    — the skip below would have kept printing its reassuring "correct only
+    while karant-prod does not exist" against an account that had just grown a
+    karant-prod. The variable cannot be pre-set (there is no ref to type), so
+    the day it becomes necessary has to be detected rather than remembered.
+  */
+  fail(
+    "rls-test production guard",
+    `THIS ACCOUNT NOW HOLDS ${census.projects.length} PROJECTS AND KARANT_PROD_PROJECT_REF IS BLANK:\n` +
+      `${censusLine(census.projects)}\n` +
+      "rls-test deletes orgs, and its one refusal that has NO override compares the target ref\n" +
+      "against this variable. Blank matches nothing, so that refusal is off — on an estate where\n" +
+      "there is now a wrong database to point DIRECT_URL at.\n" +
+      "Set KARANT_PROD_PROJECT_REF to the ref of the project that must never be wiped. The ref is\n" +
+      "not a secret, and a Supabase pooler string carries no project name to infer it from.",
+  );
+} else if (!prodRef) {
+  /*
+    SKIP, not FAIL. karant-prod does not exist — measured 2026-08-31, one
+    project on the account — so there is nothing for the guard to protect and a
+    red line here would be red for weeks, which is how checks get skimmed past.
+    This file prints "A skipped check has NOT passed" at the end, which is
+    exactly the right weight: visible, never counted green.
+
+    The branch above is what stops this staying a skip after the estate grows.
   */
   skip(
     "rls-test production guard",
     "KARANT_PROD_PROJECT_REF is blank, so rls-test's one UN-OVERRIDABLE refusal is inactive.\n" +
-      "Correct only while karant-prod does not exist. Set it the moment it does — the ref is\n" +
-      "not a secret, and a Supabase pooler string carries no project name to infer it from.",
+      (census.known
+        ? `Correct while the account holds ${census.projects.length} project(s) — there is no prod ref to name.\n` +
+          "The census above is what turns this line RED the day a second project appears."
+        : `The census could not be taken (${census.why}), so this line reports the VARIABLE and not\n` +
+          "the CONDITION: it cannot tell you whether a second project now exists.") +
+      "\nSet it the moment there is a prod project — the ref is not a secret, and a Supabase\npooler string carries no project name to infer it from.",
   );
 } else if (!/^[a-z0-9]{20}$/.test(prodRef)) {
   /*
@@ -204,8 +311,38 @@ if (!prodRef) {
     `DIRECT_URL points at ${urlRef}, which is declared as PRODUCTION. Local development must\n` +
       "never point at prod. Change DIRECT_URL to karant-stage.",
   );
+} else if (
+  census.known &&
+  urlRef &&
+  census.projects.some((p) => p.ref === urlRef) &&
+  !census.projects.some((p) => p.ref === prodRef)
+) {
+  /*
+    SHAPED LIKE A REF, AND NAMING NOTHING.
+
+    The shape check above catches `KARANT_PROD_PROJECT_REF=karant-prod`. It
+    cannot catch twenty lowercase alphanumerics that belong to no project — a
+    transposed character reads as armed and refuses nothing, forever.
+
+    Only claimed when the census can SEE this app's own project, which is what
+    proves the PAT and DIRECT_URL are looking at the same account. Without that
+    the census is about somebody else's estate and says nothing about this ref.
+  */
+  fail(
+    "rls-test production guard",
+    `KARANT_PROD_PROJECT_REF=${prodRef} is not a project on this account:\n` +
+      `${censusLine(census.projects)}\n` +
+      "It is a well-formed ref that matches nothing, so rls-test's un-overridable refusal can\n" +
+      "never fire — while this check used to report it GREEN. Fix the ref, or blank it.",
+  );
 } else {
-  pass("rls-test production guard", `prod is ${prodRef}; DIRECT_URL is ${urlRef} — rls-test will refuse prod outright`);
+  pass(
+    "rls-test production guard",
+    `prod is ${prodRef}; DIRECT_URL is ${urlRef} — rls-test will refuse prod outright` +
+      (census.known && census.projects.some((p) => p.ref === prodRef)
+        ? `\nthe census sees that ref on this account: ${census.projects.find((p) => p.ref === prodRef).name}`
+        : ""),
+  );
 }
 
 /*
@@ -497,10 +634,29 @@ if (!userToken) {
 section("Cloudflare R2  (S2)");
 
 const r2Account = env("R2_ACCOUNT_ID");
-const r2Bucket = env("R2_BUCKET_NAME");
+const r2Bucket = env("R2_BUCKET_DOCUMENTS");
 const r2Key = env("R2_ACCESS_KEY_ID");
 const r2Secret = env("R2_SECRET_ACCESS_KEY");
 const r2Endpoint = env("R2_ENDPOINT");
+
+// The issue-images bucket (#19/#20/#22) is PUBLIC-READ. If its name ever equals
+// the corpus bucket's, the "public" uploads land in the private client corpus —
+// or worse, the public subdomain gets pointed at it. Refuse the config outright.
+{
+  const imgBucket = env("R2_BUCKET_ISSUE_IMAGES");
+  if (r2Bucket && imgBucket) {
+    if (imgBucket === r2Bucket) {
+      fail(
+        "R2 · bucket separation",
+        `R2_BUCKET_ISSUE_IMAGES equals R2_BUCKET_DOCUMENTS ("${r2Bucket}") — the public issue-images bucket must never be the private corpus bucket`,
+      );
+    } else {
+      pass("R2 · bucket separation", `documents "${r2Bucket}" · issue-images "${imgBucket}"`);
+    }
+  } else {
+    skip("R2 · bucket separation", "one or both bucket names blank — needed for #20, not before");
+  }
+}
 
 if (!r2Account || !r2Key || !r2Secret) {
   skip("R2 credentials", "incomplete — needed in S2, not before");
@@ -515,50 +671,6 @@ if (!r2Account || !r2Key || !r2Secret) {
 
   if (!/^[0-9a-f]{64}$/.test(r2Secret)) fail("R2_SECRET_ACCESS_KEY", `expected 64 hex chars, got ${r2Secret.length}`);
   else pass("R2_SECRET_ACCESS_KEY", `64 hex chars`);
-}
-
-// ── Turnstile ──────────────────────────────────────────────────────────────
-section("Cloudflare Turnstile  (auth forms)");
-
-const tsSite = env("TURNSTILE_SITE_KEY");
-const tsSecret = env("TURNSTILE_SECRET_KEY");
-
-if (!tsSite) {
-  fail("TURNSTILE_SITE_KEY", "blank — /login and /signup refuse to submit without it");
-} else if (!/^0x[A-Za-z0-9_-]{10,}$/.test(tsSite)) {
-  fail("TURNSTILE_SITE_KEY", `expected 0x… got ${redact(tsSite, 10)}`);
-} else {
-  pass("TURNSTILE_SITE_KEY", `${tsSite} (public by design)`);
-}
-
-/*
-  The old message here said a blank secret means "every sign-in and sign-up is
-  refused". That was wrong, and wrong in the dangerous direction: it described a
-  loud failure where the real one is silent.
-
-  `signIn`/`signUp` hand the token to Supabase as `options.captchaToken`, and
-  Supabase verifies it against the secret configured in ITS dashboard — not this
-  one. That is the only arrangement that protects anything, because
-  /auth/v1/signup is publicly reachable with the publishable key and a check we
-  perform in a server action can simply be walked around.
-
-  So this variable has NO call site today: `verifyTurnstile()` in
-  src/lib/turnstile.ts is reserved for OUR endpoints, starting with the S2
-  upload routes. Blank means those endpoints will fail closed when they land,
-  which is correct behaviour and a bad surprise. Still a FAIL — it is required
-  configuration — but the reason has to be the true one.
-*/
-if (!tsSecret) {
-  fail(
-    "TURNSTILE_SECRET_KEY",
-    "blank. Auth is unaffected — Supabase verifies the token with the secret in ITS dashboard.\n" +
-      "This one is for our own endpoints (verifyTurnstile), which fail CLOSED without it. S2 uploads need it.\n" +
-      "Cloudflare dashboard > Turnstile > your widget > Settings.",
-  );
-} else if (tsSecret === tsSite) {
-  fail("TURNSTILE_SECRET_KEY", "this is the SITE key, not the secret. The site key is public; the secret is not.");
-} else {
-  pass("TURNSTILE_SECRET_KEY", redact(tsSecret, 6));
 }
 
 // ── Admin ──────────────────────────────────────────────────────────────────
@@ -720,7 +832,7 @@ function signR2(method, path, query = "") {
  * 403 there says nothing about whether the credentials work.
  *
  * What matters is whether they can read the bucket the app will actually use,
- * so fall through to ListObjectsV2 on R2_BUCKET_NAME. That is also the closest
+ * so fall through to ListObjectsV2 on R2_BUCKET_DOCUMENTS. That is also the closest
  * read-only analogue of what S2 will do.
  */
 async function probeR2() {
@@ -736,7 +848,7 @@ async function probeR2() {
       const buckets = [...xml.matchAll(/<Name>([^<]+)<\/Name>/g)].map((m) => m[1]);
       pass("R2 · account access", `account-scoped token · ${buckets.length} bucket(s): ${buckets.join(", ")}`);
       if (r2Bucket && !buckets.includes(r2Bucket))
-        fail("R2 · bucket name", `R2_BUCKET_NAME="${r2Bucket}" is not in this account`);
+        fail("R2 · bucket name", `R2_BUCKET_DOCUMENTS="${r2Bucket}" is not in this account`);
     }
   } catch {
     /* fall through to the bucket probe */
@@ -746,7 +858,7 @@ async function probeR2() {
     skip("R2 · account access", "ListBuckets denied — expected when the token is scoped to a single bucket, which is the right way to issue one. Checking the bucket directly instead.");
   }
 
-  if (!r2Bucket) return skip("R2 · bucket access", "R2_BUCKET_NAME is blank");
+  if (!r2Bucket) return skip("R2 · bucket access", "R2_BUCKET_DOCUMENTS is blank");
 
   try {
     const req = signR2("GET", `/${r2Bucket}`, "list-type=2&max-keys=1");

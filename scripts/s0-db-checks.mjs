@@ -35,6 +35,7 @@ import pg from 'pg'
 
 // Loads .env.local. Must come before any process.env read below.
 import './load-env.mjs';
+import { summary } from './lib/summary.mjs'
 
 const URL = process.env.DIRECT_URL
 if (!URL) {
@@ -490,7 +491,7 @@ try {
   // The failure is not cosmetic in either direction. A value in Postgres and
   // not in TypeScript renders RAW on the floor, because `isKnownRow` refuses to
   // guess a label. A value in TypeScript and not in Postgres offers a
-  // production line on screen whose run is rejected at insert — and 0055 exists
+  // workflow on screen whose run is rejected at insert — and 0055 exists
   // precisely because four such lines were in the model and not the schema.
   // -------------------------------------------------------------------------
   /* A plain path, not new URL(): line 39 shadows the global URL with the
@@ -517,7 +518,7 @@ try {
     wfCheck.length !== 1
       ? 'runs_workflow_row_check not found — 0055 may not be applied.'
       : onlyDb.length === 0 && onlyTs.length === 0
-        ? `${dbRows.length} production lines, both lists agree.`
+        ? `${dbRows.length} workflows, both lists agree.`
         : [
             onlyDb.length ? `in Postgres, not in config.ts: ${onlyDb.join(', ')} — the floor would render these RAW` : '',
             onlyTs.length ? `in config.ts, not in Postgres: ${onlyTs.join(', ')} — a run on these is rejected at insert` : '',
@@ -700,12 +701,6 @@ await client.end()
 const failed = results.filter((r) => r.ok === false).length
 const skipped = results.filter((r) => r.ok === null).length
 
-console.log(
-  `\n${results.length - failed - skipped}/${results.length} passed` +
-    (failed ? `, \x1b[31m${failed} failed\x1b[0m` : '') +
-    (skipped ? `, \x1b[33m${skipped} skipped\x1b[0m` : ''),
-)
-if (skipped) console.log('A skipped check has NOT passed.')
 console.log('')
-
-process.exit(failed > 0 ? 1 : 0)
+if (skipped) console.log('A skipped check has NOT passed.')
+summary({ name: 'db-checks', passed: results.length - failed - skipped, failed, skipped })

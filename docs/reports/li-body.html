@@ -1,0 +1,349 @@
+<div class="page">
+
+<header>
+  <p class="eyebrow">Report <strong>LI</strong> · 2026-08-31 · the licence question, and the premise underneath it</p>
+  <h1>You are protecting the wrong asset</h1>
+  <p class="lede">You asked what licence the rental model needs, and said you did not know what else you had to decide first. The licence answer is short and mostly reassuring. <em>The question underneath it is not</em> — and the evidence for that is in your own codebase, in what it spent its effort on.</p>
+
+  <div class="verdict">
+    <p class="vh">The short version</p>
+    <p><strong>Your current posture is already correct and needs no action.</strong> A hosted service distributes nothing, so across 418 dependencies nothing imposes an obligation. No copyleft anywhere near the codebase. "Private, all rights reserved" is a complete answer for a closed runtime, and doing nothing is not an oversight.</p>
+    <p><strong>Exactly one engineering decision would destroy the model</strong>, it looks entirely reasonable at the moment somebody takes it, and it has no undo.</p>
+    <p><strong>Three things have deadlines that pass silently</strong> and are cheapest today — cheaper than they will ever be again.</p>
+    <p><strong>And the premise may be aimed at the wrong thing.</strong> You plan to protect the runtime. Look at where this codebase's effort actually went.</p>
+    <p>Items are <span class="mono">LI-1</span> … <span class="mono">LI-6</span>. <strong>Answer any subset; anything you do not mention stays open and I act on none of it.</strong></p>
+  </div>
+
+  <div class="worry"><b>Not legal advice, and the limit is real.</b> I am not a lawyer and neither are you. Everything below is licence text quoted from source and dependency data read off this repository — verifiable facts and a decision framework, not counsel. Three items genuinely need a Thai-qualified lawyer and are marked; the rest you can decide yourself.</div>
+</header>
+
+<section>
+  <h3 class="eyebrow">The marks used on this page — the same five as the rest of the series</h3>
+  <div class="legendbox">
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge the mark grammar">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 128" role="img" aria-label="Five marks. A dark outlined box means what a thing asserts about itself. A green box means what is actually true, read from licence text or from this repository. A vermilion box with a slash means the gap where the two disagree. An ochre dashed box means not determined. A dark filled pill means a recommendation.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <rect x="16" y="26" width="130" height="34" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="81" y="48" font-size="12.5" text-anchor="middle" fill="var(--ink)">asserted</text>
+            <text x="81" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">what a thing says</text>
+            <text x="81" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">about itself</text>
+            <rect x="186" y="26" width="130" height="34" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="251" y="48" font-size="12.5" text-anchor="middle" fill="var(--sound)">true</text>
+            <text x="251" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">quoted from licence text,</text>
+            <text x="251" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">or read off this repo</text>
+            <rect x="356" y="26" width="130" height="34" rx="3" fill="var(--mark-soft)" stroke="var(--mark)" stroke-width="1.6"/>
+            <line x1="356" y1="60" x2="486" y2="26" stroke="var(--mark)" stroke-width="1.4"/>
+            <text x="421" y="48" font-size="12.5" text-anchor="middle" fill="var(--mark)">the gap</text>
+            <text x="421" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">where the two</text>
+            <text x="421" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">disagree — the defect</text>
+            <rect x="526" y="26" width="130" height="34" rx="3" fill="var(--unknown-soft)" stroke="var(--unknown)" stroke-width="1.6" stroke-dasharray="6 4"/>
+            <text x="591" y="48" font-size="12.5" text-anchor="middle" fill="var(--unknown)">unsettled</text>
+            <text x="591" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">needs a lawyer, or</text>
+            <text x="591" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">a fact nobody checked</text>
+            <rect x="696" y="26" width="130" height="34" rx="3" fill="var(--ink)"/>
+            <text x="761" y="48" font-size="12.5" text-anchor="middle" fill="var(--card)">recommended</text>
+            <text x="761" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">what I would do —</text>
+            <text x="761" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">never automatic</text>
+          </g>
+        </svg>
+        <figcaption>Unchanged across the series. On this page "true" means quoted from the operative clause of a licence, or counted in this repository's own dependency tree.</figcaption>
+      </figure>
+    </div>
+    <p class="algebra-note">This page's visual algebra — every mark must balance against this map; a mark that does not is a defect, and reporting it against the map is the right response.</p>
+  </div>
+</section>
+
+<!-- ══════════════ LI-1 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">LI-1</dd>
+      <dt>Kind</dt><dd>Reassurance, measured</dd>
+      <dt>Needs from you</dt><dd>Nothing</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>LI-1 · Nothing you depend on can reach you</h2>
+
+    <h3>The one distinction that decides almost everything</h3>
+    <p>Every copyleft licence is triggered by one of two acts. Most are triggered by <strong>distributing a copy</strong> — and running software on your own server for people to reach over a network is not that. Only two families reach a hosted service at all, and they had to add a special clause to do it.</p>
+    <p><strong>Karant distributes nothing.</strong> That single fact makes the entire permissive world, and even file-level copyleft, safe for you.</p>
+
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge figure: what a hosted service does and does not trigger">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 250" role="img" aria-label="Two columns. On the left, drawn green, the licences triggered only by distributing a copy — MIT, Apache, BSD, ISC, MPL, LGPL — with a note that hosting is not distribution so none of them fire. On the right, drawn vermilion, the two triggered by offering the software as a service — AGPL and SSPL — with the note that neither is present anywhere in the dependency tree. Below, the counted census of 418 packages.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <rect x="16" y="26" width="420" height="120" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="226" y="50" font-size="12.5" font-weight="600" text-anchor="middle" fill="var(--sound)">triggered by DISTRIBUTING a copy</text>
+            <text x="226" y="76" font-size="11.5" text-anchor="middle" fill="var(--ink)">MIT · Apache-2.0 · BSD · ISC · MPL-2.0 · LGPL</text>
+            <line x1="40" y1="90" x2="412" y2="90" stroke="var(--sound)" stroke-opacity=".35"/>
+            <text x="226" y="110" font-size="11" text-anchor="middle" fill="var(--muted)">Hosting propagates no copies, so NONE of these fire.</text>
+            <text x="226" y="130" font-size="11" font-weight="600" text-anchor="middle" fill="var(--sound)">406 of your 418 packages · zero obligation today</text>
+
+            <rect x="464" y="26" width="420" height="120" rx="3" fill="var(--mark-soft)" stroke="var(--mark)" stroke-width="1.8"/>
+            <text x="674" y="50" font-size="12.5" font-weight="600" text-anchor="middle" fill="var(--mark)">triggered by OFFERING A SERVICE</text>
+            <text x="674" y="76" font-size="11.5" text-anchor="middle" fill="var(--mark)">AGPL-3.0 §13 · SSPL §13</text>
+            <line x1="488" y1="90" x2="860" y2="90" stroke="var(--mark)" stroke-opacity=".35"/>
+            <text x="674" y="110" font-size="11" text-anchor="middle" fill="var(--ink)">These exist BECAUSE ordinary copyleft cannot reach a service.</text>
+            <text x="674" y="130" font-size="11" font-weight="600" text-anchor="middle" fill="var(--sound)">ZERO of them in your tree</text>
+
+            <rect x="16" y="164" width="868" height="66" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
+            <text x="450" y="186" font-size="11.5" font-weight="600" text-anchor="middle" fill="var(--ink)">COUNTED, not assumed — 418 packages</text>
+            <text x="450" y="206" font-size="11" text-anchor="middle" fill="var(--muted)">MIT 225 · Apache-2.0 103 · ISC 56 · BSD 19 · BlueOak 4 · MPL-2.0 3 · LGPL 2 · other 6</text>
+            <text x="450" y="224" font-size="11" text-anchor="middle" fill="var(--sound)">No AGPL. No SSPL. No source-available. A clean bill of health, true of TODAY's tree.</text>
+          </g>
+        </svg>
+        <figcaption>The two licence families that can reach a hosted service are the two that appear nowhere in the dependency tree — so today the hosted posture carries no obligation at all.</figcaption>
+      </figure>
+    </div>
+
+    <h3>The two places you DO distribute, and both have small unmet duties</h3>
+    <dl class="objects">
+      <dt>the document-viewer assets</dt><dd>Copied into the public folder and served to every browser. The per-asset licences travel with them; the top-level licence file does not, and Apache-2.0 requires giving recipients a copy of the licence.</dd>
+      <dt>the diagram bundle</dt><dd>Already correct — the build preserves upstream licence banners at end of file. That mechanism is the right one and is working.</dd>
+    </dl>
+    <p>There is no attribution file at the root. Low risk today, near-zero cost, and the first thing anyone's diligence checklist asks for.</p>
+
+    <div class="worry"><b>The rule you can apply yourself, in four questions.</b> Search the licence text for <em>network</em>, <em>service</em>, <em>remote</em>, <em>hosted</em>. No operative hit → safe, stop thinking. A hit and it is AGPL or SSPL → never import it into the server. A hit and it is source-available → read the use grant in full and <strong>write one sentence saying why your use is permitted</strong>; if that sentence needs a "probably", pick something else. And finally: will you ever ship this to a customer's machine? If yes, every distribution duty reactivates at once.</div>
+  </div>
+</section>
+
+<!-- ══════════════ LI-2 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">LI-2</dd>
+      <dt>Kind</dt><dd>A tripwire worth writing down</dd>
+      <dt>Status today</dt><dd>Safe, unambiguously</dd>
+      <dt>Undo</dt><dd>None</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>LI-2 · The one act that would invert the model</h2>
+
+    <h3>First, the confusion in my last report — you were right that it read oddly</h3>
+    <p>You said <em>"I thought we use Inngest, but you said architecture change plus licence question. That's weird."</em> It was. That row was not about your current use; it was about adopting the same vendor for a much larger role, and I wrote it as though those were one thing. <strong>Your current use is fine and is not in question.</strong></p>
+
+    <h3>Why it is fine, precisely</h3>
+    <dl class="objects">
+      <dt>the client library</dt><dd>Apache-2.0. Imposes nothing on a hosted operator.</dd>
+      <dt>their server</dt><dd>Under the restrictive service licence — <strong>and they run it, not you.</strong> That clause binds whoever offers the software as a service. You are their customer.</dd>
+      <dt>what your code does</dt><dd>Their service only schedules; your station code runs in your own deployment.</dd>
+    </dl>
+
+    <h3>And the exactly one act that changes it</h3>
+    <p><strong>Self-hosting their server so your paying customers' workflows run through it.</strong> At that moment you are the one making its functionality available to third parties — and that licence defines what you would then have to publish as including <em>"user interfaces, application program interfaces"</em>. That is your interface and your API: the precise things the rental model depends on keeping.</p>
+
+    <div class="worry"><b>Why this deserves a written tripwire rather than a memory.</b> It is the same shape as the rule already in the instruction file about never putting a database connection in the application path: <strong>a locally sensible engineering decision that silently destroys a non-negotiable.</strong> And the force that would push someone toward it is real and named in <span class="mono">LI-5</span> — data residency. Someone will one day say "let us self-host the scheduler, it is cheaper and keeps data in Thailand", and they will be right about both and wrong about everything else.</div>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">write the tripwire into the instruction file <span class="pill">recommended</span></div>
+        <div class="cw">One paragraph beside the existing non-negotiables, quoting the operative clause, so the next person to have the reasonable idea meets the reason before they act. Costs ten minutes and it is the only defence against a decision nobody would think to question.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">add a check that fails on a dangerous licence</div>
+        <div class="cw">A script in the same family as the existing static checks, walking the dependency tree and failing on any service-triggered or source-available licence not on a reviewed list. Catches the problem at install time, when it is free, rather than at diligence, when it is not.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">both</div>
+        <div class="cw">The tripwire catches the human decision; the check catches the dependency. They fail differently and neither covers the other.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ LI-3 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">LI-3</dd>
+      <dt>Kind</dt><dd>A challenge to your premise</dd>
+      <dt>Decides</dt><dd>Every other item here</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>LI-3 · Which thing is the moat?</h2>
+
+    <h3>What you said, in my words</h3>
+    <p>Others use the tools inside their companies; the code stays yours; they rent your cloud; you expose the interface and never the logic. That is a coherent model and it protects <strong>the runtime</strong>.</p>
+
+    <h3>The evidence that it may be pointed at the wrong asset</h3>
+    <p>Look at where this codebase's effort actually went. Not at the workflow engine — at things like these:</p>
+    <dl class="objects">
+      <dt>a measured collision nobody else has measured</dt><dd>Two Thai words meaning "cost" and "trade" score as <em>identical</em> under trigram similarity, because two different tone marks hash into the same three-byte bucket. So trigram matching is a candidate index only, never an exact match — a rule that exists because somebody measured it.</dd>
+      <dt>a normalisation decision with a reason</dt><dd>One particular Thai character has a compatibility decomposition, so the aggressive normalisation form shifts every following offset. It presents as a highlighter drifting slightly, worse with each occurrence. The rule is: normalise once, gently, and never the other way.</dd>
+      <dt>an ordering that is the product</dt><dd>The coverage gate runs <em>before</em> retrieval, because a system that searches first will always find a reason to answer. Three states, never two, and reporting absence of a clause as absence of an obligation named as the worst output the product can produce.</dd>
+      <dt>a cost model somebody actually measured</dt><dd>Gated optical recognition on text-absent pages: $0.78. Ungated: $5.51. The gate is worth about seven times its complexity, and that is a number, not a belief.</dd>
+    </dl>
+
+    <p><strong>None of that is a workflow runtime.</strong> Several companies sell a durable workflow engine and any competent team can build one. Almost nobody has measured that trigram collision, and nobody at all has measured it for this corpus.</p>
+
+    <div class="worry"><b>If that is right, the strategy inverts.</b> The runtime becomes a commodity you are spending effort protecting, and the corpus competence — the gate, the Thai rules, the citation contract, the evaluation sets, the tuning — becomes the asset you have not yet thought to protect. Under that reading you publish generously, because publishing drives distribution, and you protect the knowledge <em>by contract and by never shipping it</em>, which is a different instrument entirely. The honest answer may well be "both" — in which case the licence follows the runtime and a contract protects the corpus, and you need the contract either way.</div>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">answer this before choosing any licence <span class="pill">recommended</span></div>
+        <div class="cw">Every other item on this page is downstream of it. It is not a research task — it is a decision only you can make, and it takes an hour of thinking rather than a week of work.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">assume both, and protect each with its own instrument</div>
+        <div class="cw">Licence protects the runtime; contract protects the corpus. Costs no decision now and gets you a customer agreement you need regardless — which is the largest genuine gap in the current posture and is not a licence question at all.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">hold to the runtime as the moat</div>
+        <div class="cw">Your original position. Defensible if you believe the operational reliability and the security model are the hard part — and they may be. I am flagging a possibility, not asserting you are wrong.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ LI-4 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">LI-4</dd>
+      <dt>Kind</dt><dd>Deadlines that pass silently</dd>
+      <dt>Cheapest</dt><dd>Today. Genuinely.</dd>
+      <dt>Needs a lawyer</dt><dd>Two of the three</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>LI-4 · Three things that get harder every day and one that closes forever</h2>
+
+    <dl class="objects">
+      <dt>the name is not protected by any licence</dt><dd>Copyright protects code. It does not protect what you call it. Even under the most permissive licence in the world, <strong>nobody may sell a product called Karant if the mark is registered</strong> — which is why every project that changed its licence kept control through trademark instead. Register in Thailand, in <strong>both scripts</strong>: you already ship a Thai wordmark inside the product, and Thai-script and Latin-script marks are normally registered separately. <strong>Search before the demo</strong>, because a demonstration is public use, and a name already in use that turns out to belong to somebody else is far more expensive than a rename now. This is the highest protection-per-baht item on the page and it is the one you did not mention.</dd>
+      <dt>who owns the code you already have</dt><dd>In many jurisdictions a <em>contractor</em> keeps copyright in their work absent a written assignment — employees are usually different, contractors usually are not. The contributor set today is essentially one person. <strong>That is the cheapest it will ever be.</strong> Every additional person multiplies the cost of fixing it, and it is the first thing anyone doing diligence asks and the hardest to repair.</dd>
+      <dt>the contribution agreement, which closes permanently</dt><dd>The moment an outside contribution is merged into anything public, that person owns their lines. You cannot relicense them, cannot include them in a commercial licence, cannot dual-license, cannot sell cleanly. Removing the code is the only remedy and after a year that is not a remedy. <strong>"We will add it later" is where this fails</strong> — later means chasing people who have changed employer, disagreed with the direction, or cannot be found, each of whom holds a veto. It must exist <em>before</em> the first outside contribution, and before is the only time it is cheap.</dd>
+    </dl>
+
+    <div class="worry"><b>What makes these different from everything else here.</b> Every other item on this page can be done later at roughly the same cost. These three get monotonically more expensive, and the third has a point past which it cannot be done at all. None of them is urgent in the sense of blocking work — which is exactly why they are the ones that get skipped.</div>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">the trademark search this week, the other two before the next contributor <span class="pill">recommended</span></div>
+        <div class="cw">The search is cheap and answers whether the name is even available, which you want to know before more of the world sees it. The other two need a Thai lawyer once, reviewed and then reused, and they are routine work rather than a project.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">trademark only, defer the rest</div>
+        <div class="cw">Defensible while the contributor set is one person and nothing is public. The risk is that both conditions change without anybody noticing they were the trigger.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">all three now</div>
+        <div class="cw">One lawyer engagement covering the mark, the assignments and the contribution agreement. More money at once, and it closes the category rather than leaving three open items to re-decide.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ LI-5 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">LI-5</dd>
+      <dt>Kind</dt><dd>Your word — and a precondition</dd>
+      <dt>Blocked by</dt><dd>A refactor you already sensed</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>LI-5 · What the published language should carry, and what must happen first</h2>
+
+    <h3>The recommendation is easy; the precondition is not</h3>
+    <p>If you publish a language and toolkit for developers, <strong>Apache-2.0</strong> — not because it is fashionable but for one concrete reason: it grants users an explicit patent licence and the permissive alternative does not. That is what gets a language past a corporate legal department, and corporate legal departments are exactly who your customers work for. It costs you nothing unless you hold patents over the contributed code itself, and it gives you a retaliation clause for free. A source-available licence would be the wrong tool entirely: those exist to stop competitors offering your <em>service</em>, and nobody competes with you by hosting your client library.</p>
+
+    <p><strong>But there is a precondition, and it is the refactor you already anticipated.</strong> Your own parity check proves the language compiles to the runtime's model <em>verbatim</em>. Today the language and the model are the same artefact expressed twice. <strong>Publishing the language as it stands would publish the runtime's execution semantics.</strong> Separating the logic from the language is not an optimisation — it is what makes publishing safe, and no licence choice substitutes for it.</p>
+
+    <div class="worry"><b>A finer cut worth considering than "publish the DSL".</b> The language's <em>organisation</em> layer — roles, performers, who is consulted, who must be independent of a judgement — is closer to a moat than the execution layer is. That vocabulary encodes how a delivery is actually run under a government contract, and it was hard-won: the first version of the independence rule was inferred from the station graph and its own first use refused it. <strong>The station graph is generic; the organisation model is domain knowledge.</strong> Publishing the execution language while holding the organisation vocabulary may be the right split, and it is a finer one than the question you asked.</div>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">do the split first, decide the licence after <span class="pill">recommended</span></div>
+        <div class="cw">The licence question is easy once the language is a client rather than the product. Doing it in the other order means either publishing more than you meant to, or discovering you cannot publish at all.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">publish the execution language, hold the organisation vocabulary</div>
+        <div class="cw">The finer cut. Gets the adoption without giving away the part that encodes domain knowledge — and it is only available because the two are already separate files.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">publish nothing yet</div>
+        <div class="cw">Nothing forces this. Publishing is an adoption strategy and adoption is not yet the constraint; the demonstration is.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ LI-6 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">LI-6</dd>
+      <dt>Kind</dt><dd>A finding nobody asked for</dd>
+      <dt>Cost to fix</dt><dd>Small — the machinery exists</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>LI-6 · You hand customers a folder they have no rights to</h2>
+
+    <h3>What the research found on the way past</h3>
+    <p>A completed run hands the customer a repository — deliverables at the root, documents beside them, a composed readme. <strong>It carries no licence and no attribution handling at all.</strong> Two consequences, and the second is the one that surprised me:</p>
+    <dl class="objects">
+      <dt>if generated code ever depends on third-party code</dt><dd>The customer receives it with no notices, which is an obligation nobody has considered because nobody has looked.</dd>
+      <dt>and the folder itself has no licence</dt><dd>So under default copyright the customer receives something <strong>they have no express right to use, modify or redistribute</strong> — which is almost certainly not what either party intends, and is a term that belongs in your customer agreement rather than being left to silence.</dd>
+    </dl>
+
+    <p>The seam already exists: the draft banner is chosen per run and pinned character-for-character, so the machinery for putting a standing statement into generated output is built and working. This is one more statement through the same seam.</p>
+
+    <div class="worry"><b>Why this is a licence question wearing engineering clothes.</b> Who owns the output of a product that <em>generates deliverables</em> is a headline term of any agreement, not a footnote — and right now it is answered by omission. That is the same defect shape as everything else this week: a system silent about something a reader will assume.</div>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">decide what the output carries, then write it into the generator <span class="pill">recommended</span></div>
+        <div class="cw">One decision — the customer owns it outright is the usual answer and probably yours — then one line through the seam that already exists. Cheap, and it removes a term currently answered by silence.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">handle it in the customer agreement only</div>
+        <div class="cw">Correct in law and invisible to the person holding the folder. The agreement is needed regardless; the question is whether the artefact should also say so.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">leave it</div>
+        <div class="cw">No customer has raised it, and none may. Defensible right up until the first one whose lawyer reads what they were given.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">Forks I resolved alone on this page</h3>
+  <p><strong>I led with the challenge to your premise rather than with the answer you asked for.</strong> You asked a licence question and the first substantive item tells you the question may be aimed at the wrong asset. That risks reading as not answering. I did it because every other item is downstream of it, and burying it under six pages of licence mechanics would have made it look like an aside. <em>The branch not taken was answering tidily and mentioning the premise at the end.</em></p>
+  <p><strong>I checked our own position before passing on an alarm.</strong> The research flagged a restrictive licence on a dependency we use. I verified where we actually stand — client is permissive, we are the customer, we do not run their server — before telling you, rather than handing you a scare to investigate. <em>The branch not taken was reporting the finding as received.</em></p>
+  <p><strong>I recommended a specific licence for a thing that does not exist yet.</strong> There is no published toolkit, and the recommendation is contingent on a refactor that has not happened. I gave the recommendation anyway because the precondition is the useful part and it only becomes visible when you ask what the licence would be. <em>The branch not taken was declining to answer until the split was done.</em></p>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">What happens if you say nothing</h3>
+  <p><strong>Nothing.</strong> Every item stays open. <span class="mono">LI-1</span> asks nothing of you — it is the reassurance you were owed.</p>
+  <p>The only one with a real clock is <span class="mono">LI-4</span>, and its clock is not a date — it is <em>the next person who contributes</em> and <em>the next time the name is seen in public</em>.</p>
+</section>
+
+<footer>
+  <p><strong>⚠ AI draft · not reviewed. NOT LEGAL ADVICE.</strong> I am not a lawyer and neither are you. Everything here is licence text quoted from source plus dependency data read off this repository. Nothing on this page should be published, put into a contract, or relied on commercially without a Thai-qualified lawyer reviewing it.</p>
+  <p><strong>What is verified, and how:</strong> the dependency census was counted across all 418 installed packages, not sampled — including the two that carry a weak copyleft and the one whose licence field is simply missing while its licence file is plainly permissive. Every clause characterised above was quoted from the licence's own text. The claim about our scheduler was checked in this repository: the client library's licence field, and the code showing the service only schedules while station code runs in our own deployment.</p>
+  <p><strong>What is not verified:</strong></p>
+  <ul>
+    <li><strong>Three items need a lawyer and cannot be settled here</strong> — the customer agreement and data terms, contractor copyright defaults under Thai law, and the trademark filing.</li>
+    <li>Thai government cloud policy is moving: a framework whose drafts appeared mid-2025 with implementation from that October, mandating in-country data centres for government data with exceptions by approval. <strong>I did not confirm the final text or whether it landed on schedule</strong>, and the final form will differ from the draft. It matters because it is the force that would push someone toward the act in <span class="mono">LI-2</span>.</li>
+    <li>The census is true of today's tree only. It is exactly the kind of fact that rots silently, which is the argument for the check in <span class="mono">LI-2</span>.</li>
+    <li><span class="mono">LI-3</span> is an argument, not a finding. I believe it; you may reasonably not.</li>
+  </ul>
+  <p><strong>Referenced off this page:</strong> <a href="https://claude.ai/code/artifact/311b6bc1-a5d5-4048-af8c-451a61b9c894">report BZ</a>, whose fourth item contained the confusion <span class="mono">LI-2</span> corrects.</p>
+</footer>
+
+</div>

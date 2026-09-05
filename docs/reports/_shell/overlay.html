@@ -1,0 +1,128 @@
+<div class="stagelay" id="stagelay" role="dialog" aria-modal="true" aria-label="Enlarged diagram">
+  <div class="stagebar">
+    <span class="ttl" id="stage-title"></span>
+    <button type="button" data-act="out" aria-label="Zoom out">−</button>
+    <button type="button" data-act="in" aria-label="Zoom in">+</button>
+    <button type="button" data-act="fit" aria-label="Fit to screen">Fit</button>
+    <button type="button" data-act="one" aria-label="Actual size">1:1</button>
+    <button type="button" data-act="close" aria-label="Close enlarged view">✕ Close</button>
+  </div>
+  <div class="stage" id="stage"><div class="stage-inner" id="stage-inner"></div></div>
+</div>
+
+<script>
+(function(){
+  var lay = document.getElementById('stagelay');
+  var stage = document.getElementById('stage');
+  var inner = document.getElementById('stage-inner');
+  var titleEl = document.getElementById('stage-title');
+  var state = {s:1, tx:0, ty:0, w:0, h:0, opener:null};
+
+  function apply(){
+    inner.style.transform = 'translate(' + state.tx + 'px,' + state.ty + 'px) scale(' + state.s + ')';
+  }
+  function clampScale(s){ return Math.min(12, Math.max(0.05, s)); }
+  function fit(){
+    var r = stage.getBoundingClientRect();
+    var s = clampScale(Math.min(r.width/state.w, r.height/state.h) * 0.92);
+    state.s = s;
+    state.tx = (r.width - state.w*s)/2;
+    state.ty = (r.height - state.h*s)/2;
+    apply();
+  }
+  function actualSize(){
+    var r = stage.getBoundingClientRect();
+    state.s = 1;
+    state.tx = (r.width - state.w)/2;
+    state.ty = (r.height - state.h)/2;
+    apply();
+  }
+  function zoomAt(px, py, factor){
+    var ns = clampScale(state.s * factor);
+    state.tx = px - (px - state.tx) * (ns/state.s);
+    state.ty = py - (py - state.ty) * (ns/state.s);
+    state.s = ns;
+    apply();
+  }
+  function centerZoom(factor){
+    var r = stage.getBoundingClientRect();
+    zoomAt(r.width/2, r.height/2, factor);
+  }
+  function open(figure, btn){
+    var svg = figure.querySelector('svg');
+    if(!svg) return;
+    var clone = svg.cloneNode(true);
+    var vb = svg.viewBox.baseVal;
+    state.w = vb.width; state.h = vb.height;
+    clone.removeAttribute('style');
+    clone.setAttribute('width', state.w);
+    clone.setAttribute('height', state.h);
+    clone.style.maxWidth = 'none';
+    inner.innerHTML = '';
+    inner.appendChild(clone);
+    var cap = figure.querySelector('figcaption');
+    titleEl.textContent = cap ? cap.textContent.slice(0, 120) : 'Diagram';
+    state.opener = btn;
+    lay.classList.add('open');
+    fit();
+    lay.querySelector('[data-act="close"]').focus();
+  }
+  function close(){
+    lay.classList.remove('open');
+    inner.innerHTML = '';
+    if(state.opener){ state.opener.focus(); state.opener = null; }
+  }
+
+  document.querySelectorAll('.dgm-wrap').forEach(function(wrap){
+    var btn = wrap.querySelector('.dgm-enlarge');
+    var figure = wrap.querySelector('figure');
+    if(btn && figure){
+      btn.addEventListener('click', function(){ open(figure, btn); });
+    }
+  });
+
+  lay.querySelector('.stagebar').addEventListener('click', function(e){
+    var act = e.target && e.target.getAttribute('data-act');
+    if(act === 'close') close();
+    else if(act === 'in') centerZoom(1.25);
+    else if(act === 'out') centerZoom(0.8);
+    else if(act === 'fit') fit();
+    else if(act === 'one') actualSize();
+  });
+
+  stage.addEventListener('wheel', function(e){
+    if(!lay.classList.contains('open')) return;
+    e.preventDefault();
+    var r = stage.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0018));
+  }, {passive:false});
+
+  var pan = null;
+  stage.addEventListener('pointerdown', function(e){
+    pan = {x:e.clientX, y:e.clientY, tx:state.tx, ty:state.ty};
+    stage.classList.add('panning');
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', function(e){
+    if(!pan) return;
+    state.tx = pan.tx + (e.clientX - pan.x);
+    state.ty = pan.ty + (e.clientY - pan.y);
+    apply();
+  });
+  function endPan(){ pan = null; stage.classList.remove('panning'); }
+  stage.addEventListener('pointerup', endPan);
+  stage.addEventListener('pointercancel', endPan);
+
+  document.addEventListener('keydown', function(e){
+    if(!lay.classList.contains('open')) return;
+    if(e.key === 'Escape') close();
+    else if(e.key === '+' || e.key === '=') centerZoom(1.25);
+    else if(e.key === '-') centerZoom(0.8);
+    else if(e.key === '0') fit();
+  });
+
+  window.addEventListener('resize', function(){
+    if(lay.classList.contains('open')) fit();
+  });
+})();
+</script>

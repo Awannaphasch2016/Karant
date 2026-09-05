@@ -25,7 +25,7 @@ export function makeR2Store(): ArtifactStore | null {
   const acct = process.env.R2_ACCOUNT_ID;
   const ak = process.env.R2_ACCESS_KEY_ID;
   const secret = process.env.R2_SECRET_ACCESS_KEY;
-  const bucket = process.env.R2_BUCKET_NAME;
+  const bucket = process.env.R2_BUCKET_DOCUMENTS;
   if (!acct || !ak || !secret || !bucket) return null;
 
   const host = `${acct}.r2.cloudflarestorage.com`;

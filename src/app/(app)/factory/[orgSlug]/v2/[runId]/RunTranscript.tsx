@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getT } from "@/lib/i18n/dictionary";
+import { getT, labelOrRaw } from "@/lib/i18n/dictionary";
 import {
   FUNCTION_IDS,
   functionLabelKey,
@@ -124,7 +124,13 @@ export async function RunTranscript({
       </div>
 
       <section className="k-card p-4">
-        <h2 className="text-lg font-bold">{t(workflowLabelKey(workflow.id))}</h2>
+        {/* labelOrRaw, not t(). A workflow with no dictionary entry would
+            otherwise put the literal `factoryV2.workflow.<id>.name` on screen
+            as this page's headline; the raw id is the fact worth showing.
+            dictionary.ts says why key-as-fallback is wrong for a data value. */}
+        <h2 className="text-lg font-bold">
+          {labelOrRaw(t, workflowLabelKey(workflow.id), workflow.id)}
+        </h2>
         <p className="k-muted text-sm mt-1 leading-relaxed">{t(workflowDescKey(workflow.id))}</p>
 
         <div className="mt-3 p-3 rounded" style={{ background: "var(--paper)", border: "1px solid var(--line)" }}>

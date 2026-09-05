@@ -28,6 +28,7 @@
  *
  * Run: npm run chain-obligation-checks
  */
+import { summary } from "./lib/summary.mjs";
 import {
   validateObligations, validateQuestions, coverObligations, closingReport,
   completedLines, chainProposalSystem, MAX_OBLIGATIONS, MAX_QUESTIONS,
@@ -415,4 +416,4 @@ check("both verbatim rules agree on every case, and both are right",
 console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
 console.log();
-process.exit(failed ? 1 : 0);
+summary({ name: "chain-obligation-checks", passed, failed });

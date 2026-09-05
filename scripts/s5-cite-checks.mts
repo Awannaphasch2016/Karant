@@ -1,6 +1,7 @@
 import pg from "pg";
 import { validateCitations, type RetrievedChunk, type RawCitation } from "../src/lib/answer/cite.ts";
 import { nfc, foldThaiDigits, segmentThai, prepareChunkText } from "../src/lib/ingest/normalise.ts";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * S5 box 8: "A fabricated `document_index` is DROPPED, not rendered."
@@ -149,6 +150,5 @@ if (!URL_) {
   await c.end();
 }
 
-console.log(`\n${passed} passed · ${failed} failed`);
 if (failed) { console.log("\nProblems:"); for (const p of problems) console.log(`  · ${p}`); }
-process.exit(failed ? 1 : 0);
+summary({ name: "cite-checks", passed, failed });

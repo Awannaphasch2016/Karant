@@ -20,6 +20,7 @@ import {
   isSafeBundlePath, validateBundle, danglingReferences, externalReferences, bundleBytes,
 } from "../src/lib/factory/bundle.ts";
 import { bundleAssertions, allPassed } from "../src/lib/factory/assert.ts";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -149,7 +150,5 @@ check("...including the file that was refused",
   bad.some((a) => a.key === "bundleNothingDropped" && !a.ok),
   "a bundle missing the one file that would have made it work looks finished");
 
-console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
-console.log();
-process.exit(failed ? 1 : 0);
+summary({ name: "bundle-checks", passed, failed });

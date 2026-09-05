@@ -1,6 +1,7 @@
 import en from "../src/messages/en.json" with { type: "json" };
 import th from "../src/messages/th.json" with { type: "json" };
 import { LOCALES, LOCALE_LABELS, DEFAULT_LOCALE } from "../src/lib/i18n/config.ts";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * The two dictionaries, checked against each other.
@@ -150,5 +151,4 @@ check("every locale has an endonym for the switcher",
 check("a dictionary exists for each configured locale", LOCALES.length === 2,
   `${LOCALES.join(", ")} — add the import in dictionary.ts when this changes`);
 
-console.log(`\n${pass} passed · ${fail} failed\n`);
-process.exit(fail === 0 ? 0 : 1);
+summary({ name: "messages-checks", passed: pass, failed: fail });

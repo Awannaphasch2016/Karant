@@ -1,0 +1,406 @@
+<title>Karant — Architecture Description</title>
+
+<style>
+  :root {
+    --ink:#0E1D21; --ink-2:#26383D; --muted:#5F7377; --line:#D6DEDE;
+    --ground:#F4F7F6; --card:#FFFFFF; --accent:#0C6B6D; --accent-dim:#E2EFEE;
+    --amber:#9A5B00; --amber-dim:#FBF0DC; --red:#9E362B; --red-dim:#FAE7E4;
+    --green:#2C6449; --green-dim:#E2F0E8;
+    --sans:"Sarabun","Leelawadee UI","Noto Sans Thai","Segoe UI",system-ui,sans-serif;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink:#E8EFEE; --ink-2:#B9C9C8; --muted:#83999C; --line:#2A3B3E;
+      --ground:#0B1618; --card:#101F22; --accent:#4FBDB6; --accent-dim:#10312F;
+      --amber:#D99A3C; --amber-dim:#2E2312; --red:#E08277; --red-dim:#331915;
+      --green:#6FBF95; --green-dim:#12291F;
+    }
+  }
+  :root[data-theme="dark"]{--ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;--ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;--amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;--green:#6FBF95;--green-dim:#12291F;}
+  :root[data-theme="light"]{--ink:#0E1D21;--ink-2:#26383D;--muted:#5F7377;--line:#D6DEDE;--ground:#F4F7F6;--card:#FFFFFF;--accent:#0C6B6D;--accent-dim:#E2EFEE;--amber:#9A5B00;--amber-dim:#FBF0DC;--red:#9E362B;--red-dim:#FAE7E4;--green:#2C6449;--green-dim:#E2F0E8;}
+
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.7;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1120px;margin:0 auto;padding:4rem 1.5rem 6rem;}
+
+  .mast{border-bottom:2px solid var(--ink);padding-bottom:1.5rem;margin-bottom:3rem;}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.9rem;}
+  h1{font-size:clamp(2rem,4.4vw,3rem);line-height:1.12;font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin-bottom:.6rem;}
+  .sub{color:var(--muted);max-width:64ch;font-size:1rem;}
+
+  section{margin-top:4.5rem;}
+  h2{font-size:1.55rem;font-weight:700;letter-spacing:-.01em;padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.4rem;display:flex;align-items:baseline;gap:.75rem;text-wrap:balance;}
+  h2 .num{font-family:var(--mono);font-size:.78rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:.1rem .4rem;letter-spacing:.04em;flex:none;}
+  .lede{color:var(--muted);max-width:72ch;margin:.9rem 0 2rem;}
+  h3{font-size:1.08rem;font-weight:700;margin:2.4rem 0 .9rem;letter-spacing:-.005em;}
+
+  .sd code,.inline{font-family:var(--mono);font-size:.84em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.05em .35em;}
+  code{font-family:var(--mono);font-size:.84em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.05em .35em;}
+
+  .note{margin-top:.6rem;padding:.55rem .75rem;border-radius:3px;font-size:.89rem;line-height:1.6;position:relative;padding-left:2.1rem;}
+  .note::before{position:absolute;left:.7rem;top:.5rem;font-weight:700;font-size:.95em;}
+  .note.warn{background:var(--amber-dim);color:var(--ink);border-left:2px solid var(--amber);}
+  .note.warn::before{content:"!";color:var(--amber);}
+  .note.bad{background:var(--red-dim);color:var(--ink);border-left:2px solid var(--red);}
+  .note.bad::before{content:"\00d7";color:var(--red);}
+  .note.ok{background:var(--green-dim);color:var(--ink);border-left:2px solid var(--green);}
+  .note.ok::before{content:"\2713";color:var(--green);}
+  .note b{font-weight:700;}
+
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem 1rem;overflow-x:auto;margin:1.5rem 0;}
+  .diagram pre.mermaid{background:transparent;border:0;margin:0;}
+
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:1.2rem 0;background:var(--card);}
+  table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:560px;}
+  th,td{text-align:left;padding:.62rem .85rem;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:0;}
+  td code{font-family:var(--mono);font-size:.85em;}
+
+  ul.tight{padding-left:1.15rem;}
+  ul.tight li{margin:.35rem 0;color:var(--ink-2);font-size:.95rem;}
+  strong{font-weight:700;color:var(--ink);}
+  a{color:var(--accent);}
+  hr.soft{border:0;border-top:1px solid var(--line);margin:3rem 0 0;}
+
+  .banner{font-family:var(--mono);font-size:.82rem;line-height:1.55;background:var(--amber-dim);border:1px solid var(--amber);border-left:3px solid var(--amber);border-radius:4px;padding:.9rem 1.1rem;color:var(--ink);white-space:pre-wrap;margin:1.4rem 0 0;}
+
+  @media print {
+    :root{--ground:#fff;--card:#fff;--ink:#000;--ink-2:#222;--muted:#555;--line:#bbb;}
+    .wrap{max-width:none;padding:0;}
+    section{break-inside:auto;}
+    .diagram,.tw{break-inside:avoid;overflow:visible;}
+    h2,h3{break-after:avoid;}
+    a::after{content:" (" attr(href) ")";font-size:.8em;color:#555;}
+  }
+  .foot{color:var(--muted);font-size:.88rem;margin-top:1.2rem;}
+</style>
+
+<div class="wrap">
+
+  <header class="mast">
+    <div class="eyebrow">Karant · Architecture Description · ISO/IEC/IEEE 42010</div>
+    <h1>Karant, described as an architecture</h1>
+    <p class="sub">The views a spec-detail reader asks for: whose concerns each answers, the decisions on record, the workflow line as a state machine, the caged agent route, the schema, and where the tenancy boundary is actually enforced.</p>
+    <div class="banner">⚠ AI draft · not run · not tested · not reviewed
+Karant reads documents and proposes approaches. It cannot execute code.</div>
+  </header>
+
+  <section>
+    <h2><span class="num">42010</span> Stakeholders, concerns and the views that frame them</h2>
+    <p class="lede">An architecture description (ISO/IEC/IEEE 42010) names the stakeholders, their concerns, and one view per concern — a pile of diagrams becomes a description only once each concern is framed by at least one view. This document is not the whole architecture: the four C4 levels live in <code>docs/diagrams/karant-flow.src.html</code>, and this set is its 42010 companion.</p>
+
+    <h3>Stakeholders and concerns</h3>
+    <div class="tw"><table>
+      <thead><tr><th>Stakeholder</th><th>Primary concern</th><th>Framed by (view below)</th></tr></thead>
+      <tbody>
+        <tr><td>Client technical lead (the reader who asked "show me your architecture decisions")</td><td>What was decided, and why each decision went the way it did</td><td>§2 Decision log</td></tr>
+        <tr><td>Client security reviewer</td><td>Where is tenant data isolated, and can one client ever read another's</td><td>§4 Agent route · §6 Deployment &amp; security</td></tr>
+        <tr><td>Delivery manager / process owner</td><td>What the machine does step by step, and where a human must decide</td><td>§3 Eleven-station line</td></tr>
+        <tr><td>Data / integration engineer</td><td>What is stored, and how the records relate</td><td>§5 Core schema (ER)</td></tr>
+        <tr><td>Karant maintainer / new joiner</td><td>Which invariants must not be broken, and where they live</td><td>all six — each cites its source file or migration</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Viewpoints declared, and their correspondences</h3>
+    <ul class="tight">
+      <li><strong>Decision viewpoint</strong> (arc42 §9 / 42010 rationale) — §2.</li>
+      <li><strong>Behavioural / state viewpoint</strong> (UML state machine; 4+1 process) — §3, the eleven stations.</li>
+      <li><strong>Interaction viewpoint</strong> (C4 dynamic; 4+1 scenario) — §4, the agent-token route.</li>
+      <li><strong>Information viewpoint</strong> (ER; arc42 §5 data half) — §5, the core schema.</li>
+      <li><strong>Deployment viewpoint</strong> (C4 deployment; 4+1 physical; arc42 §7) — §6.</li>
+    </ul>
+    <div class="note ok"><b>Correspondences.</b> The <code>runs</code> entity in §5 is the state carried through §3 (its <code>current_function</code> column is the eleven-station label). The RLS boundary drawn in §6 is the same <code>is_agent()</code> cage the §4 sequence enters. §2's ADR-0006 (one door) is the box labelled <em>one door</em> in §6. No view contradicts another; each is a projection of one system.</div>
+
+    <div class="note warn"><b>What this description deliberately omits.</b> No C4 level-4 / class diagram (the flow doc's rule stands — "the code is the code"); no single combined poster (one picture serving every reader serves none); no system-landscape diagram (Karant is one system). The recon behind this set is <code>docs/record/arch-views-scout-2026-0903.md</code>.</p></div>
+  </section>
+
+  <section>
+    <h2><span class="num">§2</span> Decision log — the architecture on record</h2>
+    <p class="lede">The direct answer to "show me your architecture decisions." Two shelves: the eight ADRs under <code>docs/adr/</code>, and the migration headers that <em>are</em> decision records — a <code>CHECK</code> constraint or a routine with the reasoning written above it. Every row links to the file where the reasoning lives; none is restated here.</p>
+
+    <h3>Architecture Decision Records — <code>docs/adr/</code></h3>
+    <div class="tw"><table>
+      <thead><tr><th>ADR</th><th>Decision</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><code>0000</code></td><td>An Anthropic API key for the answer path — native citations vs. the weaker path without</td><td>raised 2026-08-03, for partner discussion</td></tr>
+        <tr><td><code>0001</code></td><td>GitHub Issues is the work-graph substrate, with written migration triggers</td><td>accepted 2026-08-13</td></tr>
+        <tr><td><code>0002</code></td><td>Substrate knowledge lives behind named seams, not scattered through procedures</td><td>accepted 2026-08-13</td></tr>
+        <tr><td><code>0003</code></td><td>The work graph runs in phases — single-owner now, two-human async later</td><td>declared 2026-08-12</td></tr>
+        <tr><td><code>0004</code></td><td>The read path is the custodian of state transitions (pull-based world)</td><td>decided 2026-08-12</td></tr>
+        <tr><td><code>0005</code></td><td>A DSL earns its refactor by first reproducing what it replaces (parity-first)</td><td>accepted</td></tr>
+        <tr><td><code>0006</code></td><td>One door — every operation is a module with a bearer route; an action is a thin wrapper</td><td>accepted 2026-08-21</td></tr>
+        <tr><td><code>0007</code></td><td>Vocabulary is borrowed with its definition, or coined — never borrowed and redefined</td><td>decided 2026-08-23</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Migration headers that are decision records</h3>
+    <p class="lede">CLAUDE.md's rule: a decision encoded in a <code>CHECK</code> with no prose behind it is a failure — write it down. These headers are where the reasoning was written.</p>
+    <div class="tw"><table>
+      <thead><tr><th>Migration</th><th>Decision recorded in its header</th></tr></thead>
+      <tbody>
+        <tr><td><code>0010_agent_claims</code></td><td>The agent-token route: a signed-in USER token plus a transaction-local <code>karant.claims</code> GUC. Minting agent JWTs is closed twice over — ES256 private half never leaves Supabase; the legacy HS256 secret is a service-role minting oracle. See §4.</td></tr>
+        <tr><td><code>0041_mcp_column_grants</code></td><td>A column-level <code>REVOKE</code> cannot subtract from a table-level <code>GRANT</code> — enumerate the readable columns instead, so a secret is excluded by never being included.</td></tr>
+        <tr><td><code>0044_is_agent_search_path</code></td><td><code>is_agent()</code> un-inlined; the cost of an empty <code>search_path</code> calling a SQL helper was measured (+2.0% to +5.4% on RLS-filtered reads).</td></tr>
+        <tr><td><code>0047_factory_objects</code></td><td><code>run_gates</code> — the only table whose agent cage has no escape clause. A gate is opened by a human or it is not opened.</td></tr>
+        <tr><td><code>0054_mcp_expiry</code></td><td>Expiry is revocation with a clock; the enforcement point is <code>mcp_heartbeat()</code>, which returns a REASON so "your 90 days ran out" is not reported as "revoked". See §4.</td></tr>
+        <tr><td><code>0059_runner_log</code></td><td>A runner may not name the object Karant reads back — <code>0049</code> took <code>p_log_key</code> verbatim.</td></tr>
+        <tr><td><code>0060_decision_points</code></td><td>The decision vocabulary <code>0001</code> called seventeen is TWENTY-NINE, stored as <code>&lt;line&gt;.&lt;decision&gt;</code>; guards keep it in step with <code>v2-model.ts</code>. See §3.</td></tr>
+        <tr><td><code>0061_generated_not_citable</code></td><td>Karant's own output, re-uploaded, was quotable as evidence — closed by a STATEMENT trigger so the decision does not depend on chunk 0 arriving first.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2><span class="num">§3</span> The eleven-station line — a state view</h2>
+    <p class="lede">Factory V2 is a software line with human <em>stops</em>, not gates (FACTORY.md §17). A run walks eleven stations; <code>runs.current_function</code> (a <code>smallint</code>, <code>CHECK … between 1 and 11</code>) is the label, and it <strong>authorises nothing</strong> — it is derived from what a segment produced. Source: <code>src/lib/factory/v2-model.ts</code> (<code>FUNCTION_IDS</code>), FACTORY.md §4–§5.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+stateDiagram-v2
+  direction TB
+  [*] --> trigger : request arrives
+
+  trigger --> perceive
+  perceive --> interpret
+  interpret --> reconstruct
+  reconstruct --> evaluate
+  evaluate --> decide
+  decide --> plan
+  plan --> execute
+  execute --> verify : artifact produced
+
+  verify --> execute : send back, rework
+  verify --> confirm : properties asserted
+  confirm --> continue
+  continue --> [*] : person closes the run
+
+  state "blocked_ask (a person decides)" as ask
+  decide --> ask : decision point, clearance below 20 stops the advance
+  confirm --> ask : release readiness
+  ask --> decide : answered
+  ask --> [*] : expired or abandoned
+
+  state "fuse tripped" as fuse
+  execute --> fuse : budget, no_progress, or a stalled Execute loop
+  fuse --> ask : raises its own ask (0056)
+
+  note right of verify
+    Execute and Verify are the only recursive pair.
+    The loop is bounded by MAX_REWORK_LAPS (v2-loop.ts, 0071).
+    A Verify that verifies nothing is worse than one that is absent.
+  end note
+
+  note right of continue
+    continue is a decision to STOP, not more work.
+    The line emits a repository plus docs/, never a claim that it runs.
+  end note
+</pre>
+    </div>
+
+    <div class="note warn"><b>Which stations exist, and which run a model.</b> The eleven are <code>1 trigger · 2 perceive · 3 interpret · 4 reconstruct · 5 evaluate · 6 decide · 7 plan · 8 execute · 9 verify · 10 confirm · 11 continue</code>. Not every line walks all eleven — <code>feature_development</code> uses all; <code>code_review</code> uses <code>[1,4,5,9,10,11]</code> because it has no Execute for Verify to read (<code>WORKFLOW_TYPES</code> in <code>v2-model.ts</code>). A station calls a model only when someone needs to look at what it produced.</div>
+    <div class="note ok"><b>The stops are real, but they are stops.</b> RLS refuses the advance below clearance 20 and the refusal is reported — but Factory V2 never writes <code>run_gates</code>, so by §2 of FACTORY.md a V2 run passes through no <em>gates</em>. The interface may say a person decided; it may not say a gate was opened.</div>
+  </section>
+
+  <section>
+    <h2><span class="num">§4</span> The agent-token route — an interaction view</h2>
+    <p class="lede">How a coding agent reaches Karant's corpus without any new authority, and how a revoked connection is stopped on a machine nobody can walk over to. Sources: <code>supabase/migrations/0010_agent_claims.sql</code> and <code>0054_mcp_expiry.sql</code>, <code>src/lib/agent/session.ts</code>, <code>src/lib/api/ctx.ts</code>, <code>mcp/index.mjs</code>.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  actor Agent as Coding agent
+  participant MCP as @karant/mcp (client)
+  participant App as Karant · session.ts / ctx.ts
+  participant PG as PostgREST
+  participant DB as Postgres — RLS + the cage
+
+  Note over Agent,DB: Every request carries a signed-in USER access token.<br/>The bearer client uses the PUBLIC key — RLS is the authority (ctx.ts).
+
+  Agent->>MCP: search this project (over MCP, read-only)
+  MCP->>App: describeAgentScope(runId)
+  App->>PG: rpc karant_agent_begin(p_run_id)
+  PG->>DB: SECURITY DEFINER — build karant.claims FROM THE RUN ROW
+  Note right of DB: claims are built from the run row, never from arguments (0010).<br/>set_config('karant.claims', ..., true) — transaction-local only
+  DB-->>PG: claims { org_id, project_id }
+  PG-->>App: claims
+
+  App->>PG: rpc agent_search_chunks(runId, query, embedding, k)
+  PG->>DB: re-enters the cage — project taken from claims, not from args
+  Note right of DB: is_agent() policies are RESTRICTIVE — they only SUBTRACT.<br/>A forged GUC costs its forger access — it cannot buy any.
+  DB-->>PG: chunks — this project only
+  PG-->>App: rows
+  App->>PG: rpc record_usage(..., idempotency_key)
+  DB-->>App: { charged }
+  App-->>MCP: cited chunks
+
+  loop every refresh, bounded by jwt_exp (~3600s)
+    MCP->>PG: rpc mcp_heartbeat(connection_id, refresh_token)
+    alt connection live
+      DB-->>MCP: { revoked: false }
+    else expired or revoked
+      DB-->>MCP: { revoked: true, reason }
+      Note over MCP: FAIL CLOSED — the process exits (0054).<br/>reason separates "your time ran out" from "an admin revoked you"
+    end
+  end
+</pre>
+    </div>
+
+    <div class="note bad"><b>The failure mode this defends against.</b> An expired user token does not error — the server starts, every tool lists, and every query returns NO ROWS because RLS filters them. Absence of a clause reported as absence of an obligation, through a different door. So the token is VERIFIED before any query (<code>auth.getUser</code> in <code>ctx.ts</code>): a bad token is answered "who are you" (401), never "no rows".</div>
+    <div class="note ok"><b>No new authority.</b> These routes grant nothing the same token could not already do against PostgREST directly. A junior who cannot advance a run in the browser cannot advance one here; an agent token hits the same cage everywhere. What this does NOT defend against is a compromised worker simply not calling <code>karant_agent_begin()</code> — the cage defends against the model, not against the host.</div>
+  </section>
+
+  <section>
+    <h2><span class="num">§5</span> The core schema — an information view</h2>
+    <p class="lede">The twelve tables of <code>supabase/migrations/0001_init.sql</code>, curated to the client-facing picture. <strong><code>org_id</code> is denormalised onto every row-bearing table</strong> so an RLS predicate can read it directly — that column, not a nav check, is why one client cannot see another's data (§6). Attributes shown are the load-bearing ones, not the full DDL.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+erDiagram
+  ORGS ||--o{ ORG_MEMBERS : "has member"
+  ORGS ||--o{ CLIENTS : "owns"
+  CLIENTS ||--o{ PROJECTS : "engagement of"
+  PROJECTS ||--o{ DOCUMENTS : "holds"
+  DOCUMENTS ||--o{ CHUNKS : "segmented into"
+  DOCUMENTS ||--o{ EXTRACTION_ARTIFACTS : "extracted to"
+  PROJECTS ||--o{ RUNS : "workflow run"
+  RUNS ||--o{ RUN_EVENTS : "append-only log"
+  RUNS ||--o{ ASKS : "stops at"
+  PROJECTS ||--o{ DECISIONS : "records"
+  ASKS ||--o| DECISIONS : "resolved into"
+  ORGS ||--o{ USAGE_LEDGER : "metered to"
+
+  ORGS {
+    uuid id PK
+    text slug
+    text plan
+    numeric monthly_usd_cap
+  }
+  ORG_MEMBERS {
+    uuid org_id FK
+    uuid user_id FK
+    text role "owner admin member"
+  }
+  CLIENTS {
+    uuid id PK
+    uuid org_id FK
+    text slug
+  }
+  PROJECTS {
+    uuid id PK
+    uuid org_id FK
+    uuid client_id FK
+    text status
+    numeric contract_value_thb
+  }
+  DOCUMENTS {
+    uuid id PK
+    uuid org_id FK
+    uuid project_id FK
+    text sha256
+    text doc_type
+    boolean citable_via_chunks
+  }
+  CHUNKS {
+    bigint id PK
+    uuid org_id "denormalised"
+    uuid document_id FK
+    text text_seg "ICU-segmented Thai"
+    vector embedding "bge-m3 1024"
+    boolean citable
+    text quality_flag
+  }
+  EXTRACTION_ARTIFACTS {
+    text sha256 PK
+    text extractor_version PK
+    uuid org_id FK
+  }
+  RUNS {
+    uuid id PK
+    uuid org_id FK
+    uuid project_id FK
+    text workflow_row
+    text status
+    smallint current_function "1..11 LABEL ONLY"
+    numeric spend_usd
+    numeric budget_usd
+  }
+  RUN_EVENTS {
+    bigint id PK
+    uuid run_id FK
+    text type
+    smallint function_id
+  }
+  ASKS {
+    uuid id PK
+    uuid run_id FK
+    text reason
+    text decision_point "29-value vocab, 0060"
+    text state "open answered expired"
+  }
+  DECISIONS {
+    uuid id PK
+    uuid project_id FK
+    uuid run_id FK
+    uuid ask_id FK
+    text risk_key "orchestrator-computed"
+    text status
+  }
+  USAGE_LEDGER {
+    bigint id PK
+    uuid org_id FK
+    text kind
+    numeric usd
+    text idempotency_key UK
+  }
+</pre>
+    </div>
+
+    <div class="note warn"><b>Some columns exist to stop the model authorising itself.</b> <code>runs.current_function</code>, <code>asks.reason</code>, <code>asks.decision_point</code> and <code>decisions.risk_key</code> are all computed by orchestrator code from observable facts — never written by the model about itself, because an agent that is confidently wrong would otherwise sail through the gate built to catch it. <code>usage_ledger.idempotency_key</code> is <code>UNIQUE</code>: metering is charged at most once.</div>
+  </section>
+
+  <section>
+    <h2><span class="num">§6</span> Deployment &amp; security — where the boundary actually is</h2>
+    <p class="lede">"Security is in the database, not the UI." Hiding a nav link is presentation; redirecting is courtesy. The tenancy boundary is RLS, and it is drawn here as the boundary. Sources: CLAUDE.md non-negotiables, <code>src/lib/api/ctx.ts</code> (ADR-0006), the C4 level-2 container view in <code>karant-flow.src.html</code>.</p>
+
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TB
+  br["Browser<br/>Next.js pages"]
+  ide["Coding agent<br/>MCP client"]
+  cli["Scripts / headless<br/>bearer callers"]
+
+  subgraph vercel["Vercel Pro — serverless, scales to zero, NO exec env"]
+    door["ONE DOOR — src/lib/api/ctx.ts<br/>actionCtx (cookie) · apiCtx (bearer)"]
+    api["api/v1 — 31 bearer routes<br/>each fails closed itself"]
+  end
+
+  subgraph sb["Supabase Cloud — ap-southeast-1 (stage + prod)"]
+    pgrst["PostgREST<br/>acts AS the signed-in user"]
+    rls[["RLS — THE tenancy boundary<br/>org_id on every row · is_agent() cage"]]
+    pg[("Postgres · pgvector")]
+  end
+
+  r2[("Cloudflare R2<br/>documents · factory artifacts")]
+
+  br -- "cookie session" --> door
+  ide -- "Bearer user token" --> door
+  cli -- "Bearer user token" --> door
+  door --> api
+  api --> pgrst
+  br -. "PostgREST direct, same token" .-> pgrst
+  pgrst --> rls
+  rls --> pg
+  door -- "presigned GET / PUT (signed content-type)" --> r2
+</pre>
+    </div>
+
+    <div class="note bad"><b>What is banned, and why.</b> The service-role key (<code>sb_secret_…</code>) carries <code>BYPASSRLS</code> and never enters <code>src/</code> or <code>mcp/</code> — it turns off every policy including the agent cage. No ORM and no direct <code>pg</code> client in the app path (Prisma, Drizzle, Hyperdrive all banned): they authenticate as a database <em>role</em>, and a role is not a user — <code>auth.uid()</code> returns null and every policy silently stops applying while the app keeps working. <code>src/</code> reaches Postgres only through PostgREST as the signed-in user.</div>
+    <div class="note ok"><b>Read the deployment box before quoting cost.</b> Everything inside Vercel is serverless and scales to zero — there is no always-on server, and no filesystem or subprocess, so the deployed agent produces drafts, never a built-and-tested result. The only fixed monthly cost is the Supabase Postgres instance.</div>
+  </section>
+
+  <hr class="soft"/>
+  <p class="foot">A 42010 companion to <code>docs/diagrams/karant-flow.src.html</code> (the four C4 levels). Every view traces to a named file or migration; nothing here restates a decision — it points at where the decision lives. Built with <code>node tools/build-flow-doc.mjs docs/diagrams/karant-architecture.src.html</code>. Recon: <code>docs/record/arch-views-scout-2026-0903.md</code>. Full build specification: <code>docs/spec/PHASE-1.md</code> and <code>docs/spec/FACTORY.md</code> §17+.</p>
+
+</div>

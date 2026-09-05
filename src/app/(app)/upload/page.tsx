@@ -17,7 +17,8 @@ export const dynamic = "force-dynamic";
  *
  * Build every page as though the route check did not exist.
  */
-export default async function UploadPage() {
+export default async function UploadPage({ searchParams }: { searchParams: Promise<{ project?: string }> }) {
+  const { project: preselected } = await searchParams;
   const supabase = await createClient();
   const t = await getT();
 
@@ -50,7 +51,7 @@ export default async function UploadPage() {
         <p className="k-muted text-sm max-w-2xl mt-2 leading-relaxed">{t("upload.pageLede")}</p>
       </header>
 
-      <UploadPanel projects={projects ?? []} />
+      <UploadPanel projects={projects ?? []} initialProjectId={preselected} />
     </div>
   );
 }

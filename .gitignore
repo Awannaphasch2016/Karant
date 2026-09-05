@@ -45,6 +45,32 @@ tsconfig.tsbuildinfo
 # artifact behind it is a claim, not a measurement.
 
 graphify-out/cache/
+bench-corpus/
+bench-tools/
+bench-out/
+
+# Built HTML in docs/diagrams/ — 3.4 MB each, produced by tools/build-flow-doc.mjs
+# from the .src.html beside them, and discarded by the next build. Never
+# tracked: mermaid is a devDependency and scripts/build-mermaid-bundle.mjs
+# derives tools/mermaid.min.js, so nothing needs the runtime from a built page.
+# (Until 2026-08-21 two built pages were tracked for exactly that reason —
+# Nordize/karant#69 — and the reason had stopped being true.)
+docs/diagrams/*.html
+!docs/diagrams/*.src.html
+# karant-agents.html is hand-authored — four HTML tables, no .src, not built.
+!docs/diagrams/karant-agents.html
+# Same rule for outreach architecture pages: the .html is built from the .src.html
+# beside it by tools/build-flow-doc.mjs (3.3 MB, mermaid inlined) and is discarded
+# by the next build — track the source, never the built page.
+docs/outreach/**/*.html
+!docs/outreach/**/*.src.html
+# factory-tutorial.html is hand-authored — a self-contained tutorial, no .src, not built.
+!docs/outreach/wewebplus/factory-tutorial.html
+
+# Issue attachments: PNGs pasted into tracker threads. They belong to the issue,
+# not the repository — the uploader in #20 exists so they stop living on disk.
+issue-image/
+
 # graphify scratch — intermediate extraction chunks, and two files that embed
 # ABSOLUTE PATHS from whichever machine ran it (`.graphify_python` held
 # C:\Program Files\...\python.exe; `.graphify_detect.json` holds
@@ -72,4 +98,13 @@ graphify-out/cypher.txt
 graphify-out/manifest.json
 graphify-out/obsidian/
 
+img/
 prompt/
+
+# ephemeral: agent worktrees and generated deliverables (Changework: residue, never tracked)
+.claude/worktrees/
+deliverables/
+
+# personal harness config — the shared .claude/settings.json is tracked and
+# imposes on both developers; #27/#28 have not settled multi-dev .claude yet
+.claude/settings.local.json
