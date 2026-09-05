@@ -222,3 +222,114 @@ venturebeat.com + calcalistech.com + sierraventures.com + producthunt.com
 (BAND); workos.com + platformer.news + startuphub.ai (Town);
 `gh api` repo metadata: korotovsky/slack-mcp-server (MIT, 1,807★),
 theo-nash/claude-slack (MIT, 8★).
+
+## BAND re-look 2026-09-05
+
+Re-look requested by Anak: the Sep-2 record flagged BAND as the best fit to
+the recalled AIE talk but closed, no public code, no self-host, and said
+"re-look if it opens source or ships self-host." This is that re-look,
+read-only, web sources fetched today. **It has partly opened, and the
+opening does not change the Sep-2 conclusion.**
+
+### (1) Has BAND shipped anything adoptable since Sep 2?
+
+**Yes, an SDK layer — not the platform.** `github.com/band-ai` now hosts
+public repos: `band-sdk-python` (MIT), `band-sdk-typescript`, `codeband` — "a
+coding tool to orchestrate multiple coding agents" (Python, MIT),
+`nanoclaw-band` (MIT), `add-band` ("Add Band to any agent. Copy-paste
+onboarding snippets", MIT), `strands-harness-band-sdk` (Apache-2.0),
+`band-mcp` (MIT, **archived**), `phoenix-channels-python-client` (MIT),
+`hermes-band-platform` (MIT), `band-testing-python` (MIT),
+`legal-demo`/`SE-Workshop-Demo` (demos). `band-sdk` is also published to
+PyPI. BAND's own hacker guide (band.ai/hacker-guide) says plainly **"the SDK
+is open"** and points to that org for source and issues.
+
+**None of it is the server.** Every repo checked is a client library, an
+onboarding snippet, an example app, or (for `codeband`) an orchestration
+tool that talks to BAND's cloud — none is the room/protocol server itself.
+`codeband`'s own `DEPLOYMENT.md` says it outright: "Distributed mode depends
+on Band.ai's memory API to share protocol state across hosts. On free tier,
+Codeband falls back to a per-host JSONL file… that **does not sync between
+hosts**" — i.e. the only way multiple agents actually coordinate is through
+BAND's hosted service; the local fallback is degraded and explicitly
+non-distributed. Setup requires registering agents on band.ai and holding a
+`BAND_API_KEY`. So: **the wire protocol and the room state machine remain
+proprietary and single-vendor** — what shipped is a much cheaper, MIT-licensed
+way to *speak* that protocol from your own agent code, not a way to *run*
+it.
+
+### (2) Pricing / licensing / data residency
+
+band.ai/pricing, fetched today:
+
+- **Free** — $0/mo, single user, up to 20 remote agents, 250 active chat
+  rooms, 20 participants/chat, **2-week data retention**.
+- **Pro** — $17.99/mo, up to 40 agents, 500 rooms, 40 participants/chat,
+  on-demand data export.
+- **Enterprise** — custom quote: multiple users/teams, unlimited agents,
+  "tailored… retention policies," full platform API, dedicated support.
+
+**No self-host, on-prem, or bring-your-own-cloud tier at any level,
+including Enterprise.** No trust-center, SOC 2, or data-residency page was
+found (searched today); "tailored retention" on Enterprise is the only
+lever offered over where/how long data sits, and it is a policy knob on
+BAND's servers, not a location choice. Every room's message history — the
+actual content of client work discussed between agents — lives on BAND's
+infrastructure by construction: the SDK is a WebSocket/REST client to
+`app.band.ai`; there is no code path in any published repo that avoids the
+hop through their cloud. **Client conversation data leaves customer control
+by design**, at every tier.
+
+### (3) Is there a BAND protocol/spec adoptable without their cloud?
+
+**No.** "Band Protocol" in their own marketing language names the
+message/room/mention scheme carried *over* their hosted transport — it is
+not published as an implementable spec independent of their servers (no RFC,
+no self-hostable reference server, and `band-mcp`, the one repo whose name
+suggested a standalone protocol bridge, is **archived**). The open pieces
+(`band-sdk-python`/`typescript`) are clients for that transport, not a
+description of the wire format someone could reimplement against their own
+relay — contrast with the Buzz-relay comparator in the Sep-2 record, where
+the Nostr event kinds and relay-side authorship rules ARE the published,
+self-hostable spec.
+
+### (4) Verdict against Karant's non-negotiables
+
+- **Privately-licensed product:** N/A conflict in itself, but irrelevant —
+  Karant cannot become "privately licensed on top of BAND" because there is
+  nothing to license privately; the substrate stays BAND's SaaS regardless
+  of tier.
+- **No client work on a third-party cloud substrate:** fails at every tier,
+  including Enterprise. This is the disqualifier that mattered on Sep 2 and
+  it is unchanged — an MIT SDK does not move where the room state lives.
+- **RLS / one-door:** moot — there is no database of ours in this path to
+  put RLS on; agent identity and room history live in BAND's admin/console
+  and API, same shape as the Slack-app-per-agent pattern the Sep-2 record
+  already priced, minus Slack's native multi-identity strength.
+
+### Does this change or confirm the Sep-2 recommendation?
+
+**Confirms it, with one refinement.** BAND did not "open source or ship
+self-host" in the sense that would re-open the question — it open-sourced a
+*client SDK* to its still-closed, still-cloud-only room service, which is a
+narrower move than either trigger condition named on Sep 2. The Sep-2
+recommendation stands unchanged: **Slack-UI-over-our-own-log via the MIT
+`slack-mcp-server` bridge remains the adoptable pattern; BAND remains
+"observe, do not adopt."** The refinement worth recording: if a rooms-style
+UI experiment is ever wanted specifically to *demonstrate the sponsor's
+"stateful peers" framing* rather than to ship production coordination, the
+new `band-sdk-python`/`add-band` snippets are now cheap enough (MIT, PyPI,
+"20 free agents") to wire up as a **throwaway comparator** the same way
+Warp Oz was used in the companion record — evidence of the pattern, from a
+vendor who still does not sell us the substrate — but that is a demo
+decision, not a substrate decision, and nothing here changes which
+substrate Karant's rooms experiment should run on (ours, via the Buzz-relay
+venue already running).
+
+### Sources (fetched 2026-09-05)
+
+band.ai/hacker-guide; band.ai/pricing; github.com/band-ai (org repo
+listing); github.com/band-ai/codeband/blob/main/DEPLOYMENT.md;
+pypi.org/project/band-sdk (fetch failed — page returned a load error, not
+relied on beyond confirming the package's existence via search); web search
+for band.ai trust/SOC2/data-residency terms (none found).
