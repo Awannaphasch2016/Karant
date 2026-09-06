@@ -166,3 +166,20 @@ Salutation: address as Anak names them — P'Bank, P'Top.
   arrive as a PDF: raw `.jpg`/`.png` uploads throw `UnsupportedFile` in
   `src/lib/ingest/extract.ts` despite `file-types.ts` claiming ready, and
   OCR runs only via `scripts/s4-ocr-run.mts`, org-unselectable.
+
+## Golden Onnut — P'Ple (2026-09-06)
+
+- **Org:** Golden Onnut · orgId `6edfbe6e-88c2-410d-b7c9-54b6ab60fd94` · slug `golden-onnut` (karant-stage)
+- **Identity:** พี่เปิ้ล / P'Ple — manager of Golden On-nut Apartment (474 On-nut Soi 8,
+  Sukhumvit 77, Bangkok; LINE OA `@goldenonnut`; goldenonnut@gmail.com). The client
+  behind #141's LINE lead-conversion bot.
+- **Karant account:** `anakwannaphaschaiyong+goldenonnut-ple@gmail.com`
+  (uid `e8a65f31-de37-4a5d-82a7-e90b3264cb38`), role **manager**, shared `PHANTOM_PASSWORD`
+- **Onboarded:** 2026-09-06 at Anak's instruction. NOTE the mechanism differed from
+  every earlier row: outbound 5432/6543 have been BLOCKED at the network layer since
+  the 2026-09-06 machine restart, so this row was written via the Supabase
+  **Management API `/database/query` over 443** (the `db:types` door) — same additive
+  transaction shape, asserts inside a DO block (profiles trigger fired; org_members
+  row_count = 1), verified by re-query in the same call.
+- **Seat:** `racing-Ple` RESERVED, not yet claimed — registered when a session renames
+  itself and its driver self-declares, per seat protocol. Driver speaks Thai.

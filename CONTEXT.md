@@ -1605,6 +1605,139 @@ unweighed, it is distraction with a better name.
 _Provenance_: borrowed (scheduling)
 _Avoid_: ad hoc, incidental, opportunity, scope creep
 
+## Objects, acts, and instruments
+
+Ratified in one sitting, 2026-09-06 ("mint all"), from candidates each earned
+by a dated instance — the origin wounds are in `docs/record/gaps.jsonl`. Two
+recurring wounds produced all of them: status conferred without being earned,
+and something continuous handled by memory instead of structure.
+
+**Objecthood**:
+The state of being a bounded, identifiable, persisting bearer of a **finite
+named property-set**, each property sitting on a maturity ladder. Reliability
+of any unit — agent or not — is the joint maturity of its properties.
+_Provenance_: borrowed (metaphysics — object as property-bearer)
+_Where we depart_: **no essences, no modal properties.** A Karant object is
+nothing deeper than its matured property bundle. "Objects have properties" is
+empty; "these properties at these rungs" is the theory — the finite set is the
+whole value, and an entry claiming Objecthood without naming its set is
+vacuous.
+_Avoid_: entity, thing, resource (each drops the finite-set discipline)
+
+**Agenthood**:
+Objecthood **plus the earned status of acting** — a strict subset. The status
+is conferred by ratification against the standing ladder, never self-declared.
+_Provenance_: coined (over the borrowed root above)
+_Avoid_: agency (imports intent), autonomy (names a capability, not a status)
+
+**Reify / anthropomorphize**:
+The two acts that confer the two states: to reify is to treat a bounded thing
+as a bearer of properties (→ Objecthood); to anthropomorphize is to attribute
+acting-status (→ Agenthood). Each is disciplined by its state's guard — the
+finite property-set for the first, the earned-standing ladder plus
+creator≠verifier for the second.
+_Provenance_: borrowed (ordinary philosophical usage)
+_Where we depart_: **inverted polarity.** Ordinary usage treats both as
+fallacies; here they are neutral operations that can be done well or badly,
+and the ladder is the line. The fallacy is only the undisciplined form —
+vacuity for the first, unearned agency for the second.
+_Avoid_: personify, hypostatize
+
+**Two-axes**:
+Standing (how far trust has been earned: ad-hoc call → chartered task force →
+standing unit → department) and implementation form (workflow → skill → DSL →
+charter) are orthogonal axes of the same unit. Promotion talk must name its
+axis; a claim naming neither is ambiguous by construction.
+_Provenance_: coined
+_Realization_: the standing axis is `docs/record/maturity-ladders.md`; clan is
+parked outside it by ruling (2026-09-06).
+
+**Corner / straight**:
+Two pacing modes under full power: corner spends the effort on precision,
+straight spends it on distance covered. A pacing instruction names which; "go
+fast" alone is not an instruction.
+_Provenance_: borrowed (racing craft)
+_Avoid_: careful vs fast (precision is not slowness)
+
+**Frame / viewpoint**:
+A frame is the constitutive question an analysis is — singular, upstream, and
+when wrong it fails systematically. A viewpoint is one angle within a frame —
+plural, additive, may stay quiet, and fails locally.
+frame:viewpoint :: corner:straight :: strategic:tactical.
+_Provenance_: borrowed (frame semantics / framing theory, loosely)
+_Avoid_: lens (used both ways; say which), perspective
+
+**Wind-tunnel kernel**:
+Verification validates what its model models, and nothing outside it — every
+harness has this ceiling, and an honest report names it. The metacognition
+verifier is the response: adversarial checking lifted one level, at framings
+rather than instances, grounded in a concrete instance and fired by triggers
+rather than run continuously.
+_Provenance_: coined (the tunnel metaphor borrowed from aerodynamics practice)
+_Realization_: the "known holes" section a battery or suite carries, e.g.
+`docs/record/seatworthiness-battery-v1.md`.
+
+**Tool-discovery-rung-condition**:
+No unit climbs to the implementation rung without first realizing what its
+tools can do — preflight is a **gate** before synthesis, never a parallel
+lens. Implementation cannot be acquired without realization of tool
+capabilities.
+_Provenance_: coined (stated by Anak, 2026-09-06)
+
+**Channel-watch**:
+A watched channel is one carrying a standing commitment **paired with a named
+catalogue of reasons-to-act** (message arrived; aged unanswered past N; a
+commitment comes due; silence past the thread's rhythm). No catalogue → no
+watcher, whatever the plumbing does. Scope: our side of every conversation,
+never a person. A watcher's output is attention, never an outbound message.
+_Provenance_: borrowed (ECA — event-condition-action rules, active-database
+tradition: "on event E, if condition C, do action A")
+_Where we depart_: the acting arm is gated — A fires only through the per-send
+gate when it is outbound.
+_Realization_: push (Telegram, seats) and pull (email on a cadence) are
+interchangeable transports; each must report its own granularity. Mechanism
+bounds what a watcher may claim, never what a watcher is.
+_Avoid_: monitoring (implies surveillance of persons), polling (names a
+transport, not the commitment)
+
+**Seatworthiness**:
+Fitness of a seat to be substituted for the reference seat, established by a
+conformance battery: a pass means "no test we ran distinguishes them," dated
+to the battery version — never identity. The observation set is open and
+**grows by casualty**: every recorded death feeds the battery.
+_Provenance_: borrowed (seaworthiness — certified fit to leave harbor; the
+test-passage notion from Liskov substitutability / conformance suites /
+bisimulation)
+_Where we depart_: those traditions certify against a closed specification;
+ours is open and grows from the lifeline ledger.
+_Realization_: `docs/record/seatworthiness-battery-v1.md`.
+_Avoid_: sameness, identity, equivalence-proven
+
+**Constrained-vocabulary bot**:
+An autonomous responder whose generation is bounded by the client's own
+sanctioned word-set — their templates, approved wording — as its constitution:
+classify → select → fill → send, no per-message human. It cannot hallucinate
+a promise the business never approved. Evolution widens the vocabulary
+wholesale (a person approves new templates offline); it never frees
+generation retail.
+_Provenance_: coined (first instance: Golden Onnut, Nordize/karant#141)
+_Avoid_: chatbot (says nothing about the bound), template bot (hides the
+autonomy)
+
+**Execution-spec**:
+A capability — an abstract action-taker, of which MCP tools, CLIs, local
+functions and services are all one category — bound to its currently-champion
+implementation **plus the trial record that justified the binding**.
+Capabilities may overlap for reads; writes route through exactly one binding
+per capability.
+_Provenance_: borrowed (ports and adapters / hexagonal architecture: the
+capability is the port, the implementation the adapter)
+_Where we depart_: **the binding carries its evidence** — an execution-spec
+without its trial record is a preference, not a spec. The protocol-adoption
+map (who speaks MCP, A2A, …) is the extrapolation layer: capability sits above
+what protocols have captured, and the gap predicts where a tool jumps next.
+_Avoid_: tool choice, stack (both hide the swappability and the evidence)
+
 ## Briefs and pages
 
 **Split-surface**:
