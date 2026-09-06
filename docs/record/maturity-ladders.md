@@ -161,3 +161,39 @@ zero). One line each:*
 *Verdict shape confirmed: 4 unchanged/mild · 5 relevant (2 of them the field's
 own essence) · 1 absorbed. A schema change to the theory obliges a checked
 pass over the corpus, never a silent assumption that old entries still hold.*
+
+---
+
+## Instance: the standing-unit ladder (adopted as a v1 starting point, Anak 2026-09-06)
+
+The maturity ladder of an intelligent unit's **organizational standing** — one
+of the **two orthogonal axes** a unit matures on. (Axis B, implementation form:
+ad-hoc workflow → skill → DSL line → chartered. This is Axis A: standing.) Each
+rung is tagged with its **reliability level** — Anak's gauge: standing = how
+much you can trust / lean on the unit's output.
+
+- **Rung 0 — Ad-hoc call.** One agent, one prompt, no charter. Trust is
+  *per-answer*, evidence-bound; nothing is leaned on.
+- **Rung 1 — Chartered task force.** A group chartered ad hoc for one purpose.
+  **Low / provisional trust** — composition announced-first and audited;
+  **sunsets by default**. Proof-to-enter Rung 2: evidence the need *recurs*.
+- **Rung 2 — Standing unit** *(the earned middle)*. Kept alive because the need
+  recurred. **Rising / conditional trust** — still revocable, still watched.
+  Proof-to-enter Rung 3: sustained, proven value (e.g. demo-ops has 2 runs; a
+  **third client** is the institutionalization trigger).
+- **Rung 3 — Department / institution.** Permanent; granted a **"title of
+  honor,"** trusted *by its title*, not by re-audit. **High / lean-on-able**;
+  dissolved only by the sovereign.
+
+**Excluded (station-8 ruling, Anak 2026-09-06):** *clan* has no place in the
+semantic space yet — it names *belonging* ("who is one of us"), not standing
+("how much do I trust its output"). Kept out; the door is left open.
+
+**Reconciles with Agenthood** (`CONTEXT.md`): the charter → registration →
+standing → licenses → liability → dissolution arc maps onto these rungs — this
+ladder is a refinement of the `standing` term, not a rival to it.
+
+**Status:** adopted as a *starting point* — the rung structure is stable enough
+to use; formal `CONTEXT.md` glossary entries for the rung terms (with
+`_Tradition_` from government / org theory) await Anak's fuller station-8 pass.
+Full synthesis + provenance in `docs/record/standing-unit-ladder-2026-0906.md`.
