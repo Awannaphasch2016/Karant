@@ -1,0 +1,3 @@
+{"event":"born","at":"2026-09-05T16:44:56.231Z","beat":1,"note":"first heartbeat written"}
+{"event":"death","bounded_before":"2026-09-06T05:23:41.347Z","last_known_beat":51,"beats_lived":51,"cause":"/tmp wiped on harness restart","note":"exact death moment unknown — the beat log died with /tmp; bounded between beat 51 and rebirth. Detected only because the heartbeat file was missing on the next tick."}
+{"event":"reborn","at":"2026-09-06T05:23:41.347Z","beat":1,"note":"file recreated, counter reset to 1; birthday (calendar age) preserved via hardcoded born date"}
