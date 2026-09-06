@@ -33,6 +33,53 @@ export const paths: OpenApiFragment["paths"] = {
       responses: { "200": R.ok, "400": R.refused, "401": R.unauthorized },
     },
   },
+  "/api/v1/admin/onboard": {
+    post: {
+      summary: "Onboard a person: add through 0040 and DRAFT the welcome email — never send it",
+      description:
+        "Adds by registered email (same machinery and same not_available privacy answer as " +
+        "/admin/members), then returns {subject, body} drafts in en and th plus a `manual` list " +
+        "of what a person must still do. No mail is sent by Karant; sending stays behind the " +
+        "human gate. orgId defaults to the first org the token belongs to.",
+      requestBody: json({
+        type: "object",
+        required: ["email", "role"],
+        properties: {
+          orgId: { type: "string", format: "uuid" },
+          email: { type: "string", format: "email" },
+          role: { type: "string", enum: ["owner", "manager", "senior", "junior"] },
+        },
+      }),
+      responses: {
+        "200": {
+          description: "ok · status · message · email{en,th}{subject,body} · manual[]",
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  ok: { type: "boolean" },
+                  status: { type: "string" },
+                  message: { type: "string" },
+                  email: {
+                    type: "object",
+                    nullable: true,
+                    additionalProperties: {
+                      type: "object",
+                      properties: { subject: { type: "string" }, body: { type: "string" } },
+                    },
+                  },
+                  manual: { type: "array", items: { type: "string" } },
+                },
+              },
+            },
+          },
+        },
+        "400": R.refused,
+        "401": R.unauthorized,
+      },
+    },
+  },
   "/api/v1/admin/members/{userId}/role": {
     post: {
       summary: "Change a member's role — the clearance ladder and last-owner guard are 0003/0004's",
