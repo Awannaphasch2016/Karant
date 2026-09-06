@@ -23,6 +23,18 @@ import type { Ctx } from "@/lib/api/ctx";
 
 export type Result = { ok: boolean; message: string };
 
+/** The six words 0040 answers with, plus "failed" for a transport error. */
+export type AddMemberStatus =
+  | "added"
+  | "already_member"
+  | "not_admin"
+  | "refused_role"
+  | "bad_role"
+  | "not_available"
+  | "failed";
+
+export type AddMemberResult = Result & { status: AddMemberStatus };
+
 export async function changeRole(ctx: Ctx, userId: string, role: string): Promise<Result> {
   const { t, supabase } = ctx;
   if (!["owner", "manager", "senior", "junior"].includes(role)) {
@@ -132,12 +144,13 @@ export async function addMemberByEmail(
   orgId: string,
   email: string,
   role: string,
-): Promise<Result> {
+): Promise<AddMemberResult> {
   const { t } = ctx;
   const address = email.trim();
 
   const { data, error } = await supabaseRpcAddMember(ctx, orgId, address, role);
-  if (error) return { ok: false, message: t("members.add.failed", { error: error.message }) };
+  if (error)
+    return { ok: false, status: "failed", message: t("members.add.failed", { error: error.message }) };
 
   const status = (data as { status: string }[] | null)?.[0]?.status ?? "not_available";
   const roleKey = `roles.${role}`;
@@ -146,17 +159,21 @@ export async function addMemberByEmail(
     case "added":
       ctx.revalidate("/admin/members");
       ctx.revalidate("/admin");
-      return { ok: true, message: t("members.add.added", { email: address, role: t(roleKey) }) };
+      return {
+        ok: true,
+        status,
+        message: t("members.add.added", { email: address, role: t(roleKey) }),
+      };
     case "already_member":
-      return { ok: false, message: t("members.add.alreadyMember", { email: address }) };
+      return { ok: false, status, message: t("members.add.alreadyMember", { email: address }) };
     case "not_admin":
-      return { ok: false, message: t("members.add.notAdmin") };
+      return { ok: false, status, message: t("members.add.notAdmin") };
     case "refused_role":
-      return { ok: false, message: t("members.add.refusedRole") };
+      return { ok: false, status, message: t("members.add.refusedRole") };
     case "bad_role":
-      return { ok: false, message: t("members.add.badRole") };
+      return { ok: false, status, message: t("members.add.badRole") };
     default:
-      return { ok: false, message: t("members.add.notAvailable") };
+      return { ok: false, status: "not_available", message: t("members.add.notAvailable") };
   }
 }
 

@@ -736,6 +736,18 @@
       "failed": "Could not add that person: {error}",
       "inviteFirst": "They need a Karant account first. Invite them from the Supabase dashboard (Authentication → Users → Invite) and have them confirm the email, then add them here."
     },
+    "onboard": {
+      "email": {
+        "subject": "Welcome to {org} on Karant",
+        "body": "Hello,\n\nYou have been added to {org} on Karant as {role}. Sign in with this address ({email}) to see the projects assigned to you.\n\nIf you were not expecting this, reply to the person who sent you this email.\n"
+      },
+      "manual": {
+        "sendEmail": "Send the drafted welcome email yourself — Karant drafted it and did not send it.",
+        "assignProjects": "Assign them to projects on the admin screen; membership alone shows no project.",
+        "inviteFirst": "A person must act first: invite them from the Supabase dashboard (Authentication → Users → Invite), have them confirm the email, then run this again."
+      },
+      "orgFallback": "your organisation"
+    },
     "requests": {
       "heading": "Requests to join",
       "none": "No one is waiting.",
