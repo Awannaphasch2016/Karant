@@ -30,3 +30,16 @@ delivery failure or vice versa — say which was observed.
 **Honesty:** a checked-empty inbox is "checked, nothing new", never "nothing
 happened". Name the granularity (this sweep sees email only; seat/LINE
 activity is invisible to it).
+
+## Channel catalogue — LINE (added 2026-09-07, channel-watch doctrine)
+
+Karant's LINE OA (@542sasep, "Karant") is a PUSH-ONLY-observable channel: the
+Messaging API has no read/poll endpoint, so without the deployed webhook the
+machinery is blind to it — say so in every sweep (granularity line). Once the
+webhook (src/lib/line, worktree commit 2860427) is deployed and its URL set in
+the LINE console, the reason-to-act catalogue is: follow → record userId→person;
+message → funnel/attention surface, same weight as an email reply; message aged
+unanswered → nudge OUR side; unfollow → record; webhook-silence + missing
+liveness → channel-dead alarm (a dead webhook must never look like a quiet
+audience). Until then: LINE state is human-eyes-only in OA Manager, and the
+greeting message confesses the latency to newcomers.
