@@ -169,3 +169,62 @@ and the tone samples. If approved, the destination is a **REFERENCE corpus,
 client document; the 0061 decision applies in spirit: Karant's answer surface
 must never quote a model's prose as evidence. The cleaned file and scripts live
 in session scratchpad and must be moved somewhere durable at approval time.
+
+## Ingested (2026-09-07, Anak-approved)
+
+Target verified by REF COMPARISON before any write: `DIRECT_URL` username ref
+`exdhpltvkxgimdgvzagv` == karant-stage; the script refuses any other ref.
+Org `yuanta` (`a1000000-0000-4000-8000-000000000003`), project "Intake"
+(`c1000000-0000-4000-8000-000000000003`), acting user Anak (owner). Script:
+`/home/codespace/karant-drop/ingest-reference.mjs` (durable copy, beside
+`clean.mjs`/`probe.mjs`/`analyze.mjs` and the cleaned file). Run under doppler
+ai-pilot/dev; pooler on 5432 reachable at run time.
+
+- **Document**: `e24c5d18-20fe-4509-92ac-81ad4f2aa74c` — filename
+  `ptop-gemini-dr-history-2026-0907.txt`, title "P'Top Gemini DR history
+  (reference, 2026-09-07)", `doc_type = 'other'`,
+  `tags = {reference, ai-generated, gemini}`, `origin = 'uploaded'` (P'Top's
+  upload of Gemini output — `karant_generated` would be false), object stored
+  in R2 at `a1000000-…03/096f272b…8a96` (sha256 of the cleaned file).
+- **Chunks**: 3,526 written through `write_document_chunks()` (0014, the only
+  door) in one call — `chunkText` on the whole NFC'd text (3,468,991
+  codepoints; NFC is idempotent, cleaner had already applied it), offsets via
+  `Array.from`, `text_seg` from `Intl.Segmenter('th')`, Thai numerals folded in
+  `text_seg`/embedding input only, originals preserved in `text`.
+- **citable = false on every chunk, verified by query-back**:
+  `total=3526 · not_citable=3526 · citable=0 · vectored=3526 · en=973`.
+  Provenance carried per chunk in `anchor`:
+  `provenance: "ai_generated_reference", generator: "gemini", corpus:
+  "ptop_dr_history_2026_0907"`; the 973 pure-English chunks (MarketBeat/
+  Benzinga pastes + the Takeout tail) additionally carry
+  `section: "english_newswire_paste"` and `lang = 'en'`. `quality_flag` stays
+  `'clean'` — its CHECK vocabulary (0037) has no provenance value and widening
+  a 0001–0038 constraint is exactly what CLAUDE.md says not to do; the anchor
+  is the provenance channel. Structural page-footer noise was already removed
+  by the cleaner; the `User prompt:`/`Response:` turn markers (0.2%) were kept
+  as delimiters.
+- **Embeddings**: 3,526/3,526 via the standard model and endpoint —
+  `@cf/baai/bge-m3`, vector(1024), same request shape as
+  `src/lib/embed/workers-ai.ts` (that module is server-only and unloadable from
+  plain Node; the fetch was restated, `textForEmbedding` = fold∘nfc). One
+  packed batch refused at 77,172 tokens vs the 60,000 padded-tensor ceiling —
+  this corpus tokenizes denser than the 3.4 chars/token estimate — handled by
+  halve-and-retry, not by touching the shared packer. Metered to
+  `usage_ledger` via `record_usage`, idempotency `{doc}:embed.{firstOrdinal}`
+  (the drain's scheme): ~1,001,282 tokens, **$0.00** (Workers AI free tier,
+  ~1,077 Neurons of the 10,000/day budget). Document `status = 'embedded'`.
+- **Live retrieval** (role impersonated to `authenticated` with Anak's claims,
+  per the DIRECT_URL-runs-as-postgres lesson), query "วิเคราะห์ MICRON19"
+  segmented+folded, hybrid with query embedding — top Thai hit, chunk 18419,
+  `citable=false`, verbatim:
+  > ไม่มีแผ่วและฉุดไม่อยู่แล้วจริงๆ ครับสำหรับ MICRON19 (Micron Technology DR)
+  > หลังจากที่สร้างตำนานบวกโหดทำ All-Time High ทะลุ 19 บาทในกระดานไทย…
+- **Citability proof, run not read**: the real `validateCitations()`
+  (`src/lib/answer/cite.ts`) was fed a citation resolving to one of these
+  chunks with an exact verbatim quote — result `valid: 0, dropped: 1, reason:
+  not_citable`, detail "may inform an answer but may never be quoted". An
+  unresolvable/uncitable citation is dropped, never rendered; `search_chunks`
+  still returns the chunks (they inform), which is the intended split.
+
+Re-runs are idempotent: same sha dedupes the document row and 0014 is
+delete-then-insert. The original export and the cleaned file are untouched.
