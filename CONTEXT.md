@@ -1725,9 +1725,17 @@ _Avoid_: chatbot (says nothing about the bound), template bot (hides the
 autonomy)
 
 **Prototype-oracle-production arc**:
-The delivery arc for external systems, in two acts with a hinge. Act 1: the
-simple prototype optimized for time-to-wow — works right away, fragilities
-tolerated, earns standing. The hinge: the prototype's capabilities are
+The delivery arc for external systems: a prologue, two acts, and a hinge.
+Act 0 (the twin run): we implement and RUN the prototype ourselves first —
+our substrate, our clock — so the build→run→works loop closes in-house at
+machine speed before any user enters the critical path. Weak form: their
+code with mocks at every credentialed edge (fast, free, but mocked edges are
+where fragility lives). Strong form: a true end-to-end run on OUR OWN
+credentials from the test stable, so the user's first run proves only their
+configuration, never the system. Act 0 shrinks the user's run from
+verification to confirmation; it never retires it — the tunnel validates
+what the tunnel models. Act 1: the simple prototype optimized for
+time-to-wow — works right away, fragilities tolerated, earns standing. The hinge: the prototype's capabilities are
 CAPTURED in a form that survives re-implementation (line spec, typed
 decisions, fixtures, walks) — at which point the prototype becomes the
 ORACLE, and preserved capability is the SIGNAL that optimization may begin.
