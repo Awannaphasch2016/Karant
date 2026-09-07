@@ -1724,6 +1724,26 @@ _Provenance_: coined (first instance: Golden Onnut, Nordize/karant#141)
 _Avoid_: chatbot (says nothing about the bound), template bot (hides the
 autonomy)
 
+**Prototype-oracle-production arc**:
+The delivery arc for external systems, in two acts with a hinge. Act 1: the
+simple prototype optimized for time-to-wow — works right away, fragilities
+tolerated, earns standing. The hinge: the prototype's capabilities are
+CAPTURED in a form that survives re-implementation (line spec, typed
+decisions, fixtures, walks) — at which point the prototype becomes the
+ORACLE, and preserved capability is the SIGNAL that optimization may begin.
+Act 2: optimize toward scalable/portable production, swapping bindings freely,
+each swap judged against the oracle, landing on seatworthy substrate.
+_Provenance_: coined (Anak, 2026-09-07); ratified same day
+_Tradition_: make-it-work/make-it-right/make-it-fast; the strangler-fig
+migration; the refactor rule (no shape change without an oracle)
+_Where we depart_: the middle step is not "clean it up" but "capture it
+testably" — and the capture must be canaried against the prototype itself
+before it may judge a rewrite (the wind-tunnel limit: a capability the map
+missed is a capability the optimization silently drops)
+_Realization_: Andres's speed_to_lead — Act 1 is his running system; the
+hinge is docs/record/speed-to-lead-mapping-2026-0907.md
+_Avoid_: MVP-then-rewrite (hides the hinge), refactor (code-scale only)
+
 **Execution-spec**:
 A capability — an abstract action-taker, of which MCP tools, CLIs, local
 functions and services are all one category — bound to its currently-champion
