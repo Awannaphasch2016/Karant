@@ -1,4 +1,5 @@
 import * as factory from "./factory";
+import * as line from "./line";
 import { V2_OPENAPI } from "@/lib/factory/v2-openapi";
 import * as admin from "./admin";
 import * as mcp from "./mcp";
@@ -27,7 +28,7 @@ export type OpenApiPaths = Record<string, unknown>;
 export type OpenApiFragment = { paths: OpenApiPaths };
 
 /** Per-feature fragments. Add yours here; keep the list alphabetical. */
-const FRAGMENTS: OpenApiFragment[] = [admin, ask, factory, mcp, org, projects, runs];
+const FRAGMENTS: OpenApiFragment[] = [admin, ask, factory, line, mcp, org, projects, runs];
 
 function mergePaths(sources: OpenApiFragment[]): OpenApiPaths {
   const out: OpenApiPaths = {};
