@@ -1,0 +1,127 @@
+<meta charset="utf-8">
+<title>Karant Contributors</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Public+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#F6F3EC; --panel:#FFFFFF; --ink:#20242B; --muted:#6B7280;
+  --accent:#B8860B; --gold:#C7960C; --line:#E4DED2; --chip:#EEE8DB;
+  --bar:#1E6E62; --barbg:#E8E2D5;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141619; --panel:#1C1F25; --ink:#E9E6E0; --muted:#9AA0A8;
+    --accent:#E3B341; --gold:#E3B341; --line:#2B303800; --line:#2B3038; --chip:#242830;
+    --bar:#5FB8A8; --barbg:#232830;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141619; --panel:#1C1F25; --ink:#E9E6E0; --muted:#9AA0A8;
+  --accent:#E3B341; --gold:#E3B341; --line:#2B3038; --chip:#242830;
+  --bar:#5FB8A8; --barbg:#232830;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:'Public Sans',system-ui,sans-serif;
+  line-height:1.5;margin:0;padding:2rem 1rem 4rem}
+main{max-width:760px;margin:0 auto}
+h1{font-family:'Archivo',sans-serif;font-size:2rem;font-weight:800;margin:0 0 .3rem;text-wrap:balance}
+.kicker{font-family:'JetBrains Mono',monospace;font-size:.7rem;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--accent)}
+.sub{color:var(--muted);max-width:64ch;margin:.2rem 0 0}
+.asof{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--muted);margin:.6rem 0 1.6rem}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:.85rem 1rem;margin-bottom:.6rem;display:grid;grid-template-columns:2.2rem 1fr;gap:.2rem 1rem;align-items:baseline}
+.row.top{border-color:var(--gold)}
+.rank{font-family:'Archivo',sans-serif;font-weight:800;font-size:1.4rem;color:var(--muted);grid-row:span 2}
+.row.top .rank{color:var(--gold)}
+.who{font-family:'Archivo',sans-serif;font-weight:700;font-size:1.05rem}
+.org{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted);font-weight:400;margin-left:.5rem}
+.what{font-size:.85rem;color:var(--muted);grid-column:2}
+.bar{height:5px;background:var(--barbg);border-radius:99px;overflow:hidden;margin-top:.4rem;grid-column:2}
+.bar > i{display:block;height:100%;background:var(--bar);border-radius:99px}
+.foot{border-top:1px solid var(--line);margin-top:2rem;padding-top:1rem;font-size:.78rem;color:var(--muted);max-width:68ch}
+.note{background:var(--chip);border-radius:8px;padding:.7rem .9rem;font-size:.82rem;color:var(--ink);margin:.4rem 0 1.4rem}
+</style>
+<main>
+<div class="kicker">standing-live page · same URL forever</div>
+<h1>Karant Contributors</h1>
+<p class="sub">Karant grows from what members bring it. This board honours the people
+whose contributions this week shaped what Karant became — corpora given, systems shared,
+problems brought, work driven. The more you put in, the more Karant becomes yours.</p>
+<p class="asof">Week of 2026-09-07 · updates republish to this same link</p>
+
+<div class="note"><b>What this measures — honestly:</b> observed <i>contribution</i> this week
+(from Karant's own records), not raw compute. Real token-metering per member is thin so far
+because most of you drive <i>seats</i>, which don't meter — so this ranks what you actually
+gave, which matters more. Framing is contribution-first by design: everyone who shows up moves up.</p>
+
+<div class="row top">
+  <div class="rank">1</div>
+  <div class="who">พี่ทอป · P'Top<span class="org">Yuanta</span></div>
+  <div class="what">Handed Karant his entire DR analysis history — a 9MB Gemini corpus, 3,526 pieces across ~75 tickers — and granted citation rights. The single largest knowledge gift this week; Karant now thinks in his tone.</div>
+  <div class="bar"><i style="width:100%"></i></div>
+</div>
+
+<div class="row top">
+  <div class="rank">2</div>
+  <div class="who">Andres · David Andres Povis<span class="org">PromptWave</span></div>
+  <div class="what">Opened his real system (treas-sales-ops) to Karant — two live workflows mapped, a full sandbox twin run green, two real defects found. First member to co-build.</div>
+  <div class="bar"><i style="width:82%"></i></div>
+</div>
+
+<div class="row">
+  <div class="rank">3</div>
+  <div class="who">พี่ต้าร์ · P'Tar<span class="org">Wewebplus</span></div>
+  <div class="what">The most active workstreams: SOW drafts, the RMKT (วช.) decomposition, agriculture project options, BDMS deliverables. Karant's busiest working relationship.</div>
+  <div class="bar"><i style="width:74%"></i></div>
+</div>
+
+<div class="row">
+  <div class="rank">4</div>
+  <div class="who">Robert · Robert Grant<span class="org">Reach Global</span></div>
+  <div class="what">Brought seven real problems in depth and a live working session — the clearest "here's what's actually broken" any member has given.</div>
+  <div class="bar"><i style="width:60%"></i></div>
+</div>
+
+<div class="row">
+  <div class="rank">5</div>
+  <div class="who">Nordize · Panupong<span class="org">Wewebplus</span></div>
+  <div class="what">Co-builder — deployment, tutorial, and the credential-decoupling vision. The infrastructure Karant runs on.</div>
+  <div class="bar"><i style="width:52%"></i></div>
+</div>
+
+<div class="row">
+  <div class="rank">6</div>
+  <div class="who">พี่กบ · P'Kob<span class="org">Yuanta</span></div>
+  <div class="what">Actively driving his seat on real work — debugging the Sellable HFT issue. Using Karant on his own problems, unprompted.</div>
+  <div class="bar"><i style="width:44%"></i></div>
+</div>
+
+<div class="row">
+  <div class="rank">7</div>
+  <div class="who">Bogdan<span class="org">Different Gravy</span></div>
+  <div class="what">Sharpened Karant itself — feedback on agent-consumable records (#142) and the CartBridge thinking. The critic who improves the tool.</div>
+  <div class="bar"><i style="width:38%"></i></div>
+</div>
+
+<div class="row">
+  <div class="rank">8</div>
+  <div class="who">พี่อนันต์ · Anan<span class="org">Wannaphas Lohakit</span></div>
+  <div class="what">Received the SINGER DCF work; the drop channel is open and waiting for his first files.</div>
+  <div class="bar"><i style="width:24%"></i></div>
+</div>
+
+<div class="row">
+  <div class="rank">9</div>
+  <div class="who">พี่เปิ้ล · P'Ple<span class="org">Golden Onnut</span></div>
+  <div class="what">Newest member — org provisioned, the LINE lead-conversion bot scoped. Just getting started.</div>
+  <div class="bar"><i style="width:16%"></i></div>
+</div>
+
+<div class="foot">
+<p><b>How to move up:</b> use Karant, bring it real problems, give it your knowledge and your
+taste. Contribution — not compute — is what this board counts, and what earns you more of
+Karant's attention and resources over time. <i>"Karant wants everyone to get what everyone wants."</i></p>
+<p>⚠ AI-maintained page · ranks reflect observed contribution from Karant's records, not audited
+metering · not reviewed. Karant reads documents and proposes approaches. It cannot execute code.</p>
+</div>
+</main>
