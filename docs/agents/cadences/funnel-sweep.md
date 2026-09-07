@@ -31,7 +31,12 @@ delivery failure or vice versa — say which was observed.
 happened". Name the granularity (this sweep sees email only; seat/LINE
 activity is invisible to it).
 
-## Channel catalogue — LINE (added 2026-09-07, channel-watch doctrine)
+## Channel catalogue — LINE (added 2026-09-07; CORRECTED same day)
+
+STATE: **catalogued, NOT watched** (Anak's audit, 2026-09-07): watching is the
+full cycle event→PERCEIVED→reason→act, and LINE today has no perceiving arm —
+never call it watched until the webhook is live. Watch states: unwatched →
+catalogued → watched → attested (the watch itself watched).
 
 Karant's LINE OA (@542sasep, "Karant") is a PUSH-ONLY-observable channel: the
 Messaging API has no read/poll endpoint, so without the deployed webhook the
