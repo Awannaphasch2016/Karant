@@ -613,6 +613,10 @@ npm run chain-walk-checks       # the walk's decision, PURE — no database, no 
 npm run chain-plan-checks       # station 0's arithmetic, PURE
 npm run chain-obligation-checks # station 0's paid half — verbatim quotes or refusal
 npm run rework-checks           # 0071/0072, BEHAVIOURAL and rolled back — who may set the ceiling
+npm run line-checks             # the LINE channel, PURE + STUBBED: known-vector signature HMAC
+                       #   (canaried by tampering one byte), event parsing, env-absent refusal
+                       #   REPORTED not thrown, request shape against a stubbed fetch. Phase 1
+                       #   sends NOTHING — the webhook route imports no send function
 node tools/build-flow-doc.mjs docs/diagrams/karant-flow.src.html
 ```
 
