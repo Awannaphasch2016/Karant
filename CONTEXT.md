@@ -1171,6 +1171,17 @@ abstraction itself (instances → terms → laws — this file's whole practice)
 _Avoid_: levels (no promotion discipline implied), tech-debt framing (the
 lower rungs are not debt — text is the CORRECT rung for a still-moving
 workflow)
+_Amendment (floor-raising + climb-ratio, ratified 2026-09-08)_: a rung may
+become the FLOOR for new instances of a kind only when the climb to it is
+MACHINERY (a paved road — template, module, platform layer) AND each new
+instance passes a sameness-with-Delta check against the proven class; class
+precedent alone never raises a floor — that is the unearned climb
+institutionalized. Every climb records its ratio (`earned_by`): the
+characteristics in the causal path of the passed checks — ratio decidendi,
+not obiter; each recorded as an evidence requirement ("demonstrate X under
+Y"), never a surface trait, so the profile stays a test rather than a
+costume. An inherited-floor fall-through means the class profile named wrong
+or missing axes, and the casualty feeds back into it.
 
 ## Getting work in
 
@@ -1464,7 +1475,12 @@ vocabulary, not a log line: recording a new kind of occurrence widens a closed
 set, which is a decision rather than an append.
 _Provenance_: borrowed (CloudEvents)
 _Realization_: a `run_events` row, `type` a closed ten-value `CHECK`. Merely
-current — events stored elsewhere would still be events.
+current — events stored elsewhere would still be events. Since 2026-09-08
+also the shared cross-channel event log: `docs/record/events.jsonl`, written
+only by `scripts/event.mjs` — every touchpoint adapter's terminal append,
+`{at, channel, actor, kind, payload, trust}`, kinds a closed set widened only
+by decision (this entry's own budget rule, honored). The departure below
+still holds there: no subscriptions — readers fold the log.
 _Avoid_: occurrence, message, log entry
 _Tradition_: **event-driven thinking, conceptually** — a past-tense fact is the
 unit the system is organised around, and what reacts is decoupled from what
@@ -1642,6 +1658,85 @@ fallacies; here they are neutral operations that can be done well or badly,
 and the ladder is the line. The fallacy is only the undisciplined form —
 vacuity for the first, unearned agency for the second.
 _Avoid_: personify, hypostatize
+
+**Affordance**:
+What an object offers a specific agent under a specific environment —
+interactability as a property of the object–agent–environment RELATION, never
+of the object alone. The record discipline: write "X affords A to P under E,"
+never "X is accessible/shared/open."
+_Provenance_: borrowed (Gibson 1979, ecological psychology: "The affordances
+of the environment are what it offers the animal… It refers to both the
+environment and the animal in a way that no existing term does. It implies the
+complementarity of the animal and the environment." Objective relational
+facts — Gibson's own insistence against "subjective").
+_Where we depart_: the ENVIRONMENT is an explicit third relatum — org policy,
+platform sandbox, egress proxy — because our failures live there: a Drive
+folder with shared=true afforded nothing to Jo under Wewebplus's
+internal-only Workspace policy (2026-09-08); hc-ping.com reachable from the
+codespace, blocked from the cloud sandbox the same day. Position: the
+OBJECT-SIDE DUAL of **Authorizer** — capability computed at the point of use,
+never stored, on either side of the relation.
+_Realization_: the Drive casualty and its reroutes (`docs/record/
+subscriptions.jsonl` 2026-09-08); channel-viability-per-org; every RLS row
+(visible-to-whom is the relation's output, computed per query).
+_Avoid_: accessible / shared / open as object properties (bits we set, not
+the relation's output); perceived affordance (Norman's — what an agent can
+SEE it affords; a UI concern, not this entry).
+
+**Identity**:
+The what-it-is of a principal — completing **Authorizer**'s declared
+what-it-is / what-it-can-do split, whose second half was minted first. An
+identity exists only through BINDINGS — **declaration** (asserted socially:
+a seat claim, a casting row), **authentication** (exercised cryptographically:
+a login, a signed initData), **attribution** (what a record writes:
+`decided_by`, a commit author) — each at its own trust grade and layer, and a
+claim about "who" is incomplete without naming which binding carries it.
+_Provenance_: borrowed (identity and access management tradition; the
+binding/trust-grade framing follows its credential vocabulary).
+_Where we depart_: **declaration is a first-class binding by design**, not a
+defect awaiting elimination — "declared, never authenticated" (seat-casting)
+is a stated trust grade, honest as long as it is named. The multi-user climb,
+precisely: promote declared identity one rung down the stack so the name the
+DATABASE writes is the name the conversation already knows — today five real
+humans act through one authenticated principal, so attribution records one
+UUID regardless of who acted (the layers do not join; linking them is
+post-hoc correlation, not attribution).
+_Realization_: the Layer-4 flows — signup → `auth.users` (authentication);
+seat claim → `docs/record/seat-identity.jsonl` hash chain (declaration,
+tamper-evident); act → `auth.uid()`/`decided_by`/commit author (attribution,
+single-principal today); Telegram `chat_id` bindings (`authenticated:telegram`
+— a RENTED binding, see **Capability rent**); the `trust` field every event
+in `docs/record/events.jsonl` carries.
+_Avoid_: user (names an authenticated account only), account (one binding,
+not the identity), "the same person" without naming the binding — and NOT the
+equivalence sense of the word ("A is identical to B"), which stays avoided
+per **Seatworthiness**; this entry is who-a-principal-is, never
+sameness-proven.
+
+**Capability rent**:
+Acquiring a capability by riding an ecosystem that already possesses it,
+paying in dependence rather than construction — every capability has a
+friction price per ecosystem, and the implementation decision is a price
+comparison, not a build plan. Two disciplines make rent safe: OWN THE MAPPING
+(the join between the landlord's identifiers and ours lives in our store, so
+the landlord is swappable), and LABEL THE TRUST GRADE (a rented binding is
+`authenticated:telegram`, never bare "authenticated").
+_Provenance_: borrowed (Coase 1937 — the make-or-buy boundary priced by
+transaction cost; the rent metaphor coined here for its honest connotations:
+rented capability can be repriced or evicted).
+_Where we depart_: the market is platform ecosystems and payment is
+dependence — the failure mode is per-LANDLORD (API change, policy, ban),
+which stacks on the per-ORG failures **Affordance** names. Relation to
+**Capability** (the business entry): that names WHAT must be done; rent
+prices WHERE its implementation lives. Relation to the maturity ladder's
+floor-raising: rent is inheriting an external landlord's paved floor — class
+evidence someone else collected, which is exactly why the trust label is owed.
+_Realization_: Telegram-first (chat_id binding + file intake riding personal
+phones past org Workspace policy — proven by Jo's channel-live, 2026-09-08);
+LINE/LIFF as the swappable landlord for the same primitives; healthchecks.io
+as the rented dead-man switch.
+_Avoid_: free (rent is paid in dependence), integration (plumbing, not
+economics), buy-vs-build (rent is the third thing — revocable, repriceable).
 
 **Two-axes**:
 Standing (how far trust has been earned: ad-hoc call → chartered task force →
