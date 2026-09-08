@@ -2239,5 +2239,35 @@
       "failed": "Failed",
       "abandoned": "Abandoned"
     }
+  },
+  "notify": {
+    "blockerCleared": "Your blocker cleared: {name} is ready for you again — {reason}. Open it: {href}",
+    "queueChanged": "New item waiting on you: {name} — {reason}. Open it: {href}",
+    "comment": "{commenter} left you a note on {name}. Open it: {href}",
+    "error": {
+      "answerFailed": "Could not record your answer: {error}",
+      "answerNotApplied": "Your answer was not applied — the escalation may already be answered, or is not yours to answer."
+    }
+  },
+  "tutorial": {
+    "title": "How to get in — from a link to a working seat",
+    "intro": "Nobody will ever send you a password. You create your own account, ask to join your organisation, and a person there lets you in. This page walks every step.",
+    "step1Title": "1 · The warning page (first visit only)",
+    "step1Body": "If the link was a development address, GitHub shows a warning page first. Press Continue — you will see it once.",
+    "step2Title": "2 · Create your account",
+    "step2Body": "Open Sign up. Enter your work email and choose your own password — the meter tells you when it is strong enough. Press Create account.",
+    "step3Title": "3 · Confirm your email",
+    "step3Body": "A confirmation email arrives in your inbox. Click the link in it — that proves the address is yours and signs you in.",
+    "step4Title": "4 · Two doors",
+    "step4Body": "You now see a choice: create a new organisation (you become its owner), or join one that already exists. To work with your team, choose join.",
+    "step5Title": "5 · Ask to join by name",
+    "step5Body": "Type your organisation's short name — the person who invited you tells you what it is. There is no list to pick from, on purpose: one deployment serves many companies, and a directory would expose them to each other. Add a note for the approver if you like, then send.",
+    "step6Title": "6 · Wait for a person",
+    "step6Body": "Your request goes to the organisation's admins. You will see nothing of the organisation until one of them approves you — and if the name was mistyped, this page looks exactly the same. That silence is deliberate: the page refuses to reveal which organisations exist.",
+    "step7Title": "7 · You are in",
+    "step7Body": "Once approved, sign in again if asked — your organisation's workspace is there: its projects, its documents, and Ask. What you can see is decided by the role they gave you, enforced by the database itself.",
+    "noCredential": "The rule behind all of this: credentials are never shared. Your password is yours alone; access is granted by a person, per organisation, and can be revoked the same way.",
+    "cta": "Start — create your account",
+    "haveAccount": "Already have an account? Sign in"
   }
 }

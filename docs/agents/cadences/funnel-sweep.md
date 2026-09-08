@@ -48,3 +48,14 @@ unanswered → nudge OUR side; unfollow → record; webhook-silence + missing
 liveness → channel-dead alarm (a dead webhook must never look like a quiet
 audience). Until then: LINE state is human-eyes-only in OA Manager, and the
 greeting message confesses the latency to newcomers.
+
+## Drive drop-folder sweep — P'Jo (added 2026-09-08)
+
+Folder `15zB5YIaNU6EdsvF-GFnNp8Inx-7_WAz2` ("P'Jo — drop files here", under
+"Karant — wewebplus", Anak's Drive; Jo has writer). Each sweep: list the
+folder via Drive MCP; any file not yet in the ingest record is pulled and
+ingested into Jo's wewebplus project (create the project first if absent).
+Provenance on every chunk: arrived via Drive, uploader = folder-access, not
+authenticated identity. POLLED — this is a sweep obligation, not a webhook;
+if no session sweeps, nothing moves, and the honest watch-state is
+"catalogued". First sweep is owed the moment Jo drops his first file.

@@ -124,7 +124,7 @@ export async function middleware(request: NextRequest) {
   refuses to render the form without a user, and `updateUser` refuses without a
   session — neither of which is this list's job.
 */
-const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/forgot-password", "/reset-password"] as const;
+const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/forgot-password", "/reset-password", "/tutorial"] as const;
 
 export const config = {
   matcher: [
