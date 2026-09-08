@@ -1283,6 +1283,23 @@ by the `scenario-test` skill.
 A shared shape across several gaps (e.g. "transitions have no custodian") —
 naming the region is a sharper finding than listing its instances. Same home.
 
+
+**Finest-truthful-grain**:
+A record is written at the finest grain the evidence supports — coarser
+discards truth the evidence already paid for; finer fabricates precision the
+evidence does not hold. Status words obey it the same way: a grade is claimed
+at exactly the level something proved ("passed battery v1, dated", never
+"seatworthy"; "delivered-to-attention", never "acknowledged").
+_Provenance_: coined; ratified for capture by Anak 2026-09-07. The pragmatics
+behind it is Grice — the maxim of Quantity bounded by the maxim of Quality.
+_Realization_: the three AI-draft banners (chosen by a fact about the run,
+never shared); sent / delivered-to-attention / acknowledged; the labeled-
+provenance ruling on P'Top's corpus; process-death vs box-death in the
+heartbeat lifeline; `authenticated:telegram` as a trust grade in
+`docs/record/events.jsonl`.
+_Avoid_: precision (names only the too-fine failure), granularity / detail
+level (neither implies the truth bound)
+
 ## Branches
 
 **Lineage**:
@@ -1423,6 +1440,26 @@ every session, when invoked by name, when searched, or once by link. A
 passage on a costlier shelf than its type needs is the waste the age test
 exists to find.
 _Avoid_: folder, location, storage
+
+**Mortality rung**:
+Where STATE lives, placed by how it dies: each rung is a storage stratum with
+a known death (a /tmp wipe, a session end, a box loss survived only by a push,
+a managed service), and the placement law — **a datum's rung must outlive
+every promise made about it** (mortality-alignment). The time facet: claims
+themselves carry VALID-TIME distinct from record-time, and expiry TRANSMUTES
+(a nudge becomes an escalation) or erases — an artifact fired outside its
+window is a temporal over-claim.
+_Provenance_: coined 2026-09-06/08 from lived deaths (the heartbeat file wiped
+with /tmp; a standing page's only data inline on a mortal rung; a day of
+commits unpushed on one box). The time facet borrows bitemporality (temporal
+databases: valid time vs record time). The state-axis sibling of the **Age
+test**/**Shelf** writing axis.
+_Realization_: the working ladder: /tmp < session < agent memory dir < local
+git < pushed git / artifact < managed DB under RLS. The meditations.jsonl
+rescue; the events log's trust grades; valid-until on reminders and watches.
+Dated records name this "storage-rung"; they stay as written.
+_Avoid_: storage (Shelf's avoided word — that is the writing axis), durability
+(names only the good end), backup (a copy, not a placement law)
 
 **Override**:
 A deliberate act against an agreed rule, made legal by its record. Four
@@ -1573,6 +1610,27 @@ design needs.
 _Provenance_: borrowed (psychology, instrumental sense)
 _Avoid_: trick, hack, prompt engineering (each frames the lever as manipulation
 rather than as design), nudge
+
+**Inert knowledge**:
+Knowledge held but not active in the mode where it is needed — a principle
+formed in conceptual mode does not fire in execution mode without an explicit
+cross-mode trigger, and the fix is always a MECHANISM in the firing path,
+never restatement of the doctrine.
+_Provenance_: borrowed (Whitehead 1929: "inert ideas — ideas that are merely
+received into the mind without being utilised, or tested, or thrown into fresh
+combinations"); the mode-scoping reading via state-dependent memory (Godden &
+Baddeley 1975) and dual-process framing.
+_Where we depart_: substrate — no fatigue and no arousal; the mode boundary
+here is loaded-context and task framing, so the cross-mode trigger is
+BUILDABLE. That is also the telos: each converted item leaves the class, so
+the concept is a scaffold aiming at its own progressive obsolescence.
+_Realization_: the valid-time check answering the BDMS reminder class; the
+event writer's refusals; the kernel-pull rule (a per-incuriam class) awaiting
+its pull-the-sources mechanism. Origin specimens: LINE-"watched", the /tmp
+standing pages, the same-afternoon ask-stacking.
+_Avoid_: bare "mode-bound" (collides with the graph-sense **Mode**),
+forgetting (it is loaded, not lost), knowing-doing gap (names the gap, not
+the mechanism that closes it)
 
 **Stance**:
 Whether a piece of writing disposes its reader to *read* it or to *act* on it —
@@ -1794,6 +1852,12 @@ interchangeable transports; each must report its own granularity. Mechanism
 bounds what a watcher may claim, never what a watcher is.
 _Avoid_: monitoring (implies surveillance of persons), polling (names a
 transport, not the commitment)
+_Amendment (watch-state rungs, ratified 2026-09-08)_: watch claims sit on a
+ladder — unwatched → catalogued (reasons named, no perceiving arm) → watched
+(a live arm at stated granularity) → attested (the watching itself proven by
+canary or kill-test) — and a claim above its proven rung is the over-claiming-
+word failure ("watched" for a catalogued channel is the founding instance).
+This is **Finest-truthful-grain** applied to watch claims.
 
 **Seatworthiness**:
 Fitness of a seat to be substituted for the reference seat, established by a

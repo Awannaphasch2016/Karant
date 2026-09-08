@@ -172,6 +172,12 @@ saying what it IS. Markers after.
   `analogy-register.md` and not only in the entry
 - **spread** — the new word appears in no other entry's `_Avoid_` list, and its
   own `_Avoid_` names the words it displaces
+- **claim** — the name claims no more than the thing has PROVEN: test each
+  word of the term against the thing's evidenced rungs ("standing-LIVE" for a
+  manually-republished page and "watched" for a catalogued channel are the
+  canary instances — both fell within 24h of naming). An over-claiming name
+  fails verify even when the definition beneath it is honest, because readers
+  inherit the word, not the definition. Ratified by Anak 2026-09-08.
 
 **8 · confirm** — a shared language changes by agreement. Show the entry and
 the three verify results, and let a person accept it. This station is a **Human
