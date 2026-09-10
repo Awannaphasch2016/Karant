@@ -21,7 +21,6 @@ export default async function SignupPage() {
       // than to /projects, which would render an empty shell with no
       // explanation of why.
       next="/onboarding"
-      turnstileSiteKey={process.env.TURNSTILE_SITE_KEY?.trim() || null}
       footer={
         <>
           {t("auth.signUp.haveAccount")}{" "}

@@ -26,7 +26,7 @@ import { findHeaderRow, recordsFromSheet } from "../src/lib/ingest/xlsx-records.
 const acct = process.env.R2_ACCOUNT_ID;
 const ak = process.env.R2_ACCESS_KEY_ID;
 const secret = process.env.R2_SECRET_ACCESS_KEY;
-const bucket = process.env.R2_BUCKET_NAME;
+const bucket = process.env.R2_BUCKET_DOCUMENTS;
 if (!acct || !ak || !secret || !bucket) {
   console.error("\nR2 credentials are not set. This probe reads the real workbook; it cannot run without them.\n");
   process.exit(1);

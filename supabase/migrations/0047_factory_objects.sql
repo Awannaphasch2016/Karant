@@ -8,7 +8,7 @@
 --                      write one, and the database is what stops it.
 --   workflow_artifacts what a run produced, and what was asserted about it
 --   factory_switch     the maintenance stop, per org, with its own audit
---   user_preferences   guidance density (prompt/FACTORY.md §13)
+--   user_preferences   guidance density (docs/spec/FACTORY.md §13)
 --   factory_is_open()  read by a POLICY, so a stale tab cannot start work
 --
 -- ----------------------------------------------------------------------------
@@ -246,7 +246,7 @@ grant select, insert on run_gates to authenticated;
 comment on table run_gates is
   'One row per Software Factory gate opened by a person. Append-only, and the '
   'agent cage here has NO escape clause: an agent may do the work behind a '
-  'gate and may never open one. prompt/FACTORY.md §2 and §5.';
+  'gate and may never open one. docs/spec/FACTORY.md §2 and §5.';
 
 
 -- ----------------------------------------------------------------------------

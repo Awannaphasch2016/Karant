@@ -19,6 +19,7 @@
 import pg from "pg";
 import { readFileSync } from "node:fs";
 import { pickOrg, ORG_COOKIE, type Membership } from "../src/lib/org/config.ts";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
@@ -89,11 +90,20 @@ check("CANARY: pickOrg is not simply returning the first row",
 
 console.log("\n0046, in the live database\n");
 
-const env = Object.fromEntries(
-  readFileSync(".env.local", "utf8").split(/\r?\n/)
-    .filter((l) => l && !l.startsWith("#") && l.includes("="))
-    .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^['"]|['"]$/g, "")]; }),
-);
+/* .env.local when it exists; otherwise the process env — so
+   `doppler run -- npm run <suite>` works with no file on disk. Same
+   precedence as node's --env-file-if-exists: an existing file wins. */
+const env = (() => {
+  try {
+    return Object.fromEntries(
+      readFileSync(".env.local", "utf8").split(/\r?\n/)
+        .filter((l) => l && !l.startsWith("#") && l.includes("="))
+        .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^['"]|['"]$/g, "")]; }),
+    );
+  } catch {
+    return { ...process.env };
+  }
+})();
 
 if (!env.DIRECT_URL) {
   console.log("  \x1b[33mSKIP\x1b[0m  live checks — DIRECT_URL is not set in .env.local");
@@ -154,7 +164,5 @@ if (!env.DIRECT_URL) {
   }
 }
 
-console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
-console.log();
-process.exit(failed ? 1 : 0);
+summary({ name: "org-checks", passed, failed });

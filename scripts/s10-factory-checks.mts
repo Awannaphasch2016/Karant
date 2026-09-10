@@ -28,20 +28,41 @@
 import pg from "pg";
 import { readFileSync } from "node:fs";
 import { currentGate, GATES, WORKFLOW_ROWS, LIVE_STATES } from "../src/lib/factory/config.ts";
+import { estimateStationUsd } from "../src/lib/factory/spend-estimate.ts";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
+let skipped = 0;
 const problems: string[] = [];
+/*
+  A check that could not be RUN is neither a pass (that would claim an
+  untested invariant holds) nor a fail (that is the conflation the 2026-08-30
+  ten-day false red was made of). summary() counts skips separately, outside
+  the denominator. Pattern borrowed from s5-drain-resume-checks the same day.
+*/
+const skip = (name: string, why: string) => {
+  skipped++; console.log(`  \x1b[33mSKIP\x1b[0m  ${name}  —  ${why}`);
+};
 const check = (name: string, ok: boolean, detail?: string) => {
   if (ok) { passed++; console.log(`  \x1b[32mPASS\x1b[0m  ${name}${detail ? `  —  ${detail}` : ""}`); }
   else { failed++; problems.push(name); console.log(`  \x1b[31mFAIL\x1b[0m  ${name}${detail ? `  —  ${detail}` : ""}`); }
 };
 
-const env = Object.fromEntries(
-  readFileSync(".env.local", "utf8").split(/\r?\n/)
-    .filter((l) => l && !l.startsWith("#") && l.includes("="))
-    .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^['"]|['"]$/g, "")]; }),
-);
+/* .env.local when it exists; otherwise the process env — so
+   `doppler run -- npm run <suite>` works with no file on disk. Same
+   precedence as node's --env-file-if-exists: an existing file wins. */
+const env = (() => {
+  try {
+    return Object.fromEntries(
+      readFileSync(".env.local", "utf8").split(/\r?\n/)
+        .filter((l) => l && !l.startsWith("#") && l.includes("="))
+        .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^['"]|['"]$/g, "")]; }),
+    );
+  } catch {
+    return { ...process.env };
+  }
+})();
 
 const c = new pg.Client({ connectionString: env.DIRECT_URL, ssl: { rejectUnauthorized: false } });
 await c.connect();
@@ -155,7 +176,7 @@ try {
     `WORKFLOW_ROWS` and `LIVE_STATES` are TypeScript copies of CHECK constraints
     in 0001, and a copy drifts. The drift is invisible in both directions: a
     value added to the database renders raw on the floor, and a value removed
-    leaves a production line nothing can ever occupy.
+    leaves a workflow nothing can ever occupy.
   */
   const constraintOf = async (col: string) =>
     (await c.query(
@@ -338,6 +359,131 @@ try {
     bySt.ok ? "INSERTED — cross-tenant" : "refused");
   const seen = (await c.query(`select count(*)::int as n from run_gates where run_id = $1`, [run])).rows[0].n;
   check("...and cannot even see the gates that exist", seen === 0, `${seen} row(s) visible — must be 0`);
+
+  /* ----------------------------------------------- the spend gate, kind generation */
+  /*
+    CHAINS.md Phase 0. `spend_gate` existed from 0020 and was reachable from
+    ocr-run.ts and caption-run.ts and NOWHERE ELSE — `generation`, the expensive
+    kind, was the one kind not gated. These probe the gate on that kind through
+    the same argument shape runStation now uses: a project id, falling back to
+    the org-wide default cap.
+  */
+  console.log("\n  the spend gate, on kind generation\n");
+
+  const gate = async (estimate: number, projectId: string | null = project) => (await c.query(
+    `select * from spend_gate($1,'generation',$2,$3)`, [org, estimate, projectId])).rows[0];
+
+  const spend = (usd: number, key: string) => c.query(
+    `insert into usage_ledger (org_id,project_id,kind,vendor,units,usd,idempotency_key)
+     values ($1,$2,'generation','openrouter',1000,$3,$4)`, [org, project, usd, key]);
+
+  await beA(senior);
+
+  /* The CANARY first. 0020 reports "no cap configured" DISTINCTLY from allowed,
+     and if this did not answer at all every refusal below would be vacuous. */
+  const noCap = await gate(0.10);
+  check("CANARY: with no cap configured the gate ANSWERS, and allows",
+    noCap.allowed === true && noCap.reason === "no_cap_configured",
+    `allowed=${noCap.allowed} reason=${noCap.reason}`);
+
+  await c.query("reset role");
+  await c.query(
+    `insert into spend_caps (org_id,project_id,kind,cap_usd,updated_by)
+     values ($1,null,'generation',1.00,$2)`, [org, admin]);
+  await beA(senior);
+
+  const under = await gate(0.10);
+  check("a station inside the org-wide cap is allowed",
+    under.allowed === true && under.reason === "within_cap",
+    `reason=${under.reason} headroom=${under.headroom}`);
+
+  const over = await gate(5.00);
+  check("a station whose ESTIMATE exceeds the cap is refused",
+    over.allowed === false && over.reason === "would_exceed_cap",
+    `reason=${over.reason} — 0020 compares against HEADROOM, not the cap`);
+
+  await c.query("reset role");
+  await spend(0.95, `${run}:probe.spent95`);
+  await beA(senior);
+
+  const noRoom = await gate(0.10);
+  check("a station that fits under the cap but NOT in what is left is refused",
+    noRoom.allowed === false && noRoom.reason === "would_exceed_cap",
+    `spent=${noRoom.spent_usd} headroom=${noRoom.headroom} — this is how a budget gets spent several times over`);
+
+  await c.query("reset role");
+  await spend(0.20, `${run}:probe.spent20`);
+  await beA(senior);
+
+  const reached = await gate(0.01);
+  check("once spend has reached the cap, even a penny is refused",
+    reached.allowed === false && reached.reason === "cap_reached",
+    `spent=${reached.spent_usd} reason=${reached.reason}`);
+
+  /* The second CANARY. Without it, every refusal above is satisfied by a gate
+     that simply says no — the same trap the gate section at the top avoids. */
+  await c.query("reset role");
+  await c.query(`update spend_caps set cap_usd = 10.00 where org_id = $1 and kind = 'generation'`, [org]);
+  await beA(senior);
+
+  const raised = await gate(0.10);
+  check("CANARY: ...and the SAME station is allowed once the cap is raised",
+    raised.allowed === true && raised.reason === "within_cap",
+    `it was the ceiling refusing, not a blanket deny`);
+
+  await beA(stranger);
+  const byStranger = await attempt(`select * from spend_gate($1,'generation',0.10,$2)`, [org, project]);
+  check("a stranger cannot read another org's spend through the gate", !byStranger.ok,
+    byStranger.ok ? "ANSWERED — a slow read of how much work a tenant is doing" : "refused");
+
+  /* --------------------------------------------- the estimate, before the call */
+  console.log("\n  what runStation estimates, and when it asks\n");
+
+  let threw = "";
+  try { estimateStationUsd(1000, 1200, undefined); } catch (e) { threw = (e as Error).message; }
+  check("a model with no published price REFUSES to be estimated, rather than returning 0",
+    threw.length > 0,
+    threw ? "throws" : "RETURNED A NUMBER — a zero estimate passes every cap, which is a gate that never fires");
+
+  const priced = { inPerMTok: 1, outPerMTok: 5 };
+  const decision = estimateStationUsd(4000, 1200, priced);
+  const execute = estimateStationUsd(4000, 16000, priced);
+  check("Execute's ceiling estimate exceeds a decision station's",
+    execute > decision,
+    `decision=$${decision.toFixed(4)} execute=$${execute.toFixed(4)} — output dominates, and maxTokens is exact`);
+
+  /*
+    FOLLOW THE POINTER, NEVER MEMORISE THE ADDRESS.
+
+    This check used to read `factory-v2/actions.ts` directly. On 2026-08-20
+    the one-door lift (4823c7c) moved 1,665 lines — runStation among them —
+    out of that action and into `src/lib/factory/v2-run.ts`. The check was not
+    edited, so from that day it read a file with no gate call in it and
+    reported "NO spend_gate CALL AT ALL": ten days of a red that was about a
+    MOVED FILE, not a missing safeguard. The safeguard was never absent.
+
+    Two fixes, and the second matters more than the first:
+      1. resolve the module through the `// one-door:` marker the wrapper
+         carries — `npm run guards` already keeps that marker honest, so the
+         check now moves whenever the code does;
+      2. report "cannot locate" and "not there" as DIFFERENT facts. Conflating
+         them is what let a relocation masquerade as a missing spend gate.
+  */
+  const ACTIONS = "src/app/(app)/factory-v2/actions.ts";
+  const marker = /^\/\/ one-door: (\S+)$/m.exec(readFileSync(ACTIONS, "utf8"))?.[1];
+  check("the one-door marker names the module runStation lives in",
+    Boolean(marker),
+    marker ?? `ABSENT in ${ACTIONS} — the module cannot be located, which is NOT the same as a missing gate`);
+
+  const src = marker ? readFileSync(marker, "utf8") : "";
+  const askedAt = src.indexOf('rpc("spend_gate"');
+  const calledAt = src.indexOf("const call = await callModel(");
+  if (!marker) skip("runStation asks the gate BEFORE it calls the model",
+    "module not located — see the check above. NOT a statement about the gate");
+  else check("runStation asks the gate BEFORE it calls the model",
+    askedAt > 0 && calledAt > 0 && askedAt < calledAt,
+    askedAt < 0 ? `NO spend_gate CALL in ${marker}`
+      : `${marker}: gate@${askedAt} call@${calledAt} — a gate consulted afterwards is a log entry`);
 } catch (e) {
   /*
     An aborted transaction turns every later statement into 25P02, which is a
@@ -354,7 +500,5 @@ try {
   await c.end();
 }
 
-console.log(`\n${failed === 0 ? `\x1b[32m${passed} passed\x1b[0m` : `\x1b[31m${failed} failed\x1b[0m of ${passed + failed}`}`);
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
-console.log();
-process.exit(failed ? 1 : 0);
+summary({ name: "factory-checks", passed, failed, skipped });

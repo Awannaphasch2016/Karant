@@ -1,0 +1,109 @@
+<div class="page">
+
+<header>
+  <p class="eyebrow">Report <strong>RD</strong> · 2026-09-01 · the road-session digest</p>
+  <h1>What you asked for today, and where each answer now lives</h1>
+  <p class="lede">You steered eight decisions from the phone this session. This page is the ledger of all of them — <em>each with its verdict, its evidence, and what (if anything) still needs your word.</em></p>
+
+  <div class="verdict">
+    <p class="vh">The one-screen version</p>
+    <p><strong>Done:</strong> proprietary LICENSE committed (your LI rulings) · issues #94 #95 #96 filed · Daytona sandbox live and Claude-ready, waiting only on your two logins · no reusable VM exists (swept all 35 Doppler projects) · first builder landed (#91 — mostly already built; slice + plan pushed).</p>
+    <p><strong>Driving now:</strong> #96 coordination pane · #74 solver happy path · client-org provisioning (5 tenants) → report CL.</p>
+    <p><strong>Your word owed:</strong> RD-1 (Daytona logins) · RD-2 (which body to keep) · nothing else blocks.</p>
+  </div>
+</header>
+
+<section class="entry">
+  <div class="gut"><dl>
+    <dt>Item</dt><dd class="mono">RD-1</dd>
+    <dt>Kind</dt><dd>Your machine, ready</dd>
+    <dt>Waits on</dt><dd>two logins only you can do</dd>
+  </dl></div>
+  <div class="body">
+    <h2>RD-1 · The Daytona sandbox is up — finish it in three phone steps</h2>
+    <p>No reusable VM existed anywhere: all 35 Doppler projects swept (names only), the one lead — <span class="mono">openclaw</span>'s DigitalOcean token — is dead (401), and <span class="mono">remote-computer</span> is an empty shell. So per your conditional, Daytona: sandbox <span class="mono">eadff164</span> is live (<span class="mono">daytona-large</span>, auto-stop <b>disabled</b>, tmux, Claude Code upgraded to 2.1.252 after your first attempt hit the version wall).</p>
+    <dl class="objects">
+      <dt>1 · open the web terminal</dt><dd>logged in at app.daytona.io, open <a href="https://22222-eadff164-65c1-4b8a-9efe-660c36b50ecb.daytonaproxy01.net">the terminal</a> (verified: anonymous access gets 401 — it is gated).</dd>
+      <dt>2 · attach and log in</dt><dd><span class="mono">tmux attach -t rc</span> → <span class="mono">claude --remote-control</span> (you already completed <span class="mono">claude login</span> — "Welcome back Anak").</dd>
+      <dt>3 · open Claude app → Code</dt><dd>the session appears there, steerable; close the browser tab freely — tmux holds it.</dd>
+    </dl>
+    <div class="worry"><b>Spike findings so far (the devil-in-details you wanted):</b> CLI ships two minor versions behind its own API · <span class="mono">daytona exec</span> mangles quoted compound commands (one unquoted command per call is the only reliable transport) · their 8-CPU snapshot is refused by their own 4-CPU ceiling · base image's apt has no tmux (static binary installed). Still open: does auto-stop-0 truly hold over days; cost per idle day. Runbook: <span class="mono">docs/record/daytona-runbook-2026-0901.md</span>.</div>
+  </div>
+</section>
+
+<section class="entry">
+  <div class="gut"><dl>
+    <dt>Item</dt><dd class="mono">RD-2</dd>
+    <dt>Kind</dt><dd>Hosting verdict</dd>
+    <dt>Standing</dt><dd>corrected a ChatGPT error</dd>
+  </dl></div>
+  <div class="body">
+    <h2>RD-2 · Where your agents live: the checked verdict</h2>
+    <p><b>Remote Control never runs on Anthropic's machines</b> — it steers a session on a machine you supply, and the <span class="mono">claude remote-control</span> "server mode" in your ChatGPT plan <b>does not exist</b> (only <span class="mono">--remote-control</span>, one session). Anthropic-hosted compute is a different product: cloud sessions (claude.ai/code) — free compute on your plan, resumable from mobile, but the VM is reclaimed after inactivity. Your harness tolerates that unusually well because this morning's migration audit proved all state reconstitutes from git. <b>Sequence chosen:</b> codespace + Daytona now; a $10–20/mo VPS only if the sandbox pinches; Daytona-as-fleet later. Also confirmed the honest ceiling here: <b>~3 heavy builders on this 2-core box</b> — no Claude config caps agents; the machine does. A cloud-agent probe came back "OK" while reporting this box's own fingerprint — silent local fallback, so cloud agents are NOT counted as available.</p>
+  </div>
+</section>
+
+<section class="entry">
+  <div class="gut"><dl>
+    <dt>Item</dt><dd class="mono">RD-3</dd>
+    <dt>Kind</dt><dd>Your LI rulings, executed</dd>
+    <dt>Evidence</dt><dd class="mono">commit ac954f9</dd>
+  </dl></div>
+  <div class="body">
+    <h2>RD-3 · The fortress license is in</h2>
+    <p><span class="mono">LICENSE</span> now sits at the repo root: All-Rights-Reserved proprietary terms, <span class="mono">"license": "UNLICENSED"</span> in both manifests so npm refuses accidental publication. Your LI-6 carve is encoded verbatim: hosted customers own <em>their generated output</em> per their service agreement — workflow-definitions generated by Karant's own workflows remain yours. Lawyer-later tail (trademark, chain of title, CLA) stays open in report LI. A too-strict license loosens with one commit; leaked IP under a loose one never returns — that asymmetry is the whole ruling.</p>
+  </div>
+</section>
+
+<section class="entry">
+  <div class="gut"><dl>
+    <dt>Item</dt><dd class="mono">RD-4</dd>
+    <dt>Kind</dt><dd>Rulings → tracker</dd>
+    <dt>Filed</dt><dd class="mono">#94 · #95 · #96</dd>
+  </dl></div>
+  <div class="body">
+    <h2>RD-4 · Three issues now carry your decisions</h2>
+    <dl class="objects">
+      <dt><a href="https://github.com/Nordize/karant/issues/94">#94</a> · Buzz-like infra: only on demonstrated advantage</dt><dd>carries the full spike evidence base (open carrier / closed engine, the 71ms silent approval failure, the unanswered RFC) so the future comparison starts loaded.</dd>
+      <dt><a href="https://github.com/Nordize/karant/issues/95">#95</a> · coordination tooling: customize ourselves now</dt><dd>parks Vibe Kanban, OTEL stamping, ccmanager, ACP — with licence notes — until you have time.</dd>
+      <dt><a href="https://github.com/Nordize/karant/issues/96">#96</a> · the pane Change</dt><dd>the survey found the pane is ~80% already in the product — and <span class="mono">runners</span>/<span class="mono">runner_jobs</span> (migration 0049) store agent presence, heartbeats, job claims <b>with zero UI over them</b>. #96 builds the missing 20%.</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="entry">
+  <div class="gut"><dl>
+    <dt>Item</dt><dd class="mono">RD-5</dd>
+    <dt>Kind</dt><dd>The fleet, live</dd>
+    <dt>Watch</dt><dd><a href="https://claude.ai/code/artifact/d6426abc-5c45-45f6-bc2a-9042b189bb7b">the CP pane</a></dd>
+  </dl></div>
+  <div class="body">
+    <h2>RD-5 · Max-pace fleet: one landed, three driving</h2>
+    <p><b>Landed:</b> <span class="mono">ui-consolidation</span> (#91) — finding: the consolidation was <b>already mostly built</b> on <span class="mono">anak_dev</span> (contract landed 08-29; the issue was stale against the code). Delivered the honest remainder: a plan doc + a safe breadcrumbs slice. <span class="mono">guards 30/30 · messages-checks 9/9 · tsc clean</span>, branch <span class="mono">change/ui-consolidation</span> pushed. Not browser-walked, not reviewed.</p>
+    <p><b>Driving:</b> <span class="mono">coordination-pane</span> (#96, items 1–2) · <span class="mono">solver-happy-path</span> (#74) · <span class="mono">client-org-provision</span> (→ report CL). All on isolated <span class="mono">change/*</span> worktrees; <b>the demo runtime is untouched and the Thursday freeze holds</b> — landing is a post-flag act unless you lift it.</p>
+  </div>
+</section>
+
+<section class="entry">
+  <div class="gut"><dl>
+    <dt>Item</dt><dd class="mono">RD-6</dd>
+    <dt>Kind</dt><dd>Client tenancy</dd>
+    <dt>Lands as</dt><dd>report CL, shortly</dd>
+  </dl></div>
+  <div class="body">
+    <h2>RD-6 · Your clients become tenants</h2>
+    <p>One org per client boundary — <span class="mono">robert</span> · <span class="mono">bogdan</span> · <span class="mono">wewebplus</span> (P'Tar, P'Jojo) · <span class="mono">yuanta</span> (P'Kob, P'Top) · <span class="mono">karant-team</span> (you + Nordize) — you as owner of each; people are role-carrying members <em>inside</em> orgs. Isolation is Karant's most-proven property (23/23 invariants). The expected honest gap: asks are org-scoped today, not person-addressed — the DSL declares who decides; nothing executes that routing yet. Report CL carries the live evidence, the role ladder, and the exact invitation each person needs (member emails are your lane).</p>
+  </div>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">What happens if you say nothing</h3>
+  <p>The fleet finishes and reports; CL publishes; the freeze holds through Thursday 10:00 BKK; nothing lands on the demo runtime. Only RD-1's logins and RD-2's keep-which-body wait on you, without deadline.</p>
+</section>
+
+<footer>
+  <p><strong>⚠ AI draft · not reviewed.</strong> Builder-lane claims carry their quoted check output above; nothing here claims a browser walk or a merge that has not happened. The cloud-agent fallback and the Daytona transport quirks are measured observations from this session, recorded in the runbook and gap ledger.</p>
+  <p><strong>Referenced off this page:</strong> <a href="https://claude.ai/code/artifact/d6426abc-5c45-45f6-bc2a-9042b189bb7b">CP — the standing pane</a> · <a href="https://claude.ai/code/artifact/fd078163-093d-4f36-a50e-92ba5cb387b0">LI — the licence report your rulings answered</a> · <a href="https://claude.ai/code/artifact/5fadca29-2a05-4017-b079-38f65e5ab07d">AC — the survey behind #95/#96</a> · runbook <span class="mono">docs/record/daytona-runbook-2026-0901.md</span>.</p>
+</footer>
+
+</div>

@@ -20,6 +20,7 @@ import {
 import type { CallResult } from "../src/lib/ai/client.ts";
 import pg from "pg";
 import "./load-env.mjs";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0, failed = 0;
 const problems: string[] = [];
@@ -202,6 +203,6 @@ console.log("            AZURE_DOCINTEL_* is blank. The $0.94/project figure");
 console.log("            remains a model until an invoice says otherwise.");
 
 console.log(`\n${"=".repeat(72)}`);
-console.log(`${passed} passed · ${failed} failed`);
-if (failed) { console.log(`\nfailing: ${problems.join(", ")}`); process.exit(1); }
+if (failed) console.log(`failing: ${problems.join(", ")}\n`);
+summary({ name: "caption-checks", passed, failed });
 console.log("");

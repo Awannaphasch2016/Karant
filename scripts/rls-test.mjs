@@ -7,12 +7,17 @@
  * three for the chunk writer in 0014, two for the coverage gate in 0017, and
  * two for classification-as-security in 0018.
  *
- * COUNT CORRECTED 2026-08-04. This header said "Sixteen" for as long as there
- * have been more than sixteen, and README.md, CLAUDE.md and PHASE-1.md all
- * copied it. `record()` is called with n = 1..23 and main() awaits t1..t23, so
- * a clean run prints 23/23 — but the last run this repository records is 16/16
- * on 2026-07-31, which predates 17-23. Those seven have never executed.
- * Run it, and put the output somewhere, before quoting a number again.
+ * COUNT CORRECTED 2026-08-04, AND THE SUITE RUN 2026-08-06. This header said
+ * "Sixteen" for as long as there have been more than sixteen, and README.md,
+ * CLAUDE.md and PHASE-1.md all copied it. `record()` is called with n = 1..23
+ * and main() awaits t1..t23, so a clean run prints 23/23 — which for two days
+ * it never had, because 17-23 postdated the 16/16 of 2026-07-31 and had never
+ * executed once. They were run on 2026-08-06: 23/23, recorded in SPRINTS.md
+ * under "Invariants 17-23 have now been run".
+ *
+ * Run it, and put the output somewhere, before quoting a number again — the
+ * figure has since been wrong in the other direction too, left at "only 16
+ * have ever been run" for a week after all 23 had.
  *
  * These are not unit tests in the usual sense
  * — they are the artifact you hand a client's procurement officer when they ask
@@ -42,9 +47,16 @@
  * a DEDICATED Supabase project (`karant-test`) — never at dev" and "two guards
  * below". Neither is true: `karant-test` was CUT on 2026-08-01, so the estate is
  * `karant-stage` and `karant-prod` and this suite necessarily runs against the
- * project development uses — which is precisely why there are now FOUR
+ * project development uses — which is precisely why there are now FIVE
  * interlocks below rather than two, and why interlock 3 (the production
  * refusal) has no override.
+ *
+ * AMENDED 2026-08-31. Only karant-stage was ever created: `supabase projects
+ * list` returns ONE project. That makes KARANT_PROD_PROJECT_REF unsettable,
+ * and interlock 3 therefore INACTIVE, until the day a second project appears —
+ * a day nobody is scheduled to notice. Interlock 5 counts the projects on the
+ * account and refuses when there is more than one while that ref is blank, so
+ * the guard arms itself on the condition rather than on someone's memory.
  */
 
 import pg from 'pg'
@@ -144,8 +156,10 @@ if (!prodRef) {
       '',
       '\x1b[33m⚠ The production interlock is INACTIVE.\x1b[0m',
       '  KARANT_PROD_PROJECT_REF is not set, so this script cannot tell whether',
-      '  the target is karant-prod. Set it in .env.local — the ref is not a',
-      '  secret, and it is the only thing standing between a mistyped',
+      '  the target is karant-prod. It was blank on 2026-08-31 because there was',
+      '  nothing to name — see the census printed by interlock 5 below for what',
+      '  is true on THIS run. Set it the day a second project exists: the ref is',
+      '  not a secret, and it is the only thing standing between a mistyped',
       '  DIRECT_URL and a wiped production database.',
       '',
     ].join('\n'),
@@ -184,6 +198,114 @@ if (declaredRef !== ref) {
     ].join('\n'),
   )
   process.exit(1)
+}
+
+/*
+  ============================================================================
+  INTERLOCK 5 — THE CONDITION INTERLOCK, added 2026-08-31.
+
+  Interlock 3 is described in CLAUDE.md as "the only guard here that cannot be
+  argued with". It is also, today, OFF: KARANT_PROD_PROJECT_REF is blank, and
+  it cannot be filled, because karant-prod does not exist. Measured
+  2026-08-31 — `supabase projects list` returns exactly one project,
+  karant-stage. There is no ref to type.
+
+  So interlock 3 is a guard that must be armed on a day nobody has scheduled,
+  by someone who remembers a variable they have never had a reason to set. The
+  warning below has been printed on every run for a month and arms nothing.
+
+  This interlock guards the CONDITION instead of waiting for the value: it
+  counts the projects on the account, and REFUSES TO RUN when there is more
+  than one of them while the prod ref is blank. One project and a blank ref is
+  the correct state today and says so. Two projects and a blank ref is the
+  first moment a wrong database exists to point DIRECT_URL at, and it is the
+  last moment at which asking is cheap.
+
+  It REMOVES NOTHING. Interlocks 1-4 above are unchanged and still run first.
+
+  UNKNOWN IS NOT ONE. When the census cannot be taken — no management PAT, no
+  network — this does not refuse, because refusing on "I could not look" would
+  make an offline laptop unable to run the suite against an empty stage
+  database, and the fix (paste a PAT) is the kind of ceremony people route
+  around. It says the census failed, out loud, next to the warning that
+  interlock 3 is inactive. Two unknowns reported as two unknowns.
+
+  ONE read-only GET. Nothing here writes and nothing here spends.
+
+  scripts/env-check.mjs carries the same function and reports the same
+  condition as a FAIL rather than a refusal. Kept in step by hand; each names
+  the other.
+  ============================================================================
+*/
+async function supabaseProjectCensus() {
+  const pat = process.env.SUPABASE_ACCESS_TOKEN?.trim() ?? ''
+  if (!pat) return { known: false, why: 'SUPABASE_ACCESS_TOKEN is blank — no credential here can list an account\'s projects' }
+  if (!pat.startsWith('sbp_')) return { known: false, why: 'SUPABASE_ACCESS_TOKEN is not an sbp_ management PAT — only that kind can list projects' }
+  try {
+    const res = await fetch('https://api.supabase.com/v1/projects', {
+      headers: { Authorization: `Bearer ${pat}` },
+      cache: 'no-store',
+    })
+    if (!res.ok) return { known: false, why: `Management API answered HTTP ${res.status} to GET /v1/projects` }
+    const body = await res.json().catch(() => null)
+    if (!Array.isArray(body)) return { known: false, why: 'GET /v1/projects did not return a list' }
+    return { known: true, projects: body.map(p => ({ ref: String(p?.id ?? '?'), name: String(p?.name ?? '?') })) }
+  } catch (e) {
+    return { known: false, why: `network: ${e.message}` }
+  }
+}
+
+const census = await supabaseProjectCensus()
+const censusLines = ps => ps.map(p => `    ${p.ref}  ${p.name}`).join('\n')
+
+if (!prodRef && census.known && census.projects.length > 1) {
+  console.error(
+    [
+      '',
+      'REFUSING TO RUN — this account holds more than one project and the',
+      'production interlock is blank.',
+      '',
+      `  projects on this account (${census.projects.length}):`,
+      censusLines(census.projects),
+      '',
+      `  target                   ${ref}`,
+      '  KARANT_PROD_PROJECT_REF  (not set)',
+      '',
+      'Interlock 3 refuses a target that EQUALS KARANT_PROD_PROJECT_REF. Blank',
+      'equals nothing, so the one guard here with no override is switched off —',
+      'and there is now a database on this account that must never be wiped.',
+      '',
+      'Set it in .env.local, permanently:',
+      '',
+      '  KARANT_PROD_PROJECT_REF=<the ref of the project that must never be wiped>',
+      '',
+      'The ref is not a secret. It is the subdomain of that project\'s Supabase',
+      'URL, and the pooler string carries no project name to infer it from.',
+      '',
+    ].join('\n'),
+  )
+  process.exit(1)
+}
+
+if (!prodRef && census.known) {
+  console.log(
+    `Census: ${census.projects.length} project on this account — nothing for the production\n` +
+    '  interlock to name yet. It becomes a refusal the moment there are two.\n',
+  )
+}
+
+if (!prodRef && !census.known) {
+  console.warn(
+    [
+      '\x1b[33m⚠ ...and the census that would arm it could not be taken.\x1b[0m',
+      `  ${census.why}.`,
+      '  So the line above reports the VARIABLE, not the CONDITION: this run',
+      '  cannot tell you whether a second project has appeared. Set',
+      '  SUPABASE_ACCESS_TOKEN (the sbp_ PAT db:types already uses) to make',
+      '  interlock 5 able to answer.',
+      '',
+    ].join('\n'),
+  )
 }
 
 /**

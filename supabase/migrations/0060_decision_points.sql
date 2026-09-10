@@ -9,7 +9,7 @@
       -- The closed 17-value vocabulary from the workflow/decision-point table.
 
   and there was no CHECK, no such table, and nothing anywhere in the repository
-  listing the values. `prompt/FACTORY.md` flagged it rather than inventing one:
+  listing the values. `docs/spec/FACTORY.md` flagged it rather than inventing one:
   "someone needs to either write it down or drop the reference."
 
   -----------------------------------------------------------------------------

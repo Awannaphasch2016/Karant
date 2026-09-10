@@ -1,5 +1,6 @@
 import pg from "pg";
 import { classify, type CoverageRow, type DocTypeLabel } from "../src/lib/answer/gate.ts";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * The coverage gate's refusal contract.
@@ -195,6 +196,5 @@ if (!URL_) {
   await c.end();
 }
 
-console.log(`\n${passed} passed · ${failed} failed`);
 if (failed) { console.log("\nProblems:"); for (const p of problems) console.log(`  · ${p}`); }
-process.exit(failed ? 1 : 0);
+summary({ name: "gate-checks", passed, failed });

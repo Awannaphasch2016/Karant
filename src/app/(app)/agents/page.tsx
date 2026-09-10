@@ -3,8 +3,11 @@ import { STATION_LABEL_KEYS } from "@/lib/factory/config";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { AutoRefresh } from "./AutoRefresh";
-import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
+import { bannerForRun, builtRunIds } from "@/lib/factory/built-runs";
 import { getT, type Translate } from "@/lib/i18n/dictionary";
+/* Where a run actually lives — lifted into a shared module (#96) so the
+   coordination pane cannot drift from this dashboard on a run's canonical URL. */
+import { runHref } from "@/lib/runs/href";
 
 export const dynamic = "force-dynamic";
 
@@ -83,7 +86,10 @@ export default async function AgentsPage() {
     .from("runs")
     .select(
       "id, mode, workflow_row, prompt, status, current_function, spend_usd, budget_usd, " +
-      "open_items, created_at, last_event_at, ended_at, " +
+      "open_items, created_at, last_event_at, ended_at, engine, chain_id, " +
+      /* For the canonical run URL. /agents is cross-org, so the slug cannot come
+         from a cookie — and karant_whoami does not return one. */
+      "orgs(slug), " +
       "projects(name, clients(name)), " +
       "asks!asks_run_id_fkey(id, reason, headline, state, deadline)",
     )
@@ -91,6 +97,21 @@ export default async function AgentsPage() {
     .limit(RUN_FETCH_LIMIT);
 
   const all = runs ?? [];
+
+  /*
+    WHICH OF THESE RUNS KARANT ACTUALLY BUILT.
+
+    One query for the page, not one per card. The banner under a completed card
+    claims "It cannot execute code", and `local-build.ts` makes that false on any
+    run where it executed — so the claim has to be decided per run rather than
+    hard-coded. `built-runs.ts` says why the artifact row is the right source.
+
+    This became reachable for CHAINED runs on 2026-08-20: until the walk was
+    fixed to close a finished run, a chained run's status stayed `running`
+    forever and the `status === "done"` banner below never rendered for one.
+  */
+  const built = await builtRunIds(supabase, all.map((r: any) => r.id as string));
+
   const needsYou = all.filter((r: any) => r.status === "blocked_ask");
   const working = all.filter((r: any) => r.status === "running" || r.status === "queued");
   const finished = all.filter(
@@ -117,7 +138,7 @@ export default async function AgentsPage() {
             {t("agents.waitingOn", { count: needsYou.length })}
           </h2>
           <div className="space-y-3">
-            {needsYou.map((r: any) => <RunCard key={r.id} run={r} t={t} />)}
+            {needsYou.map((r: any) => <RunCard key={r.id} run={r} t={t} built={built.has(r.id)} />)}
           </div>
         </section>
       )}
@@ -128,7 +149,7 @@ export default async function AgentsPage() {
           <div className="k-card p-6 text-center k-muted text-sm">{t("agents.noneRunning")}</div>
         ) : (
           <div className="space-y-3">
-            {working.map((r: any) => <RunCard key={r.id} run={r} t={t} />)}
+            {working.map((r: any) => <RunCard key={r.id} run={r} t={t} built={built.has(r.id)} />)}
           </div>
         )}
       </section>
@@ -137,7 +158,7 @@ export default async function AgentsPage() {
         <section>
           <h2 className="text-sm font-bold mb-3">{t("agents.finished", { count: finished.length })}</h2>
           <div className="space-y-3">
-            {finished.slice(0, FINISHED_SHOWN).map((r: any) => <RunCard key={r.id} run={r} t={t} />)}
+            {finished.slice(0, FINISHED_SHOWN).map((r: any) => <RunCard key={r.id} run={r} t={t} built={built.has(r.id)} />)}
           </div>
         </section>
       )}
@@ -145,7 +166,7 @@ export default async function AgentsPage() {
   );
 }
 
-function RunCard({ run, t }: { run: any; t: Translate }) {
+function RunCard({ run, t, built }: { run: any; t: Translate; built: boolean }) {
   const s = STATUS[run.status] ?? STATUS.queued;
   const openAsk = (run.asks ?? []).find((a: any) => a.state === "open");
   const spent = Number(run.spend_usd ?? 0);
@@ -164,7 +185,15 @@ function RunCard({ run, t }: { run: any; t: Translate }) {
     */
     <article className="k-card p-4">
       <div className="flex items-start justify-between gap-2 flex-wrap mb-1">
-        <Link href={`/agents/${run.id}`} className="text-xs underline k-muted">
+        {/*
+          THE CANONICAL RUN URL, not this dashboard's own view.
+
+          /agents stays the "what needs me now" list; a run has ONE page, under
+          the org whose work it is. Two pages showing the same run is how they
+          drift, and an org-less URL cannot say whose run it is when a person
+          belongs to more than one.
+        */}
+        <Link href={runHref(run)} className="text-xs underline k-muted">
           {t("agents.detail.open")}
         </Link>
         <StopButton runId={run.id} status={run.status} />
@@ -267,8 +296,14 @@ function RunCard({ run, t }: { run: any; t: Translate }) {
             banner on screen and the banner in the spec were two different
             strings, which is the drift S6 says was already fixed and was not.
             `whitespace-pre-line` renders the newline the spec actually has.
+
+            AND WHICH constant is now a question about THE RUN. It was
+            hard-coded to the one saying "It cannot execute code", which
+            `local-build.ts` makes false on any run where it executed — the
+            archive for such a run has said so since 2026-08-09 while this card
+            went on denying it.
           */}
-          {AI_DRAFT_BANNER}
+          {bannerForRun(built)}
         </p>
       )}
     </article>

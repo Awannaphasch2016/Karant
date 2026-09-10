@@ -1,0 +1,183 @@
+<meta charset="utf-8">
+<title>Karant Workspace Redesign</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--ink:#0f1d15;--ink2:#1b2e22;--paper:#fafaf6;--card:#fff;--verify:#1e8f55;--verify-bg:#e7f4ec;--stale:#b96a1b;--stale-bg:#fbf0e0;--crit:#b3362b;--crit-bg:#f9e8e6;--line:#e4e7de;--muted:#66716a;--text:#18211b;--nav-fg:#9db3a4;--code-bg:#f1f3ec}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#08110c;--ink2:#12211a;--paper:#0c1410;--card:#121d17;--verify:#4fbd83;--verify-bg:#102c1e;--stale:#d99a3c;--stale-bg:#2e2312;--crit:#e08277;--crit-bg:#331915;--line:#24352c;--muted:#86988c;--text:#e6efe8;--code-bg:#0f1913}}
+:root[data-theme="dark"]{--ink:#08110c;--ink2:#12211a;--paper:#0c1410;--card:#121d17;--verify:#4fbd83;--verify-bg:#102c1e;--stale:#d99a3c;--stale-bg:#2e2312;--crit:#e08277;--crit-bg:#331915;--line:#24352c;--muted:#86988c;--text:#e6efe8;--code-bg:#0f1913}
+body{background:var(--paper);color:var(--text);font:16px/1.6 Sarabun,"Noto Sans Thai",system-ui,sans-serif;margin:0}
+.wrap{max-width:46rem;margin:0 auto;padding:3rem 1.25rem 5rem}
+h1{font-size:2rem;line-height:1.15;font-weight:700;margin:0 0 .25rem;text-wrap:balance}
+h2{font-size:1.3rem;margin:3rem 0 .75rem;text-wrap:balance}
+h3{font-size:1.05rem;margin:1.75rem 0 .5rem}
+p,li{max-width:65ch}
+.eyebrow{font:500 .72rem/1 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{color:var(--muted);font-size:1.05rem;margin:.5rem 0 0}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.85em}
+code{background:var(--code-bg);padding:.05em .35em;border-radius:3px}
+pre{background:var(--ink);color:#dfe9e2;padding:1rem 1.1rem;border-radius:6px;overflow-x:auto;line-height:1.45;font-size:.78rem}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;font-size:.92rem;margin:.75rem 0}
+th,td{text-align:left;vertical-align:top;padding:.5rem .6rem;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted);font-size:.8rem;letter-spacing:.04em;text-transform:uppercase}
+.tbl{overflow-x:auto}
+.chip{display:inline-block;font:500 .72rem/1.6 "IBM Plex Mono",monospace;padding:0 .5em;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.chip-wait{background:var(--stale-bg);color:var(--stale);border-color:transparent}
+.chip-live{background:var(--verify-bg);color:var(--verify);border-color:transparent}
+.chip-crit{background:var(--crit-bg);color:var(--crit);border-color:transparent}
+.rule{border:0;border-top:1px solid var(--line);margin:2.5rem 0}
+.callout{border-left:3px solid var(--verify);padding:.6rem 1rem;background:var(--card);margin:1.25rem 0;border-radius:0 6px 6px 0}
+.callout.warn{border-color:var(--stale)}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:.3rem 1.25rem;font-size:.95rem}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.story{display:grid;gap:.5rem;margin:1rem 0}
+.story div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.65rem .9rem}
+.story b{display:block;font-weight:700}
+.story span{color:var(--muted);font-size:.9rem}
+</style>
+<div class="wrap">
+<p class="eyebrow">Plan · anak_dev_ui · 2026-08-21</p>
+<h1>Karant Workspace Redesign</h1>
+<p class="lede">Reorganise the existing product around <b>Company → Projects → Workflows → Conversation</b>, without touching the machinery underneath. Every capability that ships today keeps shipping; what changes is where a person finds it and what it feels like to use.</p>
+
+<h2>What the product looks like today, measured</h2>
+<p>Inventory taken from the code on 2026-08-21 (<code>src/components/SidebarNav.tsx:43-79</code> and every route under <code>src/app/(app)</code>).</p>
+<ul>
+<li><b>Eleven flat sidebar items.</b> Four of them — <code>/projects</code>, <code>/factory</code>, <code>/agents</code>, <code>/asks</code> — are different views of the same <code>runs</code> table, entered from four rows.</li>
+<li><b>Two real factories side by side</b>, labelled "Factory" and "Factory V2". The document line (eight gates, <code>run_gates</code>) and the software line (eleven stations, <code>run_events</code>) are both live and both metered. A version number in a nav label is the thing <code>preferences/self-describing-references.md</code> argues against.</li>
+<li><b>"Waiting for a human" exists in three forms that do not agree:</b> an open <code>asks</code> row (the only one the badge counts); the <i>absence</i> of the next <code>run_gates</code> row on a document-line run; and an unrecorded decision point on a software-line run, which lives only in the browser tab until <code>recordDecision</code> writes it.</li>
+<li><b>The best conversational UI in the repo is dev-only.</b> <code>/solver-live</code> already drives a real software-line run as a chat — user turns, status turns, five kinds of decision card, a download turn — and answers <code>notFound()</code> in production.</li>
+<li><b>A project page is a documents table.</b> <code>/projects/[id]</code> shows documents, chunk counts and findings. Nothing on it says which workflows exist, which are running, or which are waiting.</li>
+<li><b>One route carries the company in its URL</b> (<code>/factory/[orgSlug]</code>); ten carry it in the <code>karant-org</code> cookie.</li>
+</ul>
+
+<h2>The mental model, and the three words we will use</h2>
+<div class="tbl"><table>
+<tr><th>Person says</th><th>Database has</th><th>Rule</th></tr>
+<tr><td><b>Company</b></td><td><code>orgs</code></td><td>Chosen once in the sidebar; stays a cookie. No new URL segment — middleware decides auth on <code>pathname</code> and must not move.</td></tr>
+<tr><td><b>Project</b></td><td><code>projects</code> (under <code>clients</code>)</td><td>The workspace. The client stays visible as a label on the project, never as a navigation level.</td></tr>
+<tr><td><b>Workflow</b></td><td>a <code>runs</code> row</td><td>One run of one production line. "Software Factory" and "ISO Documentation" are <i>lines</i>; the thing you enter and return to is a run of one.</td></tr>
+<tr><td><b>Conversation</b></td><td><code>run_events</code> + <code>asks</code> + <code>run_gates</code> + <code>workflow_artifacts</code></td><td>Rendered from what is persisted, so leaving and coming back loses nothing. Nothing is rendered that was not written.</td></tr>
+</table></div>
+<div class="callout warn"><b>What a workflow may and may not say about itself.</b> <code>FACTORY.md</code> §17: the software line has <i>stops</i>, not gates. Its conversation says "you decided", never "a gate was opened". And §12: the band must not lie — nothing runs unattended, a person pressing Continue is the engine, so there is no spinner between presses and no "agent is thinking…" while nobody is paying for a station.</div>
+
+<h2>Information architecture</h2>
+<h3>The sidebar: two groups, not eleven rows</h3>
+<pre><code>┌──────────────────────────┐
+│ Karant                   │
+│ [Nordize Studio      ▾]  │   company switcher, unchanged mechanism
+│                          │
+│ WORK                     │
+│ ● Projects               │   /projects
+│ ● Waiting on you     (3) │   /waiting   — every kind of waiting, every project
+│ ● Ask the documents      │   /ask       — the corpus Q&amp;A, kept one click away for demos
+│                          │
+│ COMPANY SETTINGS      ▸  │   collapsed by default; remembered in localStorage
+│   Members &amp; roles        │   /admin/members
+│   Access control         │   /admin
+│   Spend                  │   /usage
+│   Integrations           │   /mcp
+│                          │
+│ EN · anak@… · Sign out   │
+└──────────────────────────┘</code></pre>
+<p>Gone from the top level: <i>Add documents</i> (it belongs to a project), <i>Running agents</i> (a project's workflows, plus a company-wide activity view under Spend), <i>Factory</i> and <i>Factory V2</i> (lines you start <i>inside</i> a project). The <code>BUILT</code>/sprint-badge mechanism stays; the role-gated visibility (<code>canAnswerAsks</code>, <code>canSeeCosts</code>, <code>canManagePeople</code>) stays exactly as it is — the database decides, the sidebar only hides.</p>
+
+<h3>Company settings vs project settings</h3>
+<div class="tbl"><table>
+<tr><th>Company (sidebar, collapsed)</th><th>Project (a tab inside the workspace)</th></tr>
+<tr><td>Members &amp; roles · Access control (AI component &amp; model, permission audit) · Spend across projects · Integrations (MCP connections)</td><td>Documents (upload, recalibrate, process pending) · Project details (name, client, status, archive) · Spend for this project (a filtered view of the same ledger)</td></tr>
+</table></div>
+
+<h3>The project workspace — <code>/projects/[id]</code></h3>
+<pre><code>┌─ Projects › DMCR Marine Portal ─────────────────────── active · Dept. of Marine ─┐
+│                                                                                  │
+│  Workflows   Documents (42)   Ask   Settings                                      │
+│  ───────────                                                                     │
+│                                                                                  │
+│  WAITING ON YOU                                                                  │
+│  ┌─ Software Factory · feature_development ─────── ● decide: design trade-offs ─┐│
+│  │ "Pick one of three directions for the upload flow"         2 h ago   Open → ││
+│  └──────────────────────────────────────────────────────────────────────────────┘│
+│                                                                                  │
+│  IN PROGRESS                                                                     │
+│  ┌─ ISO Documentation · iso_documentation ─────────── at station 7 of 9 ────────┐│
+│  │ last: "Plan written — 6 sections"                          yesterday  Open → ││
+│  └──────────────────────────────────────────────────────────────────────────────┘│
+│                                                                                  │
+│  COMPLETED                                                                       │
+│  ┌─ Code Review · code_review ─────────────────────── archive ready ────────────┐│
+│  └──────────────────────────────────────────────────────────────────────────────┘│
+│                                                                                  │
+│  ┌ + Start a workflow ┐  Software Factory · ISO Documentation · Code Review …   │
+└──────────────────────────────────────────────────────────────────────────────────┘</code></pre>
+<p>Three bands, in the order a person needs them: what needs <i>me</i>, what is underway, what is done. Each card carries the line name, the run's typed <code>output_name</code> when there is one, its last persisted event as a sentence, and a time. No ribbon on the card — <code>FACTORY.md</code> §12 already ruled that a summary row carries line name, count and state, and a ribbon belongs only where it means exactly one thing.</p>
+<p>The documents table that is the whole page today moves intact to the <b>Documents</b> tab, with upload beside it. <b>Ask</b> is the existing <code>AskForm</code> pinned to this project.</p>
+
+<h3>The workflow conversation — <code>/projects/[id]/workflows/[runId]</code></h3>
+<pre><code>┌──────────────┬───────────────────────────────────────────────────────────────────┐
+│ DMCR Portal  │  Software Factory · "upload-flow"                 station 6 of 9  │
+│              │  ─────────────────────────────────────────────────────────────── │
+│ ● Software F.│                                                                  │
+│   waiting    │   you   Build an upload page for survey photos, with EXIF …      │
+│ ○ ISO Docs   │                                                                  │
+│   station 7  │   ◦ Perceive · "Three obligations quoted from the brief"          │
+│ ✓ Code Review│   ◦ Interpret · "Two readings; the narrower one assumed"           │
+│              │                                                                  │
+│ + Start      │   ┌ Decide · design trade-offs ─────────────────────────────────┐ │
+│              │   │ Three directions. Pick one; it is appended to the brief.    │ │
+│              │   │ ( ) Client-side resize   (•) Server pipeline   ( ) Defer    │ │
+│              │   │                                 [ Record my decision ]      │ │
+│              │   └──────────────────────────────────────────────────────────────┘ │
+│              │                                                                  │
+│              │  ┌────────────────────────────────────────────────────────────┐  │
+│              │  │ Add context or a correction…                    [ Send ]  │  │
+│              │  └────────────────────────────────────────────────────────────┘  │
+└──────────────┴───────────────────────────────────────────────────────────────────┘</code></pre>
+<p>The left rail is the project's workflows with their state, so switching between them is one click and the project never leaves the screen. The thread is <b>rebuilt from <code>run_events</code>, <code>asks</code> and <code>workflow_artifacts</code> on every load</b> — that is what makes a workflow a place you can come back to. A turn is one of: <i>you</i> (the brief, a correction, an answered ask), <i>station</i> (a persisted note, collapsed to one sentence, expandable), <i>decision</i> (a card with its full set of choices and the default, per <code>preferences/decision-briefs.md</code>), <i>problem</i> (a raised ask — budget, loop, missing document — with its options), <i>result</i> (a deliverable or archive with a signed download). The composer at the bottom is the existing <code>correctStation</code>/brief-append path, not a new chat channel.</p>
+<p>The document line's runs (<code>/factory/[orgSlug]/[runId]</code>) render in the same frame with each of the eight gates as a turn, reusing <code>GateCard</code> as the decision turn's body. The two machines keep their own server actions; only the frame is shared.</p>
+
+<h2>One definition of "waiting on you"</h2>
+<p>Today three representations, one badge. The redesign adds a single pure helper, <code>src/lib/workflow/attention.ts</code>, that takes a run plus its latest gate row, latest events and pending ask, and returns one of:</p>
+<div class="tbl"><table>
+<tr><th>State</th><th>Derived from</th><th>Shown as</th></tr>
+<tr><td><span class="chip chip-wait">waiting on you</span></td><td>open <code>asks</code> row via <code>pending_ask_id</code>; <b>or</b> a document-line run whose next gate is unopened; <b>or</b> a software-line run whose current station carries a decision point with no <code>gate.opened</code> event naming it</td><td>first band on the project page; counted in the sidebar badge</td></tr>
+<tr><td><span class="chip chip-live">in progress</span></td><td><code>status ∈ queued·running</code> and not waiting</td><td>second band; the word is "in progress", never an animation</td></tr>
+<tr><td><span class="chip">completed</span></td><td><code>done</code></td><td>third band; opens read-only (<code>RunTranscript</code> semantics: nothing to press on paid-for stations)</td></tr>
+<tr><td><span class="chip chip-crit">stopped</span></td><td><code>failed · abandoned</code></td><td>third band, with the reason</td></tr>
+</table></div>
+<p>The third rule is new information the database did not have a query for. It is derived, not stored — storing it would mean a column the agent role can reach, which is the exact thing <code>0047</code> built <code>run_gates</code> to avoid. The sidebar badge changes from "open asks in this org" to "runs in attention state in this org", and the count will go <i>up</i> on the day it ships, because two kinds of waiting were invisible before.</p>
+
+<h2>The demo story, in five screens</h2>
+<div class="story">
+<div><b>Open Karant.</b><span>Sidebar: Projects · Waiting on you (3) · Ask. Three rows, one of them a number.</span></div>
+<div><b>Projects.</b><span>Cards with a name, a client, and a one-line "2 waiting · 1 in progress". Click one.</span></div>
+<div><b>The workspace.</b><span>Three bands. The top one is asking for a decision. Everything else is quiet.</span></div>
+<div><b>The conversation.</b><span>Open it: here is what I asked for, here is what it did, here is what it needs from me. Decide. It continues. Leave.</span></div>
+<div><b>Come back.</b><span>Switch to ISO Documentation in the rail, work there, switch back. The thread is where it was, because it was never in the browser.</span></div>
+</div>
+
+<h2>What does not change</h2>
+<ul>
+<li>Every server action in <code>factory/actions.ts</code>, <code>factory-v2/actions.ts</code>, <code>ask-action.ts</code>. The redesign calls them from new places.</li>
+<li>RLS, the agent cage, <code>run_gates</code>. No migration. The attention state is derived in TypeScript from rows the user can already read.</li>
+<li>The cookie-based company switch and the middleware.</li>
+<li>The EN/TH dictionary discipline: every new label is a key in both files; <code>messages-checks</code> polices parity.</li>
+<li>Old URLs. <code>/factory-v2/[runId]</code>, <code>/agents/[runId]</code>, <code>/asks</code> and <code>/upload</code> keep answering — as redirects into the project that owns the thing, so a link in an issue or a Slack message does not rot.</li>
+</ul>
+
+<h2>Build order</h2>
+<div class="tbl"><table>
+<tr><th>Step</th><th>Touches</th><th>Proof</th></tr>
+<tr><td><b>Shell.</b> Two-group sidebar, collapsed settings, <code>/waiting</code> replacing <code>/asks</code></td><td><code>SidebarNav.tsx</code>, <code>(app)/layout.tsx</code>, <code>nav.*</code> keys</td><td><code>guards</code>, <code>messages-checks</code>, <code>typecheck</code>; a screenshot of both groups in both languages</td></tr>
+<tr><td><b>Attention.</b> <code>src/lib/workflow/attention.ts</code> + the project-scoped run query</td><td>new module, new <code>attention-checks</code> script</td><td>fixtures for all three waiting sources and their negatives; canaried by breaking one rule</td></tr>
+<tr><td><b>Workspace.</b> Tabs on <code>/projects/[id]</code>; Workflows tab with three bands and the start picker; Documents tab = today's page; Ask tab</td><td><code>projects/[id]/*</code>, new <code>WorkflowCard</code>, start form reusing <code>startRun</code> from both factories</td><td>a run started from the picker appears in the right band with the right sentence</td></tr>
+<tr><td><b>Conversation.</b> <code>/projects/[id]/workflows/[runId]</code>: rail + thread + composer. Thread hydrated from persisted rows; <code>LiveClient</code>'s turn model and <code>Surfaces.tsx</code> promoted out of dev-only</td><td>new route, <code>src/lib/workflow/thread.ts</code> (pure: rows → turns), components lifted from <code>solver-live</code></td><td><code>thread-checks</code> on the pure builder; the existing <code>run-live-harness</code> re-pointed; a real run walked end to end and reopened in a fresh tab</td></tr>
+<tr><td><b>Redirects and record.</b> Old routes → new; <code>FACTORY.md</code> §12 routes table and <code>SPRINTS.md</code> amended in the same change</td><td>old <code>page.tsx</code> files, two docs</td><td><code>http-checks</code> for each redirect</td></tr>
+</table></div>
+<p><b>Cut first if time runs short:</b> the document-line run rendered inside the conversation frame (it keeps its current page, linked from the card); the project Settings tab (details stay on the Projects list menu). <b>Not cut:</b> the attention helper, the three bands, the hydrated thread — those three are the mental model.</p>
+
+<hr class="rule">
+<p class="eyebrow">⚠ AI draft · not run · not tested · not reviewed</p>
+<p style="color:var(--muted);font-size:.9rem">Karant reads documents and proposes approaches. It cannot execute code. This plan was written from the code inventory of 2026-08-21; every claim about a file names the file.</p>
+</div>

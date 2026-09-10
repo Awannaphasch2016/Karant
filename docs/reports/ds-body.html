@@ -1,0 +1,384 @@
+<div class="page">
+
+<header>
+  <p class="eyebrow">Report <strong>DS</strong> · 2026-08-31 · the decision surface, and two things I went and checked</p>
+  <h1>The rule that made partial answers impossible</h1>
+  <p class="lede">You told me you tried to answer some of the last report and could not — because not answering meant accepting my defaults. <em>That is a defect in the reports, not in you</em>, and it is fixed. Then two things you pointed me at turned out to be checkable, so I checked them instead of agreeing with them.</p>
+
+  <div class="verdict">
+    <p class="vh">The short version</p>
+    <p><strong>Silence is no longer consent.</strong> Anything you do not mention stays open indefinitely. Taking a default is now an act you perform, not something that happens because you ran out of time.</p>
+    <p><strong>Your metacognition kernel already contains the fix I proposed — and one piece I was missing.</strong> I had no way to know when re-typing a problem stops paying. Yours does.</p>
+    <p><strong>The workflow language cannot express what the coordination work needs.</strong> Measured, not guessed: it has five ways to say who may <em>decide</em>, and no way at all to say who <em>performs</em>, or what a role is, or how two units coordinate.</p>
+    <p><strong>On building the surface into the product — you have a point, and the strongest part of it is the one you called "not directly related".</strong></p>
+    <p>Items are <span class="mono">DS-1</span> … <span class="mono">DS-5</span>. <strong>Answer any subset. Anything you do not mention stays open and I act on none of it.</strong></p>
+  </div>
+</header>
+
+<section>
+  <h3 class="eyebrow">The marks used on this page — the same five as FT, HK, HR, CO and IN</h3>
+  <div class="legendbox">
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge the mark grammar">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 128" role="img" aria-label="Five marks. A dark outlined box means what a thing asserts about itself. A green box means what is actually true, checked by running something or reading the source. A vermilion box with a slash means the gap where the two disagree. An ochre dashed box means never observed or not yet built. A dark filled pill means a recommendation.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <rect x="16" y="26" width="130" height="34" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="81" y="48" font-size="12.5" text-anchor="middle" fill="var(--ink)">asserted</text>
+            <text x="81" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">what a thing says</text>
+            <text x="81" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">about itself</text>
+            <rect x="186" y="26" width="130" height="34" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="251" y="48" font-size="12.5" text-anchor="middle" fill="var(--sound)">true</text>
+            <text x="251" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">checked — run, or read</text>
+            <text x="251" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">from the source</text>
+            <rect x="356" y="26" width="130" height="34" rx="3" fill="var(--mark-soft)" stroke="var(--mark)" stroke-width="1.6"/>
+            <line x1="356" y1="60" x2="486" y2="26" stroke="var(--mark)" stroke-width="1.4"/>
+            <text x="421" y="48" font-size="12.5" text-anchor="middle" fill="var(--mark)">the gap</text>
+            <text x="421" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">where the two</text>
+            <text x="421" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">disagree — the defect</text>
+            <rect x="526" y="26" width="130" height="34" rx="3" fill="var(--unknown-soft)" stroke="var(--unknown)" stroke-width="1.6" stroke-dasharray="6 4"/>
+            <text x="591" y="48" font-size="12.5" text-anchor="middle" fill="var(--unknown)">not built</text>
+            <text x="591" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">or never observed —</text>
+            <text x="591" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">not the same as fine</text>
+            <rect x="696" y="26" width="130" height="34" rx="3" fill="var(--ink)"/>
+            <text x="761" y="48" font-size="12.5" text-anchor="middle" fill="var(--card)">recommended</text>
+            <text x="761" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">what I would do —</text>
+            <text x="761" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">no longer automatic</text>
+          </g>
+        </svg>
+        <figcaption>Unchanged across the series, with one meaning corrected: the recommendation pill is now a suggestion rather than what happens by default.</figcaption>
+      </figure>
+    </div>
+    <p class="algebra-note">This page's visual algebra — every mark must balance against this map; a mark that does not is a defect, and reporting it against the map is the right response.</p>
+  </div>
+</section>
+
+<!-- ══════════════ DS-1 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">DS-1</dd>
+      <dt>Kind</dt><dd>Defect you found by using it — fixed</dd>
+      <dt>Needs from you</dt><dd>Nothing</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>DS-1 · Silence is not consent</h2>
+
+    <h3>What you reported, in my words</h3>
+    <p>You started answering some items on the last report, realised that <em>not answering the rest meant accepting my proposals for them</em>, and so sent nothing at all. A rule I wrote to <strong>remove</strong> friction had instead imposed a <strong>batch constraint</strong>: you could not answer three of seven without silently agreeing to four.</p>
+
+    <h3>The defect, precisely</h3>
+    <p>The rule conflated two states that are not the same fact:</p>
+    <dl class="objects">
+      <dt>unanswered</dt><dd>You have not reached it. Nothing should happen. It stays open indefinitely.</dd>
+      <dt>defaulted</dt><dd>You reached it, considered it, and are content with the marked choice. <em>That is a decision</em>, and it should require an act.</dd>
+    </dl>
+    <p>Treating the first as the second means <strong>running out of time is indistinguishable from agreeing</strong> — which converts your attention into consent and is the same shape as every other defect in this series: a system reporting something that is not true.</p>
+
+    <h3>What changed, in the standing rules rather than on this page</h3>
+    <p>A report now says: <em>answer any subset; anything you do not mention stays open and I act on none of it. Say "take the defaults" — for a page or for named items — when you want the marked choices acted on.</em> The recommendation stays and stays a commitment; what changed is that it no longer fires by omission.</p>
+
+    <div class="worry"><b>Which means you can answer this report three items at a time, and the rest will still be here.</b> That was the point of your complaint, and it needed no interface to fix — only a rule that stopped pretending your silence meant something.</div>
+  </div>
+</section>
+
+<!-- ══════════════ DS-2 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">DS-2</dd>
+      <dt>Kind</dt><dd>I read what you pointed at</dd>
+      <dt>Finding</dt><dd>You already built it, plus the part I lacked</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>DS-2 · Your kernel has the fix, and the piece I was missing</h2>
+
+    <h3>What you said, in my words</h3>
+    <p>Three additions to the reasoning fix: that <strong>finding and forming solutions is a subset of research</strong> — where research means organised study to reach new understanding, <em>and</em> gathering evidence to remove bias from the subject; that the signal framing may help; and that a <strong>metacognition agent</strong> — one that makes another agent think about its own thinking — is a shape you have already attempted.</p>
+
+    <h3>I read it. It contains three things, and one of them is what my proposal was missing</h3>
+    <dl class="objects">
+      <dt>routing intent to a primitive</dt><dd>Which <em>is</em> the problem-typing step I proposed, already built as a tool rather than a habit — an intent goes in, a primitive and a rationale come out.</dd>
+      <dt>reflection as a first-class act</dt><dd>Its entities are <strong>reasoning pattern, assumption, blindspot, stuck state</strong> — and it composes with a research skill, which is exactly the containment you described. Solution-finding as a subset of research is not a metaphor there; it is a declared composition.</dd>
+      <dt>a gradient, and this is the part I did not have</dt><dd>A thinking state that carries an iteration count and a history, scored on <strong>knowledge, invariant, evidence and confidence</strong>, and judged <em>significant</em> or <em>insignificant</em> — a termination criterion for thinking.</dd>
+    </dl>
+
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge figure: my proposal against the kernel's">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 250" role="img" aria-label="Two rows. The upper row, my proposal, has two boxes — type the problem, then a repetition tripwire — and ends at an open question mark labelled when does re-typing stop paying, drawn ochre dashed. The lower row, the kernel's, has route to a primitive, then reflect with blindspot and stuck state, then a gradient scored on four axes, ending in a decision to continue or stop, drawn green.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <text x="16" y="30" font-size="11.5" font-weight="600" fill="var(--muted)">WHAT I PROPOSED</text>
+            <rect x="16" y="42" width="230" height="46" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="131" y="62" font-size="11" text-anchor="middle" fill="var(--ink)">name the class of problem,</text>
+            <text x="131" y="78" font-size="11" text-anchor="middle" fill="var(--ink)">name a field that studies it</text>
+            <line x1="246" y1="65" x2="288" y2="65" stroke="var(--ink)" stroke-width="1.6"/>
+            <path d="M280 59 l 10 6 l -10 6 z" fill="var(--ink)"/>
+            <rect x="290" y="42" width="230" height="46" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="405" y="62" font-size="11" text-anchor="middle" fill="var(--ink)">tripwire on reaching for a</text>
+            <text x="405" y="78" font-size="11" text-anchor="middle" fill="var(--ink)">mechanism used already</text>
+            <line x1="520" y1="65" x2="562" y2="65" stroke="var(--unknown)" stroke-width="1.6" stroke-dasharray="5 4"/>
+            <path d="M554 59 l 10 6 l -10 6 z" fill="var(--unknown)"/>
+            <rect x="564" y="42" width="320" height="46" rx="3" fill="var(--unknown-soft)" stroke="var(--unknown)" stroke-width="1.8" stroke-dasharray="6 4"/>
+            <text x="724" y="62" font-size="11" text-anchor="middle" fill="var(--unknown)">…and when does re-typing stop paying?</text>
+            <text x="724" y="78" font-size="10.5" text-anchor="middle" fill="var(--muted)">I named this as the failure mode and had no answer</text>
+
+            <line x1="16" y1="108" x2="884" y2="108" stroke="var(--rule)"/>
+            <text x="16" y="132" font-size="11.5" font-weight="600" fill="var(--muted)">WHAT YOUR KERNEL HAS</text>
+            <rect x="16" y="144" width="190" height="46" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="111" y="164" font-size="11" text-anchor="middle" fill="var(--sound)">route intent to</text>
+            <text x="111" y="180" font-size="11" text-anchor="middle" fill="var(--sound)">a primitive</text>
+            <line x1="206" y1="167" x2="244" y2="167" stroke="var(--sound)" stroke-width="1.6"/>
+            <path d="M236 161 l 10 6 l -10 6 z" fill="var(--sound)"/>
+            <rect x="246" y="144" width="230" height="46" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="361" y="164" font-size="11" text-anchor="middle" fill="var(--sound)">reflect — blindspot, stuck state</text>
+            <text x="361" y="180" font-size="10.5" text-anchor="middle" fill="var(--muted)">composed with a research skill</text>
+            <line x1="476" y1="167" x2="514" y2="167" stroke="var(--sound)" stroke-width="1.6"/>
+            <path d="M506 161 l 10 6 l -10 6 z" fill="var(--sound)"/>
+            <rect x="516" y="144" width="230" height="46" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="2"/>
+            <text x="631" y="162" font-size="11" font-weight="600" text-anchor="middle" fill="var(--sound)">a gradient over four axes</text>
+            <text x="631" y="178" font-size="10" text-anchor="middle" fill="var(--muted)">knowledge · invariant · evidence · confidence</text>
+            <line x1="746" y1="167" x2="784" y2="167" stroke="var(--sound)" stroke-width="1.6"/>
+            <path d="M776 161 l 10 6 l -10 6 z" fill="var(--sound)"/>
+            <rect x="786" y="144" width="98" height="46" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="835" y="164" font-size="11" text-anchor="middle" fill="var(--ink)">go on,</text>
+            <text x="835" y="180" font-size="11" text-anchor="middle" fill="var(--ink)">or stop</text>
+
+            <text x="16" y="222" font-size="11" fill="var(--ink)">The gradient is the answer to my open question: thinking stops when the four axes stop moving, rather than when it feels done.</text>
+            <text x="16" y="240" font-size="11" fill="var(--muted)">It is also the guard against my own fix becoming decoration — a step that changes nothing scores as insignificant and is dropped.</text>
+          </g>
+        </svg>
+        <figcaption>My proposal was the first two boxes of a design you had already taken further, and the piece I flagged as unsolved — knowing when the extra step stops paying — is the one your kernel supplies.</figcaption>
+      </figure>
+    </div>
+
+    <div class="worry"><b>The honest caveat about borrowing it.</b> Its bundled defaults are written for a different project — a data-automation pipeline, with its own principles and its own tracker. <strong>The machinery is what transfers, not the assets.</strong> And the machinery is an MCP server, which is a connection this environment would have to hold; scheduled cloud work cannot reach a locally-configured one, so where it runs matters as much as whether we adopt it.</div>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">borrow the gradient, not the server <span class="pill">recommended</span></div>
+        <div class="cw">Take the idea that a thinking step must show movement on stated axes or be dropped, and put it in the problem-typing step directly. No dependency, no server, and it fixes the exact hole I left open.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">connect the kernel and use it as it is</div>
+        <div class="cw">More capability sooner — routing, reflection and the gradient as tools rather than habits. It adds a live connection this project would depend on, and its bundled assets belong to another context and would need replacing.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">reframe it as research and build from that</div>
+        <div class="cw">Your first framing: solution-finding is a subset of research, and research means gathering evidence <em>to remove bias from the subject</em>. That is a stronger claim than "type the problem" — it says the step exists to debias, which gives it a purpose the tripwire version lacks. The most durable, and the least defined.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ DS-3 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">DS-3</dd>
+      <dt>Kind</dt><dd>You are in the right family — the exact member differs</dd>
+      <dt>Needs from you</dt><dd>Nothing unless you disagree</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>DS-3 · Deadlock on a continuum</h2>
+
+    <h3>What you said, in my words</h3>
+    <p>That my correction was too quick — two agents understanding the same thing differently <em>is</em> the same phenomenon as deadlock, seen on a continuous spectrum rather than as a discrete event.</p>
+
+    <h3>You are right about the family, and I think there is a better-fitting member</h3>
+    <p>Deadlock is specifically <strong>a cycle of waiting</strong>: each party holds something another needs, and none can advance. Nobody waits in our case, which is why locking had nothing to bite on — that part of my correction stands.</p>
+    <p>But the family is right, and it has a member that fits exactly: <strong>cache incoherence</strong>. Two holders of the same address with different values, neither of them wrong at the moment they read, and the system unable to compose their outputs. That is precisely two agents with divergent understanding — and it comes with a real theory: coherence protocols, invalidation on write, and the choice between writing through immediately or writing back later.</p>
+    <p>And it names the remedy without my having to invent one. <strong>Invalidation</strong> is what a Change's read set gives you: when something is written, everyone who read it is told their copy is stale. The alternative — locking — is the one that does not fit agents, because agents that wait cost money doing nothing.</p>
+
+    <div class="worry"><b>Why I am not just conceding.</b> Your continuum reading and my correction are both useful, and they are different tools. <em>"Same family"</em> is what got us to concurrency theory at all, and that was the move I failed to make. <em>"Which member"</em> is what decides whether we reach for locks or for invalidation, and those produce opposite designs. The first question is yours; the second is the one I owe you a careful answer to.</div>
+  </div>
+</section>
+
+<!-- ══════════════ DS-4 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">DS-4</dd>
+      <dt>Kind</dt><dd>Your tangent question, measured</dd>
+      <dt>Answer</dt><dd>No — and the gap is specific</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>DS-4 · Could the workflow language express what the coordination work needs?</h2>
+
+    <h3>Your question, in my words</h3>
+    <p>If we ran our own coordination work through the workflow language today, could it express the ideas that work requires — <strong>role, permission, coordination mechanism, intelligent unit</strong>?</p>
+
+    <h3>Counted rather than judged</h3>
+    <p><strong>No.</strong> Searching the language's definition for each idea: <em>role</em> appears zero times. <em>Permission</em> zero. <em>Coordination</em> zero. <em>Agent</em> zero. <em>Unit</em> zero.</p>
+    <p>What it does have is <strong>authority</strong> — five patterns for who may resolve a decision — and a shape for what kind of judgment a decision is.</p>
+
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge figure: what the language can and cannot express">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 260" role="img" aria-label="On the left, what the language can express, drawn green: the shape of a judgment, and five authority patterns for who may resolve it. On the right, what it cannot, drawn vermilion and slashed: who performs a station, what a role is, what a permission is, how two units coordinate, and what an intelligent unit is. Below, a note that the one coordination-flavoured value names neither party nor a resolution rule.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <rect x="16" y="26" width="420" height="176" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="226" y="50" font-size="12.5" font-weight="600" text-anchor="middle" fill="var(--sound)">CAN express</text>
+            <text x="40" y="78" font-size="11" fill="var(--ink)">the SHAPE of a judgment</text>
+            <text x="56" y="96" font-size="10.5" fill="var(--muted)">comparison · threshold · selection · approval</text>
+            <text x="40" y="124" font-size="11" fill="var(--ink)">WHO MAY RESOLVE it — five patterns</text>
+            <text x="56" y="142" font-size="10.5" fill="var(--muted)">a person always · below a stated bound ·</text>
+            <text x="56" y="158" font-size="10.5" fill="var(--muted)">a person on the unusual case · within a policy ·</text>
+            <text x="56" y="174" font-size="10.5" fill="var(--muted)">two parties must agree</text>
+            <text x="40" y="194" font-size="10.5" fill="var(--sound)">and it distinguishes CHOSEN from NOT-YET-DECIDED</text>
+
+            <rect x="464" y="26" width="420" height="176" rx="3" fill="var(--mark-soft)" stroke="var(--mark)" stroke-width="1.8"/>
+            <line x1="464" y1="202" x2="884" y2="26" stroke="var(--mark)" stroke-width="1.1"/>
+            <text x="674" y="50" font-size="12.5" font-weight="600" text-anchor="middle" fill="var(--mark)">CANNOT express</text>
+            <text x="488" y="78" font-size="11" fill="var(--mark)">who PERFORMS a station — 0 mentions</text>
+            <text x="488" y="102" font-size="11" fill="var(--mark)">what a ROLE is — 0</text>
+            <text x="488" y="126" font-size="11" fill="var(--mark)">what a PERMISSION is — 0</text>
+            <text x="488" y="150" font-size="11" fill="var(--mark)">how two units COORDINATE — 0</text>
+            <text x="488" y="174" font-size="11" fill="var(--mark)">what an INTELLIGENT UNIT is — 0</text>
+            <text x="488" y="194" font-size="10.5" fill="var(--ink)">a station is a name; nothing says who does it</text>
+
+            <rect x="16" y="216" width="868" height="34" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
+            <text x="450" y="238" font-size="11" text-anchor="middle" fill="var(--ink)">"two parties must agree" is the only coordination-flavoured value — and it names neither party, nor what happens when they do not.</text>
+          </g>
+        </svg>
+        <figcaption>The language models decision rights well and performers not at all — so it can say a judgment needs a person, and cannot say that the finder must not be the judge.</figcaption>
+      </figure>
+    </div>
+
+    <h3>Why this is the sharpest possible test of the previous report's proposal</h3>
+    <p><span class="mono">CO-3</span>'s accepted choice was <em>separate the four roles — who found it, who judges its kind, who declares it, who picks the rule</em>. <strong>The language cannot express any of that.</strong> It can say a decision is a human gate. It cannot say who performed the step before it. So dogfooding it on our own coordination today would fail at the first requirement, and the failure would be informative rather than embarrassing — it names exactly what the next version needs.</p>
+
+    <div class="worry"><b>One thing worth defending about the current design.</b> The absence is not an oversight. Its own notes say the authority pattern is deliberately a <em>classification</em> and not enforcement — what makes a judgment binding is which machine it runs on, not what the declaration says. Adding roles and permissions to a classification layer would create a vocabulary that looks enforceable and is not, which is the failure this project cares most about.</div>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">use our own coordination as the requirements document <span class="pill">recommended</span></div>
+        <div class="cw">Write down what expressing the four separated roles would require, as a specification for the next version of the language. Costs nothing, produces a real requirement set from a real case, and does not commit to building anything.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">add a performer to a station</div>
+        <div class="cw">The single smallest extension that unblocks the most: a station gains who does it. Everything else — roles, permissions, coordination — can be built on top of a performer, and none of it can be built without one.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">leave the language alone</div>
+        <div class="cw">Its authority model is honest about being a classification. Coordination could live outside it entirely, and the language stay small. Defensible, and it means the workflow language is not the place our own way of working gets expressed.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ DS-5 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">DS-5</dd>
+      <dt>Kind</dt><dd>Your question — rephrase, verdict, alternative</dd>
+      <dt>Verdict</dt><dd>Yes, and the aside is the strongest part</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>DS-5 · Building the surface into the product</h2>
+
+    <h3>What you said, in my words</h3>
+    <p>The bottom of the ladder may be easy, because <strong>a working session plus its harness is already an intelligent unit</strong> — what is missing is only a way to reach into and out of that session from the product. Assume the bottom rung is local development and it is simple. Doing it that way means the decision surface becomes the interface, which is far more flexible than a page of text. And — as an aside — full async would need somewhere to watch the workers and what they report, and if that somewhere is the product's own interface, then <strong>we are exercising the very experience the product's users will have</strong>, since using a human-in-the-loop workflow and generating one both require it to be an experience.</p>
+
+    <h3>My verdict — yes, and the aside is the part I would build for</h3>
+    <p>The reasoning holds. <em>Session-plus-harness is a unit</em> is exactly right and it reframes the work: not "build an agent runtime", but "put a door on one that already exists". And a decision surface beats a text report on the specific thing that just broke — <span class="mono">DS-1</span>'s batch trap is a defect no amount of prose removes, and an interface where each item is answered separately removes it structurally.</p>
+    <p><strong>But the aside is the strongest argument and you filed it as unrelated.</strong> Building our loop into the product is defensible as convenience. It is <em>compelling</em> as validation: the product's whole claim is that it is infrastructure for human-in-the-loop workflows, and it has never had a human-in-the-loop workflow run through it that anybody depended on. We have been hand-running its core use case all day. Every station we improvise is a station it should offer, and every friction we hit is one its users will hit.</p>
+
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge figure: the bottom rung">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 240" role="img" aria-label="A box labelled session plus harness, marked as already an intelligent unit and drawn green. Two arrows between it and the product interface are drawn ochre dashed and labelled reach in and reach out, marked as the only missing pieces. The product interface carries a decision surface where items are answered separately, and a place to watch the workers. A note below records that both directions are undone and that the second is what makes the whole thing dogfooding rather than convenience.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <rect x="16" y="60" width="270" height="96" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.8"/>
+            <text x="151" y="90" font-size="12.5" font-weight="600" text-anchor="middle" fill="var(--sound)">a session + its harness</text>
+            <text x="151" y="112" font-size="11" text-anchor="middle" fill="var(--muted)">reasoning · tools · rules · records</text>
+            <text x="151" y="132" font-size="11" font-weight="600" text-anchor="middle" fill="var(--sound)">ALREADY an intelligent unit</text>
+            <text x="151" y="148" font-size="10.5" text-anchor="middle" fill="var(--muted)">nothing to build here</text>
+
+            <path d="M286 92 L 400 92" stroke="var(--unknown)" stroke-width="2" stroke-dasharray="6 4"/>
+            <path d="M392 86 l 10 6 l -10 6 z" fill="var(--unknown)"/>
+            <text x="343" y="80" font-size="10.5" text-anchor="middle" fill="var(--unknown)">reach OUT</text>
+            <text x="343" y="110" font-size="9.5" text-anchor="middle" fill="var(--muted)">what it produced</text>
+
+            <path d="M400 132 L 286 132" stroke="var(--unknown)" stroke-width="2" stroke-dasharray="6 4"/>
+            <path d="M294 126 l -10 6 l 10 6 z" fill="var(--unknown)"/>
+            <text x="343" y="152" font-size="10.5" text-anchor="middle" fill="var(--unknown)">reach IN</text>
+            <text x="343" y="124" font-size="9.5" text-anchor="middle" fill="var(--muted)">your answer</text>
+
+            <rect x="402" y="40" width="482" height="136" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="643" y="66" font-size="12.5" font-weight="600" text-anchor="middle" fill="var(--ink)">the product's own interface</text>
+            <rect x="422" y="80" width="212" height="50" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
+            <text x="528" y="100" font-size="11" text-anchor="middle" fill="var(--ink)">a decision surface</text>
+            <text x="528" y="117" font-size="10" text-anchor="middle" fill="var(--muted)">each item answered separately</text>
+            <rect x="650" y="80" width="214" height="50" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
+            <text x="757" y="100" font-size="11" text-anchor="middle" fill="var(--ink)">somewhere to watch</text>
+            <text x="757" y="117" font-size="10" text-anchor="middle" fill="var(--muted)">the workers, and what they say</text>
+            <text x="643" y="156" font-size="10.5" text-anchor="middle" fill="var(--muted)">both of these are things the product's own users will need</text>
+
+            <text x="16" y="204" font-size="11" fill="var(--ink)">Only the two dashed arrows are missing. The unit exists, and the interface is the product's to build anyway.</text>
+            <text x="16" y="224" font-size="11" fill="var(--muted)">The right-hand box is why this is validation rather than convenience — its users need exactly these two things.</text>
+          </g>
+        </svg>
+        <figcaption>The expensive half already exists on both sides; what is missing is two directions of reach, which is a much smaller claim than "build an agent runtime".</figcaption>
+      </figure>
+    </div>
+
+    <div class="worry"><b>Where I would push back — on scope and timing, not direction.</b> "Reach into and out of a session" sounds small and is the part with real teeth: it means a running session must be addressable from outside, must accept input it did not solicit, and must survive whatever the machine does — and <span class="mono">IN-1</span> established that the machine cannot be relied on to stay up. So the bottom rung is <em>local development</em> in the sense that it is easy to demonstrate and <em>not</em> in the sense that it is the version you would keep. And Thursday's demonstration runs on this surface, so the timing argues for designing now and building after.</div>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">map our loop onto the product's stations first <span class="pill">recommended</span></div>
+        <div class="cw">Before building any door, check that our collaboration actually is one of the product's workflows by expressing it as one. It either maps — in which case the interface follows from it — or it does not, and we learn that for the cost of a day and no product change. <span class="mono">DS-4</span> already says it will fail at the roles, which makes it a requirements exercise rather than a validation one.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">build the decision surface first, watching second</div>
+        <div class="cw">Take <span class="mono">DS-1</span>'s defect as the wedge: one screen where a report's items are answered separately. Smallest useful thing, fixes a real problem you hit today, and it is the half that does not need reaching into a live session at all — a report is already a static artifact.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">build the watching surface first</div>
+        <div class="cw">Your aside, taken as the priority: somewhere to see the workers and what they report. Higher value for full async, and it requires the reporting path that does not exist yet — agent work does not reach the product's own event log at all today.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">after Thursday</div>
+        <div class="cw">Nothing here is urgent and all of it touches the surface being demonstrated. Deferring costs three days and removes all risk to the demonstration.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">Forks I resolved alone on this page</h3>
+  <p><strong>I fixed the silence rule before writing anything else, rather than proposing it.</strong> It was blocking you at the moment you wrote, and a proposal about how to answer that itself needed answering would have been absurd. <em>The branch not taken was offering it as a choice on this page.</em></p>
+  <p><strong>I disagreed with your deadlock reading in the middle of accepting it.</strong> The soft option was to take the continuum framing and move on, since you were making a directional point rather than a technical claim. I named the specific member instead because the two members imply opposite designs — locks versus invalidation — and that difference is worth more than the agreement. <em>The branch not taken was agreeing and quietly building the invalidation version anyway.</em></p>
+  <p><strong>I read your kernel as machinery rather than as a thing to adopt.</strong> I could have proposed connecting it, which would have been faster and would have imported a set of defaults written for a different project. <em>The branch not taken was recommending adoption; I recommended borrowing one idea and said why.</em></p>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">What happens if you say nothing</h3>
+  <p><strong>Nothing.</strong> That is the change. Every item stays open until you reach it, and the marked choices are what I would do rather than what happens by default.</p>
+  <p><span class="mono">DS-1</span> needs no answer — it is already fixed. <span class="mono">DS-3</span> needs none unless you disagree with the correction inside the agreement.</p>
+</section>
+
+<footer>
+  <p><strong>⚠ AI draft · not reviewed.</strong> This page was written by an agent and no person has checked it.</p>
+  <p><strong>What is verified, and how:</strong> the counts in <span class="mono">DS-4</span> are searches of the workflow language's own definition file, run today — every figure quoted is a count, not an impression. <span class="mono">DS-2</span> comes from cloning your kernel and reading its orchestration tools, its reflection command's declared entities and composition, and its bundled protocol; the gradient's four axes are named in its source. The rule change in <span class="mono">DS-1</span> is written into the standing preferences and applies from this page onward.</p>
+  <p><strong>What is not verified:</strong></p>
+  <ul>
+    <li>I read your kernel; I did not run it. Everything said about it is from source and documentation, not from use.</li>
+    <li><span class="mono">DS-3</span>'s claim that invalidation is the better-fitting remedy is reasoning from the analogy, not from anything built or tested here.</li>
+    <li><span class="mono">DS-5</span>'s claim that our loop maps onto the product's stations is untested, and <span class="mono">DS-4</span> gives a specific reason to expect it to fail at the roles.</li>
+    <li>Nothing in the workflow language has been changed or tried; <span class="mono">DS-4</span> is a measurement of what exists.</li>
+  </ul>
+  <p><strong>Referenced off this page:</strong> <a href="https://claude.ai/code/artifact/fab7a2e5-da70-4525-a4e1-10a93e52ccd6">report CO</a>, whose items this answers · <a href="https://claude.ai/code/artifact/50b62d68-b569-4ce7-b177-f156fa6c8bb7">report IN</a>, whose first item established that the machine cannot be relied on to stay up.</p>
+</footer>
+
+</div>

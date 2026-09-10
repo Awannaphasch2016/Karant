@@ -1,0 +1,404 @@
+<title>Karant — One work graph, three substrates</title>
+
+<style>
+  :root {
+    --ink:#0E1D21; --ink-2:#26383D; --muted:#5F7377; --line:#D6DEDE;
+    --ground:#F4F7F6; --card:#FFFFFF; --accent:#0C6B6D; --accent-dim:#E2EFEE;
+    --amber:#9A5B00; --amber-dim:#FBF0DC; --red:#9E362B; --red-dim:#FAE7E4;
+    --green:#2C6449; --green-dim:#E2F0E8;
+    --sans:"Sarabun","Leelawadee UI","Noto Sans Thai","Segoe UI",system-ui,sans-serif;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink:#E8EFEE; --ink-2:#B9C9C8; --muted:#83999C; --line:#2A3B3E;
+      --ground:#0B1618; --card:#101F22; --accent:#4FBDB6; --accent-dim:#10312F;
+      --amber:#D99A3C; --amber-dim:#2E2312; --red:#E08277; --red-dim:#331915;
+      --green:#6FBF95; --green-dim:#12291F;
+    }
+  }
+  :root[data-theme="dark"]{--ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;--ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;--amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;--green:#6FBF95;--green-dim:#12291F;}
+  :root[data-theme="light"]{--ink:#0E1D21;--ink-2:#26383D;--muted:#5F7377;--line:#D6DEDE;--ground:#F4F7F6;--card:#FFFFFF;--accent:#0C6B6D;--accent-dim:#E2EFEE;--amber:#9A5B00;--amber-dim:#FBF0DC;--red:#9E362B;--red-dim:#FAE7E4;--green:#2C6449;--green-dim:#E2F0E8;}
+
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.7;-webkit-font-smoothing:antialiased;margin:0;}
+  .wrap{max-width:1120px;margin:0 auto;padding:4rem 1.5rem 6rem;}
+
+  .mast{border-bottom:2px solid var(--ink);padding-bottom:1.5rem;margin-bottom:3rem;}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.9rem;}
+  h1{font-size:clamp(2rem,4.4vw,3rem);line-height:1.12;font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin-bottom:.6rem;}
+  .sub{color:var(--muted);max-width:62ch;font-size:1rem;}
+
+  section{margin-top:4.5rem;}
+  h2{font-size:1.55rem;font-weight:700;letter-spacing:-.01em;padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.4rem;display:flex;align-items:baseline;gap:.75rem;text-wrap:balance;}
+  h2 .num{font-family:var(--mono);font-size:.78rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:.1rem .4rem;letter-spacing:.04em;flex:none;}
+  .lede{color:var(--muted);max-width:70ch;margin:.9rem 0 2rem;}
+
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:1.5rem 1rem;overflow-x:auto;margin:1.5rem 0;}
+  .diagram pre.mermaid{background:transparent;border:0;margin:0;}
+
+  .legend{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;font-size:.85rem;color:var(--muted);margin:.2rem 0 1rem;}
+  .legend .key{display:inline-flex;align-items:center;gap:.45rem;}
+  .swatch{width:26px;height:14px;border-radius:3px;background:var(--card);flex:none;}
+  .swatch.native{border:2.5px solid #3F8F63;}
+  .swatch.config{border:2.5px dashed #B8802A;}
+  .swatch.custom{border:2.5px dotted #C8564A;}
+
+  .note{margin-top:.6rem;padding:.55rem .75rem .55rem 2.1rem;border-radius:3px;font-size:.89rem;line-height:1.6;position:relative;}
+  .note::before{position:absolute;left:.7rem;top:.5rem;font-weight:700;font-size:.95em;}
+  .note.warn{background:var(--amber-dim);color:var(--ink);border-left:2px solid var(--amber);}
+  .note.warn::before{content:"!";color:var(--amber);}
+  .note.ok{background:var(--green-dim);color:var(--ink);border-left:2px solid var(--green);}
+  .note.ok::before{content:"\2713";color:var(--green);}
+  .note b{font-weight:700;}
+
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:1.2rem 0;background:var(--card);}
+  table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:640px;}
+  th,td{text-align:left;padding:.62rem .85rem;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:0;}
+  td code{font-family:var(--mono);font-size:.85em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.05em .35em;}
+  .chip{font-family:var(--mono);font-size:.72rem;padding:.18rem .5rem;border-radius:3px;border:1px solid var(--line);white-space:nowrap;}
+  .chip.g{border-color:var(--green);color:var(--green);background:var(--green-dim);}
+  .chip.w{border-color:var(--amber);color:var(--amber);background:var(--amber-dim);}
+  .chip.r{border-color:var(--red);color:var(--red);background:var(--red-dim);}
+
+  .foot{margin-top:5rem;padding-top:1.2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem;}
+</style>
+
+<div class="wrap">
+
+<header class="mast">
+  <div class="eyebrow">Nordize / Karant · internal · 2026-08-08</div>
+  <h1>One work graph, three substrates</h1>
+  <p class="sub">
+    The same work-graph OS — edges, state, frontier, pings, agent reach —
+    implemented on GitHub Issues (where it lives today), on Linear, and on
+    Asana. The question this page exists to answer: <b>does enough of the
+    custom surface disappear on a specialized product to justify leaving
+    GitHub?</b> Each diagram draws the identical machine; only the colour of
+    each part changes — what the platform gives natively, what it gives after
+    configuration, and what stays custom code no matter what.
+  </p>
+</header>
+
+<section>
+  <h2><span class="num">1</span>The test, stated before looking</h2>
+  <p class="lede">
+    A migration is justified only by what it deletes. So the honest measure is
+    the <b>custom surface area</b>: how many of the nine components below we
+    would still have to build and maintain ourselves on each substrate. Two
+    facts found while drawing this page move the baseline before any
+    comparison starts.
+  </p>
+  <div class="note warn">
+    <b>Fact 1 — GitHub shipped native issue dependencies (GA August 2025).</b>
+    “Blocked by / blocking” is now a first-class relation with REST API and
+    webhook support, same-repo only. Our <code>blocked-by:N</code> labels
+    re-implement, by convention, something the platform now does natively.
+    Half the custom surface the migration would rescue us from has already
+    been rescued — by staying.
+  </div>
+  <div class="note warn">
+    <b>Fact 2 — the #25 person-verb machine is custom on every substrate.</b>
+    <code>[name]-comment</code> / <code>[name]-approve</code>, the stale-approval
+    rule, agreement-as-conjunction: no product ships this. Asana comes closest
+    (native Approval tasks), but the six rules are ours everywhere. Migrating
+    does not delete the part that runs on discipline — it re-platforms it.
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">2</span>The nine components, mapped</h2>
+  <p class="lede">
+    Same rows as the gap-map page, one column per substrate. Green = native.
+    Amber = native after configuration (a view, a rule, an integration toggle).
+    Red = custom build.
+  </p>
+  <div class="tw"><table>
+    <thead><tr>
+      <th>Component</th><th>GitHub (today + native deps)</th><th>Linear</th><th>Asana</th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td><b>Store</b></td>
+        <td><span class="chip g">native</span> Issues, beside the code</td>
+        <td><span class="chip g">native</span> Issues</td>
+        <td><span class="chip g">native</span> Tasks — their data model is literally called the “Work Graph”</td>
+      </tr>
+      <tr>
+        <td><b>Dependency edges</b></td>
+        <td><span class="chip g">native</span> since 2025-08; API + webhooks; same-repo only. Replaces <code>blocked-by:N</code> labels</td>
+        <td><span class="chip g">native</span> blocks / blocked-by relations</td>
+        <td><span class="chip g">native</span> dependencies, incl. typed (finish-start …)</td>
+      </tr>
+      <tr>
+        <td><b>State machine</b></td>
+        <td><span class="chip r">custom</span> #25 ephemeral labels, discipline-run</td>
+        <td><span class="chip g">native</span> workflow states per team</td>
+        <td><span class="chip w">config</span> sections / custom fields + Rules</td>
+      </tr>
+      <tr>
+        <td><b>Person-verbs + six rules</b></td>
+        <td><span class="chip r">custom</span> labels + future MCP enforcement</td>
+        <td><span class="chip r">custom</span> no approve semantics; API + webhooks to rebuild it</td>
+        <td><span class="chip w">config+custom</span> native Approval tasks; conjunction + stale-approve rules still ours</td>
+      </tr>
+      <tr>
+        <td><b>Ready frontier</b> (“what now?”)</td>
+        <td><span class="chip r">custom</span> query over native deps — smaller build than before, still a build</td>
+        <td><span class="chip w">config</span> a saved view: assigned to me, no open blockers</td>
+        <td><span class="chip w">config</span> My Tasks + “unblocked” state via Rules</td>
+      </tr>
+      <tr>
+        <td><b>Transition pings → Slack</b></td>
+        <td><span class="chip r">custom</span> webhook listener + router, hosting TBD</td>
+        <td><span class="chip w">config</span> native Slack integration, personal + per-project; known gap: cross-team blocking alerts</td>
+        <td><span class="chip w">config</span> native dependency-complete notifications + Slack app</td>
+      </tr>
+      <tr>
+        <td><b>Agent access (MCP)</b></td>
+        <td><span class="chip r">custom</span> the #46 work-graph MCP</td>
+        <td><span class="chip g">native</span> official MCP; agents are first-class assignees</td>
+        <td><span class="chip g">native</span> official MCP, 42 tools</td>
+      </tr>
+      <tr>
+        <td><b>Graph view / morning dashboard</b></td>
+        <td><span class="chip r">custom</span> generated page</td>
+        <td><span class="chip w">config</span> relations panel + views; no rendered graph</td>
+        <td><span class="chip w">config</span> Timeline / Gantt draws dependency lines</td>
+      </tr>
+      <tr>
+        <td><b>Rule enforcement point</b></td>
+        <td><span class="chip r">custom</span> inside the #46 MCP</td>
+        <td><span class="chip r">custom</span> via webhooks + API service</td>
+        <td><span class="chip w">config+custom</span> Rules engine covers part; person-verb rules still code</td>
+      </tr>
+    </tbody>
+  </table></div>
+  <p class="lede">
+    Score, counting custom cells: <b>GitHub 6 · Linear 3 · Asana 2</b> — but the
+    cells are not equal weight, which is what the diagrams show.
+  </p>
+</section>
+
+<section>
+  <h2><span class="num">3</span>Substrate A — GitHub, upgraded in place</h2>
+  <p class="lede">
+    Today's system, with one correction applied: adopt the native dependency
+    relation and retire <code>blocked-by:N</code> labels. Everything below the
+    store is still ours to build — but it all composes from two native
+    primitives (labels, dependencies) plus one webhook stream.
+  </p>
+  <div class="legend">
+    <span class="key"><span class="swatch native"></span>native</span>
+    <span class="key"><span class="swatch config"></span>native after configuration</span>
+    <span class="key"><span class="swatch custom"></span>custom build</span>
+  </div>
+  <div class="diagram">
+    <pre class="mermaid">
+flowchart TB
+  subgraph GH["GitHub Issues — Nordize/karant"]
+    STORE_G["Issues<br/>beside code, PRs, commits"]
+    EDGE_G["Native dependencies<br/>blocked-by / blocking · GA 2025-08"]
+    STATE_G["#25 ephemeral labels<br/>state machine, custom vocabulary"]
+    VERB_G["person-verb labels<br/>name-comment · name-approve"]
+  end
+  subgraph BUILD_G["Ours to build"]
+    MCP_G["Work-graph MCP — #46<br/>CRUD + enforces the six rules"]
+    FRONT_G["Ready-frontier query<br/>now over native deps API"]
+    BRIDGE_G["Webhook listener + Slack router<br/>hosting decision open"]
+    DASH_G["Generated dashboard page"]
+  end
+  AGENT_G["Agents, any device"] --> MCP_G
+  MCP_G --> GH
+  GH -- "issue + dependency webhooks" --> BRIDGE_G
+  BRIDGE_G --> SLACK_G["Slack DMs"]
+  FRONT_G --> MCP_G
+  FRONT_G --> DASH_G
+  EDGE_G --> FRONT_G
+  classDef native stroke:#3F8F63,stroke-width:2.5px;
+  classDef config stroke:#B8802A,stroke-width:2.5px,stroke-dasharray:7 4;
+  classDef custom stroke:#C8564A,stroke-width:2.5px,stroke-dasharray:2 4;
+  class STORE_G,EDGE_G native;
+  class STATE_G,VERB_G config;
+  class MCP_G,FRONT_G,BRIDGE_G,DASH_G,SLACK_G custom;
+  class AGENT_G native;
+    </pre>
+  </div>
+  <div class="note ok">
+    <b>What only this substrate has:</b> the graph lives where the work lands.
+    An issue closes from a PR, an agent already authenticated with <code>gh</code>
+    reads it, and the corpus MCP pattern in <code>mcp/</code> is the template for
+    #46. Zero new accounts, zero per-seat cost, zero data leaves the repo's orbit.
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">4</span>Substrate B — Linear</h2>
+  <p class="lede">
+    The same machine on Linear. The middle of the stack — states, frontier,
+    Slack, MCP — collapses into product features. What survives as custom code
+    is exactly the #25 person-verb layer, rebuilt against Linear's webhooks
+    instead of GitHub's.
+  </p>
+  <div class="legend">
+    <span class="key"><span class="swatch native"></span>native</span>
+    <span class="key"><span class="swatch config"></span>native after configuration</span>
+    <span class="key"><span class="swatch custom"></span>custom build</span>
+  </div>
+  <div class="diagram">
+    <pre class="mermaid">
+flowchart TB
+  subgraph LIN["Linear"]
+    STORE_L["Issues"]
+    EDGE_L["blocks / blocked-by relations"]
+    STATE_L["Workflow states<br/>replaces #25 state labels"]
+    FRONT_L["Saved view:<br/>mine + no open blockers"]
+    MCP_L["Official MCP server<br/>agents as first-class assignees"]
+    SLK_L["Native Slack integration<br/>personal + per-project"]
+  end
+  subgraph BUILD_L["Ours to build"]
+    VERB_L["Person-verb + six-rules service<br/>webhooks + API — full rebuild"]
+    XBLOCK_L["Cross-team blocking alerts<br/>known native gap"]
+  end
+  AGENT_L["Agents, any device"] --> MCP_L
+  MCP_L --> LIN
+  LIN -- webhooks --> VERB_L
+  VERB_L --> SLACKDM_L["Slack DMs<br/>rule-level pings"]
+  SLK_L --> SLACKDM_L
+  EDGE_L --> FRONT_L
+  VERB_L --> XBLOCK_L
+  MIG_L["Migration: 25+ open issues,<br/>labels, edges, history"] -.-> LIN
+  classDef native stroke:#3F8F63,stroke-width:2.5px;
+  classDef config stroke:#B8802A,stroke-width:2.5px,stroke-dasharray:7 4;
+  classDef custom stroke:#C8564A,stroke-width:2.5px,stroke-dasharray:2 4;
+  class STORE_L,EDGE_L,STATE_L,MCP_L native;
+  class FRONT_L,SLK_L config;
+  class VERB_L,XBLOCK_L,MIG_L,SLACKDM_L custom;
+  class AGENT_L native;
+    </pre>
+  </div>
+  <div class="note warn">
+    <b>The trade in one line:</b> Linear deletes the MCP, the frontier, and most
+    of the notification build — and in exchange the work graph moves away from
+    the code, the person-verb layer must be rebuilt anyway, and issues stop
+    closing from PRs without a sync integration (one more moving part).
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">5</span>Substrate C — Asana</h2>
+  <p class="lede">
+    Asana is the strongest product-side fit on paper: dependencies, the
+    dependency-complete ping, a Rules engine, native Approval tasks, a Gantt
+    view that draws the edges, and an official MCP. The custom remainder is the
+    smallest of the three — but Asana is also the furthest from where code
+    lives, and its vocabulary (projects, sections, portfolios) fits a PM org
+    more than a two-person software house.
+  </p>
+  <div class="legend">
+    <span class="key"><span class="swatch native"></span>native</span>
+    <span class="key"><span class="swatch config"></span>native after configuration</span>
+    <span class="key"><span class="swatch custom"></span>custom build</span>
+  </div>
+  <div class="diagram">
+    <pre class="mermaid">
+flowchart TB
+  subgraph ASA["Asana — the 'Work Graph'"]
+    STORE_A["Tasks"]
+    EDGE_A["Native dependencies<br/>typed, finish-start …"]
+    STATE_A["Sections + custom fields<br/>+ Rules engine"]
+    APPR_A["Approval tasks<br/>closest native match to name-approve"]
+    PING_A["Dependency-complete pings<br/>+ native Slack app"]
+    GANTT_A["Timeline / Gantt<br/>draws the dependency lines"]
+    MCP_A["Official MCP — 42 tools"]
+  end
+  subgraph BUILD_A["Ours to build"]
+    VERB_A["Six-rules service<br/>conjunction + stale-approve<br/>via webhooks + API"]
+  end
+  AGENT_A["Agents, any device"] --> MCP_A
+  MCP_A --> ASA
+  ASA -- webhooks --> VERB_A
+  VERB_A --> SLACKDM_A["Slack DMs<br/>rule-level pings"]
+  PING_A --> SLACKDM_A
+  EDGE_A --> GANTT_A
+  MIG_A["Migration: issues, edges, history<br/>+ GitHub sync for PR links"] -.-> ASA
+  classDef native stroke:#3F8F63,stroke-width:2.5px;
+  classDef config stroke:#B8802A,stroke-width:2.5px,stroke-dasharray:7 4;
+  classDef custom stroke:#C8564A,stroke-width:2.5px,stroke-dasharray:2 4;
+  class STORE_A,EDGE_A,MCP_A native;
+  class STATE_A,APPR_A,PING_A,GANTT_A config;
+  class VERB_A,MIG_A,SLACKDM_A custom;
+  class AGENT_A native;
+    </pre>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">6</span>What would actually justify the move</h2>
+  <p class="lede">
+    Reading the three diagrams as one argument. The custom code the products
+    delete is the <i>generic</i> half — MCP plumbing, frontier query, Slack
+    bridge. The custom code they cannot delete is the <i>differentiating</i>
+    half — the #25 person-verb rules. So the decision turns on how much the
+    generic half really costs to keep.
+  </p>
+  <div class="tw"><table>
+    <thead><tr><th>Signal</th><th>Points toward</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>The #46 MCP + bridge build stalls or breaks repeatedly</td>
+        <td><b>Linear / Asana</b></td>
+        <td>That is precisely the code they ship as product, maintained by someone else, with uptime we do not own.</td>
+      </tr>
+      <tr>
+        <td>Notification fidelity matters more than notification semantics</td>
+        <td><b>Asana</b></td>
+        <td>The dependency-complete ping — the single highest-value event for two deaf collaborators — is native, day one, zero code.</td>
+      </tr>
+      <tr>
+        <td>Agents remain the primary operators of the graph</td>
+        <td><b>GitHub</b> or <b>Linear</b></td>
+        <td>GitHub: agents already authenticated, graph beside the code. Linear: agents are first-class assignees in the product itself.</td>
+      </tr>
+      <tr>
+        <td>The six #25 rules stay non-negotiable</td>
+        <td><b>GitHub</b></td>
+        <td>They are custom everywhere; keeping them next to the existing guard/check culture (<code>guards.mjs</code>, canaried checks) is cheaper than rebuilding them against a second vendor's webhook model.</td>
+      </tr>
+      <tr>
+        <td>Work stops being repo-shaped (clients, ops, non-code tasks)</td>
+        <td><b>Asana</b></td>
+        <td>GitHub Issues without a repo is a category error; Asana's model has no such assumption.</td>
+      </tr>
+      <tr>
+        <td>Native dependencies + webhooks prove sufficient in practice</td>
+        <td><b>GitHub</b></td>
+        <td>Fact 1 shrank the custom surface to the parts we would keep custom anyway. The remaining build (frontier + bridge) is a weekend, not a platform.</td>
+      </tr>
+    </tbody>
+  </table></div>
+  <div class="note ok">
+    <b>The cheap experiment before any migration:</b> switch the repo's edges
+    from <code>blocked-by:N</code> labels to GitHub's native dependencies and
+    wire one webhook → one Slack DM (“a blocker on your work just closed”).
+    That is the smallest version of the whole OS on the current substrate. If it
+    holds for two weeks, the justification to move has to come from somewhere
+    other than build cost — and if it doesn't hold, the diagrams above say
+    Asana deletes the most of what failed.
+  </div>
+</section>
+
+<footer class="foot">
+  <p>⚠ AI draft · not run · not tested · not reviewed<br/>
+  Karant reads documents and proposes approaches. It cannot execute code.</p>
+  <p>Sources: GitHub changelog — dependencies on issues GA 2025-08-21; GitHub REST
+  docs, issue-dependencies endpoints; Linear docs — Slack integration + MCP;
+  Asana developer docs — official MCP server; issues #24–#25, #45–#46 on
+  <code>Nordize/karant</code>. Vendor capability claims checked 2026-08-08;
+  per-seat pricing changes often and is deliberately not quoted here. Built by
+  <code>tools/build-flow-doc.mjs</code> from
+  <code>docs/diagrams/karant-work-graph-substrates.src.html</code>.</p>
+</footer>
+
+</div>

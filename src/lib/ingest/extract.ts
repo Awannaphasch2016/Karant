@@ -26,11 +26,11 @@ import { nfc, hasThai, prepareChunkText, codepointLength } from "./normalise.ts"
  * reintroduces exactly the glyph corruption in-process parsing exists to
  * escape, and pays for the privilege.
  *
- * PDF is not handled here yet. Text-layer PDF is free too (470 of 551 measured
- * pages carry one) but needs a page-level text extractor, and routing a PDF to
- * a vendor before that exists would spend money the S3 budget says is $0.
- * Until then a PDF fails with a message that says so, rather than being
- * silently skipped or quietly billed.
+ * Text-layer PDF is free too (470 of 551 measured pages carry one): the `pdf`
+ * case below chunks pages that carry a text layer and skips the rest — skipped
+ * pages are not extracted badly and not billed; S4 routes them to a vendor
+ * behind the cost gate. (This paragraph once said PDF was not handled here
+ * yet; that stopped being true when the page-level extractor landed.)
  */
 
 /**

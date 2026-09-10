@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
  * The metered-spend ledger — SPRINTS.md S1 item 8.
@@ -43,6 +43,22 @@ import { createClient } from "@/lib/supabase/server";
 export type UsageKind = "ocr_page" | "vision_image" | "embedding" | "generation" | "rerank";
 
 export type RecordUsageInput = {
+  /**
+   * The CALLER'S authenticated client — required, not defaulted.
+   *
+   * This function used to build its own cookie client, which meant every
+   * caller outside a browser request silently degraded to `anon`: in a
+   * bearer-token API request `cookies()` yields no session, the RPC arrives
+   * unauthenticated, and the station call is stopped with "permission denied
+   * for function record_usage" AFTER the vendor was already paid. Found by the
+   * first headless run (7776dd29, 2026-08-19) — the browser path never sees it
+   * because a browser always has the cookie. The client is the caller's
+   * problem because only the caller knows which auth context it is running in.
+   */
+  client: SupabaseClient;
+
+  /** Which of the eleven stations spent this, when a run did. 0066. */
+  functionId?: number | null;
   orgId: string;
   kind: UsageKind;
   vendor: string;
@@ -100,7 +116,7 @@ export function usageKey(jobId: string, step: string): string {
  * returned row, not the amount they passed in.
  */
 export async function recordUsage(input: RecordUsageInput): Promise<RecordUsageResult> {
-  const supabase = await createClient();
+  const supabase = input.client;
 
   const { data, error } = await supabase.rpc("record_usage", {
     p_org_id: input.orgId,
@@ -113,6 +129,9 @@ export async function recordUsage(input: RecordUsageInput): Promise<RecordUsageR
     p_run_id: input.runId ?? undefined,
     p_document_id: input.documentId ?? undefined,
     p_model: input.model ?? undefined,
+    /* 0066. NULL for spend with no station — OCR, captioning, embedding.
+       The interface renders that as NO DATA, never as zero. */
+    p_function_id: input.functionId ?? undefined,
   });
 
   if (error) return { ok: false, message: error.message };

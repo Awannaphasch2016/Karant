@@ -185,6 +185,70 @@ export type Database = {
           },
         ]
       }
+      chain_outbox: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          claimed_by: string | null
+          created_at: string
+          failed_at: string | null
+          id: number
+          last_error: string | null
+          org_id: string
+          reason: string
+          run_id: string
+          sent_at: string | null
+        }
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          failed_at?: string | null
+          id?: never
+          last_error?: string | null
+          org_id: string
+          reason: string
+          run_id: string
+          sent_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          failed_at?: string | null
+          id?: never
+          last_error?: string | null
+          org_id?: string
+          reason?: string
+          run_id?: string
+          sent_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chain_outbox_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chain_outbox_org_id_run_id_fkey"
+            columns: ["org_id", "run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "chain_outbox_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chunks: {
         Row: {
           anchor: Json
@@ -1059,6 +1123,7 @@ export type Database = {
           monthly_usd_cap: number
           name: string
           plan: string
+          rework_laps: number
           settings: Json
           slug: string
         }
@@ -1068,6 +1133,7 @@ export type Database = {
           monthly_usd_cap?: number
           name: string
           plan?: string
+          rework_laps?: number
           settings?: Json
           slug: string
         }
@@ -1077,6 +1143,7 @@ export type Database = {
           monthly_usd_cap?: number
           name?: string
           plan?: string
+          rework_laps?: number
           settings?: Json
           slug?: string
         }
@@ -1396,6 +1463,41 @@ export type Database = {
           },
         ]
       }
+      rework_laps_audit: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          from_laps: number | null
+          id: number
+          org_id: string
+          to_laps: number
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          from_laps?: number | null
+          id?: never
+          org_id: string
+          to_laps: number
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          from_laps?: number | null
+          id?: never
+          org_id?: string
+          to_laps?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rework_laps_audit_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       risks: {
         Row: {
           anchor: Json
@@ -1532,6 +1634,84 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "runs"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      run_chains: {
+        Row: {
+          budget_usd: number
+          client_id: string
+          created_at: string
+          created_by: string | null
+          ended_at: string | null
+          id: string
+          obligations: Json
+          org_id: string
+          output_name: string | null
+          plan: Json
+          plan_lines: string[]
+          position: number
+          project_id: string
+          prompt: string
+          proposed_at: string | null
+          questions: Json
+          spend_usd: number
+          status: string
+        }
+        Insert: {
+          budget_usd?: number
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          ended_at?: string | null
+          id?: string
+          obligations?: Json
+          org_id: string
+          output_name?: string | null
+          plan?: Json
+          plan_lines?: string[]
+          position?: number
+          project_id: string
+          prompt: string
+          proposed_at?: string | null
+          questions?: Json
+          spend_usd?: number
+          status?: string
+        }
+        Update: {
+          budget_usd?: number
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          ended_at?: string | null
+          id?: string
+          obligations?: Json
+          org_id?: string
+          output_name?: string | null
+          plan?: Json
+          plan_lines?: string[]
+          position?: number
+          project_id?: string
+          prompt?: string
+          proposed_at?: string | null
+          questions?: Json
+          spend_usd?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "run_chains_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "run_chains_org_id_project_id_fkey"
+            columns: ["org_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["org_id", "id"]
           },
         ]
       }
@@ -1904,11 +2084,13 @@ export type Database = {
         Row: {
           assignee_id: string | null
           budget_usd: number
+          chain_id: string | null
           client_id: string
           created_at: string
           created_by: string | null
           current_function: number | null
           ended_at: string | null
+          engine: string
           id: string
           last_event_at: string
           mode: string
@@ -1930,11 +2112,13 @@ export type Database = {
         Insert: {
           assignee_id?: string | null
           budget_usd?: number
+          chain_id?: string | null
           client_id: string
           created_at?: string
           created_by?: string | null
           current_function?: number | null
           ended_at?: string | null
+          engine?: string
           id?: string
           last_event_at?: string
           mode?: string
@@ -1956,11 +2140,13 @@ export type Database = {
         Update: {
           assignee_id?: string | null
           budget_usd?: number
+          chain_id?: string | null
           client_id?: string
           created_at?: string
           created_by?: string | null
           current_function?: number | null
           ended_at?: string | null
+          engine?: string
           id?: string
           last_event_at?: string
           mode?: string
@@ -1980,6 +2166,13 @@ export type Database = {
           workflow_row?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "runs_chain_id_fkey"
+            columns: ["chain_id"]
+            isOneToOne: false
+            referencedRelation: "run_chains"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "runs_org_id_fkey"
             columns: ["org_id"]
@@ -2271,6 +2464,7 @@ export type Database = {
         Row: {
           created_at: string
           document_id: string | null
+          function_id: number | null
           id: number
           idempotency_key: string
           kind: string
@@ -2285,6 +2479,7 @@ export type Database = {
         Insert: {
           created_at?: string
           document_id?: string | null
+          function_id?: number | null
           id?: never
           idempotency_key: string
           kind: string
@@ -2299,6 +2494,7 @@ export type Database = {
         Update: {
           created_at?: string
           document_id?: string | null
+          function_id?: number | null
           id?: never
           idempotency_key?: string
           kind?: string
@@ -2512,6 +2708,21 @@ export type Database = {
       }
       can_manage_permissions: { Args: { check_org: string }; Returns: boolean }
       can_manage_spend: { Args: { check_org: string }; Returns: boolean }
+      chain_outbox_claim: {
+        Args: { p_limit?: number }
+        Returns: {
+          out_attempts: number
+          out_id: number
+          out_org_id: string
+          out_reason: string
+          out_run_id: string
+        }[]
+      }
+      chain_outbox_mark_error: {
+        Args: { p_error: string; p_id: number }
+        Returns: boolean
+      }
+      chain_outbox_mark_sent: { Args: { p_id: number }; Returns: boolean }
       check_coverage: {
         Args: { p_project_id: string }
         Returns: {
@@ -2653,6 +2864,8 @@ export type Database = {
       is_stable_idempotency_key: { Args: { k: string }; Returns: boolean }
       karant_agent_begin: { Args: { p_run_id: string }; Returns: Json }
       karant_captioning_lease: { Args: never; Returns: string }
+      karant_chain_outbox_lease: { Args: never; Returns: string }
+      karant_chain_outbox_max_attempts: { Args: never; Returns: number }
       karant_claims: { Args: never; Returns: Json }
       karant_clearance: { Args: { check_org: string }; Returns: number }
       karant_commercial_doc_types: { Args: never; Returns: string[] }
@@ -2707,6 +2920,7 @@ export type Database = {
           visible_projects: number
         }[]
       }
+      karant_workflow_rows: { Args: never; Returns: string[] }
       mcp_heartbeat: {
         Args: { p_connection_id: string; p_refresh_token: string }
         Returns: {
@@ -2800,6 +3014,11 @@ export type Database = {
         Args: { p_provider: string }
         Returns: boolean
       }
+      reap_orphaned_chains: {
+        Args: { p_idle?: string; p_limit?: number }
+        Returns: number
+      }
+      reap_stale_chain_outbox: { Args: { p_limit?: number }; Returns: number }
       reap_stale_claims: { Args: never; Returns: number }
       reap_stale_runner_jobs: { Args: never; Returns: number }
       record_document_findings: {
@@ -2820,6 +3039,7 @@ export type Database = {
       record_usage: {
         Args: {
           p_document_id?: string
+          p_function_id?: number
           p_idempotency_key: string
           p_kind: string
           p_model?: string
@@ -2919,6 +3139,10 @@ export type Database = {
           p_provider: string
         }
         Returns: undefined
+      }
+      set_rework_laps: {
+        Args: { p_laps: number; p_org_id: string }
+        Returns: number
       }
       set_spend_cap: {
         Args: {
