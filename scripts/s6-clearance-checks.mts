@@ -1,4 +1,5 @@
 import pg from "pg";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * A junior sees strictly less than a manager, for the same call.
@@ -161,6 +162,84 @@ try {
   check("CANARY: promoted to manager, the SAME user now sees the manager's count",
     nPromoted === nManager,
     `${nJunior} as junior -> ${nPromoted} as manager (manager baseline ${nManager})`);
+
+  /* ------------------------------------------------------------------ 0063 */
+  /*
+    THE LADDER REACHES `clients`, WHICH 0003 NEVER APPLIED IT TO.
+
+    Measured 2026-08-19 before the fix: a JUNIOR with an EMPTY
+    visible_project_ids() deleted a client row and cascaded away the project.
+    One `delete from clients` reaches projects, documents, chunks, runs and
+    everything beneath them, and there is no soft delete in that graph.
+
+    Both directions are checked. Without the two canaries every refusal below is
+    satisfied by a policy that denies everything, which is a different outage.
+  */
+  const cOrg = (await c.query<{ id: string }>(
+    `insert into orgs (slug,name) values ('clr-0063','Clearance 0063') returning id`)).rows[0].id;
+  const cIds: Record<string, string> = {};
+  for (const role of ["junior", "senior", "manager", "admin"]) {
+    const { rows } = await c.query<{ id: string }>(
+      `insert into auth.users (id,instance_id,aud,role,email,encrypted_password,
+                               email_confirmed_at,created_at,updated_at)
+       values (gen_random_uuid(),'00000000-0000-0000-0000-000000000000','authenticated',
+               'authenticated',$1,'',now(),now(),now()) returning id`, [`clr-0063-${role}@test.invalid`]);
+    cIds[role] = rows[0].id;
+    await c.query(`insert into org_members (org_id,user_id,role) values ($1,$2,$3)`, [cOrg, rows[0].id, role]);
+  }
+
+  const asRole = async (role: string) => {
+    await c.query("set local role postgres");
+    await c.query(`select set_config('request.jwt.claims',
+      '{"sub":"${cIds[role]}","role":"authenticated"}', true)`);
+    await c.query("set local role authenticated");
+  };
+  const tryAs = async (role: string, sql: string, params: unknown[] = []) => {
+    await c.query("savepoint c63");
+    try { await asRole(role); const r = await c.query(sql, params);
+          await c.query("set local role postgres"); await c.query("release savepoint c63");
+          return { ok: true, n: r.rowCount ?? 0 }; }
+    /*
+      ROLLBACK FIRST, THEN THE ROLE. A refused INSERT RAISES — unlike a refused
+      DELETE, which returns zero rows — and once the transaction is aborted even
+      `set local role` fails with 25P02, a message about the abort and never
+      about its cause.
+    */
+    catch { await c.query("rollback to savepoint c63"); await c.query("set local role postgres");
+            return { ok: false, n: 0 }; }
+  };
+
+  const mkClient = async () => (await c.query<{ id: string }>(
+    `insert into clients (org_id,slug,name) values ($1,'c'||floor(random()*100000)::text,'C')
+     returning id`, [cOrg])).rows[0].id;
+
+  const victim = await mkClient();
+  check("0063: a junior cannot delete a client",
+    (await tryAs("junior", `delete from clients where id=$1`, [victim])).n === 0,
+    "clearance 10 < 40 — this deleted a client and its projects before 0063");
+  check("0063: a senior cannot delete a client",
+    (await tryAs("senior", `delete from clients where id=$1`, [victim])).n === 0, "clearance 20 < 40");
+  check("0063: a manager cannot delete a client",
+    (await tryAs("manager", `delete from clients where id=$1`, [victim])).n === 0,
+    "clearance 30 < 40 — may create one, may not destroy one");
+  check("0063: a senior cannot rename a client",
+    (await tryAs("senior", `update clients set name='renamed' where id=$1`, [victim])).n === 0,
+    "clearance 20 < 30");
+  check("0063: a senior cannot create a client",
+    !(await tryAs("senior", `insert into clients (org_id,slug,name) values ($1,'s','S')`, [cOrg])).ok,
+    "the same bar `insert on projects` sets");
+  check("0063 CANARY: a manager CAN create a client",
+    (await tryAs("manager", `insert into clients (org_id,slug,name) values ($1,'m','M')`, [cOrg])).ok,
+    "or every refusal above is a blanket deny");
+  check("0063 CANARY: an admin CAN delete a client",
+    (await tryAs("admin", `delete from clients where id=$1`, [victim])).n === 1,
+    "the ladder still permits the legitimate act");
+
+  await asRole("junior");
+  const { rows: vis } = await c.query<{ n: number }>(`select count(*)::int as n from clients where org_id=$1`, [cOrg]);
+  await c.query("set local role postgres");
+  check("0063: a junior can still SELECT clients", vis[0].n > 0,
+    "the project picker reads every client in the org — this was about destruction, not disclosure");
 } finally {
   /* Nothing here is kept. The suite is read-only in effect. */
   await c.query("rollback");
@@ -171,5 +250,4 @@ const { rows: [left] } = await c.query<{ n: string }>(
 check("the test identities left nothing behind", left.n === "0", `${left.n} row(s) remain`);
 
 await c.end();
-console.log(`\n${pass} passed · ${fail} failed\n`);
-process.exit(fail ? 1 : 0);
+summary({ name: "clearance-checks", passed: pass, failed: fail });

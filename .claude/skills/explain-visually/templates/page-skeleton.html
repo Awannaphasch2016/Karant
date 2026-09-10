@@ -1,0 +1,281 @@
+<meta charset="utf-8">
+<title><!-- concise page title --></title>
+<style>
+  /* House tokens — light is the base; dark overrides twice (system + explicit toggle).
+     indigo = primary subject · teal = counterpart/success · amber = gap/future · red = failure */
+  :root{
+    --bg:#F6F6FA; --surface:#FFFFFF; --ink:#20222E; --muted:#63677A; --line:#DCDDE8;
+    --palad:#4F51C8; --palad-soft:#EEEEFB;
+    --skill:#0E7F74; --skill-soft:#E6F4F1;
+    --warn:#A85B00; --warn-soft:#FBF1E2;
+    --red:#C13333;
+    --chip-dormant:#9A9DB0;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#15161D; --surface:#1D1E28; --ink:#E6E7F0; --muted:#9CA0B4; --line:#303246;
+      --palad:#9B9DF2; --palad-soft:#262848;
+      --skill:#3ECAB8; --skill-soft:#123632;
+      --warn:#E0A458; --warn-soft:#3A2C17;
+      --red:#E06B6B;
+      --chip-dormant:#6A6E85;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#15161D; --surface:#1D1E28; --ink:#E6E7F0; --muted:#9CA0B4; --line:#303246;
+    --palad:#9B9DF2; --palad-soft:#262848;
+    --skill:#3ECAB8; --skill-soft:#123632;
+    --warn:#E0A458; --warn-soft:#3A2C17;
+    --red:#E06B6B;
+    --chip-dormant:#6A6E85;
+  }
+  *{box-sizing:border-box}
+  body{
+    background:var(--bg); color:var(--ink); margin:0;
+    font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  .page{max-width:920px; margin:0 auto; padding:48px 20px 80px; display:flex; flex-direction:column; gap:52px;}
+  header h1{
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:clamp(28px,5vw,40px); line-height:1.15; margin:0 0 14px; text-wrap:balance; font-weight:600;
+  }
+  h2{
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    font-size:24px; line-height:1.25; margin:0 0 6px; font-weight:600; text-wrap:balance;
+  }
+  .kicker{
+    font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted);
+    margin:0 0 8px; font-weight:600;
+  }
+  p{margin:0; max-width:68ch;}
+  .lede{font-size:18px; max-width:64ch;}
+  .verdict{
+    margin-top:20px; padding:16px 20px; background:var(--surface); border:1px solid var(--line);
+    border-radius:10px;
+  }
+  .legend{display:flex; flex-wrap:wrap; gap:12px 26px; font-size:14px; color:var(--muted); align-items:center; margin-top:16px;}
+  .legend span{display:inline-flex; align-items:center; gap:8px;}
+  .sw{width:14px; height:14px; border-radius:4px; display:inline-block; flex:none;}
+  .sw.p{background:var(--palad)} .sw.s{background:var(--skill)} .sw.w{background:var(--warn)}
+  section{display:flex; flex-direction:column; gap:14px;}
+  .dgm-wrap{position:relative; margin-top:8px;}
+  .dgm-wrap figure{
+    margin:0; background:var(--surface); border:1px solid var(--line); border-radius:12px;
+    padding:20px 16px 12px; overflow-x:auto;
+  }
+  .dgm-wrap svg{display:block; max-width:100%; height:auto; margin:0 auto;}
+  figcaption{
+    font-size:13.5px; color:var(--muted); margin-top:10px; padding-top:10px;
+    border-top:1px solid var(--line); max-width:none; line-height:1.5;
+  }
+  .dgm-enlarge{
+    position:absolute; top:10px; right:10px; z-index:2;
+    font:600 12px/1 system-ui,sans-serif; letter-spacing:.04em;
+    color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:7px;
+    padding:6px 10px; cursor:pointer; opacity:.55;
+  }
+  .dgm-enlarge:hover,.dgm-enlarge:focus-visible{opacity:1;}
+  .dgm-enlarge:focus-visible{outline:2px solid var(--palad); outline-offset:2px;}
+  @media (prefers-reduced-motion:no-preference){ .dgm-enlarge{transition:opacity .15s ease;} }
+  code{
+    font-family:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace;
+    font-size:.92em; background:var(--bg); border:1px solid var(--line);
+    border-radius:5px; padding:1px 5px; white-space:nowrap;
+  }
+  footer{border-top:1px solid var(--line); padding-top:18px; font-size:13px; color:var(--muted); max-width:none;}
+  /* ---- Enlarge overlay (preferences/diagrams.md) ---- */
+  .stagelay{position:fixed; inset:0; z-index:50; background:var(--bg); display:none; flex-direction:column;}
+  .stagelay.open{display:flex;}
+  .stagebar{display:flex; gap:8px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line);
+    background:var(--surface); flex:none;}
+  .stagebar .ttl{font-size:13px; color:var(--muted); margin-right:auto; overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap;}
+  .stagebar button{
+    font:600 13px/1 system-ui,sans-serif; color:var(--ink); background:var(--bg);
+    border:1px solid var(--line); border-radius:7px; padding:7px 11px; cursor:pointer;}
+  .stagebar button:hover{border-color:var(--muted);}
+  .stagebar button:focus-visible{outline:2px solid var(--palad); outline-offset:2px;}
+  .stage{flex:1; overflow:hidden; position:relative; cursor:grab; touch-action:none;}
+  .stage.panning{cursor:grabbing;}
+  .stage-inner{position:absolute; top:0; left:0; transform-origin:0 0;}
+  .stage-inner svg{display:block;}
+</style>
+
+<div class="page">
+<header>
+  <p class="kicker"><!-- context · date --></p>
+  <h1><!-- the claim of the whole page, as a title --></h1>
+  <p class="lede"><!-- two sentences: what this page shows and why the reader cares --></p>
+  <div class="verdict">
+    <p><strong>Verdict:</strong> <!-- lead with the answer the user came for --></p>
+  </div>
+  <!-- the legend IS the page's visual algebra (CONTEXT.md) — REQUIRED when any
+       encoding carries meaning. Derive the meaning-classes from THIS page's
+       claims; one class ↔ one encoding, both directions; every mark on the page
+       must be redeemable against this map (SKILL.md "Visual algebra"):
+  <div class="legend">
+    <span><i class="sw p"></i>primary subject</span>
+    <span><i class="sw s"></i>counterpart</span>
+    <span><i class="sw w"></i>gap / future</span>
+    <span class="algebra-note">this page's visual algebra — every mark balances against this map; a mark that doesn't is a defect: report it against the map</span>
+  </div>
+  -->
+</header>
+
+<section>
+  <p class="kicker"><!-- section role --></p>
+  <h2><!-- the section's claim --></h2>
+  <p><!-- prose that earns the figure --></p>
+
+  <div class="dgm-wrap">
+  <figure>
+    <svg viewBox="0 0 900 400" role="img" aria-label="<!-- the figure's one claim, for readers who cannot see it -->">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+        </marker>
+      </defs>
+      <!-- hand-drawn figure: rect/line/path/text, stroke via currentColor or var(--…),
+           labels 11–13px, arrows via marker-end="url(#arr)", grid-aligned -->
+    </svg>
+    <figcaption><strong>Fig 1.</strong> <!-- the one claim, stated in a sentence --></figcaption>
+  </figure>
+  <button class="dgm-enlarge" aria-label="Enlarge figure 1"><!-- keep label specific -->Enlarge</button>
+  </div>
+</section>
+
+<footer>
+  <p>⚠ AI draft · <!-- what this page is based on, dated, and what remains unverified --></p>
+</footer>
+</div>
+
+<!-- ============ Enlarge overlay — keep as is ============ -->
+<div class="stagelay" id="stagelay" role="dialog" aria-modal="true" aria-label="Enlarged diagram">
+  <div class="stagebar">
+    <span class="ttl" id="stage-title"></span>
+    <button type="button" data-act="out" aria-label="Zoom out">−</button>
+    <button type="button" data-act="in" aria-label="Zoom in">+</button>
+    <button type="button" data-act="fit" aria-label="Fit to screen">Fit</button>
+    <button type="button" data-act="one" aria-label="Actual size">1:1</button>
+    <button type="button" data-act="close" aria-label="Close enlarged view">✕ Close</button>
+  </div>
+  <div class="stage" id="stage"><div class="stage-inner" id="stage-inner"></div></div>
+</div>
+
+<script>
+(function(){
+  var lay = document.getElementById('stagelay');
+  var stage = document.getElementById('stage');
+  var inner = document.getElementById('stage-inner');
+  var titleEl = document.getElementById('stage-title');
+  var state = {s:1, tx:0, ty:0, w:0, h:0, opener:null};
+
+  function apply(){
+    inner.style.transform = 'translate(' + state.tx + 'px,' + state.ty + 'px) scale(' + state.s + ')';
+  }
+  function clampScale(s){ return Math.min(12, Math.max(0.05, s)); }
+  function fit(){
+    var r = stage.getBoundingClientRect();
+    var s = clampScale(Math.min(r.width/state.w, r.height/state.h) * 0.92);
+    state.s = s;
+    state.tx = (r.width - state.w*s)/2;
+    state.ty = (r.height - state.h*s)/2;
+    apply();
+  }
+  function actualSize(){
+    var r = stage.getBoundingClientRect();
+    state.s = 1;
+    state.tx = (r.width - state.w)/2;
+    state.ty = (r.height - state.h)/2;
+    apply();
+  }
+  function zoomAt(px, py, factor){
+    var ns = clampScale(state.s * factor);
+    state.tx = px - (px - state.tx) * (ns/state.s);
+    state.ty = py - (py - state.ty) * (ns/state.s);
+    state.s = ns;
+    apply();
+  }
+  function centerZoom(factor){
+    var r = stage.getBoundingClientRect();
+    zoomAt(r.width/2, r.height/2, factor);
+  }
+  function open(figure, btn){
+    var svg = figure.querySelector('svg');
+    if(!svg) return;
+    /* CLONE, never move (preferences/diagrams.md) */
+    var clone = svg.cloneNode(true);
+    var vb = svg.viewBox.baseVal;
+    state.w = vb.width; state.h = vb.height;
+    clone.removeAttribute('style');
+    clone.setAttribute('width', state.w);
+    clone.setAttribute('height', state.h);
+    clone.style.maxWidth = 'none';
+    inner.innerHTML = '';
+    inner.appendChild(clone);
+    var cap = figure.querySelector('figcaption');
+    titleEl.textContent = cap ? cap.textContent.slice(0, 120) : 'Diagram';
+    state.opener = btn;
+    lay.classList.add('open');
+    fit();
+    lay.querySelector('[data-act="close"]').focus();
+  }
+  function close(){
+    lay.classList.remove('open');
+    inner.innerHTML = '';
+    if(state.opener){ state.opener.focus(); state.opener = null; }
+  }
+
+  document.querySelectorAll('.dgm-wrap').forEach(function(wrap){
+    var btn = wrap.querySelector('.dgm-enlarge');
+    var figure = wrap.querySelector('figure');
+    if(btn && figure){
+      btn.addEventListener('click', function(){ open(figure, btn); });
+    }
+  });
+
+  lay.querySelector('.stagebar').addEventListener('click', function(e){
+    var act = e.target && e.target.getAttribute('data-act');
+    if(act === 'close') close();
+    else if(act === 'in') centerZoom(1.25);
+    else if(act === 'out') centerZoom(0.8);
+    else if(act === 'fit') fit();
+    else if(act === 'one') actualSize();
+  });
+
+  stage.addEventListener('wheel', function(e){
+    if(!lay.classList.contains('open')) return;
+    e.preventDefault();
+    var r = stage.getBoundingClientRect();
+    zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0018));
+  }, {passive:false});
+
+  var pan = null;
+  stage.addEventListener('pointerdown', function(e){
+    pan = {x:e.clientX, y:e.clientY, tx:state.tx, ty:state.ty};
+    stage.classList.add('panning');
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', function(e){
+    if(!pan) return;
+    state.tx = pan.tx + (e.clientX - pan.x);
+    state.ty = pan.ty + (e.clientY - pan.y);
+    apply();
+  });
+  function endPan(){ pan = null; stage.classList.remove('panning'); }
+  stage.addEventListener('pointerup', endPan);
+  stage.addEventListener('pointercancel', endPan);
+
+  document.addEventListener('keydown', function(e){
+    if(!lay.classList.contains('open')) return;
+    if(e.key === 'Escape') close();
+    else if(e.key === '+' || e.key === '=') centerZoom(1.25);
+    else if(e.key === '-') centerZoom(0.8);
+    else if(e.key === '0') fit();
+  });
+
+  window.addEventListener('resize', function(){
+    if(lay.classList.contains('open')) fit();
+  });
+})();
+</script>

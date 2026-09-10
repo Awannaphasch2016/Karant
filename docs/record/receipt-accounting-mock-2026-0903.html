@@ -1,0 +1,426 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipt→Accounting Mock Walk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --ink:#0E1D21; --ink-2:#26383D; --muted:#5F7377; --line:#D6DEDE;
+    --ground:#F4F7F6; --card:#FFFFFF; --accent:#0C6B6D; --accent-dim:#E2EFEE;
+    --amber:#9A5B00; --amber-dim:#FBF0DC; --red:#9E362B; --red-dim:#FAE7E4;
+    --green:#2C6449; --green-dim:#E2F0E8;
+    --sans:"Sarabun","Leelawadee UI","Noto Sans Thai","Segoe UI",system-ui,sans-serif;
+    --mono:"IBM Plex Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink:#E8EFEE; --ink-2:#B9C9C8; --muted:#83999C; --line:#2A3B3E;
+      --ground:#0B1618; --card:#101F22; --accent:#4FBDB6; --accent-dim:#10312F;
+      --amber:#D99A3C; --amber-dim:#2E2312; --red:#E08277; --red-dim:#331915;
+      --green:#6FBF95; --green-dim:#12291F;
+    }
+  }
+  :root[data-theme="dark"]{--ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;--ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;--amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;--green:#6FBF95;--green-dim:#12291F;}
+  :root[data-theme="light"]{--ink:#0E1D21;--ink-2:#26383D;--muted:#5F7377;--line:#D6DEDE;--ground:#F4F7F6;--card:#FFFFFF;--accent:#0C6B6D;--accent-dim:#E2EFEE;--amber:#9A5B00;--amber-dim:#FBF0DC;--red:#9E362B;--red-dim:#FAE7E4;--green:#2C6449;--green-dim:#E2F0E8;}
+
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.7;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1120px;margin:0 auto;padding:4rem 1.5rem 6rem;}
+
+  .mast{border-bottom:2px solid var(--ink);padding-bottom:1.5rem;margin-bottom:3rem;}
+  .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:.9rem;}
+  h1{font-size:clamp(2rem,4.4vw,3rem);line-height:1.12;font-weight:700;letter-spacing:-.015em;text-wrap:balance;margin-bottom:.6rem;}
+  .sub{color:var(--muted);max-width:70ch;font-size:1rem;}
+
+  section{margin-top:4.5rem;}
+  h2{font-size:1.55rem;font-weight:700;letter-spacing:-.01em;padding-bottom:.6rem;border-bottom:1px solid var(--line);margin-bottom:.4rem;display:flex;align-items:baseline;gap:.75rem;text-wrap:balance;}
+  h2 .num{font-family:var(--mono);font-size:.78rem;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:.1rem .4rem;letter-spacing:.04em;flex:none;}
+  .lede{color:var(--muted);max-width:74ch;margin:.9rem 0 2rem;}
+  h3{font-size:1.08rem;font-weight:700;margin:2.4rem 0 .9rem;letter-spacing:-.005em;}
+  code{font-family:var(--mono);font-size:.84em;background:var(--ground);border:1px solid var(--line);border-radius:3px;padding:.05em .35em;}
+
+  .banner{font-family:var(--mono);font-size:.82rem;line-height:1.55;background:var(--amber-dim);border:1px solid var(--amber);border-left:3px solid var(--amber);border-radius:4px;padding:.9rem 1.1rem;color:var(--ink);white-space:pre-wrap;margin:1.4rem 0 0;}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:1.1rem;margin:1.6rem 0;}
+  .rcard{background:var(--card);border:1px solid var(--line);border-radius:5px;overflow:hidden;display:flex;flex-direction:column;}
+  .rhead{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;padding:.5rem .8rem;border-bottom:1px solid var(--line);background:var(--ground);}
+  .rid{font-family:var(--mono);font-size:.72rem;color:var(--accent);letter-spacing:.06em;}
+  .rkind{font-size:.74rem;color:var(--muted);}
+  .raw{font-family:var(--mono);font-size:.72rem;line-height:1.5;padding:.8rem .9rem;margin:0;white-space:pre-wrap;overflow-x:auto;flex:1;color:var(--ink-2);}
+  .raw .thq{font-family:var(--sans);font-size:1.02em;}
+  .clas{border-top:1px dashed var(--line);padding:.6rem .8rem .7rem;font-size:.82rem;line-height:1.55;background:var(--card);}
+  .chip{font-family:var(--mono);font-size:.7rem;padding:.08em .45em;border-radius:3px;border:1px solid;white-space:nowrap;display:inline-block;margin-bottom:.25rem;}
+  .chip.ok{color:var(--green);border-color:var(--green);background:var(--green-dim);}
+  .chip.warn{color:var(--amber);border-color:var(--amber);background:var(--amber-dim);}
+  .chip.bad{color:var(--red);border-color:var(--red);background:var(--red-dim);}
+  .kv{font-family:var(--mono);font-size:.7rem;color:var(--muted);display:block;margin:.15rem 0;}
+  .why{color:var(--ink-2);font-size:.8rem;display:block;margin-top:.3rem;}
+  .why::before{content:"→ ";color:var(--accent);}
+
+  .tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:1.2rem 0;background:var(--card);}
+  table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:640px;}
+  th,td{text-align:left;padding:.55rem .8rem;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;}
+  tbody tr:last-child td{border-bottom:0;}
+  td.n,th.n{text-align:right;font-family:var(--mono);font-size:.82rem;white-space:nowrap;}
+  tr.tot td{font-weight:700;border-top:2px solid var(--ink);background:var(--ground);}
+  tr.excl td{color:var(--muted);}
+  tr.excl td.n{text-decoration:line-through;text-decoration-color:var(--red);}
+  .flag{font-family:var(--mono);font-size:.68rem;color:var(--amber);}
+  .flag.x{color:var(--red);}
+
+  .note{margin-top:.6rem;padding:.55rem .75rem;border-radius:3px;font-size:.89rem;line-height:1.6;position:relative;padding-left:2.1rem;}
+  .note::before{position:absolute;left:.7rem;top:.5rem;font-weight:700;font-size:.95em;}
+  .note.warn{background:var(--amber-dim);color:var(--ink);border-left:2px solid var(--amber);}
+  .note.warn::before{content:"!";color:var(--amber);}
+  .note.ok{background:var(--green-dim);color:var(--ink);border-left:2px solid var(--green);}
+  .note.ok::before{content:"\2713";color:var(--green);}
+
+  ul.tight{padding-left:1.15rem;}
+  ul.tight li{margin:.4rem 0;color:var(--ink-2);font-size:.95rem;}
+  strong{font-weight:700;color:var(--ink);}
+  .foot{color:var(--muted);font-size:.88rem;margin-top:1.2rem;}
+  hr.soft{border:0;border-top:1px solid var(--line);margin:3rem 0 0;}
+  @media print{:root{--ground:#fff;--card:#fff;--ink:#000;--ink-2:#222;--muted:#555;--line:#bbb;}.wrap{max-width:none;padding:0;}.rcard,.tw{break-inside:avoid;}}
+</style>
+
+<div class="wrap">
+
+<header class="mast">
+  <div class="eyebrow">Mock prototype · issue #114 · Robert / Global Reach · receipt → accounting flow</div>
+  <h1>Receipt→Accounting, walked end to end on fabricated receipts</h1>
+  <p class="sub">A <strong>mock-first</strong> walk of the flow that would replace CFO Lewis's manual
+  copy-into-Excel step: varied receipt inputs arrive → each is classified → the accounting numbers
+  fall out. <strong>Every receipt, vendor, amount, rate and category below is fabricated</strong> —
+  this round tests only whether the <em>shape</em> of the flow (and the honesty of its edge handling)
+  is right, before Robert and Lewis supply the real input channels, real categories and real
+  accounting model.</p>
+  <div class="banner">⚠ AI draft · not run · not tested · not reviewed
+Karant reads documents and proposes approaches. It cannot execute code.
+MOCK PROTOTYPE — every receipt, vendor, amount and rate on this page is
+fabricated for flow-testing. The taxonomy and accounting treatment are
+placeholders awaiting the client's real model. Nothing here is accounting
+or tax advice.</div>
+</header>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="num">§1</span> Inputs, as they actually arrive — then classified</h2>
+  <p class="lede">Receipts do not arrive as rows. They arrive as a Grab email, a thermal slip in Thai,
+  a Shopee confirmation, a hotel folio, a line someone typed from memory. Each card shows the
+  <strong>raw text as it would land</strong> (mock), then the classification strip: category ·
+  extracted vendor / date / currency / VAT · one line of reasoning. Edge cases go to
+  <span class="chip bad">Needs&#8209;review</span> — they are not forced into a category.</p>
+
+  <div class="grid">
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-01</span><span class="rkind">e-receipt · email</span></div>
+<pre class="raw">From: no-reply@grab.com
+Subject: Your Grab E-Receipt
+
+Hi Somchai, thanks for riding!
+Mon 03 Aug 2026, 09:12
+JustGrab · Sukhumvit 24 → Sathorn Sq
+Fare               ฿167.00
+Booking fee         ฿20.00
+Total charged      ฿187.00
+Paid via GrabPay ****4821</pre>
+    <div class="clas"><span class="chip ok">Transport</span>
+      <span class="kv">vendor=Grab · date=2026-08-03 · THB 187.00 · VAT: none shown</span>
+      <span class="why">Ride-hail email, weekday morning to a business district; no tax invoice, so no input VAT is claimed.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-02</span><span class="rkind">e-receipt · app export</span></div>
+<pre class="raw">GrabFood — Order #GF-88213467
+Wed 05 Aug 2026, 12:31
+<span class="thq">ร้านข้าวมันไก่ประตูน้ำ</span> (Chicken Rice)
+2x Chicken rice          ฿180.00
+1x Soup                   ฿40.00
+Delivery fee              ฿29.00
+Platform fee              ฿10.00
+Small order fee           ฿83.00
+Total (incl. fees)       ฿342.00</pre>
+    <div class="clas"><span class="chip ok">Meals &amp; Entertainment</span>
+      <span class="kv">vendor=GrabFood / ร้านข้าวมันไก่ประตูน้ำ · 2026-08-05 · THB 342.00 · VAT: none shown</span>
+      <span class="why">Food delivery at lunch; street vendor is not VAT-registered, so the fee lines carry no reclaimable VAT.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-03</span><span class="rkind">POS slip · Thai · thermal</span></div>
+<pre class="raw"><span class="thq">     เซเว่น อีเลฟเว่น
+  บจก.ซีพี ออลล์ (มหาชน)
+สาขา 10993 สุขุมวิท 26
+TAX#0107500000000 (VAT INCLUDED)
+06/08/26 18:42  POS#3 ใบกำกับอย่างย่อ
+น้ำดื่ม 6 แพ็ค        66.00
+ถ่าน AA 4 ก้อน         92.00
+รวม                  158.00
+เงินสด               200.00
+เงินทอน               42.00
+มูลค่าสินค้า          147.66
+ภาษีมูลค่าเพิ่ม 7%      10.34</span></pre>
+    <div class="clas"><span class="chip ok">Office Supplies</span>
+      <span class="kv">vendor=7-Eleven (CP All) · 2026-08-06 · THB 158.00 · VAT 10.34 <b>included</b></span>
+      <span class="why">Abbreviated tax invoice, VAT-included; water + batteries read as office consumables, not personal.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-04</span><span class="rkind">POS slip · café</span></div>
+<pre class="raw">ROOTS COFFEE — Ekkamai
+07 Aug 2026  10:05  #A-114
+2  Latte (hot)      240.00
+   ---------------------
+   TOTAL      THB  240.00
+   PromptPay QR   240.00
+note on slip: "client mtg — K.Robert"</pre>
+    <div class="clas"><span class="chip ok">Meals &amp; Entertainment</span>
+      <span class="kv">vendor=Roots Coffee · 2026-08-07 · THB 240.00 · VAT: none shown</span>
+      <span class="why">Handwritten "client mtg" note marks it entertainment; small café slip shows no VAT registration.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-05</span><span class="rkind">e-commerce · order email</span></div>
+<pre class="raw">Shopee — Order SP2608X4471K delivered
+Sun 10 Aug 2026
+Seller: TechGear Official Store
+1x USB-C hub 8-in-1     ฿990.00
+2x Cable USB-C 2m       ฿300.00
+Shipping                 ฿0.00
+Order total           ฿1,290.00
+E-Tax invoice requested: YES
+(prices VAT-inclusive)</pre>
+    <div class="clas"><span class="chip ok">Office Supplies</span>
+      <span class="kv">vendor=TechGear via Shopee · 2026-08-10 · THB 1,290.00 · VAT 84.39 <b>included</b></span>
+      <span class="why">Peripherals with an e-tax invoice; VAT backed out of the inclusive total at 7/107.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-06</span><span class="rkind">SaaS invoice · USD · PDF text</span></div>
+<pre class="raw">NIMBUS CLOUD LLC — Invoice #INV-99871
+Aug 1, 2026 · Billed to: Global Reach Co.
+Droplet s-2vcpu-4gb  (Jul)   $18.00
+Object storage 250GB          $6.00
+Subtotal                     $24.00
+Tax                           $0.00
+Total due                USD $24.00
+Charged to VISA ****9932</pre>
+    <div class="clas"><span class="chip ok">Software / Subscriptions</span>
+      <span class="kv">vendor=Nimbus Cloud · 2026-08-01 · USD 24.00 · VAT: none (overseas)</span>
+      <span class="why">Overseas cloud invoice, VAT-exclusive with $0 tax; flagged that self-assessed VAT (PP.36) is NOT computed in this mock.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-07</span><span class="rkind">hotel folio · printed</span></div>
+<pre class="raw">RIVERTON HOTEL CHIANG MAI
+Folio 26-08841 · Guest: S. Wattana
+In 12 Aug 26  Out 14 Aug 26  Rm 612
+Room charge 2 nights
+  @2,400.00            4,800.00
+Service charge 10%       480.00
+VAT 7%                   369.60
+------------------------------
+TOTAL THB              5,649.60
+Settled: corporate card ****7710</pre>
+    <div class="clas"><span class="chip ok">Travel — Lodging</span>
+      <span class="kv">vendor=Riverton Hotel · 2026-08-12→14 · THB 5,649.60 · VAT 369.60 <b>excluded-then-added</b></span>
+      <span class="why">Full tax-invoice folio; VAT charged on room + service charge, corporate card confirms business stay.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-08</span><span class="rkind">airline itinerary receipt</span></div>
+<pre class="raw">THAI SKYWAYS — E-ticket receipt
+PNR K8LM2Q · 11 Aug 2026
+BKK→CNX TS204 12Aug / CNX→BKK TS219 14Aug
+Base fare            2,000.00
+VAT 7% (on fare)       140.00
+Airport tax + fuel     750.00
+  (non-VAT items)
+TOTAL THB            2,890.00</pre>
+    <div class="clas"><span class="chip ok">Travel — Airfare</span>
+      <span class="kv">vendor=Thai Skyways · 2026-08-11 · THB 2,890.00 · VAT 140.00 (fare only)</span>
+      <span class="why">Itinerary receipt splits VAT-able fare from non-VAT airport/fuel lines; dates match the R-07 hotel stay.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-09</span><span class="rkind">handwritten note · free text</span></div>
+<pre class="raw">from Lewis' inbox, typed by staff:
+
+"tues 18/8 — taxi from BTS to
+client office rain, meter maybe
+150?? driver had no receipt.
+also tipped him 20 but skip that"</pre>
+    <div class="clas"><span class="chip warn">Transport · flagged ⚑</span>
+      <span class="kv">vendor=(unnamed taxi) · 2026-08-18 · THB ~150.00 est. · VAT: none</span>
+      <span class="why">Clearly a business ride, but amount is estimated and undocumented — booked provisionally AND listed for human review.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-10</span><span class="rkind">utility bill · Thai</span></div>
+<pre class="raw"><span class="thq">การไฟฟ้านครหลวง (MEA)
+ใบแจ้งค่าไฟฟ้า ส.ค. 2569
+เลขผู้ใช้ไฟ 009-4471-882 (สำนักงาน)
+ค่าไฟฟ้า + Ft          2,743.61
+ภาษีมูลค่าเพิ่ม 7%        192.05
+รวมเงินที่ต้องชำระ      2,935.66
+ชำระ 20/08/2569 ผ่าน mobile banking</span></pre>
+    <div class="clas"><span class="chip ok">Utilities</span>
+      <span class="kv">vendor=MEA · 2026-08-20 · THB 2,935.66 · VAT 192.05 <b>excluded-then-added</b></span>
+      <span class="why">Electricity bill on the office meter number; VAT stated on its own line, so no back-out needed.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-11</span><span class="rkind">bank advice · SMS/statement line</span></div>
+<pre class="raw">SCB 21/08/26 14:03
+Debit advice — a/c x-xx4407
+Interbank transfer fee (BAHTNET)
+Amount: THB 25.00
+Ref: FT26082100981</pre>
+    <div class="clas"><span class="chip ok">Bank Charges</span>
+      <span class="kv">vendor=SCB · 2026-08-21 · THB 25.00 · VAT: exempt</span>
+      <span class="why">Bank fee debit advice; financial services are VAT-exempt, so the fee books at face value.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-12</span><span class="rkind">SaaS invoice · USD · email</span></div>
+<pre class="raw">PIXELBOARD Inc. — Receipt
+Aug 15, 2026
+Plan: Team (monthly), 3 editors
+Amount charged      USD $15.00
+Tax                      $0.00
+Card ****9932 · auto-renews Sep 15</pre>
+    <div class="clas"><span class="chip ok">Software / Subscriptions</span>
+      <span class="kv">vendor=Pixelboard · 2026-08-15 · USD 15.00 · VAT: none (overseas)</span>
+      <span class="why">Recurring design-tool subscription on the company card; same reverse-charge caveat as R-06.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-13</span><span class="rkind">POS slip · faded / torn — EDGE</span></div>
+<pre class="raw">BAKE HOUSE ###amai
+22 A## 2026   1#:22
+Americano          65.00
+Ba### cake         85.00
+[----- torn -----]
+TOT##      ###.##
+[unreadable]</pre>
+    <div class="clas"><span class="chip bad">Needs-review</span>
+      <span class="kv">vendor=Bake House(?) · 2026-08-22(?) · THB total UNREADABLE · VAT: unknown</span>
+      <span class="why">Items sum to 150.00 but the printed total is unreadable — a sum is a guess, not a document, so it is not booked.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-14</span><span class="rkind">bank line · no vendor — EDGE</span></div>
+<pre class="raw">KBANK 24/08/26 16:51
+PROMPTPAY TRANSFER OUT
+To: 08x-xxx-1234 (no name saved)
+Amount: THB 500.00
+Memo: (blank)</pre>
+    <div class="clas"><span class="chip bad">Needs-review</span>
+      <span class="kv">vendor=UNKNOWN · 2026-08-24 · THB 500.00 · VAT: unknown</span>
+      <span class="why">A transfer to an unnamed number with a blank memo has no vendor and no purpose — only a human can say what this was.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-15</span><span class="rkind">e-receipt · personal? — EDGE</span></div>
+<pre class="raw">Grab E-Receipt
+Sat 22 Aug 2026, 23:47
+JustGrab · Thonglor 10 →
+  Ladprao 71 (residential)
+Total charged      ฿265.00
+Paid via personal GrabPay</pre>
+    <div class="clas"><span class="chip bad">Needs-review <span style="opacity:.8">(personal?)</span></span>
+      <span class="kv">vendor=Grab · 2026-08-22 · THB 265.00 · VAT: none shown</span>
+      <span class="why">Saturday 23:47, to a residential area, on a personal wallet — looks personal, but exclusion is Lewis's call, not the machine's.</span></div></div>
+
+  <div class="rcard"><div class="rhead"><span class="rid">R-16</span><span class="rkind">photo re-upload — EDGE</span></div>
+<pre class="raw"><span class="thq">เซเว่น อีเลฟเว่น
+สาขา 10993 สุขุมวิท 26
+06/08/26 18:42  POS#3
+รวม                  158.00
+ภาษีมูลค่าเพิ่ม 7%      10.34</span>
+(photo, resubmitted 26 Aug in a
+ second expense batch)</pre>
+    <div class="clas"><span class="chip bad">Needs-review <span style="opacity:.8">(duplicate)</span></span>
+      <span class="kv">vendor=7-Eleven · 2026-08-06 · THB 158.00 · VAT 10.34</span>
+      <span class="why">Same branch, timestamp, POS number and amount as R-03 — flagged as a duplicate and NOT booked a second time.</span></div></div>
+
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="num">§2</span> Compute — the ledger, with every sum checked</h2>
+  <p class="lede">Currency normalized to THB at a <strong>MOCK rate of 1 USD = 34.50 THB</strong>
+  (a placeholder — the real version needs a dated rate source and a policy for which day's rate
+  applies). Thai VAT is 7%: backed out at 7/107 where a slip is VAT-inclusive, taken from the
+  stated line where the invoice separates it. Struck-through rows are <strong>excluded from all
+  totals</strong> — they sit in the review queue instead.</p>
+
+  <div class="tw"><table>
+    <thead><tr><th>ID</th><th>Date</th><th>Vendor</th><th>Category</th><th class="n">Net (THB)</th><th class="n">VAT (THB)</th><th class="n">Gross (THB)</th><th>Curr.</th><th>Flags</th></tr></thead>
+    <tbody>
+      <tr><td>R-06</td><td>08-01</td><td>Nimbus Cloud</td><td>Software / Subscriptions</td><td class="n">828.00</td><td class="n">0.00</td><td class="n">828.00</td><td>USD 24.00 @34.50</td><td><span class="flag">⚑ reverse-charge VAT not computed (mock)</span></td></tr>
+      <tr><td>R-01</td><td>08-03</td><td>Grab</td><td>Transport</td><td class="n">187.00</td><td class="n">0.00</td><td class="n">187.00</td><td>THB</td><td><span class="flag">no tax invoice</span></td></tr>
+      <tr><td>R-02</td><td>08-05</td><td>GrabFood</td><td>Meals &amp; Entertainment</td><td class="n">342.00</td><td class="n">0.00</td><td class="n">342.00</td><td>THB</td><td><span class="flag">no tax invoice</span></td></tr>
+      <tr><td>R-03</td><td>08-06</td><td>7-Eleven</td><td>Office Supplies</td><td class="n">147.66</td><td class="n">10.34</td><td class="n">158.00</td><td>THB</td><td><span class="flag">VAT backed out 7/107</span></td></tr>
+      <tr><td>R-04</td><td>08-07</td><td>Roots Coffee</td><td>Meals &amp; Entertainment</td><td class="n">240.00</td><td class="n">0.00</td><td class="n">240.00</td><td>THB</td><td></td></tr>
+      <tr><td>R-05</td><td>08-10</td><td>TechGear (Shopee)</td><td>Office Supplies</td><td class="n">1,205.61</td><td class="n">84.39</td><td class="n">1,290.00</td><td>THB</td><td><span class="flag">VAT backed out 7/107</span></td></tr>
+      <tr><td>R-08</td><td>08-11</td><td>Thai Skyways</td><td>Travel — Airfare</td><td class="n">2,750.00</td><td class="n">140.00</td><td class="n">2,890.00</td><td>THB</td><td><span class="flag">VAT on fare only</span></td></tr>
+      <tr><td>R-07</td><td>08-12</td><td>Riverton Hotel</td><td>Travel — Lodging</td><td class="n">5,280.00</td><td class="n">369.60</td><td class="n">5,649.60</td><td>THB</td><td></td></tr>
+      <tr><td>R-12</td><td>08-15</td><td>Pixelboard</td><td>Software / Subscriptions</td><td class="n">517.50</td><td class="n">0.00</td><td class="n">517.50</td><td>USD 15.00 @34.50</td><td><span class="flag">⚑ reverse-charge VAT not computed (mock)</span></td></tr>
+      <tr><td>R-09</td><td>08-18</td><td>(unnamed taxi)</td><td>Transport</td><td class="n">150.00</td><td class="n">0.00</td><td class="n">150.00</td><td>THB</td><td><span class="flag">⚑ estimated, no receipt — in review queue</span></td></tr>
+      <tr><td>R-10</td><td>08-20</td><td>MEA</td><td>Utilities</td><td class="n">2,743.61</td><td class="n">192.05</td><td class="n">2,935.66</td><td>THB</td><td></td></tr>
+      <tr><td>R-11</td><td>08-21</td><td>SCB</td><td>Bank Charges</td><td class="n">25.00</td><td class="n">0.00</td><td class="n">25.00</td><td>THB</td><td><span class="flag">VAT-exempt service</span></td></tr>
+      <tr class="excl"><td>R-13</td><td>08-22</td><td>Bake House(?)</td><td>Needs-review</td><td class="n">—</td><td class="n">—</td><td class="n">~150.00</td><td>THB</td><td><span class="flag x">✕ total unreadable — NOT booked</span></td></tr>
+      <tr class="excl"><td>R-15</td><td>08-22</td><td>Grab</td><td>Needs-review</td><td class="n">—</td><td class="n">—</td><td class="n">265.00</td><td>THB</td><td><span class="flag x">✕ personal? — NOT booked</span></td></tr>
+      <tr class="excl"><td>R-14</td><td>08-24</td><td>UNKNOWN</td><td>Needs-review</td><td class="n">—</td><td class="n">—</td><td class="n">500.00</td><td>THB</td><td><span class="flag x">✕ no vendor, no memo — NOT booked</span></td></tr>
+      <tr class="excl"><td>R-16</td><td>08-26</td><td>7-Eleven</td><td>Needs-review</td><td class="n">—</td><td class="n">—</td><td class="n">158.00</td><td>THB</td><td><span class="flag x">✕ duplicate of R-03 — NOT booked</span></td></tr>
+      <tr class="tot"><td colspan="4">Booked total — 12 receipts</td><td class="n">14,416.38</td><td class="n">796.38</td><td class="n">15,212.76</td><td colspan="2"></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note ok"><b>Sums checked by hand:</b> the 12 booked gross amounts add to
+  15,212.76; net 14,416.38 + VAT 796.38 = 15,212.76; each row's net + VAT equals its gross;
+  the category totals below re-add to the same three figures. (In the real version this check
+  is code, not a sentence.)</div>
+
+  <h3>Category totals (booked receipts only)</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Category</th><th class="n">#</th><th class="n">Net (THB)</th><th class="n">VAT (THB)</th><th class="n">Gross (THB)</th></tr></thead>
+    <tbody>
+      <tr><td>Travel — Lodging</td><td class="n">1</td><td class="n">5,280.00</td><td class="n">369.60</td><td class="n">5,649.60</td></tr>
+      <tr><td>Utilities</td><td class="n">1</td><td class="n">2,743.61</td><td class="n">192.05</td><td class="n">2,935.66</td></tr>
+      <tr><td>Travel — Airfare</td><td class="n">1</td><td class="n">2,750.00</td><td class="n">140.00</td><td class="n">2,890.00</td></tr>
+      <tr><td>Office Supplies</td><td class="n">2</td><td class="n">1,353.27</td><td class="n">94.73</td><td class="n">1,448.00</td></tr>
+      <tr><td>Software / Subscriptions</td><td class="n">2</td><td class="n">1,345.50</td><td class="n">0.00</td><td class="n">1,345.50</td></tr>
+      <tr><td>Meals &amp; Entertainment</td><td class="n">2</td><td class="n">582.00</td><td class="n">0.00</td><td class="n">582.00</td></tr>
+      <tr><td>Transport</td><td class="n">2</td><td class="n">337.00</td><td class="n">0.00</td><td class="n">337.00</td></tr>
+      <tr><td>Bank Charges</td><td class="n">1</td><td class="n">25.00</td><td class="n">0.00</td><td class="n">25.00</td></tr>
+      <tr class="tot"><td>Total</td><td class="n">12</td><td class="n">14,416.38</td><td class="n">796.38</td><td class="n">15,212.76</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>August 2026 — P&amp;L-style expense summary (mock)</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Line</th><th class="n">THB</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>Operating expenses (net of VAT)</td><td class="n">14,416.38</td><td>12 booked receipts</td></tr>
+      <tr><td>Input VAT recorded</td><td class="n">796.38</td><td>placeholder — recoverability rules (e.g. entertainment VAT is generally non-creditable) await the real accounting model</td></tr>
+      <tr><td>Cash out (gross)</td><td class="n">15,212.76</td><td>of which 1,345.50 originated in USD (39.00 @ mock 34.50)</td></tr>
+      <tr><td>Awaiting review, unbooked (gross)</td><td class="n">~1,073.00</td><td>4 receipts below — approximate because R-13's total is unreadable</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Needs human review — 5 items, each with its reason</h3>
+  <ul class="tight">
+    <li><strong>R-13</strong> Bake House — printed total unreadable; items sum to 150.00 but a reconstructed total is a guess. <em>Ask for a re-photo or book at itemized sum with Lewis's sign-off.</em></li>
+    <li><strong>R-14</strong> PromptPay 500.00 to an unnamed number, blank memo — no vendor, no purpose. <em>Only a person can say what this paid for.</em></li>
+    <li><strong>R-15</strong> Grab 265.00, Saturday 23:47 to a residential area on a personal wallet — likely <strong>Personal — excluded</strong>, but the machine proposes, it does not decide.</li>
+    <li><strong>R-16</strong> 7-Eleven 158.00 — byte-for-byte match with R-03 (branch, timestamp, POS#, amount). <em>Confirm duplicate and discard, or prove it is a second visit.</em></li>
+    <li><strong>R-09</strong> taxi ~150.00 — booked <em>provisionally</em> (business purpose is clear) but the amount is an estimate with no document behind it. <em>Confirm or adjust.</em></li>
+  </ul>
+  <div class="note warn"><b>Why R-09 is both booked and queued:</b> a real flow has to distinguish
+  "cannot be booked at all" (R-13, R-14) from "bookable, but a human should confirm the number"
+  (R-09) — collapsing those two states is how estimates silently become facts.</div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="num">§3</span> Questions the real version needs answered</h2>
+  <p class="lede">The mocks above encode guesses at each of these. None of the guesses should
+  survive contact with Robert and Lewis:</p>
+  <ul class="tight">
+    <li><strong>Input channels</strong> — where do receipts actually arrive? A shared inbox, LINE photos, a folder of PDFs, bank-statement export, all of the above? (Each channel is a different extraction problem.)</li>
+    <li><strong>Chart of accounts</strong> — the nine categories here are invented. What are Lewis's real accounts, and does he book to account codes or to labels?</li>
+    <li><strong>VAT registration status</strong> — is the entity VAT-registered? That decides whether input VAT is tracked for credit (needing full tax invoices) or simply expensed gross.</li>
+    <li><strong>Overseas services</strong> — how are USD SaaS charges treated today (PP.36 self-assessment, or expensed gross)? The mock skips this on purpose.</li>
+    <li><strong>Currency policy</strong> — which FX rate and which date (invoice date? card-settlement amount from the statement?)? The card's actual THB debit usually beats any published rate.</li>
+    <li><strong>Multi-entity</strong> — one company, or several entities/cost centres sharing one receipt stream?</li>
+    <li><strong>The review loop</strong> — who clears the Needs-review queue, in what tool, and does a cleared decision teach the classifier or just fix the row?</li>
+    <li><strong>The destination</strong> — does the output land in the existing Excel (replacing only the copy-step Lewis does by hand), or in accounting software?</li>
+  </ul>
+</section>
+
+<hr class="soft">
+<footer class="foot">
+  <p><strong>Honesty footer.</strong> Every receipt on this page is <strong>fabricated</strong> —
+  vendors, amounts, tax-invoice numbers, dates and the 34.50 THB/USD rate are all invented for
+  flow-testing. The category taxonomy, VAT treatments and P&amp;L shape are <strong>placeholders</strong>
+  awaiting Robert and Lewis's real input types, real chart of accounts and real accounting model.
+  Nothing here is accounting or tax advice, and no number here should be reused anywhere.
+  Mock built 2026-09-03 for issue #114 · <code>docs/record/receipt-accounting-mock-2026-0903.html</code></p>
+</footer>
+
+</div>

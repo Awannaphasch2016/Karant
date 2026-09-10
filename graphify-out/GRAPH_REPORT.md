@@ -132,11 +132,11 @@
 - `One write path, through the function that cannot be split` --semantically_similar_to--> `record_usage() — idempotent usage ledger write`  [INFERRED] [semantically similar]
   src/app/(app)/admin/ai-actions.ts → supabase/migrations/0010_agent_claims.sql
 - `The coverage gate runs before retrieval` --semantically_similar_to--> `Never state what a contract says without checking the corpus holds it`  [INFERRED] [semantically similar]
-  prompt/PHASE-1.md → skills/karant-review/SKILL.md
+  docs/spec/PHASE-1.md → skills/karant-review/SKILL.md
 - `R2 key is {org_id}/{sha256}` --semantically_similar_to--> `Security is in the database, not the UI`  [INFERRED] [semantically similar]
-  prompt/PHASE-1.md → CLAUDE.md
+  docs/spec/PHASE-1.md → CLAUDE.md
 - `The production refusal has no override` --semantically_similar_to--> `OCR cost gate — $0.78 gated versus $5.51 ungated`  [INFERRED] [semantically similar]
-  README.md → prompt/PHASE-1.md
+  README.md → docs/spec/PHASE-1.md
 - `The env var is the SEED, never the gate; additive only` --cites--> `CLAUDE.md — operating instructions`  [EXTRACTED]
   scripts/admin-sync.mjs → CLAUDE.md
 

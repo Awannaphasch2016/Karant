@@ -160,7 +160,7 @@ export const MODELS: readonly Model[] = [
       setting looked applied.
 
       This is TRIVIALLY REVERSIBLE and deliberately so — it is a missing
-      credential, not a judgement about the model. `prompt/DECISION-anthropic-
+      credential, not a judgement about the model. `docs/adr/0000-anthropic-
       direct-key.md` is the open question for the business; the day a key exists,
       delete this hold and these three become the best answer route available,
       because native citations return character offsets that the OpenRouter
@@ -168,7 +168,7 @@ export const MODELS: readonly Model[] = [
     */
     holdReason:
       "No ANTHROPIC_API_KEY is configured, so the direct Anthropic route cannot be called. " +
-      "Use the OpenRouter equivalent, or see prompt/DECISION-anthropic-direct-key.md.",
+      "Use the OpenRouter equivalent; an administrator can enable the direct route by adding the key.",
   },
   {
     id: "claude-opus-5",
@@ -188,7 +188,7 @@ export const MODELS: readonly Model[] = [
       setting looked applied.
 
       This is TRIVIALLY REVERSIBLE and deliberately so — it is a missing
-      credential, not a judgement about the model. `prompt/DECISION-anthropic-
+      credential, not a judgement about the model. `docs/adr/0000-anthropic-
       direct-key.md` is the open question for the business; the day a key exists,
       delete this hold and these three become the best answer route available,
       because native citations return character offsets that the OpenRouter
@@ -196,7 +196,7 @@ export const MODELS: readonly Model[] = [
     */
     holdReason:
       "No ANTHROPIC_API_KEY is configured, so the direct Anthropic route cannot be called. " +
-      "Use the OpenRouter equivalent, or see prompt/DECISION-anthropic-direct-key.md.",
+      "Use the OpenRouter equivalent; an administrator can enable the direct route by adding the key.",
   },
   {
     id: "claude-haiku-4-5",
@@ -216,7 +216,7 @@ export const MODELS: readonly Model[] = [
       setting looked applied.
 
       This is TRIVIALLY REVERSIBLE and deliberately so — it is a missing
-      credential, not a judgement about the model. `prompt/DECISION-anthropic-
+      credential, not a judgement about the model. `docs/adr/0000-anthropic-
       direct-key.md` is the open question for the business; the day a key exists,
       delete this hold and these three become the best answer route available,
       because native citations return character offsets that the OpenRouter
@@ -224,7 +224,7 @@ export const MODELS: readonly Model[] = [
     */
     holdReason:
       "No ANTHROPIC_API_KEY is configured, so the direct Anthropic route cannot be called. " +
-      "Use the OpenRouter equivalent, or see prompt/DECISION-anthropic-direct-key.md.",
+      "Use the OpenRouter equivalent; an administrator can enable the direct route by adding the key.",
   },
 
   // --- OpenRouter --------------------------------------------------------
@@ -305,6 +305,28 @@ export const MODELS: readonly Model[] = [
     apiName: "anthropic/claude-opus-5",
     capabilities: ["text", "vision"],
     note: "Identical model to the direct Anthropic route. Costs more per token than Haiku or Sonnet — worth it only where the eval harness shows a quality gap, not by default.",
+    readiness: "ready",
+  },
+  {
+    id: "openrouter-claude-fable-5",
+    provider: "openrouter",
+    /*
+      MEASURED, NOT DERIVED FROM ONE SMALL CALL. A 15-token probe priced this
+      at $10/$50 per Mtok by simple arithmetic, and that number could have been
+      a minimum-billing artifact on a tiny sample — the same trap as estimating
+      cost from file size. Cross-checked against OpenRouter's own
+      `/api/v1/models` listing, 2026-08-25: `prompt: "0.00001"`,
+      `completion: "0.00005"` per token, i.e. the same $10/$50 the probe
+      implied. Both agree, so this is real rather than rounding.
+
+      IT IS THE MOST EXPENSIVE MODEL IN THE FAMILY VIA THIS ROUTE — 2x Opus
+      5's rate, not a smaller sibling the name might suggest.
+    */
+    pricing: { inPerMTok: 10.0, outPerMTok: 50.0 },
+    label: "Claude Fable 5 · via OpenRouter",
+    apiName: "anthropic/claude-fable-5",
+    capabilities: ["text", "vision"],
+    note: "Identical model to the direct Anthropic route. The MOST expensive of the four Claude models offered here — $10/$50 per Mtok, twice Opus 5's rate. 1M token context via this route. Confirmed reachable with a real call, 2026-08-25 — HTTP 200, correct reply, real usage/cost returned.",
     readiness: "ready",
   },
   {
@@ -508,7 +530,7 @@ export type ComponentId =
 
 export interface AiComponent {
   id: ComponentId;
-  /** Pipeline step as printed in prompt/karant-agents.html, for cross-reference. */
+  /** Pipeline step as printed in docs/diagrams/karant-agents.html, for cross-reference. */
   step: string;
   label: string;
   purpose: string;
@@ -545,7 +567,7 @@ export const AI_COMPONENTS: readonly AiComponent[] = [
   {
     id: "factory_v2",
     /*
-      `step` cross-references prompt/karant-agents.html, and this component is
+      `step` cross-references docs/diagrams/karant-agents.html, and this component is
       not in it — the workflow agent came from the Grand Unified Human Work
       Model, not the ingest pipeline. Saying "V2" is honest about that; putting
       a plausible number here would point a reader at a step that says something
@@ -554,7 +576,7 @@ export const AI_COMPONENTS: readonly AiComponent[] = [
     step: "V2",
     label: "Workflow Agent",
     purpose:
-      "Runs a production line's eleven cognitive stations for one brief, and stops at the decision points a person owns — three of eleven on Feature Development. It drafts; it executes nothing. Whatever it produces has not been built, run or tested, and the run card says so.",
+      "Runs a workflow's eleven cognitive stations for one brief, and stops at the decision points a person owns — three of eleven on Feature Development. It drafts; it executes nothing. Whatever it produces has not been built, run or tested, and the run card says so.",
     capability: "text",
     /*
       Sonnet rather than Haiku or Opus. The stations that call a model are the

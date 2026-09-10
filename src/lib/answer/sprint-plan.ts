@@ -28,7 +28,7 @@ import type { BlueprintRequirement, OpenDecision } from "./blueprint.ts";
  *     a plan that quietly drops a requirement is worse than one that admits it
  *   - estimates are stated as estimates, once at the top and again in the footer
  *
- * `prompt/karant-sprints.html` is the standard this is measured against.
+ * `docs/diagrams/karant-sprints.html` is the standard this is measured against.
  */
 
 export type SprintCriterion = {

@@ -39,7 +39,7 @@
  * screen rather than presented as read from the source.
  */
 
-import { V2_BUNDLE_SYSTEM } from "./v2-bundle";
+import { V2_BUNDLE_SYSTEM } from "./v2-bundle.ts";
 
 
 /**
@@ -100,16 +100,47 @@ export type WorkflowType = {
   id: string;
   /** Function numbers this workflow uses, ascending. The SEQUENCE it runs in. */
   uses: number[];
-  /** True when `runs.workflow_row` already accepts this line — 0001's CHECK. */
-  inFactory: boolean;
   decisions: DecisionPoint[];
 };
 
+/*
+  inFactory WAS FALSE ON FOUR LINES, AND IT WAS A STALE FACT RATHER THAN A
+  JUDGEMENT.
+
+  The flag drives one border, two chips and a note, and the note said what it
+  meant: "This line is not in `runs.workflow_row` — the CHECK in 0001 names six,
+  and this is not one of them. It can be walked here; it cannot yet be run."
+
+  `0055_workflow_rows_ten.sql` widened that CHECK to ten and names
+  project_coordination, customer_support, accounting_finance and
+  sales_deal_closing explicitly. So the sentence stopped being true, and four
+  cards went on telling people a line could not be run when the database had
+  accepted it since. Corrected 2026-08-19.
+
+  The MECHANISM stays — a line the CHECK does not accept must say so — and
+  `guards`' workflow-row-vocabulary now fails if this list, 0055's CHECK and
+  0065's karant_workflow_rows() ever disagree again. It is the drift itself that
+  was undetectable, not this particular instance of it.
+
+  AND THEN THE FLAG ITSELF WENT, 2026-08-21. Correcting it to `true` on all ten
+  left a field that could no longer be anything else: `workflow-row-vocabulary`
+  requires this list, the CHECK and `karant_workflow_rows()` to be IDENTICAL, so
+  a line with `inFactory: false` cannot exist beside a passing guard. It drove a
+  border, two chips and a note, and every one of those branches had become
+  unreachable — a chip asserting a distinction on every card while no card could
+  ever carry the other value.
+
+  A hard-coded fact about the database is what went stale the first time, so it
+  is not hard-coded a second time. `isKnownRow()` in config.ts DERIVES it from
+  `WORKFLOW_ROWS`, which is the copy of the CHECK, and `FactoryV2.tsx` asks that
+  at render. The safety net survives — a line the CHECK does not accept still
+  says so, and now it says so from evidence rather than from a boolean somebody
+  has to remember to change.
+*/
 export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "bug_fixing",
     uses: [1, 2, 4, 5, 7, 8, 9, 10, 11],
-    inFactory: true,
     decisions: [
       { id: "root_cause_unclear", at: "evaluate" },
       { id: "fix_approach_uncertain", at: "plan" },
@@ -119,7 +150,6 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "feature_development",
     uses: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-    inFactory: true,
     decisions: [
       { id: "requirements_scope", at: "interpret" },
       { id: "design_tradeoffs", at: "decide" },
@@ -129,7 +159,6 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "code_review",
     uses: [1, 4, 5, 9, 10, 11],
-    inFactory: true,
     decisions: [
       { id: "risk_impact_judgment", at: "evaluate" },
       { id: "approval_rejection", at: "confirm" },
@@ -138,7 +167,6 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "incident_response",
     uses: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11],
-    inFactory: true,
     decisions: [
       { id: "severity_priority", at: "evaluate" },
       { id: "mitigation_strategy", at: "decide" },
@@ -148,7 +176,6 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "requirement_discovery",
     uses: [1, 2, 3, 4, 5, 6, 11],
-    inFactory: true,
     decisions: [
       { id: "need_validation", at: "interpret" },
       { id: "solution_approach", at: "decide" },
@@ -158,7 +185,6 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "documentation",
     uses: [2, 3, 4, 7, 8, 9, 10, 11],
-    inFactory: true,
     decisions: [
       { id: "audience_scope", at: "interpret" },
       { id: "accuracy_completeness", at: "verify" },
@@ -168,7 +194,6 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "project_coordination",
     uses: [1, 4, 5, 6, 7, 9, 10, 11],
-    inFactory: false,
     decisions: [
       { id: "priorities_resources", at: "evaluate" },
       { id: "risk_dependency", at: "decide" },
@@ -178,7 +203,6 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "customer_support",
     uses: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11],
-    inFactory: false,
     decisions: [
       { id: "escalate_or_resolve", at: "decide" },
       { id: "compensation_decisions", at: "decide" },
@@ -188,7 +212,6 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "accounting_finance",
     uses: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11],
-    inFactory: false,
     decisions: [
       { id: "exception_handling", at: "evaluate" },
       { id: "policy_compliance", at: "decide" },
@@ -198,7 +221,6 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   {
     id: "sales_deal_closing",
     uses: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-    inFactory: false,
     decisions: [
       { id: "qualification_judgment", at: "evaluate" },
       { id: "pricing_terms_approval", at: "decide" },
@@ -354,7 +376,7 @@ export function stationOfNote(filename: string): number {
  * =============================================================================
  *
  * Moved here from `factory-v2/actions.ts` on 2026-08-09 so that ONE file answers
- * both halves of "what is this production line": which stations it walks, and
+ * both halves of "what is this workflow": which stations it walks, and
  * what each of those stations is told. They were two files, and changing a
  * line's behaviour meant knowing which.
  *

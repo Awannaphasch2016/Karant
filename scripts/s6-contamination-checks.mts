@@ -1,6 +1,7 @@
 import pg from "pg";
 import { foreignIdentifiers, IGNORED_TOKENS } from "../src/lib/ingest/contamination.ts";
 import { findSecrets } from "../src/lib/ingest/secrets.ts";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * Cross-client contamination: another client's material inside this upload.
@@ -197,5 +198,4 @@ check("the ignore list is short enough to stay reviewable",
     withFinding.size <= 6, `${withFinding.size} of ${docs.length} document(s) carry a finding`);
 }
 
-console.log(`\n${pass} passed · ${fail} failed\n`);
-process.exit(fail ? 1 : 0);
+summary({ name: "contamination-checks", passed: pass, failed: fail });

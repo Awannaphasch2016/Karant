@@ -6,6 +6,7 @@ import { workflowOutputKey, toSafeStem } from "./key.ts";
 import { MEDIA_TYPES, ARCHIVE_MEDIA_TYPE, mediaTypeFor, substitute } from "./formats.ts";
 import { recordUsage, usageKey } from "@/lib/usage/ledger";
 import { AI_DRAFT_BANNER } from "@/lib/ai/draft-banner";
+import { bannerForRun } from "@/lib/factory/built-runs";
 import { runAssertions, bundleAssertions, requiredStringsFrom, allPassed, type Assertion } from "./assert.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sweepEvidence, sourceBlock, REQUIREMENTS_SYSTEM, validateRequirements, extractJsonObject, type RequirementsShape } from "@/lib/answer/plan-core";
@@ -22,7 +23,7 @@ import { BUNDLE_SYSTEM, validateBundle, danglingReferences, externalReferences, 
  * ONE PRESS, ONE STAGE, ONE REQUEST
  * ---------------------------------------------------------------------------
  *
- * `prompt/FACTORY.md` §5: advancement is user-triggered. There is no cron and
+ * `docs/spec/FACTORY.md` §5: advancement is user-triggered. There is no cron and
  * no daemon — Vercel has neither a filesystem nor a subprocess, so a person
  * pressing Continue IS the engine. That is also how this dodges the platform's
  * duration limit, exactly as the ingest drain does: each press does the work of
@@ -171,6 +172,8 @@ export async function putBytes(key: string, body: Uint8Array): Promise<void> {
 }
 
 async function generate(input: {
+  /** The caller's authenticated client — recordUsage refuses to guess one. */
+  client: SupabaseClient;
   orgId: string;
   projectId: string;
   runId: string;
@@ -204,6 +207,7 @@ async function generate(input: {
   */
   const usd = result.vendorCostUsd ?? 0;
   await recordUsage({
+    client: input.client,
     orgId: input.orgId,
     projectId: input.projectId,
     runId: input.runId,
@@ -273,6 +277,7 @@ async function traceRequirements(input: {
 
   /* --- what the documents oblige ---------------------------------------- */
   const reqGen = await generate({
+    client: input.supabase,
     orgId: input.orgId, projectId: input.projectId, runId: input.runId,
     stage: 3, step: "stage.3.requirements", modelId: input.modelId,
     system: REQUIREMENTS_SYSTEM,
@@ -300,6 +305,7 @@ async function traceRequirements(input: {
 
   /* --- one acceptance test per obligation -------------------------------- */
   const testGen = await generate({
+    client: input.supabase,
     orgId: input.orgId, projectId: input.projectId, runId: input.runId,
     stage: 3, step: "stage.3.tests", modelId: input.modelId,
     system: TESTS_SYSTEM,
@@ -347,6 +353,8 @@ async function traceRequirements(input: {
  * STORED, never from a variable this request happens to hold.
  */
 async function buildApplication(input: {
+  /** The caller's authenticated client — recordUsage refuses to guess one. */
+  client: SupabaseClient;
   orgId: string;
   projectId: string;
   runId: string;
@@ -368,6 +376,7 @@ async function buildApplication(input: {
     : "";
 
   const gen = await generate({
+    client: input.client,
     orgId: input.orgId, projectId: input.projectId, runId: input.runId,
     stage: input.stage, modelId: input.modelId,
     system: BUNDLE_SYSTEM,
@@ -476,10 +485,29 @@ export async function runStage(input: {
   bundle?: { filename: string; text: string }[];
   /** Gate 5's verdicts, so the archive's report is the real one. */
   assertions?: Assertion[];
-  /** Gate 3 only: needed to sweep the corpus. Nothing else reads it. */
-  supabase?: SupabaseClient;
   /**
-   * The production line, which decides whether gate 4 writes a DOCUMENT or an
+   * What gate 5's build printed, when one ran. NULL when none did.
+   *
+   * ONE input rather than a `ranABuild` flag beside a log, because two fields
+   * can disagree and this fact has to be single-valued: the banner claims a
+   * build happened AND points at the log, so the thing that decides the banner
+   * must be the thing that supplies the log.
+   *
+   * CLAUDE.md requires the choice be "read out of `build.log`, not from an
+   * event, so a run packed before any of this still describes itself
+   * correctly" — a run packed before gate 5 ever built passes null here and
+   * describes itself exactly as it always did.
+   */
+  buildLog?: string | null;
+  /**
+   * The caller's authenticated client. Gate 3 sweeps the corpus with it, and
+   * every stage meters through it — recordUsage stopped building its own
+   * cookie client the day the first headless run arrived as `anon`. The one
+   * call site always passed it; the `?` was describing who READS it.
+   */
+  supabase: SupabaseClient;
+  /**
+   * The workflow, which decides whether gate 4 writes a DOCUMENT or an
    * APPLICATION.
    *
    * `feature_development` means "produce code", so it goes through the bundle
@@ -542,6 +570,7 @@ export async function runStage(input: {
     /* -------------------------------------------------- 2. Review --------- */
     case 2: {
       const gen = await generate({
+        client: input.supabase,
         orgId, projectId, runId, stage, modelId,
         system: SYSTEM,
         maxTokens: 1500,
@@ -578,7 +607,7 @@ export async function runStage(input: {
 
         Then, WHEN THE PROJECT HAS A CORPUS, this traces what the documents
         oblige and writes an acceptance test for each obligation. That is
-        `prompt/RUNNER.md` step 1, and it is the half of "can Karant build
+        `docs/spec/RUNNER.md` step 1, and it is the half of "can Karant build
         software" that needs no execution environment: a clause -> requirement
         -> test chain is what an acceptance review actually asks for, and a
         person can run the tests today.
@@ -658,13 +687,14 @@ export async function runStage(input: {
         A vanilla HTML/CSS/JS application has no build step and no dependencies:
         the reader opens `index.html` and it works. The runtime is their own
         browser, which is not Karant executing anything — so a working
-        calculator is reachable while `prompt/RUNNER.md` steps 2-6 are unbuilt.
+        calculator is reachable while `docs/spec/RUNNER.md` steps 2-6 are unbuilt.
 
         It stops where a build step begins. React, a bundler, `npm install`, a
         test suite: those need something to RUN, and this does not pretend to.
       */
       if (input.workflowRow === "feature_development") {
         return buildApplication({
+          client: input.supabase,
           orgId, projectId, runId, stage, modelId,
           prompt: resolvedPrompt, required,
           tracedRows: input.tracedRows ?? [],
@@ -706,6 +736,7 @@ export async function runStage(input: {
         : "";
 
       const gen = await generate({
+        client: input.supabase,
         orgId, projectId, runId, stage, modelId,
         system: SYSTEM,
         maxTokens: traced.length ? 12000 : 4000,
@@ -807,9 +838,25 @@ export async function runStage(input: {
       const stem = toSafeStem(brief.filename);
       const checks = input.assertions ?? [];
 
+      /*
+        DID GATE 5 BUILD THIS? — and therefore which banner this archive carries.
+
+        Both banners were hard-coded to `AI_DRAFT_BANNER` here, which asserts
+        "It cannot execute code". `local-build.ts` runs `npm install` and
+        `npm run build` in Karant's own process at GATE 5 of this very factory,
+        so on such a run the archive denied something that had already happened
+        two gates earlier.
+
+        V2's README was fixed for exactly this on 2026-08-09 and this one was
+        not — the finding was recorded against one factory and applied to one
+        factory. `v2-repo.ts` has chosen per run ever since; this was still
+        choosing per nothing.
+      */
+      const ranABuild = typeof input.buildLog === "string" && input.buildLog.length > 0;
+
       const readme = [
         `# ${stem}`, ``,
-        AI_DRAFT_BANNER, ``,
+        bannerForRun(ranABuild), ``,
         `## Brief`, ``, resolvedPrompt, ``,
         ...(Object.keys(brief.values).length
           ? [`## Inputs`, ``, ...Object.entries(brief.values).map(([k, v]) => `- \`${k}\` = \`${v}\``), ``]
@@ -824,16 +871,40 @@ export async function runStage(input: {
         ...GATES.map((g) => `${g.stage}. ${g.key}${g.costs ? " — called a model" : ""}`),
         ``,
         `## What was NOT checked`, ``,
-        `This was not run, not tested, and not reviewed by a person before it was`,
-        `written. Karant has no execution environment: it cannot run code, run a`,
-        `test suite, build, or deploy. Every check in the report is about what the`,
-        `file CONTAINS, never about whether what it says is correct.`,
+        /*
+          THIS PROSE WAS FALSER THAN THE BANNER ABOVE IT.
+
+          "Karant has no execution environment: it cannot run code, run a test
+          suite, build, or deploy" is four claims, and on a run where gate 5
+          built, the third is flatly untrue and the first is the sentence
+          CLAUDE.md singles out as the one this product must never be caught
+          contradicting. A banner is scanned; a paragraph under "What was NOT
+          checked" is READ, and read by the person deciding whether to trust the
+          folder.
+
+          The built wording still asserts NO OUTCOME — it says a build ran and
+          points at the log, which is true whether that build passed or failed.
+          A run can build several times before it is packaged, and it can be
+          packaged at the rework ceiling with a failing one.
+        */
+        ...(ranABuild
+          ? [`This was not tested and not reviewed by a person before it was written.`,
+             `Karant ran a build for it at gate 5, on the machine Karant itself was`,
+             `running on — \`build.log\` in this folder is what that printed. That is the`,
+             `only thing that was executed: no test suite was run, nothing was deployed,`,
+             `and nobody has used it. A build that exits 0 is not evidence the software`,
+             `is correct or that the brief was met, and every check in the report is`,
+             `about what the file CONTAINS rather than whether what it says is true.`]
+          : [`This was not run, not tested, and not reviewed by a person before it was`,
+             `written. Karant has no execution environment: it cannot run code, run a`,
+             `test suite, build, or deploy. Every check in the report is about what the`,
+             `file CONTAINS, never about whether what it says is correct.`]),
         ``, `Run \`${runId}\`.`,
       ].join("\n");
 
       const report = [
         `# Validation report`, ``,
-        AI_DRAFT_BANNER, ``,
+        bannerForRun(ranABuild), ``,
         `\`output/${brief.filename}\``, ``,
         checks.length ? `| check | result | expected | actual |` : `No checks were recorded for this run.`,
         ...(checks.length ? [`|---|---|---|---|`] : []),
@@ -853,6 +924,22 @@ export async function runStage(input: {
         { path: "README.md", content: readme },
         { path: ".gitignore", content: gitignore },
         { path: "validation-report.md", content: report },
+        /*
+          THE BUILD LOG TRAVELS, AT THE ROOT — and until now it did not.
+
+          `dispatch-actions.ts` stores it with the comment "so it survives a
+          refresh and TRAVELS IN THE ARCHIVE". It did not: it is written at
+          stage 5, and the bundle this gate packs is collected from stages 2, 3
+          and 4, so the log was dropped every single time. A comment asserting
+          behaviour the code does not have is how a false claim survives review.
+
+          The root rather than `docs/`, matching V2 — and required rather than
+          tidy, because the banner three lines up says "see build.log for what
+          it printed" and the report says it is "in this folder". A banner
+          pointing at a file the archive does not carry is a worse defect than
+          the one being fixed: it is checkable, and it fails the check.
+        */
+        ...(ranABuild ? [{ path: "build.log", content: input.buildLog as string }] : []),
         /* An application packs every file under `output/`, keeping the tree the
            model chose. A document packs the one file. Same archive either way. */
         ...(input.appFiles?.length

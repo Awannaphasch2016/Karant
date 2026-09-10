@@ -21,14 +21,14 @@ output this system can produce, so it never has two answer states. It has three:
 ## Status — 2026-08-06
 
 Phase 1, end of S8. **112 of 121 acceptance boxes** at the end of S6; S7 and S8
-added since and are recorded in `prompt/SPRINTS.md`. Everything that makes this
+added since and are recorded in `docs/spec/SPRINTS.md`. Everything that makes this
 a product is built and tested against the real corpus. **Nothing is deployed to
 production** — `karant-prod` does not exist, by choice.
 
 **Nine boxes remain and none is blocked on code that can be written and
 verified today.** Five wait on an Azure Document Intelligence subscription, one
 on documents nobody uploaded, one on a production project, two on a few minutes
-of clicking. See `prompt/SPRINTS.md` for each, with its evidence.
+of clicking. See `docs/spec/SPRINTS.md` for each, with its evidence.
 
 | | |
 |---|---|
@@ -46,7 +46,7 @@ of clicking. See `prompt/SPRINTS.md` for each, with its evidence.
 | MCP credentials | ✅ self-service, revocable per connection, never expire (`0039`–`0041`) |
 | Getting people in | ✅ request-to-join with approval · add-by-email (`0040`, `0042`–`0045`) |
 | Interface language | ✅ EN / TH, every string in `src/messages/` |
-| Auth | ✅ sign-in · sign-up · password reset · Turnstile |
+| Auth | ✅ sign-in · sign-up · password reset (captcha removed 2026-09-05) |
 | Corpus indexed | 56 documents · **3,123 chunks · 0 unembedded** · 4 projects |
 
 ### What the product cannot do yet
@@ -58,8 +58,8 @@ Fixing that needs Azure DI, which returns polygons. `src/lib/ai/azure-docintel.t
 is a complete client and **no file imports it**; it needs credentials *and*
 wiring.
 
-`prompt/SPRINTS.md` is the execution order and records what was measured.
-`prompt/PHASE-1.md` is the reference spec and records why.
+`docs/spec/SPRINTS.md` is the execution order and records what was measured.
+`docs/spec/PHASE-1.md` is the reference spec and records why.
 
 ---
 
@@ -273,20 +273,26 @@ embedded fonts. Count pages and images at classify time.
 procurement officer. It is also **destructive**: it inserts into `auth.users`
 and deletes orgs.
 
-**It defines 23 invariants, and only 16 of them have ever been run.**
+**It defines 23 invariants, and all 23 have been run — `23/23` on 2026-08-06.**
 `main()` awaits `t1` … `t23` and `record()` is called with `n = 1 … 23`, so a
-clean run prints `23/23`. The last run this repository records is **16/16 on
-2026-07-31** (SPRINTS.md S1), which is four invariants after the 12/12 before it
-— and 17–23 were added afterwards, for the chunk writer (17–19), the coverage
-gate (20–21) and classification-as-security (22–23). No run at 23 is recorded
-anywhere.
+clean run prints `23/23`. Invariants 17–23 cover the chunk writer (17–19), the
+coverage gate (20–21) and classification-as-security (22–23); they were written
+after the **16/16 of 2026-07-31** and executed for the first time in that run.
+The record is SPRINTS.md §"Invariants 17–23 have now been run" — what each one
+covers, and the before/after census (2 orgs · 5 projects · 57 documents · 3,124
+chunks, all unchanged) that measured the blast radius rather than assuming it.
 
-Corrected 2026-08-04. This file, `CLAUDE.md` and `PHASE-1.md` all said "16
-isolation invariants — 16/16 passing", which was a count read from prose rather
-than from the file. **The figure matters more than most, because it is the one
-quoted to a client's procurement officer** — and a suite advertised as 16 hides
-that 7 of its checks have never executed. Run it and record the output before
-quoting a number here again.
+Two corrections, and they are different failures. On **2026-08-04** this file,
+`CLAUDE.md` and `PHASE-1.md` all said "16 isolation invariants — 16/16
+passing": a count read from prose rather than from the file, at a point when the
+suite already defined 23. That advertised 7 checks as passing which had never
+executed once. On **2026-08-06** they were run, and the number became true —
+which it had not been for the two days in between, and could not have been made
+true by editing any document.
+
+**The figure matters more than most, because it is the one quoted to a client's
+procurement officer.** Quote `23/23`, quote the date beside it, and run the
+suite and record the output before quoting a number here again.
 
 The estate is **two** Supabase projects — `karant-stage` and `karant-prod` — so
 this suite runs against the same project development uses. That makes the
@@ -380,17 +386,19 @@ Two things Vercel needs before any of this works:
   after a deployment changes nothing until the next build. `prebuild` refuses to
   build without them, so a missing value fails loudly instead of shipping a
   green deployment over a site that 500s on every route.
-- **`TURNSTILE_SECRET_KEY`.** `verifyTurnstile()` fails closed, so without it every
-  sign-in and sign-up is refused.
+- **Captcha: none.** Turnstile was removed end-to-end on 2026-09-05 (driver
+  ruling, racing-Nordize seat). Supabase's own "Enable Captcha protection"
+  toggle must stay OFF — the app no longer sends captcha tokens, so with the
+  toggle on every sign-in fails.
 
 ---
 
 ## Layout
 
 ```
-prompt/SPRINTS.md          execution order — what is next, and what was measured
-prompt/PHASE-1.md          reference spec — why each decision went that way
-prompt/karant-flow.html    the same thing as diagrams, including C4
+docs/spec/SPRINTS.md          execution order — what is next, and what was measured
+docs/spec/PHASE-1.md          reference spec — why each decision went that way
+docs/diagrams/karant-flow.src.html  the same thing as diagrams, including C4 (built on demand)
 CLAUDE.md                  operating rules, always loaded
 
 supabase/migrations/       0001 init · 0002 search · 0003 roles

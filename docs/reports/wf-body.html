@@ -1,0 +1,183 @@
+<div class="page">
+
+<header>
+  <p class="eyebrow">Report <strong>WF</strong> · 2026-09-01 · the workflow census, the ladder, and the mapping method</p>
+  <h1>Sixteen workflows are already running here — one is even declared</h1>
+  <p class="lede">You asked to dogfood Karant on the workflows mature enough to climb, to see the list, and to have the identification and mapping methods explained rather than assumed. <em>Most of the machinery you asked about already exists</em> — what was missing is this census and the ladder written down as one thing.</p>
+
+  <div class="verdict">
+    <p class="vh">The short version</p>
+    <p><strong>The ladder has six rungs and your harness supplies the bottom four for free</strong> — which confirms your "convenience over performance" reading: each rung is cheap to climb because the mechanism already exists.</p>
+    <p><strong>Sixteen recurring workflows counted, with run evidence.</strong> The most-run one (the lens, 36 logged runs) is two rungs from the top. One — your finding loop — is already <em>declared</em> in the DSL with roles and independence checked… <strong>and nothing executes it</strong>, which is this census's sharpest finding.</p>
+    <p><strong>Your A→B insight has a name in the literature:</strong> stepwise refinement. The goal never changes; each rung pins one more dimension of HOW. That framing also names the one danger: refining a workflow that is still changing bakes churn into expensive substrate — which this project has already paid for once, in a CHECK constraint.</p>
+    <p>Items are <span class="mono">WF-1</span> … <span class="mono">WF-5</span>. <strong>Answer any subset; anything unmentioned stays open.</strong> <em>No figures — this page is a census and a ladder, and both are tables.</em></p>
+  </div>
+</header>
+
+<!-- ══════════════ WF-1 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">WF-1</dd>
+      <dt>Kind</dt><dd>The ladder, written down once</dd>
+      <dt>Your tools</dt><dd>rungs 2–4 are them, exactly</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>WF-1 · Six rungs, and what each one adds</h2>
+
+    <p>Your description was the design: the goal stays A→B, and each rung adds <em>necessary</em> specification. Named rungs, because a bare number is an index nobody remembers:</p>
+
+    <div class="scroller">
+    <table class="bind">
+      <thead><tr><th>Rung</th><th>What it is</th><th>The dimension it PINS</th><th>Harness mechanism</th></tr></thead>
+      <tbody>
+        <tr><td class="k">asked</td><td>a prompt, re-explained every time</td><td>nothing — intent only</td><td>just talking to Claude</td></tr>
+        <tr><td class="k">skilled</td><td>a procedure file with named steps</td><td><strong>WHAT, in order</strong> — the stations get names</td><td>a skill under <span class="mono">.claude/skills/</span></td></tr>
+        <tr><td class="k">delegated</td><td>a named performer runs it in its own context</td><td><strong>WHO performs</strong></td><td><span class="mono">/agents</span> defines the performer · <span class="mono">/subtask</span> dispatches to it directly — your "less guesswork" step, exactly</td></tr>
+        <tr><td class="k">orchestrated</td><td>deterministic control flow over many performers</td><td><strong>WHEN and IN WHAT ORDER</strong> — fan-out, loops, barriers stop being improvised</td><td>the Workflow tool, watched in <span class="mono">/workflows</span></td></tr>
+        <tr><td class="k">declared</td><td>a DSL line on the guest runtime: stations, decisions, judgment shapes, roles, RACI, independence — compiled and checked</td><td><strong>WHO DECIDES, and WHO ANSWERS</strong> — the contract becomes falsifiable</td><td><span class="mono">line()</span> + <span class="mono">compile()</span> in <span class="mono">OUR_LINES</span>, held by <span class="mono">dsl-org-checks</span> (18/18)</td></tr>
+        <tr><td class="k">registered</td><td>a Karant workflow type: in the product, enforced</td><td><strong>WHERE IT BINDS</strong> — gates in <span class="mono">run_gates</span>, audit, UI</td><td>a migration into the CHECK — measured cost: <strong>nine files</strong>, so this rung is evidence-gated, never enthusiasm-gated</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="worry"><b>Your "convenience, not performance" reading is confirmed and worth keeping as the ladder's law.</b> Rungs two through four cost almost nothing to climb because the harness supplies each mechanism — a skill is a file, a delegate is a definition, an orchestration is a script. The expensive step is the last one, and it is expensive on purpose: the product's vocabulary is held by a database constraint, and the census below shows why that gate must stay hard.</div>
+  </div>
+</section>
+
+<!-- ══════════════ WF-2 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">WF-2</dd>
+      <dt>Kind</dt><dd>How to IDENTIFY a candidate</dd>
+      <dt>Source</dt><dd>this repo's own doctrine, assembled</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>WF-2 · The identification test — six questions, all checkable</h2>
+
+    <dl class="objects">
+      <dt>1 · does it recur with a stable shape?</dt><dd>Three or more runs with the same steps in the same order. One run is an event; two is a coincidence; three with the same shape is a workflow. The run logs are the evidence — which is why workflows without logs cannot be identified, only guessed.</dd>
+      <dt>2 · are the stations already named?</dt><dd>A procedure whose steps carry names and numbers has done half the mapping already. Three skills here literally describe themselves as "the reference implementation of a Karant line that does not exist yet" — they were written to be promoted.</dd>
+      <dt>3 · does it carry a human decision with a stable shape?</dt><dd>A Karant workflow exists for the moment a person must decide. A procedure with no judgment in it is automation, not a workflow — it can be orchestrated and needs no declaring.</dd>
+      <dt>4 · are the roles separable?</dt><dd>Can you say who performs and who answers, and are they ever required to differ? If the finding loop taught anything, it is that this question exposes design defects <em>before</em> they ship.</dd>
+      <dt>5 · is it STILL? — the promotion tripwire</dt><dd>The procedure text unchanged across N runs → promotable. Changed four times this week → too hot to freeze. This is measurable from git, and it is already filed as the promotion-tripwire pattern (armed on measurable stillness, not on a date).</dd>
+      <dt>6 · is there an execution trace?</dt><dd>Runs logged somewhere a later reader can count. Without one, criteria 1 and 5 are unanswerable and the "workflow" is a belief.</dd>
+    </dl>
+
+    <div class="worry"><b>The danger the test exists against — and this project has the scar.</b> Formalizing a workflow that is still changing bakes its churn into expensive substrate. The factory analogy reached a CHECK constraint before anyone asked whether it still fit; unwinding it prices at nine files and a migration. <strong>Stillness is the gate because un-declaring is ten times the cost of declaring.</strong></div>
+  </div>
+</section>
+
+<!-- ══════════════ WF-3 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">WF-3</dd>
+      <dt>Kind</dt><dd>The census — with run evidence</dd>
+      <dt>Counted</dt><dd>2026-09-01, from the logs</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>WF-3 · Sixteen workflows, placed on the ladder</h2>
+
+    <div class="scroller">
+    <table class="bind">
+      <thead><tr><th>Workflow</th><th>Rung today</th><th>Evidence</th><th>Promotable?</th></tr></thead>
+      <tbody>
+        <tr><td class="k">the finding loop</td><td><strong>declared</strong></td><td>162 ledger lines; <span class="mono">FINDING_LOOP</span> compiled, roles + independence checked</td><td><strong>already highest — see WF-4</strong></td></tr>
+        <tr><td class="k">the lens</td><td>skilled + half-orchestrated</td><td><strong>36 logged runs</strong> — the most-run workflow here; a headless script already exists</td><td><strong>YES → declared.</strong> Stations stable for weeks; decisions (confirm the lens, ratify the board) have shapes and a clear human gate</td></tr>
+        <tr><td class="k">shelve</td><td>skilled</td><td><strong>47 logged runs</strong>; self-described proto-line</td><td><strong>YES → declared.</strong> The age test is a selection decision; the placement is policy-constrained</td></tr>
+        <tr><td class="k">semantic-alignment</td><td>skilled</td><td>9 named stations incl. an explicit Human Gate at 8; many runs; self-described proto-line</td><td><strong>YES → declared</strong> — the strongest candidate: its stations were written for transcription</td></tr>
+        <tr><td class="k">report production</td><td>skilled + tooled</td><td>13 published reports; <span class="mono">build.sh</span> does the mechanical half</td><td>YES → orchestrated first (the publish-register-reading-position tail is deterministic)</td></tr>
+        <tr><td class="k">work-graph sequence</td><td>skilled</td><td>3 runs, stations stable</td><td>borderline — meets the bar this week if run 4 matches</td></tr>
+        <tr><td class="k">Changework landing</td><td>skilled</td><td>3 contracts; stations: intent → delta → admission → landing → continuation; landing is a human gate by definition</td><td>YES → declared, and it is the one whose declaration MEANS the most: the contract half of your branch+contract unit</td></tr>
+        <tr><td class="k">refactor</td><td>skilled</td><td>10 stations from one full run + the oracle</td><td>not yet — one run; stillness unmeasurable</td></tr>
+        <tr><td class="k">gap-ledger closure sweep</td><td>delegated</td><td>run twice via agents, same shape both times</td><td>YES → skilled (write the procedure it already follows)</td></tr>
+        <tr><td class="k">the unreported-work audit</td><td>skilled (a rule)</td><td>2 runs; the method changed between them (output-indexed → ask-indexed)</td><td>no — it just changed; let it still</td></tr>
+        <tr><td class="k">the spike pattern</td><td>skilled-ish</td><td>1 run (Buzz): questions-first, observed-vs-expected, own branch</td><td>no — one run</td></tr>
+        <tr><td class="k">work-graph intake · frontier · render</td><td>skilled</td><td>documented spine, moderate runs</td><td>intake YES eventually — its confirm gate is the clearest approval shape in the house</td></tr>
+        <tr><td class="k">agent launch + record</td><td>tooled + registered-in-hooks</td><td>the CP ledger; the Stop hook writes automatically</td><td>its promotion path is the signal layer, not the DSL</td></tr>
+        <tr><td class="k">before-after · explain-visually · grilling etc.</td><td>skilled</td><td>orchestrator skills with named sequences</td><td>not workflow-shaped in the Karant sense — they produce artifacts but carry no binding human decision; orchestration is their ceiling</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="worry"><b>How the census was taken, so you can distrust it correctly.</b> Run counts are from the logs (<span class="mono">lens-runs.md</span>, <span class="mono">shelve-runs.md</span>, the ledger, the handle registry) — counted, not recalled. The rung placements and promotability verdicts are judgments against WF-2's test, and the test's own criterion 6 cuts both ways: anything this house runs <em>without logging</em> is invisible to this census, which is a bias toward the well-recorded.</div>
+  </div>
+</section>
+
+<!-- ══════════════ WF-4 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">WF-4</dd>
+      <dt>Kind</dt><dd>How the MAPPING works + the sharp finding</dd>
+      <dt>The method</dt><dd>exists as a skill; one worked example</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>WF-4 · The mapping method — and the declared line nothing executes</h2>
+
+    <h3>The method, which already exists as <span class="mono">/map-workflow</span></h3>
+    <dl class="objects">
+      <dt>1 · convertibility test</dt><dd>Steps plus at least one human decision. Fails → it is automation; orchestrate it and stop.</dd>
+      <dt>2 · name the stations</dt><dd>From the eleven (trigger … continue), strictly ascending — the compiler refuses violations, so the law is checked, not remembered.</dd>
+      <dt>3 · place the decisions</dt><dd>Each gets an id, a judgment shape (comparison · threshold · selection · approval), and an authority pattern — where an absent authority means <em>not yet decided</em>, which is a different fact from <em>human gate chosen</em>.</dd>
+      <dt>4 · declare the organization</dt><dd>Roles by responsibility, performers per station, RACI parties per decision, and independence where a finder must not judge its own finding — all validated by <span class="mono">compile()</span>.</dd>
+      <dt>5 · compile as the falsifier</dt><dd>A mapping that will not compile is wrong in a named way. This is what makes the mapping a claim rather than a diagram.</dd>
+      <dt>6 · it lands in OUR_LINES, never DSL_LINES</dt><dd>The product's ten types are parity-locked and CHECK-constrained; the guest runtime exists so expressing our own work can never widen the product's vocabulary by accident.</dd>
+    </dl>
+    <p>The worked example is your own finding loop — and its first compile <em>refused an over-strict rule</em>, which is the mapping method earning its keep on day one.</p>
+
+    <h3>The sharp finding: declared ≠ running</h3>
+    <div class="worry"><b><span class="mono">FINDING_LOOP</span> is compiled, checked, role-separated — and nothing executes it.</b> The gap tool does not know it exists; the classification decision it declares happens ad hoc in my head every time I file a gap; the sponsor gate it names is this report series, unaware it is a station. <strong>A declaration nothing runs is one rung above a diagram, not one rung below the product.</strong> The honest ladder has an execution question at every rung, and the census above would place two more workflows here if declaring were the finish line. It is not — which is exactly why your dogfood instinct is right: executing one declared line end-to-end is worth more than declaring three more.</div>
+  </div>
+</section>
+
+<!-- ══════════════ WF-5 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">WF-5</dd>
+      <dt>Kind</dt><dd>Your word</dd>
+      <dt>Freeze note</dt><dd>nothing here touches Thursday</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>WF-5 · What to promote first</h2>
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">execute the finding loop as its declared line <span class="pill">recommended</span></div>
+        <div class="cw">Wire <span class="mono">gap.mjs</span> and the classification step to walk <span class="mono">FINDING_LOOP</span>'s stations and record which role did what — the first Karant-style workflow actually RUN on our own work. It tests the whole ladder's top half on the workflow with the most runs behind it (162 ledger lines), and every lesson feeds the product.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">declare the three ripest instead</div>
+        <div class="cw">semantic-alignment, shelve, the lens — all pass WF-2's test today. Three more compiled contracts, breadth over depth. Risk: three more declarations nothing executes.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">declare Changework landing</div>
+        <div class="cw">The deepest single choice: it makes the contract half of your branch+contract unit machine-checkable, which AC-2 found nobody in the field has. Slower payoff, biggest differentiation.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">census only, promote nothing yet</div>
+        <div class="cw">Let stillness accumulate one more week. Defensible — WF-2's criterion 5 is the newest and least exercised of the six.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">What happens if you say nothing</h3>
+  <p><strong>Nothing.</strong> The census stands as a record either way; every choice stays open until you reach it.</p>
+</section>
+
+<footer>
+  <p><strong>⚠ AI draft · not reviewed.</strong> Run counts were counted from the logs, not recalled. Rung placements and promotability are judgments against the WF-2 test and are labelled as such. <strong>Not verified:</strong> nothing was promoted or executed in producing this census; the "nothing executes FINDING_LOOP" claim is a grep for callers (empty) plus the absence of any run trace naming it.</p>
+  <p><strong>Referenced off this page:</strong> <a href="https://claude.ai/code/artifact/5fadca29-2a05-4017-b079-38f65e5ab07d">report AC</a>, whose unclaimed position — branch+contract as a first-class object — is what declaring Changework landing would claim · <a href="https://claude.ai/code/artifact/3e82e575-70c5-4f6a-80c0-8dcffc63021b">report DS</a>, item 4, where the DSL's missing performer was measured before the organization layer landed.</p>
+</footer>
+
+</div>

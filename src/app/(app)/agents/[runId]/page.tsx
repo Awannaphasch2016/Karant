@@ -42,7 +42,7 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
     /* One literal, not a concatenation. supabase-js parses the select string
        in the TYPE system to shape the result, and it cannot follow a `+` — the
        row comes back as GenericStringError and every field access fails. */
-    .select("id, mode, workflow_row, prompt, status, current_function, spend_usd, budget_usd, created_at, ended_at, projects(name, clients(name))")
+    .select("id, mode, engine, chain_id, workflow_row, prompt, status, current_function, spend_usd, budget_usd, created_at, ended_at, orgs(slug), projects(name, clients(name))")
     .eq("id", runId)
     .maybeSingle();
 
@@ -92,8 +92,18 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
               offered while the run is actually live — a finished run has
               nothing to resume and the button would be a lie.
             */}
+            {/* The canonical address rather than the redirecting one. Every other
+                list on this product now hands out the real URL; a detail page that
+                still emits the legacy shape is the one people copy. */}
             {["queued", "running", "blocked_ask"].includes(run.status as string) && (
-              <Link href={`/factory-v2/${runId}`} className="k-btn text-xs px-3 py-1.5">
+              <Link
+                href={(run.orgs as { slug?: string } | null)?.slug
+                  ? (run.chain_id
+                      ? `/factory/${(run.orgs as { slug: string }).slug}/chains/${run.chain_id}/${runId}`
+                      : `/factory/${(run.orgs as { slug: string }).slug}/v2/${runId}`)
+                  : `/factory-v2/${runId}`}
+                className="k-btn text-xs px-3 py-1.5"
+              >
                 {t("factoryV2.resumeRun")}
               </Link>
             )}

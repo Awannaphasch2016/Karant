@@ -16,6 +16,7 @@ import pg from "pg";
 import "./load-env.mjs";
 import { defectsFromSheet } from "../src/lib/ingest/typed/defects.ts";
 import type { Sheet } from "../src/lib/ingest/xlsx.ts";
+import { summary } from "./lib/summary.mjs";
 
 let passed = 0, failed = 0;
 const problems: string[] = [];
@@ -168,6 +169,6 @@ if (!process.env.DIRECT_URL) {
 }
 
 console.log(`\n${"=".repeat(72)}`);
-console.log(`${passed} passed · ${failed} failed`);
-if (failed) { console.log(`\nfailing: ${problems.join(", ")}`); process.exit(1); }
+if (failed) console.log(`failing: ${problems.join(", ")}\n`);
+summary({ name: "defect-checks", passed, failed });
 console.log("");

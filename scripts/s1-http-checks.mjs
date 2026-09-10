@@ -14,10 +14,13 @@
  * test. Nothing here proves anything about a real session.
  */
 
+import { summary } from "./lib/summary.mjs";
+
 const BASE = process.env.KARANT_BASE_URL ?? "http://localhost:3000";
 
 let failed = 0;
-const pass = (name, detail) => console.log(`  \x1b[32mPASS\x1b[0m  ${name}${detail ? ` — ${detail}` : ""}`);
+let passed = 0;
+const pass = (name, detail) => { passed++; console.log(`  \x1b[32mPASS\x1b[0m  ${name}${detail ? ` — ${detail}` : ""}`); };
 const fail = (name, detail) => {
   failed++;
   console.log(`  \x1b[31mFAIL\x1b[0m  ${name} — ${detail}`);
@@ -137,5 +140,5 @@ for (const [input, expected] of BENIGN) {
   else fail(`same-site ${JSON.stringify(input)}`, `next resolved to ${JSON.stringify(got)}, expected ${JSON.stringify(expected)}`);
 }
 
-console.log(`\n${failed === 0 ? "\x1b[32mall checks passed\x1b[0m" : `\x1b[31m${failed} failed\x1b[0m`}\n`);
-process.exit(failed > 0 ? 1 : 0);
+console.log("");
+summary({ name: "http-checks", passed, failed });

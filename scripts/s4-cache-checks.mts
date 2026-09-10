@@ -5,6 +5,7 @@ import { artifactKey, type ArtifactStore } from "../src/lib/ingest/artifacts.ts"
 import { captionDocumentImages } from "../src/lib/ingest/images/caption-run.ts";
 import { CAPTION_VERSION } from "../src/lib/ingest/images/caption.ts";
 import type { CallResult } from "../src/lib/ai/client.ts";
+import { summary } from "./lib/summary.mjs";
 
 /**
  * Does re-running buy the same page twice?
@@ -327,6 +328,5 @@ check("the artifact key carries the extractor version",
   artifactKey("a".repeat(64), VISION_OCR_VERSION).includes(VISION_OCR_VERSION),
   artifactKey("a".repeat(64), VISION_OCR_VERSION));
 
-console.log(`\n${passed} passed · ${failed} failed`);
 if (failed) { console.log("\nProblems:"); for (const p of problems) console.log(`  · ${p}`); }
-process.exit(failed ? 1 : 0);
+summary({ name: "cache-checks", passed, failed });

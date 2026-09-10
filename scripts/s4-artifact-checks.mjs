@@ -14,6 +14,7 @@
  */
 import pg from "pg";
 import "./load-env.mjs";
+import { summary } from "./lib/summary.mjs";
 
 const URL_ = process.env.DIRECT_URL;
 if (!URL_) { console.error("DIRECT_URL is not set."); process.exit(1); }
@@ -204,6 +205,6 @@ check("nothing this suite wrote survived — every case rolled back",
 
 await c.end();
 console.log(`\n${"=".repeat(72)}`);
-console.log(`${passed} passed · ${failed} failed`);
-if (failed) { console.log(`\nfailing: ${problems.join(", ")}`); process.exit(1); }
+if (failed) console.log(`failing: ${problems.join(", ")}\n`);
+summary({ name: "artifact-checks", passed, failed });
 console.log("");

@@ -147,25 +147,163 @@ if (allowDestructive === "1" && testRef && urlRef && testRef === urlRef) {
   must be PERMANENTLY SET, because it is the only guard in rls-test.mjs with no
   override — and it can only refuse a ref it has been told about.
 
-  The estate is two projects, karant-stage and karant-prod (decided 2026-08-01,
-  no separate karant-test). That makes "never prod" the single thing the
-  interlocks exist to enforce, and a Supabase pooler string carries only the
-  ref, never the project name — so nothing can be inferred from the URL.
+  The estate was DECIDED as two projects, karant-stage and karant-prod
+  (2026-08-01, no separate karant-test). Only one of them was ever created:
+  measured 2026-08-31, `supabase projects list` returns karant-stage alone.
+  That makes "never prod" the single thing the interlocks exist to enforce, a
+  Supabase pooler string carries only the ref and never the project name — so
+  nothing can be inferred from the URL — and it makes this variable
+  unsettable until the second project exists. Hence the census that follows,
+  which guards the CONDITION rather than waiting for the value.
 */
+/*
+  THE CENSUS — because this guard is armed by a CONDITION, not by a value.
+
+  KARANT_PROD_PROJECT_REF is blank on 2026-08-31, and it cannot be filled:
+  `supabase projects list` returns exactly ONE project, karant-stage. There is
+  no prod ref to name. So the guard below is inactive for a correct reason
+  today, and it will stay inactive on the day that stops being true — nobody
+  gets a reminder when a second project is created.
+
+  A variable nobody can set today, protecting against a thing that does not
+  exist yet, is a guard that arms itself the day it is needed only if something
+  WATCHES for that day. That is what this does: it counts the projects on the
+  account, and turns the skip below into a failure the moment there is more
+  than one of them with the ref still blank.
+
+  ONE read-only GET against the Management API. It spends nothing and writes
+  nothing. Deliberately keyed on SUPABASE_ACCESS_TOKEN (the sbp_ management
+  PAT) — the only credential in this repo that can see an ACCOUNT rather than a
+  project.
+
+  When the census cannot be taken the answer is UNKNOWN, and unknown is
+  reported as unknown. A census that guessed "probably one" would be the same
+  failure this file exists to catch: a confident sentence about something
+  unobserved.
+
+  scripts/rls-test.mjs carries the same function, on purpose. It is the file
+  that actually deletes orgs and it must not depend on anyone having run this
+  one; the two are kept in step by hand, and both name the other.
+*/
+async function supabaseProjectCensus() {
+  const pat = env("SUPABASE_ACCESS_TOKEN");
+  if (!pat) return { known: false, why: "SUPABASE_ACCESS_TOKEN is blank — no credential can list an account's projects" };
+  if (!pat.startsWith("sbp_"))
+    return { known: false, why: "SUPABASE_ACCESS_TOKEN is not an sbp_ management PAT — only that kind can list projects" };
+  try {
+    const res = await fetch("https://api.supabase.com/v1/projects", {
+      headers: { Authorization: `Bearer ${pat}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return { known: false, why: `Management API answered HTTP ${res.status} to GET /v1/projects` };
+    const body = await res.json().catch(() => null);
+    if (!Array.isArray(body)) return { known: false, why: "GET /v1/projects did not return a list" };
+    return {
+      known: true,
+      projects: body.map((p) => ({ ref: String(p?.id ?? "?"), name: String(p?.name ?? "?") })),
+    };
+  } catch (e) {
+    return { known: false, why: `network: ${e.message}` };
+  }
+}
+
+const census = await supabaseProjectCensus();
+const censusLine = (ps) => ps.map((p) => `  ${p.ref}  ${p.name}`).join("\n");
+
+if (!census.known) {
+  skip(
+    "Supabase project census",
+    `${census.why}.\n` +
+      "Without it, the production guard below can only report whether the variable is SET —\n" +
+      "never whether it NEEDS to be. Set SUPABASE_ACCESS_TOKEN (it is also what db:types uses).",
+  );
+} else if (census.projects.length === 1) {
+  pass(
+    "Supabase project census",
+    `1 project on this account:\n${censusLine(census.projects)}\n` +
+      "One project is the whole estate today, so there is nothing for the production guard to name.",
+  );
+} else {
+  pass(
+    "Supabase project census",
+    `${census.projects.length} projects on this account:\n${censusLine(census.projects)}`,
+  );
+}
+
 const prodRef = env("KARANT_PROD_PROJECT_REF");
 
-if (!prodRef) {
+if (!prodRef && census.known && census.projects.length > 1) {
   /*
-    SKIP, not FAIL. karant-prod does not exist yet, so there is nothing for the
-    guard to protect and a red line here would be red for weeks — which is how
-    checks get skimmed past. This file prints "A skipped check has NOT passed"
-    at the end, which is exactly the right weight: visible, never counted green.
+    THE CONDITION THIS GUARD IS ACTUALLY ARMED BY, and the only branch that is
+    allowed to be red about it.
+
+    Blank is correct while the estate is one disposable project. It stops being
+    correct the moment a second project exists, and NOTHING used to notice that
+    — the skip below would have kept printing its reassuring "correct only
+    while karant-prod does not exist" against an account that had just grown a
+    karant-prod. The variable cannot be pre-set (there is no ref to type), so
+    the day it becomes necessary has to be detected rather than remembered.
+  */
+  fail(
+    "rls-test production guard",
+    `THIS ACCOUNT NOW HOLDS ${census.projects.length} PROJECTS AND KARANT_PROD_PROJECT_REF IS BLANK:\n` +
+      `${censusLine(census.projects)}\n` +
+      "rls-test deletes orgs, and its one refusal that has NO override compares the target ref\n" +
+      "against this variable. Blank matches nothing, so that refusal is off — on an estate where\n" +
+      "there is now a wrong database to point DIRECT_URL at.\n" +
+      "Set KARANT_PROD_PROJECT_REF to the ref of the project that must never be wiped. The ref is\n" +
+      "not a secret, and a Supabase pooler string carries no project name to infer it from.",
+  );
+} else if (!prodRef) {
+  /*
+    SKIP, not FAIL. karant-prod does not exist — measured 2026-08-31, one
+    project on the account — so there is nothing for the guard to protect and a
+    red line here would be red for weeks, which is how checks get skimmed past.
+    This file prints "A skipped check has NOT passed" at the end, which is
+    exactly the right weight: visible, never counted green.
+
+    The branch above is what stops this staying a skip after the estate grows.
   */
   skip(
     "rls-test production guard",
     "KARANT_PROD_PROJECT_REF is blank, so rls-test's one UN-OVERRIDABLE refusal is inactive.\n" +
-      "Correct only while karant-prod does not exist. Set it the moment it does — the ref is\n" +
-      "not a secret, and a Supabase pooler string carries no project name to infer it from.",
+      (census.known
+        ? `Correct while the account holds ${census.projects.length} project(s) — there is no prod ref to name.\n` +
+          "The census above is what turns this line RED the day a second project appears."
+        : `The census could not be taken (${census.why}), so this line reports the VARIABLE and not\n` +
+          "the CONDITION: it cannot tell you whether a second project now exists.") +
+      "\nSet it the moment there is a prod project — the ref is not a secret, and a Supabase\npooler string carries no project name to infer it from.",
+  );
+} else if (!/^[a-z0-9]{20}$/.test(prodRef)) {
+  /*
+    A NON-EMPTY VALUE IS NOT A REF, AND THE BRANCH BELOW REPORTS ONE AS ARMED.
+
+    `KARANT_PROD_PROJECT_REF=karant-prod` is the mistake this catches, and it is
+    the likely one: the variable is named for a PROJECT, the projects are called
+    karant-stage and karant-prod, and typing the name is the obvious thing to do.
+    It is non-empty, so the skip above does not fire. It never equals urlRef, so
+    the fail below cannot fire. The else branch then prints "rls-test will refuse
+    prod outright" in green, for a guard that can never match anything.
+
+    That is the same shape as the interlock this file already documents at
+    length: `if (!/test/i.test(URL))` could not pass either, because a Supabase
+    pooler string carries the ref and never the project name. The lesson was
+    recorded and the adjacent variable was left able to repeat it.
+
+    A ref is twenty lowercase alphanumerics — the subdomain of the Supabase URL.
+    Checking the shape is what makes "set" and "correctly set" one statement.
+
+    (Not the malformed-comment case. `KARANT_PROD_PROJECT_REF=# note` reads as
+    EMPTY through process.env, so it lands on the skip above and reports
+    honestly. Checked 2026-08-19 rather than assumed, after assuming otherwise.)
+  */
+  fail(
+    "rls-test production guard",
+    "KARANT_PROD_PROJECT_REF is set to something that is not a project ref:\n" +
+      `  ${prodRef.slice(0, 60)}${prodRef.length > 60 ? "…" : ""}\n` +
+      "A ref is twenty lowercase alphanumerics, the subdomain of the Supabase URL. Until\n" +
+      "it is one, rls-test's un-overridable refusal cannot match anything and is INACTIVE —\n" +
+      "while this check used to report it GREEN. Blank it, or set the real ref.",
   );
 } else if (prodRef === urlRef) {
   fail(
@@ -173,8 +311,60 @@ if (!prodRef) {
     `DIRECT_URL points at ${urlRef}, which is declared as PRODUCTION. Local development must\n` +
       "never point at prod. Change DIRECT_URL to karant-stage.",
   );
+} else if (
+  census.known &&
+  urlRef &&
+  census.projects.some((p) => p.ref === urlRef) &&
+  !census.projects.some((p) => p.ref === prodRef)
+) {
+  /*
+    SHAPED LIKE A REF, AND NAMING NOTHING.
+
+    The shape check above catches `KARANT_PROD_PROJECT_REF=karant-prod`. It
+    cannot catch twenty lowercase alphanumerics that belong to no project — a
+    transposed character reads as armed and refuses nothing, forever.
+
+    Only claimed when the census can SEE this app's own project, which is what
+    proves the PAT and DIRECT_URL are looking at the same account. Without that
+    the census is about somebody else's estate and says nothing about this ref.
+  */
+  fail(
+    "rls-test production guard",
+    `KARANT_PROD_PROJECT_REF=${prodRef} is not a project on this account:\n` +
+      `${censusLine(census.projects)}\n` +
+      "It is a well-formed ref that matches nothing, so rls-test's un-overridable refusal can\n" +
+      "never fire — while this check used to report it GREEN. Fix the ref, or blank it.",
+  );
 } else {
-  pass("rls-test production guard", `prod is ${prodRef}; DIRECT_URL is ${urlRef} — rls-test will refuse prod outright`);
+  pass(
+    "rls-test production guard",
+    `prod is ${prodRef}; DIRECT_URL is ${urlRef} — rls-test will refuse prod outright` +
+      (census.known && census.projects.some((p) => p.ref === prodRef)
+        ? `\nthe census sees that ref on this account: ${census.projects.find((p) => p.ref === prodRef).name}`
+        : ""),
+  );
+}
+
+/*
+  KARANT_TEST_DB_URL is a GitHub Actions SECRET NAME, not a local variable.
+
+  Nothing in this repository reads process.env.KARANT_TEST_DB_URL. It appears
+  only in .github/workflows/ci.yml, job `rls`, as secrets.KARANT_TEST_DB_URL ->
+  DIRECT_URL. So a value set in .env.local is inert: the destructive suite reads
+  DIRECT_URL and will happily run against whatever THAT points at, while the
+  person who set it believes they have aimed it somewhere.
+
+  That is the failure shape this project keeps paying for — configuration that
+  looks set and is not read. Reported only when present; a blank is the correct
+  state and needs no line.
+*/
+if (env("KARANT_TEST_DB_URL")) {
+  skip(
+    "KARANT_TEST_DB_URL",
+    "set locally, and NOTHING READS IT. It is a GitHub Actions secret name (ci.yml maps it to\n" +
+      "DIRECT_URL for the `rls` job). Locally, rls-test reads DIRECT_URL — so this value aims\n" +
+      "nothing anywhere. Delete the line, and point DIRECT_URL at the project you mean.",
+  );
 }
 
 // ── Things that must never appear ──────────────────────────────────────────
@@ -338,8 +528,9 @@ if (!packed) {
   skip(
     "KARANT_MCP_TOKEN",
     "blank — issue one on the MCP Integration page in the app. Without it the MCP\n" +
-    "server falls back to KARANT_MCP_ACCESS_TOKEN, which expires hourly and fails\n" +
-    "SILENTLY: every tool returns no rows, which reads as an empty corpus.",
+    "server falls back to KARANT_MCP_ACCESS_TOKEN, which expires in an HOUR.\n" +
+    "A connection is revocable per machine, reports in on every refresh, and FAILS\n" +
+    "CLOSED. A raw access token does none of that.",
   );
 } else if (!packed.startsWith("krnt_v1.")) {
   fail(
@@ -365,7 +556,15 @@ if (!packed) {
       ].join("\n"),
     );
   } else {
-    pass("KARANT_MCP_TOKEN", `connection ${unpacked.c.slice(0, 8)}… — does not expire, revocable on /mcp`);
+    /* NOT "does not expire". 0054 made `mcp_connections.expires_at` nullable and
+       NULL means never, so expiry is OPTIONAL rather than absent — and this file
+       cannot see which, because the column is in the database and this check reads
+       an env var. Claiming the safe case would be the same shape of error as the
+       token this replaced: a confident sentence about something unobserved. */
+    pass("KARANT_MCP_TOKEN",
+      `connection ${unpacked.c.slice(0, 8)}… — revocable on /mcp, and it fails CLOSED.\n` +
+      "Whether it EXPIRES is a column this check cannot read: 0054 made expires_at\n" +
+      "nullable and NULL means never. mcp_heartbeat returns the reason if it stops.");
   }
 }
 
@@ -418,8 +617,10 @@ if (!userToken) {
         "KARANT_MCP_ACCESS_TOKEN",
         [
           `EXPIRED ${when} — Supabase access tokens last about an hour.`,
-          "It will NOT error at runtime: every tool returns no rows, which an AI client",
-          "reports as an empty corpus. Issue a KARANT_MCP_TOKEN on /mcp instead.",
+          "Every MCP tool now answers `JWT expired` BY NAME — measured 2026-08-21 against",
+          "a token 17 days stale, six of six. It was silent once, returning no rows because",
+          "the error went unchecked, and an AI client called a full corpus empty. That is",
+          "fixed; this is merely broken. Issue a KARANT_MCP_TOKEN on /mcp instead.",
         ].join("\n"),
       );
     }
@@ -433,10 +634,29 @@ if (!userToken) {
 section("Cloudflare R2  (S2)");
 
 const r2Account = env("R2_ACCOUNT_ID");
-const r2Bucket = env("R2_BUCKET_NAME");
+const r2Bucket = env("R2_BUCKET_DOCUMENTS");
 const r2Key = env("R2_ACCESS_KEY_ID");
 const r2Secret = env("R2_SECRET_ACCESS_KEY");
 const r2Endpoint = env("R2_ENDPOINT");
+
+// The issue-images bucket (#19/#20/#22) is PUBLIC-READ. If its name ever equals
+// the corpus bucket's, the "public" uploads land in the private client corpus —
+// or worse, the public subdomain gets pointed at it. Refuse the config outright.
+{
+  const imgBucket = env("R2_BUCKET_ISSUE_IMAGES");
+  if (r2Bucket && imgBucket) {
+    if (imgBucket === r2Bucket) {
+      fail(
+        "R2 · bucket separation",
+        `R2_BUCKET_ISSUE_IMAGES equals R2_BUCKET_DOCUMENTS ("${r2Bucket}") — the public issue-images bucket must never be the private corpus bucket`,
+      );
+    } else {
+      pass("R2 · bucket separation", `documents "${r2Bucket}" · issue-images "${imgBucket}"`);
+    }
+  } else {
+    skip("R2 · bucket separation", "one or both bucket names blank — needed for #20, not before");
+  }
+}
 
 if (!r2Account || !r2Key || !r2Secret) {
   skip("R2 credentials", "incomplete — needed in S2, not before");
@@ -451,50 +671,6 @@ if (!r2Account || !r2Key || !r2Secret) {
 
   if (!/^[0-9a-f]{64}$/.test(r2Secret)) fail("R2_SECRET_ACCESS_KEY", `expected 64 hex chars, got ${r2Secret.length}`);
   else pass("R2_SECRET_ACCESS_KEY", `64 hex chars`);
-}
-
-// ── Turnstile ──────────────────────────────────────────────────────────────
-section("Cloudflare Turnstile  (auth forms)");
-
-const tsSite = env("TURNSTILE_SITE_KEY");
-const tsSecret = env("TURNSTILE_SECRET_KEY");
-
-if (!tsSite) {
-  fail("TURNSTILE_SITE_KEY", "blank — /login and /signup refuse to submit without it");
-} else if (!/^0x[A-Za-z0-9_-]{10,}$/.test(tsSite)) {
-  fail("TURNSTILE_SITE_KEY", `expected 0x… got ${redact(tsSite, 10)}`);
-} else {
-  pass("TURNSTILE_SITE_KEY", `${tsSite} (public by design)`);
-}
-
-/*
-  The old message here said a blank secret means "every sign-in and sign-up is
-  refused". That was wrong, and wrong in the dangerous direction: it described a
-  loud failure where the real one is silent.
-
-  `signIn`/`signUp` hand the token to Supabase as `options.captchaToken`, and
-  Supabase verifies it against the secret configured in ITS dashboard — not this
-  one. That is the only arrangement that protects anything, because
-  /auth/v1/signup is publicly reachable with the publishable key and a check we
-  perform in a server action can simply be walked around.
-
-  So this variable has NO call site today: `verifyTurnstile()` in
-  src/lib/turnstile.ts is reserved for OUR endpoints, starting with the S2
-  upload routes. Blank means those endpoints will fail closed when they land,
-  which is correct behaviour and a bad surprise. Still a FAIL — it is required
-  configuration — but the reason has to be the true one.
-*/
-if (!tsSecret) {
-  fail(
-    "TURNSTILE_SECRET_KEY",
-    "blank. Auth is unaffected — Supabase verifies the token with the secret in ITS dashboard.\n" +
-      "This one is for our own endpoints (verifyTurnstile), which fail CLOSED without it. S2 uploads need it.\n" +
-      "Cloudflare dashboard > Turnstile > your widget > Settings.",
-  );
-} else if (tsSecret === tsSite) {
-  fail("TURNSTILE_SECRET_KEY", "this is the SITE key, not the secret. The site key is public; the secret is not.");
-} else {
-  pass("TURNSTILE_SECRET_KEY", redact(tsSecret, 6));
 }
 
 // ── Admin ──────────────────────────────────────────────────────────────────
@@ -656,7 +832,7 @@ function signR2(method, path, query = "") {
  * 403 there says nothing about whether the credentials work.
  *
  * What matters is whether they can read the bucket the app will actually use,
- * so fall through to ListObjectsV2 on R2_BUCKET_NAME. That is also the closest
+ * so fall through to ListObjectsV2 on R2_BUCKET_DOCUMENTS. That is also the closest
  * read-only analogue of what S2 will do.
  */
 async function probeR2() {
@@ -672,7 +848,7 @@ async function probeR2() {
       const buckets = [...xml.matchAll(/<Name>([^<]+)<\/Name>/g)].map((m) => m[1]);
       pass("R2 · account access", `account-scoped token · ${buckets.length} bucket(s): ${buckets.join(", ")}`);
       if (r2Bucket && !buckets.includes(r2Bucket))
-        fail("R2 · bucket name", `R2_BUCKET_NAME="${r2Bucket}" is not in this account`);
+        fail("R2 · bucket name", `R2_BUCKET_DOCUMENTS="${r2Bucket}" is not in this account`);
     }
   } catch {
     /* fall through to the bucket probe */
@@ -682,7 +858,7 @@ async function probeR2() {
     skip("R2 · account access", "ListBuckets denied — expected when the token is scoped to a single bucket, which is the right way to issue one. Checking the bucket directly instead.");
   }
 
-  if (!r2Bucket) return skip("R2 · bucket access", "R2_BUCKET_NAME is blank");
+  if (!r2Bucket) return skip("R2 · bucket access", "R2_BUCKET_DOCUMENTS is blank");
 
   try {
     const req = signR2("GET", `/${r2Bucket}`, "list-type=2&max-keys=1");
@@ -751,41 +927,203 @@ await probeR2();
 
 // Cloudflare API token
 async function probeCloudflare() {
+  let verified = false;
   if (!cfToken) return skip("Cloudflare · token verify", "CLOUDFLARE_API_TOKEN blank");
   try {
-    const res = await fetch("https://api.cloudflare.com/client/v4/user/tokens/verify", {
-      headers: { Authorization: `Bearer ${cfToken}` },
-    });
-    const body = await res.json().catch(() => ({}));
-    if (body?.success && body?.result?.status === "active") {
-      pass("Cloudflare · token verify", `active${body.result.expires_on ? ` · expires ${body.result.expires_on}` : " · no expiry"}`);
-    } else {
-      const msg = body?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || `HTTP ${res.status}`;
-      fail("Cloudflare · token verify", msg);
+    /*
+      TWO KINDS OF TOKEN, TWO ENDPOINTS, AND THE WRONG ONE ACCUSES A HEALTHY TOKEN.
+
+      Cloudflare issues USER-owned tokens (My Profile -> API Tokens) and
+      ACCOUNT-owned tokens (Manage Account -> Account API Tokens, prefix
+      `cfat_`). An account-owned token answers 401 `1000 Invalid API Token` at
+      /user/tokens/verify however healthy it is — it is not a user resource.
+
+      This probe asked ONLY the user endpoint until 2026-08-21, and it reported a
+      live, active, correctly-scoped token as INVALID while the inference probe
+      below embedded 1024 dimensions with the SAME string. The two disagreed on
+      screen and the WRONG one was believed: the token was declared dead and a
+      replacement was requested that was never needed.
+
+      Ask the account endpoint first when an account id exists, and fail only
+      when BOTH refuse. Name which kind answered — a reader who has just been
+      shown 1000 needs to know the ENDPOINT was the question, not the token.
+    */
+    const verifyEndpoints = [];
+    if (cfAccount) {
+      verifyEndpoints.push([`https://api.cloudflare.com/client/v4/accounts/${cfAccount}/tokens/verify`, "account-owned"]);
     }
+    verifyEndpoints.push(["https://api.cloudflare.com/client/v4/user/tokens/verify", "user-owned"]);
+
+    const refusals = [];
+    for (const [url, kind] of verifyEndpoints) {
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${cfToken}` } });
+      const body = await res.json().catch(() => ({}));
+      if (body?.success && body?.result?.status === "active") {
+        verified = true;
+        pass(
+          "Cloudflare · token verify",
+          `active · ${kind}${body.result.expires_on ? ` · expires ${body.result.expires_on}` : " · no expiry"}`,
+        );
+        break;
+      }
+      const msg = body?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || `HTTP ${res.status}`;
+      refusals.push(`${kind}: ${msg}`);
+    }
+    if (!verified) fail("Cloudflare · token verify", refusals.join("\n"));
   } catch (e) {
     skip("Cloudflare · token verify", `network: ${e.message}`);
   }
 
-  if (!cfAccount) return skip("Cloudflare · Workers AI reachable", "CLOUDFLARE_ACCOUNT_ID blank");
+  if (!cfAccount) return skip("Cloudflare · Workers AI inference", "CLOUDFLARE_ACCOUNT_ID blank");
   try {
+    /*
+      RUN a model. Do not merely LIST them.
+
+      This probe used to read `ai/models/search` and report "token can read the
+      model catalogue". That proves the token carries Workers AI scope and
+      NOTHING ELSE — a catalogue read spends no Neurons, so it answers 200 while
+      the daily budget is exhausted and every real embedding is refused 429.
+      `retrieve.ts` anticipates that exact condition in prose ("a vendor can be
+      down or out of daily budget") and env-check could not see it.
+
+      So it calls what production calls, in production's shape, and asserts the
+      vector WIDTH. A model answering with a different dimensionality would be
+      unstorable at best and, if it were storable, would put rows in a space
+      incomparable with every vector already indexed.
+
+      It costs a few Neurons per run. That is the price of a check that can fail.
+    */
+    const AI_MODEL = "@cf/baai/bge-m3";
+    const AI_DIMS = 1024; // mirrors EMBEDDING_DIMS — see the drift note below
     const res = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/models/search?search=bge-m3&per_page=1`,
-      { headers: { Authorization: `Bearer ${cfToken}` } },
+      `https://api.cloudflare.com/client/v4/accounts/${cfAccount}/ai/run/${AI_MODEL}`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${cfToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ text: ["ทดสอบ"] }), // guard-allow:no-thai-in-ui — corpus language, not a label
+        cache: "no-store",
+      },
     );
     const body = await res.json().catch(() => ({}));
-    if (body?.success) {
-      const found = body.result?.[0]?.name ?? "(no match)";
-      pass("Cloudflare · Workers AI reachable", `token can read the model catalogue · ${found}`);
+    const vec = body?.result?.data?.[0];
+    if (body?.success === true && Array.isArray(vec)) {
+      if (vec.length === AI_DIMS) {
+        pass("Cloudflare · Workers AI inference", `${AI_MODEL} embedded · ${vec.length} dims`);
+      } else {
+        fail(
+          "Cloudflare · Workers AI inference",
+          `${AI_MODEL} returned ${vec.length} dimensions, expected ${AI_DIMS}\n` +
+            "chunks.embedding is vector(1024). A different width cannot be stored; a\n" +
+            "different SPACE at the same width would store fine and match nothing.",
+        );
+      }
+    } else if (res.status === 429) {
+      /*
+        NOT a credential problem, and the old probe had no way to say so. Calling
+        this "invalid token" sends somebody to the dashboard to replace a token
+        that is working perfectly — the daily Neuron allocation refills on its own.
+      */
+      fail(
+        "Cloudflare · Workers AI inference",
+        "429 — the token is VALID and the daily Workers AI budget is spent.\n" +
+          "Nothing to change in .env.local. Ingest holds documents at `chunked` and\n" +
+          "/ask degrades to lexical-only until the window rolls.",
+      );
     } else {
       const msg = body?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || `HTTP ${res.status}`;
-      fail("Cloudflare · Workers AI reachable", `${msg}\nthe token verifies but lacks Workers AI scope on this account`);
+      /*
+        The old wording asserted "the token verifies but ...". It was inherited
+        from the catalogue probe and it is FALSE whenever verify failed too —
+        which is the common case. On 2026-08-21 it printed that sentence
+        directly beneath a FAILING verify line. Two faults, two sentences.
+      */
+      fail(
+        "Cloudflare · Workers AI inference",
+        `${msg}\n` +
+          (verified
+            ? "the token is VALID but carries no Workers AI permission on this account"
+            : "`token verify` was refused at BOTH endpoints — suspect the token, not its scope"),
+      );
     }
   } catch (e) {
-    skip("Cloudflare · Workers AI reachable", `network: ${e.message}`);
+    skip("Cloudflare · Workers AI inference", `network: ${e.message}`);
   }
 }
 await probeCloudflare();
+
+// ── Inngest ────────────────────────────────────────────────────────────────
+/*
+  `.env.example` names four failure modes for this integration and says of all
+  four: "None of them errors. 'Nothing happened' is not a diagnosis." That is
+  precisely the class env-check exists for, and it checked none of them.
+
+  What is checkable HERE is the LOCAL configuration only. Whether the deployed
+  app synced, which Inngest environment it landed in, and whether a step ever
+  executed are facts about a deployment and a dashboard — `deployed-probe.ts`
+  exists because "function_count: 2" proves registration and not execution.
+  Those are named below rather than silently omitted.
+*/
+section("Inngest  (CHAINS.md Phase 1)");
+
+const inngestDev = env("INNGEST_DEV");
+const inngestEventKey = env("INNGEST_EVENT_KEY");
+const inngestSigningKey = env("INNGEST_SIGNING_KEY");
+const inngestEnv = env("INNGEST_ENV");
+
+if (inngestDev === "1") {
+  pass("Inngest · dev mode", "INNGEST_DEV=1 — the SDK talks to `npx inngest-cli dev`, not Cloud.");
+
+  /*
+    THE STALE-CREDENTIAL CHECK, and it is not pedantry. `.env.example`: "local
+    dev -> INNGEST_DEV=1 below, and nothing else." Keys left beside it are inert
+    under dev mode, so they cost nothing today and mislead tomorrow: the next
+    person to set INNGEST_DEV=0 silently starts authenticating with whatever was
+    left here, against whichever environment those keys belong to.
+  */
+  const strays = [
+    inngestEventKey ? "INNGEST_EVENT_KEY" : "",
+    inngestSigningKey ? "INNGEST_SIGNING_KEY" : "",
+    inngestEnv ? "INNGEST_ENV" : "",
+  ].filter(Boolean);
+  if (strays.length) {
+    fail("Inngest · no stray Cloud credentials in dev",
+      `${strays.join(", ")} set while INNGEST_DEV=1. Inert now, and they become live the moment
+` +
+      `        somebody clears INNGEST_DEV — pointing at whatever environment they belong to.
+` +
+      `        .env.example: "local dev -> INNGEST_DEV=1 below, and nothing else."`);
+  } else {
+    pass("Inngest · no stray Cloud credentials", "dev mode, and nothing else set. Matches .env.example.");
+  }
+} else {
+  /*
+    Cloud mode locally is a legitimate thing to do deliberately and a very easy
+    thing to do by accident, so it is reported rather than assumed either way.
+  */
+  const missing = [
+    inngestEventKey ? "" : "INNGEST_EVENT_KEY",
+    inngestSigningKey ? "" : "INNGEST_SIGNING_KEY",
+  ].filter(Boolean);
+  if (missing.length) {
+    fail("Inngest · Cloud mode is configured",
+      `INNGEST_DEV is not 1, so the SDK is in Cloud mode, and ${missing.join(" and ")} is unset.
+` +
+      `        Sends will fail and functions will never register. Set INNGEST_DEV=1 for local work.`);
+  } else {
+    pass("Inngest · Cloud mode",
+      `event key ${redact(inngestEventKey)} · signing key ${redact(inngestSigningKey)}` +
+      (inngestEnv ? ` · INNGEST_ENV=${inngestEnv}` : " · INNGEST_ENV unset (branch environment)"));
+  }
+}
+
+/*
+  NOT CHECKABLE FROM HERE, and said out loud rather than left to look like a
+  clean bill of health.
+*/
+skip("Inngest · the deployed app synced and a step RAN",
+  "Registration and execution are different facts — src/lib/inngest/deployed-probe.ts exists\n" +
+  "        because `function_count: 2` proves the first and not the second. Deploy, then watch\n" +
+  "        the cron in the Inngest dashboard. .env.example lists the four ways this fails silently.");
 
 // ---------------------------------------------------------------------------
 

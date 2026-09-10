@@ -1,11 +1,11 @@
 ---
 name: karant-sprint
-description: Run one Karant Phase 1 sprint end to end — orient, plan, build, then verify every acceptance criterion by actually executing it. Trigger when asked to start, continue, resume or close a sprint (S0–S6), when asked "what's next" on Karant, when asked to check whether a sprint is done, or when handed a criterion from prompt/SPRINTS.md to satisfy. Also trigger before writing ingest, retrieval, citation or RLS code in this repo, because the Thai and isolation rules fail silently.
+description: Run one Karant Phase 1 sprint end to end — orient, plan, build, then verify every acceptance criterion by actually executing it. Trigger when asked to start, continue, resume or close a sprint (S0–S6), when asked "what's next" on Karant, when asked to check whether a sprint is done, or when handed a criterion from docs/spec/SPRINTS.md to satisfy. Also trigger before writing ingest, retrieval, citation or RLS code in this repo, because the Thai and isolation rules fail silently.
 ---
 
 # Running a Karant sprint
 
-`prompt/SPRINTS.md` is the execution order. `prompt/PHASE-1.md` is why. `CLAUDE.md`
+`docs/spec/SPRINTS.md` is the execution order. `docs/spec/PHASE-1.md` is why. `CLAUDE.md`
 is the rules that apply regardless of sprint. Read the sprint before writing code —
 every sprint has a "cut first if late" line and criteria that are not obvious.
 
@@ -56,8 +56,14 @@ why it blocks you, and what you propose instead.
 
 For each criterion in the sprint:
 
-- **Run it.** A criterion that says "12/12 pass" means you ran `npm run rls-test`
+- **Run it.** A criterion that says "23/23 pass" means you ran `npm run rls-test`
   and read the output. A criterion about the network tab means you looked.
+  **This exact number has been wrong in both directions.** It was advertised as
+  16/16 passing while the file defined 23 and seven invariants had never
+  executed once; they were run on 2026-08-06, and then `README.md` and
+  `PHASE-1.md` went on saying "only 16 have ever been run" for a week after all
+  23 had. Take the figure from the run, not from the last person who wrote it
+  down — in either direction.
 - **Report the actual output**, not a summary of your intent. If it failed, paste
   the failure.
 - **Mark honestly.** Three states only: `PASS` with evidence · `FAIL` with the

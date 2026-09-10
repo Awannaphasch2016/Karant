@@ -1,0 +1,307 @@
+<div class="page">
+
+<header>
+  <p class="eyebrow">Report <strong>IN</strong> · 2026-08-31 · three infrastructure questions, answered where you can read them</p>
+  <h1>Working from a phone, and what it actually takes</h1>
+  <p class="lede">You asked three infrastructure questions today — a Slack channel, keeping the machine alive, and when the board should refresh. <em>I answered all three in the terminal and none of them in a report</em>, which under your own rule means you never received any of them. This is that delivery, and it leads with the one verified fact that changes all three answers.</p>
+
+  <div class="verdict">
+    <p class="vh">The short version</p>
+    <p><strong>The machine cannot be kept alive.</strong> Four hours is a hard ceiling and the timeout cannot be disabled. Yours is currently set to thirty minutes.</p>
+    <p><strong>But that stopped mattering once one thing was verified:</strong> scheduled work runs on the vendor's own infrastructure and <strong>keeps running when your machine is off entirely.</strong> That is the fact the whole design hinges on, and it is now checked rather than assumed.</p>
+    <p><strong>Slack needs five minutes from you and nothing else.</strong> Nothing existed — no connection, no credential, no code. My half is built and tested; yours is one command.</p>
+    <p>Items are <span class="mono">IN-1</span> … <span class="mono">IN-4</span>. Anything unanswered takes its marked choice.</p>
+  </div>
+</header>
+
+<section>
+  <h3 class="eyebrow">Why this arrives late — the audit that was supposed to catch exactly this</h3>
+  <div class="legendbox">
+    <p style="margin:0;max-width:74ch">The previous report carried an audit of work you had never been shown. <strong>That audit missed these three items.</strong></p>
+    <p style="margin:0;max-width:74ch">The reason is worth more than the apology. I built it by <em>scanning the repository for records written that day</em> — so it found records, and a three-week-old escalation, and missed every question whose answer produced <em>a decision and some code</em> rather than a record of the kind I was looking for. <strong>An audit indexed by output can only find the traces its author thought to look for.</strong> Your asks, by contrast, are enumerable — they are the messages.</p>
+    <p style="margin:0;max-width:74ch">The rule is now: <strong>walk the asks, not the artifacts.</strong> It is also the second time in one day I reached for the mechanism I had just been using — the day's method had been "record it", so the audit looked for records. That is the bias the previous report was about, caught inside the fix for itself.</p>
+  </div>
+</section>
+
+<section>
+  <h3 class="eyebrow">The marks used on this page — the same five as FT, HK, HR and CO</h3>
+  <div class="legendbox">
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge the mark grammar">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 128" role="img" aria-label="Five marks. A dark outlined box means what a thing asserts about itself. A green box means what is actually true, checked by running something or read from a source. A vermilion box with a slash means the gap where the two disagree. An ochre dashed box means never observed or not yet built. A dark filled pill means the choice taken if you say nothing.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <rect x="16" y="26" width="130" height="34" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="81" y="48" font-size="12.5" text-anchor="middle" fill="var(--ink)">asserted</text>
+            <text x="81" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">what a thing says</text>
+            <text x="81" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">about itself</text>
+            <rect x="186" y="26" width="130" height="34" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="251" y="48" font-size="12.5" text-anchor="middle" fill="var(--sound)">true</text>
+            <text x="251" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">checked — run, or read</text>
+            <text x="251" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">from the source</text>
+            <rect x="356" y="26" width="130" height="34" rx="3" fill="var(--mark-soft)" stroke="var(--mark)" stroke-width="1.6"/>
+            <line x1="356" y1="60" x2="486" y2="26" stroke="var(--mark)" stroke-width="1.4"/>
+            <text x="421" y="48" font-size="12.5" text-anchor="middle" fill="var(--mark)">the gap</text>
+            <text x="421" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">where the two</text>
+            <text x="421" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">disagree — the defect</text>
+            <rect x="526" y="26" width="130" height="34" rx="3" fill="var(--unknown-soft)" stroke="var(--unknown)" stroke-width="1.6" stroke-dasharray="6 4"/>
+            <text x="591" y="48" font-size="12.5" text-anchor="middle" fill="var(--unknown)">not built</text>
+            <text x="591" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">or never observed —</text>
+            <text x="591" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">not the same as fine</text>
+            <rect x="696" y="26" width="130" height="34" rx="3" fill="var(--ink)"/>
+            <text x="761" y="48" font-size="12.5" text-anchor="middle" fill="var(--card)">recommended</text>
+            <text x="761" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">the choice taken</text>
+            <text x="761" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">if you say nothing</text>
+          </g>
+        </svg>
+        <figcaption>Unchanged across every report in this series, so the grammar is learned once. On this page "true" covers facts read from your account or the vendor's documentation as well as things run.</figcaption>
+      </figure>
+    </div>
+    <p class="algebra-note">This page's visual algebra — every mark must balance against this map; a mark that does not is a defect, and reporting it against the map is the right response.</p>
+  </div>
+</section>
+
+<!-- ══════════════ IN-1 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">IN-1</dd>
+      <dt>Kind</dt><dd>Answered — one optional command</dd>
+      <dt>Verdict</dt><dd>Right goal, wrong lever</dd>
+      <dt>Facts</dt><dd>Read from your account</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>IN-1 · The machine cannot be kept alive, and it would not help</h2>
+
+    <h3>What you asked, in my words</h3>
+    <p>Whether the working machine can be made to run indefinitely until you explicitly stop it — and whether its idle clock is reset by <em>a process running</em> or only by <em>you clicking around</em>. The goal behind it: sever the link between work happening and you sitting at a computer.</p>
+
+    <h3>The facts, read rather than recalled</h3>
+    <dl class="objects">
+      <dt>your current setting</dt><dd><strong>Thirty minutes.</strong> The default. Also: two processors, eight gigabytes, thirty-two gigabytes of storage — the disk that reached 99% today.</dd>
+      <dt>the ceiling</dt><dd><strong>Four hours, and the timeout cannot be disabled.</strong> The permitted range is five minutes to four hours; there is no "off". An organisation policy can lower the ceiling further.</dd>
+      <dt>what counts as activity</dt><dd>Typing or moving the mouse resets it — <strong>and so does terminal output</strong>. A background process producing nothing does not. Users also report the output rule failing to hold when nobody is connected.</dd>
+    </dl>
+
+    <h3>My verdict: the goal is right and this is the wrong lever — four reasons</h3>
+    <dl class="objects">
+      <dt>it is not on offer</dt><dd>Any plan resting on "keep it alive" has a four-hour fuse by construction.</dd>
+      <dt>the clock bites exactly when you need it not to</dt><dd>Terminal output resets the timer — so the machine stays up <em>while work is happening</em> and begins dying <strong>the moment it stops</strong>. Which is precisely the state you described: away, reading, asleep. The mechanism protects the wrong half.</dd>
+      <dt>a warm machine does nothing</dt><dd>The machine is not the worker. Keeping it up with nothing running means paying by the hour for an idle computer while nothing advances.</dd>
+      <dt>it makes the harness single-owner and fragile</dt><dd>These machines are ephemeral by design, and today supplied the evidence — a disk at 99% that produced two <em>silently corrupt</em> installs which the installer reported as successful. And a harness living in your machine is one a second person cannot reach, which contradicts the direction you set this morning.</dd>
+    </dl>
+
+    <div class="worry"><b>The observation worth keeping.</b> This question and your question about where agent work history is stored have the same root: <strong>the harness has state that lives on this machine and nowhere else.</strong> Everything that matters is already portable — the rules, the procedures, the shared language, the records, the scripts. Exactly two things are not: the registration that makes the automatic programs run, and the session history. Fix those two and the machine stops mattering, which is a better outcome than keeping one machine alive.</div>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">raise it to the ceiling and stop treating it as the home <span class="pill">recommended</span></div>
+        <div class="cw">One command takes you from thirty minutes to four hours — eight times the breathing room. It costs money, since idle hours bill like busy ones, so it is your call and not mine. It buys comfort; it does not solve the problem, and the real answer is the next item.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">leave it at thirty minutes</div>
+        <div class="cw">Cheapest, and correct if the scheduled route below carries the away-hours anyway — in which case a long-lived machine is paying for something you no longer need.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ IN-2 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">IN-2</dd>
+      <dt>Kind</dt><dd>The verified fact everything hinges on</dd>
+      <dt>Status</dt><dd>Available; research preview</dd>
+      <dt>Limit</dt><dd>One hour minimum interval</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>IN-2 · Work that keeps running when your machine is off</h2>
+
+    <h3>What this is about</h3>
+    <p>Your goal needs something that starts without you. I sent a specialist to verify rather than describe it from memory, and made one question decisive: <strong>if the machine that created a scheduled task is off, does the task still run?</strong></p>
+    <p><strong>It does.</strong> Scheduled work runs on the vendor's managed infrastructure, not on your machine, and the documentation states plainly that it keeps working when your computer is closed. Your machine stopping does not affect it. Your machine's four-hour ceiling does not affect it.</p>
+
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge figure: three ways to reach work from a phone">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 300" role="img" aria-label="Three routes from a phone. Route one, remote control, tunnels to a session on your own machine — drawn vermilion because your machine must stay awake. Route two, a cloud session started from the phone, runs on vendor infrastructure — drawn green. Route three, scheduled work, also runs on vendor infrastructure and needs no phone at all — drawn green and marked as the one that covers the away hours. A note records what none of them can do.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <rect x="16" y="120" width="104" height="56" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="68" y="145" font-size="12" text-anchor="middle" fill="var(--ink)">your</text>
+            <text x="68" y="161" font-size="12" text-anchor="middle" fill="var(--ink)">phone</text>
+
+            <path d="M120 132 L 156 132 L 156 52 L 196 52" fill="none" stroke="var(--mark)" stroke-width="1.8"/>
+            <path d="M188 46 l 10 6 l -10 6 z" fill="var(--mark)"/>
+            <rect x="198" y="28" width="250" height="48" rx="3" fill="var(--mark-soft)" stroke="var(--mark)" stroke-width="1.6"/>
+            <text x="323" y="48" font-size="11.5" text-anchor="middle" fill="var(--mark)">steer a session on YOUR machine</text>
+            <text x="323" y="65" font-size="10.5" text-anchor="middle" fill="var(--muted)">a tunnel, not a redirect</text>
+            <line x1="448" y1="52" x2="502" y2="52" stroke="var(--mark)" stroke-width="1.8"/>
+            <path d="M494 46 l 10 6 l -10 6 z" fill="var(--mark)"/>
+            <rect x="504" y="28" width="380" height="48" rx="3" fill="var(--mark-soft)" stroke="var(--mark)" stroke-width="1.6"/>
+            <line x1="504" y1="76" x2="884" y2="28" stroke="var(--mark)" stroke-width="1.1"/>
+            <text x="694" y="48" font-size="11" text-anchor="middle" fill="var(--mark)">your machine must stay awake and running</text>
+            <text x="694" y="65" font-size="10.5" text-anchor="middle" fill="var(--muted)">— which is the thing IN-1 says you cannot guarantee</text>
+
+            <path d="M120 148 L 156 148 L 156 148 L 196 148" fill="none" stroke="var(--sound)" stroke-width="1.8"/>
+            <path d="M188 142 l 10 6 l -10 6 z" fill="var(--sound)"/>
+            <rect x="198" y="124" width="250" height="48" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="323" y="144" font-size="11.5" text-anchor="middle" fill="var(--sound)">start work FROM the phone</text>
+            <text x="323" y="161" font-size="10.5" text-anchor="middle" fill="var(--muted)">pick a repository, describe the task</text>
+            <line x1="448" y1="148" x2="502" y2="148" stroke="var(--sound)" stroke-width="1.8"/>
+            <path d="M494 142 l 10 6 l -10 6 z" fill="var(--sound)"/>
+            <rect x="504" y="124" width="380" height="48" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="694" y="144" font-size="11" text-anchor="middle" fill="var(--sound)">runs on the vendor's machines</text>
+            <text x="694" y="161" font-size="10.5" text-anchor="middle" fill="var(--muted)">your machine is irrelevant · sessions sync to the phone</text>
+
+            <path d="M120 164 L 156 164 L 156 244 L 196 244" fill="none" stroke="var(--sound)" stroke-width="1.8"/>
+            <path d="M188 238 l 10 6 l -10 6 z" fill="var(--sound)"/>
+            <rect x="198" y="220" width="250" height="48" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="323" y="240" font-size="11.5" text-anchor="middle" fill="var(--sound)">scheduled work</text>
+            <text x="323" y="257" font-size="10.5" text-anchor="middle" fill="var(--muted)">needs no phone and no you</text>
+            <line x1="448" y1="244" x2="502" y2="244" stroke="var(--sound)" stroke-width="1.8"/>
+            <path d="M494 238 l 10 6 l -10 6 z" fill="var(--sound)"/>
+            <rect x="504" y="220" width="380" height="48" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="2"/>
+            <text x="694" y="240" font-size="11" font-weight="600" text-anchor="middle" fill="var(--sound)">runs while your machine is OFF</text>
+            <text x="694" y="257" font-size="10.5" text-anchor="middle" fill="var(--muted)">the one that covers the away hours · minimum one hour apart</text>
+
+            <text x="16" y="292" font-size="11" fill="var(--muted)">None of the three reaches your local files, your local connectors, or anything needing approval mid-run — scheduled work runs with no approval gate at all.</text>
+          </g>
+        </svg>
+        <figcaption>Only the third route survives your machine being off, which makes it the only one that answers the question you actually asked.</figcaption>
+      </figure>
+    </div>
+
+    <h3>What it cannot do, stated so the plan is not built on a wrong assumption</h3>
+    <dl class="objects">
+      <dt>no local files</dt><dd>It gets a fresh copy of the repository. Anything living only on your machine is unreachable — which is the same finding as <span class="mono">IN-1</span>, arriving from the other side.</dd>
+      <dt>no approval gate</dt><dd>Scheduled work runs fully autonomous. That is safe for something that only reads and publishes, and it is <em>not</em> safe for anything that writes to the tracker.</dd>
+      <dt>no local connectors</dt><dd>Only ones declared for the cloud, not ones set up on this machine.</dd>
+      <dt>research preview</dt><dd>Behaviour and limits may change. Worth knowing before anything depends on it.</dd>
+    </dl>
+
+    <div class="worry"><b>Which makes one thing the obvious first candidate, for a reason rather than a preference.</b> The board's refresh <em>persists nothing, writes nothing to the tracker, and reuses a priority you already confirmed under a watermark.</em> Those properties are exactly what make no-approval-gate safe. The same autonomy pointed at anything that files issues would be wrong. The mode that felt most constrained turns out to be the only one that can be let off the leash first.</div>
+  </div>
+</section>
+
+<!-- ══════════════ IN-3 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">IN-3</dd>
+      <dt>Kind</dt><dd>Built — five minutes are yours</dd>
+      <dt>Existed before</dt><dd>Nothing. Designed twice, never provisioned</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>IN-3 · The Slack channel</h2>
+
+    <h3>What I checked before answering</h3>
+    <p>You hinted this was a test of whether I would describe a thing I had not verified. So: <strong>no Slack path existed here at all.</strong> No connection configured, no credential stored, no code in the project — while <em>two separate issues have designed one</em>, one of them a year-old proposal for a single webhook and a single message. The design was two issues old and the credential had never been provisioned. That is the actual state of it, and it is not what I would have said from memory.</p>
+
+    <h3>What exists now</h3>
+    <dl class="objects">
+      <dt>your half — one command</dt><dd>A guided setup that opens each page, tells you exactly what to click, takes the credential without displaying it, stores it in the secrets manager rather than a file, and <strong>then posts a real message to prove it works</strong>. Four steps, about six minutes. If the test post fails it says so instead of reporting success.</dd>
+      <dt>my half — built and tested</dt><dd>A one-line poster. <strong>Silent, and exits successfully, when no channel is configured</strong> — which is what makes it a notifier rather than a dependency: anything may call it unconditionally, and an unconfigured machine behaves exactly like one with nothing to say. It cannot fail a build, a hook or a turn.</dd>
+    </dl>
+
+    <div class="worry"><b>Two things to know before you run it.</b> <strong>Use a dedicated channel.</strong> These posts are frequent and one-way; in a shared channel they read as noise, get muted, and the whole thing silently switches off. And <strong>a webhook is one-way</strong> — I can post, I cannot read replies. Two-way needs a proper connection, which is one of the two issues already filed and is much larger.</div>
+
+    <div class="worry"><b>A defect the tests caught, worth reporting because of its shape.</b> With no arguments the poster <strong>hung forever</strong> waiting for input — because "input is not a terminal" is true for every automatic program, every build step and every backgrounded command. It now requires input to be asked for explicitly. Five checks in total: silent without a channel; refuses and explains when told to be strict; reports and survives an unreachable channel; does not hang; still reads a pipe when asked to.</div>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">run the setup, into a dedicated channel <span class="pill">recommended</span></div>
+        <div class="cw">Six minutes, and it is the only part I cannot do. Once the credential exists, progress posts and report links reach your phone without a session running anywhere.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">wait until the scheduled route is proven</div>
+        <div class="cw">A channel with nothing posting to it is decoration. If the away-hours work is not running yet, the channel can wait — the poster is already built and costs nothing sitting idle.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">go for the two-way connection instead</div>
+        <div class="cw">Skip the webhook and build the surface where you can also reply from Slack. Much larger, already filed, and it makes Slack a place work happens rather than a place work is announced.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ IN-4 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">IN-4</dd>
+      <dt>Kind</dt><dd>Your point — yes, with two refinements</dd>
+      <dt>Already filed</dt><dd>By you, with your approval on it</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>IN-4 · When the board should refresh</h2>
+
+    <h3>What you said, in my words</h3>
+    <p>Now that you judge and I implement asynchronously, the board's trigger is wrong. It refreshes <em>when you ask</em> — and in async you are not there to ask, and the moment you look is unpredictable. So it should be driven by the work.</p>
+
+    <h3>You are right, and you already filed it</h3>
+    <p>An issue of yours says exactly this and carries your approval: it asks that <em>while the owner is away and the graph changes, the page updates with no human act</em>. So the design exists. Two refinements, and the second one your machine question created an hour later.</p>
+
+    <h3>Refinement one — "when work progresses" fails in both directions</h3>
+    <dl class="objects">
+      <dt>too often</dt><dd>Work progressed about eighteen times today. <strong>The order changed twice.</strong> Refreshing on work is mostly re-stamping an unchanged page, and it costs something every time.</dd>
+      <dt>and not often enough</dt><dd>The gauges are <strong>time-derived</strong> — the remaining slack shrinks because the deadline approaches, whether or not anyone works. So an event-only cadence goes stale <em>precisely during the quiet periods</em>, which are exactly the away-periods it exists to cover.</dd>
+    </dl>
+    <p><strong>There are two staleness sources and only one of them is work.</strong> Your issue half-knows this — it says to fingerprint the state and do nothing when unchanged — but the fingerprint has to be <em>the order and the constraint</em>, not the work.</p>
+
+    <h3>Refinement two — its mechanism died an hour after you filed the other question</h3>
+    <p>The issue specifies a watcher living on your machine. <span class="mono">IN-1</span> establishes that your machine cannot exceed four hours idle and cannot be told otherwise — so a watcher there <strong>dies during exactly the away-periods it exists for</strong>. <span class="mono">IN-2</span> supplies the replacement, and it is verified rather than assumed. The design above the mechanism is untouched; only the substrate changes.</p>
+
+    <div class="worry"><b>The discipline that decides whether this survives contact.</b> <strong>The board must never notify.</strong> A surface that pings on every refresh becomes a nag and gets muted — at which point the cadence has produced less than no cadence. The refresh keeps the page true; a <em>separate</em> and much rarer push says the constraint moved. That is the only thing worth interrupting a phone for, and it is the other issue already filed.</div>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">an hourly refresh, plus a separate push when the constraint moves <span class="pill">recommended</span></div>
+        <div class="cw">Two mechanisms for two signals. The refresh handles time and never speaks; the push handles order and speaks rarely. Needs one comment re-pointing your issue's substrate, and the posting half already exists.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">refresh only when the order changes</div>
+        <div class="cw">Cheaper and the page goes stale during quiet periods — which is when you are most likely to look at it.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">leave it on demand and make looking the trigger</div>
+        <div class="cw">The purest answer to "current whenever looked at", and it needs the page to be able to refresh itself, which is a different and larger build. Recorded so it is not re-invented later.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">Forks I resolved alone on this page</h3>
+  <p><strong>I put the audit failure at the top rather than in a footnote.</strong> It delays the answers you asked for by one block. I chose it because you asked me to justify the omission, and burying the justification under the thing that was omitted would have been the same mistake in miniature. <em>The branch not taken was leading with the answers and explaining afterwards.</em></p>
+  <p><strong>I did not raise your machine's timeout myself.</strong> One command would do it and it is reversible — but idle hours bill like busy ones, so it spends money, and spending is yours. <em>The branch not taken was doing it and telling you, which I have done for other reversible things today and deliberately did not do here.</em></p>
+  <p><strong>I gave these three their own report rather than adding them to the previous one.</strong> That page is about how I reason, and infrastructure answers would have diluted it. The cost is that you now hold two open reports instead of one. <em>The branch not taken was appending them, which would have kept your reading queue shorter and made both pages worse.</em></p>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">What happens if you say nothing</h3>
+  <p><span class="mono">IN-1</span> takes <em>raise it to the ceiling</em> — but I will not run that command without you, because it spends money; so in practice nothing happens until you say so. <span class="mono">IN-2</span> asks nothing; it is the fact the others rest on. <span class="mono">IN-3</span> takes <em>run the setup</em>, which only you can do. <span class="mono">IN-4</span> takes <em>hourly refresh plus a separate push</em>.</p>
+  <p>None of these touches the product and none can affect Thursday.</p>
+</section>
+
+<footer>
+  <p><strong>⚠ AI draft · not reviewed.</strong> This page was written by an agent and no person has checked it.</p>
+  <p><strong>What is verified, and how:</strong> the machine's current thirty-minute setting and its specification were read from your account, not recalled. The four-hour ceiling and the rule that terminal output resets the clock come from the vendor's published documentation, read today. The claim in <span class="mono">IN-2</span> — that scheduled work survives your machine being off — was the one question a specialist was sent to settle, and it is stated explicitly in the documentation rather than inferred. The Slack absence was checked three ways: connections configured, credentials stored, and code in the project. The poster's five checks were each driven and watched.</p>
+  <p><strong>What is not verified:</strong></p>
+  <ul>
+    <li><strong>Nothing scheduled has actually been run yet.</strong> <span class="mono">IN-2</span> rests on documentation, not on a run that survived a machine being switched off. Until one has, this is a documented promise rather than an observed fact.</li>
+    <li>The scheduled route is a research preview; its behaviour and limits may change.</li>
+    <li>The eighteen-versus-two count in <span class="mono">IN-4</span> is from today only, and one day is a small sample for a cadence decision.</li>
+    <li>No Slack message has ever been posted from here, because no credential exists. The poster's failure paths are tested; its success path is not.</li>
+  </ul>
+  <p><strong>Referenced off this page:</strong> <a href="https://claude.ai/code/artifact/fab7a2e5-da70-4525-a4e1-10a93e52ccd6">report CO</a>, whose audit missed these three items and whose first item explains why · <a href="https://claude.ai/code/artifact/4a010ff1-b9db-4b97-a857-0218d0d58680">report HR</a>, which counted what survives a machine and found the two things that do not.</p>
+</footer>
+
+</div>

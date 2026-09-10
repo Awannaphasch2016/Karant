@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gap + Backlog Triage — 2026-09-03</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1D21;--ink-2:#26383D;--muted:#5F7377;--line:#D6DEDE;
+    --ground:#F4F7F6;--card:#FFFFFF;--accent:#0C6B6D;--accent-dim:#E2EFEE;
+    --amber:#9A5B00;--amber-dim:#FBF0DC;--red:#9E362B;--red-dim:#FAE7E4;
+    --green:#2C6449;--green-dim:#E2F0E8;--blue:#2A5C86;--blue-dim:#E4EEF6;
+    --sans:"Sarabun","Leelawadee UI","Noto Sans Thai","Segoe UI",system-ui,sans-serif;
+    --mono:"IBM Plex Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;
+      --ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;
+      --amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;
+      --green:#6FBF95;--green-dim:#12291F;--blue:#7FB0DA;--blue-dim:#12242F;
+    }
+  }
+  :root[data-theme="dark"]{--ink:#E8EFEE;--ink-2:#B9C9C8;--muted:#83999C;--line:#2A3B3E;--ground:#0B1618;--card:#101F22;--accent:#4FBDB6;--accent-dim:#10312F;--amber:#D99A3C;--amber-dim:#2E2312;--red:#E08277;--red-dim:#331915;--green:#6FBF95;--green-dim:#12291F;--blue:#7FB0DA;--blue-dim:#12242F;}
+
+  *{box-sizing:border-box;}
+  body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;margin:0;}
+  .wrap{max-width:820px;margin:0 auto;padding:2rem 1.1rem 5rem;}
+
+  .mast{border-bottom:2px solid var(--ink);padding-bottom:1.1rem;margin-bottom:1.3rem;}
+  .eyebrow{font-family:var(--mono);font-size:.68rem;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);margin-bottom:.6rem;}
+  h1{font-size:clamp(1.5rem,6vw,2.1rem);line-height:1.15;font-weight:700;letter-spacing:-.015em;margin:0 0 .45rem;text-wrap:balance;}
+  .sub{color:var(--ink-2);font-size:.95rem;max-width:64ch;}
+
+  .banner{background:var(--amber-dim);border:1px solid var(--amber);border-radius:5px;padding:.65rem .85rem;margin:1.1rem 0 1.4rem;font-size:.8rem;line-height:1.55;color:var(--ink-2);}
+  .banner b{color:var(--amber);font-family:var(--mono);font-weight:500;}
+
+  .counts{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem;margin:1.2rem 0 1.8rem;}
+  @media(min-width:560px){.counts{grid-template-columns:repeat(4,1fr);}}
+  .cnt{border:1px solid var(--line);border-radius:6px;padding:.7rem .8rem;background:var(--card);}
+  .cnt .n{font-family:var(--mono);font-size:1.5rem;font-weight:500;line-height:1;}
+  .cnt .lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:.4rem;}
+  .cnt .split{font-family:var(--mono);font-size:.68rem;color:var(--muted);margin-top:.3rem;}
+  .cnt.done{border-left:4px solid var(--green);}
+  .cnt.aligned{border-left:4px solid var(--accent);}
+  .cnt.wait{border-left:4px solid var(--blue);}
+  .cnt.stale{border-left:4px solid var(--amber);}
+
+  .callout{background:var(--green-dim);border:1px solid var(--green);border-radius:6px;padding:.8rem 1rem;margin:1.4rem 0 2rem;font-size:.88rem;}
+  .callout h3{margin:0 0 .5rem;font-size:.82rem;text-transform:uppercase;letter-spacing:.07em;color:var(--green);font-family:var(--mono);font-weight:500;}
+  .callout ul{margin:.3rem 0 0;padding-left:1.1rem;}
+  .callout li{margin:.3rem 0;color:var(--ink-2);}
+
+  section{margin-top:2.4rem;}
+  .bh{display:flex;align-items:baseline;gap:.6rem;padding-bottom:.5rem;border-bottom:2px solid var(--line);margin-bottom:.2rem;flex-wrap:wrap;}
+  .bh h2{font-size:1.2rem;font-weight:700;margin:0;letter-spacing:-.01em;}
+  .bh .pill{font-family:var(--mono);font-size:.72rem;padding:.12rem .5rem;border-radius:20px;font-weight:500;}
+  .bh .desc{width:100%;font-size:.85rem;color:var(--muted);margin-top:.25rem;}
+  .p-done{background:var(--green-dim);color:var(--green);border:1px solid var(--green);}
+  .p-aligned{background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent);}
+  .p-wait{background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue);}
+  .p-stale{background:var(--amber-dim);color:var(--amber);border:1px solid var(--amber);}
+
+  .row{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.7rem .85rem;margin:.7rem 0;}
+  .row .tag{font-family:var(--mono);font-size:.72rem;color:var(--accent);font-weight:500;}
+  .row .tag.issue{color:var(--red);}
+  .row .ttl{font-weight:700;font-size:.94rem;margin:.15rem 0 .3rem;}
+  .row .why{font-size:.86rem;color:var(--ink-2);}
+  .row .why b{color:var(--ink);}
+  .row .xref{font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-top:.4rem;display:block;}
+  .subhead{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:1.3rem 0 .3rem;font-weight:500;}
+
+  details{margin-top:.45rem;}
+  details summary{cursor:pointer;font-family:var(--mono);font-size:.72rem;color:var(--accent);}
+  details .ids{font-family:var(--mono);font-size:.68rem;color:var(--muted);line-height:1.7;word-break:break-all;margin-top:.35rem;}
+
+  .foot{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted);}
+  .foot code{font-family:var(--mono);font-size:.9em;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="mast">
+    <div class="eyebrow">Galan / Karant · gap + backlog triage · read-only proposal</div>
+    <h1>Triage board — 2026-09-03</h1>
+    <div class="sub">Every open gap and open issue sorted into one bucket, cross-referenced, and framed against today's focus. <b>Nothing is closed.</b> These are proposals for your review; say the word and the closures get executed.</div>
+  </div>
+
+  <div class="banner">
+    <b>⚠ AI drafts · not tested · not reviewed.</b><br>
+    This is a proposed classification, not a verdict. Karant reads documents and proposes approaches; it cannot execute code. The bucket for each item is one agent's reading of the ledger and the tracker against your stated focus — it is often wrong in both directions, which is exactly why it comes to you rather than acting on itself. No gap was closed, no issue was touched.
+  </div>
+
+  <div class="counts">
+    <div class="cnt done"><div class="n">50</div><div class="lbl">Close / Done</div><div class="split">6 issues · ~44 gaps</div></div>
+    <div class="cnt aligned"><div class="n">44</div><div class="lbl">Aligned — now/next</div><div class="split">12 issues · ~32 gaps</div></div>
+    <div class="cnt wait"><div class="n">159</div><div class="lbl">Wait — backlog</div><div class="split">51 issues · ~108 gaps</div></div>
+    <div class="cnt stale"><div class="n">12</div><div class="lbl">Stale / unclear</div><div class="split">4 issues · ~8 gaps</div></div>
+  </div>
+  <p style="font-size:.8rem;color:var(--muted);margin:-1rem 0 0;">Population: <b>73 open issues</b> · <b>192 open gaps</b> (257 ledger records − 26 already closed − 39 closure/partial notes). Issue counts are exact; gap counts are by thematic cluster, since 192 one-liners do not fit a phone — each cluster below carries its member ids.</p>
+
+  <div class="callout">
+    <h3>Already advanced or closed by today's work — verify &amp; sweep</h3>
+    <ul>
+      <li><b>Wewebplus Phase-2 deliverables landed</b> — ISO-42010 architecture (<code>308a717</code>, <code>9e1cbc4</code>, real PHP/Smarty/weadmin stack <code>82e1a4f</code>), Software Factory tutorial for P'Tor (<code>9db82b1</code>), coral-bleaching scope (<code>b7308aa</code>). The scope + ISO + tutorial focus items are <b>drafted</b>.</li>
+      <li><b>'The Garage' cohort vocab + C1 plan landed</b> (<code>ecf1eeb</code>, <code>00def88</code>, <code>290ad81</code>) → milestone C1.</li>
+      <li><b>Vercel preview surface abandoned</b> for the Codespace forwarded-localhost URL (<code>89baaa5</code>) — this supersedes the Vercel-login gaps and moots the dead <code>VERCEL_TOKEN</code>.</li>
+      <li><b>DSL organization layer built &amp; checked</b> (roles/RACI/independence, <code>dsl-org-checks 18/18</code>) — closes the "DSL has no vocabulary for role/permission" gap already; <code>change/dsl-delegable-gate</code> is the live next step.</li>
+    </ul>
+  </div>
+
+  <!-- ================= CLOSE / DONE ================= -->
+  <section>
+    <div class="bh">
+      <span class="pill p-done">CLOSE / DONE</span>
+      <h2>Propose closing</h2>
+      <div class="desc">Finished or superseded by work already done. Proposed for closure — not executed.</div>
+    </div>
+
+    <div class="subhead">Issues</div>
+
+    <div class="row">
+      <span class="tag issue">#84</span>
+      <div class="ttl">Ask Nordize: CHAINS.md location + chain-merge heads-up</div>
+      <div class="why">The chain work has merged (<code>develop_chain</code> exists; coordination-pane merged <code>c6b365d</code>). The courtesy heads-up is moot; verify Nordize answered and close.</div>
+    </div>
+    <div class="row">
+      <span class="tag issue">#68</span>
+      <div class="ttl">Merge Factory V2 into anak_dev_factory_v2 so the DSL can be built on it</div>
+      <div class="why">The DSL core is built (<code>proto/dsl-core</code>, <code>change/dsl-delegable-gate</code>, org layer green). The merge served its purpose — verify and close.</div>
+    </div>
+    <div class="row">
+      <span class="tag issue">#110-adjacent · walk surface</span>
+      <div class="ttl">Vercel-preview walk surface for the demo</div>
+      <div class="why">Settled out-of-band (gap <code>g-…8de581</code>): the demo walks on the <b>forwarded dev-server URL</b>, not Vercel branch aliases. Any remaining Vercel-preview tickets are stale. <span class="xref">closes gaps g-…22e0ef, g-…f92575</span></div>
+    </div>
+    <div class="row why" style="border-style:dashed;">
+      <b>Also worth a look:</b> #19/#20/#22 (issue-image uploader) are blocked on a human R2 provisioning step that predates today — if that path is deprioritised, they may be <i>wontfix</i> rather than backlog. Your call, left in WAIT for now.
+    </div>
+
+    <div class="subhead">Gaps — propose marking resolved</div>
+
+    <div class="row">
+      <div class="ttl">Anchoring bookkeeping — complete (8 gaps)</div>
+      <div class="why">These records <b>describe a completed filing action</b> — 55 gaps rolled into anchor issues #103–#109 and the #93/#94/#95… batch comment. The anchoring happened; the records have nothing left to do.</div>
+      <details><summary>gap ids</summary><div class="ids">g-20260902-e5f6b9 · 4735b8 · 8f392d · e0bf9c · 505850 · 9bf755 · a4baa7 · a715f6</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Buzz / adoption investigation — concluded (~30 gaps)</div>
+      <div class="why">The portable-intelligence / build-vs-adopt study is <b>done</b>: Buzz is an open carrier + closed engine, no product supplies actor-bound durable execution, and the rulings are filed (LICENSE landed <code>ac954f9</code>, Buzz-infra trigger <b>#94</b>, coordination-tooling deferral <b>#95</b>). Knowledge captured — close the study cluster. <span class="xref">EXCEPTION kept open: g-…893d4a (hash-chain is a checksum, not a proof → publish R2-locked digest) is a real day's-work fix → WAIT under #107/#47-family</span></div>
+      <details><summary>gap ids</summary><div class="ids">g-20260831-d4d46e 7d1f7e db58c5 daba47 2986f7 3fb699 422e75 a4953c · g-20260901-2c0543 d9a913 f3e1f8 6e04c4 1783d0 a4bc39 5e2548 · (+ related adoption notes)</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Vercel-surface gaps — superseded (2 gaps)</div>
+      <div class="why">Preview login block + dead <code>VERCEL_TOKEN</code> — both moot now the demo walks on the Codespace localhost URL (<code>89baaa5</code>).</div>
+      <details><summary>gap ids</summary><div class="ids">g-20260901-22e0ef · g-20260902-f92575</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Already-fixed / duplicate records (4 gaps)</div>
+      <div class="why"><b>lane.mjs</b> "closing gaps made the lane longer" — fixed with a canary; two records for one bug. <b>Cockpit statusline 0.7.0 path</b> — documented with fix in the install playbook; two records for one issue.</div>
+      <details><summary>gap ids</summary><div class="ids">g-20260901-ca97d6 (dup of 16b7d7, fixed) · g-20260901-9c815e (dup of 46d909, documented)</div></details>
+    </div>
+  </section>
+
+  <!-- ================= ALIGNED ================= -->
+  <section>
+    <div class="bh">
+      <span class="pill p-aligned">ALIGNED</span>
+      <h2>Active focus — now / next</h2>
+      <div class="desc">Bears directly on today's focus: wewebplus Phase-2, the MCP-UI decision-surface climb, environment-matched output, and named client work.</div>
+    </div>
+
+    <div class="subhead">Issues</div>
+
+    <div class="row">
+      <span class="tag issue">#96</span>
+      <div class="ttl">Agent-coordination pane in Karant UI — by reuse, not reinvention</div>
+      <div class="why">The <b>north-star surface</b>: move control off the terminal into Karant UI. <span class="xref">↔ gaps g-…9b6f14 (verbatim north-star), 005b9e (pane matures into UI), daecdf (observe→declare→enforce), 59beba (agents must report into run_events first)</span></div>
+    </div>
+    <div class="row">
+      <span class="tag issue">#97</span>
+      <div class="ttl">Ask addressee + notification — who SHOULD answer, not just who may</div>
+      <div class="why">First runtime landing of DSL DecisionParties; the reach-out/reach-in half of the decision surface. Sponsor already agreed (gap <code>g-…03a7d1</code>). Build post-freeze. <span class="xref">↔ g-…88a5a1</span></div>
+    </div>
+    <div class="row">
+      <span class="tag issue">#91</span>
+      <div class="ttl">UI consolidation: Company → Projects → Workflows → Conversation</div>
+      <div class="why">The per-person UI login + flow spine for the demo. <span class="xref">↔ #85 (UI restyle, chain capabilities in your nav frame)</span></div>
+    </div>
+    <div class="row">
+      <span class="tag issue">#74</span>
+      <div class="ttl">Virtual happy path for /solver-live</div>
+      <div class="why">The software-factory dogfood shown as a walkable run — the factory-tutorial story made live. <code>ready-for-agent</code>.</div>
+    </div>
+    <div class="row">
+      <span class="tag issue">#18</span>
+      <div class="ttl">A project with documents answers nothing</div>
+      <div class="why">Flagship answer-contract bug — but the fix touches migration <b>0017's intent</b>, which CLAUDE.md forbids overturning without a raise. <b>This is the SECOND raise; the first (2026-08-06) was never answered.</b> Needs your ruling before an agent proceeds. <span class="xref">↔ g-…aa9400 · also touches #16 (upload → wrong project)</span></div>
+    </div>
+    <div class="row">
+      <span class="tag issue">#15 · #16</span>
+      <div class="ttl">Sign-up confirmation state · Upload defaults to wrong project</div>
+      <div class="why">Core per-person login + flow bugs, both <code>ready-for-agent</code> — clean the path before a wewebplus person logs in.</div>
+    </div>
+    <div class="row">
+      <span class="tag issue">#93</span>
+      <div class="ttl">/ask spends unmetered — every org's cap reads high</div>
+      <div class="why">The one live-money spend gap (rest of the spend cluster is post-freeze under #108). Fix exists on <code>change/spend-gate-reservation</code>, not yet landed. <span class="xref">↔ gaps g-…06a0e1, b8d09b, bfb854</span></div>
+    </div>
+    <div class="row">
+      <span class="tag issue">#112 · #113 · #114</span>
+      <div class="ttl">Client work: Pico HFT · Vietnam API · Robert receipt→accounting</div>
+      <div class="why">All named in today's focus and carry milestones (P1, R1). <b>#113</b> is gated on three info waits (Vietnam team / UAT / Pico storage — gap <code>g-…ef6560</code>); <b>#112</b> gated on fau.edu access (#111). <span class="xref">↔ #114 = Robert/Global Reach, gap g-…8efcae</span></div>
+    </div>
+
+    <div class="subhead">Gaps — live design directions (today's captures)</div>
+
+    <div class="row">
+      <div class="ttl">Climb the decision surface to MCP-UI (READ-first) — the north-star mechanism</div>
+      <div class="why">You are on phone ~95%; the pain is <b>discontinuity</b> — a decision arrives but its supporting evidence does not. This settles the decision-surface-in-chat question. Pairs with #96/#97.</div>
+      <details><summary>gap ids</summary><div class="ids">g-20260903-4c0839 · g-20260901-cde68b (reports into Karant UI) · g-20260903-24287a (reach-out/reach-in) · g-20260901-9b6f14 005b9e 5c6542</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Completion vs confidence / environment-matched output</div>
+      <div class="why">"Done" is relative to <b>who receives it</b>; a new client needs confidence before trust. Device signal (phone vs computer), infra-independence, and artifact-scope language are the same family — the core problem for winning wewebplus.</div>
+      <details><summary>gap ids</summary><div class="ids">g-20260903-41281a (completion vs confidence) · 835c5c (device signal) · 02f581 (infra-independent execution) · cf3eb0 (artifact-scope language)</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">KB as agent project-memory (separate from the 0061 evidence path)</div>
+      <div class="why">Store the agent's own understanding/patterns about a project in the project KB, so its memory is scoped and retrievable — explicitly not the citable-evidence path.</div>
+      <details><summary>gap ids</summary><div class="ids">g-20260903-d9d063</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Task force as an intelligent-unit type · earn-human-trust (PR-first)</div>
+      <div class="why">Task force = a group of agents with an early lifecycle, shown visually. Non-invasive automation (everything through a PR first) is how P'Jo's project earns trust — contact Bon. Both are today's captures.</div>
+      <details><summary>gap ids</summary><div class="ids">g-20260903-17c10e (task force) · g-20260903-76593e (earn-human-trust, P'Jo/Bon) · g-20260901-dc6eae ed8d6a (demo-ops standing unit, for today's demo)</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Read large / zipped Google Drive files</div>
+      <div class="why">The Drive MCP only returns base64 (a 165 MB zip overflows context) — <b>this blocks reading the wewebplus deliverables</b>. A save-to-disk + unzip path is on the critical line for the client stack. <span class="xref">↔ tool-preflight: LOCATE before building</span></div>
+      <details><summary>gap ids</summary><div class="ids">g-20260903-00470f</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Client / cohort obligations enter the same machinery</div>
+      <div class="why">wewebplus, The Garage cohort, Base activation, Robert, Pico, Vietnam — all decompose into task units under one graph. Base (Wewebplus outsourced AI dev, "R Mn") wanted active on the harnesses.</div>
+      <details><summary>gap ids</summary><div class="ids">g-20260902-748f35 (Base) c5ab40 (cohort ladder) · g-20260901-8efcae (company-wide concerns)</div></details>
+    </div>
+  </section>
+
+  <!-- ================= WAIT ================= -->
+  <section>
+    <div class="bh">
+      <span class="pill p-wait">WAIT</span>
+      <h2>Backlog — legitimate, not now</h2>
+      <div class="desc">Real, mostly captured under anchors and tripwires. Frozen behind the demo, or waiting on a named condition. Grouped; ids in each fold.</div>
+    </div>
+
+    <div class="subhead">Issues — proposals &amp; tripwires (most of the tracker)</div>
+    <div class="row">
+      <div class="ttl">Tooling / infra proposals awaiting your word</div>
+      <div class="why">Eval harness &amp; friends, secrets, CI, external adoptions — each a considered direction, none on today's line.</div>
+      <details><summary>issue numbers</summary><div class="ids">#21 #27 #28 #29 #38 #39 #40 #41 #42 #43 #44 #45 #46 #47 #53 #54 #57 #58 #59 #60 #61 #62 #65 #66 #69 #71 #72 #73 #78 #79 #80 #81 #88 #89 #92 #94 #95 #102 #111</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Armed tripwires — waiting on a measurable condition</div>
+      <div class="why">Correctly parked: they fire on a trigger, not a date. Includes phase-2 wake-up (#55), whose condition may now be met (Nordize is real). </div>
+      <details><summary>issue numbers</summary><div class="ids">#55 #64 #67 #77 #82 #83 #86</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Anchor umbrellas — debt containers</div>
+      <div class="why">The #103–#109 anchors hold the gap clusters below. They organize; they are not themselves today's work. #105 (identity) / #106 (lifecycle) / #108 (spend) touch focus but land post-freeze.</div>
+      <details><summary>issue numbers</summary><div class="ids">#103 #104 #105 #106 #107 #108 #109 · plus #48 (priority lens), #87 (chain rehearsal findings)</div></details>
+    </div>
+
+    <div class="subhead">Gaps — clustered backlog (~108)</div>
+    <div class="row">
+      <div class="ttl">Vocabulary / analogy / anchor — station-8 sitting (16)</div>
+      <div class="why">Register mints, analogy strain, the two senses of "lap", push-at-surprise. Anak's gate; #104.</div>
+      <details><summary>ids</summary><div class="ids">g-20260831-99622f e7240f 0af488 763573 385676 · g-20260901-1e6be9 4f435e afa688 ef21b5 (+register/borrow notes)</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Harness telemetry &amp; ledger integrity (15)</div>
+      <div class="why">Hooks built but unarmed (only you paste the keys), Slack credential never provisioned, census cadence has no trigger. #107. <span class="xref">g-…143425 (settings.local.json vanished → hooks currently unregistered) may be a live breakage — see STALE</span></div>
+      <details><summary>ids</summary><div class="ids">g-20260831-199ec9 5b8816 2920ca 571379 4d1248 b85a78 443db2 · g-20260901-fd061c 6f2c61 5f5282 010f78 d2024f a79465 · g-20260903-93324f (cloud scheduler)</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Actor identity / venue / persona layer (11)</div>
+      <div class="why">Phantoms, seats, ownership chains, persona layer, the venue demo. #105 — post-freeze.</div>
+      <details><summary>ids</summary><div class="ids">g-20260901-cb6394 aad649 75ee10 d82f43 800ef3 5c6542 fa247e · g-20260902-5344fb bb29bf 840ed4 ac468b</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">DSL instance layer / finding-loop / landing-line (9)</div>
+      <div class="why">Declared, mostly unexecuted; #73/#79/#106. <code>change/dsl-delegable-gate</code> is the live slice — rest waits.</div>
+      <details><summary>ids</summary><div class="ids">g-20260831-e6c84b · g-20260901-2d6d15 daef9b 13ba9e b6428e · (+ our-loop / authority notes)</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Structural debt — frozen for the demo (8)</div>
+      <div class="why">FactoryV2.tsx refactor (oracle ready, no move), dead <code>rowLabelKey</code> keys, workflow-label drift. #109 — thaw after Thursday.</div>
+      <details><summary>ids</summary><div class="ids">g-20260831-36269c a844c9 8cc51c bc759f f7574f 4280f4 13dd3d 92518a</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Maturity ladders &amp; standing units (6)</div>
+      <div class="why">Six ladders detected, none yet in work-graph; standing vs task agents. #103.</div>
+      <details><summary>ids</summary><div class="ids">g-20260831-36a094 f11f52 ebb459 fcdbe8 3cf4af 006f12</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Coordination theory (4) · live-suite hygiene (3) · spend post-freeze (5)</div>
+      <div class="why">Concurrency / consensus / balance-of-power theory; caption-run probe-org hygiene; spend races &amp; unconfigured caps under #108.</div>
+      <details><summary>ids</summary><div class="ids">g-20260831-9c70be d67e14 404e7e 077e0a c70800 741d24 · 6f9e7d a9a1fe de09fd · ea614d cbc98d 38ed6d df2bc0</div></details>
+    </div>
+    <div class="row">
+      <div class="ttl">Docs / skills / process notes (~15) &amp; assorted (~25)</div>
+      <div class="why">FACTORY.md/map-workflow disambiguation partials, before-after E2 dead ref, no-check-covers-prose, recon-pull rule, plugin-repo drift, research typology, goal-slip capture — legitimate hygiene, none blocking the demo.</div>
+      <details><summary>ids</summary><div class="ids">g-20260831-b7ce13 3293c5 ddd327 ad52bf 3bf6a5 · g-20260901-fdcd9f 930583 de0ff1 13ba9e f3dcdb cf0aad · g-20260903-7a2221 7343a0 ac6648 25c84f · + process/theory tail</div></details>
+    </div>
+  </section>
+
+  <!-- ================= STALE ================= -->
+  <section>
+    <div class="bh">
+      <span class="pill p-stale">STALE / UNCLEAR</span>
+      <h2>Needs your judgement to classify</h2>
+      <div class="desc">Can't be bucketed without a ruling from you.</div>
+    </div>
+    <div class="row">
+      <span class="tag">g-…143425</span>
+      <div class="ttl">Stop-hook registration vanished — gap-checkpoint currently unregistered</div>
+      <div class="why"><code>~/.claude/settings.local.json</code> no longer exists on this machine, so every Stop since is silent. <b>Is this the current environment?</b> If so it is a live breakage, not backlog — only you paste the keys back.</div>
+    </div>
+    <div class="row">
+      <span class="tag">g-…8e674c</span>
+      <div class="ttl">CP control-pane build tooling lost in a dead session's scratchpad</div>
+      <div class="why">The tick procedure orders a republish the machine can no longer perform (tooling unfindable). Rebuild, or drop the CP artifact? Your call.</div>
+    </div>
+    <div class="row">
+      <span class="tag">g-…131b3d</span>
+      <div class="ttl">Codespace localhost is a public remote surface</div>
+      <div class="why">You said <b>park, don't dwell</b> (2026-09-03). Genuinely parked — flagged here so it isn't mistaken for dropped.</div>
+    </div>
+    <div class="row">
+      <span class="tag issue">#19 · #20 · #22</span>
+      <div class="ttl">Issue-image uploader — blocked on human R2 provisioning</div>
+      <div class="why">A real capability, blocked for weeks on a dashboard step. WAIT, or <i>wontfix</i> if the need has passed? Sitting between buckets until you say.</div>
+    </div>
+  </section>
+
+  <div class="foot">
+    Sources: <code>docs/record/gaps.jsonl</code> via <code>node scripts/lane.mjs</code> / <code>scripts/gap.mjs list</code> (closure = a later record with CLOSES/CLOSED/ANSWERS/SUPERSEDES + id) · <code>gh issue list --repo Nordize/karant --state open</code> · milestones G1, G1.1, C1, P1, R1 · git log on <code>anak_dev_ui</code>. Gap clustering is a reading aid; every id sits in exactly one bucket via its cluster. Bucket counts are proposals, not verdicts — correct any and the classification updates.
+  </div>
+
+</div>
+</body>
+</html>

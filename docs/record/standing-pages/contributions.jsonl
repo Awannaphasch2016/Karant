@@ -1,0 +1,10 @@
+{"note":"Durable source for the Karant Contributors leaderboard (artifact 16ca1eb6). Ranks OBSERVED CONTRIBUTION this week, not audited token-metering (usage_ledger is the future real source; seat-driving doesn't meter). Regenerate leaderboard.html from these rows. rank=order, bar=% width.","week":"2026-09-07"}
+{"rank":1,"who":"P'Top","org":"Yuanta","bar":100,"what":"9MB Gemini DR corpus, 3526 chunks, ~75 tickers, cite-rights granted — largest knowledge gift"}
+{"rank":2,"who":"Andres","org":"PromptWave","bar":82,"what":"opened treas-sales-ops; 2 workflows mapped, twin ran green, 2 defects found — first co-builder"}
+{"rank":3,"who":"P'Tar","org":"Wewebplus","bar":74,"what":"most active workstreams: SOW, RMKT, agri, BDMS"}
+{"rank":4,"who":"Robert","org":"Reach Global","bar":60,"what":"7 real problems in depth + live session"}
+{"rank":5,"who":"Nordize","org":"Wewebplus","bar":52,"what":"co-builder: deploy, tutorial, credential-decoupling vision"}
+{"rank":6,"who":"P'Kob","org":"Yuanta","bar":44,"what":"drives seat on real HFT Sellable debug, unprompted"}
+{"rank":7,"who":"Bogdan","org":"Different Gravy","bar":38,"what":"feedback on agent-consumable records (#142), CartBridge"}
+{"rank":8,"who":"Anan","org":"Wannaphas Lohakit","bar":24,"what":"SINGER DCF delivered; drop channel open"}
+{"rank":9,"who":"P'Ple","org":"Golden Onnut","bar":16,"what":"newest — org provisioned, LINE bot scoped"}

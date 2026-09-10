@@ -16,6 +16,8 @@ for (const s of [process.stdout, process.stderr]) {
   try { s.setDefaultEncoding?.('utf8') } catch { /* older runtimes */ }
 }
 
+import { summary } from './lib/summary.mjs'
+
 const results = []
 const record = (id, name, pass, detail) => {
   results.push({ id, name, pass, detail })
@@ -202,11 +204,11 @@ const checks = [t1_icuPresent, t2_segmentsRealThai, t3_unsegmentedIsOneToken,
 for (const c of checks) c()
 
 const failed = results.filter(r => r.pass === false)
-console.log(`\n${results.length - failed.length}/${results.length} passed\n`)
+console.log('')
 
 console.log('Still pending — these need a live Supabase project:')
 console.log("  · SELECT show_trgm('ค่าใช้จ่าย')            do Thai combining marks survive pg_trgm?")
 console.log("  · to_tsvector('simple', text_seg) > 1 lexeme, unsegmented = 1")
 console.log('  Run scripts/s0-db-checks.mjs once DIRECT_URL is set.\n')
 
-process.exit(failed.length ? 1 : 0)
+summary({ name: 'thai-checks', passed: results.length - failed.length, failed: failed.length })

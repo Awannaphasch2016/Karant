@@ -6,7 +6,7 @@
   "nav": {
     "projects": "Projects",
     "upload": "Add documents",
-    "ask": "Ask KarantAI",
+    "ask": "Ask the documents",
     "agents": "Running agents",
     "asks": "Waiting on you",
     "usage": "Spend",
@@ -14,9 +14,12 @@
     "admin": "Access control",
     "signOut": "Sign out",
     "notBuilt": "Not built yet — lands in sprint {sprint}",
-    "mcp": "MCP Integration",
+    "chains": "Chains",
+    "mcp": "Integrations",
     "factory": "Factory",
-    "factoryV2": "Factory V2"
+    "factoryV2": "Factory V2",
+    "groupWork": "Work",
+    "groupSettings": "Company settings"
   },
   "language": {
     "label": "Language",
@@ -44,7 +47,7 @@
     },
     "section": {
       "byProject": "Runs by project",
-      "lines": "Production lines",
+      "lines": "workflows",
       "history": "Finished runs"
     },
     "noRuns": "Nothing is on this floor. A run starts from a project.",
@@ -148,7 +151,7 @@
     "start": {
       "open": "+ Start a run",
       "project": "Project",
-      "line": "Production line",
+      "line": "Workflow",
       "brief": "What do you want?",
       "briefPlaceholder": "Write a greeting that says \"Hello {NAME}\"",
       "briefHint": "Put any exact wording in quotes — Karant turns quoted text into a check the document has to pass.",
@@ -169,7 +172,7 @@
       "promptTooLong": "That brief is too long. Keep it under 4000 characters.",
       "badFilename": "That filename cannot be used. No slashes, no leading dot, and it must end in an extension.",
       "unsupportedFormat": "Karant can write .txt, .md and .html today. .docx needs a ZIP writer and .pdf needs an embedded Thai font — neither exists yet.",
-      "unknownRow": "That production line does not exist.",
+      "unknownRow": "That workflow does not exist.",
       "projectUnavailable": "That project is not available to you.",
       "startFailed": "The run could not be started: {error}",
       "gateRefused": "The database refused to open that gate: {error}",
@@ -262,8 +265,6 @@
     },
     "passwordHint": "At least {min} characters. A passphrase beats a short complicated one.",
     "passwordsDiffer": "The two passwords do not match.",
-    "turnstileRequired": "Complete the verification challenge, then submit.",
-    "turnstileMissing": "Bot verification is not configured — TURNSTILE_SITE_KEY is unset, so this form cannot be submitted.",
     "forgot": {
       "title": "Reset your password",
       "lede": "Enter the email you registered with and we will send a link to set a new one.",
@@ -290,8 +291,6 @@
       "deadBody": "A reset link works once, expires after about an hour, and only in the browser that requested it. This one is past one of those.",
       "requestNew": "Request a new link"
     },
-    "turnstileMissingRedeploy": "Bot verification is not configured. Set TURNSTILE_SITE_KEY and redeploy.",
-    "turnstileRequiredBelow": "Complete the verification challenge below, then submit.",
     "passwordPolicyFailed": "That password does not meet the requirements.",
     "accountCreated": "Account created. Check your email to confirm it, then come back and sign in.",
     "working": "Working…",
@@ -301,9 +300,7 @@
       "Fair",
       "Good",
       "Strong"
-    ],
-    "turnstileMissingLead": "Bot verification is not configured —",
-    "turnstileMissingRest": "is unset, so this form cannot be submitted."
+    ]
   },
   "projects": {
     "title": "Projects",
@@ -587,6 +584,23 @@
       "projectAssigned": "assigned to",
       "projectUnassigned": "unassigned from",
       "note": "Written by a database trigger, not by application code — it cannot be edited or deleted. When a client's security team asks who was granted access to their project and when, this table is the answer."
+    },
+    "rework": {
+      "heading": "How many times a run may be sent back",
+      "why": "Verify can send a run back to Execute to fix what it found. This is how many times. The default is two, meaning three attempts in all — and the reason for two is that anything a model has failed to fix twice, with the exact problem quoted at it both times, is not going to be fixed by asking a third time. It is going to be fixed by a person, and the run should get out of the way and say so.",
+      "cost": "Each send-back is another paid pass through Execute and Verify. At the current setting a run can make {attempts} attempts, so raising this raises what a single run can spend, in proportion.",
+      "label": "Send-backs allowed",
+      "laps": "{n}",
+      "none": "None — Verify reports and stops",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "readOnly": "Only an admin or an owner can change this. Changing it changes what every run in this organisation is allowed to spend.",
+      "audited": "Every change is recorded permanently, with who made it. That record cannot be edited or removed by anyone.",
+      "error": {
+        "range": "Send-backs must be between 0 and {max}.",
+        "noOrg": "You are not in an organisation.",
+        "refused": "That change was refused: {error}"
+      }
     }
   },
   "project": {
@@ -721,6 +735,18 @@
       "refusedRole": "You cannot grant a role above your own.",
       "failed": "Could not add that person: {error}",
       "inviteFirst": "They need a Karant account first. Invite them from the Supabase dashboard (Authentication → Users → Invite) and have them confirm the email, then add them here."
+    },
+    "onboard": {
+      "email": {
+        "subject": "Welcome to {org} on Karant",
+        "body": "Hello,\n\nYou have been added to {org} on Karant as {role}. Sign in with this address ({email}) to see the projects assigned to you.\n\nIf you were not expecting this, reply to the person who sent you this email.\n"
+      },
+      "manual": {
+        "sendEmail": "Send the drafted welcome email yourself — Karant drafted it and did not send it.",
+        "assignProjects": "Assign them to projects on the admin screen; membership alone shows no project.",
+        "inviteFirst": "A person must act first: invite them from the Supabase dashboard (Authentication → Users → Invite), have them confirm the email, then run this again."
+      },
+      "orgFallback": "your organisation"
     },
     "requests": {
       "heading": "Requests to join",
@@ -1017,6 +1043,20 @@
       "risk": "The risk needs a person"
     }
   },
+  "decisions": {
+    "title": "Your decisions",
+    "lede": "Every workflow in this company waiting on a person - what your clearance can clear, first.",
+    "noOrg": "You are not in an organisation yet.",
+    "loadFailed": "Could not load the decision inbox: {error}",
+    "yours": "Yours to decide",
+    "yoursEmpty": "Nothing is waiting on you.",
+    "others": "Needs higher clearance",
+    "othersLede": "Waiting on someone with more clearance than you have. You can see these; you cannot answer them.",
+    "count": "{count} waiting",
+    "needsRole": "needs {role} or above",
+    "by": "by {when}",
+    "open": "Open"
+  },
   "source": {
     "back": "← Back to the project",
     "unclassified": "Unclassified",
@@ -1134,7 +1174,7 @@
     "emailRateLimit": "Too many emails have been sent from this system in the last hour. Wait an hour and try again, or ask an administrator to configure a mail provider.",
     "smtp": "The email could not be sent — the mail provider rejected it. This is a server problem, not yours; tell an administrator.",
     "rateLimit": "Too many attempts. Wait a moment and try again.",
-    "captcha": "Verification failed or expired. The challenge has been reset — try again.",
+    "captcha": "The server refused this because captcha protection is enabled in Supabase, but this app no longer sends captcha tokens. An administrator must turn captcha protection off in the Supabase dashboard.",
     "network": "Cannot reach the server — check that NEXT_PUBLIC_SUPABASE_URL is set correctly.",
     "noOrigin": "This server cannot work out its own address, so the link would not come back here. Tell an administrator.",
     "resetSpent": "This reset link has expired or was already used. Request a new one and open it from the same browser."
@@ -1277,7 +1317,8 @@
     "subjectTooShort": "Give the entry a subject of at least 2 characters.",
     "bodyRequired": "An entry needs a body.",
     "noStoredFile": "This document has no stored file.",
-    "noStoredObject": "This document has no stored object to extract."
+    "noStoredObject": "This document has no stored object to extract.",
+    "badPatchAction": "The body must name an action: rename, archive or unarchive."
   },
   "chip": {
     "contract1": "What are the penalty terms for late delivery?",
@@ -1295,16 +1336,6 @@
     "traceability1": "Which requirements are traced to which test cases?",
     "meeting_record1": "What was agreed at the most recent meeting?",
     "delivery_doc1": "What was handed over in each delivery phase?"
-  },
-  "turnstile": {
-    "alreadyUsed": "That verification has already been used. Reload the page and try again.",
-    "failed": "Verification failed. Complete the challenge and try again.",
-    "misconfigured": "Bot verification is misconfigured on the server (TURNSTILE_SECRET_KEY). This is not your fault.",
-    "failedCode": "Verification failed ({codes}). Try again.",
-    "noCode": "no code",
-    "notConfigured": "Bot verification is not configured on the server (TURNSTILE_SECRET_KEY is unset).",
-    "completeFirst": "Complete the bot-verification challenge before submitting.",
-    "unreachable": "Could not reach the bot-verification service. Try again in a moment."
   },
   "mcp": {
     "title": "MCP Integration",
@@ -1386,7 +1417,7 @@
       "createFailed": "The connection could not be created: {error}",
       "revokeFailed": "The connection could not be revoked: {error}",
       "revokeGone": "That connection was already revoked.",
-      "captcha": "The verification challenge was not completed, so your password was never checked. Complete it and try again — this is not a problem with your password."
+      "captcha": "The server requires a captcha this app no longer provides, so your password was never checked. An administrator must turn captcha protection off in the Supabase dashboard — this is not a problem with your password."
     },
     "expiry": {
       "heading": "How long it lasts",
@@ -1455,15 +1486,15 @@
   "factoryV2": {
     "title": "Factory V2",
     "eyebrow": "The Grand Unified Human Work Model",
-    "lede": "Every workflow is a subset and sequence of eleven universal cognitive functions. Pick a line, then walk it — the run stops at every point where a person has to decide.",
+    "lede": "Every workflow is a subset and sequence of eleven universal cognitive functions. Pick a workflow, then walk it — the run stops at every point where a person has to decide.",
     "notRun": "This is a real run: it is saved, it appears on Running agents, and it spends money. What it does NOT do is execute anything — Karant has no filesystem and no shell, so the code it writes is never installed, built, run or tested by anybody.",
     "chooseHeading": "Choose a workflow",
-    "chooseLede": "Ten lines, each a different subset of the same eleven functions.",
+    "chooseLede": "Ten workflows, each a different subset of the same eleven functions.",
     "functionsHeading": "The eleven universal cognitive functions",
     "usesCount": "{n} of 11 functions",
     "decisionCount": "{n} human decision point(s)",
-    "inFactory": "live production line",
-    "notInFactory": "not a production line yet",
+    "inFactory": "live workflow",
+    "notInFactory": "not a workflow yet",
     "start": "Start the run",
     "restart": "Start again",
     "back": "Choose another workflow",
@@ -1479,7 +1510,7 @@
     "pending": "Pending",
     "current": "Current",
     "complete": "Done",
-    "notInFactoryNote": "This line is not in `runs.workflow_row` — the CHECK in 0001 names six, and this is not one of them. It can be walked here; it cannot yet be run.",
+    "notInFactoryNote": "This workflow is not in `runs.workflow_row`'s CHECK, so it can be walked here but not run. Adding one is a migration, not a setting.",
     "function": {
       "trigger": {
         "name": "Trigger",
@@ -1634,7 +1665,7 @@
     "runLiveNote": "It exists in the database and is visible on Running agents while it works. Leave this page and you can pick it back up from there — nothing is lost.",
     "viewAgents": "Open Running agents",
     "error": {
-      "unknownLine": "That production line is not one of the ten.",
+      "unknownLine": "That workflow is not one of the ten.",
       "briefRequired": "Describe what you want done first.",
       "projectRequired": "Choose a project for this run.",
       "noOrg": "You are not a member of an organisation.",
@@ -1665,7 +1696,13 @@
       "reasonRequired": "Say what has to change. A send-back with no reason gives the next pass nothing it did not already have.",
       "sendBackFailed": "The run could not be sent back: {error}",
       "correctionEmpty": "Write the corrected version first. Saving an empty step would delete what this station produced and put nothing in its place.",
-      "correctFailed": "The correction could not be saved: {error}"
+      "correctFailed": "The correction could not be saved: {error}",
+      "spendNotEstimable": "This run cannot be priced before it is made, so it was not made. Model {model}: {error}",
+      "spendGateUnavailable": "The spend ceiling could not be read, so nothing was spent: {error}. Try again — a station is never run against an unknown ceiling.",
+      "spendRefused": "Refused by your organisation's spend ceiling ({reason}). This station was estimated at ${estimated} and ${headroom} remains. An admin can raise the ceiling in the admin area.",
+      "chainRefused": "This run could not be started: {error}. Starting work needs senior clearance — every run now opens a request, and opening one is senior work.",
+      "virtualRefused": "The virtual station provider is refused outside development. Unset KARANT_STATION_PROVIDER, or run the demo on a development server.",
+      "reworkSpent": "This run has used all {ceiling} of its rework laps ({used} used). Anything a model has failed to fix that many times, with the exact problem quoted at it each time, needs a person rather than another paid pass. The findings are on the open list."
     },
     "stationWorking": "Working…",
     "stationOutput": "What this station produced",
@@ -1716,10 +1753,18 @@
     },
     "claudeMd": "Also produce a CLAUDE.md",
     "claudeMdHint": "Instructions for Claude Code at the root of the generated repository — the stack, the commands, where things live, and what not to assume.",
-    "claudeMdOnlyClaude": "Only offered when a Claude model is running the line. CLAUDE.md is Claude Code's instruction file; in a repository nobody opens with it, the file is clutter with a confident name.",
+    "claudeMdOnlyClaude": "Only offered when a Claude model is running the workflow. CLAUDE.md is Claude Code's instruction file; in a repository nobody opens with it, the file is clutter with a confident name.",
+    "effortLabel": "Effort",
+    "effort": {
+      "standard": "Standard",
+      "high": "High",
+      "max": "Max"
+    },
+    "effortHint": "Extended thinking before the answer. High and Max cost more — measured on one hard prompt, Max ran about 14x the price of the default for a longer, more worked answer.",
+    "effortOnlyClaude": "Only offered when a Claude model is running the workflow — this spends a Claude-specific reasoning budget, not a generic setting.",
     "outputNameLabel": "Output folder name",
     "outputNamePlaceholder": "my-calculator",
-    "outputNameHint": "Optional. Names the folder inside the download and the archive itself. Letters, numbers, dot, dash and underscore — no spaces. Blank uses the production line's name.",
+    "outputNameHint": "Optional. Names the folder inside the download and the archive itself. Letters, numbers, dot, dash and underscore — no spaces. Blank uses the workflow's name.",
     "reworkLap": "Rework {n} of {max}",
     "reworkNote": "Verify read the stored files and found {n} problem(s) that must be fixed. They are on the open list and Execute is running again. This was found by reading, not by building — nothing here has been installed or compiled, and some of these compile perfectly and still deliver a page that does not work.",
     "defectsRemain": "{n} problem(s) that must be fixed are still open. They were found by reading the files; nothing here was installed, built or started, so this is a floor and not a ceiling — and a finding here can survive a green build.",
@@ -1756,6 +1801,473 @@
     "attachWorking": "Storing and reading them. Nothing is sent to a model until this finishes.",
     "correct": "Incorrect — edit it myself",
     "correctSave": "Save and rebuild from here",
-    "correctHint": "Your text replaces this step. The run goes back to {back}, walks through your version without asking a model again, and rebuilds every step after it from what you wrote."
+    "correctHint": "Your text replaces this step. The run goes back to {back}, walks through your version without asking a model again, and rebuilds every step after it from what you wrote.",
+    "stopCount": "{n} stop(s) for a person",
+    "stopCountSplit": "{n} stop(s) · {d} decisions",
+    "api": {
+      "unauthorized": "This endpoint needs an Authorization: Bearer header carrying a signed-in user's access token.",
+      "badJson": "The request body is not valid JSON.",
+      "runGone": "No such run is visible to this caller."
+    }
+  },
+  "waiting": {
+    "title": "Waiting on you",
+    "lede": "Every workflow in this company that has stopped for a person — across every project.",
+    "nothing": "Nothing is waiting on you.",
+    "open": "Open",
+    "unnamed": "unnamed",
+    "count": "{count} waiting"
+  },
+  "workflow": {
+    "state": {
+      "waiting": "Waiting on you",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "stopped": "Stopped"
+    },
+    "reason": {
+      "ask": "Needs an answer",
+      "gate": "Next gate not yet opened",
+      "decision": "Needs a decision"
+    }
+  },
+  "workspace": {
+    "breadcrumbAria": "Breadcrumb",
+    "tabsAria": "Project views",
+    "tab": {
+      "workflows": "Workflows",
+      "documents": "Documents ({count})",
+      "ask": "Ask"
+    },
+    "projectStatus": {
+      "active": "active",
+      "archived": "archived"
+    },
+    "band": {
+      "waiting": "Waiting on you",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "chains": "Chains"
+    },
+    "noWorkflows": "No workflow has been started against this project yet.",
+    "stationOf": "station {n} of {total}",
+    "gateOf": "gate {n} of {total}",
+    "justNow": "just now",
+    "start": {
+      "toggle": "Start a workflow",
+      "line": "Workflow",
+      "brief": "Brief",
+      "briefPlaceholder": "What should this workflow produce? Name the obligation, the system, the constraint.",
+      "outputName": "Output name (optional)",
+      "outputNamePlaceholder": "e.g. upload-flow",
+      "outputNameHelp": "Letters, digits, dot, dash and underscore; up to 60 characters. Blank means the workflow's name.",
+      "outputNameBad": "That name has a character the folder cannot carry. Letters, digits, dot, dash and underscore only.",
+      "modelHeld": "No model is ready for Factory V2: {reason}",
+      "submit": "Start"
+    },
+    "noChains": "No chain has run against this project yet.",
+    "startChain": "Start a chain"
+  },
+  "thread": {
+    "eyebrow": {
+      "software": "Software Factory",
+      "documents": "Documents Factory"
+    },
+    "header": {
+      "stationOf": "station {n} of {m}",
+      "stationUnknown": "station not known",
+      "stationView": "Open the station view",
+      "untitled": "untitled"
+    },
+    "rail": {
+      "heading": "Workflows",
+      "start": "Start a workflow",
+      "none": "No workflows in this project yet.",
+      "station": "station {n}",
+      "current": "current"
+    },
+    "turn": {
+      "you": "you",
+      "correction": "You rewrote station {n} · {station} in your own words",
+      "sendBack": "You sent it back from station {n} · {station}",
+      "answer": "You answered",
+      "noText": "(no text was stored)"
+    },
+    "station": {
+      "title": "{n} · {station}",
+      "none": "stored nothing — either this station does not call a model, or the run had not got here.",
+      "read": "Read what it produced",
+      "passes": "{n} passes",
+      "corrected": "rewritten by you"
+    },
+    "decision": {
+      "recorded": "You decided: {what}"
+    },
+    "problem": {
+      "title": "Needs you",
+      "open": "open",
+      "answered": "answered",
+      "recommended": "recommended",
+      "readOnly": "Answering an ask has no button in the browser yet — an answer without the options it was chosen between leaves a record nobody can audit (see /asks). Open the ask to read all of it.",
+      "openLink": "Open the ask"
+    },
+    "result": {
+      "download": "Download",
+      "archive": "The handed-over folder",
+      "file": "A file it produced",
+      "kb": "{kb} KB",
+      "bytes": "{n} bytes"
+    },
+    "status": {
+      "ended": "The workflow finished.",
+      "failed": "The workflow failed.",
+      "abandoned": "The workflow was stopped.",
+      "budget": "Budget warning"
+    },
+    "completed": "This workflow is over, so there is nothing to press. Everything here was read back from the database and from storage — it is what the run actually produced, not a replay.",
+    "notLive": "This workflow is not running, so nothing here can be pressed.",
+    "documents": {
+      "title": "This workflow ran on the documents machine — the Factory's eight gates, each opened by a person.",
+      "retired": "That machine was retired on 2026-08-30 and its pages were removed, so there is nowhere left to open. What the run recorded is kept; nothing new can be added to it."
+    },
+    "tail": {
+      "run": "Run {station}",
+      "running": "{station} — running",
+      "advance": "Continue to {station}",
+      "advancing": "Moving to {station}",
+      "finish": "Finish and package",
+      "finishing": "Finishing",
+      "packaging": "Packaging the archive",
+      "executeAgain": "Run Execute again ({n} open)",
+      "waitingOnDecision": "Record the decision above to continue.",
+      "askBlocks": "An ask is open on this workflow. It continues once a person has answered it.",
+      "refused": "Not done: {message}",
+      "recorded": "Decision recorded.",
+      "spend": "Model spend so far: ${usd}"
+    },
+    "decide": {
+      "title": "A decision: {what}",
+      "lede": "Read what the station produced above, then record your decision. It is written to the run's own record — nothing advances until it is.",
+      "record": "Record my decision",
+      "recording": "Recording",
+      "waiting": "Waiting on you"
+    },
+    "acceptance": {
+      "verify": "Verify: {n} blocking finding(s); {how}",
+      "verifyRan": "the check ran",
+      "verifyNotUnderstood": "the checker did not understand this stack, so zero says nothing",
+      "verifyNone": "no check ran",
+      "verifyAbsent": "Verify was not reached — absent, not zero",
+      "spend": "Model spend this run: ${usd} (metered to usage_ledger)",
+      "noTests": "No test suite exists; no test-pass claim is made",
+      "banner": "The archive states its own provenance: its banner is chosen at pack time from build.log, not from this card.",
+      "accept": "Accept — record the decision and package",
+      "changes": "Request changes"
+    },
+    "incident": {
+      "finding": "{n} blocking finding(s) from reading the generated files",
+      "remediation": "Send the run back through one Execute repair pass, then Verify again.",
+      "apply": "Apply repair pass",
+      "ignore": "Continue anyway"
+    },
+    "sendBack": {
+      "open": "Send back with a reason",
+      "reason": "What is wrong, in one or two sentences",
+      "placeholder": "The upload page ignores EXIF…",
+      "confirm": "Send back to Execute",
+      "sending": "Sending back",
+      "cancel": "Cancel"
+    },
+    "composer": {
+      "placeholder": "Add context or a correction…",
+      "send": "Send",
+      "sending": "Sending",
+      "hint": "Replaces what station {n} · {station} wrote with your words, verbatim. Later stations are rebuilt from your text, not the model's.",
+      "noStation": "No station to correct yet."
+    },
+    "surface": {
+      "resolved": "Resolved: {value}",
+      "waiting": "Waiting on you",
+      "blocking": "Blocking finding",
+      "acceptance": "Acceptance",
+      "confirmThreshold": "Confirm threshold"
+    }
+  },
+  "chains": {
+    "title": "Chains",
+    "lede": "One request walked across several workflows, in order. A chain runs on its own between stops and waits for a person at every decision.",
+    "waitingHeading": "Waiting on you ({n})",
+    "noneWaiting": "No chain is waiting on you.",
+    "runningHeading": "Running",
+    "noneRunning": "No chain is running.",
+    "finishedHeading": "Finished",
+    "finishedTruncated": "Showing {shown} of {total}. The rest are in the audit trail, not deleted.",
+    "noPlan": "No plan yet",
+    "open": "Open",
+    "stoppedFor": "stopped {since}",
+    "since": {
+      "minutes": "{n}m ago",
+      "hours": "{n}h ago",
+      "days": "{n}d ago"
+    },
+    "status": {
+      "planning": "Planning",
+      "running": "Running",
+      "blocked": "Waiting on you",
+      "done": "Done",
+      "failed": "Failed",
+      "abandoned": "Abandoned"
+    },
+    "eyebrow": "Chains",
+    "movedAt": "last moved {since}",
+    "backToList": "All chains",
+    "currentLine": "Current workflow",
+    "notStarted": "Not started",
+    "lineNotStartedNote": "This workflow has not been started. It begins when the one before it reaches its last stop.",
+    "lineProgress": "workflow {n} of {total}",
+    "plannedStops": "{n} stop(s) planned",
+    "stopsHere": "stops here",
+    "col": {
+      "station": "Station",
+      "model": "Model",
+      "cost": "Cost",
+      "tokens": "Tokens",
+      "since": "Since previous",
+      "sinceHint": "includes waiting"
+    },
+    "absentNote": "A dash means it was not recorded — not that it was free. Older runs did not track which station spent what.",
+    "gap": {
+      "minutes": "{n}m",
+      "hours": "{n}h",
+      "days": "{n}d"
+    },
+    "startNew": "Start a chain",
+    "report": {
+      "heading": "What was asked for",
+      "headingDone": "Closing report",
+      "readOn": "Read on {date}",
+      "neverRead": "Nobody has read this request, so there is no report on what it asks for.",
+      "neverReadWhy": "That is not the same as the request asking for nothing. Station 0 extracts the obligations it can quote, and it was never run on this chain — so what this request obliges is unknown rather than empty.",
+      "readNothingFound": "The request was read, and nothing in it could be quoted as an obligation. That is a finding worth acting on: a request that obliges nothing quotable is one to question before spending on it.",
+      "unaddressedCount": "{n} thing(s) asked for have no workflow covering them.",
+      "col": {
+        "obligation": "Asked for",
+        "lines": "Covered by",
+        "state": "State"
+      },
+      "noLine": "nothing covers this",
+      "someFinished": "{done} of {total} finished",
+      "state": {
+        "unaddressed": "not covered",
+        "notStarted": "not started",
+        "inProgress": "part way",
+        "linesCompleted": "workflows finished"
+      },
+      "ceiling": "This reports which workflows finished. Whether what they produced meets the obligation is a reading of the output, and nobody has done it. A finished workflow is not a delivered obligation.",
+      "questionsHeading": "Questions raised before this started ({n})",
+      "questionsNone": "No questions were raised about this request.",
+      "unanchored": "not about anything in the request",
+      "answersUnknown": "Nothing records whether these were answered. A chain may be started with questions outstanding, and this one may have been."
+    },
+    "advance": "Run to the next stop",
+    "advancing": "Running...",
+    "advanceCosts": "Spends money. Runs stations until the next decision.",
+    "firstLineNotStartedNote": "Nothing has run yet. Press run to start the chain.",
+    "seeMore": "See the whole request",
+    "seeLess": "Show less",
+    "engine": "Factory V2",
+    "station": {
+      "notInLine": "not in this workflow",
+      "noCall": "no model call"
+    },
+    "summaryMd": "Summary (.md)",
+    "summaryHtml": "Summary (.html)",
+    "summaryNote": "What ran and what it cost. Not a statement that anything was delivered.",
+    "expand": "Open this station",
+    "collapse": "Close this station",
+    "noteLoading": "Reading...",
+    "noteUnreadable": "This station's note could not be read.",
+    "noNote": "This station left no note.",
+    "awaitingYou": "needs you",
+    "decided": "decided",
+    "decide": "Accept",
+    "correct": "Edit what it said",
+    "sendBack": "Send it back",
+    "gateHint": "Editing is free. Sending back spends a rework lap.",
+    "correctPlaceholder": "Rewrite what this station said.",
+    "correctSave": "Save the edit",
+    "correctHint": "Your words replace the station's. This costs nothing and does not spend a lap.",
+    "sendBackPlaceholder": "What was wrong with it?",
+    "sendBackConfirm": "Send it back",
+    "sendBackHint": "A reason is required: doing it again with no new information is what the lap ceiling exists to stop.",
+    "cancel": "Cancel",
+    "actionFailed": "That did not go through.",
+    "packageZip": "Download everything (.zip)",
+    "advanceElapsed": "Running… {seconds}s",
+    "stop": {
+      "label": "Stop",
+      "stopping": "Stopping…",
+      "confirm": "Stop this chain? It leaves the running list and cannot be resumed. Anything it already produced stays downloadable, and anything already sent to a model has already been billed.",
+      "failed": "The chain could not be stopped: {error}",
+      "refused": "This chain could not be stopped. Either it had already finished, or stopping one needs senior clearance or above."
+    }
+  },
+  "chainsNew": {
+    "title": "Start a chain",
+    "lede": "One request, walked across the workflows you choose. Nothing runs until you press Start.",
+    "noProjects": "You have no projects to start a chain in. A chain is a request about a project, and the coverage gate runs against one.",
+    "projectLabel": "Project",
+    "promptLabel": "What do you want done?",
+    "promptPlaceholder": "Write it the way you would say it to a colleague.",
+    "promptHint": "Everything below is quoted from these words, never paraphrased. An obligation that cannot be quoted from them is dropped.",
+    "promptEditable": "The request stays editable until the chain starts. Edit it, then read it again.",
+    "readHeading": "Have it read the request",
+    "readLede": "A model reads what you wrote and returns the obligations it can quote, the workflows it would run, and the questions it would ask first. You decide what to keep.",
+    "readButton": "Read the request",
+    "reading": "Reading…",
+    "readCosts": "This spends money — one model call",
+    "obligationsHeading": "Obligations it could quote ({n})",
+    "noObligations": "It found nothing in the request it could quote as an obligation.",
+    "obligationsDropped": "{n} proposed obligation(s) were dropped because the quote was not in your request.",
+    "unaddressed": "Nothing in the plan addresses: {list}",
+    "questionsHeading": "Questions it would ask first ({n})",
+    "noQuestions": "It raised no questions about the request.",
+    "unanchored": "not about anything you wrote",
+    "proposalCost": "This reading cost ${usd} and used {tokens} tokens.",
+    "linesHeading": "The workflows to run",
+    "linesLede": "Pick them in the order they should run. Each one needs the words from your request that justify it — a workflow you cannot quote anything for does not go in the plan.",
+    "proposed": "proposed",
+    "quoteLabel": "The words that justify this workflow",
+    "quotePlaceholder": "Quote the part of your request that asks for this.",
+    "calculateHeading": "How often will this stop for you?",
+    "calculateFree": "Free, instant, and callable as often as you like.",
+    "calculateButton": "Calculate",
+    "calculating": "Calculating…",
+    "stops": "{n} stops",
+    "decisions": "{n} decisions",
+    "costAbsent": "No cost is shown. What a station actually spends has never been measured, and a figure derived from an unmeasured constant would be believed. The spend ceiling is still checked against an upper bound before anything runs.",
+    "spendRefused": "Refused by the spend ceiling: {reason}. Headroom is ${headroom}.",
+    "coverageNotReady": "The coverage gate is not satisfied: {reason}. Missing: {files}",
+    "planProblems": "The plan cannot run: {list}",
+    "planNotes": "Worth a second look, though nothing is blocked: {list}",
+    "startHeading": "Start it",
+    "startLede": "This is the only confirmation. After it, the chain runs each workflow in order and stops at every point that needs a person.",
+    "startButton": "Start the chain",
+    "starting": "Starting…",
+    "cancel": "Cancel",
+    "error": {
+      "promptEmpty": "Write what you want done first.",
+      "promptTooLong": "The request is longer than {max} characters.",
+      "noProject": "Pick a project you can see.",
+      "noOrg": "You are not in an organisation.",
+      "notCreated": "The chain was not created: {error}",
+      "noChain": "That chain no longer exists.",
+      "alreadyStarted": "This chain is already {status}.",
+      "planRefused": "The plan was refused: {problems}",
+      "planTooLong": "A plan may name at most {max} workflows.",
+      "notStarted": "The chain did not start: {error}",
+      "notStartedRefused": "The chain did not start. You may not have the clearance to run one in this project.",
+      "promptNotSaved": "The request was not saved: {error}",
+      "badOutputName": "That name cannot be used. Letters, numbers, dot, dash and underscore only, starting with a letter or number."
+    },
+    "answerPlaceholder": "Your answer",
+    "answerApply": "Add answers to the request",
+    "answerHint": "Type an answer above, then add it. Answers are written into the request itself, so an obligation can quote them. Press read it again to re-extract - that is a paid call.",
+    "modelLabel": "Model",
+    "modelPrice": "  ${inPrice}/${outPrice} per Mtok",
+    "modelHeld": "  (held)",
+    "effortLabel": "Effort",
+    "effort": {
+      "standard": "Standard",
+      "high": "High",
+      "max": "Max"
+    },
+    "orderBackwards": "This order steps backwards: {list}. Nothing is blocked - planning after documenting is unusual, not wrong.",
+    "fixOrder": "Put them in order",
+    "moveUp": "Move this workflow earlier",
+    "moveDown": "Move this workflow later",
+    "lineUnjustified": "Your request does not ask for {line}.",
+    "wantPlaceholder": "e.g. a README covering install, run and build",
+    "addToRequest": "Add to the request",
+    "orUntick": "or untick this workflow",
+    "quoteNotInRequest": "These words are not in the request. Edit the request, or quote it exactly.",
+    "problem": {
+      "noJustification": "{line} has nothing in the request behind it",
+      "quoteNotInRequest": "{line} quotes words the request does not contain",
+      "unknownLine": "{line} is not a workflow",
+      "duplicateLine": "{line} appears twice",
+      "emptyPlan": "no workflows are ticked",
+      "tooLong": "more than {max} workflows"
+    },
+    "wantTooThin": "That is not enough for a station to act on. Say what you want produced.",
+    "staleUnread": "You added words station 0 has not read. Read it again - a paid call - or nothing you added can become an obligation.",
+    "staleQuotes": "The request changed, and a quote below no longer appears in it. Read it again before starting.",
+    "outputNameLabel": "What should the output be called?",
+    "outputNamePlaceholder": "my-project",
+    "outputNameHint": "Letters, numbers, dot, dash and underscore. Used for the per-workflow summary in each folder and the whole-chain summary. Leave it blank and a name is derived.",
+    "retrievalFound": "Found {n} passage(s) in the project's documents — appended to the request below.",
+    "retrievalNone": "The project's documents were searched and nothing matched this request.",
+    "evidenceChanged": "One or more ticked workflows quote a passage the project search no longer returns — search results can change between reads. Untick and re-justify that workflow, or read the request again to get fresh evidence for it.",
+    "useSupabaseDefault": "Use Supabase (Karant's default)"
+  },
+  "chainLine": {
+    "backToChain": "Back to the chain",
+    "position": "Workflow {n} of {total}",
+    "notInPlan": "This workflow is no longer in the plan",
+    "finished": "finished",
+    "eventCount": "{n} recorded event(s) for this workflow.",
+    "openTranscript": "Open the full station transcript"
+  },
+  "pane": {
+    "title": "Agent coordination",
+    "lede": "Every workflow in this company, the runners registered to execute for it, and what each is waiting on.",
+    "waiting": "Waiting on you ({count})",
+    "running": "In progress ({count})",
+    "noneRunning": "Nothing is in progress.",
+    "recent": "Recently finished ({count})",
+    "runnersAdminOnly": "Runner registrations are visible to admins and owners. An empty list here does not mean none exist.",
+    "runnersLoadFailed": "Runners could not be loaded: {error}",
+    "stale": "stale",
+    "jobs": "Runner jobs",
+    "jobsNone": "No jobs have been queued for a runner.",
+    "jobsLoadFailed": "Runner jobs could not be loaded: {error}",
+    "attempts": "attempts: {count}",
+    "jobState": {
+      "queued": "Queued",
+      "claimed": "Claimed",
+      "done": "Done",
+      "failed": "Failed",
+      "abandoned": "Abandoned"
+    }
+  },
+  "notify": {
+    "blockerCleared": "Your blocker cleared: {name} is ready for you again — {reason}. Open it: {href}",
+    "queueChanged": "New item waiting on you: {name} — {reason}. Open it: {href}",
+    "comment": "{commenter} left you a note on {name}. Open it: {href}",
+    "error": {
+      "answerFailed": "Could not record your answer: {error}",
+      "answerNotApplied": "Your answer was not applied — the escalation may already be answered, or is not yours to answer."
+    }
+  },
+  "tutorial": {
+    "title": "How to get in — from a link to a working seat",
+    "intro": "Nobody will ever send you a password. You create your own account, ask to join your organisation, and a person there lets you in. This page walks every step.",
+    "step1Title": "1 · The warning page (first visit only)",
+    "step1Body": "If the link was a development address, GitHub shows a warning page first. Press Continue — you will see it once.",
+    "step2Title": "2 · Create your account",
+    "step2Body": "Open Sign up. Enter your work email and choose your own password — the meter tells you when it is strong enough. Press Create account.",
+    "step3Title": "3 · Confirm your email",
+    "step3Body": "A confirmation email arrives in your inbox. Click the link in it — that proves the address is yours and signs you in.",
+    "step4Title": "4 · Two doors",
+    "step4Body": "You now see a choice: create a new organisation (you become its owner), or join one that already exists. To work with your team, choose join.",
+    "step5Title": "5 · Ask to join by name",
+    "step5Body": "Type your organisation's short name — the person who invited you tells you what it is. There is no list to pick from, on purpose: one deployment serves many companies, and a directory would expose them to each other. Add a note for the approver if you like, then send.",
+    "step6Title": "6 · Wait for a person",
+    "step6Body": "Your request goes to the organisation's admins. You will see nothing of the organisation until one of them approves you — and if the name was mistyped, this page looks exactly the same. That silence is deliberate: the page refuses to reveal which organisations exist.",
+    "step7Title": "7 · You are in",
+    "step7Body": "Once approved, sign in again if asked — your organisation's workspace is there: its projects, its documents, and Ask. What you can see is decided by the role they gave you, enforced by the database itself.",
+    "noCredential": "The rule behind all of this: credentials are never shared. Your password is yours alone; access is granted by a person, per organisation, and can be revoked the same way.",
+    "cta": "Start — create your account",
+    "haveAccount": "Already have an account? Sign in"
   }
 }

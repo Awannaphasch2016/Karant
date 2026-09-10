@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/org/current";
 import { SidebarNav } from "@/components/SidebarNav";
+import { countWaiting } from "@/lib/workflow/attention";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -25,18 +26,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!current) redirect("/onboarding");
 
   /*
-    SCOPED TO ONE ORG, and it was not before.
-
-    RLS already limits this to orgs the reader belongs to, so the old count was
-    never a leak — it was a SUM across every membership. The badge said "3" and
-    the `/asks` page it points at shows the current org's questions, so a
-    two-org reader could open it and find fewer than the badge promised, or none.
+    SCOPED TO ONE ORG, and it was not before — the old count was a SUM across
+    every membership. It counted `asks` rows; it now counts WORKFLOWS waiting
+    on a person (an open ask, an unopened gate, a pending decision), which is
+    what `/waiting` lists, so the chip and the page agree.
   */
-  const { count: openAsks } = await supabase
-    .from("asks")
-    .select("id", { count: "exact", head: true })
-    .eq("state", "open")
-    .eq("org_id", current.org_id);
+  const waiting = await countWaiting(supabase, current.org_id);
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen">
@@ -45,7 +40,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         canAnswerAsks={current.can_answer_asks}
         canSeeCosts={current.can_see_costs}
         canManagePeople={current.can_manage_people}
-        openAsks={openAsks ?? 0}
+        openAsks={waiting}
         memberships={memberships}
         currentOrgId={current.org_id}
       />

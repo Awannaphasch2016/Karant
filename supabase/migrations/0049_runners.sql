@@ -1,7 +1,7 @@
 -- ============================================================================
 -- 0049 — RUNNERS AND THE JOB QUEUE
 --
--- `prompt/RUNNER.md` step 2. The half that lets Karant learn whether generated
+-- `docs/spec/RUNNER.md` step 2. The half that lets Karant learn whether generated
 -- code runs, WITHOUT running it: a machine the customer operates claims a job,
 -- executes it somewhere Karant cannot see, and posts back what happened.
 --
@@ -461,7 +461,7 @@ grant execute on function reap_stale_runner_jobs() to authenticated;
 comment on table runners is
   'A machine that executes generated code, somewhere Karant cannot see. Its '
   'underlying member has role junior and no project assignments, so the corpus '
-  'is unreachable even if the cage is never engaged. prompt/RUNNER.md.';
+  'is unreachable even if the cage is never engaged. docs/spec/RUNNER.md.';
 
 comment on table runner_jobs is
   'The queue. Claimed with `for update skip locked`, copied from 0015. Only '
