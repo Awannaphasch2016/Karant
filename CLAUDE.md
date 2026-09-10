@@ -620,6 +620,36 @@ npm run line-checks             # the LINE channel, PURE + STUBBED: known-vector
 node tools/build-flow-doc.mjs docs/diagrams/karant-flow.src.html
 ```
 
+**Environment reaches every command above by either of two paths, and neither is
+mandatory.** Each script that needs a file declares
+`--env-file-if-exists=.env.local`: a file that exists loads exactly as it always
+did, and a machine without one runs env-less and fails at its own validation
+rather than dying at the flag before any code runs. That is what makes injection
+possible at all.
+
+```bash
+npm run env-check                    # .env.local on this machine
+doppler run -- npm run env-check     # Doppler delivers; no file needed
+```
+
+Project and config are chosen per machine with `doppler setup` and are **never**
+baked into `package.json` — a hardcoded `doppler run` prefix would make Doppler
+mandatory for everyone and break the file path, which is the same coordination
+problem in mirror image. Real environment wins over the file per-variable, so
+under `doppler run` a stale `.env.local` can only fill gaps, never override.
+
+Everything below about what the environment may CONTAIN applies to a Doppler
+config unchanged — `env-check` reads `process.env`, so it works identically
+under either delivery. `SUPABASE_SERVICE_ROLE_KEY` and `JWT_SECRET` are as
+banned from a Doppler config as from a file, and for the same reason: a config
+that exists to be injected into the app is exactly where they must not be.
+
+`engines.node` is `>=20.12.0` because that is the release
+`--env-file-if-exists` arrived in; a lower floor would promise a Node where all
+25 scripts fail with `bad option`. Measured 2026-08-28 on Node 26.5.1:
+`--env-file` on a missing file prints `not found` and never reaches the script;
+`--env-file-if-exists` warns and continues.
+
 **`mcp/` has its own `node_modules`.** `cd mcp && npm install` — it is not
 hoisted to the root, and without it the server dies on `Cannot find package
 '@modelcontextprotocol/sdk'`. → docs/record/lessons.md#mcp-has-its-own-node_modules
