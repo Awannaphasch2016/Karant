@@ -87,6 +87,12 @@ import {
   canReworkAgain,
   type OpenItem,
 } from "@/lib/factory/v2-loop";
+import {
+  virtualStationNote,
+  virtualExecuteText,
+  VIRTUAL_BUILD_SKIP_REASON,
+  type StationProvider,
+} from "@/lib/factory/v2-virtual";
 import { createHash } from "node:crypto";
 
 /**
@@ -139,6 +145,18 @@ export type V2Ctx = {
   revalidate: (path: string) => void;
   /** The caller's org id, or null when they belong to none. */
   getOrgId: () => Promise<string | null>;
+  /**
+   * The station provider — issue #74's seam. `"live"` (and absent, so every
+   * existing caller keeps its behaviour) calls a model at each station and
+   * meters the spend; `"virtual"` serves the recorded scenario in
+   * `v2-virtual.ts` and meters NOTHING, while the run's spine — rows, events,
+   * loop state, archive — stays real; `"virtual_refused"` is what the resolver
+   * returns when the flag is set outside development, and `runStation` turns
+   * it into a refusal rather than either path. Set from the ENVIRONMENT in
+   * `buildCtx`, never from an argument a browser could pass — the
+   * `wants_claude_md` reasoning, applied to a whole provider.
+   */
+  stationProvider?: StationProvider;
 };
 
 export type StartResult =
@@ -728,6 +746,19 @@ export async function runStation(ctx: V2Ctx, input: {
     return { ok: false, message: t("factoryV2.error.badStation") };
   }
 
+  /*
+    THE PROVIDER SEAM — #74. Absent means live, so every caller built before
+    the member existed keeps its behaviour. `virtual_refused` is the resolver's
+    verdict on the flag OUTSIDE development, and it must be a refusal rather
+    than a fallback in either direction: falling back to live would spend real
+    money a demo flag promised not to, and falling back to virtual would put
+    recorded content behind a production surface.
+  */
+  const isVirtual = (ctx.stationProvider ?? "live") === "virtual";
+  if (ctx.stationProvider === "virtual_refused") {
+    return { ok: false, message: t("factoryV2.error.virtualRefused") };
+  }
+
   const { data: run, error: runError } = await supabase
     .from("runs")
     .select("id, org_id, client_id, project_id, spend_usd, budget_usd, open_items, no_progress_iterations, segment_no, wants_claude_md")
@@ -741,20 +772,25 @@ export async function runStation(ctx: V2Ctx, input: {
     return { ok: false, message: t("factoryV2.error.budgetSpent") };
   }
 
-  const { data: aiRows } = await supabase
-    .from("ai_settings")
-    .select("component_id, model_id")
-    .in("component_id", [V2_SOURCE]);
+  /* Under the virtual provider no model is chosen at all — a resolved model's
+     only uses are pricing and a wire name, and neither exists here. */
+  let resolved: ReturnType<typeof resolveModel> = null;
+  if (!isVirtual) {
+    const { data: aiRows } = await supabase
+      .from("ai_settings")
+      .select("component_id, model_id")
+      .in("component_id", [V2_SOURCE]);
 
-  /*
-    The per-run override wins over the org default, and BOTH go through
-    `resolveModel`, which only ever returns a model from the catalogue. A model
-    id posted by a browser is therefore never used as a wire name.
-  */
-  const resolved = resolveModel(V2_SOURCE, input.modelId ?? aiRows?.[0]?.model_id ?? null);
-  if (!resolved) return { ok: false, message: t("factoryV2.error.noModel") };
-  if (resolved.readiness === "not_ready") {
-    return { ok: false, message: t("factoryV2.error.modelHeld", { reason: resolved.holdReason ?? "" }) };
+    /*
+      The per-run override wins over the org default, and BOTH go through
+      `resolveModel`, which only ever returns a model from the catalogue. A model
+      id posted by a browser is therefore never used as a wire name.
+    */
+    resolved = resolveModel(V2_SOURCE, input.modelId ?? aiRows?.[0]?.model_id ?? null);
+    if (!resolved) return { ok: false, message: t("factoryV2.error.noModel") };
+    if (resolved.readiness === "not_ready") {
+      return { ok: false, message: t("factoryV2.error.modelHeld", { reason: resolved.holdReason ?? "" }) };
+    }
   }
 
   /* The last two stations only. The whole transcript would grow the bill
@@ -929,7 +965,12 @@ export async function runStation(ctx: V2Ctx, input: {
          compiler on a reading would remove the only evidence able to refute it
          (the first shadcn matcher proved this). Called rather than assumed, so
          free and future-paid paths ask the SAME function. */
-      const dispatch = shouldDispatchBuild(findings, "free");
+      /* #74: the virtual provider never builds, and says so — "skipped" with a
+         reason, never a log claiming exit 0. No build.log is written, so the
+         archive's banner chooser correctly picks the not-built banner. */
+      const dispatch = isVirtual
+        ? { dispatch: false as const, reason: VIRTUAL_BUILD_SKIP_REASON }
+        : shouldDispatchBuild(findings, "free");
       build = dispatch.dispatch
         ? await buildLocally(stored)
         : { state: "skipped" as const, phase: "none" as const, exitCode: null, log: "", reason: dispatch.reason };
@@ -988,95 +1029,148 @@ export async function runStation(ctx: V2Ctx, input: {
     was the one expensive kind not gated. Each refusal RETURNS a message —
     a throw in a server action is a crash page. FAILING OPEN IS NOT AN OPTION.
   */
-  let estimate: number;
-  try {
-    estimate = estimateStationUsd(system.length + userContent.length, maxTokens, resolved.model.pricing);
-  } catch (e) {
-    return {
-      ok: false,
-      message: t("factoryV2.error.spendNotEstimable", {
-        model: resolved.model.id,
-        error: e instanceof Error ? e.message : String(e),
-      }),
+  /* What one station turn produced, whoever produced it. The virtual provider
+     fills the same shape the live path narrows callModel's success into, so
+     everything downstream — parsing, storage, events, returns — is one path. */
+  type StationTurn = {
+    text: string;
+    model: string;
+    provider: string;
+    inputTokens: number;
+    outputTokens: number;
+    vendorCostUsd: number | null;
+  };
+  let call: StationTurn;
+  let charged = false;
+
+  if (isVirtual) {
+    /*
+      #74 — THE RECORDED SCENARIO, AND NO METERING.
+
+      No spend gate, no model call, and deliberately NO `recordUsage`: zero
+      spend under the virtual provider is a fact, and a $0 ledger row would be
+      a claim standing in for it — the acceptance check counts usage_ledger
+      rows for the run and expects NONE. The zero token counts below are
+      likewise true, not placeholders.
+    */
+    call = {
+      text: isExecute
+        ? virtualExecuteText({
+            brief: input.brief,
+            iteration,
+            openItemIds: openItems.map((o) => o.id),
+          })
+        : virtualStationNote(input.workflowId, stationId ?? String(input.station)),
+      model: "virtual",
+      provider: "virtual",
+      inputTokens: 0,
+      outputTokens: 0,
+      vendorCostUsd: 0,
     };
-  }
-  const { data: gate, error: gateError } = await supabase.rpc("spend_gate", {
-    p_org_id: run.org_id as string,
-    p_kind: "generation",
-    p_estimated_usd: estimate,
-    p_project_id: (run.project_id as string | null) ?? undefined,
-  });
-  if (gateError) {
-    return { ok: false, message: t("factoryV2.error.spendGateUnavailable", { error: gateError.message }) };
-  }
-  const verdict = gate?.[0];
-  if (!verdict?.allowed) {
-    return {
-      ok: false,
-      message: t("factoryV2.error.spendRefused", {
-        reason: verdict?.reason ?? "refused",
-        estimated: estimate.toFixed(4),
-        headroom: Number(verdict?.headroom ?? 0).toFixed(4),
-      }),
+  } else {
+    /* Narrow for TypeScript: on the live path `resolved` was assigned above or
+       the function already returned. */
+    if (!resolved) return { ok: false, message: t("factoryV2.error.noModel") };
+
+    let estimate: number;
+    try {
+      estimate = estimateStationUsd(system.length + userContent.length, maxTokens, resolved.model.pricing);
+    } catch (e) {
+      return {
+        ok: false,
+        message: t("factoryV2.error.spendNotEstimable", {
+          model: resolved.model.id,
+          error: e instanceof Error ? e.message : String(e),
+        }),
+      };
+    }
+    const { data: gate, error: gateError } = await supabase.rpc("spend_gate", {
+      p_org_id: run.org_id as string,
+      p_kind: "generation",
+      p_estimated_usd: estimate,
+      p_project_id: (run.project_id as string | null) ?? undefined,
+    });
+    if (gateError) {
+      return { ok: false, message: t("factoryV2.error.spendGateUnavailable", { error: gateError.message }) };
+    }
+    const verdict = gate?.[0];
+    if (!verdict?.allowed) {
+      return {
+        ok: false,
+        message: t("factoryV2.error.spendRefused", {
+          reason: verdict?.reason ?? "refused",
+          estimated: estimate.toFixed(4),
+          headroom: Number(verdict?.headroom ?? 0).toFixed(4),
+        }),
+      };
+    }
+
+    /* karant:measure -- temporary, see the block below the call. */
+    const measureStartedAt = Date.now();
+    const modelCall = await callModel({
+      modelId: resolved.model.id,
+      system,
+      maxTokens,
+      effort: input.effort ?? undefined,
+      messages: [{ role: "user", content: userContent }],
+    });
+
+    if (!modelCall.ok) {
+      return { ok: false, message: t("factoryV2.error.stationFailed", { error: modelCall.error }) };
+    }
+    /*
+      TEMPORARY MEASUREMENT INSTRUMENT -- CHAINS.md section 10, row 1. Added
+      2026-08-22; REMOVE once recorded. Find it: grep -rn "karant:measure" src/
+      `usage_ledger.units` is a SUM and `runs.tokens_out` is a column nothing
+      writes — the in/out split exists only here, so it is printed, not guessed.
+    */
+    console.log(
+      "[karant:measure] " + "station=" + input.station + " run=" + input.runId + " line=" + input.workflowId +
+      " model=" + modelCall.model +
+      " in=" + modelCall.inputTokens +
+      " out=" + modelCall.outputTokens +
+      " usd=" + (modelCall.vendorCostUsd ?? 0) +
+      " ms=" + (Date.now() - measureStartedAt),
+    );
+
+    /*
+      Metered even where the vendor reports no price. A row with `usd: 0` and the
+      real token counts is true; omitting the row would make the run look free,
+      and `spend_usd` is exactly what the budget check above reads.
+    */
+    const usage = await recordUsage({
+      client: supabase,
+      orgId: run.org_id as string,
+      /* 0066 — WHICH station spent it; without this the interface can say a RUN
+         cost $2.05 and never which of its eleven stations did. */
+      functionId: input.station,
+      kind: "generation",
+      vendor: modelCall.provider,
+      units: modelCall.inputTokens + modelCall.outputTokens,
+      usd: modelCall.vendorCostUsd ?? 0,
+      /* The ITERATION is in the key, or turn 2 of Execute would reuse turn 1's
+         row and bill nothing while spending real money. */
+      idempotencyKey: usageKey(
+        input.runId,
+        isExecute ? "station_" + input.station + "_iter_" + iteration : "station_" + input.station,
+      ),
+      projectId: run.project_id as string,
+      runId: input.runId,
+      model: modelCall.model,
+    });
+
+    if (!usage.ok) {
+      return { ok: false, message: t("factoryV2.error.meterFailed", { error: usage.message }) };
+    }
+    charged = usage.charged;
+    call = {
+      text: modelCall.text,
+      model: modelCall.model,
+      provider: modelCall.provider,
+      inputTokens: modelCall.inputTokens,
+      outputTokens: modelCall.outputTokens,
+      vendorCostUsd: modelCall.vendorCostUsd ?? null,
     };
-  }
-
-  /* karant:measure -- temporary, see the block below the call. */
-  const measureStartedAt = Date.now();
-  const call = await callModel({
-    modelId: resolved.model.id,
-    system,
-    maxTokens,
-    effort: input.effort ?? undefined,
-    messages: [{ role: "user", content: userContent }],
-  });
-
-  if (!call.ok) {
-    return { ok: false, message: t("factoryV2.error.stationFailed", { error: call.error }) };
-  }
-  /*
-    TEMPORARY MEASUREMENT INSTRUMENT -- CHAINS.md section 10, row 1. Added
-    2026-08-22; REMOVE once recorded. Find it: grep -rn "karant:measure" src/
-    `usage_ledger.units` is a SUM and `runs.tokens_out` is a column nothing
-    writes — the in/out split exists only here, so it is printed, not guessed.
-  */
-  console.log(
-    "[karant:measure] " + "station=" + input.station + " run=" + input.runId + " line=" + input.workflowId +
-    " model=" + call.model +
-    " in=" + call.inputTokens +
-    " out=" + call.outputTokens +
-    " usd=" + (call.vendorCostUsd ?? 0) +
-    " ms=" + (Date.now() - measureStartedAt),
-  );
-
-  /*
-    Metered even where the vendor reports no price. A row with `usd: 0` and the
-    real token counts is true; omitting the row would make the run look free,
-    and `spend_usd` is exactly what the budget check above reads.
-  */
-  const usage = await recordUsage({
-    client: supabase,
-    orgId: run.org_id as string,
-    /* 0066 — WHICH station spent it; without this the interface can say a RUN
-       cost $2.05 and never which of its eleven stations did. */
-    functionId: input.station,
-    kind: "generation",
-    vendor: call.provider,
-    units: call.inputTokens + call.outputTokens,
-    usd: call.vendorCostUsd ?? 0,
-    /* The ITERATION is in the key, or turn 2 of Execute would reuse turn 1's
-       row and bill nothing while spending real money. */
-    idempotencyKey: usageKey(
-      input.runId,
-      isExecute ? "station_" + input.station + "_iter_" + iteration : "station_" + input.station,
-    ),
-    projectId: run.project_id as string,
-    runId: input.runId,
-    model: call.model,
-  });
-
-  if (!usage.ok) {
-    return { ok: false, message: t("factoryV2.error.meterFailed", { error: usage.message }) };
   }
 
   /*
@@ -1099,7 +1193,11 @@ export async function runStation(ctx: V2Ctx, input: {
     note and the station still returns.
   */
   let testNote: string[] = [];
-  if (stationId === "plan") {
+  /* #74: the virtual provider derives no matrix — its plan fixture says so in
+     its own text. Two more model calls have no recorded stand-in, and a
+     fabricated requirements matrix would certify nothing. `resolved` is in the
+     guard for TypeScript; on the live path it is always set by here. */
+  if (stationId === "plan" && !isVirtual && resolved) {
     try {
       const reqCall = await callModel({
         modelId: resolved.model.id,
@@ -1539,7 +1637,11 @@ export async function runStation(ctx: V2Ctx, input: {
       closedIds,
       /* Deduplicated against the existing list by text inside applyLoopTurn, so
          a finding that persists across passes does not accumulate. */
-      newOpen: [...newOpen, ...blocking.map((f) => f.message)],
+      /* #74: under the virtual provider the pass-1 defect is PLANTED for
+         Verify's real check to find — feeding it back here would repair it
+         before station 9 and erase the demo's incident. The scenario's own
+         open/closed lists still flow through the same arithmetic. */
+      newOpen: [...newOpen, ...(isVirtual ? [] : blocking.map((f) => f.message))],
       iteration,
       noProgress: Number(run.no_progress_iterations ?? 0),
     });
@@ -1557,7 +1659,13 @@ export async function runStation(ctx: V2Ctx, input: {
       whatever this says, and the stall detector still fires if two passes in a
       row close nothing.
     */
-    const finished = decision.finished && blocking.length === 0;
+    const finished = isVirtual
+      ? /* #74: the fixture's verdict is part of the recorded scenario — pass 1
+           finishes WITH the planted defect in storage so Verify's real check
+           gets to find it. The real narrowing below is exactly what would
+           repair it too early. */
+        decision.finished
+      : decision.finished && blocking.length === 0;
     /*
       `decision.done` is computed INSIDE applyLoopTurn from its own `finished`,
       so narrowing `finished` out here does not reach it. Recomputed rather than
@@ -1623,7 +1731,7 @@ export async function runStation(ctx: V2Ctx, input: {
       ok: true,
       text: noteText,
       usd: call.vendorCostUsd ?? 0,
-      charged: usage.charged,
+      charged,
       files: files.map((f) => f.path),
       done,
       iteration,
@@ -1668,7 +1776,7 @@ export async function runStation(ctx: V2Ctx, input: {
     checked: coverage ? !coverage.blind : undefined,
     uncheckedKinds: coverage?.unchecked ?? undefined,
     usd: call.vendorCostUsd ?? 0,
-    charged: usage.charged,
+    charged,
     /* THE THREE THE TYPE ALWAYS PROMISED. `iteration` is the pass that just
        RAN, not the next one — the client adds one itself and clamps. */
     done: loopDone,

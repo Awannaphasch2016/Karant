@@ -116,8 +116,10 @@ A boundary you can substitute across without editing on this side. The test is
 substitution, never cohesion and never placement — a component can sit in
 exactly the right place and still fail it (ADR-0002).
 _Avoid_: adapter, wrapper — neither word implies substitutability
-_Collision_: in contract briefs, numbered seams (SEAM·1…) name the standing
-constraints an implementation must respect. Bare "seam" means the boundary.
+_Collision_: in contract briefs, numbered seams (SEAM·1…) named the standing
+constraints an implementation must respect. That form is RETIRED (see
+Addressing) — no contract under `changes/` uses it, and bare "seam" means the
+boundary.
 
 **Layer**:
 A stratum in a global ordering of the system: membership is exclusive and
@@ -225,23 +227,77 @@ _Avoid_: interruption, cancellation
 A deadline-bearing objective — "demo Tuesday", "receipts curated by Thursday".
 Not necessarily a task; stored as a **milestone** so it survives the
 conversation (a deadline that dies with a session guards nothing).
-A goal revised in scope while keeping its shape takes a VERSIONED
-identity — G1.1, not G2 — so lineage is visible in the name (sponsor's
-convention, 2026-08-29: "version control knows the shape is the same but
-scope is added or revised"). Substrate realization: milestones do not
-version, so the title carries it ("G1.1 · Demo, prototype-grade") and the
-description names the parent. A new letter means a new shape.
-_Tradition (versioning)_: semantic versioning's minor bump — same
-interface, extended scope.
+Amended 2026-08-30, superseding the 2026-08-29 versioning note (which
+let a version carry its own date): a goal takes the O+KR SHAPE — the
+objective names the ambition; its key results are measurable outcomes,
+each naming the command or check that proves it ("what is true after",
+never "what was done"). VERSIONS SHARE THEIR GOAL'S DEADLINE: G1.N is the
+same goal, same date, scope pushed higher with time already won — the
+sponsor's racing image: ahead in this race, push for the record; never in
+a way that costs the next race (the guard rail: stretch work may not
+damage the next goal's starting condition). A version that misses
+DISSOLVES (see Dissolve); its committed core, once BANKED, keeps its
+DELIVERY PIN. A lineage renders as ONE goal on every surface; a new
+letter means a new shape and a new date.
+_Tradition_: OKR (Grove; Doerr's formula — "I will [Objective] as
+measured by [Key Results]"), committed-vs-aspirational split included.
+_Where we depart_: no review ceremony, no cascading, no grading ritual —
+(the word "cadence" is this glossary's, and means something else — see it) —
+single-owner phase; and the guard rail is ours, absent from OKR practice.
+_Realization_: milestones cannot version — the title carries it; the
+G1.1 milestone's Friday date contradicted this entry for one day and was
+corrected 2026-08-30 in the same change that landed it.
 _Provenance_: narrowed (the ordinary word, restricted to deadline-bearing)
 _Avoid_: task (a goal may span many), deadline (that is the goal's date)
+
+**Banked**:
+A goal (or version) whose work is finished ahead of its date but not yet
+delivered — it leaves the work queue and stays on the Horizon wearing its
+delivery pin, because finished-but-undelivered proves nothing to the
+client ("reviewed is not runs", applied to goals).
+_Provenance_: coined (ordinary word narrowed — winnings secured but not
+yet paid out).
+_Realization_: G1 v1.0, banked 2026-08-29, delivery pin Tue 2026-09-01.
+_Avoid_: done/closed (those mean delivered), finished (ambiguous between
+work and proof)
+
+**Dissolve**:
+What a missed stretch version does at its deadline: it stops being a
+goal; its unfinished key results are SCORED (0.0–1.0, OKR-style) and
+returned to the pool as tasks carrying their scores, for the next goal to
+re-prioritize on merit — never automatic carry-over, never sunk-cost
+inheritance. Dissolution must leave the pool clean: damage is
+disqualified from stretch work before it can be inherited.
+_Tradition_: Scrum's timebox rule — an item that does not meet the
+Definition of Done "returns to the Product Backlog for future
+consideration".
+_Where we depart_: returned items carry their attainment scores; and the
+no-damage guard rail is constitutive, not etiquette.
+_Realization_: the planned Tuesday scoring of G1 v1.1.
+_Avoid_: cancel (implies the work was wrong), rollover (implies automatic
+inheritance)
+
+**Delivery pin**:
+A dated obligation inside a goal lineage: the moment banked scope is
+shown to its audience. Not a goal and never an anchor — it holds only its
+event work, and it survives version bumps unmoved.
+_Provenance_: coined (a pin on the timeline, holding one act).
+_Realization_: Tue 2026-09-01 10:00 BKK — G1 v1.0's demo.
+_Avoid_: deadline (that is the goal's), milestone (the substrate word)
 
 **Slack**:
 Time until a goal's line minus estimated remaining work on its chain,
 blockers included. While slack > buffer, leverage rules and nothing
 interrupts; at slack ≤ buffer the goal's chain becomes the constraint and the
 agent says so in wrap-up terms, with a resumption plan.
-_Provenance_: borrowed (Critical Chain / scheduling — buffer management)
+Amended 2026-08-30: computed CHAIN-AWARE over the goal queue — for goal
+k, time-to-k minus remaining work of goals 1..k sequenced; the anchor is
+the minimum-slack goal. Versions do not touch this arithmetic (same date,
+one lineage); an undated future goal renders as a visible, uncomputed
+ghost — absent and zero stay different facts.
+_Provenance_: borrowed (Critical Chain / scheduling — buffer management;
+the amendment extends the same tradition: buffers over the project chain,
+not per task)
 _Avoid_: margin, headroom
 
 **Velocity factor**:
@@ -341,6 +397,124 @@ not the next prompt belongs to telemetry.
 _Provenance_: borrowed (motor racing/aviation), split applied by Anak
 2026-08-27
 _Avoid_: analytics dashboard (a dashboard conflates the two consumers)
+
+**The Garage**:
+The live-coding cohort session: invited people who already understand
+live-coding basics build alongside the agent, and each person's own workflow is
+**harvested** and built live into a capability they keep. It is a hands-on build
+space, not a lecture — the counterpart to the pit wall (where a race is *run*),
+the garage is where the car is *built and tuned*, together. Named 2026-09-03
+(Anak chose it over *Paddock* / *Build Jam*); it doubles as the public/marketing
+name for the cohort.
+_Provenance_: extended (motor racing — the garage as the team's hands-on build
+bay; sits in the same domain as car/seat/driver/pit-wall)
+_Realization_: milestone C1; `docs/outreach/cohort/` (session plan + marketing)
+_Avoid_: **workshop** (overloaded — a code workspace, and a training seminar);
+naming it a "class" or "course" (it is a build session, not instruction)
+
+**Pit board** (vs **tick**):
+A **human/world-activated** signal that changes what the agent does — fired by a
+person who can see the real world (the crew hold a board up to the driver as the
+car passes), at the moment the world is ready, NOT by a clock. Its pair is the
+**tick**: a clock-activated cadence (the 10/15-min wakeups). A pit board is
+raised by the human ("I'm about to leave — remind me of X") or, higher up the
+ladder, by an external world-signal (a location feed); the agent cannot know its
+moment on its own. Named 2026-09-03 (Anak chose it over *cue* to stay in the
+racing domain and keep the analogy leak low).
+_Provenance_: extended (motor racing — the pit board the crew signals the driver
+with; same domain as car/seat/driver/pit-wall/garage)
+_Realization_: the flag/leave-reminders (rung 0: human says the word → agent
+fires held reminders); rung 1 = a location signal fires it proactively. Gap
+holds the ladder.
+_Avoid_: **flag** (too crowded — flag=boolean/mark and flag=raise-an-issue in
+software); **cue** (borrows the theatre domain — a leak); **tick** is its
+opposite, not a synonym
+
+**Watch** (meta-object):
+A persistent observation of a source that remembers its last-seen **baseline**
+and, on each look, surfaces only the **diff** to its **subscribers**, then
+advances the baseline. State held by a watch is *derived by folding its event
+stream*, never mutated in place. The first formally coined meta-object
+(Anak's naming ruling, 2026-09-04); a candidate DSL primitive.
+_Provenance_: borrowed (etcd/Kubernetes `watch` — an established observation
+from a revision baseline that streams changes to subscribers).
+_Where we depart_: the subscriber/notify half and the baseline-advance are
+explicit parts of the object, and it runs cross-domain (issues, inboxes,
+transcripts, people) rather than over one store's keys.
+_Realization_: the label-transition notifier; the email thread watcher; the
+seat knowledge-state diff; `scripts/poke.mjs` (state = fold(events)).
+_Avoid_: **watcher/observer/tracker** as loose synonyms (this is the canonical
+term); **polling** (a transport mechanism a watch may use, not the object).
+
+**Authorizer** (meta-object):
+The derivation of what a principal may do: effective capability is **computed
+at the point of use** as (the identity's attributes) ∩ (the environment's
+policies) — and **never stored on the principal**. It is the "what it can do"
+half of the what-it-is / what-it-can-do split; storing capability per-user is
+its anti-pattern, because a stored grant cannot auto-adjust when identities or
+policies change. Layers compose restrictively (AND, never OR) under one
+declared policy source.
+_Provenance_: coined here 2026-09-04; **name ruled by Anak the same day**
+("authorizer is good"), so it is canonical rather than a working label.
+_Realization_: RLS is the reference implementation (row visibility derived at
+query time from `auth.uid()` + policies); the 5-role ladder's clearance vs
+assignment (0003).
+_Avoid_: **permission table / per-user role list** (the stored-capability
+anti-pattern); **ACL** (names a storage shape, not the derivation).
+
+**Agenthood** (status):
+The **earned status** by which a meta-object or unit may act as an agent —
+granted by **charter** (declared purpose, capabilities, duties), requiring
+**registration** in a registry to have **standing**, holding **licenses**
+(scoped, expiring, revocable capability grants), bearing **liability** (blast
+radius traced to the charter), and ending in **dissolution** (revocation).
+The personhood test: a thing earns agenthood only if it needs autonomy,
+longevity, or concurrency — otherwise it stays a function. Under one
+sovereign: Anak charters and revokes.
+_Provenance_: borrowed (legal personhood / incorporation — a conceptual object
+granted the status of an acting person by a defined process).
+_Where we depart_: **one sovereign** — no separation of powers and no rights
+against the sovereign; checks are hierarchical conformance to the declared
+source, not co-equal branches.
+_Realization_: the seat-casting registry (the census); MCP connection expiry
+(0054) as a license; the intelligent-unit charter.
+_Avoid_: calling anything that runs an "agent" (agenthood is earned by
+charter, not conferred by execution); **citizenship** (close, but imports
+rights-against-the-state we explicitly do not have).
+
+**Amanuensis** (role, per-act):
+The hand that executes an outward act — email, commit, PR, issue — in a
+principal's name, after the principal's ruling, under credentials that are
+not its own authority. A per-act role, never a standing status: PR #126 was
+Nordize's ruling executed by the hand at Anak's credentials, and nothing
+about that touches the sovereign ladder in **Agenthood**. Instances: every
+agent-sent email under `preferences/agent-sender-identity.md`; every commit
+authored as Anak with the agent trailer; the seat protocol's outward-facing
+clause.
+_Provenance_: borrowed (scribal/legal tradition — Merriam-Webster: "one
+employed to write from dictation or to copy manuscript"; law's *signature by
+amanuensis*: a signature made by another's hand at the signer's direction is
+the signer's own signature). Ratified by Anak 2026-09-05, after an
+independent permutation walk (record in `docs/record/analogy-register.md`).
+_Where we depart_ (two of the tradition's defining traits are inverted, on
+purpose):
+(1) **declared, never invisible** — the legal amanuensis is undetectable by
+design; ours must announce itself in the act. The phantom rule applied to
+the hand.
+(2) **drafting judgment allowed, ruling judgment reserved** — the
+tradition's hand transcribes verbatim; ours composes (wording, structure,
+framing), and only the RULING belongs to the principal at a gate. The
+tradition's word does not carry that craft-vs-ruling split; this entry is
+where it is stated.
+_Avoid_: **"X's amanuensis"** for the principal — "Anak's amanuensis"
+misparses as *serving Anak* even when Anak is the hand; write "amanuensis
+**for** X". And the word does NOT cover work at a non-delegable gate
+(drafting-for-review, presenting a decision): an amanuensis presumes a
+ruling already made, so it names the role only after the gate opens.
+_Note_: the racing-identity vocabulary (seat, driver — load-bearing in the
+roster and commits, not yet entries here) is this term's natural neighbor;
+whether amanuensis sits inside that domain or beside it is unreconciled,
+said here rather than stepped around.
 
 **Glory sweep**:
 The deliberate batch-clearing of side quests from a position of surplus —
@@ -535,6 +709,153 @@ a conversation-catch that became charter text within hours.
 _Avoid_: hardening (wrong threat model), document/record (a record is
 dated history; armor is rule-shaped)
 
+**Plan grammar** *(captured-open — instances exist, nothing built; the
+tug points at #86)*:
+The one composition grammar plans are written in at two tiers — product
+chains (plan_lines + stops) and skill planners (mode(subject) → …, one
+gate) — currently two notations of one unwritten shape. Owed to #86's
+firing; this entry exists so the loop stays open, not to design it early.
+_Realization_: the chain runtime; both skill planners' plan-lines; the
+#86 constraint comment (2026-08-29).
+
+**Karant (identity statement)**:
+Karant is workflow-runtime infrastructure for HITL workflow creation.
+One sentence, held here because register decisions hang from it: the
+founding "software factory" analogy predates this identity, and every
+factory-register word is audited against this line (the line→workflow
+sweep was instance one). Product vocabulary stays owned by
+PHASE-1/FACTORY.md — this entry is the root, not a restatement.
+_Provenance_: the sponsor's own phrasing, 2026-08-29.
+
+**Intelligent unit**:
+Anything that pairs an LLM — the thinking unit — with infrastructure and a
+pattern, treated as a black box behind a contract: a bare prompt, an agent with
+a harness, or an orchestrator running many agents. Two units are
+**interchangeable at a station** when they pass the same admission criteria at
+comparable cost, which is what makes the layer rentable rather than built.
+Two degenerations keep the algebra whole: agents ≤ 1 with a null pattern IS a
+single agent, and a NULL UNIT is a deterministic station — never spend an LLM
+where a script suffices.
+The invariant is four-part, and "expected output" is not enough of it:
+**admission criteria** (LLM units emit distributions, not values, so the
+contract must be machine-checkable) · **handoff** (what context the unit
+consumes and emits — F8, where the second workflow showed no trace of the
+first, is what this clause is made of) · **residency** (does it run where the
+code and the secrets live) · **cost**.
+The strategy it implies is **search-select**: rent and compare rather than
+build, because the intelligence layer is the fastest-moving and most
+capital-intensive one. What makes the comparison possible is a bench, and the
+bench is the owned asset — real targets, the check suites as the oracle,
+`usage_ledger` as the accountant.
+_Provenance_: coined (Anak, 2026-08-30)
+_Realization_: `ai_settings` + `src/lib/ai/catalogue.ts` — per-org model choice
+is this idea one level down, at "model" rather than "model + infra + pattern";
+the plugin landing rail, whose line names stations and never tools
+_Avoid_: agent (names one form), model (names only the thinking unit),
+orchestrator (names one pattern), AI (names nothing)
+
+**Knot**:
+A set of work items each of which is downstream of itself, so no item is the
+weakest link and Theory of Constraints' "elevate the constraint" has no place
+to start. A knot is resolved by cutting, never by ranking.
+_Tradition_: graph theory — a **strongly connected component**. Condensing each
+knot to a single node always yields an acyclic graph, so the ordering was never
+the hard part; choosing the cut inside the knot is.
+_Realization_: the DSL bounds what can be built while building is what reveals
+the DSL's gaps; a merge waits on Changework while Changework waits on the
+evidence that only merges produce.
+_Avoid_: blocker (names one edge), deadlock (implies nothing can proceed — a
+knot is always cuttable), circular dependency (the import-graph sense)
+
+**Bootstrap cut**:
+The move that resolves a knot: run ONE instance crudely — by hand, outside the
+process it is meant to establish — so the evidence the cycle was waiting for
+exists. The crude instance is not debt to be apologised for; it is the cut.
+_Provenance_: coined ("degenerate" is already this register's word — a chain of
+one is the chain's degenerate form)
+_Realization_: the Changework contract, written by hand and applied
+RETROACTIVELY to a merge that had already happened (2026-08-29); the plugin
+landing rail, escaping the five-place workflow registration by running as a
+guest line (2026-08-30)
+_Avoid_: workaround (implies the process was right and got dodged), MVP, spike
+
+**Provenance archaeology**:
+Establishing who introduced a thing, when, and against what pain — from the
+record rather than from memory: commits, `git log -S`, migration headers, issue
+history. Its verdict may contradict the acting party's own account, which is
+the whole reason to run it.
+_Provenance_: coined (archaeology's ordinary sense, narrowed to the
+version-control record)
+_Realization_: the walkable/guest workflow tiers, where it found the agent's
+framing was post-hoc rather than designed; `runStation`'s failing check, where
+it REVERSED a finding the agent had already reported — the check was born green
+on 2026-08-19 and orphaned by a refactor the next day, so the safeguard was
+never missing; the Factory V1 deletion, where it found the only writer of
+`run_gates` and the dormancy date. Attribution method worth keeping: run the
+same suite on the parent branch before blaming the change in hand.
+_Avoid_: blame (git's word, and it names a mechanism not a practice), root
+cause analysis (that asks why a fault happened; this asks who decided, and
+against what)
+
+**Handback**:
+What an intelligent unit returns when it finishes: its result, its evidence,
+and what it could not do. Pairs with **handoff** — a handoff goes SIDEWAYS,
+from one workflow to the next; a handback goes UP, to whoever dispatched the
+unit. Coined because "report" was carrying four jobs at once (a suite's
+output, an agent's return, a published page, an admission record) and the
+middle one had no word.
+_Provenance_: coined 2026-08-31, at the sponsor's observation that the report
+semantic was crowded
+_Realization_: the six subagent returns of 2026-08-31 — each carried a result,
+the commands it ran, and (in three cases) something it refused to do and why.
+_Avoid_: report (reserved for the published human-facing artifact), output
+(a suite's), findings (this glossary's H·n / F·n)
+
+**Push**:
+The sponsor's deliberate elevation of an item above where the ordering placed
+it — taken WITH the ordering's objection on the record rather than erased.
+Subordination is a recommendation, never a law; what makes a push different
+from an override is that the disagreement survives it, so a later reader can
+see both what was advised and what was chosen.
+_Provenance_: coined 2026-08-31 (the racing register's own word — the sponsor
+already pushes for a record inside a fixed race; this is the same act applied
+to a queue)
+_Realization_: #93's structural fix, pushed to now against an ordering that
+placed it after the delivery pin, 2026-08-31.
+_Avoid_: override (erases the objection), escalate (implies someone above),
+expedite
+
+**Gap**:
+Something missing that should exist. Gaps become visible in two ways, and the
+difference decides who can find them: **judged** — noticed by someone with
+product sense registering an absence, often before they can say why; and
+**derived** — falling out of structural analysis, where mapping a thing exposes
+what it lacks. Both belong in ONE list; only the derived kind is delegable,
+which is why the person who supplies judgment cannot be relieved of detection,
+only of ordering.
+_Provenance_: coined (the ordinary word, narrowed to the detection-mode
+distinction — the distinction is the content, not the noun)
+_Realization_: judged, 2026-08-30 — "that arrow doesn't hold any meaning";
+"is this what I want?"; "why does V1 still exist". Derived, same day — no
+registry for workflows executed outside Karant; `thread.ts` still inferring the
+machine from gate rows after 0069 replaced that inference; Factory V2 owning no
+table of its own; `v1-attach` reached by V2 despite its name.
+_Refusals recorded with it_ (the "what earns a term" rule working in the
+negative): **cycle-analysis** — a `_Collision_`, since Knot names the condition
+and Bootstrap cut names the move, and a word for applying two words is
+vocabulary about vocabulary. **vibe coding** — refused as a borrow whose source
+definition (Karpathy, 2025: accept generated code without reading it) is
+contradicted by the observed behaviour it would name; the role itself already
+has Sponsor, deliberately narrow, and is left that way.
+A SECOND AXIS, added 2026-08-31: **recurrence**. A gap captured more than
+once is not a gap being ignored — it is evidence that WHAT WAS CAPTURED IS A
+SYMPTOM rather than the cause. The response to a recurring gap is therefore
+not to close it harder but to ask what it is downstream of. The felt signal
+that this is happening is that the gap NAGS; the detectable fact is that it
+recurs, and the fact is what the file records.
+_Avoid_: finding (this glossary's H·n / F·n — a FILED, numbered nonconformity
+from a walk report; a gap may become one, but most gaps are noticed outside any
+walk), bug, todo, tech debt
 **Radio call**:
 A compressed spoken phrase that triggers a defined computation, answered
 from live instruments: "do we have a free pit stop?" (slack affordability
@@ -850,6 +1171,17 @@ abstraction itself (instances → terms → laws — this file's whole practice)
 _Avoid_: levels (no promotion discipline implied), tech-debt framing (the
 lower rungs are not debt — text is the CORRECT rung for a still-moving
 workflow)
+_Amendment (floor-raising + climb-ratio, ratified 2026-09-08)_: a rung may
+become the FLOOR for new instances of a kind only when the climb to it is
+MACHINERY (a paved road — template, module, platform layer) AND each new
+instance passes a sameness-with-Delta check against the proven class; class
+precedent alone never raises a floor — that is the unearned climb
+institutionalized. Every climb records its ratio (`earned_by`): the
+characteristics in the causal path of the passed checks — ratio decidendi,
+not obiter; each recorded as an evidence requirement ("demonstrate X under
+Y"), never a surface trait, so the profile stays a test rather than a
+costume. An inherited-floor fall-through means the class profile named wrong
+or missing axes, and the casualty feeds back into it.
 
 ## Getting work in
 
@@ -910,7 +1242,8 @@ the condition can occur, so that meeting it later takes detection and no
 judgement. A tripwire stays armed until its condition is met — at which point
 it becomes a record of what was met and when — or until the decision it guarded
 is superseded.
-_Avoid_: set up, schedule, plan for
+
+: set up, schedule, plan for
 
 **Migration trigger**:
 One of the four tripwires on the substrate decision; the conditions live in
@@ -950,6 +1283,23 @@ by the `scenario-test` skill.
 A shared shape across several gaps (e.g. "transitions have no custodian") —
 naming the region is a sharper finding than listing its instances. Same home.
 
+
+**Finest-truthful-grain**:
+A record is written at the finest grain the evidence supports — coarser
+discards truth the evidence already paid for; finer fabricates precision the
+evidence does not hold. Status words obey it the same way: a grade is claimed
+at exactly the level something proved ("passed battery v1, dated", never
+"seatworthy"; "delivered-to-attention", never "acknowledged").
+_Provenance_: coined; ratified for capture by Anak 2026-09-07. The pragmatics
+behind it is Grice — the maxim of Quantity bounded by the maxim of Quality.
+_Realization_: the three AI-draft banners (chosen by a fact about the run,
+never shared); sent / delivered-to-attention / acknowledged; the labeled-
+provenance ruling on P'Top's corpus; process-death vs box-death in the
+heartbeat lifeline; `authenticated:telegram` as a trust grade in
+`docs/record/events.jsonl`.
+_Avoid_: precision (names only the too-fine failure), granularity / detail
+level (neither implies the truth bound)
+
 ## Branches
 
 **Lineage**:
@@ -987,6 +1337,59 @@ two sessions can run at once only on branches that each have one, so a seat is
 what a worktree buys rather than the worktree itself.
 _Avoid_: worktree (that is the git object; the seat is the capacity)
 
+**Lane**:
+The work one seat takes, in order — a chain through the dependency graph,
+assigned to a single worktree and worked start to finish by whoever holds it.
+Lanes are what turn an order into a plan: an **order** says what is next, a set
+of lanes says *how many nexts there are*.
+_Provenance_: narrowed — the word from BPMN swimlanes, the structure from order
+theory's chain decomposition.
+_Tradition_: two, and the entry needs both. From BPMN, a lane is a division of a
+pool whose activities are all performed by one participant — that is where the
+word's "one worker owns this column" reading comes from, and it is the reading
+we keep. From order theory, a *chain* is a totally-ordered subset of a poset,
+and Dilworth's theorem says the minimum number of chains needed to cover a poset
+equals the size of its largest antichain — which is exactly the question "how
+many people can work on this at once", answered as a theorem rather than a
+guess.
+_Where we depart_: a BPMN lane is a STATIC partition of an organization by role,
+drawn once and true until the org changes. A Karant lane is DERIVED from a
+dependency graph at each `sequence` run and may be a different shape every time
+— the same person can be in a different lane next week, and a lane can vanish
+when the edge that created it is cut.
+_Collision_: **Seat** is the capacity — what a worktree buys. A lane is the WORK
+assigned to a seat. Lanes can outnumber seats, and when they do, the surplus
+lanes are simply not started; that is a scheduling fact, not a graph one.
+_Avoid_: swimlane (that is the actor reading, and `/explain-visually` already
+uses it for actor swimlanes in sequence diagrams) · stream (a branch under
+`anak_dev`) · track (used loosely for a theme of work, and it means the opposite
+thing — a track is a subject, a lane is a schedule) · wave, frontier (`frontier`
+is a `/work-graph` mode).
+
+**Width**:
+How many lanes a body of work permits — the largest set of items with no
+dependency edge among them. Width is the ceiling parallelism can reach; it is a
+property of the graph alone and knows nothing about how many people exist.
+_Provenance_: borrowed — order theory, where the width of a partially ordered
+set is the size of its largest antichain.
+_Where we depart_: nowhere in the mathematics. We depart in what we do with it:
+the theory's width is exact, ours is computed over EDGES A HUMAN CONFIRMED, so
+a missing edge inflates width and a spurious one deflates it. A reported width
+is only ever as good as the census beneath it.
+_Note_: **width is not capacity, and conflating them is the whole trap.** Three
+different things bound how much runs at once — width (the graph), seats (the
+worktrees), and shared mutable resources (two lanes editing `scripts/guards/`
+collide without any dependency edge between their work). The third is the one
+with no representation in the graph at all, so it must be checked by hand when
+lanes are cut.
+_Realization_: `/work-graph sequence` station 3 emits the lanes; `npm run
+family`'s `⑂` column reports the seats.
+_Note_: a lane needs a seat only when it must COMMIT independently. Lanes whose
+file sets are disjoint can share one checkout and one commit — measured
+2026-08-31, five agents in the main checkout on `anak_dev_ui`, split by file
+rather than by worktree. Disjointness is the stricter discipline and buys more
+lanes than seats do; it fails the moment two lanes need different histories.
+
 **Fork point**:
 The commit where a branch left its parent. Recoverable exactly only from a
 `lineage:` root commit; otherwise merge-base is shown and marked `~`, because
@@ -1018,7 +1421,13 @@ _Avoid_: rule (bare — collides with acceptance rule), policy, guideline
 **Procedure**:
 A passage made untrue by the next person running it and failing. Kept alive
 by use and deleted when nobody runs it; a skill's mode is one.
-_Avoid_: how-to, runbook, workflow (that word belongs to the factory)
+_Avoid_: how-to, runbook, workflow — but NOT for the reason this entry gave
+until 2026-08-31. It read "that word belongs to the factory", which told the
+reader to avoid the word ADR-0007 made canonical, on the grounds of the
+framing the register audit retires. The avoid stands on a different footing:
+a workflow is a NAMED THING THE RUNTIME EXECUTES, with stations and stops; a
+procedure is prose a person follows. Calling a procedure a workflow claims
+machinery it does not have.
 
 **Working note**:
 A passage made untrue by the branch merging. Lives on the branch's issue or
@@ -1031,6 +1440,26 @@ every session, when invoked by name, when searched, or once by link. A
 passage on a costlier shelf than its type needs is the waste the age test
 exists to find.
 _Avoid_: folder, location, storage
+
+**Mortality rung**:
+Where STATE lives, placed by how it dies: each rung is a storage stratum with
+a known death (a /tmp wipe, a session end, a box loss survived only by a push,
+a managed service), and the placement law — **a datum's rung must outlive
+every promise made about it** (mortality-alignment). The time facet: claims
+themselves carry VALID-TIME distinct from record-time, and expiry TRANSMUTES
+(a nudge becomes an escalation) or erases — an artifact fired outside its
+window is a temporal over-claim.
+_Provenance_: coined 2026-09-06/08 from lived deaths (the heartbeat file wiped
+with /tmp; a standing page's only data inline on a mortal rung; a day of
+commits unpushed on one box). The time facet borrows bitemporality (temporal
+databases: valid time vs record time). The state-axis sibling of the **Age
+test**/**Shelf** writing axis.
+_Realization_: the working ladder: /tmp < session < agent memory dir < local
+git < pushed git / artifact < managed DB under RLS. The meditations.jsonl
+rescue; the events log's trust grades; valid-until on reminders and watches.
+Dated records name this "storage-rung"; they stay as written.
+_Avoid_: storage (Shelf's avoided word — that is the writing axis), durability
+(names only the good end), backup (a copy, not a placement law)
 
 **Override**:
 A deliberate act against an agreed rule, made legal by its record. Four
@@ -1083,7 +1512,12 @@ vocabulary, not a log line: recording a new kind of occurrence widens a closed
 set, which is a decision rather than an append.
 _Provenance_: borrowed (CloudEvents)
 _Realization_: a `run_events` row, `type` a closed ten-value `CHECK`. Merely
-current — events stored elsewhere would still be events.
+current — events stored elsewhere would still be events. Since 2026-09-08
+also the shared cross-channel event log: `docs/record/events.jsonl`, written
+only by `scripts/event.mjs` — every touchpoint adapter's terminal append,
+`{at, channel, actor, kind, payload, trust}`, kinds a closed set widened only
+by decision (this entry's own budget rule, honored). The departure below
+still holds there: no subscriptions — readers fold the log.
 _Avoid_: occurrence, message, log entry
 _Tradition_: **event-driven thinking, conceptually** — a past-tense fact is the
 unit the system is organised around, and what reacts is decoupled from what
@@ -1131,7 +1565,21 @@ start any workflow; none may pass a stop — only a person's answer does that.
 **Touch is an occurrence, not a cadence.** What starts a workflow is the
 *event* — the recorded observation — so contact reaches a cadence only once
 something records it. That is `on event`, not a fourth kind.
-_Avoid_: frequency, schedule (names one cadence, not the axis), on contact
+Amended 2026-08-30 (Anak): **a cadence's SILENCE is a stop by construction.**
+An unbounded question — which model, which tool, which intelligent unit — needs
+no declared stopping rule once it is put on a cadence: the tick either produces
+a signal that starts something, or it produces nothing, and nothing is the
+resting state. This converts a DECISION into a POLICY, and it is why a knot can
+also be cut by time: schedule one bootstrap cut and the evidence the cycle
+waited for exists. Three disciplines, or it degrades: **backoff** (lengthen the
+interval after silent ticks, or an unbounded search becomes an unbounded stream
+of small costs) · **a committed incumbent between ticks** (used as though the
+question were closed — cadence without commitment is recurring indecision) ·
+**cadence only for questions the world keeps moving** (a structural question on
+a cadence is settled ground reopened forever).
+_Avoid_: frequency, schedule (names one cadence, not the axis), on contact,
+champion (this register already spends that word on championship points — say
+incumbent)
 
 **Trigger**:
 The event that set a segment in motion. Every segment has exactly one; a
@@ -1162,6 +1610,27 @@ design needs.
 _Provenance_: borrowed (psychology, instrumental sense)
 _Avoid_: trick, hack, prompt engineering (each frames the lever as manipulation
 rather than as design), nudge
+
+**Inert knowledge**:
+Knowledge held but not active in the mode where it is needed — a principle
+formed in conceptual mode does not fire in execution mode without an explicit
+cross-mode trigger, and the fix is always a MECHANISM in the firing path,
+never restatement of the doctrine.
+_Provenance_: borrowed (Whitehead 1929: "inert ideas — ideas that are merely
+received into the mind without being utilised, or tested, or thrown into fresh
+combinations"); the mode-scoping reading via state-dependent memory (Godden &
+Baddeley 1975) and dual-process framing.
+_Where we depart_: substrate — no fatigue and no arousal; the mode boundary
+here is loaded-context and task framing, so the cross-mode trigger is
+BUILDABLE. That is also the telos: each converted item leaves the class, so
+the concept is a scaffold aiming at its own progressive obsolescence.
+_Realization_: the valid-time check answering the BDMS reminder class; the
+event writer's refusals; the kernel-pull rule (a per-incuriam class) awaiting
+its pull-the-sources mechanism. Origin specimens: LINE-"watched", the /tmp
+standing pages, the same-afternoon ask-stacking.
+_Avoid_: bare "mode-bound" (collides with the graph-sense **Mode**),
+forgetting (it is loaded, not lost), knowing-doing gap (names the gap, not
+the mechanism that closes it)
 
 **Stance**:
 Whether a piece of writing disposes its reader to *read* it or to *act* on it —
@@ -1210,6 +1679,252 @@ unweighed, it is distraction with a better name.
 _Provenance_: borrowed (scheduling)
 _Avoid_: ad hoc, incidental, opportunity, scope creep
 
+## Objects, acts, and instruments
+
+Ratified in one sitting, 2026-09-06 ("mint all"), from candidates each earned
+by a dated instance — the origin wounds are in `docs/record/gaps.jsonl`. Two
+recurring wounds produced all of them: status conferred without being earned,
+and something continuous handled by memory instead of structure.
+
+**Objecthood**:
+The state of being a bounded, identifiable, persisting bearer of a **finite
+named property-set**, each property sitting on a maturity ladder. Reliability
+of any unit — agent or not — is the joint maturity of its properties.
+_Provenance_: borrowed (metaphysics — object as property-bearer)
+_Where we depart_: **no essences, no modal properties.** A Karant object is
+nothing deeper than its matured property bundle. "Objects have properties" is
+empty; "these properties at these rungs" is the theory — the finite set is the
+whole value, and an entry claiming Objecthood without naming its set is
+vacuous.
+_Avoid_: entity, thing, resource (each drops the finite-set discipline)
+
+**Agenthood**:
+Objecthood **plus the earned status of acting** — a strict subset. The status
+is conferred by ratification against the standing ladder, never self-declared.
+_Provenance_: coined (over the borrowed root above)
+_Avoid_: agency (imports intent), autonomy (names a capability, not a status)
+
+**Reify / anthropomorphize**:
+The two acts that confer the two states: to reify is to treat a bounded thing
+as a bearer of properties (→ Objecthood); to anthropomorphize is to attribute
+acting-status (→ Agenthood). Each is disciplined by its state's guard — the
+finite property-set for the first, the earned-standing ladder plus
+creator≠verifier for the second.
+_Provenance_: borrowed (ordinary philosophical usage)
+_Where we depart_: **inverted polarity.** Ordinary usage treats both as
+fallacies; here they are neutral operations that can be done well or badly,
+and the ladder is the line. The fallacy is only the undisciplined form —
+vacuity for the first, unearned agency for the second.
+_Avoid_: personify, hypostatize
+
+**Affordance**:
+What an object offers a specific agent under a specific environment —
+interactability as a property of the object–agent–environment RELATION, never
+of the object alone. The record discipline: write "X affords A to P under E,"
+never "X is accessible/shared/open."
+_Provenance_: borrowed (Gibson 1979, ecological psychology: "The affordances
+of the environment are what it offers the animal… It refers to both the
+environment and the animal in a way that no existing term does. It implies the
+complementarity of the animal and the environment." Objective relational
+facts — Gibson's own insistence against "subjective").
+_Where we depart_: the ENVIRONMENT is an explicit third relatum — org policy,
+platform sandbox, egress proxy — because our failures live there: a Drive
+folder with shared=true afforded nothing to Jo under Wewebplus's
+internal-only Workspace policy (2026-09-08); hc-ping.com reachable from the
+codespace, blocked from the cloud sandbox the same day. Position: the
+OBJECT-SIDE DUAL of **Authorizer** — capability computed at the point of use,
+never stored, on either side of the relation.
+_Realization_: the Drive casualty and its reroutes (`docs/record/
+subscriptions.jsonl` 2026-09-08); channel-viability-per-org; every RLS row
+(visible-to-whom is the relation's output, computed per query).
+_Avoid_: accessible / shared / open as object properties (bits we set, not
+the relation's output); perceived affordance (Norman's — what an agent can
+SEE it affords; a UI concern, not this entry).
+
+**Identity**:
+The what-it-is of a principal — completing **Authorizer**'s declared
+what-it-is / what-it-can-do split, whose second half was minted first. An
+identity exists only through BINDINGS — **declaration** (asserted socially:
+a seat claim, a casting row), **authentication** (exercised cryptographically:
+a login, a signed initData), **attribution** (what a record writes:
+`decided_by`, a commit author) — each at its own trust grade and layer, and a
+claim about "who" is incomplete without naming which binding carries it.
+_Provenance_: borrowed (identity and access management tradition; the
+binding/trust-grade framing follows its credential vocabulary).
+_Where we depart_: **declaration is a first-class binding by design**, not a
+defect awaiting elimination — "declared, never authenticated" (seat-casting)
+is a stated trust grade, honest as long as it is named. The multi-user climb,
+precisely: promote declared identity one rung down the stack so the name the
+DATABASE writes is the name the conversation already knows — today five real
+humans act through one authenticated principal, so attribution records one
+UUID regardless of who acted (the layers do not join; linking them is
+post-hoc correlation, not attribution).
+_Realization_: the Layer-4 flows — signup → `auth.users` (authentication);
+seat claim → `docs/record/seat-identity.jsonl` hash chain (declaration,
+tamper-evident); act → `auth.uid()`/`decided_by`/commit author (attribution,
+single-principal today); Telegram `chat_id` bindings (`authenticated:telegram`
+— a RENTED binding, see **Capability rent**); the `trust` field every event
+in `docs/record/events.jsonl` carries.
+_Avoid_: user (names an authenticated account only), account (one binding,
+not the identity), "the same person" without naming the binding — and NOT the
+equivalence sense of the word ("A is identical to B"), which stays avoided
+per **Seatworthiness**; this entry is who-a-principal-is, never
+sameness-proven.
+
+**Capability rent**:
+Acquiring a capability by riding an ecosystem that already possesses it,
+paying in dependence rather than construction — every capability has a
+friction price per ecosystem, and the implementation decision is a price
+comparison, not a build plan. Two disciplines make rent safe: OWN THE MAPPING
+(the join between the landlord's identifiers and ours lives in our store, so
+the landlord is swappable), and LABEL THE TRUST GRADE (a rented binding is
+`authenticated:telegram`, never bare "authenticated").
+_Provenance_: borrowed (Coase 1937 — the make-or-buy boundary priced by
+transaction cost; the rent metaphor coined here for its honest connotations:
+rented capability can be repriced or evicted).
+_Where we depart_: the market is platform ecosystems and payment is
+dependence — the failure mode is per-LANDLORD (API change, policy, ban),
+which stacks on the per-ORG failures **Affordance** names. Relation to
+**Capability** (the business entry): that names WHAT must be done; rent
+prices WHERE its implementation lives. Relation to the maturity ladder's
+floor-raising: rent is inheriting an external landlord's paved floor — class
+evidence someone else collected, which is exactly why the trust label is owed.
+_Realization_: Telegram-first (chat_id binding + file intake riding personal
+phones past org Workspace policy — proven by Jo's channel-live, 2026-09-08);
+LINE/LIFF as the swappable landlord for the same primitives; healthchecks.io
+as the rented dead-man switch.
+_Avoid_: free (rent is paid in dependence), integration (plumbing, not
+economics), buy-vs-build (rent is the third thing — revocable, repriceable).
+
+**Two-axes**:
+Standing (how far trust has been earned: ad-hoc call → chartered task force →
+standing unit → department) and implementation form (workflow → skill → DSL →
+charter) are orthogonal axes of the same unit. Promotion talk must name its
+axis; a claim naming neither is ambiguous by construction.
+_Provenance_: coined
+_Realization_: the standing axis is `docs/record/maturity-ladders.md`; clan is
+parked outside it by ruling (2026-09-06).
+
+**Corner / straight**:
+Two pacing modes under full power: corner spends the effort on precision,
+straight spends it on distance covered. A pacing instruction names which; "go
+fast" alone is not an instruction.
+_Provenance_: borrowed (racing craft)
+_Avoid_: careful vs fast (precision is not slowness)
+
+**Frame / viewpoint**:
+A frame is the constitutive question an analysis is — singular, upstream, and
+when wrong it fails systematically. A viewpoint is one angle within a frame —
+plural, additive, may stay quiet, and fails locally.
+frame:viewpoint :: corner:straight :: strategic:tactical.
+_Provenance_: borrowed (frame semantics / framing theory, loosely)
+_Avoid_: lens (used both ways; say which), perspective
+
+**Wind-tunnel kernel**:
+Verification validates what its model models, and nothing outside it — every
+harness has this ceiling, and an honest report names it. The metacognition
+verifier is the response: adversarial checking lifted one level, at framings
+rather than instances, grounded in a concrete instance and fired by triggers
+rather than run continuously.
+_Provenance_: coined (the tunnel metaphor borrowed from aerodynamics practice)
+_Realization_: the "known holes" section a battery or suite carries, e.g.
+`docs/record/seatworthiness-battery-v1.md`.
+
+**Tool-discovery-rung-condition**:
+No unit climbs to the implementation rung without first realizing what its
+tools can do — preflight is a **gate** before synthesis, never a parallel
+lens. Implementation cannot be acquired without realization of tool
+capabilities.
+_Provenance_: coined (stated by Anak, 2026-09-06)
+
+**Channel-watch**:
+A watched channel is one carrying a standing commitment **paired with a named
+catalogue of reasons-to-act** (message arrived; aged unanswered past N; a
+commitment comes due; silence past the thread's rhythm). No catalogue → no
+watcher, whatever the plumbing does. Scope: our side of every conversation,
+never a person. A watcher's output is attention, never an outbound message.
+_Provenance_: borrowed (ECA — event-condition-action rules, active-database
+tradition: "on event E, if condition C, do action A")
+_Where we depart_: the acting arm is gated — A fires only through the per-send
+gate when it is outbound.
+_Realization_: push (Telegram, seats) and pull (email on a cadence) are
+interchangeable transports; each must report its own granularity. Mechanism
+bounds what a watcher may claim, never what a watcher is.
+_Avoid_: monitoring (implies surveillance of persons), polling (names a
+transport, not the commitment)
+_Amendment (watch-state rungs, ratified 2026-09-08)_: watch claims sit on a
+ladder — unwatched → catalogued (reasons named, no perceiving arm) → watched
+(a live arm at stated granularity) → attested (the watching itself proven by
+canary or kill-test) — and a claim above its proven rung is the over-claiming-
+word failure ("watched" for a catalogued channel is the founding instance).
+This is **Finest-truthful-grain** applied to watch claims.
+
+**Seatworthiness**:
+Fitness of a seat to be substituted for the reference seat, established by a
+conformance battery: a pass means "no test we ran distinguishes them," dated
+to the battery version — never identity. The observation set is open and
+**grows by casualty**: every recorded death feeds the battery.
+_Provenance_: borrowed (seaworthiness — certified fit to leave harbor; the
+test-passage notion from Liskov substitutability / conformance suites /
+bisimulation)
+_Where we depart_: those traditions certify against a closed specification;
+ours is open and grows from the lifeline ledger.
+_Realization_: `docs/record/seatworthiness-battery-v1.md`.
+_Avoid_: sameness, identity, equivalence-proven
+
+**Constrained-vocabulary bot**:
+An autonomous responder whose generation is bounded by the client's own
+sanctioned word-set — their templates, approved wording — as its constitution:
+classify → select → fill → send, no per-message human. It cannot hallucinate
+a promise the business never approved. Evolution widens the vocabulary
+wholesale (a person approves new templates offline); it never frees
+generation retail.
+_Provenance_: coined (first instance: Golden Onnut, Nordize/karant#141)
+_Avoid_: chatbot (says nothing about the bound), template bot (hides the
+autonomy)
+
+**Prototype-oracle-production arc**:
+The delivery arc for external systems: a prologue, two acts, and a hinge.
+Act 0 (the twin run): we implement and RUN the prototype ourselves first —
+our substrate, our clock — so the build→run→works loop closes in-house at
+machine speed before any user enters the critical path. Weak form: their
+code with mocks at every credentialed edge (fast, free, but mocked edges are
+where fragility lives). Strong form: a true end-to-end run on OUR OWN
+credentials from the test stable, so the user's first run proves only their
+configuration, never the system. Act 0 shrinks the user's run from
+verification to confirmation; it never retires it — the tunnel validates
+what the tunnel models. Act 1: the simple prototype optimized for
+time-to-wow — works right away, fragilities tolerated, earns standing. The hinge: the prototype's capabilities are
+CAPTURED in a form that survives re-implementation (line spec, typed
+decisions, fixtures, walks) — at which point the prototype becomes the
+ORACLE, and preserved capability is the SIGNAL that optimization may begin.
+Act 2: optimize toward scalable/portable production, swapping bindings freely,
+each swap judged against the oracle, landing on seatworthy substrate.
+_Provenance_: coined (Anak, 2026-09-07); ratified same day
+_Tradition_: make-it-work/make-it-right/make-it-fast; the strangler-fig
+migration; the refactor rule (no shape change without an oracle)
+_Where we depart_: the middle step is not "clean it up" but "capture it
+testably" — and the capture must be canaried against the prototype itself
+before it may judge a rewrite (the wind-tunnel limit: a capability the map
+missed is a capability the optimization silently drops)
+_Realization_: Andres's speed_to_lead — Act 1 is his running system; the
+hinge is docs/record/speed-to-lead-mapping-2026-0907.md
+_Avoid_: MVP-then-rewrite (hides the hinge), refactor (code-scale only)
+
+**Execution-spec**:
+A capability — an abstract action-taker, of which MCP tools, CLIs, local
+functions and services are all one category — bound to its currently-champion
+implementation **plus the trial record that justified the binding**.
+Capabilities may overlap for reads; writes route through exactly one binding
+per capability.
+_Provenance_: borrowed (ports and adapters / hexagonal architecture: the
+capability is the port, the implementation the adapter)
+_Where we depart_: **the binding carries its evidence** — an execution-spec
+without its trial record is a preference, not a spec. The protocol-adoption
+map (who speaks MCP, A2A, …) is the extrapolation layer: capability sits above
+what protocols have captured, and the gap predicts where a tool jumps next.
+_Avoid_: tool choice, stack (both hide the swappability and the evidence)
+
 ## Briefs and pages
 
 **Split-surface**:
@@ -1234,27 +1949,94 @@ context.
 How things get short, objectable names in briefs and discussion. The point of
 an ID is that "S2·A4 differs" replaces a paragraph of pointing.
 
-**Stable IDs** (fixed for a whole build):
-`R*n*` — the Work Graph OS requirements (R1–R7). ·
-`SEAM·*n*` — a numbered standing constraint in a contract. ·
-`S*n*` — a slice; `S*n*·A*m*` — acceptance criterion *m* of slice *n*. ·
+**This section is a decoder, not a licence.** Ruled by the sponsor on
+2026-08-13 answering #61: declare every family so existing records stay
+readable, then **stop minting**. New prose writes the words — "amendment 4",
+"slice 2", "the third finding" — and a family not listed here is not to be
+invented. The list below is a re-run census, 2026-08-31, not #61's: families
+that died in between are recorded as **retired** rather than dropped, because
+the records that used them are still on disk and still have to decode.
+
+**A page-scoped ID never enters a durable record** — an issue body, a ledger
+row, a committed doc, a skill file. There it is unresolvable by construction,
+because the next brief reuses the number. (Landed from #61. The live instance
+it names: `E2` in `.claude/skills/before-after/SKILL.md` is offered as "the
+instance" and resolves to nothing in this repo.)
+
+**Stable IDs** (fixed for a whole build; safe in a durable record):
 `#N` — a tracker issue, the only IDs Nordize shares without context. ·
-`ADR-000N` — a decision record in `docs/adr/`.
+`ADR-000N` — a decision record in `docs/adr/`. ·
+`G*n*` and `G*n*.*m*` — a goal and its version, `G1` · `G1.1` · `G2` (see
+Goal, Version). ·
+`A*n*` — an amendment to the label standard, A1–A4 in
+`docs/agents/issue-labels.md`; written "amendment A4" in prose, never bare. ·
+`HANDLE` and `HANDLE-*n*` — a report handle and one item on that report:
+`FT-1` · `MB` · `WG`. Minted per `preferences/report-handles.md`, registered
+in `docs/record/report-handles.md`, never reused. **This is the one family
+still open for minting**, and it is the exception because it is registered at
+the moment it is coined — global uniqueness is checkable rather than hoped
+for, which is the property every family below lacked. ·
+`d*n*` — one delta in a delta set, scoped to its folder under
+`docs/record/deltas/<set>/` (`d1-runtime`). ·
+`S*n*` — a slice, and `S*n*·A*m*` — acceptance criterion *m* of slice *n*.
+Collides with the sprints; see below.
 
 **Page-scoped IDs** (meaningful only on the brief that defines them, freely
-reused by the next one):
-`Q*n*` — a grill-round question. ·
-`D*n*` — a dump item in a test run. ·
-`C*n*` — a checkpoint on an alignment page.
+reused by the next one — and therefore never written into anything durable):
+`Q*n*` — a grill-round question (`/grilling`, `/quizz`).
 
 **Stop *n* / gate *n***:
 Positions in a carving. Stop = any human pause; gate = the acceptance
 checkpoint (see The acceptance loop) — numbered together, so a criteria
-exchange can be stop 1 without being a gate.
+exchange can be stop 1 without being a gate. Collides with the Factory's
+gates; see below.
 
-**Collision to say out loud**: bare A/B/C names PALAD units in the ledger,
-while C also names a carving option — write "unit C" or "carving C" when both
-are in play.
+**Retired** — no longer minted. Listed so the records that used them stay
+readable; the ledger meant is `.claude/skills/palad/LEDGER.md`.
+`R*n*` — the Work Graph OS requirements R1–R7. The document they indexed is
+gone: R1 and R3–R7 appear nowhere, and `R2` now reads as Cloudflare R2 in
+every occurrence in `docs/`. ·
+`SEAM·*n*` — a numbered standing constraint in a contract. No contract under
+`changes/` uses it; bare "seam" is the live word (see Seam). ·
+`C*n*` — a checkpoint on an alignment page. Declared, never instanced. ·
+`D*n*` — a dump item in a test run. Ledger rows of 2026-08-09 only. ·
+`W*n*` — a confirm-screen write batch. One ledger row, 2026-08-12; the five
+issue footers that carried W6–W8 were cleaned under #61. ·
+`N*n*` — an open item at a gate · `E*n*` — an evolve decision · `I*n*` — an
+intake proposal item. Ledger rows only, 2026-08-09 to 2026-08-13. `I*n*` and
+`D*n*` were the same role under two letters, which is part of why both go. ·
+`G*n*` in the scenario-test sense — a harvested gap. The letter is the goal's
+now; a scenario-test finding takes a report handle.
+
+**Collisions to say out loud.** Each names which sense wins the bare code and
+what the other sense writes instead.
+
+- **`A`** — three live senses. `A*m*` bare is an acceptance criterion and only
+  ever after a slice (`S2·A5`); an amendment is "amendment A4"; a PALAD unit
+  is "unit A". The noun is not optional in the second and third.
+- **`C`** — a PALAD unit ("unit C") or a carving ("carving C"); write the
+  noun, never the bare letter. `C4` in a diagram context is the architecture
+  model and not an index at all.
+- **`G`** — the goal wins the letter outright. It is the sense that reaches
+  the tracker, the lens instruments and this glossary; the scenario-test sense
+  is retired above.
+- **`gate *n*`** — one live sense and one in the record. Live: the acceptance
+  checkpoint in a carving. In the record: gates 1–8 of Factory V1, the
+  eight-gate document machine cut on 2026-08-30 — `docs/spec/FACTORY.md`,
+  `docs/spec/SPRINTS.md` and `docs/spec/RUNNER.md` still say "gate 3", "gate
+  5", "gate 7" in that sense and are dated records that stay as written.
+  Outside those three files, "gate *n*" is the carving sense.
+- **`S`** — slice versus sprint, and this is the one collision declaration
+  does not settle. `S0`–`S10` are the eleven sprints, named in `CLAUDE.md`'s
+  first table and throughout `docs/spec/SPRINTS.md`; `S1`–`S4` are the chain
+  merge's slices. Both are live, and both are read aloud as "S two".
+  **Proposed, awaiting the sponsor's word:** the sprints keep the bare code —
+  they are older, wider, and sit next to identifiers, so moving them would
+  touch `CLAUDE.md`'s first table and a 4,600-line spec — and a slice is
+  written "slice 2", or qualified by its change (`chain-merge S2`) where a
+  code is genuinely wanted. `S*n*·A*m*` stays unambiguous either way, because
+  a sprint has no `·A` form. Until that word is given, both senses are in use
+  and a bare `S2` must be qualified by whoever writes it.
 
 ## The acceptance loop
 

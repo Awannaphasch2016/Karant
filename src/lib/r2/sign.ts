@@ -93,13 +93,13 @@ export function r2Config(): R2Config {
   const accountId = process.env.R2_ACCOUNT_ID?.trim();
   const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
-  const bucket = process.env.R2_BUCKET_NAME?.trim();
+  const bucket = process.env.R2_BUCKET_DOCUMENTS?.trim();
 
   const missing = [
     ["R2_ACCOUNT_ID", accountId],
     ["R2_ACCESS_KEY_ID", accessKeyId],
     ["R2_SECRET_ACCESS_KEY", secretAccessKey],
-    ["R2_BUCKET_NAME", bucket],
+    ["R2_BUCKET_DOCUMENTS", bucket],
   ]
     .filter(([, v]) => !v)
     .map(([k]) => k);

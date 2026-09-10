@@ -25,6 +25,7 @@ const t = (min: number) => new Date(Date.parse(T0) + min * 60_000).toISOString()
 
 const run = (over: Partial<ThreadRows["run"]> = {}): ThreadRows["run"] => ({
   id: "22222222-2222-2222-2222-222222222222",
+  engine: "v2",
   workflow_row: "feature_development",
   prompt: "Build an upload page for survey photos, with EXIF stripped.",
   status: "running",
@@ -176,9 +177,18 @@ check("budget.warning is a status turn with its message",
   budget.some((x) => x.kind === "status" && x.type === "budget.warning" && x.detail === "80% of budget"));
 
 console.log("\nThe documents machine\n");
-const docs = buildThread({ ...live, gates: [{ stage: 1, opened_at: t(1) }] });
-check("a run with a run_gates row is the documents machine and gets only the brief here",
-  threadMeta({ ...live, gates: [{ stage: 1, opened_at: t(1) }] }).machine === "documents" && docs.length === 1);
+/*
+  Rewritten 2026-08-30. This block used to assert the machine was decided by
+  the PRESENCE OF GATE ROWS — the inference migration 0069 replaced with
+  `runs.engine`, and which thread.ts carried for ten days after the rest of the
+  product had moved on. The second check is the one that matters: it holds the
+  door shut by proving a gated run is STILL software when the column says so.
+*/
+const asFactory = { ...live, run: run({ engine: "factory" }), gates: [{ stage: 1, opened_at: t(1) }] };
+check("runs.engine === 'factory' is the documents machine, and gets only the brief here",
+  threadMeta(asFactory).machine === "documents" && buildThread(asFactory).length === 1);
+check("gate rows DO NOT decide the machine any more — engine 'v2' with gates is still software",
+  threadMeta({ ...live, gates: [{ stage: 1, opened_at: t(1) }] }).machine === "software");
 
 console.log("\nSmall things\n");
 check("firstSentence strips a heading and stops at the first full stop",

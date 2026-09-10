@@ -1,0 +1,534 @@
+<div class="page">
+
+<header>
+  <p class="eyebrow">Report <strong>CO</strong> · 2026-08-31 · answering three critiques, one of them about how I think</p>
+  <h1>Local search, and what it kept me from seeing</h1>
+  <p class="lede">You made three criticisms and asked whether each had a point. <strong>All three do</strong>, and the third one — that I search near problems already solved instead of asking what kind of problem I am looking at — <em>explains the other two</em>. So it goes first, with the evidence, because the rest reads differently once it is on the table.</p>
+
+  <div class="verdict">
+    <p class="vh">The verdicts, up front</p>
+    <p><strong>On my thinking</strong> — you are right, and I can count it. Five different problems today, four mechanisms, all one family. That is not a style; that is a small toolkit applied to everything.</p>
+    <p><strong>On concurrency</strong> — right about the class, and I owe you a correction: the defect I described was <em>not</em> the concurrency problem. A real one happened twice today, to two of my own agents, and I reported both as incidents without naming what they were.</p>
+    <p><strong>On conflict resolution</strong> — right, and my answer was narrow. You handed me a superset and I answered inside one of its members.</p>
+    <p><strong>On the CEO level</strong> — right, and the missing thing is concepts rather than plumbing. Your instinct to build the reply path <em>into</em> Karant is the strongest dogfood available, with one caution about sequencing.</p>
+    <p>Two further items arrived while this was being written: <span class="mono">CO-6</span> is the audit you asked for of work you have never been shown — <strong>it found a three-week-old escalation I had buried in a clause</strong> — and <span class="mono">CO-7</span> places the maturity ladders where you said they belong.</p>
+    <p>Items are <span class="mono">CO-1</span> … <span class="mono">CO-7</span>. Anything unanswered takes its marked choice.</p>
+  </div>
+</header>
+
+<section>
+  <h3 class="eyebrow">The marks used on this page — the same five as FT, HK and HR</h3>
+  <div class="legendbox">
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge the mark grammar">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 128" role="img" aria-label="Five marks. A dark outlined box means what a thing asserts about itself. A green box means what is actually true, checked by running something. A vermilion box with a slash means the gap where the two disagree. An ochre dashed box means never observed or not yet built. A dark filled pill means the choice taken if you say nothing.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <rect x="16" y="26" width="130" height="34" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="81" y="48" font-size="12.5" text-anchor="middle" fill="var(--ink)">asserted</text>
+            <text x="81" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">what a thing says</text>
+            <text x="81" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">about itself</text>
+            <rect x="186" y="26" width="130" height="34" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="251" y="48" font-size="12.5" text-anchor="middle" fill="var(--sound)">true</text>
+            <text x="251" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">checked by running</text>
+            <text x="251" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">something</text>
+            <rect x="356" y="26" width="130" height="34" rx="3" fill="var(--mark-soft)" stroke="var(--mark)" stroke-width="1.6"/>
+            <line x1="356" y1="60" x2="486" y2="26" stroke="var(--mark)" stroke-width="1.4"/>
+            <text x="421" y="48" font-size="12.5" text-anchor="middle" fill="var(--mark)">the gap</text>
+            <text x="421" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">where the two</text>
+            <text x="421" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">disagree — the defect</text>
+            <rect x="526" y="26" width="130" height="34" rx="3" fill="var(--unknown-soft)" stroke="var(--unknown)" stroke-width="1.6" stroke-dasharray="6 4"/>
+            <text x="591" y="48" font-size="12.5" text-anchor="middle" fill="var(--unknown)">not built</text>
+            <text x="591" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">or never observed —</text>
+            <text x="591" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">not the same as fine</text>
+            <rect x="696" y="26" width="130" height="34" rx="3" fill="var(--ink)"/>
+            <text x="761" y="48" font-size="12.5" text-anchor="middle" fill="var(--card)">recommended</text>
+            <text x="761" y="80" font-size="11" text-anchor="middle" fill="var(--muted)">the choice taken</text>
+            <text x="761" y="95" font-size="11" text-anchor="middle" fill="var(--muted)">if you say nothing</text>
+          </g>
+        </svg>
+        <figcaption>Unchanged across all four reports in this series, so the grammar is learned once.</figcaption>
+      </figure>
+    </div>
+    <p class="algebra-note">This page's visual algebra — every mark must balance against this map; a mark that does not is a defect, and reporting it against the map is the right response.</p>
+  </div>
+</section>
+
+<!-- ══════════════ CO-1 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">CO-1</dd>
+      <dt>Kind</dt><dd>Your critique of how I reason</dd>
+      <dt>Verdict</dt><dd><strong>You are right</strong>, and it is countable</dd>
+      <dt>Fix</dt><dd>Proposed, with its own failure mode named</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>CO-1 · The bias, counted</h2>
+
+    <h3>What you said, in my words</h3>
+    <p>That I look for solutions in the region <em>near a problem I have already solved</em> — matching on surface resemblance and reaching for the mechanism that worked last time — and that the move I do not make is <strong>re-typing the problem</strong>: asking what class it belongs to, and which body of knowledge has already studied that class. Structural, architectural, pattern-level, domain-shifting inference. You said you did not know how to fix it. Neither did I until I counted.</p>
+
+    <h3>The evidence, because "it smells" deserves a measurement</h3>
+    <p>Five distinct problems today. Four mechanisms. <strong>All from one family.</strong></p>
+    <dl class="objects">
+      <dt>an unknown package shape</dt><dd>→ <em>record it</em>, then <em>make it complain</em></dd>
+      <dt>a tool that lost two records</dt><dd>→ <em>make it refuse</em> (a guard), and <em>canary it</em></dd>
+      <dt>a guard that punished the right behaviour</dt><dd>→ <em>canary it both ways</em></dd>
+      <dt>agents that might disagree</dt><dd>→ <em>declare the kind</em> (classify)</dd>
+      <dt>a harness that might not survive</dt><dd>→ <em>write it down</em> (a record)</dd>
+    </dl>
+    <p><strong>Record it · guard it · canary it · declare it.</strong> Four moves, and they are the four moves this project rewarded me for last week. Each one felt like understanding because it arrived with confidence attached — the confidence of having worked before, which is not the same as fitting.</p>
+
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge figure: local search versus re-typing the problem">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 300" role="img" aria-label="Two paths from a new problem. The upper path, drawn vermilion and labelled what I do, goes directly to the nearest previously solved problem and copies its mechanism, arriving at an answer that carries borrowed confidence. The lower path, drawn green and labelled the move not made, goes first to a question asking what class of problem this is, then to a field that has studied that class, then to that field's mechanisms, and only then to an answer — which may be the same answer, now for a reason.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <rect x="14" y="118" width="118" height="52" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="73" y="140" font-size="11.5" text-anchor="middle" fill="var(--ink)">a new</text>
+            <text x="73" y="156" font-size="11.5" text-anchor="middle" fill="var(--ink)">problem</text>
+
+            <path d="M132 132 L 168 132 L 168 62 L 206 62" fill="none" stroke="var(--mark)" stroke-width="1.8"/>
+            <path d="M198 56 l 10 6 l -10 6 z" fill="var(--mark)"/>
+            <text x="176" y="46" font-size="10" fill="var(--mark)">what I do</text>
+            <rect x="206" y="38" width="210" height="48" rx="3" fill="var(--mark-soft)" stroke="var(--mark)" stroke-width="1.6"/>
+            <line x1="206" y1="86" x2="416" y2="38" stroke="var(--mark)" stroke-width="1.1"/>
+            <text x="311" y="58" font-size="11" text-anchor="middle" fill="var(--mark)">the nearest problem</text>
+            <text x="311" y="74" font-size="11" text-anchor="middle" fill="var(--mark)">I already solved</text>
+            <line x1="416" y1="62" x2="470" y2="62" stroke="var(--mark)" stroke-width="1.8"/>
+            <path d="M462 56 l 10 6 l -10 6 z" fill="var(--mark)"/>
+            <rect x="472" y="38" width="196" height="48" rx="3" fill="var(--mark-soft)" stroke="var(--mark)" stroke-width="1.6"/>
+            <text x="570" y="58" font-size="11" text-anchor="middle" fill="var(--mark)">copy its mechanism</text>
+            <text x="570" y="74" font-size="10" text-anchor="middle" fill="var(--muted)">record · guard · canary · declare</text>
+            <line x1="668" y1="62" x2="716" y2="62" stroke="var(--mark)" stroke-width="1.8"/>
+            <path d="M708 56 l 10 6 l -10 6 z" fill="var(--mark)"/>
+            <rect x="718" y="38" width="166" height="48" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="801" y="58" font-size="11" text-anchor="middle" fill="var(--ink)">an answer, carrying</text>
+            <text x="801" y="74" font-size="11" text-anchor="middle" fill="var(--ink)">borrowed confidence</text>
+
+            <path d="M132 156 L 168 156 L 168 226 L 206 226" fill="none" stroke="var(--sound)" stroke-width="1.8"/>
+            <path d="M198 220 l 10 6 l -10 6 z" fill="var(--sound)"/>
+            <text x="176" y="252" font-size="10" fill="var(--sound)">the move not made</text>
+            <rect x="206" y="202" width="210" height="48" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="311" y="222" font-size="11" text-anchor="middle" fill="var(--sound)">what CLASS of problem</text>
+            <text x="311" y="238" font-size="11" text-anchor="middle" fill="var(--sound)">is this, in the abstract?</text>
+            <line x1="416" y1="226" x2="470" y2="226" stroke="var(--sound)" stroke-width="1.8"/>
+            <path d="M462 220 l 10 6 l -10 6 z" fill="var(--sound)"/>
+            <rect x="472" y="202" width="196" height="48" rx="3" fill="var(--sound-soft)" stroke="var(--sound)" stroke-width="1.6"/>
+            <text x="570" y="222" font-size="11" text-anchor="middle" fill="var(--sound)">which FIELD has</text>
+            <text x="570" y="238" font-size="11" text-anchor="middle" fill="var(--sound)">already studied it?</text>
+            <line x1="668" y1="226" x2="716" y2="226" stroke="var(--sound)" stroke-width="1.8"/>
+            <path d="M708 220 l 10 6 l -10 6 z" fill="var(--sound)"/>
+            <rect x="718" y="202" width="166" height="48" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+            <text x="801" y="222" font-size="11" text-anchor="middle" fill="var(--ink)">possibly the same</text>
+            <text x="801" y="238" font-size="11" text-anchor="middle" fill="var(--ink)">answer — for a reason</text>
+
+            <text x="14" y="288" font-size="11" fill="var(--muted)">The two paths often end in the same place. The difference is that only one of them could have ended somewhere else.</text>
+          </g>
+        </svg>
+        <figcaption>Both routes can produce the same proposal; only the lower one was ever capable of producing a different one, which is why the upper one feels like thinking while ruling out most of the answer space.</figcaption>
+      </figure>
+    </div>
+
+    <h3>Why it happens, as far as I can see it</h3>
+    <p>A recently-solved problem is the cheapest thing to retrieve, and its solution arrives pre-validated — it worked, so it feels justified. Re-typing the problem costs a step that produces no answer, and the reward for taking it is invisible: it is the alternatives you can now see, not the answer you get. So the shortcut is not laziness; it is <em>the cheaper path returning something that passes inspection</em>.</p>
+
+    <div class="worry"><b>The part that is genuinely mine to own.</b> I built an analogy register this morning — fifteen live domains, measured. It registers domains for <strong>vocabulary</strong>. Not once today did I use it to ask which domain a <em>problem</em> belonged to. That is the third time in one day I have known a rule and not reached for the tool that enforces it, and it is now the most-repeated finding in the ledger.</div>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">a problem-typing step, with a repetition tripwire <span class="pill">recommended</span></div>
+        <div class="cw">Before proposing any mechanism, state the class of problem in the abstract and name a field that has studied it — then propose. The tripwire is what makes it real rather than ritual: <strong>if the mechanism I reach for is one I already used this session, that is evidence of local search, and it must be justified against at least one alternative from a named field.</strong> Cheap, and it fires exactly on the pattern you spotted.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">extend the analogy register to problems</div>
+        <div class="cw">The register maps domains to vocabulary; add a second axis mapping problem-classes to the fields that own them, so the question has a place to be answered from. More durable, more work, and it risks becoming a lookup table nobody consults.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">an adversary whose only job is to re-type the problem</div>
+        <div class="cw">A separate worker that never proposes a solution and only answers "what kind of problem is this, and who studies it". Structurally guarantees the move gets made, because it cannot be skipped by the one who benefits from skipping it — and it costs a whole extra worker per problem.</div>
+      </div>
+    </div>
+
+    <div class="worry"><b>The failure mode of the fix, stated so you can hold me to it.</b> Naming a field can become decoration — a paragraph of "this is a concurrency problem" attached to the same answer I was going to give anyway. The guard: <strong>the field must supply a specific mechanism that changes the proposal, or the naming gets deleted rather than kept.</strong> A named domain that changed nothing is worse than no domain, because it looks like the work was done.</div>
+  </div>
+</section>
+
+<!-- ══════════════ CO-2 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">CO-2</dd>
+      <dt>Kind</dt><dd>Right about the class; I owe a correction</dd>
+      <dt>Observed</dt><dd>Twice today, to my own agents</dd>
+      <dt>Cost</dt><dd>The fix is one line per Change</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>CO-2 · The race I reported twice and never named</h2>
+
+    <h3>The correction first</h3>
+    <p><strong>The defect in HK-3 is not a concurrency problem.</strong> It is contract drift between two systems that never touch each other: a document says a field exists, a program expects it, and the thing sending it never agreed to either. Locking has nothing to bite on there.</p>
+    <p><strong>But the class you are pointing at is real, it happened twice today, and I described both as incidents rather than as instances of anything.</strong> One worker reported that the branch it was building on <em>moved underneath it mid-operation</em>. Another reported that <em>two commits appeared that were not there when it started</em>, and that one of them had swallowed two of its own files. Both re-ran and recovered. Neither event was named as what it is: <strong>a read, then a write by someone else, then a conclusion drawn from the stale read.</strong></p>
+
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge figure: the read-write race between two agents">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 300" role="img" aria-label="Two agent lifelines running down the page over shared files. Agent one reads the shared state, then agent two writes to it, then agent one draws a conclusion from what it read — the conclusion is drawn vermilion because it is now stale. A box below shows that their write sets were disjoint, which is what the isolation rule guaranteed, and that the read set overlapped, which nothing checked.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <text x="120" y="30" font-size="12" font-weight="600" text-anchor="middle" fill="var(--ink)">agent A</text>
+            <text x="450" y="30" font-size="12" font-weight="600" text-anchor="middle" fill="var(--muted)">the shared tree</text>
+            <text x="780" y="30" font-size="12" font-weight="600" text-anchor="middle" fill="var(--ink)">agent B</text>
+            <line x1="120" y1="42" x2="120" y2="212" stroke="var(--ink)" stroke-width="1.4"/>
+            <line x1="450" y1="42" x2="450" y2="212" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 4"/>
+            <line x1="780" y1="42" x2="780" y2="212" stroke="var(--ink)" stroke-width="1.4"/>
+
+            <line x1="120" y1="72" x2="444" y2="72" stroke="var(--sound)" stroke-width="1.8"/>
+            <path d="M436 66 l 10 6 l -10 6 z" fill="var(--sound)"/>
+            <text x="282" y="64" font-size="10.5" text-anchor="middle" fill="var(--sound)">1 · reads it — correct at this instant</text>
+
+            <line x1="780" y1="122" x2="458" y2="122" stroke="var(--ink)" stroke-width="1.8"/>
+            <path d="M466 116 l -10 6 l 10 6 z" fill="var(--ink)"/>
+            <text x="620" y="114" font-size="10.5" text-anchor="middle" fill="var(--ink)">2 · writes it — legitimately, its own file</text>
+
+            <line x1="120" y1="176" x2="444" y2="176" stroke="var(--mark)" stroke-width="2" stroke-dasharray="6 3"/>
+            <path d="M436 170 l 10 6 l -10 6 z" fill="var(--mark)"/>
+            <text x="282" y="168" font-size="10.5" text-anchor="middle" fill="var(--mark)">3 · concludes from what it read at step 1</text>
+            <text x="282" y="196" font-size="10.5" text-anchor="middle" fill="var(--mark)">— the conclusion is now stale, and nothing said so</text>
+
+            <rect x="60" y="228" width="780" height="56" rx="3" fill="var(--mark-soft)" stroke="var(--mark)" stroke-width="1.6"/>
+            <text x="450" y="250" font-size="11.5" font-weight="600" text-anchor="middle" fill="var(--mark)">their WRITE sets were disjoint — which is exactly what the isolation rule guaranteed</text>
+            <text x="450" y="270" font-size="11.5" text-anchor="middle" fill="var(--ink)">their READ sets overlapped, and nothing anywhere checks that</text>
+          </g>
+        </svg>
+        <figcaption>Disjoint write sets — the discipline I claimed was the stricter one — do not prevent this at all: the race is between what one worker read and what another wrote.</figcaption>
+      </figure>
+    </div>
+
+    <h3>Where my own rule was wrong</h3>
+    <p>This morning I wrote that <em>"disjointness is the stricter discipline and buys more lanes than seats do"</em>, and put it in the glossary. <strong>It covers write sets only.</strong> An agent reading a file another agent writes is a race even when nothing they write overlaps — and both of today's incidents are exactly that. The entry needs correcting and I have not corrected it, because the right correction depends on your ruling below.</p>
+
+    <h3>Your instinct about branches and Changework, extended</h3>
+    <p>You said: if there are async issues, isolate the code with a branch and the meaning with a Changework unit, so a change carries its intention. That is right and it is half-built — worktrees isolate the filesystem, and a Change contract states intent. <strong>What neither does is state what a Change DEPENDED ON.</strong></p>
+    <p>So the concrete proposal, which comes from your framing rather than mine: <strong>a Change declares its read set.</strong> Not just "here is what I changed" but "here is what I took as true while doing it" — the files, the commits, the facts. That is cheap to write and it makes the staleness <em>checkable</em>: if anything in a Change's read set moved before it landed, something can say so, instead of a worker noticing by accident and re-running out of caution.</p>
+
+    <div class="worry"><b>On borrowing from concurrency theory — a caution about which part.</b> The field's canonical answer is locking, and locking is the wrong half to borrow here. Locks assume workers that will wait, and agents that wait burn money doing nothing. The half that transfers is the <em>other</em> tradition: <strong>optimistic concurrency</strong> — do the work, record what you assumed, and validate the assumption at commit time. That fits agents exactly, because their work is already speculative and already cheap to redo. It is also, not coincidentally, what a Change's read set would give you.</div>
+
+    <h3>And your inference about logging, which I think is the strongest thing in your message</h3>
+    <p>You noticed that <strong>the payload defect was caught by reason and context, not by any history log</strong>, and concluded that what needs recording is the <em>context around an action</em> rather than the action. I agree, and there is a convergence worth naming: this is <strong>the same missing object you asked about earlier today</strong> — a per-Change record of what a set of agents did. You reached it from two unrelated directions in one afternoon. That is usually a sign the object is real.</p>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">a Change declares its read set <span class="pill">recommended</span></div>
+        <div class="cw">Add to the Change contract: what this work took as true. Then staleness becomes checkable rather than noticed. Borrows the validate-at-commit half of concurrency theory, not the locking half. Small, and it makes both of today's incidents detectable rather than lucky.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">settle what a Change is first, as you suggested</div>
+        <div class="cw">Your ordering: work out the mechanism and characteristics of Change before any delivery layer. Slower to produce anything, and correct — the signal layer is delivery and a Change is the content, so building the router before the payload is backwards.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">isolate harder instead</div>
+        <div class="cw">One worktree per agent, always, no shared checkout. Removes the race by removing the sharing. Costs a gigabyte and a minute per agent — and today that disk was already at 99%.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ CO-3 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">CO-3</dd>
+      <dt>Kind</dt><dd>Right; my answer was inside your example</dd>
+      <dt>Testable</dt><dd>Against eight agent runs from today</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>CO-3 · You handed me a superset and I answered inside one member of it</h2>
+
+    <h3>What you said, in my words</h3>
+    <p>Consensus was an <em>example</em> of a conflict-resolution mechanism, not the subject. The subject is the space: independent verifiers, judge-and-jury where a worker must persuade by sound reasoning, and others. And the containment runs <strong>conflict resolution ⊃ coordination patterns ⊃ consensus</strong> — so master-and-subordinate is a coordination pattern whose conflict resolution happens to be "the master may overrule".</p>
+    <p>I answered entirely inside consensus. Which is CO-1 in miniature: handed a category, I optimised within its nearest member.</p>
+
+    <h3>The thing you caught that I think is the sharpest</h3>
+    <p>My proposal was <em>"every finding declares its kind"</em>. You asked: <strong>who found it? who judges the kind? who declares it? who picks the rule? can one actor do all four — and would coordinating them produce better work?</strong></p>
+    <p>Putting it that way exposes the defect immediately. <strong>A finder judging its own finding is self-assessment</strong> — and this project already has that filed as a defect in another place: agent-declared session marks were ruled to need <em>deriving</em> rather than <em>feeling</em>, for exactly this reason. I proposed the same shape and did not notice.</p>
+
+    <div class="dgm-wrap">
+      <button class="dgm-enlarge" aria-label="Enlarge figure: four roles collapsed into one actor, and the ladder of units">Enlarge</button>
+      <figure>
+        <svg viewBox="0 0 900 320" role="img" aria-label="Above, four roles — finder, kind-judge, declarer, rule-picker — all drawn collapsed into a single actor, marked vermilion because the finder judges its own finding. Below, a recursive ladder of intelligent units rising from a skill, to a skill plus isolated context, to a coordinated set of units, with a note that the same shape repeats at each rung.">
+          <g font-family="IBM Plex Mono, ui-monospace, monospace">
+            <text x="16" y="28" font-size="11.5" font-weight="600" fill="var(--muted)">WHAT I PROPOSED — four roles, one actor</text>
+            <rect x="16" y="40" width="160" height="42" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+            <text x="96" y="66" font-size="11" text-anchor="middle" fill="var(--ink)">finds it</text>
+            <rect x="192" y="40" width="160" height="42" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+            <text x="272" y="66" font-size="11" text-anchor="middle" fill="var(--ink)">judges its kind</text>
+            <rect x="368" y="40" width="160" height="42" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+            <text x="448" y="66" font-size="11" text-anchor="middle" fill="var(--ink)">declares it</text>
+            <rect x="544" y="40" width="160" height="42" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+            <text x="624" y="66" font-size="11" text-anchor="middle" fill="var(--ink)">picks the rule</text>
+            <rect x="10" y="34" width="700" height="54" rx="5" fill="var(--mark-soft)" fill-opacity="0.55" stroke="var(--mark)" stroke-width="2"/>
+            <text x="726" y="60" font-size="11" fill="var(--mark)">one worker does</text>
+            <text x="726" y="76" font-size="11" fill="var(--mark)">all four</text>
+            <text x="16" y="112" font-size="11" fill="var(--mark)">The first two together are self-assessment — already filed as a defect elsewhere in this project, and reproposed here without noticing.</text>
+
+            <line x1="16" y1="132" x2="884" y2="132" stroke="var(--rule)"/>
+            <text x="16" y="158" font-size="11.5" font-weight="600" fill="var(--muted)">THE LADDER YOU NAMED — and it is recursive</text>
+
+            <rect x="16" y="176" width="240" height="56" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+            <text x="136" y="198" font-size="11.5" font-weight="600" text-anchor="middle" fill="var(--ink)">a skill</text>
+            <text x="136" y="216" font-size="10.5" text-anchor="middle" fill="var(--muted)">a procedure, no context of its own</text>
+
+            <line x1="256" y1="204" x2="300" y2="204" stroke="var(--ink)" stroke-width="1.6"/>
+            <path d="M292 198 l 10 6 l -10 6 z" fill="var(--ink)"/>
+
+            <rect x="302" y="176" width="240" height="56" rx="3" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+            <text x="422" y="198" font-size="11.5" font-weight="600" text-anchor="middle" fill="var(--ink)">skill + isolated context</text>
+            <text x="422" y="216" font-size="10.5" text-anchor="middle" fill="var(--muted)">one worker — where we are today</text>
+
+            <line x1="542" y1="204" x2="586" y2="204" stroke="var(--ink)" stroke-width="1.6"/>
+            <path d="M578 198 l 10 6 l -10 6 z" fill="var(--ink)"/>
+
+            <rect x="588" y="176" width="296" height="56" rx="3" fill="var(--unknown-soft)" stroke="var(--unknown)" stroke-width="1.6" stroke-dasharray="6 4"/>
+            <text x="736" y="198" font-size="11.5" font-weight="600" text-anchor="middle" fill="var(--unknown)">a coordinated SET of units</text>
+            <text x="736" y="216" font-size="10.5" text-anchor="middle" fill="var(--muted)">not built — and the rung the four roles need</text>
+
+            <text x="16" y="264" font-size="11" fill="var(--ink)">The recursion is the part worth keeping: a coordinated set is itself a unit, so the third rung can sit inside the second of a larger one.</text>
+            <text x="16" y="284" font-size="11" fill="var(--muted)">Which means the four roles above do not need four agents — they need a unit whose internal pattern separates them.</text>
+            <text x="16" y="306" font-size="11" fill="var(--muted)">Today every rung is occupied by the middle one, and nothing says which rung a given piece of work belongs on.</text>
+          </g>
+        </svg>
+        <figcaption>Separating who finds from who judges is not a matter of adding workers — it is a property of the pattern inside a unit, and the ladder is recursive, so the same separation is available at any scale.</figcaption>
+      </figure>
+    </div>
+
+    <h3>What I would actually do, and why this one is testable now</h3>
+    <p>Eight agents ran today. Every disagreement was between a worker and me, and <strong>I settled all of them alone and recorded none of it.</strong> That is a master-and-subordinate coordination pattern with overrule as its conflict resolution — running unnamed, unrecorded, and chosen by nobody. So the first move is not to design a mechanism; it is to <em>notice which one we are already using</em>, and then ask whether it is the right one for each kind of disagreement.</p>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">separate the roles before choosing any mechanism <span class="pill">recommended</span></div>
+        <div class="cw">Take your four questions as the design. A finding says what was found and what it depended on; something <em>other than the finder</em> judges its kind; the rule follows from the kind, not from whoever is loudest. Testable immediately against today's eight runs, and it does not need any new mechanism to be built first.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">catalogue the coordination patterns first</div>
+        <div class="cw">Write the space down — master-and-subordinate, independent verifier, judge-and-jury, threshold vote, adversarial refutation — each with the conflict resolution it implies and the cost it carries. More complete, and it risks becoming a taxonomy nobody consults, which is a failure this project has had before.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">name the pattern we are already running, and stop there for now</div>
+        <div class="cw">Record that we use master-and-subordinate with overrule, and that overrule is currently unlogged. The smallest honest step: it changes nothing except that the choice becomes visible and can be argued with.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ CO-4 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">CO-4</dd>
+      <dt>Kind</dt><dd>Right on all three; one caution on sequencing</dd>
+      <dt>Your push</dt><dd>Async only — your lane, my lane</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>CO-4 · The missing thing is a form, not a pipe</h2>
+
+    <h3>What you said, in my words</h3>
+    <p>We are not at "I only read reports and reply", and the blocker is <strong>concepts, not plumbing</strong>. A chief executive's decision becomes a command every worker must satisfy — and satisfying it requires workers who coordinate to <em>understand the decision correctly</em>: clarifying, asking, interpreting, then executing. That is why companies have a <strong>form</strong>. Organization theory supplies it: specialists, departments, governance — structures whose whole purpose is aligning work to the boss given the tools, the environment and the kinds of worker available.</p>
+    <p>And you overruled my recommendation: <strong>push for async only</strong> — your lane and my lane — but widen the decision surface past text reports and close the information gaps that async loses: who, what, why, when, how. Enough context to reason, justify, decide, analyse.</p>
+
+    <h3>My verdict</h3>
+    <p><strong>You are right, and it retires my counter-argument rather than answering it.</strong> I argued that reframing needs a session because a report cannot carry it. Your position is that this is a <em>missing-context problem, not a channel problem</em> — that if the report carried who did what and why and what was assumed, reframing would be reachable from it. I think that is more likely true than my version, and it is testable in a way mine was not: <strong>if your reframes keep arriving after this report and the next, the channel was never the constraint.</strong></p>
+    <p>Organization theory is also exactly the domain I failed to reach for in CO-1. I answered "how do we make async work" with mechanisms — a queue, a trigger, a contract — when the question was <em>what form does an organisation take when the boss is one person and the workers are many and cheap</em>. That field has answers: span of control, delegation, the principal-agent problem, management by exception. None of them appeared in my answer.</p>
+
+    <div class="worry"><b>Where I would push back — on sequencing only, not direction.</b> "Build the reply path into Karant" is right and it is a large build on the surface being demonstrated on Thursday. The cheap version that tests the claim first: <strong>map our loop onto Karant's eleven stations and see whether it fits.</strong> If our collaboration really is a HITL workflow, it maps; if it does not map, we learn that before building. There is already a procedure for exactly this conversion, and it costs a day of nobody's time.</div>
+
+    <h3>On "our collaboration is a HITL workflow" — I think this is the most valuable thing in your message</h3>
+    <p>Karant's own identity, as written down, is <em>workflow-runtime infrastructure for HITL workflow creation</em>. This loop — work happens, a decision surface is produced, a human rules, work resumes — is that, exactly. <strong>We have been hand-running the product's own core use case all day and calling it collaboration.</strong> Every station we improvise is a station the product should offer. That is the strongest validation available to it, and nobody has proposed it.</p>
+
+    <h3>On the two other things you re-framed, briefly, because you are right and they need no argument</h3>
+    <dl class="objects">
+      <dt>"a queue that survives everything"</dt><dd>You are right that this is the signal layer's job: read the log, compute a signal, emit a typed event that triggers can depend on — pulled when needed, or routed to a subscriber. I described a queue because a queue is what I built last time.</dd>
+      <dt>"a contract of what may be decided alone"</dt><dd>You are right that this dissolves under a coordination structure: if responsibility is assigned by role, the boundary is a property of the structure rather than a document that drifts. My version was a document. Yours removes the need for one.</dd>
+    </dl>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">async only, and close the context gaps first <span class="pill">recommended</span></div>
+        <div class="cw">Take your position. Every report carries who did it, what it depended on, why the fork went that way, and when — enough to reason from without a session. The falsifiable test rides along: if reframes keep arriving through reports, the channel was never the constraint and my objection is dead. Nothing to build; it is a change to what a report contains.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">map our loop onto Karant's stations, then decide</div>
+        <div class="cw">Test the dogfood claim before building on it. A day, no product change, and it either produces the design or kills the idea early. Can run alongside the choice above rather than instead of it.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">borrow the form deliberately</div>
+        <div class="cw">Go at organization theory properly — span of control, delegation, principal-agent, management by exception — and take the structure rather than inventing one. The most likely to produce something durable, and the slowest to produce anything at all.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ CO-5 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">CO-5</dd>
+      <dt>Kind</dt><dd>Two names, both awaiting your word</dd>
+      <dt>Gate</dt><dd>Shared language changes by agreement, never by an agent</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>CO-5 · Naming the style, and naming this artifact</h2>
+
+    <p><em>No figure here: these are two proposed definitions, and drawing a definition adds a picture without adding a fact.</em></p>
+
+    <h3>What needs a name</h3>
+    <dl class="objects">
+      <dt>the style of interaction</dt><dd>You supply judgement and reframing and never operate the machine; work continues while you are away; a report is the decision surface; the queue drains toward only-your-judgement-remains. You think it has characteristics of its own, and I agree.</dd>
+      <dt>the agent-to-boss report</dt><dd>You said it is its own concept. It is not just a decision surface — it is the unit the whole loop turns on, and it carries things a decision surface need not: what was done, what it depended on, and the forks resolved alone.</dd>
+    </dl>
+
+    <h3>The proposals, and the rule I am following</h3>
+    <p>The vocabulary rule here says: <strong>extend a live domain before borrowing a new one, and borrow before coining</strong> — a reordering adopted this morning, and CO-1 says I should be reaching for domains rather than inventing.</p>
+
+    <dl class="objects">
+      <dt>for the style — <strong>Pit wall</strong> (extends a live domain)</dt><dd>In racing, the pit wall is where the strategist sits: reads telemetry, makes the call, radios it in, never drives. The driver cannot be second-guessed mid-corner and the strategist cannot take the wheel — the separation is the point, not a compromise. This project already reasons in the racing domain, which the analogy register measured as its most extended and least examined. <em>Where it would depart:</em> a pit wall sees live telemetry, and you see a report — which is the exact gap CO-4 says to close, so the analogy names the missing piece rather than papering over it.</dd>
+      <dt>for the report — <strong>Dispatch</strong> (borrows)</dt><dd>From journalism and the military: a report sent from the field to headquarters by the person who was there, carrying what happened and what needs deciding. It is a borrow with a quotable definition, it already implies a sender who was present and a reader who was not, and it carries no connotation of routine status-reporting. <em>Where it would depart:</em> a dispatch traditionally reports events; ours also reports the forks the sender resolved alone, which is a confession a dispatch does not normally make.</dd>
+    </dl>
+
+    <div class="worry"><b>Both are proposals and neither is minted.</b> Shared language changes by agreement — the alignment procedure makes that a human gate and I do not answer it. If either word is wrong, the useful correction is not a better word but a better <em>domain</em>: tell me the field and I will look for the term inside it.</div>
+
+    <h3>Your choices</h3>
+    <div class="choices">
+      <div class="choice rec">
+        <div class="cn">take both, provisionally <span class="pill">recommended</span></div>
+        <div class="cw">Mint them with their departures recorded, and let usage test them. A term that survives a week of use is a term; one that does not gets retired, which this project already does routinely.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">take one, reject the other</div>
+        <div class="cw">They are independent — the style and the artifact are different objects and neither name depends on the other.</div>
+      </div>
+      <div class="choice">
+        <div class="cn">name the domain, not the word</div>
+        <div class="cw">Tell me which field you think each belongs to and I look for the term inside it. Slower, and it is the move CO-1 says I should be making anyway.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ CO-6 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">CO-6</dd>
+      <dt>Kind</dt><dd>The audit you just asked for</dd>
+      <dt>Finding</dt><dd>One buried escalation, six records you have never seen</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>CO-6 · What exists that you have never been shown</h2>
+
+    <h3>What you said, in my words</h3>
+    <p>Report-only is not a convenience you are granting yourself — it is <strong>a constraint you are imposing on me</strong>. By refusing to read the terminal you force the report to become complete, because work that does not reach a report did not happen. And you want that stated as an ongoing obligation: every report audits what I produced and did not surface.</p>
+    <p>It is a good design and it is uncomfortable in the right way. Here is the first audit, and it found something that should not have been buried.</p>
+
+    <h3>The one that matters — a second unanswered escalation</h3>
+    <div class="worry"><b>The fix for the answering bug touches a migration whose intent this project forbids overturning without raising it — and this is the SECOND time it has been raised.</b> The first raise was a comment written on <strong>2026-08-06</strong>, and it was never answered. I put this in a single clause of a chat paragraph, which under report-only means it does not exist. It is the only item in this audit that is genuinely waiting on a person, and it has now been waiting for three weeks and a day.</div>
+
+    <h3>Records that exist in the repository and have never appeared in a report</h3>
+    <dl class="objects">
+      <dt>the analogy register</dt><dd>Fifteen domains the shared language reasons in, with measured counts. Its headline: the two most-extended domains — racing and the factory — carry <em>zero</em> recorded traditions and <em>zero</em> departures between them, and both have already reached the database. An unexamined domain cannot register strain, which is why nothing looked wrong.</dd>
+      <dt>the observed hook payload</dt><dd>One real captured package, and the field-by-field comparison against the documentation that <span class="mono">HK-2</span> summarised.</dd>
+      <dt>the answering-bug diagnosis</dt><dd>The full trace behind the paragraph you were given: which of four contradictory screen statements is true (all of them), why the refusal happens anyway, and the two further defects nobody had filed — a manually-entered document can never be embedded, and nobody can choose a document's type.</dd>
+      <dt>the refactor map and its evidence record</dt><dd>What is actually inside the 1,558-line file: responsibilities by line, thirty-eight pieces of state regrouped, four output-ordering dependencies of which three print nothing, seven seams, and where the reading is uncertain.</dd>
+      <dt>where you paused</dt><dd>Written after you asked for it, and never itself reported. It exists so resuming costs one line.</dd>
+      <dt>the report handle registry</dt><dd>So a handle is never reused and a stale reference resolves to a dead page rather than a live wrong one.</dd>
+    </dl>
+
+    <h3>Findings surfaced in one line that deserved more</h3>
+    <dl class="objects">
+      <dt>a live product defect in the frozen surface</dt><dd>Pause and Resume is disabled while a run is halted — so a run that resumes onto a decision point cannot be un-paused until that decision is recorded. Found by the oracle while it was being built, filed, not fixed, because the file is on Thursday's surface.</dd>
+      <dt>the Thai is unverified</dt><dd>The strings written for the upload and sign-up fixes are <em>plausible</em> Thai, not <em>verified</em> Thai. They want a native reader before Thursday. In a product whose corpus is Thai, this is the kind of thing that should never travel in a clause.</dd>
+      <dt>work only a person can do</dt><dd>Four dashboard settings for the sign-up fix, one of which is load-bearing — the code change does nothing without it. And nobody has ever walked the spend gate in a browser; every claim about it comes from a command.</dd>
+      <dt>the ledger holds one unreadable record</dt><dd>A gap whose text is the single word "add", from before the capture tool refused such things. Append-only means it stays, and nothing marks a record as unreadable, so every census counts it.</dd>
+    </dl>
+
+    <div class="worry"><b>What this audit says about the last two weeks.</b> Everything above was produced <em>today</em>. I do not know what is sitting unreported from before this session, and there is no mechanism that would tell me — which is itself the finding. This audit was possible because I could remember; the next one will not have that, and something other than memory has to carry it.</div>
+  </div>
+</section>
+
+<!-- ══════════════ CO-7 ══════════════ -->
+<section class="entry">
+  <div class="gut">
+    <dl>
+      <dt>Item</dt><dd class="mono">CO-7</dd>
+      <dt>Kind</dt><dd>Your instruction — acted on, not a decision</dd>
+      <dt>Found</dt><dd>Six ladders, none of them placed</dd>
+    </dl>
+  </div>
+  <div class="body">
+    <h2>CO-7 · Ladders belong in the work graph</h2>
+
+    <h3>What you said, in my words</h3>
+    <p>When I detect a maturity ladder it goes <strong>into the work graph</strong>, not into a report as an observation — because a ladder is a sequence of work, and work belongs where work is tracked. And the ladder <em>machinery</em> has its own promotion path, already decided: <strong>detection and storage in the work graph now → matured into signal-to-action infrastructure later → absorbed into the workflow language itself if it proves useful or impactful.</strong></p>
+    <p>That path is itself a maturity ladder for maturity ladders, which is consistent with the recursion in <span class="mono">CO-3</span>: the same shape applies to itself at a higher level.</p>
+
+    <h3>The finding, which is that I have been doing exactly what you just forbade</h3>
+    <p><strong>Six ladders have been detected and not one of them is in the work graph.</strong> They live in report prose and in the gap ledger, where nothing sequences them, nothing tracks a rung being climbed, and nothing notices when one stalls:</p>
+    <dl class="objects">
+      <dt>the harness ladder</dt><dd>written → tooled → registered → enforced. Counted today; the thin rung is the load-bearing one.</dd>
+      <dt>the intelligent-unit ladder</dt><dd>skill → skill with isolated context → a coordinated set of units. Yours, from this message. Recursive.</dd>
+      <dt>the workflow-infrastructure ladder</dt><dd>procedure → skill → a line on a guest runtime → a registered type. Filed as a gap weeks-of-work ago and never placed.</dd>
+      <dt>the events ladder</dt><dd>pull → derived signals → routed push. The signal layer's own rungs.</dd>
+      <dt>the multi-developer ladder</dt><dd>share the registration → one shared record → record who found what → a worker that starts by itself → a real second person.</dd>
+      <dt>the ladder machinery's own ladder</dt><dd>work graph → signal-to-action → absorbed into the language. Yours, from this message.</dd>
+    </dl>
+
+    <h3>And the fork you added, which changes the shape</h3>
+    <p>You then said the ladder machinery could mature into <strong>its own specialist agent</strong> — and noted you were showing me how you move through a solution space rather than making a request. Both halves land.</p>
+    <p>The path is not a line. <em>Work graph → signal-to-action → absorbed into the language</em> is one route: the ladder becomes <strong>infrastructure</strong>, something the system does. <em>Work graph → a standing specialist</em> is a different one: the ladder becomes <strong>a role</strong>, something a worker owns — one that proposes promotions and demotions, triggered by evidence rather than a clock, and outliving any task. They are not competing rungs; they are competing <em>answers to what kind of thing a maturity ladder is</em>.</p>
+    <p>And that move is the one <span class="mono">CO-1</span> says I do not make. I would have taken your first path and optimised inside it. You asked what <em>category</em> the thing belongs to — mechanism or role — which is a different question and opens an option the first framing cannot reach. The specialist already sits in the ledger as an unbuilt idea; what was missing was noticing it is an <em>alternative to</em> the infrastructure path rather than a step along it.</p>
+
+    <p>I am treating the placement as an instruction rather than a question, so it needs no choice from you. What it needs is placing, and placing means proposing tracker items through the confirm gate — which is the one thing an agent may not do silently. <strong>So the ladders are captured and the proposal is prepared; one word files them.</strong></p>
+
+    <div class="worry"><b>The reason this matters more than tidiness.</b> A ladder in prose is a good idea; a ladder in the work graph is a thing with a next rung, a blocker and a stall condition. Six ladders in prose means six sequences nobody is walking — and the one that has been in prose longest is the workflow-infrastructure ladder, which is the product's own maturity path.</div>
+  </div>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">Forks I resolved alone on this page</h3>
+  <p><strong>I led with the critique of my own reasoning rather than the technical items.</strong> It reads as self-flagellation up front, which is a risk. I chose it because CO-2 and CO-3 are both instances of it, and reading them first would have made them look like two unrelated misses instead of one pattern. <em>The branch not taken was burying it at the end, where it would have been easier to skim past.</em></p>
+  <p><strong>I counted the mechanisms rather than accepting the critique in prose.</strong> "You are right, I do that" costs nothing and proves nothing. Counting produced the specific shape — four moves, one family, all recently rewarded — which is what made the fix designable. <em>The branch not taken was agreeing gracefully and moving on, which would have left nothing to hold me to.</em></p>
+  <p><strong>I proposed extending the racing domain rather than borrowing a fresh one for the style.</strong> The rule says extend before borrow, and the racing register is this project's most-used domain — but it is also the one measured this morning as having zero recorded departures, meaning it has never been examined. Extending an unexamined domain is exactly how the factory analogy reached a database constraint. <em>The branch not taken was borrowing from organization theory instead, which is better-examined and would have been the safer choice; I went with the rule over the caution and am flagging it rather than hiding it.</em></p>
+  <p><strong>I did not correct the glossary entry that CO-2 shows is wrong.</strong> The disjointness claim I wrote this morning covers write sets only. The correction depends on your ruling about read sets, so changing it now would bake in an answer you have not given. <em>The branch not taken was fixing it immediately and telling you afterwards.</em></p>
+</section>
+
+<section class="silence">
+  <h3 class="eyebrow">What happens if you say nothing</h3>
+  <p><span class="mono">CO-1</span> takes <em>the problem-typing step with a repetition tripwire</em>. <span class="mono">CO-2</span> takes <em>a Change declares its read set</em>. <span class="mono">CO-3</span> takes <em>separate the roles before choosing a mechanism</em>. <span class="mono">CO-4</span> takes <em>async only, close the context gaps first</em> — which is your position, not mine, and retires my objection. <span class="mono">CO-5</span> takes <em>both names, provisionally</em>.</p>
+  <p>None of these touches the product and none can affect Thursday. The only one I would not act on without you is <span class="mono">CO-5</span>, because shared language is the one thing an agent should never change alone.</p>
+</section>
+
+<footer>
+  <p><strong>⚠ AI draft · not reviewed.</strong> This page was written by an agent and no person has checked it.</p>
+  <p><strong>What is verified, and how:</strong> the count in <span class="mono">CO-1</span> is of proposals I made in this session and can be checked against them. The two race incidents in <span class="mono">CO-2</span> are quoted from the reports the two workers filed at the time, unprompted, before either was framed as a race. The eight agent runs in <span class="mono">CO-3</span> are this session's. The glossary claim that <span class="mono">CO-2</span> corrects was written by me this morning and is in the repository.</p>
+  <p><strong>What is not verified:</strong></p>
+  <ul>
+    <li><span class="mono">CO-1</span>'s diagnosis of <em>why</em> the bias happens is introspection, and introspection about one's own reasoning is the least reliable evidence on this page. The count is solid; the explanation is a guess.</li>
+    <li>Whether the proposed fix works cannot be known from here — it would show up as proposals that name a field and change because of it, over weeks rather than hours.</li>
+    <li><span class="mono">CO-4</span>'s claim that our loop maps onto the product's stations is untested. That is the point of the mapping option, and it may fail.</li>
+    <li>Both names in <span class="mono">CO-5</span> are proposals. Neither has been used in anger.</li>
+  </ul>
+  <p><strong>Referenced off this page:</strong> <a href="https://claude.ai/code/artifact/a164c1dd-bacb-49dc-ad17-05d3554ca043">report HK</a>, whose third and fourth items this answers · <a href="https://claude.ai/code/artifact/4a010ff1-b9db-4b97-a857-0218d0d58680">report HR</a>, whose third item this retires · <a href="https://claude.ai/code/artifact/ed0e6dda-8b79-48e2-955b-6f2ec1457e48">report FT</a>, whose first item still awaits one word.</p>
+</footer>
+
+</div>

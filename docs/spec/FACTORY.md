@@ -1,5 +1,23 @@
 # The Karant Software Factory
 
+> **READ THIS BEFORE THE REST. THE MACHINE §§1–16 DESCRIBE NO LONGER EXISTS.**
+>
+> Factory V1 — the eight-gate document machine — was **CUT on 2026-08-30**,
+> commit `2bfd2ac` ("Cut Factory V1: the eight-gate document machine deleted;
+> V2 keeps the field"). Sections 1 through 16 are a **dated record of a deleted
+> subsystem**, kept because the reasoning in them (what a gate is, what
+> "validate" can honestly claim, why factory output must never become corpus
+> evidence) outlived the code. They are **not** a description of anything
+> running today, and nothing in them should be used to orient in the codebase.
+>
+> **Start at [§17](#17-factory-v2-is-a-second-machine-and-this-document-did-not-know-it-existed).**
+> That is where the machine that still exists — Factory V2, eleven stations,
+> stops rather than gates — is described. Read §§1–16 only when you want the
+> history behind a decision §17 inherited.
+>
+> This warning was added 2026-09-01. The document below it is left as it was
+> written: a record is not repaired.
+
 A production workflow for the documents a software house delivers, with a human at
 every gate.
 
@@ -92,7 +110,7 @@ That is why the human gates and the draft banner are not UX preferences.
 
 | axis | column | values | authority |
 |---|---|---|---|
-| **Rows** — which product line | `runs.workflow_row` | 6 | none — a label |
+| **Rows** — which product line | `runs.workflow_row` | 10 | none — a label |
 | **Stations** — what the machine last did | `runs.current_function` | 1–11 | **none, by explicit design** |
 | **Gates** — what a human has approved | `run_gates.stage` (0047) | 1–8 | **yes — the only one that gates anything** |
 
@@ -124,14 +142,29 @@ model must never write. Hence the governing rule of this entire document:
 
 ---
 
-## 3. The six workflows — **live, undocumented until this file**
+## 3. The ten workflows — **live, undocumented until this file**
 
-`supabase/migrations/0001_init.sql:401`
+**Corrected 2026-08-31: this section said SIX, and had done since `0055` was
+applied on 2026-08-07.** `0001` opened with six; `0055` widened the CHECK to
+ten, `0065` added `karant_workflow_rows()` holding the same ten, and the prose
+here went on quoting the superseded constraint. The current definition is
+`supabase/migrations/0055_workflow_rows_ten.sql` — and "current" is now what
+`guards`' `workflow-row-vocabulary` resolves, rather than a filename it was
+pinned to.
+
+`supabase/migrations/0055_workflow_rows_ten.sql`
 
 ```sql
-workflow_row  text check (workflow_row in
-                ('code_review','documentation','requirement_discovery',
-                 'bug_fixing','feature_development','incident_response')),
+alter table runs
+  add constraint runs_workflow_row_check
+  check (workflow_row in (
+    /* the original six — software delivery */
+    'code_review','documentation','requirement_discovery',
+    'bug_fixing','feature_development','incident_response',
+    /* 0055 — the four the model always had, and the schema did not */
+    'project_coordination','customer_support',
+    'accounting_finance','sales_deal_closing'
+  ));
 ```
 
 Rendered as a chip on `/agents` at `src/app/(app)/agents/page.tsx:169`, raw,
@@ -146,11 +179,17 @@ labels" rule, since an unlisted value must print as stored.
 | `bug_fixing` | reproduction notes, proposed approaches | rarely |
 | `feature_development` | build plans, sprint plans | yes — `blueprint.ts`, `sprint-plan.ts` already do this |
 | `incident_response` | timelines, post-incident write-ups | sometimes |
+| `project_coordination` | 0055 — not software work; nothing has run one | not yet |
+| `customer_support` | 0055 — not software work; nothing has run one | not yet |
+| `accounting_finance` | 0055 — not software work; nothing has run one | not yet |
+| `sales_deal_closing` | 0055 — not software work; nothing has run one | not yet |
 
-**No seventh value is needed for v1.** The `Hello {NAME}` example and every
+**No eleventh value is needed for v1.** The `Hello {NAME}` example and every
 document-generating workflow discussed so far belong to `documentation` or
-`requirement_discovery`. Adding a value means changing a `CHECK` in `0001` and
-must be raised, not slipped in.
+`requirement_discovery`. Adding a value still means re-issuing a CHECK an
+`0001`-era migration created, and must be raised, not slipped in — the raise is
+`docs/record/deltas/workflow-vocabulary/RAISE.md`, which counts the nine files
+one addition touches.
 
 *(Correcting an earlier statement of mine: I previously said none of the six
 values fits a generative workflow. That was wrong — I had read the list as

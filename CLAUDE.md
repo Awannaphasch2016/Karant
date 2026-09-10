@@ -15,7 +15,7 @@ file that is missing. That behaviour is not a feature. It is the product.**
 | `docs/spec/SPRINTS.md` | **Execution order.** Eleven sprints (S0–S10), acceptance criteria each | Start of any work session |
 | `docs/spec/PHASE-1.md` | Reference spec — what to build and why each decision went that way | Before touching an area |
 | `docs/diagrams/karant-flow.src.html` | The same thing as diagrams, including C4 at four levels. Built output is not tracked: `node tools/build-flow-doc.mjs docs/diagrams/karant-flow.src.html` | To orient |
-| `docs/spec/FACTORY.md` | The Software Factory — six workflows, eleven stations, eight human gates. Two thirds of it documents live code that had no spec. **§17 is the one to read first if you touch Factory V2**: it is a SECOND machine, with stops rather than gates, and the document did not know it existed until 2026-08-09 | Before touching `runs`, `asks`, `/agents` or anything multi-org |
+| `docs/spec/FACTORY.md` | **START AT §17. §§1–16 DESCRIBE A DELETED MACHINE** — Factory V1, the eight-gate document machine, was CUT on 2026-08-30 (`2bfd2ac`), so §§1–16 — over 800 lines — are a dated record, not the product. §17 onward is Factory V2: eleven stations, stops rather than gates, the machine that still runs. Read §§1–16 only for the history behind a decision §17 inherited | Before touching `runs`, `asks`, `/agents` or anything multi-org |
 | `docs/spec/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
 
 `SPRINTS.md` tells you what is next. `PHASE-1.md` tells you why. Do not
@@ -500,10 +500,16 @@ npm run family  -- [X] # the FAMILY of one branch: ancestors above, every branch
                        #   two sessions can run in parallel only on branches that each have one
 npm run verify         # thai + zip + ingest + guards + typecheck + build + bundle
 npm run env-check      # validate .env.local — shape, then live read-only probes
+npm run demo-preflight # the automated half of a demo dry-run: vendor credit, app up,
+                       #   sign-in, demo-org data, the chain door, the demo-ops files.
+                       #   Proves the MACHINERY ANSWERED, never that the demo lands;
+                       #   run under doppler (ai-pilot/dev) with the dev server up
 npm run db:push        # supabase db push — applies 0001 → 0038
 npm run db:types       # regenerate src/lib/supabase/database.types.ts
 npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY
-npm run db-checks      # 9 read-only checks against the live schema
+npm run db-checks      # 13 read-only checks against the live schema. Said 9 until
+                       #   2026-08-31 — the count drifted as checks were added and
+                       #   nothing compares this ledger's numbers to the suites
 npm run clearance-checks # 6 · router-checks 13 · drain-resume-checks 13 — all live,
                        #   and all UNDOCUMENTED until 2026-08-06. Run them.
 npm run ingest-checks  # 91 — extraction, classification, xlsx records
@@ -563,7 +569,7 @@ npm run mcp-checks     # the MCP server, over stdio. Asserts the tool AND prompt
                        #   gate, that no prompt asks for one, and that the prompts
                        #   which ANSWER name the coverage gate first
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`
-npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, four interlocks
+npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, five interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
 # ---- the rest of the suite ledger (union completed at the chain merge,
 # 2026-08-28 — command-list-is-real now enforces that every *-checks script in
@@ -592,14 +598,57 @@ npm run anchor-checks           # citation anchors
 npm run contamination-checks    # cross-corpus contamination
 npm run v2-requirements-checks  # clause → requirement extraction, V2 side
 npm run v2-loop-checks          # Execute's loop arithmetic + the rework ceiling (0071)
+npm run virtual-walk-checks     # #74 · the virtual station provider: flag resolution, the
+                       #   planted-defect fixture in BOTH states against the REAL checker,
+                       #   and (gated, KARANT_VIRTUAL_WALK=1) a full zero-spend walk
 npm run dsl-parity-checks       # the DSL compiles to v2-model VERBATIM — 15, canaried
+npm run dsl-org-checks          # 18 — the DSL's ORGANIZATION layer: roles, performers, RACI
+                       #   parties, and INDEPENDENCE declared per decision. The first
+                       #   version of that rule was inferred from the station graph and
+                       #   its own dogfood refused it — responsible and accountable are
+                       #   routinely one party. Canaried, and it proves compile() is
+                       #   byte-identical for a line that declares roles
 npm run chain-checks            # 0062/0064/0065, BEHAVIOURAL and rolled back
 npm run chain-walk-checks       # the walk's decision, PURE — no database, no vendor
 npm run chain-plan-checks       # station 0's arithmetic, PURE
 npm run chain-obligation-checks # station 0's paid half — verbatim quotes or refusal
 npm run rework-checks           # 0071/0072, BEHAVIOURAL and rolled back — who may set the ceiling
+npm run line-checks             # the LINE channel, PURE + STUBBED: known-vector signature HMAC
+                       #   (canaried by tampering one byte), event parsing, env-absent refusal
+                       #   REPORTED not thrown, request shape against a stubbed fetch. Phase 1
+                       #   sends NOTHING — the webhook route imports no send function
 node tools/build-flow-doc.mjs docs/diagrams/karant-flow.src.html
 ```
+
+**Environment reaches every command above by either of two paths, and neither is
+mandatory.** Each script that needs a file declares
+`--env-file-if-exists=.env.local`: a file that exists loads exactly as it always
+did, and a machine without one runs env-less and fails at its own validation
+rather than dying at the flag before any code runs. That is what makes injection
+possible at all.
+
+```bash
+npm run env-check                    # .env.local on this machine
+doppler run -- npm run env-check     # Doppler delivers; no file needed
+```
+
+Project and config are chosen per machine with `doppler setup` and are **never**
+baked into `package.json` — a hardcoded `doppler run` prefix would make Doppler
+mandatory for everyone and break the file path, which is the same coordination
+problem in mirror image. Real environment wins over the file per-variable, so
+under `doppler run` a stale `.env.local` can only fill gaps, never override.
+
+Everything below about what the environment may CONTAIN applies to a Doppler
+config unchanged — `env-check` reads `process.env`, so it works identically
+under either delivery. `SUPABASE_SERVICE_ROLE_KEY` and `JWT_SECRET` are as
+banned from a Doppler config as from a file, and for the same reason: a config
+that exists to be injected into the app is exactly where they must not be.
+
+`engines.node` is `>=20.12.0` because that is the release
+`--env-file-if-exists` arrived in; a lower floor would promise a Node where all
+25 scripts fail with `bad option`. Measured 2026-08-28 on Node 26.5.1:
+`--env-file` on a missing file prints `not found` and never reaches the script;
+`--env-file-if-exists` warns and continues.
 
 **`mcp/` has its own `node_modules`.** `cd mcp && npm install` — it is not
 hoisted to the root, and without it the server dies on `Cannot find package
@@ -642,7 +691,7 @@ suite runs against the same project development uses. → docs/record/lessons.md
 on 6543 rejects `SET LOCAL ROLE`, which every policy test depends on — and it
 fails looking like a policy bug, not a connection one.
 
-**`npm run rls-test` deletes orgs. Four interlocks:**
+**`npm run rls-test` deletes orgs. Five interlocks:**
 
 1. not the transaction pooler
 2. `KARANT_ALLOW_DESTRUCTIVE_TEST=1`
@@ -654,6 +703,17 @@ fails looking like a policy bug, not a connection one.
 4. `KARANT_TEST_PROJECT_REF` must **equal** the target ref. Keep it and
    `KARANT_ALLOW_DESTRUCTIVE_TEST` **blank** in `.env.local` and pass them per
    command, so wiping a database stays a decision rather than an ambient setting
+5. **the census arms interlock 3** — added 2026-08-31, because 3 was dead.
+   `KARANT_PROD_PROJECT_REF` cannot be set today: `karant-prod` does not exist,
+   so the guard CLAUDE.md called unarguable was switched off and no value could
+   arm it. Both `rls-test` and `env-check` now take a read-only project census
+   (`GET /v1/projects` with the `sbp_` PAT) and **refuse when the account holds
+   more than one project while the ref is blank**. One project and a blank ref
+   passes, and says out loud that it becomes a refusal the moment there are two.
+   A census that cannot be taken is reported **UNKNOWN and does not refuse** —
+   refusing on "I could not look" makes an offline run impossible and gets
+   routed around, which is how an interlock dies. The condition is the guard;
+   the value was never the guard
 
 **A Supabase pooler string carries the project REF and never the project
 NAME** — measured. Never infer the target from the URL's text; compare refs. → docs/record/lessons.md#compare-refs-not-url-text
@@ -676,6 +736,27 @@ NAME** — measured. Never infer the target from the URL's text; compare refs. �
   again.
 - **When something is blocked or wrong, say so and stop.** A silent workaround
   here becomes a silent wrong answer in front of a client.
+- **Run `npm run lane` before stopping.** Added 2026-08-31, after I stopped with
+  **115 items in the agent lane** and he had to ask why nothing was running. I
+  had not judged the lane empty; I had *recalled* it empty, which is the same
+  failure as an audit that scans for artifacts instead of walking the asks —
+  **memory is not a queue.** A lane held in the head empties whenever attention
+  moves, silently, and silently is indistinguishable from the work being done.
+  Two corollaries, both learned the same afternoon: **waiting on my own
+  subagents is not being blocked** — their work is in the agent lane, not his;
+  and **a report is not a reason to stop.** The rule below says never stop
+  without a report, and I had inverted it into never report without stopping.
+- **Never stop without a report.** Stated by Anak 2026-08-31. There are exactly
+  two reasons to stop: the work is finished, or a judgement is needed that only
+  he can make. Both are reportable, so **a stop with no report is a third thing
+  and it should not exist** — the cadence for reporting is the act of stopping
+  itself, not a clock. What the report must carry differs by which stop it is:
+  finished → what was done and what evidence says so; blocked → what is needed,
+  from whom, and what is already prepared behind it. A report that says only
+  "waiting on you" while agent-runnable work sits undone is the failure this
+  rule exists against: **drive the agent-runnable queue toward zero, so that
+  what remains in front of a person is only ever judgement.** Reports for a
+  person to answer carry a handle — `preferences/report-handles.md`.
 - **Cut stretch items, never acceptance criteria.** Each sprint names what to cut
   first. If that is not enough the sprint gets longer; the bar does not drop.
 - **Correct the record out loud.** If a fact in `PHASE-1.md` or `SPRINTS.md`

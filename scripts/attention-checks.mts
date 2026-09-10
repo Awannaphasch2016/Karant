@@ -5,7 +5,7 @@
  *
  * Run: npm run attention-checks
  */
-import { attentionOf, groupByState, decisionAt, STATE_LABEL_KEY, REASON_LABEL_KEY, type WorkflowSummary } from "../src/lib/workflow/attention.ts";
+import { attentionOf, groupByState, decisionAt, loadOrgWorkflows, STATE_LABEL_KEY, REASON_LABEL_KEY, type WorkflowSummary } from "../src/lib/workflow/attention.ts";
 import { readFileSync } from "node:fs";
 import { summary } from "./lib/summary.mjs";
 
@@ -106,6 +106,28 @@ console.log("\nGrouping and labels\n");
   for (const k of [...Object.values(STATE_LABEL_KEY), ...Object.values(REASON_LABEL_KEY)]) {
     check(`${k} resolves in en and th`, typeof resolve(en, k) === "string" && typeof resolve(th, k) === "string");
   }
+}
+
+console.log("\nloadOrgWorkflows — the pane's feed (#96)\n");
+{
+  /*
+    The loader touches PostgREST, so this suite (pure, no database) asks the
+    SOURCE what it does rather than running it — the same way the label checks
+    above read the dictionaries. What must hold: it exists, it narrows to ONE
+    org, it checks its error (the module's error policy: `[]` must never mean
+    "nothing here"), and it does NOT filter by state — every state reaches
+    `groupByState`, which is the whole difference from `loadOrgWaiting`.
+  */
+  check("loadOrgWorkflows is exported as a function", typeof loadOrgWorkflows === "function");
+  const src = readFileSync(new URL("../src/lib/workflow/attention.ts", import.meta.url), "utf8");
+  const body = src.slice(src.indexOf("export async function loadOrgWorkflows"), src.indexOf("export async function loadOrgWaiting"));
+  check("loadOrgWorkflows exists in the module source", body.length > 0);
+  check("narrows to one org", body.includes('.eq("org_id", orgId)'));
+  check("checks the PostgREST error (never [] on error)", body.includes('fail("runs", error)'));
+  check("orders by last activity, newest first", body.includes('.order("last_event_at", { ascending: false })'));
+  check("does NOT narrow by status — all states reach the fold", !body.includes('.in("status"'));
+  check("does NOT filter the summaries by state", !body.includes(".filter((w) => w.state"));
+  check("feeds the same summarise fold as the other loaders", body.includes("summarise(supabase,"));
 }
 
 console.log("");

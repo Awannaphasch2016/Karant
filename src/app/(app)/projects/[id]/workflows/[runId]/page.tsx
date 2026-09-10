@@ -10,6 +10,7 @@ import { buildThread, threadMeta, type ThreadRows } from "@/lib/workflow/thread"
 import { loadProjectWorkflows, type WorkflowSummary } from "@/lib/workflow/attention";
 import { WorkflowRail } from "./WorkflowRail";
 import { ConversationClient } from "./ConversationClient";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,7 @@ export default async function WorkflowConversationPage({
   const { data: run } = await supabase
     .from("runs")
     .select(
-      "id, org_id, project_id, workflow_row, prompt, status, current_function, segment_no, open_items, output_name, created_at, ended_at, spend_usd, pending_ask_id",
+      "id, org_id, project_id, engine, workflow_row, prompt, status, current_function, segment_no, open_items, output_name, created_at, ended_at, spend_usd, pending_ask_id",
     )
     .eq("id", runId)
     .maybeSingle();
@@ -99,6 +100,7 @@ export default async function WorkflowConversationPage({
   const rows: ThreadRows = {
     run: {
       id: run.id,
+      engine: run.engine,
       workflow_row: run.workflow_row,
       prompt: run.prompt,
       status: run.status,
@@ -145,12 +147,6 @@ export default async function WorkflowConversationPage({
   const resolved = resolveModel("factory_v2", aiRows.data?.[0]?.model_id ?? null);
   const modelId = resolved?.readiness === "not_ready" ? null : (resolved?.model.id ?? null);
 
-  let factoryHref: string | null = null;
-  if (meta.machine === "documents") {
-    const { data: org } = await supabase.from("orgs").select("slug").eq("id", run.org_id).maybeSingle();
-    if (org?.slug) factoryHref = `/factory/${org.slug}/${runId}`;
-  }
-
   const lineLabel = run.workflow_row ? t(workflowLabelKey(run.workflow_row)) : (run.workflow_row ?? "");
 
   return (
@@ -159,10 +155,21 @@ export default async function WorkflowConversationPage({
 
       <div className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-5">
         <header className="mb-4 pb-3 border-b" style={{ borderColor: "var(--line)" }}>
+          {/* The hierarchy trail (#91): Projects › project › this workflow.
+              The project link lived inside the <h1> before; it moved into the
+              trail so this page and the workspace draw ancestry the same way,
+              and the title is left to name the work itself. */}
+          <Breadcrumbs
+            ariaLabel={t("workspace.breadcrumbAria")}
+            className="mb-1"
+            items={[
+              { href: "/projects", label: t("nav.projects") },
+              { href: `/projects/${id}`, label: project.name },
+              { label: lineLabel },
+            ]}
+          />
           <div className="flex items-baseline justify-between gap-3 flex-wrap">
             <h1 className="text-base font-bold leading-snug">
-              <Link href={`/projects/${id}`} className="hover:underline">{project.name}</Link>
-              <span className="k-muted"> › </span>
               {lineLabel}
               <span className="k-muted"> · </span>
               <span className="k-mono text-sm">{run.output_name ?? t("thread.header.untitled")}</span>
@@ -190,12 +197,7 @@ export default async function WorkflowConversationPage({
         {meta.machine === "documents" ? (
           <section className="k-card p-4 max-w-2xl">
             <p className="text-sm">{t("thread.documents.title")}</p>
-            <p className="text-xs k-muted mt-1">{t("thread.documents.lede")}</p>
-            {factoryHref ? (
-              <Link href={factoryHref} className="k-btn text-sm mt-3 inline-block">{t("thread.documents.open")}</Link>
-            ) : (
-              <p className="text-xs mt-3" style={{ color: "var(--crit)" }}>{t("thread.documents.noOrg")}</p>
-            )}
+            <p className="text-xs k-muted mt-1">{t("thread.documents.retired")}</p>
           </section>
         ) : (
           <ConversationClient

@@ -1,0 +1,1078 @@
+{
+  "generated_at_bkk": "2026-09-07 22:09",
+  "source": "session transcripts at ~/.claude/projects/-workspaces-karant/*.jsonl",
+  "casting_source": "memory/seat-casting.md",
+  "pricing_note": "Public Anthropic API list prices per 1M tokens: fable-5 $10 in/$50 out; opus-5 & opus-4.8 $5 in/$25 out. Cost = (input + 1.25*cache_write + 0.10*cache_read)*in_rate + output*out_rate. <synthetic> priced $0.",
+  "method_note": "A turn = one human user message (role:user, not meta, not sidechain, not a tool_result), excluding task-notifications, slash-command wrappers, compaction lines and system reminders. Heartbeat/toolsmith crons are agent-side commits, not user turns, so they are not counted. Attribution is to the declared SEAT, not authenticated to a person.",
+  "totals": {
+    "total_turns": 1816,
+    "orgs": 8,
+    "active_seats": 10,
+    "total_est_cost_usd": 9093.19,
+    "sessions_scanned": 37
+  },
+  "chart_turns_per_day": [
+    {
+      "date": "2026-09-01",
+      "turns": 93
+    },
+    {
+      "date": "2026-09-02",
+      "turns": 74
+    },
+    {
+      "date": "2026-09-03",
+      "turns": 117
+    },
+    {
+      "date": "2026-09-04",
+      "turns": 136
+    },
+    {
+      "date": "2026-09-05",
+      "turns": 135
+    },
+    {
+      "date": "2026-09-06",
+      "turns": 83
+    },
+    {
+      "date": "2026-09-07",
+      "turns": 219
+    }
+  ],
+  "weekly_winner": {
+    "driver": "Anak",
+    "org": "Karant",
+    "turns": 675,
+    "window": "2026-09-01..2026-09-07"
+  },
+  "by_org": [
+    {
+      "org": "Karant",
+      "turns": 1208,
+      "tokens_written": 14275060,
+      "est_cost_usd": 6280.35,
+      "drivers": [
+        "Anak"
+      ]
+    },
+    {
+      "org": "unregistered",
+      "turns": 428,
+      "tokens_written": 9284683,
+      "est_cost_usd": 2101.68,
+      "drivers": [
+        "unregistered"
+      ]
+    },
+    {
+      "org": "Nordize",
+      "turns": 62,
+      "tokens_written": 570199,
+      "est_cost_usd": 206.58,
+      "drivers": [
+        "Nordize"
+      ]
+    },
+    {
+      "org": "Yuanta",
+      "turns": 44,
+      "tokens_written": 800953,
+      "est_cost_usd": 217.01,
+      "drivers": [
+        "P'Kob",
+        "P'Top"
+      ]
+    },
+    {
+      "org": "Wewebplus",
+      "turns": 27,
+      "tokens_written": 373120,
+      "est_cost_usd": 86.14,
+      "drivers": [
+        "Jo",
+        "P'Tar"
+      ]
+    },
+    {
+      "org": "Different Gravy",
+      "turns": 26,
+      "tokens_written": 470245,
+      "est_cost_usd": 143.31,
+      "drivers": [
+        "Bogdan"
+      ]
+    },
+    {
+      "org": "Wannaphas Lohakit",
+      "turns": 14,
+      "tokens_written": 90693,
+      "est_cost_usd": 37.97,
+      "drivers": [
+        "Anan"
+      ]
+    },
+    {
+      "org": "PromptWave",
+      "turns": 6,
+      "tokens_written": 62311,
+      "est_cost_usd": 15.96,
+      "drivers": [
+        "Andres"
+      ]
+    },
+    {
+      "org": "Claudio",
+      "turns": 1,
+      "tokens_written": 3993,
+      "est_cost_usd": 4.19,
+      "drivers": [
+        "Claudio"
+      ]
+    }
+  ],
+  "by_driver": [
+    {
+      "driver": "Anak",
+      "org": "Karant",
+      "turns": 1208,
+      "tokens_written": 14275060,
+      "tok_in": 46968,
+      "tok_out": 14228092,
+      "tok_cache_read": 5355181977,
+      "tok_cache_write": 131978015,
+      "est_cost_usd": 6280.35,
+      "seats": [
+        "racing"
+      ],
+      "models": {
+        "claude-fable-5": 7314,
+        "claude-opus-5": 1685,
+        "<synthetic>": 31,
+        "claude-opus-4-8": 1691
+      }
+    },
+    {
+      "driver": "unregistered",
+      "org": "unregistered",
+      "turns": 428,
+      "tokens_written": 9284683,
+      "tok_in": 140547,
+      "tok_out": 9144136,
+      "tok_cache_read": 1653441418,
+      "tok_cache_write": 52288868,
+      "est_cost_usd": 2101.68,
+      "seats": [
+        "(untitled)",
+        "Change-centric work decomposition",
+        "UI",
+        "active-workgraph",
+        "anak_dev_resolution",
+        "apply priority quarant to worktree",
+        "claude usage command explanation",
+        "codespace-config",
+        "cross-sessisons-sharing",
+        "decision-surface-prototype",
+        "dsl",
+        "palad",
+        "pr70",
+        "solver-factory",
+        "understand-front-dorr then apply shelf",
+        "update-palad",
+        "work-graph",
+        "work-graph-update"
+      ],
+      "models": {
+        "claude-opus-5": 1982,
+        "<synthetic>": 19,
+        "claude-fable-5": 3308
+      }
+    },
+    {
+      "driver": "Nordize",
+      "org": "Nordize",
+      "turns": 62,
+      "tokens_written": 570199,
+      "tok_in": 1312,
+      "tok_out": 568887,
+      "tok_cache_read": 128752566,
+      "tok_cache_write": 6687346,
+      "est_cost_usd": 206.58,
+      "seats": [
+        "racing-Nordize"
+      ],
+      "models": {
+        "claude-fable-5": 500,
+        "<synthetic>": 2,
+        "claude-opus-4-8": 139,
+        "claude-opus-5": 19
+      }
+    },
+    {
+      "driver": "P'Top",
+      "org": "Yuanta",
+      "turns": 36,
+      "tokens_written": 606023,
+      "tok_in": 776,
+      "tok_out": 605247,
+      "tok_cache_read": 95698273,
+      "tok_cache_write": 2960417,
+      "est_cost_usd": 162.97,
+      "seats": [
+        "racing-Top"
+      ],
+      "models": {
+        "claude-fable-5": 389
+      }
+    },
+    {
+      "driver": "Bogdan",
+      "org": "Different Gravy",
+      "turns": 26,
+      "tokens_written": 470245,
+      "tok_in": 407,
+      "tok_out": 469838,
+      "tok_cache_read": 59257990,
+      "tok_cache_write": 10426538,
+      "est_cost_usd": 143.31,
+      "seats": [
+        "racing-Bogdan"
+      ],
+      "models": {
+        "<synthetic>": 2,
+        "claude-opus-5": 193,
+        "claude-fable-5": 58
+      }
+    },
+    {
+      "driver": "P'Tar",
+      "org": "Wewebplus",
+      "turns": 23,
+      "tokens_written": 339812,
+      "tok_in": 376,
+      "tok_out": 339436,
+      "tok_cache_read": 29069195,
+      "tok_cache_write": 1889053,
+      "est_cost_usd": 69.66,
+      "seats": [
+        "racing-Tar"
+      ],
+      "models": {
+        "claude-fable-5": 188
+      }
+    },
+    {
+      "driver": "Anan",
+      "org": "Wannaphas Lohakit",
+      "turns": 14,
+      "tokens_written": 90693,
+      "tok_in": 186,
+      "tok_out": 90507,
+      "tok_cache_read": 12947454,
+      "tok_cache_write": 1639696,
+      "est_cost_usd": 37.97,
+      "seats": [
+        "racing-Anan"
+      ],
+      "models": {
+        "claude-fable-5": 93
+      }
+    },
+    {
+      "driver": "P'Kob",
+      "org": "Yuanta",
+      "turns": 8,
+      "tokens_written": 194930,
+      "tok_in": 272,
+      "tok_out": 194658,
+      "tok_cache_read": 22082792,
+      "tok_cache_write": 1777148,
+      "est_cost_usd": 54.03,
+      "seats": [
+        "racing-Kob"
+      ],
+      "models": {
+        "claude-fable-5": 137
+      }
+    },
+    {
+      "driver": "Andres",
+      "org": "PromptWave",
+      "turns": 6,
+      "tokens_written": 62311,
+      "tok_in": 174,
+      "tok_out": 62137,
+      "tok_cache_read": 9016000,
+      "tok_cache_write": 306971,
+      "est_cost_usd": 15.96,
+      "seats": [
+        "racing-Povis"
+      ],
+      "models": {
+        "claude-fable-5": 87
+      }
+    },
+    {
+      "driver": "Jo",
+      "org": "Wewebplus",
+      "turns": 4,
+      "tokens_written": 33308,
+      "tok_in": 76,
+      "tok_out": 33232,
+      "tok_cache_read": 2540143,
+      "tok_cache_write": 982744,
+      "est_cost_usd": 16.49,
+      "seats": [
+        "racing-Jo"
+      ],
+      "models": {
+        "claude-fable-5": 39,
+        "<synthetic>": 1
+      }
+    },
+    {
+      "driver": "Claudio",
+      "org": "Claudio",
+      "turns": 1,
+      "tokens_written": 3993,
+      "tok_in": 14,
+      "tok_out": 3979,
+      "tok_cache_read": 217047,
+      "tok_cache_write": 301783,
+      "est_cost_usd": 4.19,
+      "seats": [
+        "racing-caludio"
+      ],
+      "models": {
+        "claude-fable-5": 7
+      }
+    }
+  ],
+  "sessions": [
+    {
+      "file": "d797e007-2c5d-48e3-ad3b-b3c960a8ce7f.jsonl",
+      "name": "racing",
+      "turns": 933,
+      "day_turns": {
+        "2026-08-21": 14,
+        "2026-08-22": 10,
+        "2026-08-23": 60,
+        "2026-08-24": 27,
+        "2026-08-26": 46,
+        "2026-08-27": 117,
+        "2026-08-28": 88,
+        "2026-08-29": 45,
+        "2026-08-30": 101,
+        "2026-08-31": 25,
+        "2026-09-01": 56,
+        "2026-09-02": 37,
+        "2026-09-05": 66,
+        "2026-09-06": 79,
+        "2026-09-07": 162
+      },
+      "tok_in": 41502,
+      "tok_out": 10871299,
+      "tok_cwrite": 107154552,
+      "tok_cread": 4042584830,
+      "cost": 4859.5742,
+      "models": {
+        "claude-fable-5": 5706,
+        "claude-opus-5": 1431,
+        "<synthetic>": 19,
+        "claude-opus-4-8": 816
+      },
+      "tmin": "2026-08-21T07:38:05.168Z",
+      "tmax": "2026-09-07T15:06:06.258Z"
+    },
+    {
+      "file": "eaefc8de-9c12-4384-9914-041f20f785d3.jsonl",
+      "name": "racing",
+      "turns": 275,
+      "day_turns": {
+        "2026-09-01": 37,
+        "2026-09-02": 37,
+        "2026-09-03": 107,
+        "2026-09-04": 86,
+        "2026-09-05": 8
+      },
+      "tok_in": 5466,
+      "tok_out": 3356793,
+      "tok_cwrite": 24823463,
+      "tok_cread": 1312597147,
+      "cost": 1420.7739,
+      "models": {
+        "claude-fable-5": 1608,
+        "<synthetic>": 12,
+        "claude-opus-4-8": 875,
+        "claude-opus-5": 254
+      },
+      "tmin": "2026-09-01T10:07:09.494Z",
+      "tmax": "2026-09-05T04:31:51.078Z"
+    },
+    {
+      "file": "0ed25777-7797-4a40-9630-dd4a53bcc101.jsonl",
+      "name": "update-palad",
+      "turns": 83,
+      "day_turns": {
+        "2026-08-07": 3,
+        "2026-08-09": 40,
+        "2026-08-12": 12,
+        "2026-08-13": 28
+      },
+      "tok_in": 21885,
+      "tok_out": 2125718,
+      "tok_cwrite": 13627338,
+      "tok_cread": 341131764,
+      "cost": 354.72,
+      "models": {
+        "claude-fable-5": 219,
+        "claude-opus-5": 510,
+        "<synthetic>": 6
+      },
+      "tmin": "2026-08-07T03:11:23.731Z",
+      "tmax": "2026-08-13T13:45:11.773Z"
+    },
+    {
+      "file": "0fdd5197-46b4-44a4-a79d-c2c6d9c69460.jsonl",
+      "name": "work-graph",
+      "turns": 70,
+      "day_turns": {
+        "2026-08-09": 26,
+        "2026-08-12": 25,
+        "2026-08-13": 19
+      },
+      "tok_in": 6089,
+      "tok_out": 1203837,
+      "tok_cwrite": 8540710,
+      "tok_cread": 218701205,
+      "cost": 385.7128,
+      "models": {
+        "claude-fable-5": 549,
+        "<synthetic>": 1
+      },
+      "tmin": "2026-08-08T19:20:43.034Z",
+      "tmax": "2026-08-13T07:16:08.083Z"
+    },
+    {
+      "file": "76f3761f-3f2a-4067-8cfd-79c0420313ba.jsonl",
+      "name": "racing-Nordize",
+      "turns": 62,
+      "day_turns": {
+        "2026-09-03": 9,
+        "2026-09-04": 18,
+        "2026-09-05": 30,
+        "2026-09-06": 4,
+        "2026-09-07": 1
+      },
+      "tok_in": 1312,
+      "tok_out": 568887,
+      "tok_cwrite": 6687346,
+      "tok_cread": 128752566,
+      "cost": 206.5767,
+      "models": {
+        "claude-fable-5": 500,
+        "<synthetic>": 2,
+        "claude-opus-4-8": 139,
+        "claude-opus-5": 19
+      },
+      "tmin": "2026-09-03T15:43:35.016Z",
+      "tmax": "2026-09-06T18:06:22.253Z"
+    },
+    {
+      "file": "a29dee4f-d402-4b22-beb5-50e7e4805278.jsonl",
+      "name": "work-graph-update",
+      "turns": 62,
+      "day_turns": {
+        "2026-08-13": 31,
+        "2026-08-14": 4,
+        "2026-08-16": 27
+      },
+      "tok_in": 1175,
+      "tok_out": 1188739,
+      "tok_cwrite": 4964669,
+      "tok_cread": 292031944,
+      "cost": 206.7695,
+      "models": {
+        "claude-opus-5": 607,
+        "<synthetic>": 1
+      },
+      "tmin": "2026-08-13T07:23:45.922Z",
+      "tmax": "2026-08-16T08:52:27.451Z"
+    },
+    {
+      "file": "bbbe1417-0e68-467a-ab83-70bffd252307.jsonl",
+      "name": "dsl",
+      "turns": 51,
+      "day_turns": {
+        "2026-08-16": 38,
+        "2026-08-17": 8,
+        "2026-08-20": 5
+      },
+      "tok_in": 1376,
+      "tok_out": 1023878,
+      "tok_cwrite": 3510806,
+      "tok_cread": 213145032,
+      "cost": 175.9753,
+      "models": {
+        "claude-opus-5": 632,
+        "<synthetic>": 2,
+        "claude-fable-5": 56
+      },
+      "tmin": "2026-08-16T09:03:03.980Z",
+      "tmax": "2026-08-19T19:56:46.538Z"
+    },
+    {
+      "file": "d5855da7-852f-4586-8b1f-394748fd98d6.jsonl",
+      "name": "understand-front-dorr then apply shelf",
+      "turns": 42,
+      "day_turns": {
+        "2026-08-21": 23,
+        "2026-08-22": 11,
+        "2026-08-23": 8
+      },
+      "tok_in": 37787,
+      "tok_out": 582823,
+      "tok_cwrite": 6261881,
+      "tok_cread": 100883251,
+      "cost": 178.9657,
+      "models": {
+        "claude-fable-5": 319,
+        "<synthetic>": 4,
+        "claude-opus-5": 70
+      },
+      "tmin": "2026-08-21T07:38:05.168Z",
+      "tmax": "2026-08-23T12:31:15.599Z"
+    },
+    {
+      "file": "9953c281-1eb6-4474-8241-60b413e56999.jsonl",
+      "name": "racing-Top",
+      "turns": 36,
+      "day_turns": {
+        "2026-09-04": 5,
+        "2026-09-05": 2,
+        "2026-09-07": 29
+      },
+      "tok_in": 776,
+      "tok_out": 605247,
+      "tok_cwrite": 2960417,
+      "tok_cread": 95698273,
+      "cost": 162.9736,
+      "models": {
+        "claude-fable-5": 389
+      },
+      "tmin": "2026-09-04T04:02:09.533Z",
+      "tmax": "2026-09-07T14:35:34.940Z"
+    },
+    {
+      "file": "eda8687a-9b27-4d5a-bf1d-24fce74ace8a.jsonl",
+      "name": "racing-Bogdan",
+      "turns": 26,
+      "day_turns": {
+        "2026-09-04": 3,
+        "2026-09-05": 14,
+        "2026-09-07": 9
+      },
+      "tok_in": 407,
+      "tok_out": 469838,
+      "tok_cwrite": 10426538,
+      "tok_cread": 59257990,
+      "cost": 143.3104,
+      "models": {
+        "<synthetic>": 2,
+        "claude-opus-5": 193,
+        "claude-fable-5": 58
+      },
+      "tmin": "2026-09-04T15:53:15.564Z",
+      "tmax": "2026-09-07T13:43:51.270Z"
+    },
+    {
+      "file": "8e347037-9e3b-470f-b967-5b73a1cc2ed0.jsonl",
+      "name": "decision-surface-prototype",
+      "turns": 26,
+      "day_turns": {
+        "2026-08-20": 24,
+        "2026-08-21": 2
+      },
+      "tok_in": 29255,
+      "tok_out": 545631,
+      "tok_cwrite": 2875346,
+      "tok_cread": 132995843,
+      "cost": 196.5118,
+      "models": {
+        "claude-fable-5": 511
+      },
+      "tmin": "2026-08-19T20:02:18.813Z",
+      "tmax": "2026-08-21T07:30:24.958Z"
+    },
+    {
+      "file": "302aa793-51cd-402e-84f8-3cdd181095c1.jsonl",
+      "name": "racing-Tar",
+      "turns": 23,
+      "day_turns": {
+        "2026-09-04": 18,
+        "2026-09-07": 5
+      },
+      "tok_in": 376,
+      "tok_out": 339436,
+      "tok_cwrite": 1889053,
+      "tok_cread": 29069195,
+      "cost": 69.6579,
+      "models": {
+        "claude-fable-5": 188
+      },
+      "tmin": "2026-09-04T03:27:51.829Z",
+      "tmax": "2026-09-07T05:19:51.677Z"
+    },
+    {
+      "file": "4239490d-1de3-4c2a-8897-f171db997cab.jsonl",
+      "name": "solver-factory",
+      "turns": 21,
+      "day_turns": {
+        "2026-08-20": 21
+      },
+      "tok_in": 1142,
+      "tok_out": 668079,
+      "tok_cwrite": 1811901,
+      "tok_cread": 189047312,
+      "cost": 241.7521,
+      "models": {
+        "claude-fable-5": 569,
+        "<synthetic>": 4,
+        "claude-opus-5": 2
+      },
+      "tmin": "2026-08-19T19:23:42.400Z",
+      "tmax": "2026-08-20T00:42:05.799Z"
+    },
+    {
+      "file": "2514cdce-b8f5-4655-8f64-2cfe631b8600.jsonl",
+      "name": "UI",
+      "turns": 20,
+      "day_turns": {
+        "2026-08-21": 13,
+        "2026-08-22": 3,
+        "2026-08-23": 4
+      },
+      "tok_in": 29001,
+      "tok_out": 366495,
+      "tok_cwrite": 3883386,
+      "tok_cread": 59388981,
+      "cost": 110.0308,
+      "models": {
+        "claude-fable-5": 231,
+        "claude-opus-5": 54
+      },
+      "tmin": "2026-08-21T07:38:05.168Z",
+      "tmax": "2026-08-23T11:12:23.721Z"
+    },
+    {
+      "file": "1e506093-7583-43b6-b8e1-e33b12386f4e.jsonl",
+      "name": "codespace-config",
+      "turns": 14,
+      "day_turns": {
+        "2026-08-20": 14
+      },
+      "tok_in": 412,
+      "tok_out": 165725,
+      "tok_cwrite": 765910,
+      "tok_cread": 28830421,
+      "cost": 46.6947,
+      "models": {
+        "claude-fable-5": 206
+      },
+      "tmin": "2026-08-19T21:35:08.565Z",
+      "tmax": "2026-08-19T23:31:48.166Z"
+    },
+    {
+      "file": "d84cf677-8095-403f-8cdd-57cb4f2f455d.jsonl",
+      "name": "racing-Anan",
+      "turns": 14,
+      "day_turns": {
+        "2026-09-04": 2,
+        "2026-09-05": 12
+      },
+      "tok_in": 186,
+      "tok_out": 90507,
+      "tok_cwrite": 1639696,
+      "tok_cread": 12947454,
+      "cost": 37.9709,
+      "models": {
+        "claude-fable-5": 93
+      },
+      "tmin": "2026-09-04T12:46:35.861Z",
+      "tmax": "2026-09-05T14:45:15.775Z"
+    },
+    {
+      "file": "40c741d8-8611-4a2b-b871-240187ee07bd.jsonl",
+      "name": "palad",
+      "turns": 11,
+      "day_turns": {
+        "2026-08-09": 11
+      },
+      "tok_in": 209,
+      "tok_out": 611723,
+      "tok_cwrite": 1763059,
+      "tok_cread": 16899346,
+      "cost": 69.5258,
+      "models": {
+        "claude-fable-5": 116
+      },
+      "tmin": "2026-08-08T19:09:56.528Z",
+      "tmax": "2026-08-08T20:50:11.937Z"
+    },
+    {
+      "file": "f1332f63-0a50-4a49-9910-795399fee766.jsonl",
+      "name": "racing-Kob",
+      "turns": 8,
+      "day_turns": {
+        "2026-09-04": 1,
+        "2026-09-07": 7
+      },
+      "tok_in": 272,
+      "tok_out": 194658,
+      "tok_cwrite": 1777148,
+      "tok_cread": 22082792,
+      "cost": 54.0328,
+      "models": {
+        "claude-fable-5": 137
+      },
+      "tmin": "2026-09-04T03:55:27.025Z",
+      "tmax": "2026-09-07T06:05:41.158Z"
+    },
+    {
+      "file": "07a0e9c1-cecb-4993-912e-c15c06bea573.jsonl",
+      "name": "racing-Povis",
+      "turns": 6,
+      "day_turns": {
+        "2026-09-07": 6
+      },
+      "tok_in": 174,
+      "tok_out": 62137,
+      "tok_cwrite": 306971,
+      "tok_cread": 9016000,
+      "cost": 15.9617,
+      "models": {
+        "claude-fable-5": 87
+      },
+      "tmin": "2026-09-07T03:27:22.592Z",
+      "tmax": "2026-09-07T04:19:07.614Z"
+    },
+    {
+      "file": "c7f06301-3d37-4db2-9c8a-0a9e6ddf7ca1.jsonl",
+      "name": null,
+      "turns": 5,
+      "day_turns": {
+        "2026-08-20": 5
+      },
+      "tok_in": 176,
+      "tok_out": 97157,
+      "tok_cwrite": 369186,
+      "tok_cread": 14022320,
+      "cost": 23.4968,
+      "models": {
+        "claude-fable-5": 88
+      },
+      "tmin": "2026-08-20T01:14:47.713Z",
+      "tmax": "2026-08-20T01:44:35.771Z"
+    },
+    {
+      "file": "eadbef3e-49fa-499d-b29c-887194be426c.jsonl",
+      "name": "racing-Jo",
+      "turns": 4,
+      "day_turns": {
+        "2026-09-04": 3,
+        "2026-09-05": 1
+      },
+      "tok_in": 76,
+      "tok_out": 33232,
+      "tok_cwrite": 982744,
+      "tok_cread": 2540143,
+      "cost": 16.4868,
+      "models": {
+        "claude-fable-5": 39,
+        "<synthetic>": 1
+      },
+      "tmin": "2026-09-04T08:04:28.794Z",
+      "tmax": "2026-09-05T04:30:25.845Z"
+    },
+    {
+      "file": "84e600bf-cd38-473b-8f7c-f569595bb272.jsonl",
+      "name": "anak_dev_resolution",
+      "turns": 4,
+      "day_turns": {
+        "2026-08-20": 4
+      },
+      "tok_in": 136,
+      "tok_out": 43803,
+      "tok_cwrite": 164527,
+      "tok_cread": 4618637,
+      "cost": 8.8667,
+      "models": {
+        "claude-fable-5": 68
+      },
+      "tmin": "2026-08-19T21:24:15.013Z",
+      "tmax": "2026-08-19T21:52:31.359Z"
+    },
+    {
+      "file": "00a75b02-df66-4488-9eba-6e6e8c6b3c21.jsonl",
+      "name": null,
+      "turns": 3,
+      "day_turns": {
+        "2026-08-26": 3
+      },
+      "tok_in": 172,
+      "tok_out": 90640,
+      "tok_cwrite": 558316,
+      "tok_cread": 8052906,
+      "cost": 19.5656,
+      "models": {
+        "claude-fable-5": 86
+      },
+      "tmin": "2026-08-26T15:28:54.255Z",
+      "tmax": "2026-08-26T15:31:46.065Z"
+    },
+    {
+      "file": "42598809-bf2f-4085-8558-e36dca2a64fc.jsonl",
+      "name": "cross-sessisons-sharing",
+      "turns": 3,
+      "day_turns": {
+        "2026-08-12": 3
+      },
+      "tok_in": 4527,
+      "tok_out": 71736,
+      "tok_cwrite": 265529,
+      "tok_cread": 4383676,
+      "cost": 5.6674,
+      "models": {
+        "claude-opus-5": 61
+      },
+      "tmin": "2026-08-12T11:36:51.456Z",
+      "tmax": "2026-08-12T14:30:49.255Z"
+    },
+    {
+      "file": "37e8b3d2-f0ef-4360-bdfa-752c7e3c3157.jsonl",
+      "name": "UI",
+      "turns": 3,
+      "day_turns": {
+        "2026-08-21": 3
+      },
+      "tok_in": 6715,
+      "tok_out": 80983,
+      "tok_cwrite": 629090,
+      "tok_cread": 9792433,
+      "cost": 21.7724,
+      "models": {
+        "claude-fable-5": 91
+      },
+      "tmin": "2026-08-21T07:38:05.168Z",
+      "tmax": "2026-08-21T09:53:53.989Z"
+    },
+    {
+      "file": "dfd97464-8ccd-48eb-ad88-76b0461dce2b.jsonl",
+      "name": "dsl",
+      "turns": 2,
+      "day_turns": {
+        "2026-08-23": 2
+      },
+      "tok_in": 48,
+      "tok_out": 18041,
+      "tok_cwrite": 308738,
+      "tok_cread": 1563404,
+      "cost": 3.1626,
+      "models": {
+        "claude-opus-5": 24
+      },
+      "tmin": "2026-08-23T12:06:02.499Z",
+      "tmax": "2026-08-23T15:50:55.563Z"
+    },
+    {
+      "file": "d4e65191-389b-4bd0-ba0d-072e98320e10.jsonl",
+      "name": null,
+      "turns": 2,
+      "day_turns": {
+        "2026-08-20": 2
+      },
+      "tok_in": 100,
+      "tok_out": 48949,
+      "tok_cwrite": 219445,
+      "tok_cread": 3657893,
+      "cost": 8.8494,
+      "models": {
+        "claude-fable-5": 50
+      },
+      "tmin": "2026-08-20T00:37:33.306Z",
+      "tmax": "2026-08-20T00:39:03.224Z"
+    },
+    {
+      "file": "63848d8f-9cf2-4f3b-8b24-3644aac2c9b0.jsonl",
+      "name": null,
+      "turns": 1,
+      "day_turns": {
+        "2026-08-23": 1
+      },
+      "tok_in": 2,
+      "tok_out": 50,
+      "tok_cwrite": 38529,
+      "tok_cread": 24217,
+      "cost": 0.2542,
+      "models": {
+        "claude-opus-5": 1
+      },
+      "tmin": "2026-08-23T12:16:03.750Z",
+      "tmax": "2026-08-23T12:16:03.750Z"
+    },
+    {
+      "file": "c9786d36-49a7-43a5-9c27-de17ae63b9a1.jsonl",
+      "name": "claude usage command explanation",
+      "turns": 1,
+      "day_turns": {
+        "2026-09-03": 1
+      },
+      "tok_in": 4,
+      "tok_out": 1184,
+      "tok_cwrite": 144900,
+      "tok_cread": 0,
+      "cost": 1.8705,
+      "models": {
+        "claude-fable-5": 2
+      },
+      "tmin": "2026-09-03T01:52:20.586Z",
+      "tmax": "2026-09-03T01:52:20.586Z"
+    },
+    {
+      "file": "72edeffc-1019-4648-9f8c-b33f1ed4bec2.jsonl",
+      "name": "racing-caludio",
+      "turns": 1,
+      "day_turns": {
+        "2026-09-05": 1
+      },
+      "tok_in": 14,
+      "tok_out": 3979,
+      "tok_cwrite": 301783,
+      "tok_cread": 217047,
+      "cost": 4.1884,
+      "models": {
+        "claude-fable-5": 7
+      },
+      "tmin": "2026-09-05T12:13:56.667Z",
+      "tmax": "2026-09-05T12:13:56.667Z"
+    },
+    {
+      "file": "72d41f2d-1098-4637-a04c-bccd0edec61d.jsonl",
+      "name": null,
+      "turns": 1,
+      "day_turns": {
+        "2026-09-05": 1
+      },
+      "tok_in": 4,
+      "tok_out": 1128,
+      "tok_cwrite": 151280,
+      "tok_cread": 0,
+      "cost": 1.9474,
+      "models": {
+        "claude-fable-5": 2
+      },
+      "tmin": "2026-09-05T04:26:35.654Z",
+      "tmax": "2026-09-05T04:26:35.654Z"
+    },
+    {
+      "file": "31097254-6ae6-48d2-8d3f-c64693072ce5.jsonl",
+      "name": "active-workgraph",
+      "turns": 1,
+      "day_turns": {
+        "2026-08-16": 1
+      },
+      "tok_in": 42,
+      "tok_out": 12000,
+      "tok_cwrite": 346543,
+      "tok_cread": 1120244,
+      "cost": 3.0262,
+      "models": {
+        "<synthetic>": 1,
+        "claude-opus-5": 21
+      },
+      "tmin": "2026-08-16T15:35:25.868Z",
+      "tmax": "2026-08-16T15:35:25.868Z"
+    },
+    {
+      "file": "e8ec22b6-bda2-4135-a73d-c8336fefc368.jsonl",
+      "name": "Change-centric work decomposition",
+      "turns": 1,
+      "day_turns": {
+        "2026-08-26": 1
+      },
+      "tok_in": 144,
+      "tok_out": 110217,
+      "tok_cwrite": 376280,
+      "tok_cread": 6842475,
+      "cost": 17.0583,
+      "models": {
+        "claude-fable-5": 72
+      },
+      "tmin": "2026-08-26T06:48:26.542Z",
+      "tmax": "2026-08-26T06:48:26.542Z"
+    },
+    {
+      "file": "5c084810-bb66-4850-9a31-1defa7e46958.jsonl",
+      "name": "pr70",
+      "turns": 1,
+      "day_turns": {
+        "2026-08-20": 1
+      },
+      "tok_in": 128,
+      "tok_out": 78679,
+      "tok_cwrite": 508028,
+      "tok_cread": 5884271,
+      "cost": 16.1699,
+      "models": {
+        "claude-fable-5": 64
+      },
+      "tmin": "2026-08-19T20:21:58.918Z",
+      "tmax": "2026-08-19T20:21:58.918Z"
+    },
+    {
+      "file": "5da6c174-03fc-409d-ac4b-a36318a46161.jsonl",
+      "name": null,
+      "turns": 0,
+      "day_turns": {},
+      "tok_in": 0,
+      "tok_out": 0,
+      "tok_cwrite": 0,
+      "tok_cread": 0,
+      "cost": 0.0,
+      "models": {},
+      "tmin": null,
+      "tmax": null
+    },
+    {
+      "file": "8cb9b3cd-a5a6-4f3f-b694-515d2c3b50b1.jsonl",
+      "name": null,
+      "turns": 0,
+      "day_turns": {},
+      "tok_in": 18,
+      "tok_out": 6921,
+      "tok_cwrite": 203471,
+      "tok_cread": 423843,
+      "cost": 3.3135,
+      "models": {
+        "claude-fable-5": 9
+      },
+      "tmin": null,
+      "tmax": null
+    },
+    {
+      "file": "1ea3c858-9ef2-43f5-aa30-f0cb2a6c3be7.jsonl",
+      "name": "apply priority quarant to worktree",
+      "turns": 0,
+      "day_turns": {},
+      "tok_in": 0,
+      "tok_out": 0,
+      "tok_cwrite": 0,
+      "tok_cread": 0,
+      "cost": 0.0,
+      "models": {},
+      "tmin": null,
+      "tmax": null
+    }
+  ]
+}

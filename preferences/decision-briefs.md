@@ -16,12 +16,37 @@ the page, and everything about one question lives in one block:
   when a figure earns its place — the figure *inside the same block*;
 - a question that needs no figure says why in its own block, so the reader
   never scrolls elsewhere to decide;
-- the page states **what silence means** — an unanswered question takes its
-  marked default. That is the only reply-side fact worth printing, because it
-  is a commitment the reader cannot infer and it changes what not answering
-  does. **Do not print instructions on how to phrase a reply.** The reader is
-  not learning an interface; any phrasing is understood, and a box explaining
-  how to type reads as hand-holding. One line inline, never a panel;
+- the page states **what silence means** — and since 2026-08-31 the answer is
+  **nothing happens**, not "the default is taken". That is the only reply-side
+  fact worth printing, because it is a commitment the reader cannot infer.
+  **Do not print instructions on how to phrase a reply.** The reader is not
+  learning an interface; any phrasing is understood, and a box explaining how
+  to type reads as hand-holding. One line inline, never a panel;
+
+  **SILENCE IS NOT CONSENT, AND THE OLD RULE MADE PARTIAL ANSWERS IMPOSSIBLE.**
+  Until 2026-08-31 a brief said an unanswered item took its marked choice. The
+  sponsor then reported the trap from inside it: *"at first I was trying to
+  answer just some of CO-N, but not answering meant taking the default answer
+  you propose, so I didn't send you the partial response."* A rule meant to
+  remove friction had imposed a **batch constraint** — he could not answer three
+  of seven without silently accepting the other four, so he answered none.
+
+  The rule conflated two states that are not the same fact:
+
+  | state | means | what the agent does |
+  |---|---|---|
+  | **unanswered** | he has not reached it | nothing. It stays open, indefinitely |
+  | **defaulted** | he reached it and is content with the marked choice | act on the default |
+
+  So a brief now says: *answer any subset; anything you do not mention stays
+  open and I will not act on it. Say "take the defaults" — for the page or for
+  named items — when you want the marked choices acted on.* Defaulting becomes
+  **an act**, which is what it always claimed to be.
+
+  The durable form of this is an interface where each item is answered
+  separately and an unpressed control is visibly distinct from a submitted one;
+  in text, the wording above carries it. The marked recommendation stays, and
+  stays a commitment — what changes is that it no longer fires by omission;
 - chat carries only the link, a one-line status of what changed since the last
   publish, and the reply format. Nothing decision-relevant lives only in chat.
 
@@ -141,6 +166,60 @@ guess… decompose things using metaphysics to identify things like objects,
 relationship, properties, etc. then declare clearly what each are and how its
 related."* Two blocks failed this on the same page — one named two coinages
 with neither defined, the other described three gaps entirely in abstractions.
+
+## The forks resolved alone (added 2026-08-31)
+
+**Every report carries a short section naming the choices the agent made
+without asking, and the alternative it rejected.** Two or three lines each, no
+figure, near the foot.
+
+This exists because of what a report structurally cannot do. A report is a
+compression built around a decision the agent already knows how to pose — so it
+can carry a *verdict* well and cannot carry a *reframe* at all. The reader
+cannot correct a question they were never shown was a question.
+
+The evidence is one day, 2026-08-31, where the highest-value corrections the
+sponsor made were all rejections of the agent's question-space rather than
+answers to its questions: that vocabulary work was reasoning word-by-word when
+an analogy carries a whole domain; that an ordering needed to state its WIDTH
+and not just its sequence; that a report needs an address per item because he
+answers by voice; that "no work" means no gap AND no backlog. **None of those
+was an answer to anything asked.** Each arrived because he saw the working, not
+the report.
+
+So the section is the cheapest way to put frame-level choices where an async
+reader can reach them. It names the fork, the branch taken, and the branch not
+taken — and it is explicitly NOT a list of everything considered, which would be
+noise. The test: would the sponsor plausibly have chosen differently, and would
+that have changed the shape of the work rather than one of its values?
+
+A report with no forks worth naming says so in one line. That is a real state
+and is different from omitting the section.
+
+## The unreported-work audit indexes by REQUEST, never by output
+
+Report-only is a constraint the sponsor imposes so the report is forced to be
+complete: work that does not reach a report did not happen. Every report
+therefore audits what was produced and not surfaced.
+
+**Walk the sponsor's ASKS and check each one reached a report.** Not the
+artifacts produced — the questions asked.
+
+The distinction is the whole rule, and it was learned by getting it wrong on
+the first attempt, 2026-08-31. That audit was built by scanning the repository
+for records written that day. It found six records and a buried escalation —
+and it **missed two direct questions the sponsor had asked and been answered
+in chat only**, because those answers produced a decision and some code rather
+than a record of the kind being scanned for.
+
+An audit indexed by output can only find work that left the kind of trace the
+auditor thought to look for. An answer given in prose leaves none. The
+sponsor's asks, by contrast, are enumerable — they are the messages — so
+indexing by request has no blind spot of that shape.
+
+It is also a second instance of reaching for the nearest recently-used
+mechanism: the day's method had been *record it*, so the audit looked for
+records. The problem-typing step exists against exactly that.
 
 ## Color is legend-bound
 

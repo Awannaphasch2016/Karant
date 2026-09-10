@@ -249,3 +249,66 @@ is the history-corruption vector this section exists to forbid.
 - **Per-person lenses for people not in the conversation.** Ordering the
   graph under an absent person's guessed priorities is fiction. Real when
   the second decider is (#55), not before.
+
+## The panel recompute rule (armored 2026-08-30, from the sponsor's catch)
+
+Every lens invocation that republishes the board recomputes the pace panel's
+INSTRUMENTS — fill widths, ticks, brackets, the aria narration — from the
+fresh read, never just the prose bands. Runs 16–17 patched words while the
+gauges kept run 15's numbers; the sponsor caught it from one skim ("I still
+see G1"), plus an undeclared ↔ glyph in the fuel row. Three obligations:
+(1) instruments recompute from one fact model, stated in the figure by rule
+(width = value × declared scale); (2) every glyph is declared — a mark with
+no legend meaning is a defect (visual algebra); (3) the board opens with a
+"Δ since run N-1" strip, because a stable layout hides real turnover from a
+skimming reader — the shape staying similar must never mean nothing changed.
+
+## Goal semantics (armored 2026-08-30, from the sponsor's goal-model rulings)
+
+- **Versions share their goal's deadline** (CONTEXT.md: Goal). A lineage
+  renders as ONE goal — anchor and instruments read the latest version;
+  banked scope keeps a DELIVERY PIN on the timeline. Never render two
+  versions as two goals (the run-17 defect).
+- **Slack is chain-aware over the goal queue** (CONTEXT.md: Slack); the
+  anchor is the minimum-slack goal. Undated goals render as visible,
+  uncomputed ghosts.
+- **Stretch pace is labeled aspirational** — a tick that can dissolve is
+  never drawn as an obligation.
+- **A date enters the instruments only ratified.** The Friday-G1.1 defect:
+  an agent-proposed, never-ratified date became the pace denominator for a
+  day. Proposed dates render as proposals, outside the math.
+- At a stretch deadline the lens's job is the SCORING pass: score KRs,
+  bank what scored, dissolve the rest into the pool with scores attached.
+
+## The Move Board's structure is governed elsewhere (armored 2026-08-30)
+
+The board's element roster, order, and rendering rules live in ONE place:
+`~/.claude/cockpit/boards/BOARD-SPEC.md`, with the sponsor-ratified golden
+copy at `~/.claude/cockpit/boards/archive/APPROVED-run29-baseline.html`.
+Every render of the board:
+
+1. READS the spec and the golden copy first — never regenerate from
+   memory of the page (the run-8→23 palimpsest and the run-24 deletion
+   both grew from memory-based edits).
+2. Regenerates WHOLE; diffs the result against the golden copy —
+   structural divergence without the sponsor's word is a defect by
+   definition; only facts and run-stamps may differ.
+3. Before publishing, READS THE FULL OUTPUT as a reader would (the run-29
+   fetch that found the broken DOM is the founding instance) — a page you
+   have not read end-to-end is a page you cannot claim matches anything.
+
+This section is a pointer, not a copy: if it disagrees with BOARD-SPEC.md,
+the spec wins and this pointer gets fixed.
+
+## The gap file is part of the population (armored 2026-08-31)
+
+`lens` read only the tracker until the sponsor asked whether it saw gaps. It
+did not — `docs/record/gaps.jsonl` was read by `work-graph-sequence`'s census
+alone, so two modes of one skill ranked two different populations. Every lens
+run now sweeps the gap file as well, and says so in its coverage: a gap nobody
+filed as an issue is still work, and an ordering that cannot see it is ordering
+a fiction.
+
+Naming note from the same exchange: write **work-graph-sequence** in prose, never
+bare "sequence" — that word already belongs to the sequence DIAGRAM in the
+evidence grammar.

@@ -967,7 +967,8 @@ target's ref instead of merely being non-empty.
       protocol-relative, single-slash scheme, `javascript:`, bare host — are
       neutralised to `/projects` while same-site paths survive.
       The Turnstile widget renders with the right site key and
-      `data-action="turnstile-spin-v2"`.
+      `data-action="turnstile-spin-v2"`. *(2026-09-05: Turnstile has since been
+      removed end-to-end — this box records what was true when ticked.)*
       **The deploy jobs were REMOVED from `.github/workflows/ci.yml` on
       2026-08-01, at the product owner's request** — everything to do with
       deployment lives in Vercel, and no `VERCEL_*` secrets go into GitHub.
@@ -3776,6 +3777,10 @@ a browser.
 
 If this ever needs to run in CI, the route is Turnstile's always-pass test keys
 (`1x00000000000000000000AA`) on a separate Supabase project — not on this one.
+
+> 2026-09-05: Turnstile removed by driver ruling (racing-Nordize seat);
+> signup/login/forgot ship without captcha. Supersedes the 2026-08-28
+> login-only bypass and the #101 restore tripwire.
 
 **The fixture cleaned itself up, and that was checked rather than trusted:** 0
 rows left behind, and `org_members` still carries its 6 enabled triggers, which

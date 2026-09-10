@@ -8,10 +8,14 @@
   },
   "scripts": {
     "dev": "next dev",
+    "agents": "node scripts/agents.mjs",
+    "lane": "node scripts/lane.mjs",
+    "gap": "node scripts/gap.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
+    "hotspots": "node scripts/hotspots.mjs",
     "guards": "node scripts/guards.mjs",
     "guards:bundle": "node scripts/guards.mjs --bundle",
     "seam-check": "node scripts/seam-check.mjs",
@@ -27,6 +31,7 @@
     "mcp:inspect": "npm --prefix mcp run inspect",
     "db:types": "node scripts/gen-types.mjs",
     "env-check": "node scripts/env-check.mjs",
+    "demo-preflight": "node scripts/demo-preflight.mjs",
     "prebuild": "node scripts/build-mermaid-bundle.mjs && node scripts/copy-pdfjs-assets.mjs && node scripts/check-build-env.mjs",
     "admin:sync": "node scripts/admin-sync.mjs",
     "zip-checks": "node --no-warnings scripts/s12-zip-writer-checks.mts",
@@ -98,6 +103,8 @@
     "v2-requirements-checks": "node --no-warnings scripts/s18-v2-requirements-checks.mts",
     "v2-loop-checks": "node --no-warnings scripts/s9-v2-loop-checks.mts",
     "v2:drive": "node --env-file-if-exists=.env.local scripts/v2-drive.mjs",
+    "virtual-walk-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/virtual-walk-checks.mts",
+    "dsl-org-checks": "node --no-warnings scripts/s14-dsl-org-checks.mts",
     "dsl-parity-checks": "node --no-warnings scripts/dsl-parity-checks.mts",
     "new-branch": "scripts/new-branch.sh",
     "attention-checks": "node --no-warnings scripts/attention-checks.mts",
@@ -107,7 +114,8 @@
     "report-seed": "node --no-warnings --env-file-if-exists=.env.local scripts/s20-report-seed.mts",
     "egress-canary": "node scripts/egress-canary.mjs",
     "rework-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/s21-rework-checks.mts",
-    "inngest-canary": "node scripts/inngest-canary.mjs"
+    "inngest-canary": "node scripts/inngest-canary.mjs",
+    "line-checks": "node --no-warnings scripts/line-checks.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",
@@ -132,5 +140,6 @@
     "supabase": "^2.110.0",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.0"
-  }
+  },
+  "license": "UNLICENSED"
 }

@@ -227,3 +227,269 @@ desk · armed tripwires. G2→G1.1 rename adopted (versioned-goal
 convention). Constraint: the sponsor's release word ("file charters").
 Mirror carries run 16; ops-log row owed. No tracker writes.
 top: your release word → the ladder in order → Tue demo → F8.
+
+## run 17 · 2026-08-30 04:24 BKK · session, restate-confirmed
+lens: "I'm back — what's left." Fresh read: 55 open (+1 = #92), 2 goals
+(G1 Tue open · G1.1 Fri created), hygiene clean. Run 16's ladder ALL DONE
+in the delegated shift: Changework contract v0 + #90 MERGED to anak_dev
+(gates green on merged tree) · line→workflow EN+TH · walk-off benched ·
+#92/#86-comment/G1.1 filed · both merge pages truthed-up at same URLs ·
+conversation route VERIFIED on chained run + scripted as demo step 8.
+Remaining: sponsor words (walk-off pick · 2 ratifications · 2 glossary
+gates) → Tue demo (~0.1d, dry-run 9 steps ready) → G1.1 spine (F8 first)
+→ post-demo: #86 fires, semantic-register audit as first vocabulary
+Change. Constraint: the pause-point words. No tracker writes.
+
+## run 17b · 2026-08-30 04:50 BKK · correction, sponsor-caught
+Three board defects from one skim: (1) instruments stale — runs 16/17
+patched prose while gauges kept run-15 numbers, violating the panel's own
+"recomputed EVERY invocation" caption; recomputed: G1 slack 2.12d/free
+1.12d, and G1.1's new date raises the real pace tick ~10× (0.49 d/d,
+declared 0–1 scale, two ticks). (2) fuel's ↔ arrow undeclared — replaced
+with a measurement bracket ⊢free 1.12d⊣. (3) run-over-run delta illegible —
+standing "Δ since run N-1" strip added. Rule armored into lens.md.
+
+## run 18 · 2026-08-30 05:44 BKK · sponsor-accepted goal model
+All seven Tier-A vocabulary items accepted and landed (Goal O+KR amendment
+superseding the 08-29 versioning note · Banked · Dissolve · Delivery pin ·
+Slack chain-aware · Plan grammar captured-open · Karant identity
+statement). "Fix the goals" executed: milestone 2 redated Fri→TUE, retitled
+stretch, O+KR description with dissolve + guard rail. Board: one lineage
+(v1.0 banked, pin Tue · v1.1 stretch), committed tick 0.046, stretch tick
+0.85 DASHED-aspirational, fuel 2.08/free 1.08. lens.md armored: versions
+share deadline · unratified dates stay out of instruments (the Friday
+defect, named) · scoring pass at stretch deadlines. Next: walk-off word →
+F8 branch work begins.
+
+## run 19 · 2026-08-30 06:10 BKK · sponsor: "regenerate with real info"
+The trajectory Horizon joined the board (from the 🌅 vision demo, live
+read): segmented task stack (event 0.1 · F8+bench 1.25 · walk-off 0.5 ·
+three dissolve-candidates), comfort line 0.75 PROVISIONAL, per-task ETA
+dots (F8 Tue ~01:00 — before the demo at plain comfort), push wedges core
+×1.14 / full ×1.91, spill→G2 ghost, guard quiet with reason. Pace panel
+rescaled 0–1.5 d/d + comfort marker; concord declared both directions.
+Fresh read: 55 open, both milestones Tue, hygiene clean. Awaiting: comfort
+number · walk-off word · #90 ratification.
+
+## run 20 · 2026-08-30 06:40 BKK · sponsor: "grammar expressible · concord preserved"
+The guard made structural: the board now OPENS with its declared grammar
+table (single source of marks); pre-publish audit mandatory. The audit's
+expressibility check found the predicted defect class: two overloads —
+"dashed" carried three meanings (inert/aspirational/ghost), "hatch" two
+(insurance/uncomputed) — resolved by scoped declaration (list-scope vs
+chart-scope; hatch-in-solid vs hatch-in-dashed-frame). Split landed:
+run 19's chart renamed THE TRAJECTORY (G_n opened); THE HORIZON returns
+to its original job — the races, G_n + G_n+1 only (bounded by the
+guard's math), G1 Σ3.1d concord-declared against the Trajectory stack,
+G2 ghost with known queue ≈2.75d rough + spill ≤1.5 dashed. Sponsor felt
+mark ("micro steering costly") noted as the run's why: guards over skims.
+
+## run 21 · 2026-08-30 07:05 BKK · sponsor: "merge them"
+Run 20's races strip retired after one run — the sponsor caught it
+inventing a second visual language (aggregate lanes) for information the
+ORIGINAL Horizon row-form expressed better, and LOSING per-task estimates
++ priority order in the trade. The Horizon is rows again: G1 block (six
+tasks, burn order, estimates, banked flag, who-releases chips) + G2 ghost
+block (three known items + dashed spill row, pace uncomputed). Σ headers
+concord-declared against the Trajectory stack. Lesson for the grammar:
+expressibility cuts BOTH ways — a new mark class must be refused when an
+existing form already expresses the information with more detail.
+
+## run 22 · 2026-08-30 07:30 BKK · alignment repair
+Two rounds of misreads (20: races lanes; 21: races-as-rows) both made the
+same error, finally named by the sponsor at an explicit alignment stop:
+the Horizon kept wearing PACE clothing that duplicated the Trajectory.
+The division, now law: Horizon = the QUEUE ("G1, real" style — tasks,
+estimates, order, whose move; G2 items as plain rows tagged undated) ·
+Trajectory = the PACE (push, wedges, spill, ghost, guard — the whole
+G_n/G_n+1 race story, only there). Rule extracted for the grammar: the
+no-two-encodings law applies to whole VIEWS, not just marks — one
+concept, one surface. Felt-mark context honored: three steering rounds
+spent on this; the view-level rule is the armor against a fourth.
+
+## run 23 · 2026-08-30 07:45 BKK · sponsor-confirmed fusion (explicit gate, chips)
+The sponsor's own design, confirmed via option chips before any render
+(the run-20/21/22 lesson applied): ONE view — task rows × time, bars
+cascading at comfort 0.75, replacing Horizon rows + Trajectory + pace
+gauges (estate ruling: queue and pace stop paying double rent). G2 =
+illustrative hatched bars per the sponsor's chip pick, invented-positions
+warning kept loud. Grammar table's slope entry replaced by the cascade
+entry. Retired-gauge info preserved as geometry, stated on the chart.
+
+## run 24 · 2026-08-30 07:55 BKK · the rebuild, forced by a confession
+The sponsor's anger was correct three times over, and the root cause was
+ONE practice: the agent edited the board by string-anchor patches and
+never read its own page — so sections from runs 8–15 (old Horizon "G1,
+real", stale quadrant grid, dead asks list, the discover blob) survived
+twenty runs as fossils presented as current state. "Restore trajectory":
+its removal came from the agent's OWN misframed chip option ("replace
+both"), which the sponsor clicked as nearest-fit. "Glory sweep": run 10's
+own coinage the agent failed to recognize — off-chain improvement work,
+retro-priced; now drawn LEFT of now on the fused view (teal dashed band,
+≈0.2d: goal model · 7 glossary entries · the board's own redesign).
+Rebuilt clean: grammar → fused Horizon (+glory sweep) → Trajectory
+(restored) → asks strip → footer that declares the page's own end.
+Armored: the board is REGENERATED whole each run, never patched blind.
+Old file archived at boards/archive/palimpsest-through-run23.html.
+
+## run 25 · 2026-08-30 08:20 BKK · full board restored
+Run 24 over-corrected: "rebuild clean" deleted the board's BODY (constraint
+band, priority slices, Δ strip, standing banners) leaving two charts wearing
+the name. Run 25 restores every standing element with CURRENT facts:
+constraint band = the sponsor's three words · quadrant slices refreshed
+(#85 folds landed, #84 answered, #90 MERGED noted; delegate batch carried) ·
+discover strip = recent constraint moves · both visuals stand. Lesson
+appended to the regenerate-whole rule: regeneration means REBUILDING ALL
+standing elements from fresh facts — deleting a standing element is a
+design change and needs the sponsor's word, exactly like adding one.
+
+## run 26 · 2026-08-30 08:35 BKK · pin red + pace panel back
+Two sponsor catches: (1) the Trajectory, lifted from the demo page,
+carried FOREIGN color tokens (--red/--palad/--skill) undefined in the
+board palette — the delivery pin had silently lost its red; remapped to
+board tokens. Grammar lesson: a mark's meaning travels only if its TOKENS
+travel — cross-page reuse must remap to the destination palette. (2) the
+pace panel restored as a standing element (its run-23 retirement came from
+the agent's misframed chip option, same class as the Trajectory's);
+numbers recomputed: slack 2.00 · free 1.00 · ticks 0.048/0.75/0.88/1.48.
+
+## run 26 · 2026-08-30 08:35 BKK · pin red + pace panel back
+(1) Trajectory carried FOREIGN tokens (--red/--palad/--skill) undefined in
+the board palette — the delivery pin had silently lost its red. Remapped.
+Grammar lesson: marks only keep meaning if their TOKENS travel — cross-page
+reuse must remap to the destination palette. (2) Pace panel rebuilt as a
+standing element (run-23 retirement = the misframed-chip class): slack
+2.00 · free 1.00 · committed 0.048 · comfort 0.75 prov. · core 0.88 ·
+full 1.48 · traction still candidate.
+
+## run 27 · 2026-08-30 08:50 BKK · the sponsor's reading order
+Instruments reordered and captioned by the question each answers:
+① Pace panel — "how am I doing?" · ② Trajectory — "how is my performance
+affecting this race and the next?" · ③ Horizon (fused) — "the overall
+view of the rest of the race". Standing order; changes only by the
+sponsor's word.
+
+## run 28 · 2026-08-30 09:00 BKK · ToC pairing
+Constraint band relocated directly above the quadrant grid (sponsor: ToC
+theory + the modified four-quadrant are closely related info, consumed
+together). Standing order now: instruments ①②③ → ⚡constraint + quadrants
+→ discover → footer.
+
+## run 28b · 2026-08-30 09:10 BKK · unrequested width change, cause found
+The Trajectory SVG crossed pages WITHOUT the board's standard sizing
+attributes (min-width/max-width/height every other figure carries) — it
+rendered at browser-default scale, reading as a UI width change nobody
+asked for. Same defect class as the lost red pin: a mark's attributes are
+part of the mark. Cross-page lift rule now complete: remap TOKENS and
+carry SIZING, or the figure is not the same figure.
+
+## run 29 · 2026-08-30 09:30 BKK · the page finally read
+Sponsor: "read it — is this what I want?" Answer: NO. Live-page read found
+(a) BROKEN DOM from run 28's blind surgery: .page closed early, constraint
+div never closed — band/grid/footer rendered outside the column at full
+width (the sponsor's "width change", real cause); repaired. (b) the
+Horizon still said "gauges retired" under a standing pace panel; guard
+chip ×2; full-push in two units (1.48 d/d vs ×1.91). Unified. (c) the
+Trajectory/Horizon content overlap named and put to the sponsor: slim it
+or keep. Rule already on the spec (pre-publish diff) now has its second
+leg: PRE-PUBLISH FULL-PAGE READ — the fetch-and-look this run finally did.
+
+## run 29 — RATIFIED · 2026-08-30 09:40 BKK
+Sponsor: "thank god. this looks right to how I want it." Run 29 frozen as
+the approved structural baseline (archive/APPROVED-run29-baseline.html);
+BOARD-SPEC.md updated — future runs diff against the golden copy.
+
+## run 30 · 2026-08-31 15:32 BKK · the constraint left the schedule
+Spoken lens: "just wanna look at work is have left… I still have to be caution
+about the output rather than assuming this 'feeling in control to run parallel
+coordinated long agent sessions' is not permanent."
+
+The pin MOVED (Tue 1 Sep → Thu 3 Sep 10:00), so every run-29 instrument was
+drawn against the wrong line and is re-derived. Fresh model: 2.77d to the line,
+0.20d of work REQUIRED for G1, slack 2.57d against a 1.0d buffer — the fullest
+fuel has ever read, and not because of speed: G1 simply asks almost nothing
+more. Required rate 0.072 d/d.
+
+Two structural readings, both new:
+- THE PUSH WEDGE IS GONE. Run 29 asked "will you push?"; the question is void
+  now. The two largest remaining bars (spend branch, FactoryV2) are held by a
+  DATE, not by pace, so no rate reaches them. The wedge is replaced by a FREEZE
+  WALL whose width is itself the answer to "should I go faster": no. Grammar
+  extended by declaration — red already meant fixed-in-time; a frozen bar is
+  one more instance, not a new mark.
+- TRACTION would read ≈0 today (five lanes, none on the G1 chain) and was
+  LEFT DASHED anyway. Promoting a gauge off one run — to say something
+  flattering or damning — is how instruments start lying.
+
+Census defect found and fixed: 23 gaps were stranded on the frozen branch, so
+the same command read 17 lines on anak_dev_ui and 40 on
+change/spend-gate-reservation. Append-only protects a file from being
+overwritten, not from having its appends stranded. Reconciled to 53.
+
+Hygiene finding, unresolved: G1 AND G1.1 both hold ZERO issues while due in
+2.77d — every slack number on the page is computed against an empty milestone.
+Put to the sponsor as constraint ③.
+
+Baseline diff: element roster and order identical to APPROVED-run29-baseline;
+one unmatched </div> carried by the baseline removed (27 open / 28 close → 33/33).
+
+## run 31 · 2026-09-01 13:55 BKK · the agent lane emptied into the reading pile
+Spoken lens: "show me current state of work-graph lens. I want to get overview
+of what left to be done" — ahead of a goals/milestones think, and a proposed
+mode where deadline-less ideas are thrown in and the machine holds the order.
+
+Fresh model: 1.84d to the flag, 0.20d required, slack 1.64d (down ~0.9d from
+run 30 — ALL calendar burn; the required work did not grow). Required rate
+0.109; all-unfrozen 0.38. Comfort 0.75 STILL PROVISIONAL since run 25, and now
+load-bearing: the ETA-forecast mode he just asked for computes with it.
+
+Shape change: 21 gap closures verified against the tree (lane 121 → ~103, and
+lane.mjs itself fixed — closure records were counted as new gaps, so paying the
+queue down lengthened it); the Buzz spike RAN (MX); CP pane standing with the
+hook writing its ledger automatically; reports LI · MX · AC · CP published; the
+lap collision DISSOLVED by his FT-2 ruling — drawn greyed with the ruling
+quoted, not deleted. Unfrozen agent queue is ONE item (ladder specialist,
+→ Wed midday at comfort). Frozen at the flag: spend branch (merged forward,
+green), FactoryV2 (oracle 31/31, ten-move plan).
+
+Constraint: leverage-bound, and it is THE READING PILE — 8 unopened reports
+with real choices at MX-4 · LI-3 · AC-4 · FT-1 — plus one number (comfort) and
+one paste (the two hook keys). The board's job this run: say plainly the
+machine is not the constraint this week.
+
+Board regenerated whole; roster identical to the run-29 golden baseline.
+
+## run 32 · 2026-09-01 18:40 BKK · the max-pace day; the pane exists
+Spoken lens: "lens — I wanna see ToC of the main track too", on the confirmed
+session focus: "use Karant UI to feel in control managing multi-agent +
+ChangeWork + ToC prioritized tasks in parallel; when this piece is done, I
+would slow down." Ran paired with a work-graph-sequence pass (ToC in chat).
+
+Fresh model: 1.64d to the flag, 0.20d required, slack 1.44d (down 0.20d from
+run 31 — all calendar burn). Required rate 0.122; unfrozen stretch 0.43;
+comfort 0.75 STILL PROVISIONAL since run 25. THE FREEZE WALL GREW to 1.35d:
+merge-of-three-branches (0.30) joined spend (0.30) and FactoryV2 (0.75).
+
+Shape change: max-pace fleet — /pane BUILT on change/coordination-pane (first
+UI over runners/runner_jobs; attention 49/49; next build green); #91 found
+mostly pre-built, slice+plan pushed; five client orgs provisioned (report CL);
+LICENSE landed (ac954f9); #94 #95 #96 filed; Daytona second body live with /rc
+active; F1-car playbook from live inventory; reports RD + CL published. NEW
+RED: settings.local.json vanished — all three hook moments unobserved.
+Reading-pile turnover: LI · BZ · MX · AC answered by the sponsor today.
+
+Constraint: leverage-bound, YOUR DESK, narrowed to four words — CL-4 · the
+hook paste (now red) · comfort number · the empty milestones (expire Wed).
+
+Board regenerated whole; roster identical to the run-29 golden baseline
+(31/31 divs). Pace cache updated to run 32.
+
+## run 33 · 2026-09-02 12:55 BKK · deadline-bound — the flag entered the buffer
+Spoken lens: "regenerate the board so we know the task priorities — I carry
+this script with me in the demo" (Yuanta, today). Fresh model: 0.88d to the
+G1 flag, 0.20d required, slack 0.68d — BELOW the 1d buffer for the first
+time since the pin moved: the slack rule preempts, constraint is ⏰ the
+Thursday walk (finish-only, conversion OFF). Y1 due today: venue + pane
+props live, demo-ops pack delivered. Shape: 147 gaps all tracker-anchored;
+four recon pulls home; answer model hardened to Sonnet-5. Board regenerated
+whole (17+1 edits over run-32 file); roster vs golden baseline unchanged.

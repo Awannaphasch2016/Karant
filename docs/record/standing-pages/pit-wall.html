@@ -1,0 +1,137 @@
+<meta charset="utf-8">
+<title>Pit Wall</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#F4F1E9; --panel:#FFFFFF; --ink:#1C2128; --muted:#6A7078;
+  --accent:#B5361E; --gold:#C7960C; --line:#E3DCCC; --chip:#EDE7D8;
+  --bar:#B5361E; --barbg:#E8E1D2; --grid:#D9D2C2;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12141A; --panel:#1A1D25; --ink:#EBE7DE; --muted:#9AA0A8;
+    --accent:#F0563B; --gold:#E3B341; --line:#2A2F39; --chip:#232833;
+    --bar:#F0563B; --barbg:#232833; --grid:#2A2F39;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12141A; --panel:#1A1D25; --ink:#EBE7DE; --muted:#9AA0A8;
+  --accent:#F0563B; --gold:#E3B341; --line:#2A2F39; --chip:#232833;
+  --bar:#F0563B; --barbg:#232833; --grid:#2A2F39;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);
+  font-family:'IBM Plex Sans',system-ui,sans-serif;line-height:1.5;margin:0;padding:2rem 1rem 4rem}
+main{max-width:860px;margin:0 auto}
+.kicker{font-family:'IBM Plex Mono',monospace;font-size:.7rem;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--accent)}
+h1{font-family:'Barlow Condensed',sans-serif;font-size:3.2rem;font-weight:800;
+  letter-spacing:.01em;text-transform:uppercase;margin:.1rem 0 .2rem;line-height:.95}
+.sub{color:var(--muted);max-width:66ch;margin:.2rem 0 0;font-size:.92rem}
+.asof{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--muted);margin:.6rem 0 1.4rem}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin:0 0 1.4rem}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.8rem .9rem}
+.stat .v{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:2rem;line-height:1}
+.stat .l{font-family:'IBM Plex Mono',monospace;font-size:.62rem;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);margin-top:.3rem}
+.winner{background:var(--panel);border:1px solid var(--gold);border-radius:12px;
+  padding:1rem 1.2rem;margin:0 0 1.6rem;position:relative;overflow:hidden}
+.winner::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--gold)}
+.winner .wk{font-family:'IBM Plex Mono',monospace;font-size:.66rem;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--gold)}
+.wname{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:2rem;margin:.15rem 0}
+.worg,.org{font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:var(--muted);
+  font-weight:400;margin-left:.55rem;letter-spacing:.04em}
+.wturns{color:var(--muted);font-size:.9rem}
+h2{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1.5rem;
+  text-transform:uppercase;letter-spacing:.02em;margin:1.8rem 0 .7rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem 1.1rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{font-family:'IBM Plex Mono',monospace;font-size:.6rem;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);text-align:left;padding:.3rem .5rem;
+  border-bottom:1px solid var(--line);font-weight:500}
+td{padding:.5rem .5rem;border-bottom:1px solid var(--line);vertical-align:baseline}
+tr:last-child td{border-bottom:none}
+.mono{font-family:'IBM Plex Mono',monospace}
+.r{text-align:right;white-space:nowrap}
+th.r{text-align:right}
+.nm{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1.05rem}
+.rk{font-family:'Barlow Condensed',sans-serif;font-weight:800;color:var(--muted);width:1.6rem}
+tr.lead .rk{color:var(--gold)}
+tr.lead .nm{color:var(--accent)}
+tr.unreg{opacity:.66}
+.sub{color:var(--muted);font-size:.78rem}
+.seatcol{max-width:230px}
+.axis{stroke:var(--grid);stroke-width:1}
+.bar{fill:var(--bar)}
+.bval{fill:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:11px}
+.blab{fill:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:10px}
+.chartcard{overflow-x:auto}
+.foot{border-top:1px solid var(--line);margin-top:2.4rem;padding-top:1rem;
+  font-size:.78rem;color:var(--muted);max-width:74ch}
+.foot b{color:var(--ink)}
+.foot p{margin:.5rem 0}
+</style>
+<main>
+<div class="kicker">standing-live page · same URL forever · Karant multi-seat harness</div>
+<h1>Pit Wall</h1>
+<p class="sub">Who is on the harness, and how hard. Turns, tokens and estimated cost per
+driver and per organisation across every Karant session — the live telemetry board for the
+multi-seat experiment.</p>
+<p class="asof">as of 2026-09-07 22:09 BKK · regenerated from session transcripts · republishes to this same link</p>
+
+<div class="strip">
+  <div class="stat"><div class="v">1,816</div><div class="l">Total turns</div></div>
+  <div class="stat"><div class="v">8</div><div class="l">Organisations</div></div>
+  <div class="stat"><div class="v">10</div><div class="l">Active seats</div></div>
+  <div class="stat"><div class="v">$9,093</div><div class="l">Est. cost (all)</div></div>
+</div>
+
+<div class="winner">
+  <div class="wk">Weekly winner · 2026-09-01..2026-09-07</div>
+  <div class="wname">Anak <span class="worg">Karant</span></div>
+  <div class="wturns"><b>675</b> turns this week — the most of any registered seat</div>
+</div>
+
+<h2>Turns per day · last 7 days</h2>
+<div class="card chartcard"><svg viewBox="0 0 640 220" role="img" aria-label="Turns per day, last 7 days" preserveAspectRatio="xMidYMid meet" style="width:100%;height:auto"><line x1="34" y1="190" x2="634" y2="190" class="axis"/><rect x="47.6" y="115.3" width="57.9" height="74.7" rx="2" class="bar"/><text x="76.6" y="111.3" class="bval" text-anchor="middle">93</text><text x="76.6" y="205.0" class="blab" text-anchor="middle">09-01</text><rect x="132.8" y="130.5" width="57.9" height="59.5" rx="2" class="bar"/><text x="161.7" y="126.5" class="bval" text-anchor="middle">74</text><text x="161.7" y="205.0" class="blab" text-anchor="middle">09-02</text><rect x="217.9" y="96.0" width="57.9" height="94.0" rx="2" class="bar"/><text x="246.9" y="92.0" class="bval" text-anchor="middle">117</text><text x="246.9" y="205.0" class="blab" text-anchor="middle">09-03</text><rect x="303.1" y="80.7" width="57.9" height="109.3" rx="2" class="bar"/><text x="332.0" y="76.7" class="bval" text-anchor="middle">136</text><text x="332.0" y="205.0" class="blab" text-anchor="middle">09-04</text><rect x="388.2" y="81.5" width="57.9" height="108.5" rx="2" class="bar"/><text x="417.1" y="77.5" class="bval" text-anchor="middle">135</text><text x="417.1" y="205.0" class="blab" text-anchor="middle">09-05</text><rect x="473.3" y="123.3" width="57.9" height="66.7" rx="2" class="bar"/><text x="502.3" y="119.3" class="bval" text-anchor="middle">83</text><text x="502.3" y="205.0" class="blab" text-anchor="middle">09-06</text><rect x="558.5" y="14.0" width="57.9" height="176.0" rx="2" class="bar"/><text x="587.4" y="10.0" class="bval" text-anchor="middle">219</text><text x="587.4" y="205.0" class="blab" text-anchor="middle">09-07</text></svg></div>
+
+<h2>By organisation</h2>
+<div class="card">
+<table>
+<thead><tr><th>Org</th><th class="r">Turns</th><th class="r">Tokens (in+out)</th><th class="r">Est. cost</th><th>Seats</th></tr></thead>
+<tbody>
+<tr><td class="nm">Karant</td><td class="mono r">1,208</td><td class="mono r">14,275,060</td><td class="mono r">$6,280.35</td><td class="sub">Anak</td></tr><tr class="unreg"><td class="nm">unregistered</td><td class="mono r">428</td><td class="mono r">9,284,683</td><td class="mono r">$2,101.68</td><td class="sub">uncast local dev sessions</td></tr><tr><td class="nm">Nordize</td><td class="mono r">62</td><td class="mono r">570,199</td><td class="mono r">$206.58</td><td class="sub">Nordize</td></tr><tr><td class="nm">Yuanta</td><td class="mono r">44</td><td class="mono r">800,953</td><td class="mono r">$217.01</td><td class="sub">P&#x27;Kob, P&#x27;Top</td></tr><tr><td class="nm">Wewebplus</td><td class="mono r">27</td><td class="mono r">373,120</td><td class="mono r">$86.14</td><td class="sub">Jo, P&#x27;Tar</td></tr><tr><td class="nm">Different Gravy</td><td class="mono r">26</td><td class="mono r">470,245</td><td class="mono r">$143.31</td><td class="sub">Bogdan</td></tr><tr><td class="nm">Wannaphas Lohakit</td><td class="mono r">14</td><td class="mono r">90,693</td><td class="mono r">$37.97</td><td class="sub">Anan</td></tr><tr><td class="nm">PromptWave</td><td class="mono r">6</td><td class="mono r">62,311</td><td class="mono r">$15.96</td><td class="sub">Andres</td></tr><tr><td class="nm">Claudio</td><td class="mono r">1</td><td class="mono r">3,993</td><td class="mono r">$4.19</td><td class="sub">Claudio</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>By driver</h2>
+<div class="card">
+<table>
+<thead><tr><th>#</th><th>Driver</th><th class="r">Turns</th><th class="r">Tokens (in+out)</th><th class="r">Est. cost</th><th>Seat(s)</th></tr></thead>
+<tbody>
+<tr class="lead"><td class="rk">1</td><td class="nm">Anak<span class="org">Karant</span></td><td class="mono r">1,208</td><td class="mono r">14,275,060</td><td class="mono r">$6,280.35</td><td class="sub seatcol">racing</td></tr><tr class="unreg"><td class="rk">2</td><td class="nm">unregistered<span class="org">unregistered</span></td><td class="mono r">428</td><td class="mono r">9,284,683</td><td class="mono r">$2,101.68</td><td class="sub seatcol">uncast local dev sessions</td></tr><tr><td class="rk">3</td><td class="nm">Nordize<span class="org">Nordize</span></td><td class="mono r">62</td><td class="mono r">570,199</td><td class="mono r">$206.58</td><td class="sub seatcol">racing-Nordize</td></tr><tr><td class="rk">4</td><td class="nm">P&#x27;Top<span class="org">Yuanta</span></td><td class="mono r">36</td><td class="mono r">606,023</td><td class="mono r">$162.97</td><td class="sub seatcol">racing-Top</td></tr><tr><td class="rk">5</td><td class="nm">Bogdan<span class="org">Different Gravy</span></td><td class="mono r">26</td><td class="mono r">470,245</td><td class="mono r">$143.31</td><td class="sub seatcol">racing-Bogdan</td></tr><tr><td class="rk">6</td><td class="nm">P&#x27;Tar<span class="org">Wewebplus</span></td><td class="mono r">23</td><td class="mono r">339,812</td><td class="mono r">$69.66</td><td class="sub seatcol">racing-Tar</td></tr><tr><td class="rk">7</td><td class="nm">Anan<span class="org">Wannaphas Lohakit</span></td><td class="mono r">14</td><td class="mono r">90,693</td><td class="mono r">$37.97</td><td class="sub seatcol">racing-Anan</td></tr><tr><td class="rk">8</td><td class="nm">P&#x27;Kob<span class="org">Yuanta</span></td><td class="mono r">8</td><td class="mono r">194,930</td><td class="mono r">$54.03</td><td class="sub seatcol">racing-Kob</td></tr><tr><td class="rk">9</td><td class="nm">Andres<span class="org">PromptWave</span></td><td class="mono r">6</td><td class="mono r">62,311</td><td class="mono r">$15.96</td><td class="sub seatcol">racing-Povis</td></tr><tr><td class="rk">10</td><td class="nm">Jo<span class="org">Wewebplus</span></td><td class="mono r">4</td><td class="mono r">33,308</td><td class="mono r">$16.49</td><td class="sub seatcol">racing-Jo</td></tr><tr><td class="rk">11</td><td class="nm">Claudio<span class="org">Claudio</span></td><td class="mono r">1</td><td class="mono r">3,993</td><td class="mono r">$4.19</td><td class="sub seatcol">racing-caludio</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="foot">
+<p><b>How to read this — honestly.</b> A <b>turn</b> is one human message sent into a
+session (excluding tool results, slash-command plumbing, task-notifications and heartbeat
+crons). Turns are <b>attendance, not merit</b> — a board that counts activity, not the value
+of what was done.</p>
+<p><b>Cost is ESTIMATED, not billed.</b> Computed from Anthropic's public list prices
+(Fable 5 $10/$50, Opus 5 &amp; Opus 4.8 $5/$25 per 1M in/out tokens; cache writes ×1.25,
+cache reads ×0.10) applied to per-message usage in the transcripts. Real invoiced cost will
+differ. <code>&lt;synthetic&gt;</code> responses are priced at $0.</p>
+<p><b>Attribution is to the SEAT, declared — not authenticated.</b> Each seat's driver is
+whoever <i>declared</i> themselves in <code>seat-casting.md</code>; the underlying account,
+git author and credentials all remain Anak's. The <b>unregistered</b> bucket is uncast local
+dev-worktree sessions (UI, DSL, work-graph, PALAD, …) run on Anak's own terminals — not
+other people.</p>
+<p>⚠ AI drafts · not tested · not reviewed. Regenerable from
+<code>pit-wall-data.json</code> beside this page. Karant reads documents and proposes
+approaches; the figures here are a projection of its own session logs, not an audited ledger.</p>
+</div>
+</main>

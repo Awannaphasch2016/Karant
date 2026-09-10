@@ -165,7 +165,7 @@ console.log("\nKarant — anchors\n");
 */
 {
   const acct = process.env.R2_ACCOUNT_ID, ak = process.env.R2_ACCESS_KEY_ID;
-  const secret = process.env.R2_SECRET_ACCESS_KEY, bucket = process.env.R2_BUCKET_NAME;
+  const secret = process.env.R2_SECRET_ACCESS_KEY, bucket = process.env.R2_BUCKET_DOCUMENTS;
   if (!acct || !ak || !secret || !bucket) {
     console.log("  \x1b[33mSKIP\x1b[0m  live offset fidelity — R2_* not set");
   } else {

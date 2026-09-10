@@ -1,0 +1,41 @@
+{"type":"poke","poke_id":"pk-aba0cc6c","ts":"2026-09-04T10:04:39.553Z","from":"racing","to":"racing-Top","person":"P'Top","intent":"ping","text":"ping for pong / cross-harness proof"}
+{"type":"state","poke_id":"pk-aba0cc6c","ts":"2026-09-04T10:04:39.561Z","state":"sent"}
+{"type":"state","poke_id":"pk-aba0cc6c","ts":"2026-09-04T10:04:39.600Z","state":"delivered","note":"backfill"}
+{"type":"state","poke_id":"pk-aba0cc6c","ts":"2026-09-04T10:04:39.634Z","state":"acknowledged","note":"backfill: P'Top typed pong"}
+{"type":"poke","poke_id":"pk-0914c4f6","ts":"2026-09-04T10:04:39.675Z","from":"racing","to":"racing-Top","person":"P'Top","intent":"inform","text":"DR (depositary-receipt) bot coming to harness"}
+{"type":"state","poke_id":"pk-0914c4f6","ts":"2026-09-04T10:04:39.675Z","state":"sent"}
+{"type":"state","poke_id":"pk-0914c4f6","ts":"2026-09-04T10:04:39.739Z","state":"delivered","note":"backfill"}
+{"type":"poke","poke_id":"pk-6ddfbe29","ts":"2026-09-04T10:04:39.801Z","from":"racing","to":"racing-Kob","person":"P'Kob","intent":"welcome","text":"welcome to the team"}
+{"type":"state","poke_id":"pk-6ddfbe29","ts":"2026-09-04T10:04:39.803Z","state":"sent"}
+{"type":"state","poke_id":"pk-6ddfbe29","ts":"2026-09-04T10:04:39.870Z","state":"delivered","note":"backfill"}
+{"type":"poke","poke_id":"pk-e6fcebe3","ts":"2026-09-04T10:04:39.926Z","from":"racing","to":"racing-Jo","person":"P'Jo","intent":"welcome","text":"welcome to the team"}
+{"type":"state","poke_id":"pk-e6fcebe3","ts":"2026-09-04T10:04:39.927Z","state":"sent"}
+{"type":"state","poke_id":"pk-e6fcebe3","ts":"2026-09-04T10:04:39.966Z","state":"delivered","note":"backfill"}
+{"type":"poke","poke_id":"pk-32036d6c","ts":"2026-09-04T10:20:00.042Z","from":"racing","to":"racing-Nordize","person":"Nordize","intent":"checkin","text":"back up + sorry + work-left-off (credential queue)"}
+{"type":"state","poke_id":"pk-32036d6c","ts":"2026-09-04T10:20:00.148Z","state":"sent"}
+{"type":"poke","poke_id":"pk-2842f31e","ts":"2026-09-04T10:20:00.853Z","from":"racing","to":"racing-Kob","person":"P'Kob","intent":"checkin","text":"back up + warm welcome (HFT/Yuanta)"}
+{"type":"state","poke_id":"pk-2842f31e","ts":"2026-09-04T10:20:00.854Z","state":"sent"}
+{"type":"poke","poke_id":"pk-4353507d","ts":"2026-09-04T10:20:01.451Z","from":"racing","to":"racing-Jo","person":"P'Jo","intent":"checkin","text":"back up + warm welcome"}
+{"type":"state","poke_id":"pk-4353507d","ts":"2026-09-04T10:20:01.459Z","state":"sent"}
+{"type":"state","poke_id":"pk-32036d6c","ts":"2026-09-04T10:20:32.681Z","state":"delivered","note":"Nordize active at seat"}
+{"type":"state","poke_id":"pk-2842f31e","ts":"2026-09-04T10:20:33.027Z","state":"delivered","note":"P'Kob delivered-to-attention"}
+{"type":"state","poke_id":"pk-4353507d","ts":"2026-09-04T10:20:33.259Z","state":"delivered","note":"P'Jo active"}
+{"type":"poke","poke_id":"pk-dbab8b2f","ts":"2026-09-04T11:23:27.781Z","from":"racing","to":"racing-Nordize","person":"Nordize","intent":"broadcast","text":"Fable 5 weekly 96% — last chance before Tue 1AM reset"}
+{"type":"state","poke_id":"pk-dbab8b2f","ts":"2026-09-04T11:23:28.345Z","state":"sent"}
+{"type":"poke","poke_id":"pk-5d0b6971","ts":"2026-09-04T11:23:29.363Z","from":"racing","to":"racing-Tar","person":"Tar","intent":"broadcast","text":"Fable 5 weekly 96% — last chance before Tue 1AM reset"}
+{"type":"state","poke_id":"pk-5d0b6971","ts":"2026-09-04T11:23:29.391Z","state":"sent"}
+{"type":"poke","poke_id":"pk-0f5d0636","ts":"2026-09-04T11:23:30.315Z","from":"racing","to":"racing-Top","person":"Top","intent":"broadcast","text":"Fable 5 weekly 96% — last chance before Tue 1AM reset"}
+{"type":"state","poke_id":"pk-0f5d0636","ts":"2026-09-04T11:23:30.320Z","state":"sent"}
+{"type":"poke","poke_id":"pk-84b0238a","ts":"2026-09-04T11:23:30.932Z","from":"racing","to":"racing-Kob","person":"Kob","intent":"broadcast","text":"Fable 5 weekly 96% — last chance before Tue 1AM reset"}
+{"type":"state","poke_id":"pk-84b0238a","ts":"2026-09-04T11:23:30.942Z","state":"sent"}
+{"type":"poke","poke_id":"pk-02bf7bdd","ts":"2026-09-04T11:23:31.931Z","from":"racing","to":"racing-Jo","person":"Jo","intent":"broadcast","text":"Fable 5 weekly 96% — last chance before Tue 1AM reset"}
+{"type":"state","poke_id":"pk-02bf7bdd","ts":"2026-09-04T11:23:31.939Z","state":"sent"}
+{"type":"state","poke_id":"pk-84b0238a","ts":"2026-09-04T11:23:57.502Z","state":"delivered","note":"P'Kob attention"}
+{"type":"state","poke_id":"pk-02bf7bdd","ts":"2026-09-04T11:23:58.100Z","state":"delivered","note":"P'Jo attention"}
+{"type":"poke","poke_id":"pk-0c78481d","ts":"2026-09-04T12:47:44.757Z","from":"racing","to":"racing-Anan","person":"อนันต์","intent":"welcome","text":"warm welcome to Anak's father — Wannaphas org ready"}
+{"type":"state","poke_id":"pk-0c78481d","ts":"2026-09-04T12:47:44.944Z","state":"sent"}
+{"type":"poke","poke_id":"pk-b6af58f7","ts":"2026-09-04T15:54:52.274Z","from":"racing","to":"racing-Bogdan","person":"Bogdan","intent":"welcome","text":"welcome + ask his media-buyer daily loop + Vibe Coding invite"}
+{"type":"state","poke_id":"pk-b6af58f7","ts":"2026-09-04T15:54:53.204Z","state":"sent"}
+{"type":"state","poke_id":"pk-b6af58f7","ts":"2026-09-04T16:05:46.268Z","state":"acknowledged","note":"Bogdan replied: says hi, seat works, no asks yet"}
+{"type":"poke","poke_id":"pk-fcd4a5f0","ts":"2026-09-04T16:26:59.597Z","from":"racing","to":"racing-Bogdan","person":"Bogdan","intent":"question","text":"5 questions re his WhatsApp bot build (#122)"}
+{"type":"state","poke_id":"pk-fcd4a5f0","ts":"2026-09-04T16:26:59.717Z","state":"sent"}

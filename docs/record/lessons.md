@@ -457,3 +457,105 @@ connection string for `test`. **A Supabase pooler string carries the project REF
 and never the project NAME** — measured — so that grep could not pass and its
 advice ("name the project karant-test") could not have helped. Never infer the
 target from the URL's text; compare refs.
+
+## a term minted in the register it was sweeping — 2026-08-30
+
+The 08-29 sweep retired "line" for "workflow" across 69 user-facing strings in
+two languages. On 08-30 the agent minted a glossary term called **Guest line**
+— carrying the retired word into brand-new vocabulary, one day later, inside
+the very skill whose job is keeping words and concepts in agreement. The
+sponsor caught it and added the second reason it should not exist: the one-door
+direction may remove "guest" as a category at all, so the term risked outliving
+its referent as well as its register.
+
+Removed the same day; the concept is described the long way in
+`.claude/skills/map-workflow/SKILL.md` until it earns a non-legacy name and a
+second instance. **The lesson for the vocabulary walk: `verify`'s spread check
+tests whether the new word displaces others, and it never asked whether the new
+word is one the house is actively retiring.** A sweep and a coinage that run a
+day apart do not check each other; nothing in the stations made them.
+## A guard armed by a value nobody can set — 2026-08-31
+
+_Recorded 2026-08-31_ · _Rule: CLAUDE.md, "npm run rls-test deletes orgs"_ ·
+_Code: `scripts/rls-test.mjs` interlock 5, `scripts/env-check.mjs`_
+
+CLAUDE.md called interlock 3 — rls-test's production refusal — "the only guard
+here that cannot be argued with". It was also OFF, and had been since it was
+written: it refuses when the target ref equals `KARANT_PROD_PROJECT_REF`, and
+that variable is blank. Both files said so out loud, every run, in yellow.
+
+Nobody was being careless. **The variable could not be set.** `karant-prod`
+does not exist — measured 2026-08-31, `supabase projects list` returns exactly
+one project, `karant-stage` — so there is no ref to type. The estate was
+DECIDED as two projects on 2026-08-01 and only one of them was ever created,
+which is why the lesson above ("Two Supabase projects, not three") reads as
+current and is not: the decision is intact, the second project is imaginary.
+
+That leaves a guard whose arming date is the day someone creates a second
+Supabase project, and whose arming depends on that person remembering a
+variable they have never had a reason to touch. A warning printed on every run
+for a month arms nothing; it is read as scenery.
+
+**Guard the CONDITION, not the value.** Both files now take a census — one
+read-only `GET /v1/projects` against the Management API — and:
+
+- one project on the account, ref blank: correct, and it says which project it
+  found;
+- more than one project, ref blank: `env-check` FAILS and `rls-test` REFUSES TO
+  RUN, naming every project it found;
+- census not takeable (no `sbp_` PAT, no network): reported as UNKNOWN, and it
+  does not refuse. Refusing on "I could not look" would make an offline laptop
+  unable to run the suite against an empty stage database, and the remedy would
+  be routed around rather than performed.
+
+Interlocks 1–4 are untouched; this is a fifth condition, and it removes
+nothing. **Canaried** on 2026-08-31 by stubbing the census to return two
+projects: `env-check` went from SKIP to `FAIL rls-test production guard — THIS
+ACCOUNT NOW HOLDS 2 PROJECTS AND KARANT_PROD_PROJECT_REF IS BLANK`, and
+`rls-test` printed `REFUSING TO RUN — this account holds more than one project
+and the production interlock is blank` and exited 1 before opening a database
+connection. Stub removed; both went back.
+
+The general shape: **a safety check whose activation depends on a future human
+action is not armed, it is scheduled — and nothing is holding the calendar.**
+Where the trigger is observable, watch for it.
+
+## Absolutes against a shared database — 2026-08-31
+
+_Recorded 2026-08-31_ · _Code: `scripts/s4-caption-run-checks.mts`_
+
+`npm run caption-run-checks` failed 11 of 13 on an untouched tree, and not one
+of the failures was about the code it tests. `spend_to_date()` (0020) sums the
+ledger for an org, kind and project **all the way back — there is no period
+window** — and karant-stage is shared and disposable, so roughly 126 committed
+`vision_image` rows had accumulated against the org the suite picks. The cap
+case set a ceiling of "about two and a half images" and the gate answered
+`cap_reached` before the first call; the counting checks counted other people's
+rows; and the closing invariant demanded that the WHOLE TABLE hold zero
+`vision_image` rows, which is a claim about the database rather than about the
+suite.
+
+Every one of those assertions was written as an absolute against a table the
+suite does not own. On a disposable shared database that is a suite which
+cannot pass, and **a suite that cannot pass is a suite nobody reads** — the
+same failure as a green tick nobody verified, arriving from the other side.
+
+**The fix is a baseline, not a clean-up.** Three shapes were considered: a
+unique probe org per run (correct, and it means inserting into `auth.users`,
+which is what `rls-test` does behind four interlocks); clearing the org's
+ledger inside the rolled-back transaction (two lines, and it puts `delete from
+usage_ledger` into a file that must never be able to delete anything — harmless
+under rollback, a data-loss bug after one careless edit, and a reader cannot
+tell which at a glance); and reading the baseline and asserting the delta,
+which is what was done. `usage_ledger.id` is a monotonic identity, so `max(id)`
+read before the run makes `id > that` mean "written by this run"; the cap is
+set to `spend already on record + 2.5 images` so it binds at the third image
+whatever came before; and the closing invariant asserts this suite left nothing
+behind while REPORTING the residue rather than failing on it.
+
+**Not verified.** The rewrite is unrun: this environment has no `.env.local`
+and no `DIRECT_URL`, and the suite needs the real gate on a live database. It
+parses and it introduces no new type error (the two `tsc` reports on the file
+predate the change), and that is all that can be claimed for it. Somebody with
+stage credentials has to run `npm run caption-run-checks` before the count in
+CLAUDE.md's command list means anything.

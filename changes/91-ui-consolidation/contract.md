@@ -66,10 +66,105 @@ post-merge, contract-guided — see the comment on #91.
 - **The chain runtime**: consume through the one door
   (`src/lib/chains/ops.ts` + `/api/v1/chains`); RLS decides everything;
   the walk stops at every decision.
-- **Deliberately NOT decided**: visual styling of the chains entry (the
-  one `// ui-restyle:` seam at the `/chains` NAV entry — #85's resolution);
+- **Deliberately NOT decided**: visual styling of the chains entry.
+  CORRECTION 2026-08-31: this clause named a `// ui-restyle:` seam at the
+  `/chains` nav entry; that seam no longer exists in `src/` because the nav
+  entry itself was removed by the two-group shell. The freedom it granted
+  still stands — the presentation of the chains entry is his — but the
+  pointer was stale, and a continuation clause exists to be READ, so it is
+  corrected here rather than left to mislead. (#85's resolution.)
   the conversational workflow surface's final form (a UI walk-off is in
   progress; #91 carries the direction).
 - **Known defects riding along, filed not fixed**: Nordize/karant#87
   (F1 spend under-count, F8 cross-line handoff — the quality spine of
   G1.1 fixes them next).
+
+## 6 · Proposed check — `contract-pointers-resolve` (candidate, NOT built)
+
+**Status: a proposal only.** Nothing implements this. It is written here
+rather than in `scripts/guards/` because the defect it addresses is a property
+of contracts, and because the guards suite is owned elsewhere this hour.
+
+### The defect it exists against
+
+§5 above pointed at a `// ui-restyle:` code seam that no longer existed in
+`src/` — the nav entry carrying it was removed by the two-group shell. The
+pointer was corrected in place on 2026-08-31, but **nothing found it**: it was
+found by a person re-reading the clause. That is the whole problem. A
+continuation clause exists **to be read by someone who was not here**, and it
+is the one kind of writing whose reader has no way to tell a live pointer from
+a dead one. It fails in the flattering direction — the clause still reads as
+authoritative — and it fails silently, because a `.md` file is not compiled,
+not linted, and not in any suite's scope.
+
+Nothing in this repository checks it. `guards` reads `src/`, `scripts/`,
+`supabase/` and the message dictionaries; `changes/` is scanned by no suite at
+all.
+
+### What it would assert
+
+For every `changes/*/contract.md`, take §5 and assert that **every pointer it
+names resolves against the tree in the same commit**. Classified by shape, on
+backticked tokens only:
+
+| shape | example | assertion |
+|---|---|---|
+| repo-relative path | `` `src/lib/chains/ops.ts` `` | the file or directory exists |
+| route prefix | `` `/api/v1/chains` `` | a directory exists under `src/app` matching the segments |
+| code seam marker | `` `// ui-restyle:` `` | at least one occurrence under `src/` |
+| migration id | `` `0069` `` | exactly one `supabase/migrations/0069_*.sql` |
+| issue ref | `Nordize/karant#87` | **out of scope** — guards must run with no network |
+
+**Backticked tokens only, and a closed grammar.** A heuristic over prose has
+exactly two failure modes and both kill the rule: it misses pointers (silent —
+the defect it was built for) or it fires on ordinary sentences (and gets
+switched off within a week). Anything not matching a row above is ignored,
+loudly enough to be counted in the report so a growing "unclassified" count is
+visible.
+
+### Three findings that must be settled before it is written
+
+1. **The two existing contracts do not share a pointer grammar.**
+   `changes/cut-v1-factory/contract.md` §5 uses bare basenames — `thread.ts`,
+   `clearance.ts`, `config.ts` — and `FACTORY.md §§1–16`. A guard demanding
+   repo-relative paths fails that contract on its first run, on writing style
+   rather than on staleness. Either the guard resolves a unique basename and
+   **fails on ambiguity**, or the grammar is tightened and both contracts are
+   migrated in the same change. The second is better; it is not free.
+
+2. **A line number is an unverifiable pointer and should not be written.**
+   That same clause says `thread.ts:259`. Any edit above line 259 moves it,
+   and nothing can tell a moved line from a deleted one — so the guard can
+   check that the file exists and can never check that the clause still points
+   at the right thing. **A continuation clause should name a symbol or a seam,
+   never a line.** This is the rule; the guard is only what enforces the half
+   of it that is mechanical.
+
+3. **A pointer that is documented as dead must pass.** §5's `CORRECTION
+   2026-08-31` paragraph deliberately names the `// ui-restyle:` seam in order
+   to record that it is gone. Flagging it would punish the correct behaviour.
+   Rule: **a pointer inside a paragraph whose first word is `CORRECTION` is
+   exempt** — the staleness is already recorded, which is the outcome the guard
+   wanted.
+
+### Its canary is already in git
+
+Per CLAUDE.md, *a check that cannot fail is not a check*. This one has an
+unusually good canary and it costs nothing to run: check out this contract at
+its pre-2026-08-31 revision and the rule must go **red** on the `// ui-restyle:`
+seam; check out `HEAD` and it must go green. Measured today by hand, which is
+the evidence that the assertion is well-formed and not merely plausible:
+
+```
+src/lib/chains/ops.ts          OK
+src/lib/workflow/attention.ts  OK
+src/lib/workflow/thread.ts     OK
+docs/ui-redesign/plan.html     OK
+src/app/api/v1/chains          OK
+// ui-restyle:  (in src/)      0 hits — the one dead pointer, and the one
+                               the CORRECTION paragraph already exempts
+```
+
+So the rule passes on the corrected tree and would have caught the stale
+clause. That is the shape a guard has to have before it is worth adding, and
+it is why this is a proposal with evidence rather than a wish.

@@ -34,4 +34,18 @@ export const paths = {
       responses: { "200": { description: "ok" }, "400": { description: "Refused", content: { "application/json": { schema: RESULT } } }, "401": UNAUTH },
     },
   },
+  "/api/v1/org/decisions": {
+    get: {
+      summary: "The caller's decision inbox — org waits split by whether their clearance can clear them",
+      description:
+        "Derived from the one attention definition (src/lib/workflow/attention.ts); nothing is stored. " +
+        "`yours` are waits the caller's clearance reaches, `others` are visible but need a higher role (0003's ask_required_rank decides authority, not this route). " +
+        "RLS as the token's user decides every row.",
+      responses: {
+        "200": { description: "ok · orgId · callerRank · yours[] · others[]" },
+        "400": { description: "Refused — no organisation, or a load error; message says why", content: { "application/json": { schema: RESULT } } },
+        "401": UNAUTH,
+      },
+    },
+  },
 };

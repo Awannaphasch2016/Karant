@@ -103,3 +103,15 @@ deliberately loose and written to work in any repo. The divergence is recorded
 here rather than by editing that skill.
 
 - 2026-08-28 · chain-merge adoption run (/semantic-alignment, define ×4): Chain · Stop · Walk · Obligation — an IN-TEAM borrow class: Nordize's coinages adopted with definitions QUOTED VERBATIM from the merged code, completing Δ3's done-when. Collisions recorded: stop↔gate, walk↔track-walk/G1-walks.
+
+- **2026-09-06 — the Objects-acts-instruments sitting ("mint all"):** twelve
+  terms in one ratification. Three carry inversion-grade departures worth this
+  line: *reify/anthropomorphize* borrowed as **neutral operations** against
+  ordinary usage where both are fallacies (the ladder is the line);
+  *Objecthood* borrowed from metaphysics **minus essences and modal
+  properties** (a Karant object is only its matured property bundle);
+  *seatworthiness* borrowed from conformance traditions that certify against
+  a **closed** spec, departed to an **open observation set that grows by
+  casualty**. Trade-off argued and accepted: heavy source domains taken for
+  their discipline, with the baggage explicitly refused in `_Where we
+  depart_` markers rather than silently imported.

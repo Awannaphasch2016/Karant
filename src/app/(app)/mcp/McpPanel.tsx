@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useT } from "@/lib/i18n/provider";
 import { createConnection, revokeConnection, sweepExpiredConnections } from "./actions";
 import { TTL_DAYS, DEFAULT_TTL_DAYS, type TtlDays } from "@/lib/mcp/ttl";
-import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 export type ConnectionRow = {
   id: string;
@@ -130,7 +129,6 @@ export function McpPanel({
   visibleProjects,
   supabaseUrl,
   supabaseKey,
-  turnstileSiteKey,
   connections,
 }: {
   hasOrg: boolean;
@@ -140,8 +138,6 @@ export function McpPanel({
   visibleProjects: number;
   supabaseUrl: string;
   supabaseKey: string;
-  /** Null when TURNSTILE_SITE_KEY is unset — the form then says so. */
-  turnstileSiteKey: string | null;
   connections: ConnectionRow[];
 }) {
   const t = useT();
@@ -165,8 +161,6 @@ export function McpPanel({
     const saved = window.localStorage.getItem(CLONE_PATH_KEY);
     if (saved) setClonePath(saved);
   }, []);
-  const [captcha, setCaptcha] = useState<string | null>(null);
-  const [captchaReset, setCaptchaReset] = useState(0);
   const [password, setPassword] = useState("");
   const [issued, setIssued] = useState<{ label: string; token: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -438,27 +432,6 @@ export function McpPanel({
               </span>
             </label>
 
-            {/*
-              WITHOUT THIS, THE FORM COULD NOT SUCCEED.
-
-              `security_captcha_enabled` is true on this project with
-              Turnstile, and it applies to `signInWithPassword` — not only to
-              signup. A step-up with no token is refused before the password
-              is read, and until 2026-08-07 that was reported as "That
-              password was not accepted", to people typing the right one.
-            */}
-            {turnstileSiteKey ? (
-              <TurnstileWidget
-                siteKey={turnstileSiteKey}
-                resetSignal={captchaReset}
-                onToken={setCaptcha}
-              />
-            ) : (
-              <p className="text-xs" style={{ color: "var(--crit)" }}>
-                {t("auth.turnstileMissingRedeploy")}
-              </p>
-            )}
-
             {error && (
               <p className="text-sm px-3 py-2 rounded" role="alert"
                  style={{ background: "var(--crit-bg)", color: "var(--crit)", borderLeft: "2px solid var(--crit)" }}>
@@ -473,12 +446,9 @@ export function McpPanel({
               onClick={() =>
                 start(async () => {
                   setError(null);
-                  const r = await createConnection(label, password, captcha ?? undefined, ttl);
+                  const r = await createConnection(label, password, ttl);
                   setPassword("");
-                  /* A Turnstile token is single-use. Without a reset, a second
-                     attempt fails the captcha and reads as the same error
-                     repeating — which is how "wrong password" looked permanent. */
-                  if (!r.ok) { setError(r.message); setCaptchaReset((n) => n + 1); return; }
+                  if (!r.ok) { setError(r.message); return; }
                   setIssued({ label: r.connection.label, token: r.token });
                   setLabel("");
                 })

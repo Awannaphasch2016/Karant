@@ -235,6 +235,24 @@ export async function loadProjectWorkflows(supabase: Client, projectId: string):
   return summarise(supabase, (data ?? []) as RunRow[]);
 }
 
+/**
+ * Every workflow in the org, newest activity first — the coordination pane's
+ * feed. Unlike `loadOrgWaiting` it keeps ALL states: the pane groups them with
+ * `groupByState` rather than filtering, because "what is running" and "what
+ * just finished" are the pane's subject, not only "what is stuck".
+ *
+ * `limit` caps the per-poll cost the same way /agents' RUN_FETCH_LIMIT does;
+ * it truncates OLDEST-activity first, so a run waiting on a person is only
+ * ever pushed out by newer activity, never hidden by the cap's ordering.
+ */
+export async function loadOrgWorkflows(supabase: Client, orgId: string, limit = 60): Promise<WorkflowSummary[]> {
+  const { data, error } = await supabase
+    .from("runs").select(RUN_COLUMNS).eq("org_id", orgId)
+    .order("last_event_at", { ascending: false }).limit(limit);
+  if (error) fail("runs", error);
+  return summarise(supabase, (data ?? []) as RunRow[]);
+}
+
 /** Only LIVE runs can be waiting, so the query is narrowed before any join. */
 export async function loadOrgWaiting(supabase: Client, orgId: string): Promise<WorkflowSummary[]> {
   const { data, error } = await supabase

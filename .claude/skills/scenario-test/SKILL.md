@@ -49,8 +49,11 @@ here as a scenario to walk.
      starts.
    - **uncovered** — the whole beat set is improvised.
 
-4. **Harvest the gaps.** Each gets a page-scoped ID (`G1…`, per the project's
-   addressing convention if it has one), the moment it bites, and two or
+4. **Harvest the gaps.** Each gets an address the moment it bites — in this
+   repo, the report's handle plus a number (`FT-1`, per
+   `preferences/report-handles.md`; register the handle before using it).
+   NOT a bare letter: `G*n*` used to be this family's code and `G` now means
+   a goal (CONTEXT.md → Addressing). Each finding also gets two or
    three candidate closes — *nothing decided*; the report feeds a discussion,
    it never resolves one. If several gaps share a shape, name the region: a
    region of missing vocabulary or machinery is a sharper finding than its
@@ -59,8 +62,10 @@ here as a scenario to walk.
 5. **Deliver the report** through `explain-visually` (invoke): one page,
    verdict up front, **each scenario as a storyboard behind a grammar panel
    (per `preferences/decision-briefs.md` — stories are drawn, never
-   narrated)**, and the gap agenda as a table. Give every finding a page-scoped
-   ID so an answer can name one instead of describing it — but do not print a
-   reply protocol; how to phrase an answer never needs explaining. Findings
+   narrated)**, and the gap agenda as a table. Give every finding its handle
+   address so an answer can name one instead of describing it — the name still
+   carries the meaning and the handle is only the address, so both appear
+   together on first use — but do not print a reply protocol; how to phrase an
+   answer never needs explaining. Findings
    that contradict the subject's own documents are
    said on the page, not smoothed over.

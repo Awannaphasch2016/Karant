@@ -33,7 +33,17 @@ import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
 let failed = 0;
+let skipped = 0;
 const problems: string[] = [];
+/*
+  A check that could not be RUN is neither a pass (that would claim an
+  untested invariant holds) nor a fail (that is the conflation the 2026-08-30
+  ten-day false red was made of). summary() counts skips separately, outside
+  the denominator. Pattern borrowed from s5-drain-resume-checks the same day.
+*/
+const skip = (name: string, why: string) => {
+  skipped++; console.log(`  \x1b[33mSKIP\x1b[0m  ${name}  —  ${why}`);
+};
 const check = (name: string, ok: boolean, detail?: string) => {
   if (ok) { passed++; console.log(`  \x1b[32mPASS\x1b[0m  ${name}${detail ? `  —  ${detail}` : ""}`); }
   else { failed++; problems.push(name); console.log(`  \x1b[31mFAIL\x1b[0m  ${name}${detail ? `  —  ${detail}` : ""}`); }
@@ -442,12 +452,38 @@ try {
     execute > decision,
     `decision=$${decision.toFixed(4)} execute=$${execute.toFixed(4)} — output dominates, and maxTokens is exact`);
 
-  const src = readFileSync("src/app/(app)/factory-v2/actions.ts", "utf8");
+  /*
+    FOLLOW THE POINTER, NEVER MEMORISE THE ADDRESS.
+
+    This check used to read `factory-v2/actions.ts` directly. On 2026-08-20
+    the one-door lift (4823c7c) moved 1,665 lines — runStation among them —
+    out of that action and into `src/lib/factory/v2-run.ts`. The check was not
+    edited, so from that day it read a file with no gate call in it and
+    reported "NO spend_gate CALL AT ALL": ten days of a red that was about a
+    MOVED FILE, not a missing safeguard. The safeguard was never absent.
+
+    Two fixes, and the second matters more than the first:
+      1. resolve the module through the `// one-door:` marker the wrapper
+         carries — `npm run guards` already keeps that marker honest, so the
+         check now moves whenever the code does;
+      2. report "cannot locate" and "not there" as DIFFERENT facts. Conflating
+         them is what let a relocation masquerade as a missing spend gate.
+  */
+  const ACTIONS = "src/app/(app)/factory-v2/actions.ts";
+  const marker = /^\/\/ one-door: (\S+)$/m.exec(readFileSync(ACTIONS, "utf8"))?.[1];
+  check("the one-door marker names the module runStation lives in",
+    Boolean(marker),
+    marker ?? `ABSENT in ${ACTIONS} — the module cannot be located, which is NOT the same as a missing gate`);
+
+  const src = marker ? readFileSync(marker, "utf8") : "";
   const askedAt = src.indexOf('rpc("spend_gate"');
   const calledAt = src.indexOf("const call = await callModel(");
-  check("runStation asks the gate BEFORE it calls the model",
+  if (!marker) skip("runStation asks the gate BEFORE it calls the model",
+    "module not located — see the check above. NOT a statement about the gate");
+  else check("runStation asks the gate BEFORE it calls the model",
     askedAt > 0 && calledAt > 0 && askedAt < calledAt,
-    askedAt < 0 ? "NO spend_gate CALL AT ALL" : `gate@${askedAt} call@${calledAt} — a gate consulted afterwards is a log entry`);
+    askedAt < 0 ? `NO spend_gate CALL in ${marker}`
+      : `${marker}: gate@${askedAt} call@${calledAt} — a gate consulted afterwards is a log entry`);
 } catch (e) {
   /*
     An aborted transaction turns every later statement into 25P02, which is a
@@ -465,4 +501,4 @@ try {
 }
 
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
-summary({ name: "factory-checks", passed, failed });
+summary({ name: "factory-checks", passed, failed, skipped });

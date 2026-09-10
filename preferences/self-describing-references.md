@@ -74,6 +74,15 @@ through the mountain of docs that I don't remember the name of."*
   looked up independently: GitHub issue numbers (`#43`), migration numbers
   (`0011`), file paths, commit SHAs. These are addresses, not indices — but
   still say what they *are*: "issue #43, the CI/CD proposal", not "#43".
+  **Tightened by Anak 2026-09-05: an address must also be CLICKABLE at the
+  point of mention.** In chat and generated pages, an issue or PR mention is
+  a markdown link — [#43, the CI/CD proposal](https://github.com/Nordize/karant/issues/43)
+  — never a bare number the reader must go scroll a list to find ("that's a
+  waste of human brain power and time"). Same for commits when a click could
+  matter (link the commit page), and for published artifacts (the URL, not
+  the title alone). File paths keep their existing `path:line` form — the
+  terminal already makes those clickable. A mention is a HANDLE, not a name:
+  the reader acts on it from where they read it.
 - **Genuine sequences**, where the order is the information — build steps
   numbered 1–4 that must happen in that order, a numbered list read top to
   bottom in one glance. Even then, name each step as well as numbering it.
