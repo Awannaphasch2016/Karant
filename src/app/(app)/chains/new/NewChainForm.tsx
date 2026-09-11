@@ -54,7 +54,7 @@ import { modelsFor, isClaudeModel } from "@/lib/ai/catalogue";
 import {
   planNotes, orderByPhase, quoteIsInRequest, MAX_PLAN_LINES,
 } from "@/lib/factory/chain-plan";
-import { appendClarifications } from "@/lib/factory/chain-blocks";
+import { appendClarifications, baseRequest } from "@/lib/factory/chain-blocks";
 import { createChain, startChain, updateChainPrompt } from "./actions";
 
 type Project = { id: string; name: string };
@@ -269,6 +269,20 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
   const [plan, setPlan] = useState<PlanResponse | null>(null);
   const [proposal, setProposal] = useState<ProposeResponse | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  /*
+    WHY THE READ'S FAILURE IS NOT `message`.
+
+    `message` renders in a card at the very BOTTOM of the form, five sections
+    below the Read button. A read that fails leaves `readPrompt` behind the
+    textarea, so `stale` stays true and the banner above Start still says "read
+    it again" -- which is the thing the person just did. They were told to
+    retry, five sections away from the sentence saying why the retry failed.
+
+    So the read's own failure renders under the read's own control, which is
+    the same rule the Start section already follows: a refusal a person can act
+    on, next to the thing it disables.
+  */
+  const [readError, setReadError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
   const [working, setWorking] = useState<"calculate" | "read" | "start" | null>(null);
 
@@ -370,6 +384,7 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
 
   function readIt() {
     setMessage(null);
+    setReadError(null);
     setWorking("read");
     startTransition(async () => {
       try {
@@ -382,10 +397,35 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
           this, a re-read after an edit would extract obligations from the words
           the person had just replaced -- and report them as quoted verbatim.
         */
-        if (prompt.trim() !== savedPrompt) {
-          const saved = await updateChainPrompt({ chainId: chain.id, prompt });
+        /*
+          A READ REGENERATES THE REQUEST, IT DOES NOT ADD TO IT.
+
+          Both appended blocks are machine-managed and both are rebuilt on every
+          read — the retrieved one by `propose`, the clarifications one from the
+          answers this form is holding. Carrying the old copies forward let them
+          accumulate and drift out of order, and a request that changes shape on
+          each read can never match what was last read: the staleness warning
+          then never clears, which is exactly what was reported from this form
+          on 2026-09-11.
+
+          So: strip back to the person's own words and rebuild once.
+
+          THE GUARD MATTERS. If the form is holding NO answers — a reopened tab,
+          a lost proposal — regenerating would delete a clarifications block that
+          a person answered earlier and cannot retype. In that case the existing
+          text is left exactly as it is. Rebuilding from nothing is not the same
+          as rebuilding, and only one of the two is safe.
+        */
+        const lines = clarificationLines();
+        const rebuilt = lines.length
+          ? appendClarifications(baseRequest(prompt), lines)
+          : prompt;
+        if (rebuilt !== prompt) setPrompt(rebuilt);
+
+        if (rebuilt.trim() !== savedPrompt) {
+          const saved = await updateChainPrompt({ chainId: chain.id, prompt: rebuilt });
           if (!saved.ok) { setMessage(saved.message); return; }
-          setSavedPrompt(prompt.trim());
+          setSavedPrompt(rebuilt.trim());
         }
         const response = await fetch("/api/chains/propose", {
           method: "POST",
@@ -396,8 +436,20 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
           }),
         });
         const body = (await response.json()) as ProposeResponse;
+        /*
+          A FAILED READ MUST NOT DESTROY THE LAST GOOD ONE.
+
+          `setProposal(body)` used to run BEFORE this check, so an error body
+          replaced the successful proposal it was retrying. The panel at the
+          bottom of this section is gated on `!proposal.error`, so the
+          obligations, the questions and the recorded cost all VANISHED --
+          taking the anchors for answers already typed with them -- because a
+          re-read was refused. The refusal is about the new attempt; it says
+          nothing about the read that already succeeded and was paid for.
+        */
+        if (body.error) { setReadError(body.error); return; }
+        setReadError(null);
         setProposal(body);
-        if (body.error) { setMessage(body.error); return; }
         /*
           THE TEXTAREA IS SYNCED TO WHAT THE SERVER ACTUALLY READ FROM.
 
@@ -429,7 +481,8 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
           }),
         );
       } catch (err) {
-        setMessage(err instanceof Error ? err.message : String(err));
+        // Same destination as a returned error: a throw is still the read failing.
+        setReadError(err instanceof Error ? err.message : String(err));
       } finally {
         setWorking(null);
       }
@@ -670,6 +723,28 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
           />
         </div>
 
+        {/*
+          THE READ'S REFUSAL, UNDER THE READ'S OWN BUTTON.
+
+          A person who presses this and is refused reads the reason here rather
+          than at the foot of the form. Without it the only visible response to
+          a failed re-read is the staleness banner five sections down, which
+          says to read it again -- advice that has already been taken.
+        */}
+        {readError && (
+          <p
+            className="text-xs mt-3 px-3 py-2 rounded"
+            style={{
+              background: "var(--crit-bg)",
+              color: "var(--crit)",
+              borderLeft: "2px solid var(--crit)",
+            }}
+            role="alert"
+          >
+            {readError}
+          </p>
+        )}
+
         {proposal && !proposal.error && (
           <Proposal
             proposal={proposal}
@@ -759,6 +834,38 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
                         <p className="text-xs mt-1" style={{ color: "var(--stale)" }}>
                           {t("chainsNew.wantTooThin")}
                         </p>
+                      )}
+                      {/*
+                        A PREFILL, NOT A GENERATED JUSTIFICATION — and the
+                        difference is the whole rule above.
+
+                        The nine ISO phases are the CLIENT'S OWN folder names,
+                        read from the delivery structure they already work to
+                        (GIT Conf, 2026-09-11: nine numbered folders, "1.Project
+                        Planning" through "9.Product Delivery"). Karant is not
+                        inventing a reason to run this line; it is offering the
+                        person a list they already own, INTO AN EDITABLE BOX.
+                        They can cut it, reword it, or type something else, and
+                        whatever stands when they press Add is what the request
+                        says and what a quote is cut from. Karant never presses
+                        the button, and nothing here reaches the request until
+                        the person does.
+
+                        Documentation only: the nine phases are a documentation
+                        deliverable set, and offering them against a line that
+                        builds software would be a suggestion nobody asked for.
+                      */}
+                      {r.line === "documentation" && (
+                        <button
+                          type="button"
+                          className="k-btn-ghost text-xs px-3 py-1.5 mt-1.5"
+                          disabled={busy}
+                          onClick={() =>
+                            setWants((c) => ({ ...c, [r.line]: t("chainsNew.isoNineText") }))
+                          }
+                        >
+                          {t("chainsNew.isoNineButton")}
+                        </button>
                       )}
                       <div className="mt-1.5 flex items-center gap-2 flex-wrap">
                         <button

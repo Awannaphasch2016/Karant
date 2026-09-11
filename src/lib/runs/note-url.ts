@@ -1,0 +1,84 @@
+import "server-only";
+import type { Ctx } from "@/lib/api/ctx";
+import { downloadUrl } from "@/lib/factory/engine";
+import { STATION_NOTE_PREFIX } from "@/lib/factory/v2-model";
+
+/**
+ * A FRESH LINK TO ONE STATION'S NOTE — the ONE DOOR module (ADR-0006).
+ *
+ * -----------------------------------------------------------------------------
+ * REPORTED 2026-09-11: "This station's note could not be read."
+ * -----------------------------------------------------------------------------
+ *
+ * A note is an R2 object reached by a presigned URL, and `PRESIGN_TTL_SECONDS`
+ * is fifteen minutes. Those URLs were minted when the PAGE RENDERED, so the
+ * clock started before the reader had done anything. A chain page is precisely
+ * the page somebody leaves open — that is how you watch a chain run — so past
+ * fifteen minutes every station note failed with an expired signature, and the
+ * screen reported it as unreadable. The note was always fine. The link had aged.
+ *
+ * Signing at RENDER time was the defect. This signs at CLICK time: the browser
+ * asks for a link the moment it needs one, and it is used within milliseconds.
+ * A longer TTL was the other option and is the wrong one — a presigned URL is a
+ * bearer capability over an object, so widening its life widens the window in
+ * which a leaked link works. The fix is to shorten the gap between minting and
+ * using, not to lengthen the life.
+ *
+ * -----------------------------------------------------------------------------
+ * WHY THE KEY IS LOOKED UP AND NEVER ACCEPTED FROM THE CALLER
+ * -----------------------------------------------------------------------------
+ *
+ * This takes a run id and a station NUMBER. It does not take an r2 key. Signing
+ * whatever key a caller sends would turn this route into an oracle that hands
+ * out presigned URLs for any object in the bucket — including another
+ * organisation's documents, since signing happens with Karant's credentials and
+ * not the reader's. The key is read from `workflow_artifacts` THROUGH the
+ * caller's own client, so RLS decides what exists: a run the reader may not see
+ * returns no rows, and no row means no link.
+ *
+ * 0059 made the same ruling for a runner's log and is worth reading beside this:
+ * a caller may not name the object Karant reads back.
+ */
+
+export type NoteUrlResult =
+  | { ok: true; url: string; filename: string }
+  | { ok: false; message: string };
+
+export async function stationNoteUrl(
+  ctx: Ctx,
+  runId: string,
+  station: number,
+): Promise<NoteUrlResult> {
+  if (!Number.isInteger(station) || station < 1 || station > 11) {
+    return { ok: false, message: ctx.t("chains.noteMissing") };
+  }
+
+  /*
+    The note's filename is `<prefix><station>-…`. Matched with `like` rather
+    than reconstructed, because the suffix carries the station's id and a
+    reconstruction would have to know the naming rule in a second place.
+  */
+  const { data, error } = await ctx.supabase
+    .from("workflow_artifacts")
+    .select("filename, r2_key")
+    .eq("run_id", runId)
+    .like("filename", `${STATION_NOTE_PREFIX}${station}-%`)
+    .limit(1);
+
+  if (error) return { ok: false, message: error.message };
+
+  /*
+    NO ROW IS NOT AN ERROR, and it is not "expired" either. Either the station
+    has not run, or this reader cannot see the run — and RLS filters rather
+    than raising, so the two are indistinguishable from here. Saying "no note
+    is stored" is true of both and claims nothing about which.
+  */
+  const row = data?.[0];
+  if (!row) return { ok: false, message: ctx.t("chains.noteMissing") };
+
+  return {
+    ok: true,
+    url: downloadUrl(row.r2_key as string, row.filename as string, "text/plain"),
+    filename: row.filename as string,
+  };
+}

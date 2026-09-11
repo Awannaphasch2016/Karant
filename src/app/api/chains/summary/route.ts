@@ -45,6 +45,7 @@ import {
 import { downloadUrl } from "@/lib/factory/engine";
 import { summariseBuildLog } from "@/lib/factory/v2-repo";
 import { closingReport, completedLines } from "@/lib/factory/chain-obligations";
+import { sumLedger } from "@/lib/chains/spend";
 import {
   chainLogStem, chainSummaryMarkdown, chainSummaryHtml,
   type ChainLog, type StationRow, type LineLog,
@@ -81,7 +82,7 @@ export async function GET(request: NextRequest) {
 
   const { data: runs } = await supabase
     .from("runs")
-    .select("id, workflow_row, current_function, created_at, ended_at")
+    .select("id, workflow_row, current_function, created_at, ended_at, spend_usd")
     .eq("chain_id", chainId);
 
   const runIds = (runs ?? []).map((r) => r.id as string);
@@ -121,7 +122,15 @@ export async function GET(request: NextRequest) {
 
     const stations: StationRow[] = FUNCTION_IDS.map((id, zero) => {
       const station = zero + 1;
-      const u = mine.find((x) => Number(x.function_id) === station);
+      /*
+        EVERY ROW FOR THIS STATION, NOT THE FIRST. #87 F1/F11: Execute bills
+        once per model call and makes several per pass, so `.find()` reported a
+        looping station's FIRST call as the station's whole cost — the third of
+        the three numbers four surfaces were showing. `model` still names one
+        model because a station's calls share it; the COST is the sum.
+      */
+      const rows = mine.filter((x) => Number(x.function_id) === station);
+      const u = rows[0];
       return {
         station,
         id,
@@ -131,8 +140,8 @@ export async function GET(request: NextRequest) {
         isDecision: decisionSet.has(station),
         /* NULL where nothing was recorded. A zero would say "free". */
         model: (u?.model as string | null) ?? null,
-        usd: u ? Number(u.usd) : null,
-        units: u ? Number(u.units) : null,
+        usd: rows.length ? rows.reduce((t, x) => t + Number(x.usd ?? 0), 0) : null,
+        units: rows.length ? rows.reduce((t, x) => t + Number(x.units ?? 0), 0) : null,
       };
     });
 
@@ -232,7 +241,16 @@ export async function GET(request: NextRequest) {
       about: String(q.about ?? ""),
       unanchored: Boolean(q.unanchored),
     })),
-    spendUsd: Number(chain.spend_usd ?? 0),
+    /*
+      THE LEDGER, NOT THE STORED COLUMN. `run_chains.spend_usd` is what a walk
+      believed; #87 F1/F11 measured it at 54% of truth. The fuse in
+      /api/chains/walk reads the same helper, so the number a person sees here
+      and the number the ceiling is enforced against cannot drift apart.
+    */
+    spendUsd: Math.max(
+      sumLedger(usage ?? []),
+      (runs ?? []).reduce((t, r) => t + Number(r.spend_usd ?? 0), 0),
+    ),
     budgetUsd: Number(chain.budget_usd ?? 0),
     /* NULL means nobody read the request, and the summary says so in words.
        0068 exists because rendering that the same as "nothing was quotable"

@@ -39,7 +39,7 @@
  * screen rather than presented as read from the source.
  */
 
-import { V2_BUNDLE_SYSTEM } from "./v2-bundle.ts";
+import { V2_BUNDLE_SYSTEM, V2_DOCUMENTS_SYSTEM } from "./v2-bundle.ts";
 
 
 /**
@@ -491,6 +491,33 @@ export const STATION_SYSTEM = [
 
 export const EXECUTE_SYSTEM = [
   V2_BUNDLE_SYSTEM,
+  "",
+  "THIS STATION RUNS MORE THAN ONCE. Return the JSON object described above with",
+  "two extra keys:",
+  "",
+  '  "closed": string[]  — ids of the open items you FINISHED this turn.',
+  '  "open":   string[]  — work that remains, one short line each. New only.',
+  "",
+  "You are shown the open items by id. You cannot reword one and you cannot",
+  "delete one: close it, or leave it. Claiming to have closed something you did",
+  "not is the one failure this design cannot detect, and a person is reading the",
+  "list.",
+  "",
+  "Return the COMPLETE file set every turn, not a patch. Files you do not",
+  "mention are dropped.",
+  "",
+  "When nothing remains, return an empty `open`.",
+].join("\n");
+
+/**
+ * THE DOCUMENTS TWIN OF `EXECUTE_SYSTEM` — #87 F9.
+ *
+ * Same loop contract (this station runs more than once, `closed` and `open`),
+ * different deliverable. Built from the same suffix so the two cannot drift on
+ * the loop half, which is the half `v2-loop.ts` and the rework ceiling depend on.
+ */
+export const EXECUTE_DOCUMENTS_SYSTEM = [
+  V2_DOCUMENTS_SYSTEM,
   "",
   "THIS STATION RUNS MORE THAN ONCE. Return the JSON object described above with",
   "two extra keys:",

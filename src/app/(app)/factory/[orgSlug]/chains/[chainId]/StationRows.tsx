@@ -42,7 +42,7 @@ import { Fragment, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
 import { functionLabelKey } from "@/lib/factory/v2-model";
-import { recordDecision, sendBack, correctStation } from "@/app/(app)/factory-v2/actions";
+import { recordDecision, sendBack, correctStation, stationNoteUrl } from "@/app/(app)/factory-v2/actions";
 
 export type StationView = {
   station: number;
@@ -82,6 +82,29 @@ export function StationRows({
   const [panel, setPanel] = useState<{ station: number; kind: "back" | "edit" } | null>(null);
   const [text, setText] = useState("");
 
+  /*
+    WHY THE NOTE DID NOT LOAD — REPORTED 2026-09-11 FROM THE CHAIN PAGE.
+
+    This said "This station's note could not be read." for every failure, which
+    is true and useless: it names no cause and offers no action, so a person
+    meeting it can only conclude the note is gone. It usually is not.
+
+    A note's URL is PRESIGNED WHEN THE PAGE RENDERS and lives fifteen minutes
+    (PRESIGN_TTL_SECONDS in r2/sign.ts). Leave a chain page open longer than
+    that — which is normal, since a chain is watched while it runs — then open a
+    station, and R2 rejects the stale signature. The note is fine; the link
+    aged. So 403 says exactly that and names the fix, which is a reload.
+
+    404 is the genuinely different fact: the artifact row exists and points at an
+    object that is not there. Conflating it with an expired link would send
+    somebody to reload forever.
+  */
+  function noteFailure(status: number): string {
+    if (status === 403) return t("chains.noteExpired");
+    if (status === 404) return t("chains.noteMissing");
+    return t("chains.noteFailed", { status: String(status) });
+  }
+
   async function toggle(s: StationView) {
     if (open === s.station) { setOpen(null); return; }
     setOpen(s.station);
@@ -92,13 +115,30 @@ export function StationRows({
     */
     if (s.noteUrl && notes[s.station] === undefined) {
       try {
-        const res = await fetch(s.noteUrl);
+        let res = await fetch(s.noteUrl);
+        /*
+          403 MEANS THE LINK AGED, NOT THAT THE NOTE IS GONE — so ask for a new
+          one and try again, once. The URL on `s` was signed when this page
+          rendered and lives fifteen minutes; a chain is watched for longer than
+          that, so this is the ordinary case rather than an edge. Retrying ONCE
+          and no more: a second 403 on a link minted a moment ago is a real
+          refusal, and looping on it would hide that.
+        */
+        if (res.status === 403 && runId) {
+          /* GUARDED, NOT CAST. `runId` is nullable on this component and the
+             retry is simply unavailable without one — a cast would promise a
+             value the type says may not be there. */
+          const fresh = await stationNoteUrl(runId, s.station);
+          if (fresh.ok) res = await fetch(fresh.url);
+        }
         /* Awaited BEFORE the updater. `setNotes`'s callback is not async, and
            an `await` inside it is a syntax error rather than a slow read. */
-        const body = res.ok ? await res.text() : t("chains.noteUnreadable");
+        const body = res.ok ? await res.text() : noteFailure(res.status);
         setNotes((c) => ({ ...c, [s.station]: body }));
       } catch {
-        setNotes((c) => ({ ...c, [s.station]: t("chains.noteUnreadable") }));
+        /* fetch() itself rejected: offline, DNS, or the request never left.
+           A status-based message here would name a status nobody received. */
+        setNotes((c) => ({ ...c, [s.station]: t("chains.noteOffline") }));
       }
     }
   }
