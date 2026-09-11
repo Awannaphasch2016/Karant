@@ -52,7 +52,7 @@ import { useT } from "@/lib/i18n/provider";
 import { WORKFLOW_TYPES, workflowLabelKey, workflowDescKey } from "@/lib/factory/v2-model";
 import { modelsFor, isClaudeModel } from "@/lib/ai/catalogue";
 import {
-  planNotes, orderByPhase, quoteIsInRequest, MAX_PLAN_LINES,
+  planNotes, orderByPhase, quoteIsInRequest, addsNothingUnread, MAX_PLAN_LINES,
 } from "@/lib/factory/chain-plan";
 import { appendClarifications, baseRequest } from "@/lib/factory/chain-blocks";
 import { createChain, startChain, updateChainPrompt } from "./actions";
@@ -496,6 +496,22 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
       try {
         const chain = await ensureChain();
         if (!chain) return;
+        /*
+          A PURE TRIM CAN REACH THIS POINT WITHOUT EVER HAVING BEEN SAVED.
+
+          `updateChainPrompt` used to run only inside `readIt()`, so the ROW
+          held whatever was last (paid-)read, never whatever is on screen --
+          safe while ANY edit blocked Start outright. Now a trim that adds
+          nothing unread is let through without a fresh read, and without this
+          the chain would run on the pre-trim row while the screen showed the
+          trimmed one: an edit accepted on screen and silently dropped in
+          practice, which is worse than the block it replaces.
+        */
+        if (prompt.trim() !== savedPrompt) {
+          const saved = await updateChainPrompt({ chainId: chain.id, prompt });
+          if (!saved.ok) { setMessage(saved.message); return; }
+          setSavedPrompt(prompt.trim());
+        }
         const result = await startChain({
           chainId: chain.id,
           /* The model travels WITH the line. `api/chains/walk` reads it back out
@@ -548,9 +564,23 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
     added since the last read can become an obligation, and reporting an absent
     READING as an absent OBLIGATION is the worst output this product has
     (0068 exists for that distinction). So it still blocks -- for the true
-    reason, and it says which reason.
+    reason, and it says which reason. That reason is about ADDITION specifically
+    -- see `stale` below for the half of this that is not.
   */
-  const stale = Boolean(proposal) && readPrompt !== null && readPrompt !== prompt.trim();
+  const edited = Boolean(proposal) && readPrompt !== null && readPrompt !== prompt.trim();
+  /*
+    A PURE TRIM IS NOT THE SAME RISK AS AN ADDITION, AND WAS BLOCKED THE SAME
+    WAY -- REPORTED FROM THE FORM 2026-09-10.
+
+    Removing noise from an already-read request tripped this exact block: any
+    difference from `readPrompt` counted as "added words station 0 has not
+    read", even when the person only deleted text they never wanted station 0
+    to see in the first place. `addsNothingUnread` narrows the block to what
+    the message actually claims -- an INSERTION can hide an obligation nobody
+    has extracted; a DELETION cannot, because nothing is left for one to hide
+    inside that `readPrompt` did not already contain.
+  */
+  const stale = edited && readPrompt !== null && !addsNothingUnread(readPrompt, prompt.trim());
   /*
     BROKEN, CHECKED INDEPENDENTLY OF WHETHER THE REQUEST WENT STALE.
 
@@ -567,12 +597,18 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
     stayed enabled. The person pressed it and the SERVER refused with
     `quote-not-in-request`, a message written for a person editing a plan by
     hand, not for a search that quietly returned something else.
+
+    Attributed off `edited`, not `stale`: a TRIM that happens to delete the very
+    words a line was quoting is still the person's own edit, not the search
+    changing under them, and blaming the search would be the wrong-cause
+    mistake this attribution exists to avoid.
   */
   const brokenQuotes = picked.filter((r) => r.quote.trim() && !quoteIsInRequest(r.quote, prompt));
-  /** Did an EDIT break a quote, or merely add words nobody has read yet? */
-  const staleQuotesBroken = stale && brokenQuotes.length > 0;
+  /** Broken by the person's own edit -- addition or trim, either way the
+      request changed and a quote no longer resolves in it. */
+  const staleQuotesBroken = edited && brokenQuotes.length > 0;
   /** Broken with NO edit in sight — evidence changed under an unmoved request. */
-  const evidenceQuotesBroken = !stale && brokenQuotes.length > 0;
+  const evidenceQuotesBroken = !edited && brokenQuotes.length > 0;
   /*
     ONE COMPOSER, TWO ENTRY POINTS.
 
@@ -995,8 +1031,12 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
           THIRD case is attributed to its real cause. Reusing `staleUnread`'s
           "the request changed" wording for `evidenceQuotesBroken` would blame
           an edit that never happened; the search changed, not the request.
+
+          `staleQuotesBroken` is checked here TOO, not only inside `stale` --
+          a pure trim clears `stale` on its own but can still be the thing that
+          deleted a line's quoted evidence, and that still needs to be said.
         */}
-        {stale && (
+        {(stale || staleQuotesBroken) && (
           <p className="text-xs mb-3" style={{ color: "var(--stale)" }}>
             {t(staleQuotesBroken ? "chainsNew.staleQuotes" : "chainsNew.staleUnread")}
           </p>
