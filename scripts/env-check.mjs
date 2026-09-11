@@ -1125,6 +1125,73 @@ skip("Inngest · the deployed app synced and a step RAN",
   "        because `function_count: 2` proves the first and not the second. Deploy, then watch\n" +
   "        the cron in the Inngest dashboard. .env.example lists the four ways this fails silently.");
 
+/*
+  TELEGRAM_BOT_TOKEN — optional, and SHAPE-checked when present.
+
+  Absent is a supported state: `verify.ts` returns `no-token` and `/tg` says the
+  deployment has no bot, which is a fact about the server rather than about the
+  person reading it. So this skips rather than fails.
+
+  Present-but-wrong is the case worth catching. A bot token is
+  `<digits>:<35 or so of [A-Za-z0-9_-]>`, and the failure mode that bites is a
+  TRUNCATED paste — the same one `KARANT_MCP_TOKEN` documents, where a short
+  copy looks exactly like a whole one. Truncated here, every Mini App launch is
+  refused as `bad-hash`, which reads as "Telegram is sending us forged data"
+  rather than "the token in this file is half a token".
+
+  The value itself is never printed. It mints trust in Telegram's name.
+*/
+const tgToken = env("TELEGRAM_BOT_TOKEN");
+if (!tgToken) {
+  skip("TELEGRAM_BOT_TOKEN",
+    "blank — the Telegram Mini App at /tg cannot verify a launch. Issue one with @BotFather\n" +
+    "        (`/newbot`), then point `/newapp` at https://<domain>/tg. Absent is reported to the\n" +
+    "        reader as 'not configured', never as a forged request.");
+} else if (!/^\d{5,}:[A-Za-z0-9_-]{30,}$/.test(tgToken)) {
+  fail("TELEGRAM_BOT_TOKEN",
+    "set, but not the shape BotFather issues (`<digits>:<35ish chars>`). A truncated paste looks\n" +
+    "        exactly like this, and every Mini App launch would be refused as a bad signature.");
+} else {
+  pass("TELEGRAM_BOT_TOKEN", `shape is right · id ${tgToken.split(":")[0]} · secret not shown`);
+}
+
+/*
+  The `/karantai` command needs THREE things, and the interesting failure is a
+  PARTIAL set rather than a missing one.
+
+  A bot token with no webhook secret is the shape that misleads: the Mini App
+  works, `env-check` looks healthy, and every command typed in a channel is
+  answered with a 503 nobody sees — because the refusal is in the server log
+  and Telegram simply retries it quietly. So these are checked TOGETHER, and a
+  half-configured bot is reported as such.
+*/
+const tgSecret = env("TELEGRAM_WEBHOOK_SECRET");
+const tgAppUrl = env("TELEGRAM_APP_URL");
+
+if (!tgToken && !tgSecret && !tgAppUrl) {
+  skip("Telegram /karantai command",
+    "not configured — no bot token, secret or app URL. The command answers nothing, which is\n" +
+    "        the right behaviour for a deployment with no bot.");
+} else if (!tgSecret) {
+  fail("TELEGRAM_WEBHOOK_SECRET",
+    "blank while a bot IS configured. /api/v1/telegram/webhook answers 503 to every update and\n" +
+    "        sends nothing — invisibly, because Telegram retries quietly. Run `npm run telegram:register`.");
+} else if (tgSecret.length < 20) {
+  fail("TELEGRAM_WEBHOOK_SECRET",
+    `${tgSecret.length} characters. Telegram does not sign the body, so this string is the ONLY thing\n` +
+    "        between that route and whoever guesses the URL. `npm run telegram:register` generates 32 bytes.");
+} else if (!tgAppUrl) {
+  fail("TELEGRAM_APP_URL",
+    "blank while a bot IS configured. The /karantai button has nowhere to point, so the command\n" +
+    "        replies 'not finished being set up' in whatever channel it was typed in.");
+} else if (!/^https:\/\/t\.me\/[A-Za-z0-9_]+\/[A-Za-z0-9_]+$/.test(tgAppUrl)) {
+  fail("TELEGRAM_APP_URL",
+    `${tgAppUrl} is not a direct-link Mini App URL (https://t.me/<bot>/<app>). A direct link is the\n` +
+    "        only launch method that opens from a GROUP — a web_app button does not.");
+} else {
+  pass("Telegram /karantai command", `bot, secret and ${tgAppUrl} all present`);
+}
+
 // ---------------------------------------------------------------------------
 
 const failed = results.filter((r) => r.status === "FAIL").length;

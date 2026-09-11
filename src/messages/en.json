@@ -2086,6 +2086,7 @@
     "expand": "Open this station",
     "collapse": "Close this station",
     "noteLoading": "Reading...",
+    "noteUnreadable": "This station's note could not be read.",
     "noNote": "This station left no note.",
     "awaitingYou": "needs you",
     "decided": "decided",
@@ -2275,6 +2276,37 @@
     "noCredential": "The rule behind all of this: credentials are never shared. Your password is yours alone; access is granted by a person, per organisation, and can be revoked the same way.",
     "cta": "Start — create your account",
     "haveAccount": "Already have an account? Sign in"
+  },
+  "telegram": {
+    "error": {
+      "notConfigured": "This Karant deployment has no Telegram bot configured, so it cannot verify who you are. That is a setting on the server, not something you did — tell whoever administers it.",
+      "stale": "This Mini App session is too old to trust. Close it and open it again from Telegram.",
+      "badSignature": "Telegram could not be verified as the sender of this request. Open the app from inside Telegram rather than from a copied link.",
+      "malformed": "Telegram sent something this app could not read. Close it and open it again from Telegram.",
+      "noOrg": "Your account is not in an organisation yet, so there is nothing to link to.",
+      "notSignedIn": "You are not signed in.",
+      "lookupFailed": "Could not check whether this Telegram account is already linked: {error}",
+      "linkFailed": "The Telegram account could not be linked: {error}"
+    },
+    "title": "Karant",
+    "linkHeading": "Link this Telegram account",
+    "linkIntro": "Sign in once. After this, opening the app from Telegram signs you in automatically — the credential is kept in Telegram, not on this phone.",
+    "password": "Password",
+    "link": "Link and continue",
+    "linking": "Linking…",
+    "linked": "Linked",
+    "openedAs": "Opened as {name}",
+    "nothingWaiting": "Nothing is waiting on you.",
+    "waitingHeading": "Waiting on you",
+    "signedOut": "Your link has expired. Sign in again to restore it.",
+    "email": "Email",
+    "bot": {
+      "notConfigured": "Karant is not finished being set up here — its Mini App link is missing. Tell whoever administers it.",
+      "badPayload": "“{value}” is not a project name I can open. Letters, numbers, dash and underscore only.",
+      "open": "Open Karant to see what is waiting on you. It opens privately — nobody else in this chat sees your work.",
+      "openProject": "Open Karant at that project. It opens privately — nobody else in this chat sees your work.",
+      "button": "Open Karant"
+    }
   },
   "chainGuide": {
     "title": "How to run a chain — from a project to a finished handover",

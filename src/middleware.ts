@@ -131,7 +131,14 @@ export async function middleware(request: NextRequest) {
   performs no operation, so being public costs no authority: there is nothing
   on it to protect and nothing on it to abuse.
 */
-const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/forgot-password", "/reset-password", "/tutorial"] as const;
+/*
+  `/tg` is public because the Telegram Mini App authenticates ITSELF: it holds a
+  `krnt_v1` connection in Telegram CloudStorage and exchanges it for a session
+  in the browser. Redirecting a WebView to `/login` would show a sign-in page
+  for a session it is one fetch away from establishing — and `/tg` still
+  refuses to do anything without one, the same way `/reset-password` does.
+*/
+const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/forgot-password", "/reset-password", "/tutorial", "/tg"] as const;
 
 export const config = {
   matcher: [
