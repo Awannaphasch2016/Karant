@@ -44,6 +44,7 @@ import {
   stationOfNote,
   STATION_BRIEF,
   STATION_SYSTEM,
+  EXECUTE_DOCUMENTS_SYSTEM,
   EXECUTE_SYSTEM,
   V2_SOURCE,
   DELIVERABLE_STAGE,
@@ -66,6 +67,8 @@ import {
   type Coverage,
 } from "@/lib/factory/buildability";
 import { V2_BUNDLE_SYSTEM, CLAUDE_MD_INSTRUCTION } from "@/lib/factory/v2-bundle";
+import { producesDocuments } from "@/lib/factory/line-deliverable";
+import { checkDocumentSet, requestedIsoPhases } from "@/lib/factory/documents-check";
 import { TESTS_SYSTEM, attachTests } from "@/lib/factory/requirements";
 import {
   V2_REQUIREMENTS_SYSTEM,
@@ -945,6 +948,16 @@ export async function runStation(ctx: V2Ctx, input: {
     if (stored.length > 0) {
       findings = checkBuildability(stored);
       coverage = assessCoverage(stored);
+      /*
+        A DOCUMENTS LINE IS CHECKED AGAINST WHAT THE REQUEST NAMED — #87 F9.
+        `checkBuildability` reads code and has nothing to say about prose, so a
+        set short by one would pass it silently. The phases come from the BRIEF,
+        never from the line's name: a run owes what the person asked for.
+      */
+      if (producesDocuments(input.workflowId)) {
+        findings = [...findings, ...checkDocumentSet(stored, requestedIsoPhases(input.brief))];
+      }
+
 
       /*
         =====================================================================
@@ -1001,8 +1014,22 @@ export async function runStation(ctx: V2Ctx, input: {
 
   /* THE PROMPT IS BUILT BEFORE THE CALL — only so the spend gate can measure
      it. Same two strings that used to be inline arguments. */
+  /*
+    WHICH EXECUTE PROMPT — #87 F9. Until 2026-09-11 there was only one, and it
+    opened "a workflow that produces a REPOSITORY" whatever line was running.
+    On the documentation line that is false, and trail 1 shows the consequence:
+    a Vite scaffold and a `WorkspaceHeader.tsx` handed over by a line whose
+    deliverable was prose. The line now chooses.
+
+    `CLAUDE_MD_INSTRUCTION` is appended ONLY to the repository prompt. A
+    CLAUDE.md tells an agent how to work in a codebase; a documents handover
+    has no codebase for it to describe, so asking for one would produce a file
+    about nothing.
+  */
   const system = isExecute
-    ? EXECUTE_SYSTEM + (wantsClaudeMd ? CLAUDE_MD_INSTRUCTION : "")
+    ? producesDocuments(input.workflowId)
+      ? EXECUTE_DOCUMENTS_SYSTEM
+      : EXECUTE_SYSTEM + (wantsClaudeMd ? CLAUDE_MD_INSTRUCTION : "")
     : STATION_SYSTEM;
   /*
     1200 predates models that think by default. Sonnet 5 runs ADAPTIVE
@@ -1627,6 +1654,17 @@ export async function runStation(ctx: V2Ctx, input: {
       judgement call is how a loop rewrites working code.
     */
     findings = checkBuildability(bundle.files);
+
+    /*
+      A DOCUMENTS LINE IS CHECKED AGAINST WHAT THE REQUEST NAMED — #87 F9.
+      `checkBuildability` reads code and has nothing to say about prose, so a
+      set short by one would pass it silently. The phases come from the BRIEF,
+      never from the line's name: a run owes what the person asked for.
+    */
+    if (producesDocuments(input.workflowId)) {
+      findings = [...findings, ...checkDocumentSet(bundle.files, requestedIsoPhases(input.brief))];
+    }
+
     coverage = assessCoverage(bundle.files);
     const blocking = blockingOf(findings);
 

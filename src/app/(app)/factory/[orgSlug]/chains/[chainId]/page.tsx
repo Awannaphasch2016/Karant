@@ -138,7 +138,17 @@ export default async function ChainDetail({ params }: Params) {
     : [];
 
   const status = STATUS[chain.status as string];
-  const spend = Number(chain.spend_usd ?? 0);
+  /*
+    THE LEDGER OR THE RUN ROWS — NOT `run_chains.spend_usd` (#87 F1/F11). The
+    stored column is what a walk believed it spent and was measured at 54% of
+    truth. MAX of the two sources for the reason in src/lib/chains/spend.ts:
+    `usage_ledger` needs clearance >= 30 and RLS FILTERS rather than erroring,
+    so a reader below it must not be shown $0.00 and told that is the cost.
+  */
+  const spend = Math.max(
+    usage.reduce((n, u) => n + Number(u.usd ?? 0), 0),
+    runs.reduce((n, r) => n + Number(r.spend_usd ?? 0), 0),
+  );
   const budget = Number(chain.budget_usd ?? 0);
 
   /* How many stops this plan carries in total, from v2-model — the same exact
@@ -342,7 +352,12 @@ export default async function ChainDetail({ params }: Params) {
                   actionable={i === Number(chain.position)}
                   stations={FUNCTION_IDS.map((fnId, zero) => {
                     const st = zero + 1;
-                    const u = runUsage.find((x) => Number(x.function_id) === st);
+                    /* EVERY ledger row for this station, not the first (#87
+                       F1/F11): Execute bills once per model call and makes
+                       several per pass, so `.find()` showed a looping
+                       station's FIRST call as its whole cost. */
+                    const uRows = runUsage.filter((x) => Number(x.function_id) === st);
+                    const u = uRows[0];
                     const here = (w?.decisions ?? [])
                       .filter((d) => functionNumber(d.at) === st)
                       .map((d) => d.id);
@@ -366,8 +381,8 @@ export default async function ChainDetail({ params }: Params) {
                       decisions: here,
                       recorded: here.filter((d) => openedHere.has(d)),
                       model: (u?.model as string | null) ?? null,
-                      usd: u ? Number(u.usd) : null,
-                      units: u ? Number(u.units) : null,
+                      usd: uRows.length ? uRows.reduce((n, x) => n + Number(x.usd ?? 0), 0) : null,
+                      units: uRows.length ? uRows.reduce((n, x) => n + Number(x.units ?? 0), 0) : null,
                       gap: finishedAt && prev
                         ? gapLabel(String(prev.ts), String(finishedAt.ts), t)
                         : null,

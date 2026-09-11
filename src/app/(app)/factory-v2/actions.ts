@@ -25,6 +25,7 @@
 
 import { buildCtx } from "@/lib/api/ctx";
 import * as run from "@/lib/factory/v2-run";
+import * as noteUrl from "@/lib/runs/note-url";
 
 // one-door: src/lib/factory/v2-run.ts
 
@@ -61,6 +62,22 @@ export async function sendBack(
   reason: string,
 ): Promise<run.SendBackResult> {
   return run.sendBack(await buildCtx({ kind: "cookie" }), runId, station, reason);
+}
+
+// one-door: src/lib/runs/note-url.ts
+/**
+ * A fresh presigned link to one station's note, minted NOW.
+ *
+ * Thin by the rule and thin in fact: build the ctx, call the module, return.
+ * The browser asks for this at the moment it opens a station, because a link
+ * signed when the page rendered has usually expired by then — fifteen minutes
+ * is shorter than a person watches a chain run.
+ */
+export async function stationNoteUrl(
+  runId: string,
+  station: number,
+): Promise<noteUrl.NoteUrlResult> {
+  return noteUrl.stationNoteUrl(await buildCtx({ kind: "cookie" }), runId, station);
 }
 
 export async function correctStation(

@@ -14,4 +14,23 @@ export const paths = {
       },
     },
   },
+  "/api/v1/runs/{runId}/note/{station}": {
+    parameters: [
+      { name: "runId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+      { name: "station", in: "path", required: true, schema: { type: "integer", minimum: 1, maximum: 11 } },
+    ],
+    get: {
+      summary: "A freshly signed link to one station's note",
+      description:
+        "Presigned links live fifteen minutes, so a link signed when a page rendered has usually expired before a reader " +
+        "opens the station. This mints one at the moment it is needed. The caller names a run and a station NUMBER, never " +
+        "an object key: the key is read from workflow_artifacts through the caller's own client, so RLS decides what exists. " +
+        "A station that has not run, and a run the caller cannot see, are the same answer — no note is stored.",
+      responses: {
+        "200": { description: "ok — `url` is valid for fifteen minutes", content: { "application/json": { schema: { $ref: "#/components/schemas/Result" } } } },
+        "400": { description: "No note stored for that station, or it is not visible", content: { "application/json": { schema: { $ref: "#/components/schemas/Result" } } } },
+        "401": { description: "No or invalid bearer token" },
+      },
+    },
+  },
 };

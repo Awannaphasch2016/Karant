@@ -535,6 +535,59 @@ npm run attention-checks # 41 — attentionOf: all three waiting sources and the
                        #   negatives, both machines. CANARIED on the gate-8 rule
 npm run thread-checks  # 30 — buildThread: ordering, every turn kind, a note-less
                        #   station still appears. CANARIED by dropping the sort
+npm run documents-line-checks # 32 — a line that hands over DOCUMENTS (#87 F9), PURE.
+                       #   Trail 1's documentation line shipped a Vite scaffold with a
+                       #   WorkspaceHeader.tsx, because V2_BUNDLE_SYSTEM is a CONSTANT
+                       #   opening "produces a REPOSITORY" and Execute was never told its
+                       #   line. The line now picks its prompt (line-deliverable.ts, a map
+                       #   SEPARATE from v2-model so dsl-parity is untouched; every line
+                       #   named, none defaulted), and the handover is measured against
+                       #   what the BRIEF named — never against the line's name, or a run
+                       #   would owe documents nobody asked for. CANARIED three ways:
+                       #   reverting documentation to repository, the pre-fix prompt, and
+                       #   a loose any-word matcher. That last canary FAILED TO BITE at
+                       #   first — the test case shared no words, so both matchers passed;
+                       #   "integration alone is not integration and tests" is the case
+                       #   that discriminates
+npm run chain-blocks-checks # 26 — the two blocks appended to a chain request, PURE. A read
+                       #   REGENERATES (baseRequest -> rebuild -> server appends fresh);
+                       #   ten reads converge to the same bytes.
+                       #   REPORTED FROM THE FORM 2026-09-11: "this step is blocking me
+                       #   again and again". `stripRetrieved` cut from its marker to the
+                       #   END of the text, on a comment's assumption that clarifications
+                       #   come FIRST. They come second — the first read appends the
+                       #   retrieved block before the questions can be answered — so every
+                       #   press of "Read the request" DELETED the person's answers and
+                       #   every line justification inside them. They re-added, the request
+                       #   changed, the read went stale, the page said read it again: a
+                       #   loop with no exit, costing a paid call per lap. CANARIED by
+                       #   restoring the old one-line cut
+npm run chain-fuse-checks # 25 — the chain's TWO fuses, PURE with a stubbed client.
+                       #   SPEND (#87 F1/F11): trail 1 showed FOUR surfaces and THREE
+                       #   numbers — ledger $0.8565 · run_chains.spend_usd $0.464 ·
+                       #   summary $0.517. Both mistakes are pinned by a CANARY that
+                       #   reproduces the wrong number: the per-outcome accumulator that
+                       #   misses a station which billed then refused, and the .find()
+                       #   that took ONE ledger row for a station Execute billed several
+                       #   times. Spend is MAX(ledger, runs.spend_usd) because
+                       #   usage_ledger needs clearance >= 30 and RLS FILTERS rather than
+                       #   erroring — a ledger-only sum would read $0.00 for a low-
+                       #   clearance caller and the ceiling would never blow. CANARIED.
+                       #   ASK (#87 F7/F12): an OPEN ask STOPS the walk. Trail 1 ran
+                       #   station 10 with ask e6c1df17 open and finished `done` over it.
+                       #   The gate reads the asks TABLE, not runs.status (0056 lets a
+                       #   loop raise its own ask, so the label lags the fact), and an
+                       #   UNREADABLE read stops rather than reading as "nobody waiting".
+                       #   It does NOT void the ask — 0003's `answer` policy needs
+                       #   clearance >= ask_required_rank and a refused UPDATE returns
+                       #   success affecting zero rows
+npm run notify-checks  # the Slack notify projection (#46/#54), PURE + STUBBED: an
+                       #   attention TRANSITION → one Slack payload per change kind,
+                       #   rendered through the real dictionary; the real poster
+                       #   REFUSES-and-reports with no token AND touches no network;
+                       #   a Slack reply maps to an asks UPDATE through the one door
+                       #   (stubbed ctx). No live Slack — the bot token is Anak-only.
+                       #   CANARIED: a still-waiting run produces no ping
 npm run repo-checks    # 51 — the folder a run hands over: deliverables at the ROOT,
                        #   README/.gitignore collisions keep BOTH sides, "how to run"
                        #   derived from the manifest rather than assumed, and what the
