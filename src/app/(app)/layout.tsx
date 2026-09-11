@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/org/current";
 import { SidebarNav } from "@/components/SidebarNav";
+import { GetStartedPanel } from "@/components/GetStartedPanel";
 import { countWaiting } from "@/lib/workflow/attention";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -44,7 +45,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         memberships={memberships}
         currentOrgId={current.org_id}
       />
-      <main className="flex-1 min-w-0">{children}</main>
+      <main className="flex-1 min-w-0">
+        {/* The onboarding checklist rides ABOVE every signed-in page,
+           because the run it describes crosses four surfaces and nothing
+           on a single route can hold a place across them. It renders
+           nothing once dismissed. */}
+        <GetStartedPanel />
+        {children}
+      </main>
     </div>
   );
 }

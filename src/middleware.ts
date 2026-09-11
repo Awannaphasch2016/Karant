@@ -123,6 +123,13 @@ export async function middleware(request: NextRequest) {
   it to `/login` with nothing said. Public, it explains itself. The page still
   refuses to render the form without a user, and `updateUser` refuses without a
   session — neither of which is this list's job.
+
+  `/tutorial` is public because it is the page a person is sent BEFORE they
+  have an account — it explains how to get one. Private, it would bounce the
+  new user to `/login`, which is the one screen the tutorial exists to get
+  them past. It renders nothing but static prose in the reader's language and
+  performs no operation, so being public costs no authority: there is nothing
+  on it to protect and nothing on it to abuse.
 */
 const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/forgot-password", "/reset-password", "/tutorial"] as const;
 

@@ -134,7 +134,12 @@ export default async function ChainsPage() {
           </div>
           {/* Station 0. Nothing on this page starts a chain — that is a page of
               its own, because §4.6 gives it one human stop of its own. */}
-          <Link href="/chains/new" className="k-btn shrink-0 px-4 py-2 text-sm">{t("chains.startNew")}</Link>
+          <div className="flex items-center gap-2 shrink-0">
+            {/* The guide sits BESIDE the button it explains. A walkthrough
+                nobody can find from the page it describes is a file, not help. */}
+            <Link href="/chains/guide" className="k-btn-ghost px-3 py-2 text-sm">{t("chains.guideLink")}</Link>
+            <Link href="/chains/new" className="k-btn px-4 py-2 text-sm">{t("chains.startNew")}</Link>
+          </div>
         </div>
       </header>
 
