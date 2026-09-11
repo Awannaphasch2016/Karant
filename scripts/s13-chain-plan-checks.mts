@@ -17,7 +17,7 @@ import { summary } from "./lib/summary.mjs";
 import { WORKFLOW_TYPES, modelStations, functionNumber } from "../src/lib/factory/v2-model.ts";
 import { stopsFor, decisionCount, type LineShape } from "../src/lib/factory/chain-walk.ts";
 import {
-  validatePlan, planStops, planCostBound, planNotes, MAX_PLAN_LINES, type PlannedLine,
+  validatePlan, planStops, planCostBound, planNotes, addsNothingUnread, MAX_PLAN_LINES, type PlannedLine,
 } from "../src/lib/factory/chain-plan.ts";
 
 let passed = 0;
@@ -111,6 +111,39 @@ check("an EMPTY quote plus the flag is accepted; empty quote alone is not",
   && validatePlan([{ line: "documentation", quote: "" }], KNOWN)
        .some((p) => p.kind === "no-justification"),
   "the flag is the justification, not a defaulted quote");
+
+/* --------------------------------------------------- a trim needs no re-read */
+console.log("\n  a pure trim cannot hide an obligation nobody has read\n");
+
+const READ = "Build a simple calculator app — add, subtract, multiply, divide, in the browser";
+
+check("identical text is unchanged", addsNothingUnread(READ, READ));
+
+check("deleting a contiguous chunk is a pure trim",
+  addsNothingUnread(READ, "Build a simple calculator app — in the browser"));
+
+check("deleting scattered words is still a pure trim",
+  addsNothingUnread(READ, "Build calculator app multiply, in the browser"),
+  "noise removed from more than one place at once, not only from the end");
+
+check("emptying the request entirely is a pure trim",
+  addsNothingUnread(READ, ""),
+  "blocked elsewhere -- every quote breaks against an empty request -- not by this");
+
+check("CANARY: appending new words is NOT a pure trim",
+  !addsNothingUnread(READ, READ + " and show a running total"),
+  "an insertion can hide an obligation nobody has extracted; only a deletion cannot");
+
+check("CANARY: inserting one word in the middle is NOT a pure trim",
+  !addsNothingUnread(READ, "Build a simple calculator app — add, subtract, multiply, divide, quickly, in the browser"),
+  "the tail is unchanged; a length-only or suffix-only check would miss this");
+
+check("a same-length case change is NOT a pure trim",
+  !addsNothingUnread(READ, READ.toLowerCase()),
+  "compared on raw strings, not comparable()'s normalised form -- station 0 has not read THIS casing");
+
+check("text longer than what was read is NOT a pure trim",
+  !addsNothingUnread("short", "short and longer"));
 
 /* -------------------------------------------------------------------- stops */
 console.log("\n  the stop count is EXACT, and it is not the decision count\n");

@@ -90,7 +90,7 @@ export default async function ChainDetail({ params }: Params) {
       it is what tells an empty `obligations` array apart from one nobody ever
       filled — see ClosingReport's header.
     */
-    .select("id, org_id, prompt, plan_lines, position, status, budget_usd, spend_usd, created_at, obligations, questions, proposed_at")
+    .select("id, org_id, project_id, prompt, plan_lines, position, status, budget_usd, spend_usd, created_at, obligations, questions, proposed_at")
     .eq("id", chainId)
     .maybeSingle();
   if (!chain) notFound();
@@ -450,7 +450,11 @@ export default async function ChainDetail({ params }: Params) {
         thing on the page, once everything a decision depends on has been read.
       */}
       <div className="mt-6 flex justify-end items-start gap-3">
-        <StopChain chainId={chain.id as string} status={chain.status as string} />
+        <StopChain
+          chainId={chain.id as string}
+          status={chain.status as string}
+          projectId={chain.project_id as string}
+        />
         <AdvanceChain chainId={chain.id as string} status={chain.status as string} />
       </div>
     </div>
