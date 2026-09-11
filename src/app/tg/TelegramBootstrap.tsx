@@ -65,11 +65,46 @@ export function TelegramBootstrap() {
   const [busy, setBusy] = useState(false);
   const [initData, setInitData] = useState("");
 
-  /** Straight to the page that already answers "what is waiting on me". */
-  const handOff = useCallback(() => {
+  /**
+   * Where to land.
+   *
+   * `/waiting` by default — the page that already answers "what is waiting on
+   * me", rather than a second copy of it.
+   *
+   * With a `startapp` payload (`/karantai DMCR` in a channel) it is a project
+   * SLUG, and the slug is resolved to an id here, after the session exists.
+   * Reading it to choose a destination is not trusting it: RLS decides what
+   * opens, so a forged or borrowed slug resolves to nothing and lands on
+   * `/waiting` like any other. The payload names a door; the database still
+   * decides whether it opens.
+   */
+  const handOff = useCallback(async (startParam?: string) => {
     setPhase("working");
+    if (startParam) {
+      const { data } = await createClient()
+        .from("projects")
+        .select("id")
+        .eq("slug", startParam)
+        .maybeSingle();
+      const id = (data as { id?: string } | null)?.id;
+      if (id) {
+        router.replace(`/projects/${id}`);
+        return;
+      }
+      /* Named a project they cannot see, or one that does not exist — the two
+         are deliberately the same outcome. `/waiting` is never wrong. */
+    }
     router.replace("/waiting");
   }, [router]);
+
+  /** `start_param` out of the signed payload, used only to pick a destination. */
+  const startParamOf = (raw: string): string | undefined => {
+    try {
+      return new URLSearchParams(raw).get("start_param") ?? undefined;
+    } catch {
+      return undefined;
+    }
+  };
 
   useEffect(() => {
     /*
@@ -136,7 +171,7 @@ export function TelegramBootstrap() {
             setPhase("linking");
             return;
           }
-          handOff();
+          void handOff(startParamOf(app.initData));
         })
         .catch(() => {
           setMessage(t("telegram.signedOut"));
@@ -193,7 +228,7 @@ export function TelegramBootstrap() {
       */
       const store = window.Telegram?.WebApp?.CloudStorage;
       if (store) store.setItem(STORAGE_KEY, out.token);
-      handOff();
+      void handOff(startParamOf(initData));
     } catch {
       setMessage(t("telegram.error.linkFailed", { error: "" }));
       setBusy(false);

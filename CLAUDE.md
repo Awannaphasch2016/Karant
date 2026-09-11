@@ -617,13 +617,21 @@ npm run line-checks             # the LINE channel, PURE + STUBBED: known-vector
                        #   (canaried by tampering one byte), event parsing, env-absent refusal
                        #   REPORTED not thrown, request shape against a stubbed fetch. Phase 1
                        #   sends NOTHING — the webhook route imports no send function
-npm run telegram-checks         # the Telegram Mini App's initData check, PURE — no bot, no
-                       #   network, no environment. The accept case is a vector computed by
-                       #   OPENSSL, not by the code under test, because the classic Telegram
-                       #   error (HMAC key and message swapped) produces a stable digest that
-                       #   agrees with itself and never matches a real Telegram. Canaried by
-                       #   flipping one byte of the hash, and freshness is asserted BOTH ways
-                       #   — a signature never expires, so auth_date is what dates the session
+npm run telegram-checks         # 44 — the Telegram Mini App AND the /karantai command,
+                       #   PURE: no bot, no network, no environment. The initData accept case is
+                       #   a vector computed by OPENSSL, not by the code under test, because the
+                       #   classic error (HMAC key and message swapped) makes a stable digest
+                       #   that agrees with itself and never matches Telegram. The webhook
+                       #   secret is a STRING COMPARE, not a signature — Telegram does not sign
+                       #   the body. And webhook.ts is asserted to import nothing that can reach
+                       #   the database: a channel is a room, so the bot replies with a BUTTON
+                       #   and never with a run title. That import check ONCE COULD NOT FAIL —
+                       #   a lost backslash made the pattern `froms+` — so it is a substring
+                       #   test now, canaried by planting the string
+npm run telegram:register       # setWebhook, once. Generates the 32-byte secret rather than
+                       #   inviting somebody to think of a word, REFUSES to guess the origin,
+                       #   and never prints the bot token — which is a path segment of every
+                       #   Bot API URL and so the easiest credential here to leak into a log
 node tools/build-flow-doc.mjs docs/diagrams/karant-flow.src.html
 ```
 

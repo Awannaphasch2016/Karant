@@ -2292,6 +2292,13 @@
     "nothingWaiting": "Nothing is waiting on you.",
     "waitingHeading": "Waiting on you",
     "signedOut": "Your link has expired. Sign in again to restore it.",
-    "email": "Email"
+    "email": "Email",
+    "bot": {
+      "notConfigured": "Karant is not finished being set up here — its Mini App link is missing. Tell whoever administers it.",
+      "badPayload": "“{value}” is not a project name I can open. Letters, numbers, dash and underscore only.",
+      "open": "Open Karant to see what is waiting on you. It opens privately — nobody else in this chat sees your work.",
+      "openProject": "Open Karant at that project. It opens privately — nobody else in this chat sees your work.",
+      "button": "Open Karant"
+    }
   }
 }

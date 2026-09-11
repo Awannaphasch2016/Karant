@@ -24,6 +24,9 @@
  * Run: npm run telegram-checks
  */
 import { verifyInitData, DEFAULT_MAX_AGE_SECONDS } from "../src/lib/telegram/verify.ts";
+import {
+  verifyWebhookSecret, parseCommand, buildReply, isValidStartParam,
+} from "../src/lib/telegram/webhook.ts";
 import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
@@ -133,6 +136,104 @@ check("a launch with no user is refused rather than half-accepted",
   (() => { const r = verifyInitData(initData({ user: null }), TOKEN, { nowSeconds: NOW });
     return !r.ok; })(),
   "an inline-mode launch carries no user; there is nobody to link");
+
+
+console.log("\nThe /karantai command — a room is not a person\n");
+
+const cmdOf = (text: string, over?: Record<string, unknown>) =>
+  parseCommand({ message: { text, chat: { id: -100123, type: "supergroup" },
+    from: { id: 42, language_code: "th" }, ...over } }, "karant_ai_bot");
+
+check("a bare /karantai is parsed", cmdOf("/karantai")?.name === "karantai");
+check("...and its payload is empty", cmdOf("/karantai")?.payload === "");
+check("a payload is carried through", cmdOf("/karantai DMCR")?.payload === "DMCR");
+check("/karantai@karant_ai_bot in a group is ours",
+  cmdOf("/karantai@karant_ai_bot DMCR")?.payload === "DMCR");
+check("CANARY: a command addressed to ANOTHER bot is ignored",
+  cmdOf("/karantai@some_other_bot") === null,
+  "two bots in one channel must not both answer every message");
+check("a sticker or plain text is not a command", cmdOf("hello there") === null);
+check("an update with no message is ignored", parseCommand({ edited_message: {} }) === null);
+check("a malformed update is ignored rather than thrown",
+  (() => { try { return parseCommand(null) === null && parseCommand("x") === null; }
+    catch { return false; } })(),
+  "a throw here is a 500, and Telegram RETRIES a 500 for hours");
+
+console.log("\nThe reply is a button, and CANNOT be anything else\n");
+
+const APP = "https://t.me/karant_ai_bot/app";
+const open = buildReply(cmdOf("/karantai")!, APP);
+check("a bare command replies with the app link",
+  open?.ok === true && open.url === APP);
+check("...carrying message KEYS, never text",
+  open?.ok === true && open.textKey.startsWith("telegram.bot.")
+    && open.buttonKey.startsWith("telegram.bot."));
+
+const withParam = buildReply(cmdOf("/karantai DMCR")!, APP);
+check("a payload becomes ?startapp=",
+  withParam?.ok === true && withParam.url === `${APP}?startapp=DMCR`);
+
+check("/start gets the same button", buildReply(cmdOf("/start")!, APP)?.ok === true);
+check("an unknown command is not answered at all",
+  buildReply(cmdOf("/deploy")!, APP) === null,
+  "a bot that replies to everything is noise in somebody's channel");
+
+console.log("\nA typed payload is VALIDATED, never repaired\n");
+
+check("A-Za-z0-9_- is accepted", isValidStartParam("DMCR_2026-a"));
+check("CANARY: punctuation is refused, not stripped",
+  !isValidStartParam("DMCR!!"),
+  "stripping it would open a project they did not name");
+check("...and the refusal echoes what they typed, so they see WHICH character",
+  (() => { const r = buildReply(cmdOf("/karantai DMCR!!")!, APP);
+    return r?.ok === false && r.vars?.value === "DMCR!!"; })());
+check("over 64 characters is refused", !isValidStartParam("a".repeat(65)));
+check("empty is refused", !isValidStartParam(""));
+check("an unconfigured app URL is reported, not a broken button",
+  buildReply(cmdOf("/karantai")!, "")?.ok === false);
+
+console.log("\nThe webhook secret — a string compare, not an HMAC\n");
+
+check("the registered secret is accepted", verifyWebhookSecret("s3cr3t-value", "s3cr3t-value"));
+check("CANARY: one different character is refused",
+  !verifyWebhookSecret("s3cr3t-valuX", "s3cr3t-value"));
+check("a shorter header is refused", !verifyWebhookSecret("s3cr3t", "s3cr3t-value"));
+check("an absent header is refused", !verifyWebhookSecret(null, "s3cr3t-value"));
+check("an unset secret refuses EVERYTHING, including an empty header",
+  !verifyWebhookSecret("", "") && !verifyWebhookSecret("anything", ""),
+  "unconfigured must not mean open");
+
+console.log("\nThe rule that a channel never hears anything scoped\n");
+
+/*
+  ENFORCED BY SHAPE, NOT BY MEMORY. `webhook.ts` cannot read the database
+  because it imports nothing that can. If that ever changes, a run title is one
+  helpful commit away from a channel that may hold two clients — so the import
+  list is asserted rather than trusted.
+*/
+const { readFileSync } = await import("node:fs");
+const webhookSrc = readFileSync("src/lib/telegram/webhook.ts", "utf8");
+/*
+  A SUBSTRING TEST, BECAUSE THE REGEX VERSION COULD NOT FAIL.
+
+  This was `new RegExp(\`from\\s+["'][^"']*${"${forbidden}"}\`)`, built from a
+  template string — and one level of backslash was lost on the way to disk, so
+  the pattern compiled as `froms+…` and matched NOTHING. It passed happily
+  against a file importing `@/lib/supabase/server`, which is the one thing it
+  exists to forbid. Found by canarying it: adding that import on purpose left
+  the suite green at 44/44.
+
+  Module specifiers are literal strings, so they need no pattern at all.
+  `includes` cannot be mis-escaped.
+*/
+for (const forbidden of ["@/lib/supabase", "@/lib/api/ctx", "database.types", "createClient"]) {
+  check(`webhook.ts imports nothing from \`${forbidden}\``,
+    !webhookSrc.includes(forbidden),
+    "the reply builder must have no way to reach a run, a project or a count");
+}
+check("...and buildReply takes no Ctx",
+  !/buildReply\([^)]*ctx/i.test(webhookSrc),
+  "a signature that cannot receive the database cannot leak it");
 
 if (failed) console.log("\n" + problems.map((p) => `  - ${p}`).join("\n"));
 summary({ name: "telegram-checks", passed, failed });

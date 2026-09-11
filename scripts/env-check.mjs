@@ -1155,6 +1155,43 @@ if (!tgToken) {
   pass("TELEGRAM_BOT_TOKEN", `shape is right · id ${tgToken.split(":")[0]} · secret not shown`);
 }
 
+/*
+  The `/karantai` command needs THREE things, and the interesting failure is a
+  PARTIAL set rather than a missing one.
+
+  A bot token with no webhook secret is the shape that misleads: the Mini App
+  works, `env-check` looks healthy, and every command typed in a channel is
+  answered with a 503 nobody sees — because the refusal is in the server log
+  and Telegram simply retries it quietly. So these are checked TOGETHER, and a
+  half-configured bot is reported as such.
+*/
+const tgSecret = env("TELEGRAM_WEBHOOK_SECRET");
+const tgAppUrl = env("TELEGRAM_APP_URL");
+
+if (!tgToken && !tgSecret && !tgAppUrl) {
+  skip("Telegram /karantai command",
+    "not configured — no bot token, secret or app URL. The command answers nothing, which is\n" +
+    "        the right behaviour for a deployment with no bot.");
+} else if (!tgSecret) {
+  fail("TELEGRAM_WEBHOOK_SECRET",
+    "blank while a bot IS configured. /api/v1/telegram/webhook answers 503 to every update and\n" +
+    "        sends nothing — invisibly, because Telegram retries quietly. Run `npm run telegram:register`.");
+} else if (tgSecret.length < 20) {
+  fail("TELEGRAM_WEBHOOK_SECRET",
+    `${tgSecret.length} characters. Telegram does not sign the body, so this string is the ONLY thing\n` +
+    "        between that route and whoever guesses the URL. `npm run telegram:register` generates 32 bytes.");
+} else if (!tgAppUrl) {
+  fail("TELEGRAM_APP_URL",
+    "blank while a bot IS configured. The /karantai button has nowhere to point, so the command\n" +
+    "        replies 'not finished being set up' in whatever channel it was typed in.");
+} else if (!/^https:\/\/t\.me\/[A-Za-z0-9_]+\/[A-Za-z0-9_]+$/.test(tgAppUrl)) {
+  fail("TELEGRAM_APP_URL",
+    `${tgAppUrl} is not a direct-link Mini App URL (https://t.me/<bot>/<app>). A direct link is the\n` +
+    "        only launch method that opens from a GROUP — a web_app button does not.");
+} else {
+  pass("Telegram /karantai command", `bot, secret and ${tgAppUrl} all present`);
+}
+
 // ---------------------------------------------------------------------------
 
 const failed = results.filter((r) => r.status === "FAIL").length;
