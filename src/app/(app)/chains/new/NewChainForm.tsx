@@ -269,6 +269,20 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
   const [plan, setPlan] = useState<PlanResponse | null>(null);
   const [proposal, setProposal] = useState<ProposeResponse | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  /*
+    WHY THE READ'S FAILURE IS NOT `message`.
+
+    `message` renders in a card at the very BOTTOM of the form, five sections
+    below the Read button. A read that fails leaves `readPrompt` behind the
+    textarea, so `stale` stays true and the banner above Start still says "read
+    it again" -- which is the thing the person just did. They were told to
+    retry, five sections away from the sentence saying why the retry failed.
+
+    So the read's own failure renders under the read's own control, which is
+    the same rule the Start section already follows: a refusal a person can act
+    on, next to the thing it disables.
+  */
+  const [readError, setReadError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
   const [working, setWorking] = useState<"calculate" | "read" | "start" | null>(null);
 
@@ -370,6 +384,7 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
 
   function readIt() {
     setMessage(null);
+    setReadError(null);
     setWorking("read");
     startTransition(async () => {
       try {
@@ -396,8 +411,20 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
           }),
         });
         const body = (await response.json()) as ProposeResponse;
+        /*
+          A FAILED READ MUST NOT DESTROY THE LAST GOOD ONE.
+
+          `setProposal(body)` used to run BEFORE this check, so an error body
+          replaced the successful proposal it was retrying. The panel at the
+          bottom of this section is gated on `!proposal.error`, so the
+          obligations, the questions and the recorded cost all VANISHED --
+          taking the anchors for answers already typed with them -- because a
+          re-read was refused. The refusal is about the new attempt; it says
+          nothing about the read that already succeeded and was paid for.
+        */
+        if (body.error) { setReadError(body.error); return; }
+        setReadError(null);
         setProposal(body);
-        if (body.error) { setMessage(body.error); return; }
         /*
           THE TEXTAREA IS SYNCED TO WHAT THE SERVER ACTUALLY READ FROM.
 
@@ -429,7 +456,8 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
           }),
         );
       } catch (err) {
-        setMessage(err instanceof Error ? err.message : String(err));
+        // Same destination as a returned error: a throw is still the read failing.
+        setReadError(err instanceof Error ? err.message : String(err));
       } finally {
         setWorking(null);
       }
@@ -669,6 +697,28 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
             labelText={t("chainsNew.effortLabel")}
           />
         </div>
+
+        {/*
+          THE READ'S REFUSAL, UNDER THE READ'S OWN BUTTON.
+
+          A person who presses this and is refused reads the reason here rather
+          than at the foot of the form. Without it the only visible response to
+          a failed re-read is the staleness banner five sections down, which
+          says to read it again -- advice that has already been taken.
+        */}
+        {readError && (
+          <p
+            className="text-xs mt-3 px-3 py-2 rounded"
+            style={{
+              background: "var(--crit-bg)",
+              color: "var(--crit)",
+              borderLeft: "2px solid var(--crit)",
+            }}
+            role="alert"
+          >
+            {readError}
+          </p>
+        )}
 
         {proposal && !proposal.error && (
           <Proposal
