@@ -617,6 +617,13 @@ npm run line-checks             # the LINE channel, PURE + STUBBED: known-vector
                        #   (canaried by tampering one byte), event parsing, env-absent refusal
                        #   REPORTED not thrown, request shape against a stubbed fetch. Phase 1
                        #   sends NOTHING — the webhook route imports no send function
+npm run telegram-checks         # the Telegram Mini App's initData check, PURE — no bot, no
+                       #   network, no environment. The accept case is a vector computed by
+                       #   OPENSSL, not by the code under test, because the classic Telegram
+                       #   error (HMAC key and message swapped) produces a stable digest that
+                       #   agrees with itself and never matches a real Telegram. Canaried by
+                       #   flipping one byte of the hash, and freshness is asserted BOTH ways
+                       #   — a signature never expires, so auth_date is what dates the session
 node tools/build-flow-doc.mjs docs/diagrams/karant-flow.src.html
 ```
 
