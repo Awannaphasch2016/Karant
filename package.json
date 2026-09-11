@@ -98,6 +98,9 @@
     "bundle-checks": "node --no-warnings scripts/s14-bundle-checks.mts",
     "repo-checks": "node --no-warnings scripts/s16-repo-checks.mts",
     "thread-checks": "node --no-warnings scripts/thread-checks.mts",
+    "chain-fuse-checks": "node --no-warnings scripts/chain-fuse-checks.mts",
+    "chain-blocks-checks": "node --no-warnings scripts/chain-blocks-checks.mts",
+    "documents-line-checks": "node --no-warnings scripts/documents-line-checks.mts",
     "provenance-checks": "node --no-warnings scripts/s19-provenance-checks.mts",
     "buildability-checks": "node --no-warnings scripts/s17-buildability-checks.mts",
     "v2-requirements-checks": "node --no-warnings scripts/s18-v2-requirements-checks.mts",
@@ -108,6 +111,7 @@
     "dsl-parity-checks": "node --no-warnings scripts/dsl-parity-checks.mts",
     "new-branch": "scripts/new-branch.sh",
     "attention-checks": "node --no-warnings scripts/attention-checks.mts",
+    "notify-checks": "node --no-warnings scripts/notify-checks.mts",
     "merge-parent": "scripts/merge-parent.sh",
     "lineage": "scripts/lineage.sh",
     "family": "scripts/family.sh",
@@ -115,7 +119,9 @@
     "egress-canary": "node scripts/egress-canary.mjs",
     "rework-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/s21-rework-checks.mts",
     "inngest-canary": "node scripts/inngest-canary.mjs",
-    "line-checks": "node --no-warnings scripts/line-checks.mts"
+    "line-checks": "node --no-warnings scripts/line-checks.mts",
+    "telegram-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/s22-telegram-checks.mts",
+    "telegram:register": "node --no-warnings --env-file-if-exists=.env.local scripts/telegram-register.mjs"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

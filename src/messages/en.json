@@ -2110,7 +2110,12 @@
       "confirm": "Stop this chain? It leaves the running list and cannot be resumed. Anything it already produced stays downloadable, and anything already sent to a model has already been billed.",
       "failed": "The chain could not be stopped: {error}",
       "refused": "This chain could not be stopped. Either it had already finished, or stopping one needs senior clearance or above."
-    }
+    },
+    "guideLink": "How it works",
+    "noteExpired": "This note's link has expired — links are signed for 15 minutes. Reload the page and open the station again.",
+    "noteMissing": "No note is stored for this station.",
+    "noteFailed": "This station's note could not be read (HTTP {status}).",
+    "noteOffline": "This station's note could not be fetched. Check the connection, then reload the page."
   },
   "chainsNew": {
     "title": "Start a chain",
@@ -2208,7 +2213,9 @@
     "retrievalFound": "Found {n} passage(s) in the project's documents — appended to the request below.",
     "retrievalNone": "The project's documents were searched and nothing matched this request.",
     "evidenceChanged": "One or more ticked workflows quote a passage the project search no longer returns — search results can change between reads. Untick and re-justify that workflow, or read the request again to get fresh evidence for it.",
-    "useSupabaseDefault": "Use Supabase (Karant's default)"
+    "useSupabaseDefault": "Use Supabase (Karant's default)",
+    "isoNineButton": "Use the nine ISO phases",
+    "isoNineText": "Produce the nine ISO delivery documents, one per phase: 1. Project Planning, 2. Project Start, 3. Project Execution, 4. Project Assessment, 5. Project Closure, 6. Software Requirements Analysis, 7. Software Architectural and Detailed Design, 8. Software Integration and Tests, 9. Product Delivery."
   },
   "chainLine": {
     "backToChain": "Back to the chain",
@@ -2269,5 +2276,90 @@
     "noCredential": "The rule behind all of this: credentials are never shared. Your password is yours alone; access is granted by a person, per organisation, and can be revoked the same way.",
     "cta": "Start — create your account",
     "haveAccount": "Already have an account? Sign in"
+  },
+  "telegram": {
+    "error": {
+      "notConfigured": "This Karant deployment has no Telegram bot configured, so it cannot verify who you are. That is a setting on the server, not something you did — tell whoever administers it.",
+      "stale": "This Mini App session is too old to trust. Close it and open it again from Telegram.",
+      "badSignature": "Telegram could not be verified as the sender of this request. Open the app from inside Telegram rather than from a copied link.",
+      "malformed": "Telegram sent something this app could not read. Close it and open it again from Telegram.",
+      "noOrg": "Your account is not in an organisation yet, so there is nothing to link to.",
+      "notSignedIn": "You are not signed in.",
+      "lookupFailed": "Could not check whether this Telegram account is already linked: {error}",
+      "linkFailed": "The Telegram account could not be linked: {error}"
+    },
+    "title": "Karant",
+    "linkHeading": "Link this Telegram account",
+    "linkIntro": "Sign in once. After this, opening the app from Telegram signs you in automatically — the credential is kept in Telegram, not on this phone.",
+    "password": "Password",
+    "link": "Link and continue",
+    "linking": "Linking…",
+    "linked": "Linked",
+    "openedAs": "Opened as {name}",
+    "nothingWaiting": "Nothing is waiting on you.",
+    "waitingHeading": "Waiting on you",
+    "signedOut": "Your link has expired. Sign in again to restore it.",
+    "email": "Email",
+    "bot": {
+      "notConfigured": "Karant is not finished being set up here — its Mini App link is missing. Tell whoever administers it.",
+      "badPayload": "“{value}” is not a project name I can open. Letters, numbers, dash and underscore only.",
+      "open": "Open Karant to see what is waiting on you. It opens privately — nobody else in this chat sees your work.",
+      "openProject": "Open Karant at that project. It opens privately — nobody else in this chat sees your work.",
+      "button": "Open Karant"
+    }
+  },
+  "chainGuide": {
+    "title": "How to run a chain — from a project to a finished handover",
+    "lede": "A chain takes one request and walks it across the workflows you choose, stopping wherever a person is needed. Nothing runs, and nothing is charged, until you press Start. Tick each step as you go.",
+    "exampleLabel": "Worked example",
+    "exampleBody": "Project GIT Conf, request: “Build a simple calculator app.” Every step below is written against that example, so you can follow it exactly or swap in your own request.",
+    "s1Title": "1 · Open the project",
+    "s1Body": "Go to Projects and open the one this work belongs to — GIT Conf in the example. A chain always belongs to a project, because that is what decides which documents it can read and who can see the result.",
+    "s2Title": "2 · Start a new chain",
+    "s2Body": "From the project, start a new chain. You arrive at a form. Nothing on it costs anything until the Read step, and nothing runs until Start.",
+    "s3Title": "3 · Write the request",
+    "s3Body": "Under “What do you want done?” write it the way you would say it to a colleague: “Build a simple calculator app — add, subtract, multiply, divide, in the browser.” Everything later is quoted from these words and never paraphrased, so say what you actually want.",
+    "s4Title": "4 · Name the output (optional)",
+    "s4Body": "Give the folder a name — letters, numbers, dot, dash, underscore. Leaving it empty is a real answer; a name is derived where a file is written.",
+    "s5Title": "5 · Pick the workflows, in order",
+    "s5Body": "Tick the workflows this request should walk. For a calculator: Feature development, then Documentation. Order matters and it runs top to bottom — if the order steps backwards the form says so, and lets you fix it.",
+    "s6Title": "6 · Justify any workflow the request does not ask for",
+    "s6Body": "If you tick a workflow your request never mentions, a box appears asking what you want from it. Karant will not write that sentence for you — a generated justification would become an obligation you never asked for. Type it, then press Add to the request. On Documentation you can press “Use the nine ISO phases” to fill the box with the nine phase names, then edit them freely.",
+    "s7Title": "7 · Calculate — free",
+    "s7Body": "Press Calculate. It tells you how many times the chain will stop for you, and how many stations it will run. It is free, instant, and you can press it as often as you like.",
+    "s8Title": "8 · Read the request — this one is paid",
+    "s8Body": "Press Read the request. A model reads what you wrote and returns the obligations it can quote from it, the workflows it would run, and the questions it would ask. This is the step that turns your words into obligations — without it, nothing you wrote can be held to.",
+    "s9Title": "9 · Edited the request after reading? Read it again",
+    "s9Body": "If you change the request after a read, Start is blocked and the page says so. That is deliberate: the chain would otherwise run on words nobody extracted obligations from. Either press Read the request again, or put the wording back exactly as it was — restoring it costs nothing.",
+    "s10Title": "10 · Start the chain",
+    "s10Body": "Press Start the chain. This is the only confirmation. After it, the chain runs each workflow in order and stops at every point that needs a person.",
+    "s11Title": "11 · Answer each stop",
+    "s11Body": "The chain pauses at every decision point and waits. Open the chain and answer them. It will not walk past a question you have not answered — an open ask stops the chain, it does not merely pause it.",
+    "s12Title": "12 · Read the closing report",
+    "s12Body": "When the last workflow finishes, the chain writes a summary: what each line produced, what it spent, and which obligations it can account for. Read what it says it did NOT do as carefully as what it did.",
+    "s13Title": "13 · Take the handover",
+    "s13Body": "Download the folder. Karant did not run, test or review any of it. A build that exits cleanly is not evidence the software is correct or that your request was met — that judgement is yours.",
+    "costTitle": "What costs money",
+    "costBody": "Only two things: Read the request, and the chain itself once you press Start. Calculate is free. Editing, ticking and untickng are free. The chain has a budget ceiling and stops when it reaches it.",
+    "stopTitle": "If you get stuck",
+    "stopBody": "A red line above a disabled button always says why it is disabled and what to do about it. Nothing in this flow fails silently: if a step will not let you continue, the reason is on screen."
+  },
+  "getStarted": {
+    "title": "Get started with Karant",
+    "lede": "A guided run through your first chain, from a project to a finished handover.",
+    "play": "Play tutorial",
+    "resume": "Resume tutorial",
+    "exit": "Exit tutorial",
+    "hide": "Hide",
+    "show": "Get started",
+    "dismiss": "Don't show this again",
+    "stepOf": "Step {n} of {total}",
+    "next": "Done — next",
+    "prev": "Back",
+    "takeMeThere": "Take me there",
+    "finish": "Finish",
+    "finished": "You have been through every step. The panel is hidden from here on.",
+    "progress": "{done} of {total} done",
+    "openGuide": "Read the whole guide"
   }
 }

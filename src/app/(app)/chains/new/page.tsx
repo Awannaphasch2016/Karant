@@ -53,6 +53,13 @@ export default async function NewChainPage() {
         </div>
         <h1 className="text-2xl font-bold mt-1">{t("chainsNew.title")}</h1>
         <p className="k-muted text-sm mt-1">{t("chainsNew.lede")}</p>
+        {/* Beside the form, not buried in a menu: this is the page a person
+            is ON when a disabled button stops them. */}
+        <p className="mt-2">
+          <Link href="/chains/guide" className="k-muted text-xs underline">
+            {t("chains.guideLink")}
+          </Link>
+        </p>
       </header>
 
       {/*

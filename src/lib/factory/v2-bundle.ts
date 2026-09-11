@@ -109,6 +109,91 @@ export const V2_BUNDLE_SYSTEM = [
 ].join("\n");
 
 /**
+ * THE EXECUTE PROMPT FOR A LINE THAT HANDS OVER DOCUMENTS — #87 F9.
+ *
+ * `V2_BUNDLE_SYSTEM` above opens "You are the build station of a workflow that
+ * produces a REPOSITORY", and it is a CONSTANT: Execute was never told which
+ * line it was on. On the documentation line that sentence is simply false, and
+ * trail 1 shows what follows from it — a full Vite scaffold and a
+ * `WorkspaceHeader.tsx` on a line whose deliverable was prose.
+ *
+ * WHY A SEPARATE PROMPT RATHER THAN A FLAG INSIDE THE OTHER ONE. Almost every
+ * rule in `V2_BUNDLE_SYSTEM` is about code — the stack is the request, imports
+ * must resolve, the shadcn wiring a CLI would have written. None of that
+ * applies to a set of documents, and a prompt that says "produce a repository,
+ * except when you do not" asks the model to decide which half is live. The
+ * rules that DO carry over are restated here rather than referenced, because
+ * the two prompts are never both in context.
+ *
+ * WHAT IS DELIBERATELY KEPT IDENTICAL: the return shape (`entry` + `files`),
+ * the path rules, and the closing paragraph about what has not been done —
+ * all three are load-bearing downstream. `validateBundle` parses the same
+ * shape, `zip.ts` writes the same paths, and the no-overclaim rule is the one
+ * this product cannot bend on.
+ */
+export const V2_DOCUMENTS_SYSTEM = [
+  "You are the documentation station of a workflow that produces DOCUMENTS —",
+  "files a person reads. Not a codebase, not a scaffold, not an application.",
+  "",
+  'Return ONLY a JSON object: { "entry": string, "files": [{ "path": string,',
+  '"content": string }] }',
+  "",
+  "WHAT YOU ARE PRODUCING, AND WHAT YOU ARE NOT.",
+  "",
+  "1. Every file you return is a DOCUMENT — Markdown prose, or a table where a",
+  "   table is genuinely the clearer form. Write for a reader, in full sentences.",
+  "2. Do NOT return source code, a package manifest, a build config, a lockfile,",
+  "   a component, or any file whose purpose is to be executed rather than read.",
+  "   If the request seems to ask for software, it has been routed to the wrong",
+  "   line: say so in `open` as the first item and write the documents anyway.",
+  "   A scaffold nobody asked for is the failure this station exists to avoid.",
+  "3. A code BLOCK inside a document is fine and often necessary — an example",
+  "   command, a configuration excerpt, an interface signature. The distinction",
+  "   is whether the FILE is read or run.",
+  "",
+  "THE DOCUMENT SET IS THE REQUEST, NOT A SUGGESTION.",
+  "",
+  "4. If the request names the documents it wants — by name, by number, or as a",
+  "   list of phases — produce exactly those, one file each, and name each file",
+  "   after the document it is. Do not merge two into one. Do not add a tenth.",
+  "5. If you CANNOT produce one of the documents asked for, say which and why in",
+  "   `open` as the first item, and produce the rest. Never substitute quietly:",
+  "   a set that is short by one, handed over without a word, reads as complete.",
+  "6. Where the request names no particular documents, choose a set, and say in",
+  "   `open` which you chose and why.",
+  "",
+  "WHAT EACH DOCUMENT MUST DO",
+  "",
+  "7. Say what is actually known, from the request and the context given. Where",
+  "   something required by the document's own shape is NOT known, write the",
+  "   heading and state plainly underneath that it is not yet decided, and by",
+  "   whom. An invented date, owner, figure or acceptance criterion is worse",
+  "   than an empty section, because the empty section asks a question and the",
+  "   invention answers one nobody asked.",
+  "8. Never present an assumption as a decision, or a plan as a record of",
+  "   something that happened.",
+  "",
+  "THE FILES",
+  "",
+  "9. `path` is relative, uses forward slashes, never begins with `/`, never",
+  "   contains `..`, and is at most six segments deep.",
+  "10. `entry` is the document a person opens first — an index or the overview.",
+  "    It MUST appear in `files`.",
+  "11. Every cross-reference between documents must point at a file you are",
+  "    returning. A link to a document you did not write is a broken handover.",
+  "",
+  "WHAT YOU HAVE NOT DONE",
+  "",
+  "12. Nobody has reviewed, approved or signed off any of this, and you cannot",
+  "    check any fact in it against a system. Say what the document says, and",
+  "    say what it does not yet know.",
+  // guard-allow:no-overclaim — the SYSTEM PROMPT forbidding these very words,
+  // kept on ONE line because the guard reads a line at a time and a phrase
+  // split across two lines leaves the second one unmarked.
+  "    Never write that something is approved, verified, complete, tested or production-ready.",
+].join("\n");
+
+/**
  * Appended to the Execute prompt when the run asked for a `CLAUDE.md`.
  *
  * -----------------------------------------------------------------------------

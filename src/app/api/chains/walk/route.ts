@@ -61,6 +61,8 @@ import { downloadUrl, putArtifact } from "@/lib/factory/engine";
 import { lineLogName, lineLogMarkdown, type StationRow } from "@/lib/factory/chain-logs";
 import { builtRunIds } from "@/lib/factory/built-runs";
 import { runStation } from "@/app/(app)/factory-v2/actions";
+import { chainSpendUsd } from "@/lib/chains/spend";
+import { askGate } from "@/lib/chains/ask-gate";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -174,7 +176,15 @@ async function walk(request: NextRequest) {
   const outcomes: Outcome[] = [];
   let budgetExhausted = false;
   let position = Number(chain.position ?? 0);
-  let chainSpend = Number(chain.spend_usd ?? 0);
+  /*
+    SEEDED FROM THE LEDGER, NOT FROM `run_chains.spend_usd`. The stored column
+    is what a previous walk BELIEVED it spent; #87 F1/F11 measured it at 54% of
+    truth, because a station that bills and then refuses returns before the
+    accumulator below. Reading the ledger makes the fuse independent of the
+    control flow that under-counted it. Throws if the ledger cannot be read —
+    see the module header for why a fuse must never read absence as zero.
+  */
+  let chainSpend = await chainSpendUsd(supabase, chainId);
 
   for (;;) {
     if (Date.now() - startedAt > BUDGET_MS) { budgetExhausted = true; break; }
@@ -189,7 +199,12 @@ async function walk(request: NextRequest) {
       if nothing read it.
     */
     if (chainSpend >= Number(chain.budget_usd)) {
-      await supabase.from("run_chains").update({ status: "blocked" }).eq("id", chainId);
+      /* The fuse blew on a ledger-true number — store the number it blew on,
+         so the row a person reads agrees with the decision that was made. */
+      await supabase
+        .from("run_chains")
+        .update({ status: "blocked", spend_usd: chainSpend })
+        .eq("id", chainId);
       return NextResponse.json({
         chainId, stoppedBecause: "chain_budget_spent",
         spendUsd: chainSpend, budgetUsd: Number(chain.budget_usd),
@@ -269,6 +284,51 @@ async function walk(request: NextRequest) {
           { error: `Could not start line ${line}: ${createError.message}` }, { status: 500 });
       }
       run = created;
+    }
+
+    /*
+      AN OPEN ASK IS A STOP, NOT A PAUSE — #87 F7.
+      -------------------------------------------------------------------------
+      MEASURED 2026-08-28 (trail 1): ask `e6c1df17` was OPEN (reason `loop`,
+      "Execute stopped making progress with 12 item(s) still open") and its run
+      was `blocked_ask`, and this walk ran station 10 anyway. The chain then
+      finished `done` while the ask sat open with a deadline in the future —
+      "waiting on you" for a question whose run had already ended.
+
+      A decision stop was already a gate. An ask stop was only a pause, because
+      nothing on this path ever read the `asks` table. It does now, and it reads
+      the TABLE rather than trusting `runs.status`: 0056 lets a stalled loop
+      raise its own ask, so the ask is the fact and the run's status is a
+      label that can lag it.
+
+      REFUSING IS THE WHOLE POINT. The ask exists because a person's judgement
+      was needed; walking past it spends money on work founded on a question
+      nobody answered.
+    */
+    const { data: openAsks, error: openAskError } = await supabase
+      .from("asks")
+      .select("id, headline, reason, deadline")
+      .eq("run_id", run.id as string)
+      .eq("state", "open");
+    /* The decision itself is pure and lives in ask-gate.ts, with the trail-1
+       evidence and the reason F12's "void the ask" half was NOT taken. */
+    const gate = askGate(openAsks, openAskError);
+    if (gate.stop && gate.kind === "unreadable") {
+      return NextResponse.json({ error: gate.message }, { status: 500 });
+    }
+    if (gate.stop && gate.kind === "ask_open") {
+      return NextResponse.json({
+        chainId, line,
+        stoppedBecause: "ask_open",
+        askId: gate.ask.id,
+        askHeadline: gate.ask.headline,
+        askReason: gate.ask.reason,
+        askDeadline: gate.ask.deadline,
+        openAsks: gate.openAsks,
+        spendUsd: chainSpend,
+        outcomes,
+        advanced: outcomes.filter((o) => o.state === "ran").length,
+      });
     }
 
     /*
@@ -583,15 +643,33 @@ async function walk(request: NextRequest) {
         gate rather than a terminal state, so the chain is blocked and the
         message is carried out rather than thrown.
       */
-      await supabase.from("run_chains").update({ status: "blocked" }).eq("id", chainId);
+      /*
+        A REFUSED STATION MAY ALREADY HAVE COST MONEY. #87 F2: station 8's
+        first call billed $0.135, `segment.done` was written and the note
+        stored, and the walk still reported the whole station refused. Before
+        this, the early return below skipped the accumulator entirely and the
+        chain counter never learned about that $0.135. The ledger knows, so
+        record what it says before leaving.
+      */
+      const spentAtRefusal = await chainSpendUsd(supabase, chainId);
+      await supabase
+        .from("run_chains")
+        .update({ status: "blocked", spend_usd: spentAtRefusal })
+        .eq("id", chainId);
       outcomes.push({ station: step.station, state: "refused", message: result.message });
       return NextResponse.json({
         chainId, line, stoppedBecause: "station_refused",
+        spendUsd: spentAtRefusal,
         outcomes, advanced: outcomes.filter((o) => o.state === "ran").length,
       });
     }
 
-    if (result.charged) chainSpend += Number(result.usd ?? 0);
+    /*
+      RE-READ, NOT ACCUMULATED. `result.usd` is what this station reported; the
+      ledger is what was billed, including calls made by a pass that later
+      failed. They differ exactly when it matters most.
+    */
+    chainSpend = await chainSpendUsd(supabase, chainId);
     /*
       `passes` is 1 everywhere but Execute. Reported rather than hidden, because
       a station that ran five times and one that ran once cost very different

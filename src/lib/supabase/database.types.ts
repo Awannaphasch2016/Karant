@@ -14,7 +14,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.15"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
@@ -2268,6 +2268,63 @@ export type Database = {
           },
         ]
       }
+      spend_authorizations: {
+        Row: {
+          authorized_by: string
+          consumed_at: string | null
+          consumed_ledger_id: number | null
+          created_at: string
+          estimated_usd: number
+          expires_at: string
+          id: string
+          idempotency_key: string
+          kind: string
+          org_id: string
+          project_id: string | null
+        }
+        Insert: {
+          authorized_by: string
+          consumed_at?: string | null
+          consumed_ledger_id?: number | null
+          created_at?: string
+          estimated_usd: number
+          expires_at?: string
+          id?: string
+          idempotency_key: string
+          kind: string
+          org_id: string
+          project_id?: string | null
+        }
+        Update: {
+          authorized_by?: string
+          consumed_at?: string | null
+          consumed_ledger_id?: number | null
+          created_at?: string
+          estimated_usd?: number
+          expires_at?: string
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          org_id?: string
+          project_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spend_authorizations_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "spend_authorizations_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spend_caps: {
         Row: {
           cap_usd: number
@@ -2309,6 +2366,54 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      telegram_links: {
+        Row: {
+          connection_id: string
+          created_at: string
+          id: string
+          last_seen_at: string | null
+          org_id: string
+          telegram_user_id: string
+          user_id: string
+          username: string | null
+        }
+        Insert: {
+          connection_id: string
+          created_at?: string
+          id?: string
+          last_seen_at?: string | null
+          org_id: string
+          telegram_user_id: string
+          user_id: string
+          username?: string | null
+        }
+        Update: {
+          connection_id?: string
+          created_at?: string
+          id?: string
+          last_seen_at?: string | null
+          org_id?: string
+          telegram_user_id?: string
+          user_id?: string
+          username?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telegram_links_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "mcp_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "telegram_links_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
             referencedColumns: ["id"]
           },
         ]
@@ -2462,6 +2567,7 @@ export type Database = {
       }
       usage_ledger: {
         Row: {
+          authorization_id: string | null
           created_at: string
           document_id: string | null
           function_id: number | null
@@ -2477,6 +2583,7 @@ export type Database = {
           vendor: string
         }
         Insert: {
+          authorization_id?: string | null
           created_at?: string
           document_id?: string | null
           function_id?: number | null
@@ -2492,6 +2599,7 @@ export type Database = {
           vendor: string
         }
         Update: {
+          authorization_id?: string | null
           created_at?: string
           document_id?: string | null
           function_id?: number | null
@@ -2507,6 +2615,13 @@ export type Database = {
           vendor?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "usage_ledger_authorization_id_fkey"
+            columns: ["authorization_id"]
+            isOneToOne: false
+            referencedRelation: "spend_authorizations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "usage_ledger_org_id_fkey"
             columns: ["org_id"]
@@ -3038,6 +3153,7 @@ export type Database = {
       }
       record_usage: {
         Args: {
+          p_authorization_id?: string
           p_document_id?: string
           p_function_id?: number
           p_idempotency_key: string
@@ -3156,6 +3272,25 @@ export type Database = {
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      spend_authorize: {
+        Args: {
+          p_estimated_usd: number
+          p_idempotency_key: string
+          p_kind: string
+          p_org_id: string
+          p_project_id?: string
+        }
+        Returns: {
+          allowed: boolean
+          authorization_id: string
+          cap_usd: number
+          estimated: number
+          headroom: number
+          reason: string
+          reserved_usd: number
+          spent_usd: number
+        }[]
+      }
       spend_gate: {
         Args: {
           p_estimated_usd: number
@@ -3246,12 +3381,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3275,11 +3410,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3300,11 +3435,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3325,11 +3460,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3342,11 +3477,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
