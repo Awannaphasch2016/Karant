@@ -15,7 +15,9 @@ import { stopChain } from "./actions";
  * Shown only on a live chain — the same three states `AdvanceChain` renders
  * for, so the two buttons appear and disappear together.
  */
-export function StopChain({ chainId, status }: { chainId: string; status: string }) {
+export function StopChain({
+  chainId, status, projectId,
+}: { chainId: string; status: string; projectId: string }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -36,7 +38,9 @@ export function StopChain({ chainId, status }: { chainId: string; status: string
             if (!window.confirm(t("chains.stop.confirm"))) return;
             const r = await stopChain(chainId);
             if (!r.ok) { setError(r.message); return; }
-            router.refresh();
+            /* A stopped chain is done here -- the project's own page is
+               where its remaining work lives, not this run's detail page. */
+            router.push(`/projects/${projectId}`);
           })
         }
       >
