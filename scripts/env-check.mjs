@@ -1125,6 +1125,36 @@ skip("Inngest · the deployed app synced and a step RAN",
   "        because `function_count: 2` proves the first and not the second. Deploy, then watch\n" +
   "        the cron in the Inngest dashboard. .env.example lists the four ways this fails silently.");
 
+/*
+  TELEGRAM_BOT_TOKEN — optional, and SHAPE-checked when present.
+
+  Absent is a supported state: `verify.ts` returns `no-token` and `/tg` says the
+  deployment has no bot, which is a fact about the server rather than about the
+  person reading it. So this skips rather than fails.
+
+  Present-but-wrong is the case worth catching. A bot token is
+  `<digits>:<35 or so of [A-Za-z0-9_-]>`, and the failure mode that bites is a
+  TRUNCATED paste — the same one `KARANT_MCP_TOKEN` documents, where a short
+  copy looks exactly like a whole one. Truncated here, every Mini App launch is
+  refused as `bad-hash`, which reads as "Telegram is sending us forged data"
+  rather than "the token in this file is half a token".
+
+  The value itself is never printed. It mints trust in Telegram's name.
+*/
+const tgToken = env("TELEGRAM_BOT_TOKEN");
+if (!tgToken) {
+  skip("TELEGRAM_BOT_TOKEN",
+    "blank — the Telegram Mini App at /tg cannot verify a launch. Issue one with @BotFather\n" +
+    "        (`/newbot`), then point `/newapp` at https://<domain>/tg. Absent is reported to the\n" +
+    "        reader as 'not configured', never as a forged request.");
+} else if (!/^\d{5,}:[A-Za-z0-9_-]{30,}$/.test(tgToken)) {
+  fail("TELEGRAM_BOT_TOKEN",
+    "set, but not the shape BotFather issues (`<digits>:<35ish chars>`). A truncated paste looks\n" +
+    "        exactly like this, and every Mini App launch would be refused as a bad signature.");
+} else {
+  pass("TELEGRAM_BOT_TOKEN", `shape is right · id ${tgToken.split(":")[0]} · secret not shown`);
+}
+
 // ---------------------------------------------------------------------------
 
 const failed = results.filter((r) => r.status === "FAIL").length;
