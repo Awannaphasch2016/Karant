@@ -2104,6 +2104,14 @@
     "actionFailed": "That did not go through.",
     "packageZip": "Download everything (.zip)",
     "advanceElapsed": "Running… {seconds}s",
+    "stopped": {
+      "askOpen": "Waiting on an open question — “{headline}” — before this workflow can continue. Answer it, then press Run to the next stop again.",
+      "decisionNotRecorded": "The last station is waiting for a decision: {decisions}. Record it above, then press Run to the next stop again.",
+      "chainBudgetSpent": "This chain has spent its ${budget} budget (${spend} so far) and stopped rather than run further.",
+      "stationRefused": "A station refused rather than run: {message}",
+      "requestBudget": "Still working — this request reached its own time limit, most likely mid-loop. Press Run to the next stop again to continue where it left off.",
+      "decision": "Ran to the next decision: {decisions}. Read what it produced above, then decide, then press Run to the next stop again."
+    },
     "stop": {
       "label": "Stop",
       "stopping": "Stopping…",

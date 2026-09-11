@@ -34,7 +34,61 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useT } from "@/lib/i18n/provider";
+import { useT, type Translate } from "@/lib/i18n/provider";
+import { decisionLabelKey } from "@/lib/factory/v2-model";
+
+type WalkOutcome = { state: "refused"; message: string } | { state: string };
+
+type WalkResponse = {
+  error?: string;
+  stoppedBecause?: string;
+  decisions?: string[];
+  askHeadline?: string;
+  spendUsd?: number;
+  budgetUsd?: number;
+  outcomes?: WalkOutcome[];
+};
+
+/*
+  EVERY ONE OF THESE IS A 200, NOT AN `error` -- the walk did exactly what it
+  was asked and is SAYING why it did no more, which is not the same thing as
+  failing. Reading only `body.error` let all six of these render as "nothing
+  happened": the button went quiet, the page refreshed, and the stage looked
+  unchanged whether the request had hit an open ask, an unrecorded decision,
+  the chain's own budget, a refused station, or simply ran out of its own time
+  budget mid-loop -- REPORTED as "clicked Run to the next stop, not going
+  anywhere" on a chain that was four Execute passes into its five-pass ceiling
+  with nothing actually wrong.
+
+  `line_complete` is deliberately absent: that is a line boundary actually
+  crossed, and the page already shows it -- a new line, a new ribbon, nothing
+  silent about it.
+*/
+function stopNote(body: WalkResponse, t: Translate): string | null {
+  const decisions = (body.decisions ?? []).map((d) => t(decisionLabelKey(d))).join(", ");
+  switch (body.stoppedBecause) {
+    case "ask_open":
+      return t("chains.stopped.askOpen", { headline: body.askHeadline ?? "" });
+    case "decision_not_recorded":
+      return t("chains.stopped.decisionNotRecorded", { decisions });
+    case "chain_budget_spent":
+      return t("chains.stopped.chainBudgetSpent", {
+        spend: (body.spendUsd ?? 0).toFixed(2), budget: (body.budgetUsd ?? 0).toFixed(2),
+      });
+    case "station_refused": {
+      const refused = (body.outcomes ?? []).find(
+        (o): o is { state: "refused"; message: string } => o.state === "refused",
+      );
+      return t("chains.stopped.stationRefused", { message: refused?.message ?? "" });
+    }
+    case "request_budget":
+      return t("chains.stopped.requestBudget");
+    case "decision":
+      return t("chains.stopped.decision", { decisions });
+    default:
+      return null;
+  }
+}
 
 export function AdvanceChain({ chainId, status }: { chainId: string; status: string }) {
   const t = useT();
@@ -42,6 +96,10 @@ export function AdvanceChain({ chainId, status }: { chainId: string; status: str
   const [pending, startTransition] = useTransition();
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  /** Not an error -- the server's own reason for stopping short. Kept apart
+      from `message` so it never borrows that state's red, error-implying
+      styling. */
+  const [note, setNote] = useState<string | null>(null);
   /*
     THE SAME TWO SIGNALS `FactoryV2.tsx` USES, and nothing else was showing
     while a walk was in flight: the button said "Running..." and then just sat
@@ -54,41 +112,6 @@ export function AdvanceChain({ chainId, status }: { chainId: string; status: str
     either way — one is not decoration for the other.
   */
   const [elapsed, setElapsed] = useState(0);
-
-  /*
-    The same three the route accepts. A `done`, `failed` or `abandoned` chain has
-    nothing to advance, and rendering a dead button is worse than rendering none:
-    it invites a press that can only produce an error.
-  */
-  if (!["running", "blocked", "planning"].includes(status)) return null;
-
-  function advance() {
-    setMessage(null);
-    setWorking(true);
-    startTransition(async () => {
-      try {
-        const response = await fetch("/api/chains/walk", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ chainId }),
-        });
-        const body = (await response.json()) as { error?: string };
-        /*
-          THE ERROR IS READ. A walk that refused returns a 4xx with a sentence,
-          and swallowing it would leave the page looking merely slow while
-          nothing had happened — which is exactly how the missing caller went
-          unnoticed in the first place.
-        */
-        if (body?.error) { setMessage(body.error); return; }
-        router.refresh();
-      } catch (err) {
-        setMessage(err instanceof Error ? err.message : String(err));
-      } finally {
-        setWorking(false);
-      }
-    });
-  }
-
   const busy = working || pending;
 
   useEffect(() => {
@@ -97,6 +120,51 @@ export function AdvanceChain({ chainId, status }: { chainId: string; status: str
     const id = setInterval(() => setElapsed((s) => s + 1), 1000);
     return () => clearInterval(id);
   }, [busy]);
+
+  /*
+    EVERY HOOK MUST RUN BEFORE THIS LINE, ON EVERY RENDER.
+
+    A chain that finishes moves `status` from "running" to "done" on the SAME
+    mounted instance -- `router.refresh()` swaps this component's props, it
+    does not remount it. This return used to sit ABOVE `useEffect`, so the
+    render that carried the finishing status skipped a hook the render before
+    it had called: "Rendered fewer hooks than expected", the moment a walk
+    this button triggered actually finished the chain.
+
+    The same three the route accepts. A `done`, `failed` or `abandoned` chain
+    has nothing to advance, and rendering a dead button is worse than
+    rendering none: it invites a press that can only produce an error.
+  */
+  if (!["running", "blocked", "planning"].includes(status)) return null;
+
+  function advance() {
+    setMessage(null);
+    setNote(null);
+    setWorking(true);
+    startTransition(async () => {
+      try {
+        const response = await fetch("/api/chains/walk", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ chainId }),
+        });
+        const body = (await response.json()) as WalkResponse;
+        /*
+          THE ERROR IS READ. A walk that refused returns a 4xx with a sentence,
+          and swallowing it would leave the page looking merely slow while
+          nothing had happened — which is exactly how the missing caller went
+          unnoticed in the first place.
+        */
+        if (body?.error) { setMessage(body.error); return; }
+        setNote(stopNote(body, t));
+        router.refresh();
+      } catch (err) {
+        setMessage(err instanceof Error ? err.message : String(err));
+      } finally {
+        setWorking(false);
+      }
+    });
+  }
 
   return (
     <div className="flex flex-col items-end gap-1.5 w-full max-w-xs">
@@ -121,6 +189,11 @@ export function AdvanceChain({ chainId, status }: { chainId: string; status: str
       {message && (
         <p className="text-xs max-w-sm text-right" style={{ color: "var(--crit)" }}>
           {message}
+        </p>
+      )}
+      {note && (
+        <p className="text-xs max-w-sm text-right" role="status" style={{ color: "var(--stale)" }}>
+          {note}
         </p>
       )}
     </div>
