@@ -2104,6 +2104,14 @@
     "actionFailed": "That did not go through.",
     "packageZip": "Download everything (.zip)",
     "advanceElapsed": "Running… {seconds}s",
+    "stopped": {
+      "askOpen": "Waiting on an open question — “{headline}” — before this workflow can continue. Answer it, then press Run to the next stop again.",
+      "decisionNotRecorded": "The last station is waiting for a decision: {decisions}. Record it above, then press Run to the next stop again.",
+      "chainBudgetSpent": "This chain has spent its ${budget} budget (${spend} so far) and stopped rather than run further.",
+      "stationRefused": "A station refused rather than run: {message}",
+      "requestBudget": "Still working — this request reached its own time limit, most likely mid-loop. Press Run to the next stop again to continue where it left off.",
+      "decision": "Ran to the next decision: {decisions}. Read what it produced above, then decide, then press Run to the next stop again."
+    },
     "stop": {
       "label": "Stop",
       "stopping": "Stopping…",
@@ -2329,8 +2337,8 @@
     "s7Body": "Press Calculate. It tells you how many times the chain will stop for you, and how many stations it will run. It is free, instant, and you can press it as often as you like.",
     "s8Title": "8 · Read the request — this one is paid",
     "s8Body": "Press Read the request. A model reads what you wrote and returns the obligations it can quote from it, the workflows it would run, and the questions it would ask. This is the step that turns your words into obligations — without it, nothing you wrote can be held to.",
-    "s9Title": "9 · Edited the request after reading? Read it again",
-    "s9Body": "If you change the request after a read, Start is blocked and the page says so. That is deliberate: the chain would otherwise run on words nobody extracted obligations from. Either press Read the request again, or put the wording back exactly as it was — restoring it costs nothing.",
+    "s9Title": "9 · Added to the request after reading? Read it again",
+    "s9Body": "If you add anything to the request after a read, Start is blocked and the page says so. That is deliberate: the chain would otherwise run on words nobody extracted obligations from. Either press Read the request again, or put the wording back exactly as it was — restoring it costs nothing. Removing words needs none of that: a trim cannot hide something nobody has read, so Start stays open — unless it deleted the very words a workflow below was quoting, in which case fix that workflow's quote or untick it.",
     "s10Title": "10 · Start the chain",
     "s10Body": "Press Start the chain. This is the only confirmation. After it, the chain runs each workflow in order and stops at every point that needs a person.",
     "s11Title": "11 · Answer each stop",

@@ -145,6 +145,35 @@ export function quoteIsInRequest(quote: string | null | undefined, request: stri
 }
 
 /**
+ * Could `current` have been produced from `previous` by DELETING characters
+ * only -- never by inserting any?
+ *
+ * REPORTED FROM THE FORM 2026-09-10: trimming noise out of a request already
+ * read -- text nobody wanted, never anything new -- tripped the same "station
+ * 0 has not read this" block as typing something new in. The two are not the
+ * same risk. An INSERTION can hide an obligation nobody has extracted; a pure
+ * DELETION cannot, because every character left in `current` is one
+ * `previous` already contained, in the same order -- there is nothing new for
+ * a re-read to find.
+ *
+ * Compared on the RAW strings, not `comparable()`'s normalised form: this
+ * gates a paid model call, not a verbatim-quote match, and a change of case or
+ * whitespace is still something station 0 has not seen, however small.
+ *
+ * A quote breaking because the deleted span WAS the evidence for a line is a
+ * separate, already-caught failure -- `quoteIsInRequest` against the picked
+ * lines' own quotes, checked independently of this.
+ */
+export function addsNothingUnread(previous: string, current: string): boolean {
+  if (current.length > previous.length) return false;
+  let i = 0;
+  for (let j = 0; j < previous.length && i < current.length; j++) {
+    if (previous[j] === current[i]) i++;
+  }
+  return i === current.length;
+}
+
+/**
  * @param request The request the plan claims to be quoting. OPTIONAL, and the
  *   optionality is a real distinction rather than convenience.
  *
