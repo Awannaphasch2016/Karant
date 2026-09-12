@@ -1796,6 +1796,142 @@ as the rented dead-man switch.
 _Avoid_: free (rent is paid in dependence), integration (plumbing, not
 economics), buy-vs-build (rent is the third thing — revocable, repriceable).
 
+**Transposition**:
+Moving a working thing into a different setting by changing the ABSOLUTE values
+it sits on while preserving every INTERVAL between its parts, so that what it
+does is unchanged and only where it sits differs — and a transposition is legal
+only along a PATH WHOSE EVERY INTERMEDIATE STATE IS PLAYABLE, never as a jump
+between two working endpoints. Its failure mode is what the term is for: a part
+written as an absolute rather than as an interval — a literal path, a machine
+name, an unrecorded "here" — does not transpose, and because it still RESOLVES
+in the new setting it yields a wrong answer that GENERATES NO EVIDENCE
+INCIDENTALLY — no error, and nothing in ordinary use, logs or exit codes
+differs. It is detectable, but only by a trial somebody deliberately built.
+_Provenance_: borrowed (music theory — writing or performing a piece in a key
+other than the original: all intervals between pitches preserved, absolute
+pitches changed).
+_Tradition_ (derivation chain): music theory (transposition; the modulation
+path, where each intermediate key is itself playable) -> behaviour-preserving
+transformation in refactoring (Opdyke 1992, Fowler 1999 — each step leaves the
+program working) -> Anak, 2026-09-12, who supplied the playable-intermediate
+requirement as constitutive rather than stylistic.
+_Where we depart_: music transposes a FIXED score on which every pitch is
+written down, so the mapping is the whole job. We transpose a live body whose
+dependencies are largely UNWRITTEN, so our hard part is the CENSUS — knowing
+which absolutes exist at all — and a wrong transposition here is inaudible,
+because a mis-resolved absolute still resolves. That is why the check is owed
+to the DESTINATION rather than to the performer: conformance is run by the
+setting against the arriving body, never written from inside it (which is also
+what dissolves the stage-0 circularity).
+_Realization_: racing-remote reasoning correctly inside a wrong
+environment-model (post-mortem 2026-09-08); memory keyed by the literal path
+`/workspaces/karant` (`docs/agents/install-f1-car.md` §0 — "any other path = a
+fresh empty memory"); `KARANT_EVENT_LOG` overridable while sibling ledgers are
+hard-coded; the replaceability invariant on the orchestrator (keep the swap one
+adapter wide) — each a pitch someone wrote as absolute.
+_Collision_: not **Capability rent**, which changes WHO provides a capability
+while transposition changes WHERE the same thing plays; a landlord swap is a
+transposition OF the binding layer, which is why rent owes "own the mapping".
+Not **Migration trigger**, which is a tripwire on a substrate decision.
+_Avoid_: migration (moves data and tolerates a silent middle), port (implies
+rewriting), "machine-independent" (names a property a system might have;
+transposition names the MOVE that must be performed and checked before the
+property can be claimed)
+
+**Standing and occurring**:
+The two kinds of thing a store holds, told apart by what a row is ABOUT — a
+standing commitment (vocabulary, law, a role, a clearance) or a completed
+happening (an event, a message, an act). Which one it is DETERMINES four
+properties that otherwise look like independent choices: **write authority**
+(gated amendment vs anyone may report) · **change rate** (rare and deliberate
+vs continuous) · **read shape** (full-load vs tail-follow by watermark) ·
+**lifetime** (current projection vs immutable history). So the design question
+is one question, and the four answers follow from it.
+_Provenance_: borrowed (BFO's continuant / occurrent distinction, quoted from
+BFO-2020 `bfo-core.ttl`): a continuant is *"an entity that persists, endures,
+or continues to exist through time while maintaining its identity"*; an
+occurrent is *"an entity that unfolds itself in time or it is the start or end
+of such an entity or it is a temporal or spatiotemporal region"*.
+_Tradition_ (derivation chain): formal ontology's endurantism/perdurantism ->
+BFO's three-way split, whose **generically dependent continuant** —
+*"an entity that exists in virtue of the fact that there is at least one of
+what may be multiple copies which is the content or the pattern that multiple
+copies would share"* — is the **Knowledge base** exactly, and is why a body on
+another machine can be the SAME mind rather than a similar one -> Anak,
+2026-09-12, who noticed the four properties arriving "in chains together"
+before either of us had a word for the bundle.
+_Where we depart_: BFO classifies ENTITIES; we classify WHAT A STORED ARTIFACT
+IS ABOUT. A row persists and keeps its identity, so a row is itself a
+continuant EVEN WHEN IT RECORDS AN OCCURRENT — applying BFO's categories
+directly to our tables therefore gives the wrong answer while sounding right.
+The borrow is at the level of the referent, never the storage.
+_Realization_: `ai_settings` + `ai_settings_audit` · `org_members` +
+`permission_audit` · `record_bodies` (standing) + `record_events` (occurring)
+— three pairs built on instinct before the word existed, which is the instance
+evidence a term is supposed to have.
+_Note_: the bundle is a claim that can fail. Find an artifact whose four
+properties split across the two columns and the term is wrong, not merely
+inconvenient.
+_Avoid_: static vs dynamic (names change rate only, and change rate is the
+symptom rather than the cause), master data (primes MDM's customer/product
+reference tables), state vs event (true but too thin to carry the four
+entailments)
+
+**Knowledge base**:
+The vocabulary, law and procedure a body must hold in order to BE this agent
+rather than a generic one — the MIND, kept distinct from the RECORD (what
+happened) and from the INFERENCE ENGINE (the model that applies it). Two
+bodies with divergent records disagree about facts and can repair it; two
+bodies with divergent knowledge bases MEAN DIFFERENT THINGS BY THE SAME WORD,
+both resolve, and nothing is raised.
+_Provenance_: borrowed (knowledge-based / expert systems — the knowledge base
+· working memory · inference engine triad).
+_Tradition_ (derivation chain): expert systems (Hayes-Roth/Waterman/Lenat
+1983, where the engine was always a separate swappable part) -> ACT-R's
+declarative vs procedural memory (facts-and-rules vs how-to) -> Anak,
+2026-09-12, asking that the mind be stored separately from the happenings.
+_Where we depart_: ours is natural-language prose rather than production
+rules, so nothing MECHANICALLY applies it — the engine interprets where an
+expert system executed. That is precisely why pinning the knowledge base does
+not make two bodies one mind (see **Semantic conformance**), and why the
+engine must be attested alongside it: the same file read by two different
+models is two minds, which the triad always knew and our own writing kept
+forgetting.
+_Realization_: `CONTEXT.md` (vocabulary) · CLAUDE.md's Non-negotiables (law) ·
+`.claude/skills/` (procedure) · `docs/record/lessons.md` (its provenance).
+Distributed by git, which is the correct rung while every body can clone;
+identified per act by `record_events.ctx_version`.
+_Collision_: NOT "constitution" — that word is owned by Constitutional AI and
+would prime a reader, model included, to complete the gaps from a different
+field. The concept is the same; the canonical word is this one.
+_Avoid_: context (names a file and a window), prompt, memory (working memory
+is the OTHER leg of the borrowed triad, and conflating them loses the split
+that made the borrow worth making)
+
+**Semantic conformance**:
+The check that two bodies holding the same **Knowledge base** resolve it THE
+SAME WAY — probes with expected resolutions, run BY THE DESTINATION against an
+arriving body. It yields evidence of agreement on the probes, never a proof of
+shared meaning, and it is the second subject of the arrival check whose first
+subject is the environment.
+_Provenance_: borrowed (conformance testing — test262, the SQL conformance
+suites: a standard is shared only to the extent implementations agree on
+probes, which is a weaker and more honest claim than compliance).
+_Where we depart_: the subject is MEANING rather than an executable spec, so
+there is no oracle outside the probes themselves — and the arriving body may
+not author them, because an oracle written inside the origin inherits the
+origin's absolutes (**Transposition**). A conformance suite an agent wrote for
+itself certifies nothing.
+_Not a departure_: that a pass is not soundness. Conformance testing never
+claimed soundness either; the limit is inherited, not introduced.
+_Realization_: none yet — the arrival check is unbuilt. Instances it would
+have caught: racing-remote reasoning inside a wrong environment-model; a body
+with the record but no repo resolving `gate` or `binding` from a vocabulary it
+does not hold.
+_Avoid_: alignment (overloaded here and in the wider field), validation,
+compliance (claims more than probes can carry), "semantic compiler" — the word
+promises soundness over natural language that nothing can provide
+
 **Two-axes**:
 Standing (how far trust has been earned: ad-hoc call → chartered task force →
 standing unit → department) and implementation form (workflow → skill → DSL →
@@ -1943,6 +2079,30 @@ _Avoid_: walkthrough, narrative (those are the verbal forms it replaces)
 The how-to-read figure a storyboarded page opens with, defining every mark
 used — the legend rule generalized, so the page reads with zero prior
 context.
+
+**Completed staff work**:
+A report to a decider arrives FINISHED — the substrate explained in the
+decider's own terms, the options named and priced, one marked as the
+recommendation, and what silence means stated — so that the only act left is
+to approve or decline. "I am blocked on X" is the failure the doctrine is
+named against: it hands the decider the problem instead of the decision.
+_Provenance_: borrowed (the US Army doctrine of completed staff work, from
+Archer L. Lerch's 1942 memorandum — the staff officer works a problem to
+finished form so the chief need only sign or decline. Stated here from the
+doctrine rather than from the text in hand; the verbatim wording is owed).
+_Where we depart_: our staff officer is an AGENT, and is often the only party
+that can see the substrate at all — so the obligation is heavier than the
+original's. The brief must TEACH the ground it stands on, and must name what
+it could not verify. And a recommendation is never consent: the marked default
+fires only when a person names it, because silence is not consent
+(decision-briefs.md, amended 2026-08-31).
+_Realization_: `preferences/decision-briefs.md` (one surface; every choice
+pickable, the default marked on the choice, silence means nothing happens) ·
+`preferences/report-handles.md` (anything answerable carries a speakable
+address) · ORC-1, the first blocker written this way — and the run of "blocked
+on OPS_LOG_DB_URL" lines before it, which are what the rule is against.
+_Avoid_: status update (reports state and asks nothing), escalation (names a
+direction, not a standard), "FYI", "just flagging"
 
 ## Addressing
 
