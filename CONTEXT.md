@@ -1796,6 +1796,65 @@ as the rented dead-man switch.
 _Avoid_: free (rent is paid in dependence), integration (plumbing, not
 economics), buy-vs-build (rent is the third thing — revocable, repriceable).
 
+**Body**:
+The instantiation an agent runs AS — a machine, a process, an envelope with
+credentials and egress — kept distinct from the ROLE it plays (organization)
+and from the **Knowledge base** and engine it holds (the mind). One agent may
+occupy many bodies over time and must be the same agent; so **identity is never
+constitutive of the body**, because if it were, moving would be dying.
+_Provenance_: coined. The ordinary English word, narrowed: a body is what a
+mind is instantiated in, and the word was chosen over "machine", "host" and
+"instance" because those name only the substrate and lose the relation.
+_Where we depart_: nothing here is embodiment in the cognitive-science sense —
+no claim is made that the body shapes the reasoning. It is bookkeeping about
+WHERE an act happened and WITH WHAT, and the whole reason to track it is that
+the same claimed act, run on two bodies, can differ without either reporting an
+error (**Transposition**).
+_Realization_: `record_events.body` (the body a writer CLAIMS) beside
+`landed_by` (what the store stamped) · `record_bodies`, which maps a body to a
+clearance and fails closed at 0 for an unknown one · a harness session and its
+`CLAUDE_CODE_SESSION_ID` · a container, once one exists — at which point the
+image digest makes `body` ATTESTED rather than declared.
+_Collision_: not **Seat**. A seat is a CASTING — which person a session is
+driven by, declared and social. A body is a substrate. Anak's seat has occupied
+several bodies; a body can be recast without moving.
+_Avoid_: machine (names hardware, loses the mind/role relation), instance,
+host, "the agent" when the substrate is what is meant
+
+**Reach**:
+What is within a body's grasp — the sources it may consult and the acts it may
+perform — **declared in advance rather than discovered by trying**. The
+declaration is what makes a finding possible: absence WITHIN a declared reach
+is a fact about the world; absence outside it is out of scope; and "I looked
+where I expected it" is neither.
+_Provenance_: coined. Chosen over "scope" (which says how much, not how far)
+and "permission" (which is the grant, where reach is the envelope the grant
+produces).
+_Where we depart_: the usual instinct is to discover reach by attempting and
+seeing what fails. That is exactly what cannot be trusted here — a
+mis-resolved absolute RESOLVES, so trying produces a well-formed answer and no
+error (**Transposition**). Reach must therefore be written before the attempt,
+not inferred after it.
+_Realization_: `scripts/precheck.mjs` — the reach of four claim shapes, as
+commands (2026-09-13, seeded from four wrong assertions in one session) ·
+`check_coverage`, which runs BEFORE retrieval for exactly this reason and is
+the product's own instance of the same discipline · `record_withheld()`, which
+keeps a filtered read honest about what its reach did not return · a seat's key
+set, which is reach expressed as credentials.
+_Collision_: not **Affordance**. Affordance is the OBJECTIVE relation — what an
+object offers a given agent under a given environment, true whether or not
+anyone wrote it down. Reach is the DECLARED envelope a body works within.
+Affordance can exceed reach (the body could, but may not) and reach can exceed
+affordance (declared, but the environment refuses) — and the second case is a
+finding, not a failure.
+_Note_: **a reach declaration is falsifiable by a miss.** If an answer turns
+out to have depended on a source outside the declared reach, the declaration
+was wrong, and that is detectable after the fact from the record. Declare →
+run → record misses → tighten. It is the rare thing here with a real error
+signal.
+_Avoid_: scope, access, permission, "context window" (a different limit
+entirely)
+
 **Transposition**:
 Moving a working thing into a different setting by changing the ABSOLUTE values
 it sits on while preserving every INTERVAL between its parts, so that what it

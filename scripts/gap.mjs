@@ -19,6 +19,31 @@
 //   node scripts/gap.mjs list
 //   node scripts/gap.mjs list --kind derived
 //
+// WHICH BODY WROTE THE LINE — added 2026-09-12, on Anak's "fix it", after the
+// working tree turned out to have no landed_by of any kind: git attributes
+// COMMITS, an uncommitted edit has no recorded author anywhere, and mtime says
+// when and never who. This ledger is the one such store we control, so it stops
+// being anonymous first.
+//
+// The field is `body`, not `actor`, and the distinction is load-bearing:
+// `kind` ALREADY answers human-vs-agent (judged = a person registered the
+// absence; derived = structural analysis). What was missing is WHICH BODY
+// wrote the line — the same word record_events uses for the machine/seat that
+// claims to have sent a row, beside the landed_by the store stamps. A judged
+// gap is a person's noticing relayed by a body, and conflating those into one
+// "actor" would lose exactly the split the two columns exist to keep.
+//
+// Resolution order, and NOTHING IS GUESSED: --body, then KARANT_GAP_BODY, then
+// CLAUDE_CODE_SESSION_ID (a real signal this harness sets), then the literal
+// "unknown". A sentinel that states ignorance is readable; a plausible default
+// would be a fabrication that looks like attribution.
+//
+// THE 493 LINES ALREADY WRITTEN KEEP NO body KEY, and are not rewritten — the
+// file is append-only, and a backfilled value would be invented. Unlike a SQL
+// column, a missing key here is UNAMBIGUOUS: this field has a start date, so
+// "no body" on a line dated before it means "predates the field" and nothing
+// else. That is why absent is honest here and would not have been in 0003.
+//
 // Consumed by /gap, by `sequence`'s census station, and by
 // scripts/hooks/gap-checkpoint.mjs — which reads this file to report when the
 // census has DRIFTED far enough to be worth a hand-run of `/work-graph
@@ -34,7 +59,14 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const FILE = resolve(REPO, "docs/record/gaps.jsonl");
+// KARANT_GAP_LOG exists so the canary below can drive this writer against a
+// throwaway file. The real ledger is append-only and a test write to it would
+// be PERMANENT — a checker that cannot run without damaging what it checks is
+// the reason several things in this repo were asserted and never proven. Same
+// override event.mjs carries, for the same reason.
+const FILE = process.env.KARANT_GAP_LOG
+  ? resolve(process.env.KARANT_GAP_LOG)
+  : resolve(REPO, "docs/record/gaps.jsonl");
 const KINDS = ["judged", "derived"];
 
 function id(at) {
@@ -82,7 +114,10 @@ function list(argv) {
   const rows = kind ? all.filter((g) => g.kind === kind) : all;
   for (const g of rows) {
     const src = g.source ? `  [${g.source}]` : "";
-    console.log(`${g.at}  ${String(g.kind).padEnd(7)}  ${g.id}  ${g.text}${src}`);
+    // "—" is a line written BEFORE the field existed, which is a different
+    // fact from "unknown" (a writer that could not name its own body).
+    const body = g.body ? String(g.body).slice(0, 8) : "—";
+    console.log(`${g.at}  ${String(g.kind).padEnd(7)}  ${body.padEnd(8)}  ${g.id}  ${g.text}${src}`);
   }
   const j = all.filter((g) => g.kind === "judged").length;
   const d = all.filter((g) => g.kind === "derived").length;
@@ -97,7 +132,7 @@ function list(argv) {
 // stored the literal word "add" TWICE and printed success over it. The file is
 // append-only, so both lines are permanent; refusing is the only repair that
 // works before the fact.
-const CAPTURE_FLAGS = ["source"];
+const CAPTURE_FLAGS = ["source", "body"];
 
 function refuseUnknownFlags(argv) {
   for (const a of argv) {
@@ -110,14 +145,24 @@ function refuseUnknownFlags(argv) {
           '     word: node scripts/gap.mjs judged "…"  ·  derived "…"',
       );
     } else {
-      console.error(`gap: unknown flag --${name}. Capture takes --source only.`);
+      console.error(`gap: unknown flag --${name}. Capture takes --source and --body only.`);
     }
     console.error("     Nothing was written.");
     process.exit(1);
   }
 }
 
-function capture(kind, text, source) {
+// Never guessed. See the header: a stated "unknown" beats a plausible default.
+function resolveBody(explicit) {
+  return (
+    explicit ||
+    process.env.KARANT_GAP_BODY ||
+    process.env.CLAUDE_CODE_SESSION_ID ||
+    "unknown"
+  );
+}
+
+function capture(kind, text, source, body) {
   if (!text || !text.trim()) {
     console.error('gap: nothing to capture. node scripts/gap.mjs judged "…"');
     process.exit(1);
@@ -133,7 +178,7 @@ function capture(kind, text, source) {
     process.exit(1);
   }
   const at = new Date().toISOString();
-  const row = { id: id(at), at, kind, text: text.trim() };
+  const row = { id: id(at), at, kind, body: resolveBody(body), text: text.trim() };
   if (source) row.source = source;
   mkdirSync(dirname(FILE), { recursive: true });
   appendFileSync(FILE, `${JSON.stringify(row)}\n`, "utf8");
@@ -156,11 +201,11 @@ if (argv.length === 0 || argv[0] === "--help" || argv[0] === "-h") {
   list(argv);
 } else if (KINDS.includes(argv[0])) {
   refuseUnknownFlags(argv.slice(1));
-  capture(argv[0], text(argv.slice(1)), flag(argv, "source"));
+  capture(argv[0], text(argv.slice(1)), flag(argv, "source"), flag(argv, "body"));
 } else {
   refuseUnknownFlags(argv);
   // A human speaking is judged. Defaulting the other way would let an
   // agent's structural finding pass as product sense, which is the one
   // confusion the split exists to prevent.
-  capture("judged", text(argv), flag(argv, "source"));
+  capture("judged", text(argv), flag(argv, "source"), flag(argv, "body"));
 }
