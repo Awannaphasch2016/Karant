@@ -1257,6 +1257,79 @@ _Avoid_: testing, trialing
 
 ## Verification
 
+**Confluence**:
+A decision procedure is confluent when its outcome does not depend on the ORDER
+its candidates arrive in — if two evaluation paths diverge, both can be brought
+back to the same result. Unsoundness shows as **first-candidate bias**: the
+verdict tracked the order rather than the criteria.
+_Provenance_: borrowed (term rewriting — the Church–Rosser property, 1936: if a
+term can be reduced two ways, both reductions can be brought back together).
+_Tradition_ (derivation chain): Church–Rosser -> rewriting theory's confluence
+and strong normalization -> Wolfram's **causal invariance**, *"all possible
+paths yield the isomorphic causal graphs… every branch must eventually merge"*,
+which is a recent special case. The older name is canonical here because it
+carries no contested physics, and Anak found it by refusing the newer one.
+_Where we depart_: rewriting PROVES confluence over a formal system. Ours is a
+TEST, not a theorem — shuffle the candidate order and see whether the binding
+survives. A pass is evidence on that shuffle and nothing more (**Semantic
+conformance**).
+_Realization_: the trial cascade in `docs/record/capability-trials.jsonl`
+(screen -> probe -> trial -> bind) — a screen is confluent iff shuffling the
+candidate list leaves the binding unchanged. **The first recorded instance is a
+FAILURE: the memory screen of 2026-09-13 anchored on "NotebookLM alternative",
+never reached Cognee, and the second pass found Cognee the closest fit to the
+stated destination. Order changed the outcome.** Also: two bodies doing
+independent work in different orders must land the same causal structure in
+`record_events` — if they do not, the work was not independent, which is what
+`prev_seq` was reaching for without a name.
+_Note (why one traversal is structurally insufficient — added 2026-09-13)_:
+confluence is order-INDEPENDENCE within one procedure; it says nothing about
+whether that procedure reaches everything worth reaching. For that, Wolfram's
+**ruliad** — the entangled limit of all possible computations by all possible
+rules — carries the structural claim: **no single rule yields the whole space,
+and a BOUNDED OBSERVER SAMPLES IT**, so what is found depends on which sampling
+was run. Anak, 2026-09-13, against an earlier refusal of mine that called the
+ruliad zero-purchase; the refusal was wrong and the withdrawal is recorded
+here.
+**Both halves bind, and the second is the one that gets dropped.** The ruliad
+names the space AND proves it cannot be enumerated: the pair space of
+(structure x algorithm x parameters) is unbounded, precision falls as recall
+rises, and **Computational irreducibility** means each pair must be RUN to know
+what it returns. So exhaustive union is not a plan, and "select all" is the
+over-import to refuse.
+The defensible form: **completeness is unreachable, coverage is improvable.**
+Run a small diverse set of traversals, union them, and RECORD WHICH ONE
+SURFACED EACH RESULT — so the sample is improved by evidence rather than by
+intuition. Known misses are the test cases: the memory screen missed Cognee on
+its first pass and MemOS on its second, and no Boolean recombination of the
+query terms would have found either — a different traversal would.
+_Avoid_: consistency (names agreement, not order-independence), determinism (a
+confluent procedure may still contain judgment), idempotence (about repeating
+one act, not ordering many), **Boolean search** (AND/OR/NOT over ONE index is
+one blind spot with connectives; the point here is MANY mechanisms with
+DIFFERENT blind spots)
+
+**Computational irreducibility**:
+Some outcomes cannot be known more cheaply than by running the thing. No
+reading, review or projection substitutes for the run.
+_Provenance_: borrowed (Wolfram, *A New Kind of Science*: *"the behavior of a
+system cannot be determined much more efficiently than explicit simulation of
+each step in the evolution of the system"*).
+_Where we depart_: Wolfram's claim is about formal systems. Ours is the
+operating reason behind house rules that PREDATE the borrow — "Reviewed is not
+runs", "prefer evidence from a command over confidence from a reading". The
+borrow does not add the rule; it explains it, and an explanation is what lets a
+reader know when the rule may be relaxed: never, for anything whose behaviour
+is the question.
+_Realization_: 61 `*-checks` suites, each ending in one SUMMARY line · the
+canary discipline (break it on purpose, watch it go red) · `path` PROJECTS and
+`landed` SETTLES, because a projection is an attempt to shortcut and some of it
+will not hold · and `capability-trials.jsonl`'s founding row, which already
+cited irreducibility as the warrant for the whole trial doctrine on 2026-09-06
+— a week before this entry, and unread until the day it was written.
+_Avoid_: "it's complicated", untestable, "you have to try it" (sounds like a
+preference rather than a property)
+
 **Canary**:
 A check trusted only after being watched rejecting a planted defect — break
 it on purpose, see red, restore. A check never seen failing is not a check.
@@ -1398,6 +1471,66 @@ merges its parent.
 _Avoid_: base, branch point (both read as exact)
 
 ## Writing for agents
+
+**Vocabulary problem**:
+The failure in which a thing EXISTS and is unreachable, because it is filed
+under the author's frame and sought under the seeker's. Not carelessness — a
+measured property of how people name: **two people spontaneously choose the
+same term for the same familiar object less than 20% of the time.**
+_Provenance_: borrowed (Furnas, Landauer, Gomez & Dumais 1987, "The vocabulary
+problem in human-system communication" — the 20% figure is theirs, measured,
+not an estimate).
+_Where we depart_: the field's remedy is **aliasing and better names** —
+Furnas proposed unlimited aliases. **Ours is ENUMERATION.** Measured
+2026-09-13: every candidate set behind a real instance was **under a hundred**
+— 35 Doppler projects · 74 records · 57 skills · 15 preferences + 14 root docs
+· 15 memory stores. The 20% only bites while you are GUESSING A WORD; it does
+not bite while you are reading a list of 74. **So the problem is not solved by
+naming better, it is dissolved by making the set small enough to read.**
+_Note_: **an index is a stored guess, filed under whoever wrote it — the same
+problem one level up.** An ENUMERATOR is a computation over actual state: it
+cannot drift and needs no shared word. That distinction cost a wrong
+recommendation on 2026-09-13 (an index for `docs/record/`), withdrawn the same
+day.
+_Realization_: `scripts/precheck.mjs` — four enumerators (`absent · who ·
+unused · only`), each written after a specific instance. Seven instances in one
+session: `OPS_LOG_DB_URL` filed under `ops` and sought under `ai-pilot` · the
+NotebookLM recon filed under a vendor and sought under "ingestion" · 74 records
+filed under the day's frame · `our-loop.ts` governing how findings travel and
+loaded by nothing · claude-mem's 843 MB never looked at · the `browser-use`
+`prd` config never read · `decision-briefs.md` never reaching the skill it
+binds.
+_Collision_: not **Promulgation**. There the thing was KNOWN and still did not
+arrive; here it was never findable.
+_Avoid_: discoverability (names a property, not the failure), findability,
+"bad naming" (implies a better name would have fixed it — measurably, it would
+not)
+
+**Promulgation**:
+A rule binds only where it is LOADED. Publication somewhere a bound party does
+not read is not promulgation, and an unpromulgated rule is not in force however
+carefully it was written.
+_Provenance_: borrowed (legal doctrine — a law must be made known to those it
+binds before it can bind them; the word is the technical term for that act).
+_Where we depart_: for a human institution, publishing in the gazette
+suffices — **a citizen is expected to go and look, and ignorance is no
+defence.** An agent does not go and look. So here **publication ≠
+promulgation: a rule is in force only if it is loaded into the session that is
+about to break it**, and a rule that depends on being remembered is a rule that
+depends on the working set, which is the thing that fails.
+_Realization_: `preferences/decision-briefs.md` binds every surface a person
+must answer and was referenced by NO skill until 2026-09-13 — the `path` mode
+was written the same day scoring zero on default, silence, handle and veto, by
+an agent that had quoted the document hours earlier. `src/lib/dsl/our-loop.ts`
+governs how a finding travels and is reachable from nothing loaded at session
+start. The fix pattern already existed in `explain-visually` step 1 — *"Load
+the know-how before writing any HTML"* — and was copied into `before-after`.
+_Collision_: not the **Vocabulary problem**. With `decision-briefs.md` the
+agent knew it existed and had quoted it; nothing was unfindable. The rule
+simply did not reach the moment it bound. **Two failures, two fixes: an
+enumerator for one, a load-instruction for the other.**
+_Avoid_: documentation (names the artifact, never the reaching), onboarding,
+"they should have read it"
 
 **Age test**:
 Classifying a passage of writing by the event that would make it untrue,
@@ -1868,6 +2001,25 @@ run → record misses → tighten. It is the rare thing here with a real error
 signal.
 _Avoid_: scope, access, permission, "context window" (a different limit
 entirely)
+
+**Working set**:
+The bounded set of context a body must hold RIGHT NOW to make progress. Exceed
+the bound and the body **thrashes** — re-fetching what it just had, never
+advancing.
+_Provenance_: borrowed (Denning 1968, virtual memory: the set of pages a
+process needs during a time interval to avoid thrashing).
+_Where we depart_: Denning's working set is INFERRED from recent reference
+behaviour and managed by the OS; ours is half declarable — **Reach** bounds the
+sources, and which of them matter now stays judgment. And the READER is a body
+too: a decision surface larger than the reader's working set does not convey
+less, it conveys differently and wrongly, which is why depth scales with blast
+radius rather than with completeness.
+_Realization_: the context window · `/before-after`'s depth rule · the
+enumerated candidate sets that dissolve the **Vocabulary problem** precisely
+because they are small enough to hold (35 Doppler projects · 74 records · 57
+skills · 29 rule-bearing files · 15 memory stores) · **Inert knowledge** is its
+negative — held, and outside the set.
+_Avoid_: context window (one mechanism, not the bound), memory, attention span
 
 **Transposition**:
 Moving a working thing into a different setting by changing the ABSOLUTE values
