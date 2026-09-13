@@ -1793,6 +1793,20 @@ _Realization_: Telegram-first (chat_id binding + file intake riding personal
 phones past org Workspace policy — proven by Jo's channel-live, 2026-09-08);
 LINE/LIFF as the swappable landlord for the same primitives; healthchecks.io
 as the rented dead-man switch.
+_Realization (as a SEARCH, amended 2026-09-13)_: used as a MOVE and not only
+as an economics — **capability first, landlord second, price third**. The
+search starts from the capability actually needed and asks who already owns
+it, rather than starting from a tool and asking what it is good for. Its
+tradition already carries the verb: make-or-buy is a decision procedure, not
+a category. Instances: the NotebookLM ecosystem pull, where starting from
+"ingest heterogeneous sources → make answerable" found that the only real gap
+was the SOURCE ADAPTER layer and everything else overlapped Karant's own
+heart; the agent-identity pull, where starting from "the agent's own keys"
+found Keycard occupying a box an earlier map had drawn EMPTY, and SPIFFE/SPIRE
+as the unrented form of the same capability; and #155, where starting from
+"structure that makes retrieval complete" disqualified Microsoft GraphRAG on
+our own answer contract before any benchmark was consulted — its community
+summaries are exactly the artifact 0061 makes un-citable.
 _Avoid_: free (rent is paid in dependence), integration (plumbing, not
 economics), buy-vs-build (rent is the third thing — revocable, repriceable).
 
@@ -1935,6 +1949,29 @@ _Avoid_: static vs dynamic (names change rate only, and change rate is the
 symptom rather than the cause), master data (primes MDM's customer/product
 reference tables), state vs event (true but too thin to carry the four
 entailments)
+
+**Modulation path**:
+The ordered sequence of intermediate states a **Transposition** passes through
+— each one PLAYABLE, and each with the conditions it stands on written down
+BEFORE the step is taken. It is Transposition's legality test given a name to
+refer to: a move is legal along a path whose every intermediate plays, and
+illegal as a jump between two working endpoints with an unplayable middle.
+_Provenance_: borrowed (music theory — a modulation path is the route between
+keys, and the route is judged by whether each intermediate key is itself
+playable, never only by whether the destination is reached).
+_Where we depart_: a player HEARS an unplayable intermediate immediately. Ours
+is silent, because a mis-resolved absolute still resolves — so every step's
+conditions must be **expressible as a command before the step**, not audible
+after it. The working rule that falls out: **if a step's pitch cannot be
+written as a check, the step is not ready.**
+_Realization_: the multi-machine path — S1 a second body READS (checked by a
+number: `record_read` there returns N, `record_withheld` returns M, and the
+same call here returns N+M) · S2 it WRITES (seq contiguous across two writers,
+`body` ≠ `landed_by`) · S3 it PROVES itself (a deliberately mis-configured
+body FAILS) · S4 transpose a real body. Each state names what is true after
+it, the absolutes it stands on, and the command that verifies them.
+_Avoid_: roadmap (names order, not legality), migration plan (tolerates a
+broken middle), phases (says WHEN, never whether the middle plays), milestones
 
 **Knowledge base**:
 The vocabulary, law and procedure a body must hold in order to BE this agent
