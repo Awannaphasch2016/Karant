@@ -1153,6 +1153,66 @@ captured-open loops of 2026-08-29.
 _Avoid_: state of mind (the rejected name), prompting (per-request, not
 standing), context (fatally overloaded here)
 
+**Binding constraint**:
+The one bound that is actually limiting progress right now. **An improvement
+anywhere else is an illusion** — it buys nothing, and it reads as progress,
+which is why it is worth naming rather than assuming.
+_Provenance_: borrowed (Goldratt, theory of constraints: identify the
+constraint, exploit it, subordinate everything to it, elevate it, repeat).
+_Where we depart_: Goldratt's constraint is a station in a physical line with a
+measurable throughput. Ours is usually a **capability bound** (**Working set**,
+**Reach**, clearance, spend) and often has no unit — so identification is a
+judgement, argued and recorded, rather than a measurement. The rule survives the
+weakening: even a judged constraint makes every other improvement suspect.
+_Realization_: named 2026-09-13 — **one body does everything and nothing
+verifies it independently.** Every failure of that session routes through it:
+eleven precondition errors, all caught by the sponsor and none by the agent.
+And it explains three verdicts that were correct without being able to say why:
+the memory, graph and data-platform recons all ended in *rent nothing yet*
+because each would have elevated a NON-binding constraint — recall, traversal
+cost, write volume — none of which was limiting anything.
+_Note_: it moves. The rule is to re-identify it, not to remember it; a
+constraint held in memory is the same failure as a lane held in the head.
+_Avoid_: bottleneck (implies throughput and a queue), priority (a ranking, not
+a limit), blocker (names a stopped item, not the system's limit)
+
+**Economies of scope**:
+Two capabilities that looked like separate builds turn out to share a
+primitive, so building the shared thing first makes the second a CONFIGURATION
+rather than a build. The tell is the one worth naming: **two work-items are the
+same build if they demand the SAME primitive** — not a similar one, the same
+one.
+_Provenance_: borrowed (economics — producing two goods jointly costs less than
+producing them separately, because they share inputs. Distinct from economies
+of SCALE, which is more of one thing; the everyday word "reuse" keeps missing
+that distinction, which is why the borrow earns its place).
+_Where we depart_: the economics describes joint production as a FACT observed
+after the fact. **We use it as an ORDERING PRINCIPLE** — sequence the work so
+the shared input is built first — and that turns it into something falsifiable:
+**if capability N+1 needs new machinery rather than a configuration, the shared
+input was wrong.** A fact cannot be wrong; an ordering principle can, and that
+is the whole reason to hold it this way.
+_Realization_: five instances in one session, 2026-09-13 — the FEED turned out
+to be S2's body plus a registry that already existed plus the record plus one
+widened CHECK · the EXPERIMENT HARNESS and the executor are one build
+(`run-registered-act`) · TRIPWIRE, trial criterion, subscription and cadence
+detector are one evaluator with four configurations · the GRAPH is a projection
+of `record_events` and not a second store · `path` and `landed` are the stop
+sandwich and needed no new closing mode. Four of the five converge on one
+primitive, which is the **Vocabulary problem** appearing in the WORK rather
+than in the filing: one thing wearing five names.
+_Collision_: not **Confluence**, though they meet. Confluence is about branches
+that MERGE — and merging is the evidence; this entry is about the shared
+structure that MAKES them merge. Confluence detects, scope explains.
+_Note_: the inverse is the warning, and it is the expensive direction. Two
+items that share a primitive and are built separately produce two
+implementations that drift. The four-way convergence above is currently
+UNBUILT, so the drift has not happened — it is exactly what would happen if the
+feed, the tripwire evaluator and the trial runner were each built alone.
+_Avoid_: reuse (names the artifact, not the joint production, and says nothing
+about ORDER), DRY (about code duplication, not about capability structure),
+synergy
+
 **Maturity ladder**:
 Implementations of one thing arranged by rung — for a workflow: text
 (prompt-driven; flexible, unpredictable) < code (semantics pinned by
@@ -1472,6 +1532,32 @@ _Avoid_: base, branch point (both read as exact)
 
 ## Writing for agents
 
+**Anchor**:
+A named gathering point for a scattered family — an issue that holds a set of
+individually-small members under one topic, with each member CITED by id, so
+the family can be reasoned about, sequenced and answered as one thing. *"Each
+is small; together they are exactly what a session forgets."*
+_Provenance_: coined in practice before it was defined. Used as a title
+convention across nine issues (#103–#109, #64, #67) since 2026-08-31 and never
+written down until 2026-09-13 — which makes it an instance of the entry below
+rather than merely adjacent to it.
+_Where we depart_: an epic or umbrella issue groups work that will be DONE
+together. An anchor groups items that will be **thought about** together and may
+be done separately or not at all — the members stay independently addressable
+(`g-20260831-bc759f` remains its own gap), and the anchor adds a name, not a
+plan.
+_Realization_: #109 *"the residue that fits no larger theme but must not depend
+on session memory"*, citing thirteen member gaps by id · #105 the actor identity
+layer · #104 vocabulary, analogy and **anchor engineering** — an anchor about
+anchoring.
+_Note_: **introducing an anchor opens search space**, which is the reason it is
+worth the act. Before the name exists there is nothing to search under and the
+family is only reachable by remembering each member; after it, one word reaches
+all of them. That is the **Vocabulary problem** solved deliberately rather than
+suffered — the author choosing the seeker's word in advance.
+_Avoid_: epic (implies the members ship together), umbrella (says the shape,
+not that the members stay addressable), theme, tag
+
 **Vocabulary problem**:
 The failure in which a thing EXISTS and is unreachable, because it is filed
 under the author's frame and sought under the seeker's. Not carelessness — a
@@ -1487,11 +1573,16 @@ Furnas proposed unlimited aliases. **Ours is ENUMERATION.** Measured
 · 15 memory stores. The 20% only bites while you are GUESSING A WORD; it does
 not bite while you are reading a list of 74. **So the problem is not solved by
 naming better, it is dissolved by making the set small enough to read.**
-_Note_: **an index is a stored guess, filed under whoever wrote it — the same
-problem one level up.** An ENUMERATOR is a computation over actual state: it
-cannot drift and needs no shared word. That distinction cost a wrong
-recommendation on 2026-09-13 (an index for `docs/record/`), withdrawn the same
-day.
+_Note (amended the same day, by Anak)_: the first version of this said flatly
+that "an index is a stored guess". **That is true of an index of INSTANCES and
+false of an index of TYPES, and the two compose rather than compete.**
+*"The ops credential is in `ops/dev`"* is an instance — it drifts the moment
+someone moves it. *"There are 35 Doppler projects"* is a TYPE — stable, and it
+is what tells the enumerator **where to look**. So: **the type index bounds the
+search; the enumerator produces the live instances.** `precheck absent` is both
+— a hardcoded type index (Doppler ∪ env files ∪ `process.env`) driving a live
+enumeration. The failure is not indexing; it is **indexing instances**, and the
+first draft of this note collapsed the two.
 _Realization_: `scripts/precheck.mjs` — four enumerators (`absent · who ·
 unused · only`), each written after a specific instance. Seven instances in one
 session: `OPS_LOG_DB_URL` filed under `ops` and sought under `ai-pilot` · the
@@ -2020,6 +2111,32 @@ because they are small enough to hold (35 Doppler projects · 74 records · 57
 skills · 29 rule-bearing files · 15 memory stores) · **Inert knowledge** is its
 negative — held, and outside the set.
 _Avoid_: context window (one mechanism, not the bound), memory, attention span
+
+**Assignment**:
+The join that makes a unit nameable: **this BODY plays this ROLE under this
+contract, for this span.** A role is a position (the organization layer); a body
+is an instantiation (the substrate); neither alone can be pointed at, measured,
+or held to anything — the assignment is what turns them into a thing you can
+name, experiment on, and compare.
+_Provenance_: borrowed (staffing and RACI practice — an assignment is the act
+of putting a named party into a named position for a stated period; the word is
+taken with that meaning intact).
+_Where we depart_: ours carries a **contract** as well as a role — what the unit
+must guarantee, checkable without reading its reasoning — because the party may
+be an agent, and an agent's *reasoning* is not inspectable the way a person's
+account of it is. So the assignment is the only place authority, substrate and
+obligation meet.
+_Realization_: **none yet, and that absence is the finding.** `record_bodies`
+holds body → clearance; the DSL holds roles and RACI parties; `record_events`
+holds what a body did. Nothing joins them, so "which unit did this, under what
+obligation" is currently inexpressible — which is precisely the missing word
+Anak reported on 2026-09-13 when he said he could not name the intelligent
+units he wanted to measure.
+_Collision_: not **Seat** (a casting — which person drives a session, declared
+and social) and not **Body** (the substrate). A seat may occupy many bodies; a
+body may take many assignments.
+_Avoid_: assignment in the programming sense (binding a value to a name),
+allocation, staffing
 
 **Transposition**:
 Moving a working thing into a different setting by changing the ABSOLUTE values
