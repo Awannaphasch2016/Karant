@@ -135,6 +135,11 @@ export async function buildAtGateFive(ctx: Ctx, runId: string): Promise<Dispatch
     },
   });
 
+  /* guard-allow:no-dead-internal-link  `/factory` was deleted by `2bfd2ac`
+   * with the rest of Factory V1, so this revalidates a path no route serves
+   * and does nothing. LEFT AS IT IS rather than repointed: V1 is frozen, and
+   * no surviving V1 surface can be made stale by these writes. Recorded
+   * rather than deleted — "the machine this served is gone" is the fact. */
   ctx.revalidate("/factory");
 
   if (outcome.state === "skipped") {

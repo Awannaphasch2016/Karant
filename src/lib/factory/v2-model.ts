@@ -157,8 +157,21 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
     ],
   },
   {
+    /*
+      EXECUTE ADDED 2026-09-13. It had Verify and no Execute, which meant the
+      line reviewed code and produced NOTHING — while `line-deliverable.ts`
+      had always declared it a `"repository"`, a deliverable it could not make.
+      That inconsistency is what this closes.
+
+      What it produces is its OWN artifact — the reviewed change, as a
+      repository — so Verify has something to build and the fix-loop
+      (Execute -> Verify -> open items -> Execute) closes the way it does on
+      `bug_fixing`. This is NOT the capability to run a CLIENT's existing
+      repository: no line ingests one, and #152 is explicit that such a thing
+      "should be scoped in deliberately or left out, never folded in quietly".
+    */
     id: "code_review",
-    uses: [1, 4, 5, 9, 10, 11],
+    uses: [1, 4, 5, 8, 9, 10, 11],
     decisions: [
       { id: "risk_impact_judgment", at: "evaluate" },
       { id: "approval_rejection", at: "confirm" },
@@ -348,9 +361,29 @@ export function gateForStation(station: number): number {
  */
 export const STATION_NOTE_PREFIX = "station-";
 
+/**
+ * `station-02-` — everything before a note's station id, and the ONLY place the
+ * number is formatted.
+ *
+ * IT IS ZERO-PADDED, and that padding was the bug. `runs/note-url.ts` wrote its
+ * own `LIKE` pattern as `station-${station}-%`, which matches nothing for
+ * stations 1 to 9 and matches correctly for 10 and 11 — so eight of the eleven
+ * stations reported "no note is stored" on a note that was sitting in R2, and
+ * the two that worked made the rule look right. Reported 2026-09-14 as
+ * "I click Download this note (.md) but nothing happened".
+ *
+ * That file's own comment said the suffix must not be reconstructed "because a
+ * reconstruction would have to know the naming rule in a second place". The
+ * reasoning was right and it reconstructed the PREFIX anyway. So the prefix is
+ * a function now, and there is no second place.
+ */
+export function stationNotePrefix(station: number): string {
+  return `${STATION_NOTE_PREFIX}${String(station).padStart(2, "0")}-`;
+}
+
 export function stationNoteName(station: number): string {
   const id = FUNCTION_IDS[station - 1] ?? String(station);
-  return `${STATION_NOTE_PREFIX}${String(station).padStart(2, "0")}-${id}.md`;
+  return `${stationNotePrefix(station)}${id}.md`;
 }
 
 /** `station-03-interpret.md` -> `docs/03-interpret.md`, for the archive. */

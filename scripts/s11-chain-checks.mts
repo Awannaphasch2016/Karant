@@ -84,7 +84,7 @@ try {
   const senior = await mkUser("chain-probe-senior@example.test");
   const junior = await mkUser("chain-probe-junior@example.test");
   const other = await mkUser("chain-probe-other@example.test");
-  await c.query(`insert into org_members (org_id,user_id,role) values ($1,$2,'senior'),($1,$3,'junior'),($1,$4,'senior')`,
+  await c.query(`insert into org_members (org_id,user_id,role) values ($1,$2,'system_analysis'),($1,$3,'developer'),($1,$4,'system_analysis')`,
     [org, senior, junior, other]);
 
   const client = (await c.query(`insert into clients (org_id,slug,name) values ($1,'p','P') returning id`, [org])).rows[0].id;

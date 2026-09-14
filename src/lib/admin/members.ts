@@ -37,7 +37,20 @@ export type AddMemberResult = Result & { status: AddMemberStatus };
 
 export async function changeRole(ctx: Ctx, userId: string, role: string): Promise<Result> {
   const { t, supabase } = ctx;
-  if (!["owner", "manager", "senior", "junior"].includes(role)) {
+  /*
+    NO ALLOWLIST HERE ANY MORE — 0076.
+
+    This read `["owner","manager","senior","junior"]`, a copy of 0003's CHECK
+    constraint. Roles live in `org_roles` now, an organisation may add its own,
+    and a hardcoded list rejects every role invented after the line was written
+    — including the eight the permission table ships with.
+
+    The database decides: `org_members_role_fk` refuses a role the organisation
+    has not defined, and 23503 is that refusal. Same reasoning as the rest of
+    this module — the copy in the database is the one that also protects the MCP
+    server, the CLI and PostgREST.
+  */
+  if (!role.trim()) {
     return { ok: false, message: t("act.admin.badRole") };
   }
 
@@ -48,6 +61,10 @@ export async function changeRole(ctx: Ctx, userId: string, role: string): Promis
     .select("user_id");
 
   if (error) {
+    // 23503: the FK added by 0076 — this organisation has no such role.
+    if (error.code === "23503") {
+      return { ok: false, message: t("act.admin.badRole") };
+    }
     // check_violation from the last-owner constraint trigger.
     if (error.code === "23514" || /no owner/i.test(error.message)) {
       return {

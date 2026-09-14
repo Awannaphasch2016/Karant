@@ -212,7 +212,7 @@ try {
   const senior = await mkUser("factory-probe-senior@example.test");
   const junior = await mkUser("factory-probe-junior@example.test");
   const admin = await mkUser("factory-probe-admin@example.test");
-  await c.query(`insert into org_members (org_id,user_id,role) values ($1,$2,'senior'),($1,$3,'junior'),($1,$4,'owner')`,
+  await c.query(`insert into org_members (org_id,user_id,role) values ($1,$2,'system_analysis'),($1,$3,'developer'),($1,$4,'owner')`,
     [org, senior, junior, admin]);
 
   const client = (await c.query(
@@ -477,7 +477,20 @@ try {
 
   const src = marker ? readFileSync(marker, "utf8") : "";
   const askedAt = src.indexOf('rpc("spend_gate"');
-  const calledAt = src.indexOf("const call = await callModel(");
+  /*
+    MATCHED ON THE CALL, NOT ON WHAT SOMEBODY NAMED ITS RESULT.
+
+    This read `const call = await callModel(` and no such line exists — the
+    variable is `modelCall`, and was already at HEAD. So `calledAt` was -1, the
+    comparison `askedAt < calledAt` was false, and this reported "the gate is
+    asked AFTER the model call" about a file where the gate is asked first.
+
+    A red that is about a rename, on a check whose subject is a SPEND GATE, is
+    the failure this check's own header records from a previous occasion —
+    "a relocation masquerading as a missing spend gate". Naming the callee is
+    the part that cannot be renamed without changing what the code does.
+  */
+  const calledAt = src.search(/await callModel\(/);
   if (!marker) skip("runStation asks the gate BEFORE it calls the model",
     "module not located — see the check above. NOT a statement about the gate");
   else check("runStation asks the gate BEFORE it calls the model",

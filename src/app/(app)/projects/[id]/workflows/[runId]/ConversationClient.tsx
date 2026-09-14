@@ -355,7 +355,10 @@ export function ConversationClient(p: Props) {
               onChange={(e) => setDraft(e.target.value)}
               disabled={busy !== null || p.pendingAskOpen}
             />
-            <button type="submit" className="k-btn text-sm" disabled={!canAct || !draft.trim()}>
+            {/* `shrink-0`: the textarea beside it is `flex-1`, so on a narrow
+                screen the button was the thing that gave way — its label wrapped
+                and then clipped. The text field is what should absorb the width. */}
+            <button type="submit" className="k-btn text-sm shrink-0" disabled={!canAct || !draft.trim()}>
               {busy === t("thread.composer.sending") ? busy : t("thread.composer.send")}
             </button>
           </div>

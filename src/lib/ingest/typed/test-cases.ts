@@ -348,7 +348,7 @@ function normaliseDate(raw: string): string | null {
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(v);
   if (!m) return null;
-  let [, d, mo, y] = m;
+  const [, d, mo, y] = m;
   let year = Number(y);
   if (year < 100) year += 2000;
   /*

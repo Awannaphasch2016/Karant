@@ -33,7 +33,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getT, type Translate } from "@/lib/i18n/dictionary";
+import { getT } from "@/lib/i18n/dictionary";
 import { orgFromSlug, assertSameOrg } from "@/lib/org/slug-scope";
 import { bannerForRun, builtRunIds } from "@/lib/factory/built-runs";
 import {
@@ -98,7 +98,7 @@ export default async function ChainLinePage({ params }: Params) {
   const spend = Number(run.spend_usd ?? 0);
 
   return (
-    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-4xl mx-auto w-full">
+    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <header className="mb-6">
         {/* Back to the CHAIN, not to the chain list — a line is read in the
             context of the request it is part of. */}
@@ -132,45 +132,47 @@ export default async function ChainLinePage({ params }: Params) {
       </header>
 
       <section className="k-card p-4">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="k-muted text-left">
-              <th className="font-normal pb-1.5 w-8"></th>
-              <th className="font-normal pb-1.5">{t("chains.col.station")}</th>
-              <th className="font-normal pb-1.5">{t("chains.col.model")}</th>
-              <th className="font-normal pb-1.5 text-right">{t("chains.col.cost")}</th>
-              <th className="font-normal pb-1.5 text-right">{t("chains.col.tokens")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stations.map((s) => {
-              const ran = s <= done;
-              const u = rows.find((x) => Number(x.function_id) === s);
-              return (
-                <tr key={s} className="border-t" style={{ borderColor: "var(--line, #e8e4dd)" }}>
-                  <td className="py-1.5 k-mono k-muted">{ran ? "✓" : ""}</td>
-                  <td className="py-1.5">
-                    <span className={ran ? "" : "k-muted"}>
-                      {t(functionLabelKey(FUNCTION_IDS[s - 1]))}
-                    </span>
-                    {decisionAt.has(s) && (
-                      <span className="k-chip k-chip-stale ml-2">{t("chains.stopsHere")}</span>
-                    )}
-                  </td>
-                  {/* ABSENT IS NOT ZERO — a dash is "nothing recorded", never
-                      "it was free". The chain page states the same rule. */}
-                  <td className="py-1.5 k-mono k-muted">{u?.model ?? "—"}</td>
-                  <td className="py-1.5 k-mono k-tabular text-right">
-                    {u ? `$${Number(u.usd).toFixed(4)}` : <span className="k-muted">—</span>}
-                  </td>
-                  <td className="py-1.5 k-mono k-tabular text-right k-muted">
-                    {u ? Number(u.units).toLocaleString("en-GB") : "—"}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="k-scroll-x">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="k-muted text-left">
+                <th className="font-normal pb-1.5 w-8"></th>
+                <th className="font-normal pb-1.5">{t("chains.col.station")}</th>
+                <th className="font-normal pb-1.5">{t("chains.col.model")}</th>
+                <th className="font-normal pb-1.5 text-right">{t("chains.col.cost")}</th>
+                <th className="font-normal pb-1.5 text-right">{t("chains.col.tokens")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stations.map((s) => {
+                const ran = s <= done;
+                const u = rows.find((x) => Number(x.function_id) === s);
+                return (
+                  <tr key={s} className="border-t" style={{ borderColor: "var(--line, #e8e4dd)" }}>
+                    <td className="py-1.5 k-mono k-muted">{ran ? "✓" : ""}</td>
+                    <td className="py-1.5">
+                      <span className={ran ? "" : "k-muted"}>
+                        {t(functionLabelKey(FUNCTION_IDS[s - 1]))}
+                      </span>
+                      {decisionAt.has(s) && (
+                        <span className="k-chip k-chip-stale ml-2">{t("chains.stopsHere")}</span>
+                      )}
+                    </td>
+                    {/* ABSENT IS NOT ZERO — a dash is "nothing recorded", never
+                        "it was free". The chain page states the same rule. */}
+                    <td className="py-1.5 k-mono k-muted">{u?.model ?? "—"}</td>
+                    <td className="py-1.5 k-mono k-tabular text-right">
+                      {u ? `$${Number(u.usd).toFixed(4)}` : <span className="k-muted">—</span>}
+                    </td>
+                    <td className="py-1.5 k-mono k-tabular text-right k-muted">
+                      {u ? Number(u.units).toLocaleString("en-GB") : "—"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
 
         <p className="k-muted text-xs mt-3">
           {t("chainLine.eventCount", { n: (events ?? []).length })}

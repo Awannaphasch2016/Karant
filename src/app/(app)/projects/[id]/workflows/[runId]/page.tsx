@@ -8,6 +8,7 @@ import { resolveModel } from "@/lib/ai/catalogue";
 import { STATION_NOTE_PREFIX, workflowLabelKey } from "@/lib/factory/v2-model";
 import { buildThread, threadMeta, type ThreadRows } from "@/lib/workflow/thread";
 import { loadProjectWorkflows, type WorkflowSummary } from "@/lib/workflow/attention";
+import { runHref } from "@/lib/runs/href";
 import { WorkflowRail } from "./WorkflowRail";
 import { ConversationClient } from "./ConversationClient";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -56,8 +57,12 @@ export default async function WorkflowConversationPage({
 
   const { data: run } = await supabase
     .from("runs")
+    /* `chain_id` and `orgs(slug)` are here for `runHref` — the station-view
+       link below needs the run's canonical address, and both columns are what
+       decides it. One literal, never a concatenation: supabase-js parses this
+       string in the TYPE system and cannot follow a `+`. */
     .select(
-      "id, org_id, project_id, engine, workflow_row, prompt, status, current_function, segment_no, open_items, output_name, created_at, ended_at, spend_usd, pending_ask_id",
+      "id, org_id, project_id, engine, chain_id, workflow_row, prompt, status, current_function, segment_no, open_items, output_name, created_at, ended_at, spend_usd, pending_ask_id, orgs(slug)",
     )
     .eq("id", runId)
     .maybeSingle();
@@ -183,8 +188,16 @@ export default async function WorkflowConversationPage({
             )}
             {meta.machine === "software" && (
               /* The full station walker — test matrix, build panel — is not
-                 ported into the thread yet, so it stays reachable from here. */
-              <Link href={`/factory-v2/${run.id}`} className="k-mono text-xs k-muted hover:underline">
+                 ported into the thread yet, so it stays reachable from here.
+
+                 THE CANONICAL ADDRESS, not `/factory-v2/<runId>`. That URL is a
+                 redirector: it re-reads the row to find the org slug and the
+                 chain, then bounces. Every click paid for a round trip the row
+                 in hand already answers, and the URL a person copied out of the
+                 address bar was the legacy shape — the same complaint
+                 `/agents/[runId]` records against itself. `runHref` is the one
+                 rule for where a run lives. */
+              <Link href={runHref(run)} className="k-mono text-xs k-muted hover:underline">
                 {t("thread.header.stationView")}
               </Link>
             )}

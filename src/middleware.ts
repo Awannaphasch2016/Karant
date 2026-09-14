@@ -138,6 +138,10 @@ export async function middleware(request: NextRequest) {
   for a session it is one fetch away from establishing — and `/tg` still
   refuses to do anything without one, the same way `/reset-password` does.
 */
+/* guard-allow:no-dead-internal-link  These are PREFIXES, not addresses.
+ * `/auth` has no page of its own; it covers `/auth/callback`, and the test
+ * above is `pathname === p || pathname.startsWith(`${p}/`)`. A route-table
+ * lookup is the wrong question to ask of this list. */
 const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/forgot-password", "/reset-password", "/tutorial", "/tg"] as const;
 
 export const config = {

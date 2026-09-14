@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useT } from "@/lib/i18n/provider";
-import { ROLE_LADDER, type RoleValue } from "@/lib/auth/clearance";
+import { ROLE_LADDER, roleLabel, type RoleValue, type RoleOption } from "@/lib/auth/clearance";
 import { addMemberByEmail } from "./actions";
 
 /**
@@ -25,14 +25,27 @@ import { addMemberByEmail } from "./actions";
  * grant it would produce a refusal the database is right to give and the form is
  * wrong to have invited.
  */
-export function AddMemberForm({ orgId, myClearance }: { orgId: string; myClearance: number }) {
+export function AddMemberForm({
+  orgId, myClearance, roles,
+}: {
+  orgId: string;
+  myClearance: number;
+  /*
+    THE ORGANISATION'S OWN ROLES — 0076. Falls back to the built-in ladder so a
+    caller that has not been updated still renders something sensible rather
+    than an empty select, which is the failure mode of a required prop added to
+    a component with several call sites.
+  */
+  roles?: RoleOption[];
+}) {
   const t = useT();
-  const grantable = ROLE_LADDER.filter((r) => r.rank <= myClearance);
+  const grantable = (roles ?? ROLE_LADDER).filter((r) => r.rank <= myClearance);
 
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<RoleValue>(
-    /* Senior is the useful default: it can answer an agent's questions. */
-    grantable.find((r) => r.value === "senior")?.value ?? grantable[0]?.value ?? "junior",
+    /* A system analyst is the useful default: it can answer an agent's
+       questions and sees no cost sheet, which is the safe half of that pair. */
+    grantable.find((r) => r.value === "system_analysis")?.value ?? grantable[0]?.value ?? "",
   );
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -67,7 +80,7 @@ export function AddMemberForm({ orgId, myClearance }: { orgId: string; myClearan
           >
             {grantable.map((r) => (
               <option key={r.value} value={r.value}>
-                {t(r.labelKey)}
+                {roleLabel(r, t)}
               </option>
             ))}
           </select>

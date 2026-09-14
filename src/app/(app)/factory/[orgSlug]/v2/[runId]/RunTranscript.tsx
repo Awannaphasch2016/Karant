@@ -131,7 +131,7 @@ export async function RunTranscript({
         <h2 className="text-lg font-bold">
           {labelOrRaw(t, workflowLabelKey(workflow.id), workflow.id)}
         </h2>
-        <p className="k-muted text-sm mt-1 leading-relaxed">{t(workflowDescKey(workflow.id))}</p>
+        <p className="k-muted text-sm mt-1 leading-relaxed max-w-2xl">{t(workflowDescKey(workflow.id))}</p>
 
         <div className="mt-3 p-3 rounded" style={{ background: "var(--paper)", border: "1px solid var(--line)" }}>
           <div className="k-mono text-[10px] tracking-wider uppercase k-muted mb-1">

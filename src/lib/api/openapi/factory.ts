@@ -22,16 +22,10 @@ const RESPONSES = {
   "401": { description: "No or invalid bearer token" },
 } as const;
 const json = (schema: unknown) => ({ required: true, content: { "application/json": { schema } } });
-const TARGET = { type: "object", properties: { target: { type: "integer", minimum: 1, maximum: 7 } } };
-const BRIEF = {
-  type: "object",
-  required: ["prompt", "filename"],
-  properties: {
-    prompt: { type: "string", minLength: 8, maxLength: 4000 },
-    filename: { type: "string", description: "Output filename; no whitespace; a supported extension" },
-    inputs: { type: "string", description: "key=value lines, one per line" },
-  },
-};
+/* TARGET and BRIEF STOOD HERE. They described the eight-gate run endpoints,
+   which went with Factory V1 in `2bfd2ac`; the fragment below documents only
+   the two routes that survived. An unused schema in a spec file is worse than
+   an absent one — it reads as an endpoint somebody forgot to document. */
 
 export const paths: OpenApiFragment["paths"] = {
   "/api/v1/factory/runs/{runId}/attachments": {

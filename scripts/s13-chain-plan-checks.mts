@@ -177,7 +177,14 @@ check("the floor is never above the ceiling", bound.floorUsd <= bound.ceilingUsd
 check("it does not claim to be measured", bound.measured === false,
   "§10 row one — what a station actually emits has never been observed");
 
-const oneLine = planCostBound([plannedOf("code_review")], PER_CALL, 5, 2);
+/*
+  `project_coordination`, NOT `code_review`. This check needs a line with no
+  Execute, and it named `code_review` until 2026-09-13, when that line gained
+  one — so the check kept passing its own assertion against a line that had
+  stopped being an example of it. It went red on the change, which is the whole
+  point of naming the property in the title rather than the line.
+*/
+const oneLine = planCostBound([plannedOf("project_coordination")], PER_CALL, 5, 2);
 check("a line with no Execute has floor === ceiling",
   oneLine.floorUsd === oneLine.ceilingUsd,
   `$${oneLine.floorUsd} — nothing loops, so there is no range to give`);

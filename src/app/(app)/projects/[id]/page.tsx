@@ -102,7 +102,7 @@ export default async function ProjectPage({
   const tabHref = (name: Tab) => (name === "workflows" ? `/projects/${id}` : `/projects/${id}?tab=${name}`);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-10 max-w-6xl mx-auto w-full">
+    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <Breadcrumbs
         ariaLabel={t("workspace.breadcrumbAria")}
         items={[{ href: "/projects", label: t("nav.projects") }, { label: project.name }]}
@@ -238,7 +238,7 @@ async function WorkflowsTab({
   return (
     <div className="space-y-8">
       {list.length === 0 && (
-        <p className="k-muted text-sm">{t("workspace.noWorkflows")}</p>
+        <p className="k-muted text-sm max-w-2xl">{t("workspace.noWorkflows")}</p>
       )}
       {bands.filter((b) => b.items.length > 0).map((b) => (
         <section key={b.key} aria-labelledby={`band-${b.key}`}>
@@ -300,7 +300,18 @@ async function WorkflowsTab({
           })}
         </ul>
         <div className="mt-3">
-          <Link href="/chains/new" className="k-btn px-4 py-2 text-sm inline-block">
+          {/*
+            THE PROJECT TRAVELS WITH THE LINK, the same way `/upload?project=`
+            carries it out of the Documents tab.
+
+            Without it `/chains/new` defaulted to `projects[0]` — the
+            alphabetically first project this person can see, not the one they
+            are standing in. Nothing on that screen says the choice was made for
+            them, so a chain started from project B could plan, quote and spend
+            against project A's corpus. Preselecting the wrong thing is worse
+            than asking, because it looks answered.
+          */}
+          <Link href={`/chains/new?project=${projectId}`} className="k-btn px-4 py-2 text-sm inline-block">
             {t("workspace.startChain")}
           </Link>
         </div>

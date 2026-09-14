@@ -87,7 +87,7 @@ export function ProjectActions({
           <div className="k-card my-8 max-w-lg w-full p-6">
             <h2 className="text-base font-bold">{t("projects.deleteHeading")}</h2>
 
-            <p className="k-muted text-sm mt-3 leading-relaxed">
+            <p className="k-muted text-sm mt-3 leading-relaxed max-w-2xl">
               {t("projects.destroysLead")}{" "}
               <b>{t("projects.destroysDocs", { count: documentCount })}</b>
               {chunkCount != null && (

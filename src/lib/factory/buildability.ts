@@ -375,7 +375,7 @@ export function checkBuildability(files: readonly SourceFile[]): Finding[] {
   /* The mapping, not just the prefixes. `"@/*": ["./*"]` means `@/x` IS `./x`,
      and a checker that knows the prefix exists but cannot follow it will report
      a file as unimported while a bundler resolves it perfectly well. */
-  let aliases: { prefix: string; targets: string[] }[] = [];
+  const aliases: { prefix: string; targets: string[] }[] = [];
   if (tsconfigPath) {
     const parsed = parseJsonc(byPath.get(tsconfigPath)!);
     if (parsed === null || typeof parsed !== "object") {
@@ -905,7 +905,7 @@ export function assessCoverage(files: readonly SourceFile[]): Coverage {
   const present = new Set(files.map((f) => f.path));
   const manifest = files.find((f) => f.path === "package.json");
 
-  let deps: Set<string> = new Set();
+  const deps: Set<string> = new Set();
   if (manifest) {
     const parsed = parseJsonc(manifest.content);
     if (parsed && typeof parsed === "object") {

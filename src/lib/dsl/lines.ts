@@ -29,8 +29,10 @@ export const DSL_LINES = [
     ],
   }),
   line("code_review", {
-    /* verify with no execute — real, so "verify implies execute" is not a rule. */
-    stations: ["trigger", "reconstruct", "evaluate", "verify", "confirm", "continue"],
+    /* Execute added 2026-09-13 — see v2-model.ts for why. `project_coordination`
+       is now the line that carries verify-with-no-execute, so the invariant in
+       core.ts still has a real example and is still not a rule. */
+    stations: ["trigger", "reconstruct", "evaluate", "execute", "verify", "confirm", "continue"],
     decisions: [
       { id: "risk_impact_judgment", at: "evaluate" },
       { id: "approval_rejection", at: "confirm" },
