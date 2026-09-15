@@ -47,3 +47,17 @@ export async function decideJoinRequest(
 ): Promise<Result> {
   return members.decideJoinRequest(await buildCtx({ kind: "cookie" }), requestId, approve, role, email);
 }
+
+// one-door: src/lib/admin/permissions.ts
+import * as permissions from "@/lib/admin/permissions";
+
+export async function savePermissions(
+  orgId: string,
+  changes: permissions.Change[],
+): Promise<permissions.Result> {
+  return permissions.savePermissions(await buildCtx({ kind: "cookie" }), orgId, changes);
+}
+
+export async function addRole(orgId: string, label: string): Promise<permissions.Result> {
+  return permissions.addRole(await buildCtx({ kind: "cookie" }), orgId, label);
+}

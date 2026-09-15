@@ -36,6 +36,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT, type Translate } from "@/lib/i18n/provider";
 import { decisionLabelKey } from "@/lib/factory/v2-model";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 type WalkOutcome = { state: "refused"; message: string } | { state: string };
 
@@ -90,7 +91,37 @@ function stopNote(body: WalkResponse, t: Translate): string | null {
   }
 }
 
-export function AdvanceChain({ chainId, status }: { chainId: string; status: string }) {
+export function AdvanceChain({
+  chainId, status, compact = false,
+}: {
+  chainId: string;
+  status: string;
+  /*
+    WHERE THIS IS STANDING. `end` is the page foot, where it has always been
+    and where the text reads back toward the button. `start` is inside the
+    station that stopped the walk — its natural home since 2026-09-14 — and
+    there the reason must read left-to-right with the station's own prose, not
+    hug a right edge the surrounding text does not share.
+  */
+  /*
+    THE SAME ACT, SAID IN THE WORDS THAT FIT WHERE IT IS STANDING.
+
+    `compact` is the roll-up: a chip-height button beside Stop and Restart,
+    offered only where the current workflow has NO RUN YET. There "Run to the
+    next stop" is the wrong verb — nothing has run, so there is no next — and
+    the honest word is start.
+
+    It is not a second control. It posts to `api/chains/walk` like the other
+    one, because the first press IS the walk; this component's own header
+    records that a chain with no runs cannot be moved by anything else.
+
+    Its cost is stated in a DIALOG rather than in the chip beside it. §13.4 says
+    a control that spends must say so before it is pressed, and a chip-height
+    button in a row of status chips has nowhere to put that sentence — so the
+    sentence moves to where it cannot be missed instead of being dropped.
+  */
+  compact?: boolean;
+}) {
   const t = useT();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -112,6 +143,7 @@ export function AdvanceChain({ chainId, status }: { chainId: string; status: str
     either way — one is not decoration for the other.
   */
   const [elapsed, setElapsed] = useState(0);
+  const [asking, setAsking] = useState(false);
   const busy = working || pending;
 
   useEffect(() => {
@@ -166,33 +198,114 @@ export function AdvanceChain({ chainId, status }: { chainId: string; status: str
     });
   }
 
+  if (compact) {
+    return (
+      <>
+        <button
+          type="button"
+          /*
+            SOLID, AND THE ONLY SOLID THING IN THE ROW.
+
+            It was an amber ghost, matching Restart — which made three outlined
+            buttons of equal weight and left the row with no primary at all. On
+            a chain that has not started, starting it is the ONE thing to do,
+            and the other two act on a chain that has barely begun.
+
+            `k-btn` rather than a local green: the product's primary button is
+            solid `--verify` everywhere else, and a second green defined here
+            would be a second answer to the same question.
+
+            Stop and Restart stay outlined. One solid, two outlined is the
+            hierarchy; three of anything is a list.
+          */
+          className="k-btn text-[11px] px-3 py-1 shrink-0"
+          disabled={busy}
+          /* The compact button has no room for the cost chip, so it asks.
+             Never on the full-size control below: that one carries the chip and
+             is pressed once per stop, and a dialog on every press is how a
+             warning becomes furniture. */
+          onClick={() => setAsking(true)}
+        >
+          {busy ? t("chains.starting") : t("chains.startWorkflow")}
+        </button>
+        <ConfirmDialog
+          open={asking}
+          tone="spend"
+          title={t("chains.advanceTitle")}
+          body={t("chains.advanceCosts")}
+          confirmLabel={t("chains.startWorkflow")}
+          busy={busy}
+          onCancel={() => setAsking(false)}
+          onConfirm={() => { setAsking(false); advance(); }}
+        />
+        {/*
+          `w-full` so each of these takes its own line under the chips. A walk
+          runs for tens of seconds — this component's header records one that
+          looped Execute five times — and a button that goes quiet for that long
+          is indistinguishable from a page that has stopped responding.
+        */}
+        {busy && (
+          <div className="w-full mt-1">
+            <div className="k-working h-1 rounded" role="progressbar" aria-busy="true" />
+            <p className="k-muted text-xs mt-1">{t("chains.advanceElapsed", { seconds: elapsed })}</p>
+          </div>
+        )}
+        {message && (
+          <p className="text-xs w-full" style={{ color: "var(--crit)" }}>{message}</p>
+        )}
+        {note && (
+          <p className="text-xs w-full" role="status" style={{ color: "var(--stale)" }}>{note}</p>
+        )}
+      </>
+    );
+  }
+
+  /*
+    FULL WIDTH, and there is no longer a narrow variant to choose between.
+
+    This carried an `align` prop with a right-aligned `max-w-xs` column for the
+    page foot. The foot has no controls left on it — every one of them moved to
+    its subject on 2026-09-14 — so that branch was unreachable while still
+    capping this one at `max-w-md`, which is what left the progress bar ending a
+    third of the way across a full-width card. Reported as "please make this
+    running width 100%".
+
+    The bar is a status indicator and takes the container. The SENTENCES do not:
+    a stop note runs to a couple of lines and is read once, carefully, so it
+    keeps a measure rather than stretching to a wide monitor.
+  */
   return (
-    <div className="flex flex-col items-end gap-1.5 w-full max-w-xs">
-      <button
-        type="button"
-        className="k-btn px-4 py-2 text-sm shrink-0"
-        disabled={busy}
-        onClick={advance}
-      >
-        {busy ? t("chains.advancing") : t("chains.advance")}
-      </button>
-      {/* §13.4 — a control that spends says so BEFORE it is pressed. */}
-      <span className="k-chip k-chip-stale">{t("chains.advanceCosts")}</span>
+    <div className="flex flex-col items-start gap-1.5 w-full">
+      {/* The button and its price on one line: the station's own controls are a
+          row, and a stacked control beside them reads as a different kind of
+          thing. */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <button
+          type="button"
+          className="k-btn px-4 py-2 text-sm shrink-0"
+          disabled={busy}
+          onClick={advance}
+        >
+          {busy ? t("chains.advancing") : t("chains.advance")}
+        </button>
+        {/* §13.4 — a control that spends says so BEFORE it is pressed. */}
+        <span className="k-chip k-chip-stale">{t("chains.advanceCosts")}</span>
+      </div>
       {busy && (
         <div className="w-full">
           <div className="k-working h-1 rounded" role="progressbar" aria-busy="true" />
-          <p className="k-muted text-xs mt-1 text-right">
+          <p className="k-muted text-xs mt-1">
             {t("chains.advanceElapsed", { seconds: elapsed })}
           </p>
         </div>
       )}
       {message && (
-        <p className="text-xs max-w-sm text-right" style={{ color: "var(--crit)" }}>
+        <p className="text-xs max-w-2xl" style={{ color: "var(--crit)" }}>
           {message}
         </p>
       )}
       {note && (
-        <p className="text-xs max-w-sm text-right" role="status" style={{ color: "var(--stale)" }}>
+        <p className="text-xs max-w-2xl" role="status" style={{ color: "var(--stale)" }}>
           {note}
         </p>
       )}

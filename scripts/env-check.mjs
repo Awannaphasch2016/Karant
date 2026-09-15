@@ -1192,6 +1192,66 @@ if (!tgToken && !tgSecret && !tgAppUrl) {
   pass("Telegram /karantai command", `bot, secret and ${tgAppUrl} all present`);
 }
 
+/*
+  RESEND — transactional email for member invitations. Optional, and checked as
+  a PAIR, for the same reason Telegram is: the misleading state is a partial one.
+
+  NOTHING READS THESE YET (2026-09-15). They were added ahead of the invitation
+  feature so the key could be stored first, which is why blank SKIPS.
+
+  A key with no From address, or the reverse, is the state worth catching: the
+  admin would create an invitation, be told it was created, and the email would
+  be refused at send. So a half-configured pair FAILS.
+
+  SHAPE ONLY. Whether the domain in RESEND_FROM_EMAIL is verified in Resend is
+  not checked from here — a sending-access key cannot list domains, and a
+  full-access key is the wrong key to hold. The first real send is what proves
+  it, and that is said out loud rather than implied by a PASS.
+
+  The key itself is never printed.
+*/
+const resendKey = env("RESEND_API_KEY");
+const resendFrom = env("RESEND_FROM_EMAIL");
+const publicResend = Object.keys(process.env).filter((k) => /^NEXT_PUBLIC_RESEND/i.test(k) && env(k));
+/* `Name <addr@domain.tld>` or a bare `addr@domain.tld`. */
+const RESEND_FROM_SHAPE = /^(?:[^<>@]+<[^<>\s@]+@[^<>\s@]+\.[a-z]{2,}>|[^<>\s@]+@[^<>\s@]+\.[a-z]{2,})$/i;
+
+if (publicResend.length > 0) {
+  fail(publicResend.join(", "),
+    "a Resend value behind a NEXT_PUBLIC_ name is inlined into the browser bundle, and a key there\n" +
+    "        lets anyone send mail under Karant's domain. Use RESEND_API_KEY, which is server-only.");
+}
+
+if (!resendKey && !resendFrom) {
+  skip("Resend (invitation email)",
+    "not configured — no RESEND_API_KEY or RESEND_FROM_EMAIL. Nothing reads them yet; they are\n" +
+    "        for member invitations. .env.example says how to issue a sending-access key.");
+} else if (!resendKey) {
+  fail("RESEND_API_KEY",
+    "blank while RESEND_FROM_EMAIL is set. Every invitation would be created and then refused at\n" +
+    "        send. Create a SENDING ACCESS key in Resend, restricted to the sending domain.");
+} else if (!/^re_[A-Za-z0-9_-]{16,}$/.test(resendKey)) {
+  fail("RESEND_API_KEY",
+    "set, but not the shape Resend issues (`re_…`). A truncated paste looks exactly like this, and\n" +
+    "        every send would answer 401.");
+} else if (!resendFrom) {
+  fail("RESEND_FROM_EMAIL",
+    "blank while a key IS set. Every invitation would be refused at send. Set it to\n" +
+    "        `Karant <invite@your-verified-domain>`.");
+} else if (!RESEND_FROM_SHAPE.test(resendFrom)) {
+  fail("RESEND_FROM_EMAIL",
+    `${resendFrom} is not a From line. Expected \`Name <address@domain>\` or a bare address.`);
+} else if (/@resend\.dev>?$/i.test(resendFrom)) {
+  pass("Resend (invitation email)",
+    `key shape right · secret not shown · from ${resendFrom}\n` +
+    "        — Resend's TEST sender: it delivers only to the Resend account owner's own address,\n" +
+    "        so no one else can be invited until a domain is verified.");
+} else {
+  pass("Resend (invitation email)",
+    `key shape right · secret not shown · from ${resendFrom}\n` +
+    "        — SHAPE only: whether that domain is verified in Resend is proven by the first send.");
+}
+
 // ---------------------------------------------------------------------------
 
 const failed = results.filter((r) => r.status === "FAIL").length;

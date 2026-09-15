@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
 import { workflowLabelKey, workflowDescKey } from "@/lib/factory/v2-model";
@@ -45,6 +45,32 @@ export function StartWorkflow({
   const [error, setError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
 
+  /*
+    A LINK THAT NAMES THIS SECTION OPENS IT.
+
+    The rail's "+ Start" sends a person here from a run's conversation. Landing
+    them on a collapsed disclosure means the link delivered them to the right
+    scroll position and nothing else — they still have to find the control and
+    press it, which is the whole thing the link was for.
+
+    The id is on the SECTION rather than on the panel, so the fragment resolves
+    whether or not the disclosure is open; the panel carries its own id for
+    `aria-controls`, which must name an element that exists. Read once, on
+    mount: a hash is how somebody ARRIVED, not a control they keep using, and
+    re-reading it would fight a person who then closed the form by hand.
+  */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.hash !== "#start-workflow") return;
+    setOpen(true);
+    /* After the panel is in the DOM — the browser already tried to scroll to a
+       collapsed section and got the section's own top, which is close but hides
+       the fields it just opened. */
+    requestAnimationFrame(() =>
+      document.getElementById("start-workflow")?.scrollIntoView({ block: "start" }),
+    );
+  }, []);
+
   const trimmedName = outputName.trim();
   const nameBad = trimmedName.length > 0 && !isSafeFolderName(trimmedName);
   const canSubmit = Boolean(line) && brief.trim().length > 0 && !nameBad && !busy && !modelHoldReason;
@@ -69,19 +95,22 @@ export function StartWorkflow({
   }
 
   return (
-    <section className="k-card p-4">
+    <section id="start-workflow" className="k-card p-4">
       <button
         type="button"
         className="k-btn-ghost text-sm px-3 py-1.5"
         aria-expanded={open}
-        aria-controls="start-workflow"
+        /* The PANEL, which only exists while open — `aria-controls` naming a
+           missing element tells a screen reader about a relationship that is
+           not there. */
+        aria-controls={open ? "start-workflow-panel" : undefined}
         onClick={() => setOpen((v) => !v)}
       >
         {open ? "−" : "+"} {t("workspace.start.toggle")}
       </button>
 
       {open && (
-        <div id="start-workflow" className="mt-4 space-y-4">
+        <div id="start-workflow-panel" className="mt-4 space-y-4">
           <fieldset>
             <legend className="text-xs font-bold uppercase tracking-wide k-muted mb-2">
               {t("workspace.start.line")}

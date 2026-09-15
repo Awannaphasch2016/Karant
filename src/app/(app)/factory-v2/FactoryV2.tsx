@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   startRun, advance, recordDecision, finishRun, runStation, packageRun, sendBack, correctStation,
@@ -230,7 +231,7 @@ export function FactoryV2({
   */
   const [runId, setRunId] = useState<string | null>(resume?.runId ?? null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   /* Station output, keyed by station number. Held here and nowhere else — the
      text is not persisted, and the page says so rather than implying storage. */
   const [outputs, setOutputs] = useState<Record<number, string>>(resume?.outputs ?? {});
@@ -755,7 +756,7 @@ export function FactoryV2({
       <div className="space-y-8">
         <section>
           <h2 className="text-sm font-bold mb-1">{t("factoryV2.functionsHeading")}</h2>
-          <div className="k-card overflow-x-auto mt-2">
+          <div className="k-card k-scroll-x mt-2">
             <table className="w-full text-sm min-w-[34rem]">
               <tbody>
                 {FUNCTION_IDS.map((id) => (
@@ -945,7 +946,7 @@ export function FactoryV2({
 
         <section>
           <h2 className="text-sm font-bold mb-1">{t("factoryV2.chooseHeading")}</h2>
-          <p className="k-muted text-sm mb-3">{t("factoryV2.chooseLede")}</p>
+          <p className="k-muted text-sm mb-3 max-w-2xl">{t("factoryV2.chooseLede")}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {WORKFLOW_TYPES.map((w) => (
               <button
@@ -1053,7 +1054,7 @@ export function FactoryV2({
         <h2 className="text-lg font-bold">
           {labelOrRaw(workflowLabelKey(workflow.id), workflow.id)}
         </h2>
-        <p className="k-muted text-sm mt-1 leading-relaxed">{t(workflowDescKey(workflow.id))}</p>
+        <p className="k-muted text-sm mt-1 leading-relaxed max-w-2xl">{t(workflowDescKey(workflow.id))}</p>
         {brief.trim() && (
           <div className="mt-3 p-3 rounded" style={{ background: "var(--paper)", border: "1px solid var(--line)" }}>
             <div className="k-mono text-[10px] tracking-wider uppercase k-muted mb-1">
@@ -1096,9 +1097,12 @@ export function FactoryV2({
           <div className="mt-3 p-3 rounded" style={{ background: "var(--verify-bg, var(--paper))", border: "1px solid var(--verify)" }}>
             <div className="text-xs font-bold" style={{ color: "var(--verify)" }}>{t("factoryV2.runLive")}</div>
             <p className="k-muted text-[11px] mt-1 leading-relaxed">{t("factoryV2.runLiveNote")}</p>
-            <a href="/agents" className="k-btn-ghost text-[11px] px-2.5 py-1 mt-2 inline-block">
+            {/* Link, not a bare anchor: this is an internal route, and a raw
+                <a> throws away the client router — a full document reload while
+                a run is live, on the one component driving it. */}
+            <Link href="/agents" className="k-btn-ghost text-[11px] px-2.5 py-1 mt-2 inline-block">
               {t("factoryV2.viewAgents")}
-            </a>
+            </Link>
           </div>
         )}
         {!isKnownRow(workflow.id) && (

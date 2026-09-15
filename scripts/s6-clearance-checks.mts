@@ -109,9 +109,9 @@ try {
        on conflict (id) do nothing`, [id, email]);
   }
 
-  await c.query("insert into org_members (org_id, user_id, role) values ($1,$2,'junior') on conflict do nothing",
+  await c.query("insert into org_members (org_id, user_id, role) values ($1,$2,'developer') on conflict do nothing",
     [org.org_id, junior]);
-  await c.query("insert into org_members (org_id, user_id, role) values ($1,$2,'manager') on conflict do nothing",
+  await c.query("insert into org_members (org_id, user_id, role) values ($1,$2,'project_manager') on conflict do nothing",
     [org.org_id, manager]);
 
   /*
@@ -156,7 +156,7 @@ try {
     could be produced by anything — a flaky query, a per-document cap — and the
     suite would never notice.
   */
-  await c.query("update org_members set role = 'manager' where user_id = $1 and org_id = $2",
+  await c.query("update org_members set role = 'project_manager' where user_id = $1 and org_id = $2",
     [junior, org.org_id]);
   const nPromoted = await searchAs(junior, QUERY);
   check("CANARY: promoted to manager, the SAME user now sees the manager's count",
@@ -178,7 +178,12 @@ try {
   const cOrg = (await c.query<{ id: string }>(
     `insert into orgs (slug,name) values ('clr-0063','Clearance 0063') returning id`)).rows[0].id;
   const cIds: Record<string, string> = {};
-  for (const role of ["junior", "senior", "manager", "admin"]) {
+  /* `project_coordinator` joined this fixture with 0076. It is the role that
+     now sits on rank 30, which is the boundary 0063 is about — Project Manager
+     moved UP to 40, because "can do everything" includes managing people and
+     that capability's floor is 40. Testing the 40 bar against a role that holds
+     40 would assert nothing. */
+  for (const role of ["developer", "system_analysis", "project_coordinator", "project_manager", "admin"]) {
     const { rows } = await c.query<{ id: string }>(
       `insert into auth.users (id,instance_id,aud,role,email,encrypted_password,
                                email_confirmed_at,created_at,updated_at)
@@ -215,27 +220,27 @@ try {
 
   const victim = await mkClient();
   check("0063: a junior cannot delete a client",
-    (await tryAs("junior", `delete from clients where id=$1`, [victim])).n === 0,
+    (await tryAs("developer", `delete from clients where id=$1`, [victim])).n === 0,
     "clearance 10 < 40 — this deleted a client and its projects before 0063");
   check("0063: a senior cannot delete a client",
-    (await tryAs("senior", `delete from clients where id=$1`, [victim])).n === 0, "clearance 20 < 40");
-  check("0063: a manager cannot delete a client",
-    (await tryAs("manager", `delete from clients where id=$1`, [victim])).n === 0,
+    (await tryAs("system_analysis", `delete from clients where id=$1`, [victim])).n === 0, "clearance 20 < 40");
+  check("0063: a project coordinator cannot delete a client",
+    (await tryAs("project_coordinator", `delete from clients where id=$1`, [victim])).n === 0,
     "clearance 30 < 40 — may create one, may not destroy one");
   check("0063: a senior cannot rename a client",
-    (await tryAs("senior", `update clients set name='renamed' where id=$1`, [victim])).n === 0,
+    (await tryAs("system_analysis", `update clients set name='renamed' where id=$1`, [victim])).n === 0,
     "clearance 20 < 30");
   check("0063: a senior cannot create a client",
-    !(await tryAs("senior", `insert into clients (org_id,slug,name) values ($1,'s','S')`, [cOrg])).ok,
+    !(await tryAs("system_analysis", `insert into clients (org_id,slug,name) values ($1,'s','S')`, [cOrg])).ok,
     "the same bar `insert on projects` sets");
   check("0063 CANARY: a manager CAN create a client",
-    (await tryAs("manager", `insert into clients (org_id,slug,name) values ($1,'m','M')`, [cOrg])).ok,
+    (await tryAs("project_manager", `insert into clients (org_id,slug,name) values ($1,'m','M')`, [cOrg])).ok,
     "or every refusal above is a blanket deny");
   check("0063 CANARY: an admin CAN delete a client",
     (await tryAs("admin", `delete from clients where id=$1`, [victim])).n === 1,
     "the ladder still permits the legitimate act");
 
-  await asRole("junior");
+  await asRole("developer");
   const { rows: vis } = await c.query<{ n: number }>(`select count(*)::int as n from clients where org_id=$1`, [cOrg]);
   await c.query("set local role postgres");
   check("0063: a junior can still SELECT clients", vis[0].n > 0,

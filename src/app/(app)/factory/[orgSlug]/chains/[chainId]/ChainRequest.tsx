@@ -49,7 +49,17 @@ export function ChainRequest({ text }: { text: string }) {
       <h1
         ref={ref}
         className={
-          "text-xl font-bold leading-snug whitespace-pre-wrap" +
+          /*
+            A MEASURE, kept when the page went full width on 2026-09-14.
+
+            Everything else on this page benefits from a wide window; a
+            paragraph does not. Unclamped, the request set itself 200-odd
+            characters to the line on a wide monitor, which is roughly three
+            times the length an eye tracks back from reliably. The cap is on the
+            TEXT, not on the page, so the stage bar and the station tables keep
+            the full width they were widened for.
+          */
+          "text-xl font-bold leading-snug whitespace-pre-wrap max-w-[68ch]" +
           (expanded ? "" : " line-clamp-3")
         }
       >

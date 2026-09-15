@@ -288,7 +288,7 @@ export async function DocumentsTab({
           <div className="flex gap-4 sm:gap-6 flex-wrap mt-3 text-sm">
             <Stat label={t("project.stat.docsSearchable")} value={`${coverage.docs_embedded} / ${coverage.docs_total}`} />
             <Stat label={t("project.stat.commercialSearchable")} value={`${coverage.critical_embedded} / ${coverage.critical_total}`} />
-            <Stat label={t("project.stat.chunksIndexed")} value={[...chunkCount.values()].reduce((a, b) => a + b, 0).toLocaleString("en-GB")} />
+            <Stat label={t("project.stat.chunksIndexed")} value={totalChunks.toLocaleString("en-GB")} />
           </div>
 
           {/*
@@ -385,11 +385,11 @@ export async function DocumentsTab({
 
       {documents.length === 0 ? (
         <div className="k-card p-6">
-          <p className="font-medium text-sm mb-1">{t("project.emptyTitle")}</p>
+          <p className="font-medium text-sm mb-1 max-w-2xl">{t("project.emptyTitle")}</p>
           <p className="k-muted text-sm">{t("project.emptyBody")}</p>
         </div>
       ) : (
-        <div className="k-card overflow-x-auto">
+        <div className="k-card k-scroll-x">
           <table className="w-full text-sm min-w-[40rem]">
             <thead>
               <tr className="k-muted text-[11px] uppercase tracking-wide">

@@ -6,7 +6,7 @@ import { changeRole, setProjectAssignment } from "./actions";
 // ranks, which is precisely what 0003_roles.sql warns against — it exists so
 // "you change ONE number in role_rank() and not a single policy breaks", and a
 // second copy in a component is how that stops being true.
-import { ROLE_LADDER, CLEARANCE, roleEntry } from "@/lib/auth/clearance";
+import { ROLE_LADDER, CLEARANCE, roleLabel, type RoleOption } from "@/lib/auth/clearance";
 import { useT } from "@/lib/i18n/provider";
 
 const CHIP: Record<string, string> = {
@@ -21,10 +21,15 @@ export function MemberRow({
   member,
   projects,
   myClearance,
+  roles,
 }: {
   member: { user_id: string; email: string; role: string; rank: number; is_self: boolean; project_count: number };
   projects: Array<{ id: string; name: string }>;
   myClearance: number;
+  /* THE ORGANISATION'S OWN ROLES — 0076. Optional, falling back to the
+     built-in ladder, so a call site that has not been updated renders the nine
+     built-ins rather than an empty select. */
+  roles?: RoleOption[];
 }) {
   const t = useT();
   const [pending, start] = useTransition();
@@ -82,7 +87,11 @@ export function MemberRow({
         <td className="px-4 py-2.5">
           {locked ? (
             <span className={`k-chip ${CHIP[member.role]}`}>
-              {roleEntry(member.role) ? t(`roles.${member.role}`) : member.role}
+              {roleLabel(
+                (roles ?? ROLE_LADDER).find((r) => r.value === member.role)
+                  ?? { value: member.role, rank: 0 },
+                t,
+              )}
             </span>
           ) : (
             <select
@@ -91,9 +100,9 @@ export function MemberRow({
               disabled={pending}
               onChange={(e) => onRole(e.target.value)}
             >
-              {ROLE_LADDER.filter((r) => r.rank <= myClearance).map((r) => (
+              {(roles ?? ROLE_LADDER).filter((r) => r.rank <= myClearance).map((r) => (
                 <option key={r.value} value={r.value}>
-                  {t(r.labelKey)}
+                  {roleLabel(r, t)}
                 </option>
               ))}
             </select>
@@ -118,7 +127,18 @@ export function MemberRow({
       {msg && (
         <tr>
           <td colSpan={4} className="px-4 pb-2">
-            <span className={`k-chip ${msg.ok ? "k-chip-verify" : "k-chip-crit"}`}>{msg.text}</span>
+            {/* A sentence in a `k-chip` never wraps — `.k-chip` is nowrap — so the
+                last-owner refusal ran one line across the whole members table.
+                Same defect, same fix, as the AI table above it on /admin. */}
+            <p
+              className="text-xs px-2 py-1.5 rounded leading-relaxed"
+              role={msg.ok ? "status" : "alert"}
+              style={msg.ok
+                ? { background: "var(--verify-bg)", color: "var(--verify)" }
+                : { background: "var(--crit-bg)", color: "var(--crit)" }}
+            >
+              {msg.text}
+            </p>
           </td>
         </tr>
       )}

@@ -15,12 +15,15 @@
  * Run: npm run documents-line-checks
  */
 import {
-  ALL_LINES, ISO_PHASES, LINE_DELIVERABLE, deliverableFor, producesDocuments,
+  ALL_LINES, ISO_PHASES, LINE_DELIVERABLE, deliverableFor, producesDocuments, requiredDocumentsFor,
 } from "../src/lib/factory/line-deliverable.ts";
 import {
-  checkDocumentSet, requestedIsoPhases, phaseKey, phasePresent,
+  checkDocumentSet, phaseKey, phasePresent,
 } from "../src/lib/factory/documents-check.ts";
-import { EXECUTE_SYSTEM, EXECUTE_DOCUMENTS_SYSTEM } from "../src/lib/factory/v2-model.ts";
+import {
+  EXECUTE_SYSTEM, EXECUTE_DOCUMENTS_SYSTEM, EXECUTE_ISO_DOCUMENTS_SYSTEM, WORKFLOW_TYPES,
+} from "../src/lib/factory/v2-model.ts";
+import { planNotes, orderByPhase } from "../src/lib/factory/chain-plan.ts";
 import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
@@ -33,14 +36,22 @@ const check = (name: string, ok: boolean, detail?: string) => {
 
 console.log("\nthe deliverable map — which line hands over what\n");
 
-check("all ten lines are named; none falls through a default",
-  Object.keys(LINE_DELIVERABLE).length === 10 && ALL_LINES.length === 10);
+/* Counted against the MODEL, not against a number typed here. This read
+   `=== 10` and would have gone on reading it: the count is a fact about
+   v2-model.ts, and a copy of it in a test is one more list to drift. */
+check("every line in the model is named here; none falls through a default",
+  Object.keys(LINE_DELIVERABLE).length === WORKFLOW_TYPES.length
+  && ALL_LINES.length === WORKFLOW_TYPES.length
+  && WORKFLOW_TYPES.every((w) => (ALL_LINES as readonly string[]).includes(w.id)),
+  `${WORKFLOW_TYPES.length} line(s)`);
 check("documentation hands over DOCUMENTS", deliverableFor("documentation") === "documents");
+check("iso_documents hands over DOCUMENTS", deliverableFor("iso_documents") === "documents");
 check("feature_development still hands over a repository",
   deliverableFor("feature_development") === "repository");
 check("every OTHER line keeps today's repository behaviour, unchanged",
-  ALL_LINES.filter((l) => l !== "documentation").every((l) => deliverableFor(l) === "repository"),
-  "conservative on purpose — only the proven-broken line moved");
+  ALL_LINES.filter((l) => l !== "documentation" && l !== "iso_documents")
+    .every((l) => deliverableFor(l) === "repository"),
+  "conservative on purpose — only the two documents lines hand over documents");
 check("an UNKNOWN line is repository — the behaviour before this file existed",
   deliverableFor("not_a_line") === "repository" && deliverableFor(null) === "repository");
 
@@ -60,6 +71,66 @@ check("both prompts keep the loop contract, so the rework ceiling still applies"
   && EXECUTE_DOCUMENTS_SYSTEM.includes("THIS STATION RUNS MORE THAN ONCE"));
 check("both prompts keep the no-overclaim rule",
   /Never write that something/.test(EXECUTE_SYSTEM) && /Never write that something/.test(EXECUTE_DOCUMENTS_SYSTEM));
+
+console.log("\ntwo documents lines — documentation and iso_documents, separated 2026-09-14\n");
+
+/*
+  `documentation` produces whatever the request asks for. `iso_documents`
+  produces the nine ISO delivery documents and nothing else. Both halves are
+  pinned here, because the defect this separation removes was one line quietly
+  doing both jobs.
+*/
+check("documentation's prompt lets the REQUEST decide the set",
+  EXECUTE_DOCUMENTS_SYSTEM.includes("THE DOCUMENT SET IS THE REQUEST"));
+check("documentation's prompt carries no ISO assumption",
+  !/ISO|tenth/.test(EXECUTE_DOCUMENTS_SYSTEM),
+  "it said 'Do not add a tenth', a nine-document assumption on a line that owes no fixed set");
+check("iso_documents' prompt FIXES the set at the nine phases",
+  EXECUTE_ISO_DOCUMENTS_SYSTEM.includes("THE DOCUMENT SET IS FIXED")
+  && ISO_PHASES.every((ph) => EXECUTE_ISO_DOCUMENTS_SYSTEM.includes(ph)),
+  "every phase name, from the same list the checker reads");
+check("iso_documents' prompt does NOT let the request change which nine are owed",
+  !EXECUTE_ISO_DOCUMENTS_SYSTEM.includes("THE DOCUMENT SET IS THE REQUEST"));
+check("both documents prompts share the loop contract BYTE FOR BYTE",
+  EXECUTE_DOCUMENTS_SYSTEM.slice(EXECUTE_DOCUMENTS_SYSTEM.indexOf("THIS STATION RUNS MORE THAN ONCE"))
+  === EXECUTE_ISO_DOCUMENTS_SYSTEM.slice(EXECUTE_ISO_DOCUMENTS_SYSTEM.indexOf("THIS STATION RUNS MORE THAN ONCE")),
+  "derived, not restated — the rework ceiling depends on this half");
+check("both documents prompts forbid returning source code",
+  EXECUTE_ISO_DOCUMENTS_SYSTEM.includes("Do NOT return source code"));
+
+check("iso_documents OWES all nine, whatever the request says",
+  requiredDocumentsFor("iso_documents").length === 9);
+check("documentation owes NO fixed set — the request decides",
+  requiredDocumentsFor("documentation").length === 0,
+  "a documentation line does not owe nine documents merely for being documentation");
+check("no other line owes documents", ALL_LINES
+  .filter((l) => l !== "iso_documents").every((l) => requiredDocumentsFor(l).length === 0));
+check("an unknown line owes nothing", requiredDocumentsFor("not_a_line").length === 0 && requiredDocumentsFor(null).length === 0);
+
+const isoLine = WORKFLOW_TYPES.find((w) => w.id === "iso_documents");
+const docLine = WORKFLOW_TYPES.find((w) => w.id === "documentation");
+check("iso_documents walks documentation's stations and stops, as chosen",
+  JSON.stringify(isoLine?.uses) === JSON.stringify(docLine?.uses)
+  && JSON.stringify(isoLine?.decisions) === JSON.stringify(docLine?.decisions));
+
+console.log("\niso_documents may sit anywhere in a chain\n");
+
+check("BEFORE requirement discovery — no note",
+  planNotes(["iso_documents", "requirement_discovery", "feature_development"]).length === 0);
+check("AFTER feature development — no note",
+  planNotes(["requirement_discovery", "feature_development", "iso_documents"]).length === 0);
+check("AFTER code review — no note",
+  planNotes(["feature_development", "code_review", "iso_documents"]).length === 0);
+check("a genuine step backwards ACROSS it is still reported",
+  planNotes(["feature_development", "iso_documents", "requirement_discovery"])
+    .some((n) => n.kind === "goes-backwards" && n.from === "feature_development" && n.to === "requirement_discovery"),
+  "floating means the ladder ignores the line, not that it stops reading the lines around it");
+check("fix-the-order leaves it exactly where the person put it",
+  orderByPhase(["code_review", "iso_documents", "requirement_discovery"]).join() ===
+    "requirement_discovery,iso_documents,code_review");
+check("CANARY documentation still has a place on the ladder, and going back from it IS noted",
+  planNotes(["documentation", "requirement_discovery"]).some((n) => n.kind === "goes-backwards"),
+  "only iso_documents floats");
 
 console.log("\nthe nine phases, and matching files to them\n");
 
@@ -91,22 +162,6 @@ check("a PARTIAL word match is not a document — 'integration' alone is not 'in
 check("the same phase DOES match when both words are present",
   phasePresent("8. Software Integration and Tests", [{ path: "docs/08-software-integration-and-tests.md" }]));
 
-console.log("\nwhat the request named — read from the brief, never assumed\n");
-
-const NINE_BRIEF =
-  "Produce the nine ISO delivery documents, one per phase: 1. Project Planning, "
-  + "2. Project Start, 3. Project Execution, 4. Project Assessment, 5. Project Closure, "
-  + "6. Software Requirements Analysis, 7. Software Architectural and Detailed Design, "
-  + "8. Software Integration and Tests, 9. Product Delivery.";
-
-check("the prefill sentence yields all nine", requestedIsoPhases(NINE_BRIEF).length === 9);
-check("a brief naming NONE of them owes nothing",
-  requestedIsoPhases("Fix the login bug on staging.").length === 0,
-  "a documentation line does not owe nine documents merely for being documentation");
-check("a brief naming SOME owes only those",
-  requestedIsoPhases("I want 2. Project Start and 5. Project Closure only.").length === 2);
-check("an empty brief owes nothing", requestedIsoPhases("").length === 0 && requestedIsoPhases(null).length === 0);
-
 console.log("\nchecking the handover\n");
 
 const nineFiles = ISO_PHASES.map((p) => ({ path: `docs/${p.replace(/[^A-Za-z0-9]+/g, "-")}.md` }));
@@ -137,10 +192,24 @@ const VITE_SCAFFOLD = [
   { path: "package.json" }, { path: "vite.config.ts" }, { path: "index.html" },
   { path: "src/main.tsx" }, { path: "src/components/WorkspaceHeader.tsx" },
 ];
-const caught = checkDocumentSet(VITE_SCAFFOLD, [...ISO_PHASES]);
-check("CANARY a Vite scaffold on a documents line is CAUGHT",
+const caught = checkDocumentSet(VITE_SCAFFOLD, requiredDocumentsFor("iso_documents"));
+check("CANARY a Vite scaffold on iso_documents is CAUGHT",
   caught.some((f) => f.id === "docset-not-documents") && caught.some((f) => f.id.startsWith("docset-missing")),
   `${caught.length} findings — the scaffold AND the nine absent documents`);
+
+/*
+  THE SAME SCAFFOLD ON `documentation`, which owes no fixed set.
+
+  The code-file check sat below `if (requested.length === 0) return []`, so it
+  only ran when a set was owed. `documentation` owed one only when its brief
+  named ISO phases; with those moved away it owes none, and the check written
+  for trail 1's documentation-line scaffold would have stopped running on the
+  documentation line. It runs first now. Revert that move and this goes red.
+*/
+const onDocumentation = checkDocumentSet(VITE_SCAFFOLD, requiredDocumentsFor("documentation"));
+check("CANARY the same scaffold on DOCUMENTATION is still caught, with no set owed",
+  onDocumentation.length === 1 && onDocumentation[0].id === "docset-not-documents",
+  `${onDocumentation.length} finding(s) — the trail-1 guard, on the line it was written for`);
 
 /*
   CANARY 2 — the pre-fix prompt. Before this change every line got

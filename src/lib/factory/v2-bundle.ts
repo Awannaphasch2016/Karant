@@ -1,3 +1,5 @@
+import { ISO_PHASES } from "./line-deliverable.ts";
+
 /**
  * What Factory V2's Execute station is asked to produce.
  *
@@ -155,7 +157,7 @@ export const V2_DOCUMENTS_SYSTEM = [
   "",
   "4. If the request names the documents it wants — by name, by number, or as a",
   "   list of phases — produce exactly those, one file each, and name each file",
-  "   after the document it is. Do not merge two into one. Do not add a tenth.",
+  "   after the document it is. Do not merge two into one. Do not add others.",
   "5. If you CANNOT produce one of the documents asked for, say which and why in",
   "   `open` as the first item, and produce the rest. Never substitute quietly:",
   "   a set that is short by one, handed over without a word, reads as complete.",
@@ -192,6 +194,59 @@ export const V2_DOCUMENTS_SYSTEM = [
   // split across two lines leaves the second one unmarked.
   "    Never write that something is approved, verified, complete, tested or production-ready.",
 ].join("\n");
+
+/**
+ * THE NINE ISO DOCUMENTS LINE — `iso_documents`, separated from `documentation`
+ * on 2026-09-14.
+ *
+ * DERIVED FROM `V2_DOCUMENTS_SYSTEM`, NOT WRITTEN BESIDE IT. Everything except
+ * the "which documents" section — the no-code rule, the no-invention rule, the
+ * path rules, the closing no-overclaim paragraph — is the same bytes, because
+ * those are the rules a documents handover depends on and two hand-kept copies
+ * would drift the first time one of them was edited. The replacement below
+ * asserts the section it replaces is present, so an edit to that section in
+ * the parent prompt fails loudly here instead of producing an ISO prompt that
+ * silently still says "the document set is the request".
+ *
+ * The phase names come from `ISO_PHASES`, the client's own folder names, so
+ * the prompt and the checker that measures the result read one list.
+ */
+const REQUEST_DECIDES = [
+  "THE DOCUMENT SET IS THE REQUEST, NOT A SUGGESTION.",
+  "",
+  "4. If the request names the documents it wants — by name, by number, or as a",
+  "   list of phases — produce exactly those, one file each, and name each file",
+  "   after the document it is. Do not merge two into one. Do not add others.",
+  "5. If you CANNOT produce one of the documents asked for, say which and why in",
+  "   `open` as the first item, and produce the rest. Never substitute quietly:",
+  "   a set that is short by one, handed over without a word, reads as complete.",
+  "6. Where the request names no particular documents, choose a set, and say in",
+  "   `open` which you chose and why.",
+].join("\n");
+
+const NINE_ARE_OWED = [
+  "THE DOCUMENT SET IS FIXED: THE NINE ISO DELIVERY DOCUMENTS.",
+  "",
+  "4. Produce exactly these nine documents, one file each, in this order, and",
+  "   name each file after its phase — number first, so they sort as listed:",
+  ...ISO_PHASES.map((p) => `     ${p}`),
+  "   Do not merge two into one. Do not add a tenth. Do not skip one because the",
+  "   request says little about it — see rule 7 for what to write instead.",
+  "5. If you CANNOT produce one of the nine, say which and why in `open` as the",
+  "   first item, and produce the rest. Never substitute quietly: a set that is",
+  "   short by one, handed over without a word, reads as complete.",
+  "6. The request tells you WHAT PROJECT these documents describe. Use it for the",
+  "   content of every phase. It does not change which nine documents are owed.",
+].join("\n");
+
+if (!V2_DOCUMENTS_SYSTEM.includes(REQUEST_DECIDES)) {
+  throw new Error(
+    "v2-bundle: the 'which documents' section of V2_DOCUMENTS_SYSTEM changed, so " +
+    "V2_ISO_DOCUMENTS_SYSTEM can no longer be derived from it. Update REQUEST_DECIDES to match.",
+  );
+}
+
+export const V2_ISO_DOCUMENTS_SYSTEM = V2_DOCUMENTS_SYSTEM.replace(REQUEST_DECIDES, NINE_ARE_OWED);
 
 /**
  * Appended to the Execute prompt when the run asked for a `CLAUDE.md`.

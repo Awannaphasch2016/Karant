@@ -102,7 +102,7 @@ export function ClosingReport({
     return (
       <section className="k-card p-4 mt-6" style={{ borderLeftWidth: "4px", borderLeftColor: "var(--stale)" }}>
         <h2 className="text-sm font-semibold mb-1">{t("chains.report.heading")}</h2>
-        <p className="text-sm">{t("chains.report.neverRead")}</p>
+        <p className="text-sm max-w-2xl">{t("chains.report.neverRead")}</p>
         <p className="k-muted text-xs mt-2">{t("chains.report.neverReadWhy")}</p>
       </section>
     );
@@ -143,59 +143,61 @@ export function ClosingReport({
             </p>
           )}
 
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="k-muted text-left">
-                <th className="font-normal pb-1.5">{t("chains.report.col.obligation")}</th>
-                <th className="font-normal pb-1.5">{t("chains.report.col.lines")}</th>
-                <th className="font-normal pb-1.5">{t("chains.report.col.state")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {outcomes.map((o) => (
-                <tr key={o.ref} className="border-t align-top" style={{ borderColor: "var(--line, #e8e4dd)" }}>
-                  <td className="py-2 pr-3">
-                    <span className="k-mono k-muted">{o.ref}</span>{" "}
-                    <span className="font-medium">{o.title}</span>
-                    {/*
-                      REPRODUCED EXACTLY, AND CARRYING ITS OWN `lang`.
-
-                      CLAUDE.md: a quotation is never translated, and a rendered
-                      Thai passage keeps `lang="th"` in both interface languages
-                      so it gets Sarabun rather than a fallback that mangles tone
-                      marks. This is the string that makes the row checkable
-                      against what the person actually typed.
-                    */}
-                    <span className="block k-muted mt-0.5" lang="th">&ldquo;{o.quote}&rdquo;</span>
-                  </td>
-                  <td className="py-2 pr-3">
-                    {o.lines.length === 0 ? (
-                      /* Not a dash. A dash means "not recorded"; this is
-                         recorded, and what it records is that nothing covers
-                         it. Different facts, different rendering. */
-                      <span style={{ color: "var(--crit)" }}>{t("chains.report.noLine")}</span>
-                    ) : (
-                      <span className="k-muted">
-                        {/* labelOrRaw: `l` comes out of the stored plan, so it is a DATA
-                            value. An unlabelled one prints its raw id, never the key. */}
-                        {o.lines.map((l) => labelOrRaw(t, workflowLabelKey(l), l)).join(" · ")}
-                        {o.completed.length > 0 && o.completed.length < o.lines.length && (
-                          <span className="block">
-                            {t("chains.report.someFinished", {
-                              done: o.completed.length, total: o.lines.length,
-                            })}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-2">
-                    <span className={`k-chip ${STATE_CHIP[o.state]}`}>{t(STATE_KEY[o.state])}</span>
-                  </td>
+          <div className="k-scroll-x">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="k-muted text-left">
+                  <th className="font-normal pb-1.5">{t("chains.report.col.obligation")}</th>
+                  <th className="font-normal pb-1.5">{t("chains.report.col.lines")}</th>
+                  <th className="font-normal pb-1.5">{t("chains.report.col.state")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {outcomes.map((o) => (
+                  <tr key={o.ref} className="border-t align-top" style={{ borderColor: "var(--line, #e8e4dd)" }}>
+                    <td className="py-2 pr-3">
+                      <span className="k-mono k-muted">{o.ref}</span>{" "}
+                      <span className="font-medium">{o.title}</span>
+                      {/*
+                        REPRODUCED EXACTLY, AND CARRYING ITS OWN `lang`.
+
+                        CLAUDE.md: a quotation is never translated, and a rendered
+                        Thai passage keeps `lang="th"` in both interface languages
+                        so it gets Sarabun rather than a fallback that mangles tone
+                        marks. This is the string that makes the row checkable
+                        against what the person actually typed.
+                      */}
+                      <span className="block k-muted mt-0.5" lang="th">&ldquo;{o.quote}&rdquo;</span>
+                    </td>
+                    <td className="py-2 pr-3">
+                      {o.lines.length === 0 ? (
+                        /* Not a dash. A dash means "not recorded"; this is
+                           recorded, and what it records is that nothing covers
+                           it. Different facts, different rendering. */
+                        <span style={{ color: "var(--crit)" }}>{t("chains.report.noLine")}</span>
+                      ) : (
+                        <span className="k-muted">
+                          {/* labelOrRaw: `l` comes out of the stored plan, so it is a DATA
+                              value. An unlabelled one prints its raw id, never the key. */}
+                          {o.lines.map((l) => labelOrRaw(t, workflowLabelKey(l), l)).join(" · ")}
+                          {o.completed.length > 0 && o.completed.length < o.lines.length && (
+                            <span className="block">
+                              {t("chains.report.someFinished", {
+                                done: o.completed.length, total: o.lines.length,
+                              })}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2">
+                      <span className={`k-chip ${STATE_CHIP[o.state]}`}>{t(STATE_KEY[o.state])}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           {/*
             THE CLAIM CEILING, under the table it applies to.

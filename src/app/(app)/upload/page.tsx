@@ -39,7 +39,7 @@ export default async function UploadPage({ searchParams }: { searchParams: Promi
     .order("name");
 
   return (
-    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-5xl mx-auto w-full">
+    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <header className="mb-6">
         <div
           className="k-mono text-[11px] tracking-wider uppercase"

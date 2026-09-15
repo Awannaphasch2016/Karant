@@ -217,11 +217,28 @@ function looksLikeBackendQuestion(question: string): boolean {
 const SUPABASE_DEFAULT_ANSWER =
   "Use Supabase for the backend and database. This is Karant's default choice, made because the request did not name one.";
 
-export function NewChainForm({ projects }: { projects: Project[] }) {
+export function NewChainForm({
+  projects,
+  initialProjectId,
+}: {
+  projects: Project[];
+  initialProjectId?: string;
+}) {
   const t = useT();
   const router = useRouter();
 
-  const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
+  /*
+    RESOLVED AGAINST THE LIST, never trusted — the same line `UploadPanel` uses
+    for `/upload?project=`. An id this person cannot see is not in `projects`,
+    so it selects nothing and the fallback applies; the server re-checks anyway.
+
+    The fallback is `projects[0]`, and it is only correct when nobody named a
+    project. Arriving from a project workspace WITHOUT the parameter is what
+    silently pointed a chain at the alphabetically first project instead.
+  */
+  const [projectId, setProjectId] = useState(
+    projects.find((p) => p.id === initialProjectId)?.id ?? projects[0]?.id ?? "",
+  );
   const [prompt, setPrompt] = useState("");
   const [chainId, setChainId] = useState<string | null>(null);
   /* Learned when the chain is created — the form cannot work it out, because it
@@ -887,11 +904,15 @@ export function NewChainForm({ projects }: { projects: Project[] }) {
                         the button, and nothing here reaches the request until
                         the person does.
 
-                        Documentation only: the nine phases are a documentation
-                        deliverable set, and offering them against a line that
-                        builds software would be a suggestion nobody asked for.
+                        ON `iso_documents` ONLY, since 2026-09-14. It sat on
+                        `documentation`, which made that line produce the ISO
+                        set whenever somebody pressed this — one line doing two
+                        jobs. The nine phases have their own line now, and
+                        `documentation` is back to whatever the request asks for.
+                        Offering them anywhere else would be a suggestion nobody
+                        asked for.
                       */}
-                      {r.line === "documentation" && (
+                      {r.line === "iso_documents" && (
                         <button
                           type="button"
                           className="k-btn-ghost text-xs px-3 py-1.5 mt-1.5"

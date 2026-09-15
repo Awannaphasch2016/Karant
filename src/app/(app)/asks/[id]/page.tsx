@@ -57,7 +57,7 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
   const recommended = ask.recommended_option_id as string | null;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8">
+    <main className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <p className="text-sm k-muted mb-2">
         <Link href="/asks" className="underline">
           {t("askDetail.back")}
@@ -98,7 +98,7 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
 
       <h2 className="font-semibold mt-6 mb-2">{t("askDetail.options")}</h2>
       {options.length === 0 ? (
-        <p className="text-sm k-muted">{t("askDetail.noOptions")}</p>
+        <p className="text-sm k-muted max-w-2xl">{t("askDetail.noOptions")}</p>
       ) : (
         <ul className="space-y-3">
           {options.map((o, i) => (

@@ -592,6 +592,12 @@ npm run notify-checks  # the Slack notify projection (#46/#54), PURE + STUBBED: 
                        #   a Slack reply maps to an asks UPDATE through the one door
                        #   (stubbed ctx). No live Slack — the bot token is Anak-only.
                        #   CANARIED: a still-waiting run produces no ping
+npm run permission-checks # 21 — 0076-0080 BEHAVIOURAL: the role ladder DERIVED from a
+                       #   table, grants enumerated, acknowledgement follows the
+                       #   provider. Nordize's suite, merged up 2026-09-15
+npm run daytona-build-checks # the DAYTONA VENUE — Phase 0 passed 2026-09-13: allowlisted
+                       #   npm install 577ms; network_block_all refuses with EAI_AGAIN.
+                       #   Nordize's suite + docs/spec/DAYTONA-RUNNER.md, merged up
 npm run facts          # the justification graph, DERIVED from in-row names (gaps
                        #   verbs, eval-set sources) — never a second store. `dirty`
                        #   lists beliefs citing superseded facts (13 found on first

@@ -13,7 +13,7 @@
     "gap": "node scripts/gap.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "hotspots": "node scripts/hotspots.mjs",
     "guards": "node scripts/guards.mjs",
@@ -118,13 +118,15 @@
     "report-seed": "node --no-warnings --env-file-if-exists=.env.local scripts/s20-report-seed.mts",
     "egress-canary": "node scripts/egress-canary.mjs",
     "rework-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/s21-rework-checks.mts",
+    "permission-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/s22-permission-checks.mts",
     "inngest-canary": "node scripts/inngest-canary.mjs",
     "line-checks": "node --no-warnings scripts/line-checks.mts",
     "telegram-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/s22-telegram-checks.mts",
     "telegram:register": "node --no-warnings --env-file-if-exists=.env.local scripts/telegram-register.mjs",
     "canary-checks": "node --env-file-if-exists=.env.local scripts/canary-checks.mjs",
     "toc": "node --env-file-if-exists=.env.local scripts/toc.mjs",
-    "facts": "node scripts/facts.mjs"
+    "facts": "node scripts/facts.mjs",
+    "daytona-build-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/daytona-build-checks.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",
@@ -138,11 +140,14 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@daytonaio/sdk": "^0.211.2",
     "@tailwindcss/postcss": "^4.0.0",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "esbuild": "^0.28.1",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.25",
     "happy-dom": "^20.11.6",
     "mermaid": "^11.16.0",
     "pg": "^8.13.0",
