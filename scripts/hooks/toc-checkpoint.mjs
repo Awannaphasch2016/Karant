@@ -24,12 +24,10 @@ try {
   } catch { process.exit(0); } // toc unavailable -> silent, never break Stop
   const { items = [], sources = [] } = JSON.parse(out);
   if (items.length === 0) process.exit(0); // genuinely empty (per the sources) -> no nudge
-  const top = items.slice(0, 3).map(i => `${i.id} ${String(i.text).slice(0, 60)}`).join(" · ");
+  // ONE LINE. These render into the sponsor's phone view (caught 2026-09-15);
+  // the agent knows what the numbers mean — length here is his cost, not mine.
   const unknown = sources.filter(s => /UNKNOWN|UNREACHABLE/.test(s)).length;
-  const msg = `[toc] agent lane holds ${items.length} item(s) — stopping owes a reason, `
-    + `"I didn't remember it" is not one. Top: ${top}. `
-    + `${unknown ? `(${unknown} source UNKNOWN — the real count may be higher.) ` : ""}`
-    + `Run: npm run toc -- --for agent`;
+  const msg = `[toc] agent lane: ${items.length} open${unknown ? ` (+${unknown} src UNKNOWN)` : ""} · top ${items[0]?.id} — a stop owes a reason`;
   process.stdout.write(JSON.stringify({ systemMessage: msg }) + "\n");
 } catch { /* fall through */ }
 process.exit(0);
