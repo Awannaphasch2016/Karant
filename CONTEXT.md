@@ -1783,6 +1783,41 @@ _Avoid_: context (says nothing about WHOSE); shared knowledge (drops the
 between-exactly-whom that carries the whole meaning); thread (the carrier,
 not the epistemic scope)
 
+**Reconciliation loop**:
+The genus of every standing loop: observe actual state against desired state
+for ONE NAMED INVARIANT, and converge — level-triggered, so it compares state
+to spec continuously rather than reacting to events it might miss. A loop is
+NAMED BY THE INVARIANT IT DEFENDS, and the design rule is one loop per
+invariant, never a mega-loop: a loop defending two setpoints is how a desk
+conflates census with priority. The family, typed by invariant: HEAL ("the
+service meets its contract" — dev-supervisor, tgbot-ctl) · FIX ("the artifact
+passes its checks" — the rework loop) · ACQUIRE ("every demanded capability
+exists" — [[MAPE-K]]) · CALIBRATE ("instruments tell the truth" —
+canary-checks) · LEARN ("the rules fit the principal" — the mismatch ledger;
+[[Double-loop learning]] over the whole set, the one loop licensed to rewrite
+the others' setpoints) · DISPATCH ("right work, right closer, right order" —
+cn-09, toc). Their relation is GOVERNANCE, not nesting: Heal keeps bodies
+alive for Fix; Calibrate underwrites every oracle the others trust; Dispatch
+schedules them all.
+_Provenance_: borrowed (Kubernetes controller pattern — reconciliation loops:
+many small controllers, each continuously converging observed state to one
+declared desired state; the lineage runs back through control theory's
+setpoint). The delegation-degree taxonomies of the loop-engineering field
+(Osmani's turn/goal/time/prompt levels) are the COMPLEMENTARY axis — how much
+a human handed off — and cannot express one-loop-per-invariant; see
+docs/record/loop-engineering-alignment-2026-0916.md.
+_Where we depart_: k8s controllers defend infrastructure state; ours defend
+invariants of a WORKING RELATIONSHIP — including Learn, whose oracle is the
+principal and whose writes are the other loops' specs. And every loop's
+convergence acts land on the record, so a loop's history is auditable the way
+its state is observable.
+_Realization_: the six rows above, each with a running instance as of
+2026-09-16; the loop-table practice (every surface names its loops, their
+oracles, and now their TYPES).
+_Avoid_: feedback loop (undifferentiated — says circular, not which invariant);
+outermost/inner nesting as the primary structure (the truth is type +
+governance; nesting is one relation among several); watchdog (heal-only, and
+edge-triggered in most usage)
 **MAPE-K**:
 The autonomic capability-acquisition loop — Monitor, Analyze, Plan, Execute,
 over shared Knowledge: a missing capability is ITSELF a signal (Monitor: gaps,
