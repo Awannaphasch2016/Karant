@@ -37,7 +37,7 @@ for (const g of jsonl("docs/record/gaps.jsonl")) {
     supersedes: sup ? named : [], cites: sup ? [] : named });
 }
 for (const c of jsonl("docs/record/conclusions.jsonl")) {
-  put(c.id, { text:String(c.text??"").slice(0,120), src:"book", cites:(c.cites??[]), supersedes:[] });
+  put(c.id, { text:String(c.text??"").slice(0,120), src:"book", cites:(c.cites??[]), supersedes:[], volatile:c.volatile });
 }
 for (const c of jsonl("docs/record/precondition-failures.jsonl")) {
   const named = [...String(c.source??"").matchAll(ID)].map(m=>m[0]);
@@ -52,6 +52,12 @@ for (const [id,f] of facts) for (const c of f.cites) {
 }
 const supersededBy = new Map(); // fact -> the later row that supersedes it
 for (const [id,f] of facts) for (const s of f.supersedes) supersededBy.set(s, id);
+// Volatile fact (CONTEXT.md): expired IS superseded, mechanically — a row
+// whose volatile.until has passed is superseded by the clock itself.
+for (const [id,f] of facts) {
+  if (f.volatile?.until && Date.parse(f.volatile.until) < Date.now())
+    supersededBy.set(id, `clock(${f.volatile.until}${f.volatile.check ? ` — re-derive: ${f.volatile.check}` : ""})`);
+}
 
 const cmd = process.argv[2];
 
@@ -74,6 +80,12 @@ if (cmd === "trace") {
 if (cmd === "dirty" || cmd === undefined) {
   let n=0;
   for (const [id,f] of facts) {
+    // an EXPIRED volatile row is itself suspect, dependents or none — found by
+    // its own canary failing to bite (2026-09-15): the first version flagged
+    // only CITERS, so an expired fact nobody cited yet passed silently
+    if (supersededBy.has(id) && String(supersededBy.get(id)).startsWith("clock(")) {
+      n++; console.log(`SUSPECT ${id} [${f.src}] VOLATILE-EXPIRED — superseded by ${supersededBy.get(id)}\n        ${f.text}`);
+    }
     const bad = f.cites.filter(c => supersededBy.has(c));
     if (bad.length) { n++; console.log(`SUSPECT ${id} [${f.src}] cites superseded ${bad.map(b=>`${b} (by ${supersededBy.get(b)})`).join(", ")}\n        ${f.text}`); }
   }

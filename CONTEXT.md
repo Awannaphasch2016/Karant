@@ -1597,6 +1597,30 @@ Mini App as-is (same JSON, different carrier).
 _Avoid_: dashboard (activity-shaped; this is epistemic state); report (a
 report is ABOUT work done; the Book is what is NOW believed and what it
 stands on)
+
+**Volatile fact**:
+A fact anchored on something that changes continuously — the clock above all
+("resets at 18:00", "started 1 hour ago", "quota at 5%") — so it is perishable
+the moment it is written, and QUOTING it after its window is [[Confabulation]]
+with a citation. The discipline: never store a relative time (store the
+absolute, derive the relative at read); a volatile fact carries its CHECK —
+the command that re-derives it — so the honest form of a perishable fact is a
+query, not a value. Quote the immortal ones; RUN the perishable ones.
+_Provenance_: borrowed (the spreadsheet tradition — a volatile function like
+NOW() is recomputed on every recalculation, and every cell downstream of a
+volatile input is permanently dirty). The propagation semantics arrive
+pre-verified: volatility flows through the justification graph exactly as
+supersession does.
+_Where we depart_: no cadence taxonomy (hourly/daily classes wait for an
+instance that demands them). One bit and one field cover the observed failure
+class: `volatile: {check, until}` on a row; `facts dirty` treats EXPIRED as
+SUPERSEDED, mechanically.
+_Realization_: the 6pm-reset belief quoted for 18 hours after it expired
+(2026-09-15) and "sandbox STARTED 1 hour ago" quoted the same afternoon — the
+two founding instances. The `volatile` field convention in
+`docs/record/conclusions.jsonl` and `facts dirty`'s expired-is-superseded rule.
+_Avoid_: stale (names the outcome, not the property that predicts it); TTL
+(names the field, not the discipline — the check matters more than the expiry)
 ## Branches
 
 **Lineage**:
