@@ -53,7 +53,13 @@ const sendDesk = async (chat) => {
   if (!p) return tg("sendMessage", { chat_id: chat, text: "desk UNREACHABLE — UNKNOWN, not empty." });
   if (state.deskMsg) {
     const r = await tg("editMessageText", { chat_id: chat, message_id: state.deskMsg, text: p.text, parse_mode: "Markdown", reply_markup: p.kb });
-    if (r) return; // edited in place; nothing new in the stream
+    if (r) {
+      // RECIPIENT DESIGN (caught live 2026-09-15): an edit at the TOP is
+      // invisible at the BOTTOM where the eyes are. Ack where the thumb is.
+      await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+        text: `📌 desk refreshed — *${p.text.match(/— ([^*]+)\*/)?.[1] ?? "updated"}* · tap the pin bar to jump` });
+      return;
+    }
   }
   const m = await tg("sendMessage", { chat_id: chat, text: p.text, parse_mode: "Markdown", reply_markup: p.kb });
   if (m) { state.deskMsg = m.message_id; saveState(); await tg("pinChatMessage", { chat_id: chat, message_id: m.message_id, disable_notification: true }); }
