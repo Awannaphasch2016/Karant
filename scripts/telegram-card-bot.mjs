@@ -129,8 +129,25 @@ const handleThin = async (chat, seat, raw) => {
 
 const handleText = async (chat, raw) => {
   const t = raw.trim().toLowerCase();
-  if (t === "as top" || t.startsWith("as ")) {
-    const target = t.split(/\s+/)[1];
+  if (t === "🐞") {
+    await tg("sendMessage", { chat_id: chat, text: "🐞 depth mode — the hidden kit. ↩ to surface.", reply_markup: DEBUG_BAR() });
+    return;
+  }
+  if (t === "↩ normal") {
+    delete state.viewAs; saveState();
+    await tg("sendMessage", { chat_id: chat, text: "↩ surfaced.", reply_markup: BOTTOM });
+    return;
+  }
+  if (t.startsWith("🧪 as ")) { raw = t.slice(2).trim(); }
+  if (t.startsWith("⏸ bp ")) {
+    const seatName = t.split(/\s+/)[2].replace(":","");
+    state.bp ??= {}; state.bp[seatName] = !state.bp[seatName]; saveState();
+    await tg("sendMessage", { chat_id: chat, text: `⏸ breakpoint [${seatName}]: ${state.bp[seatName] ? "ON — outbound holds for ▶" : "off — tap only"}`, reply_markup: DEBUG_BAR() });
+    return;
+  }
+  const t2 = raw.trim().toLowerCase();
+  if (t2 === "as top" || (t2.startsWith("as ") && t2.length < 12)) {
+    const target = t2.split(/\s+/)[1];
     state.viewAs = target; saveState();
     await tg("sendMessage", { chat_id: chat, text: `🧪 SEAT-VIEW: ${target} — you now see exactly what ${target} sees; your actions are recorded as YOURS (sim-tagged), never as theirs. "exit" to return.`,
       reply_markup: { keyboard: [[{text:`🧪 viewing as ${target.toUpperCase()} — tap to exit`}],[{text:"desk"},{text:"/start"}]], resize_keyboard: true, is_persistent: true } });
@@ -194,7 +211,17 @@ await tg("setMyCommands", { commands: [
   { command: "note",   description: "next message goes to the record" },
 ]});
 // C · persistent bottom bar
-const BOTTOM = { keyboard: [[{text:"📋 Desk"},{text:"📖 Book"}],[{text:"🔔 Status"},{text:"✍️ Note"}]], resize_keyboard: true, is_persistent: true };
+const BOTTOM = { keyboard: [[{text:"📋 Desk"},{text:"📖 Book"}],[{text:"🔔 Status"},{text:"✍️ Note"},{text:"🐞"}]], resize_keyboard: true, is_persistent: true };
+// 🐞 depth mode: the debug kit, hidden until tapped, principal-only. One tap
+// in, one tap out — "not to fucking click on that" for anyone else, and no
+// typing for Anak. Rows derive from whoever is enrolled.
+const DEBUG_BAR = () => {
+  const rows = [];
+  for (const [,v] of Object.entries(state.seats ?? {}))
+    rows.push([{text:`🧪 as ${v.seat}`},{text: state.bp?.[v.seat] ? `⏸ bp ${v.seat}: ON` : `⏸ bp ${v.seat}: off`}]);
+  rows.push([{text:"↩ normal"}]);
+  return { keyboard: rows, resize_keyboard: true, is_persistent: true };
+};
 
 console.log(`card bot up — @Karant_is_your_bot ↔ chat ${ANAK}. Long-polling.`);
 while (true) {
