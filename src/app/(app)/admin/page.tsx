@@ -15,6 +15,9 @@ import {
 } from "@/lib/ai/catalogue";
 import { HELD_TYPES, CAVEAT_TYPES } from "@/lib/ingest/file-types";
 import { getT } from "@/lib/i18n/dictionary";
+import { buildCtx } from "@/lib/api/ctx";
+import { permissionMatrix } from "@/lib/admin/permissions";
+import { PermissionTable } from "./PermissionTable";
 
 export const dynamic = "force-dynamic";
 
@@ -31,20 +34,6 @@ const AUDIT_ENTRIES_SHOWN = 12;
 /** Characters of a user id to show when their email is not resolvable. */
 const ID_PREFIX_LEN = 8;
 
-const MATRIX: Array<[string, boolean, boolean, boolean, boolean]> = [
-  // capability key,          junior senior manager admin
-  ["admin.matrix.read", true, true, true, true],
-  ["admin.matrix.upload", true, true, true, true],
-  ["admin.matrix.draftAdr", true, true, true, true],
-  ["admin.matrix.acceptAdr", false, true, true, true],
-  ["admin.matrix.answerAsks", false, true, true, true],
-  ["admin.matrix.seeAllProjects", false, false, true, true],
-  ["admin.matrix.seeContracts", false, false, true, true],
-  ["admin.matrix.answerHighRisk", false, false, true, true],
-  ["admin.matrix.seeSpend", false, false, true, true],
-  ["admin.matrix.deleteDocs", false, false, true, true],
-  ["admin.matrix.managePeople", false, false, false, true],
-];
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -82,6 +71,14 @@ export default async function AdminPage() {
       supabase.rpc("ai_settings_for_org", { p_org_id: me.org_id }),
       providerEnvStatus(),
     ]);
+
+  /*
+    THE PERMISSION TABLE, read through the one-door module so this page and the
+    bearer route at /api/v1/admin/permissions cannot disagree about what the
+    matrix is. A read failure is not fatal: the rest of the dashboard is fine,
+    and the section renders its own refusal.
+  */
+  const permissions = await permissionMatrix(await buildCtx({ kind: "cookie" }), me.org_id as string);
 
   const emailFor = new Map((members ?? []).map((m: any) => [m.user_id, m.email]));
   const nameFor = new Map((projects ?? []).map((p: any) => [p.id, p.name]));
@@ -148,7 +145,7 @@ export default async function AdminPage() {
   const missingEnv = aiComponents.filter((c) => !c.providerConfigured);
 
   return (
-    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-5xl mx-auto w-full">
+    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <header className="mb-2">
         <div className="k-mono text-[11px] tracking-wider uppercase" style={{ color: "var(--verify)" }}>
           {me.org_name}
@@ -169,7 +166,7 @@ export default async function AdminPage() {
             <h2 className="text-sm font-bold mb-1">
               {t("admin.members.heading", { count: members?.length ?? 0 })}
             </h2>
-            <p className="k-muted text-sm">{t("admin.members.lede")}</p>
+            <p className="k-muted text-sm max-w-2xl">{t("admin.members.lede")}</p>
           </div>
           <Link href="/admin/members" className="k-btn px-4 py-2 text-sm">
             {t("admin.members.manage")}
@@ -178,43 +175,45 @@ export default async function AdminPage() {
       </section>
 
       {/* ---------------------------------------------------------------- */}
+      {/*
+        THE PERMISSION TABLE — 0076, issue #156.
+
+        What stood here was "What each role can do": a hardcoded `MATRIX`
+        constant drawn as filled and hollow circles against junior, senior,
+        manager and admin. It was a PICTURE of 0003's ladder — true on the day
+        somebody typed it, with nothing keeping it true and nothing an admin
+        could change.
+
+        Every cell is now a row in `role_permissions`, and a role's clearance is
+        DERIVED from its column. Ticking a box changes what RLS enforces.
+      */}
       <section className="mb-10 mt-10">
-        <h2 className="text-sm font-bold mb-3">{t("admin.roles.heading")}</h2>
-        <div className="k-card overflow-x-auto">
-          <table className="w-full text-sm min-w-[560px]">
-            <thead>
-              <tr className="k-muted text-[11px] uppercase tracking-wide">
-                <th className="text-left font-medium px-4 py-2.5">{t("admin.roles.capability")}</th>
-                <th className="font-medium px-3 py-2.5 w-20">{t("roles.junior")}</th>
-                <th className="font-medium px-3 py-2.5 w-20">{t("roles.senior")}</th>
-                <th className="font-medium px-3 py-2.5 w-20">{t("roles.manager")}</th>
-                <th className="font-medium px-3 py-2.5 w-20">{t("roles.admin")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {MATRIX.map(([labelKey, j, s, mg, ad]) => (
-                <tr key={labelKey} style={{ borderTop: "1px solid var(--line)" }}>
-                  <td className="px-4 py-2">{t(labelKey)}</td>
-                  {[j, s, mg, ad].map((v, i) => (
-                    <td key={i} className="text-center px-3 py-2">
-                      <span
-                        aria-label={v ? t("admin.roles.allowed") : t("admin.roles.notAllowed")}
-                        style={{ color: v ? "var(--verify)" : "var(--muted)" }}
-                      >
-                        {v ? "●" : "○"}
-                      </span>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="k-muted text-xs mt-2">
-          <b>{t("admin.roles.noteStrong")}</b> {t("admin.roles.noteRest")}
-          <code className="k-mono"> doc_type</code>
-          {t("admin.roles.noteTail")}
-        </p>
+        <h2 className="text-sm font-bold mb-1">{t("perm.heading")}</h2>
+        <p className="k-muted text-sm max-w-2xl mb-3 leading-relaxed">{t("perm.lede")}</p>
+
+        {permissions.ok ? (
+          <>
+            <PermissionTable
+              orgId={me.org_id as string}
+              matrix={permissions.matrix}
+              /* The capability gates itself. A person who may open this page
+                 through `can_manage_people` may still not be allowed to change
+                 the rules — those are two capabilities, and 0003 argued at
+                 length that they must be able to disagree. */
+              canEdit={Boolean(me.can_manage_people)}
+            />
+            <p className="k-muted text-xs mt-3 max-w-2xl leading-relaxed">{t("perm.rankNote")}</p>
+            {/*
+              SAID WHERE IT MATTERS, not in a release note. Some capabilities
+              here are honoured by the interface and not yet by a policy —
+              0076's header lists which and why. A table that let a reader
+              assume otherwise would be the "station that verifies nothing".
+            */}
+            <p className="k-muted text-xs mt-2 max-w-2xl leading-relaxed">{t("perm.notEnforcedNote")}</p>
+          </>
+        ) : (
+          <p className="k-card p-4 text-sm" style={{ color: "var(--crit)" }}>{permissions.message}</p>
+        )}
       </section>
 
       {/* ---------------------------------------------------------------- */}
@@ -244,14 +243,25 @@ export default async function AdminPage() {
           </div>
         )}
 
-        <div className="k-card overflow-x-auto">
-          <table className="w-full text-sm min-w-[720px]">
+        {/*
+          PROPORTIONS, NOT A FIXED PICKER WIDTH.
+
+          This was `w-72` on the model column and auto on the rest. The page went
+          full width on 2026-09-14, and an auto table on a wide screen spread the
+          slack across whichever columns had the most text — so the model picker
+          stayed 288px while "what this step is" and "provider" drifted apart with
+          nothing between them. `table-fixed` with shares keeps the four in the
+          same relation at any width, and `min-w` keeps them legible on a phone,
+          where `k-scroll-x` takes over and says so with its edge shadow.
+        */}
+        <div className="k-card k-scroll-x">
+          <table className="w-full text-sm table-fixed min-w-[760px]">
             <thead>
               <tr className="k-muted text-[11px] uppercase tracking-wide">
-                <th className="text-left font-medium px-4 py-2.5">{t("admin.ai.colComponent")}</th>
-                <th className="text-left font-medium px-4 py-2.5 w-72">{t("admin.ai.colVendor")}</th>
-                <th className="text-left font-medium px-4 py-2.5">{t("admin.ai.colProcessor")}</th>
-                <th className="text-left font-medium px-4 py-2.5">{t("admin.ai.colCost")}</th>
+                <th className="text-left font-medium px-4 py-2.5 w-[40%]">{t("admin.ai.colComponent")}</th>
+                <th className="text-left font-medium px-4 py-2.5 w-[30%]">{t("admin.ai.colVendor")}</th>
+                <th className="text-left font-medium px-4 py-2.5 w-[20%]">{t("admin.ai.colProcessor")}</th>
+                <th className="text-left font-medium px-4 py-2.5 w-[10%]">{t("admin.ai.colCost")}</th>
               </tr>
             </thead>
             <tbody>
@@ -284,7 +294,7 @@ export default async function AdminPage() {
         {HELD_TYPES.length > 0 && (
           <>
             <h3 className="text-sm font-bold mt-6 mb-2">{t("admin.held.heading")}</h3>
-            <div className="k-card overflow-x-auto">
+            <div className="k-card k-scroll-x">
               <table className="w-full text-sm min-w-[560px]">
                 <thead>
                   <tr className="k-muted text-[11px] uppercase tracking-wide">
@@ -327,7 +337,7 @@ export default async function AdminPage() {
           result?", which is the question that outlives the hold.
         */}
         <h3 className="text-sm font-bold mt-6 mb-2">{t("admin.paid.heading")}</h3>
-        <div className="k-card overflow-x-auto">
+        <div className="k-card k-scroll-x">
           <table className="w-full text-sm min-w-[560px]">
             <thead>
               <tr className="k-muted text-[11px] uppercase tracking-wide">
@@ -397,7 +407,7 @@ export default async function AdminPage() {
         <h2 className="text-sm font-bold mb-3">{t("admin.history.heading")}</h2>
         <div className="k-card p-4">
           {!audit?.length ? (
-            <p className="k-muted text-sm">{t("admin.history.none")}</p>
+            <p className="k-muted text-sm max-w-2xl">{t("admin.history.none")}</p>
           ) : (
             <ul className="space-y-2 text-sm">
               {audit.map((a: any) => (

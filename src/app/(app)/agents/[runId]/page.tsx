@@ -5,6 +5,7 @@ import { getT } from "@/lib/i18n/dictionary";
 import { downloadUrl } from "@/lib/factory/engine";
 import { StopButton } from "../StopButton";
 import { STATION_LABEL_KEYS } from "@/lib/factory/config";
+import { runHref } from "@/lib/runs/href";
 
 export const dynamic = "force-dynamic";
 
@@ -65,10 +66,36 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
 
   const spent = Number(run.spend_usd ?? 0);
   const budget = Number(run.budget_usd ?? 0);
+
+  /*
+    WHERE "RESUME" GOES, AND WHEN THERE IS NOWHERE TO GO.
+
+    This built the URL inline and sent every non-chained run to
+    `/factory/<slug>/v2/<id>` — a page that `notFound()`s anything whose
+    `engine` is not `v2` (0069). `runs.engine` still DEFAULTS to `'factory'`, so
+    that was a live 404 offered as a button, on a run somebody opened precisely
+    because it was stuck. The no-slug fallback went to `/factory-v2/<id>`, which
+    404s on a missing slug for the same reason.
+
+    `runHref` is the one rule for a run's address, and it answers `/agents/<id>`
+    — THIS page — when there is no station view to open. A button that navigates
+    to the screen you are already on is a lie of a different kind, so it is not
+    rendered at all in that case: the run is live, and the truthful statement is
+    that this product has no walker for it.
+  */
+  const resumeHref = runHref({
+    id: run.id as string,
+    chain_id: run.chain_id as string | null,
+    engine: run.engine as string | null,
+    orgs: run.orgs as { slug: string } | null,
+  });
+  const canResume =
+    ["queued", "running", "blocked_ask"].includes(run.status as string) &&
+    resumeHref !== `/agents/${runId}`;
   const project = run.projects as unknown as { name: string; clients: { name: string } | null } | null;
 
   return (
-    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-4xl mx-auto w-full">
+    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <p className="text-sm mb-4">
         <Link href="/agents" className="underline">{t("agents.backToList")}</Link>
       </p>
@@ -95,15 +122,8 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
             {/* The canonical address rather than the redirecting one. Every other
                 list on this product now hands out the real URL; a detail page that
                 still emits the legacy shape is the one people copy. */}
-            {["queued", "running", "blocked_ask"].includes(run.status as string) && (
-              <Link
-                href={(run.orgs as { slug?: string } | null)?.slug
-                  ? (run.chain_id
-                      ? `/factory/${(run.orgs as { slug: string }).slug}/chains/${run.chain_id}/${runId}`
-                      : `/factory/${(run.orgs as { slug: string }).slug}/v2/${runId}`)
-                  : `/factory-v2/${runId}`}
-                className="k-btn text-xs px-3 py-1.5"
-              >
+            {canResume && (
+              <Link href={resumeHref} className="k-btn text-xs px-3 py-1.5">
                 {t("factoryV2.resumeRun")}
               </Link>
             )}
@@ -150,9 +170,9 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
       <section className="mb-6">
         <h2 className="text-sm font-bold mb-2">{t("agents.detail.artifacts")}</h2>
         {!artifacts?.length ? (
-          <p className="k-card p-4 text-sm k-muted">{t("agents.detail.noArtifacts")}</p>
+          <p className="k-card p-4 text-sm k-muted max-w-2xl">{t("agents.detail.noArtifacts")}</p>
         ) : (
-          <div className="k-card overflow-x-auto">
+          <div className="k-card k-scroll-x">
             <table className="w-full text-sm min-w-[30rem]">
               <tbody>
                 {artifacts.map((a) => (
@@ -183,7 +203,7 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
       <section>
         <h2 className="text-sm font-bold mb-2">{t("agents.detail.events")}</h2>
         {!events?.length ? (
-          <p className="k-card p-4 text-sm k-muted">{t("agents.detail.noEvents")}</p>
+          <p className="k-card p-4 text-sm k-muted max-w-2xl">{t("agents.detail.noEvents")}</p>
         ) : (
           <ol className="space-y-1.5">
             {events.map((e) => {

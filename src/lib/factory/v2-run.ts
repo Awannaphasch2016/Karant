@@ -45,6 +45,7 @@ import {
   STATION_BRIEF,
   STATION_SYSTEM,
   EXECUTE_DOCUMENTS_SYSTEM,
+  EXECUTE_ISO_DOCUMENTS_SYSTEM,
   EXECUTE_SYSTEM,
   V2_SOURCE,
   DELIVERABLE_STAGE,
@@ -66,9 +67,13 @@ import {
   type Finding,
   type Coverage,
 } from "@/lib/factory/buildability";
-import { V2_BUNDLE_SYSTEM, CLAUDE_MD_INSTRUCTION } from "@/lib/factory/v2-bundle";
-import { producesDocuments } from "@/lib/factory/line-deliverable";
-import { checkDocumentSet, requestedIsoPhases } from "@/lib/factory/documents-check";
+/* V2_BUNDLE_SYSTEM is deliberately NOT imported here any more: the line picks
+   its own Execute prompt through line-deliverable.ts (#87 F9), and the shared
+   constant opening "produces a REPOSITORY" is what shipped a Vite scaffold
+   down the documentation line. The dead import outlived the fix. */
+import { CLAUDE_MD_INSTRUCTION } from "@/lib/factory/v2-bundle";
+import { producesDocuments, requiredDocumentsFor } from "@/lib/factory/line-deliverable";
+import { checkDocumentSet } from "@/lib/factory/documents-check";
 import { TESTS_SYSTEM, attachTests } from "@/lib/factory/requirements";
 import {
   V2_REQUIREMENTS_SYSTEM,
@@ -434,7 +439,12 @@ export async function recordDecision(
  * distinct from `gate.opened`, so a reader counting approvals cannot
  * accidentally count a rejection among them.
  */
-export type SendBackResult = { ok: true } | { ok: false; message: string };
+/** `rewoundTo` is the station the run was moved back to — normally the line's
+ *  Execute. The caller needs it: a surface that moved a run and says nothing is
+ *  the silence this whole change exists to end. */
+export type SendBackResult =
+  | { ok: true; rewoundTo: number }
+  | { ok: false; message: string };
 
 export async function sendBack(
   ctx: V2Ctx,
@@ -449,7 +459,7 @@ export async function sendBack(
 
   const { data: run, error: runError } = await supabase
     .from("runs")
-    .select("org_id, client_id, open_items, orgs(rework_laps)")
+    .select("org_id, client_id, workflow_row, open_items, orgs(rework_laps)")
     .eq("id", runId)
     .maybeSingle();
   if (runError || !run) {
@@ -507,20 +517,81 @@ export async function sendBack(
     return { ok: false, message: t("factoryV2.error.advanceRefused") };
   }
 
+  /*
+    AND THE RUN ACTUALLY GOES BACK — implemented 2026-09-13.
+
+    The button has always said "Send it back TO EXECUTE" and the run never
+    moved. It appended an open item and left `current_function` where it was,
+    so a person pressed it, watched nothing happen, and had to work out for
+    themselves that they were meant to walk the run forward again by hand. The
+    open item was the whole mechanism and it was invisible until this page
+    learned to render it an hour ago.
+
+    So the pointer now moves to the line's EXECUTE station, which is what the
+    label promised. The next advance re-runs Execute with the open item in
+    hand — "the next Execute pass has something it did not have before".
+
+    EXECUTE, NOT `station - 1`. A line walks its own `uses` and skips the rest;
+    decrementing would park the run on a station the line never visits. A line
+    with no Execute at all cannot send back to one, and falls back to the
+    previous station it DOES walk rather than refusing — `project_coordination`
+    and `requirement_discovery` are real lines with no Execute.
+  */
+  const uses = WORKFLOW_TYPES.find((w) => w.id === run.workflow_row)?.uses ?? [];
+  const execute = functionNumber("execute");
+  const at = uses.indexOf(station);
+  /*
+    THE STATION BEFORE EXECUTE, NOT EXECUTE — off by one in the first version
+    of this, 2026-09-13, and caught by a question before anybody ran it.
+
+    `current_function` is the LAST STATION THAT RAN, and `nextStep` picks
+    `stations.find(s => s > done)`. Setting it to Execute therefore says
+    "Execute has already run" and the next stop becomes VERIFY — the exact
+    opposite of sending work back. The run has to land one station EARLIER so
+    the walk's next step IS Execute.
+
+    `chain-walk.ts` states the semantics plainly and this read past it: "`done`
+    is `runs.current_function` — the LAST station that ran, or 0 for a run that
+    has not started."
+  */
+  const executeAt = uses.indexOf(execute);
+  const target = executeAt >= 0
+    ? (executeAt > 0 ? uses[executeAt - 1] : 0)
+    : (at > 0 ? uses[at - 1] : (at === 0 ? 0 : null));
+  if (target === null) {
+    /* The station is not in this line. Refused rather than guessed: writing a
+       `current_function` the line never walks strands the run somewhere the
+       walk cannot resume from. */
+    return { ok: false, message: t("factoryV2.error.badStation") };
+  }
+
+  const { data: moved, error: moveError } = await supabase
+    .from("runs")
+    .update({ current_function: target })
+    .eq("id", runId)
+    .select("id");
+  if (moveError) {
+    return { ok: false, message: t("factoryV2.error.sendBackFailed", { error: moveError.message }) };
+  }
+  /* PostgREST reports an RLS refusal as a success affecting zero rows. */
+  if (!moved?.length) {
+    return { ok: false, message: t("factoryV2.error.advanceRefused") };
+  }
+
   const { error: eventError } = await supabase.from("run_events").insert({
     org_id: run.org_id,
     client_id: run.client_id,
     run_id: runId,
     type: "gate.reopened",
     function_id: station,
-    payload: { source: V2_SOURCE, reason: text.slice(0, 2000) },
+    payload: { source: V2_SOURCE, reason: text.slice(0, 2000), rewoundTo: target },
   });
   if (eventError) {
     return { ok: false, message: t("factoryV2.error.sendBackFailed", { error: eventError.message }) };
   }
 
   ctx.revalidate("/agents");
-  return { ok: true };
+  return { ok: true, rewoundTo: target };
 }
 
 /**
@@ -555,13 +626,52 @@ export async function sendBack(
  * and sending the run backwards. Anybody counting approvals must not find this
  * among them.
  */
-export type CorrectResult = { ok: true } | { ok: false; message: string };
+/**
+ * `rewoundTo` is the station the run was moved back to, or null when the edit
+ * only replaced the text. The CALLER needs it: a surface that rewound a run
+ * and says nothing has told the reader their edit was free when it was not.
+ */
+export type CorrectResult =
+  | { ok: true; rewoundTo: number | null }
+  | { ok: false; message: string };
 
 export async function correctStation(
   ctx: V2Ctx,
   runId: string,
   station: number,
   text: string,
+  /*
+    WHETHER THE EDIT REBUILDS WHAT CAME AFTER IT — decided 2026-09-13.
+
+    This function's header has always described a rewind, and the code never
+    did one. The consequence was worse than a missing feature: `runStation`
+    reads only THE LAST TWO stations' notes as prior context, so correcting
+    Perceive on a run that had reached Verify stored the text, replaced the
+    artifact row, and **nothing downstream ever read it**. The header's whole
+    rationale — "Decide, Plan and Execute are re-derived from what they
+    actually meant" — did not happen.
+
+    Made a CHOICE rather than the default, because the two are priced
+    differently and a person should be told which they are buying:
+
+      false (default)  the text is replaced for the record and for any LATER
+                       station that reads it. FREE, and unchanged from every
+                       caller that existed before this parameter — which is why
+                       it defaults this way rather than to the documented
+                       behaviour.
+      true             the run rewinds to the station before this one, walks
+                       forward through the corrected station without calling a
+                       model (a station with output does not re-run), and
+                       REBUILDS everything after it. Costs model calls, so it
+                       is bounded by the same `orgs.rework_laps` ceiling that
+                       bounds `sendBack`.
+
+    THE FREE PATH STAYS FREE. `v2-loop` excludes `corrected: true` from the lap
+    count "so a person rewriting a station must never forfeit a paid lap", and
+    that rule is preserved exactly — only the rebuilding path is counted,
+    because only it spends.
+  */
+  rebuild = false,
 ): Promise<CorrectResult> {
   const { t, supabase } = ctx;
 
@@ -570,7 +680,7 @@ export async function correctStation(
 
   const { data: run, error: runError } = await supabase
     .from("runs")
-    .select("org_id, client_id")
+    .select("org_id, client_id, workflow_row, orgs(rework_laps)")
     .eq("id", runId)
     .maybeSingle();
   if (runError || !run) {
@@ -613,20 +723,88 @@ export async function correctStation(
     };
   }
 
+  /*
+    THE REWIND, when it was asked for.
+
+    Written AFTER the note is stored, so a failure here leaves the correction
+    saved rather than losing a person's words to a bookkeeping error.
+  */
+  let rewoundTo: number | null = null;
+  if (rebuild) {
+    /* Bounded by the SAME ceiling as `sendBack`, because it spends the same
+       way: stations after the correction are re-run. Counted from
+       `run_events`, read from the ROW'S OWN org — CHAINS.md §6.4. */
+    const { data: reopenRows, error: reopenError } = await supabase
+      .from("run_events")
+      .select("type, payload")
+      .eq("run_id", runId)
+      .eq("type", "gate.reopened");
+    if (reopenError) {
+      return { ok: false, message: t("factoryV2.error.correctFailed", { error: reopenError.message }) };
+    }
+    const laps = canReworkAgain(
+      reopenRows ?? [],
+      (run.orgs as { rework_laps?: number } | null)?.rework_laps ?? null,
+    );
+    if (!laps.allowed) {
+      return { ok: false, message: t("factoryV2.error.reworkSpent", { used: laps.used, ceiling: laps.ceiling }) };
+    }
+
+    /*
+      THE STATION BEFORE THIS ONE **IN THIS LINE**, not `station - 1`.
+
+      A line walks its own `uses` array and skips the rest — `code_review` is
+      [1,4,5,8,9,10,11], so the station before 8 is 5 and not 7. Decrementing
+      the number would park the run on a station the line never walks.
+
+      Correcting the FIRST station in a line rewinds to itself, which behaves
+      identically: it has output, so it does not re-run, and everything after
+      it is rebuilt just the same.
+    */
+    const uses = WORKFLOW_TYPES.find((w) => w.id === run.workflow_row)?.uses ?? [];
+    const at = uses.indexOf(station);
+    /* One EARLIER than the corrected station, for the same reason sendBack
+       lands before Execute: `current_function` is the last station that RAN,
+       so landing ON the corrected station would skip straight past it. */
+    rewoundTo = at > 0 ? uses[at - 1] : (at === 0 ? 0 : null);
+    if (rewoundTo === null) {
+      /* The station is not in this line at all. Refused rather than guessed —
+         writing a `current_function` the line never walks would strand the run
+         somewhere the walk cannot resume from. */
+      return { ok: false, message: t("factoryV2.error.badStation") };
+    }
+
+    const { data: moved, error: moveError } = await supabase
+      .from("runs")
+      .update({ current_function: rewoundTo })
+      .eq("id", runId)
+      .select("id");
+    if (moveError) {
+      return { ok: false, message: t("factoryV2.error.correctFailed", { error: moveError.message }) };
+    }
+    /* PostgREST reports an RLS refusal as a success affecting zero rows. */
+    if (!moved?.length) {
+      return { ok: false, message: t("factoryV2.error.advanceRefused") };
+    }
+  }
+
   const { error: eventError } = await supabase.from("run_events").insert({
     org_id: run.org_id,
     client_id: run.client_id,
     run_id: runId,
     type: "gate.reopened",
     function_id: station,
-    payload: { source: V2_SOURCE, corrected: true, chars: body.length },
+    /* `rebuilt` distinguishes the two in the log. `corrected: true` is what
+       `v2-loop` excludes from the lap count, and an edit-only correction must
+       keep that exemption — so the flag that COSTS is a separate one. */
+    payload: { source: V2_SOURCE, corrected: true, rebuilt: rebuild, chars: body.length },
   });
   if (eventError) {
     return { ok: false, message: t("factoryV2.error.correctFailed", { error: eventError.message }) };
   }
 
   ctx.revalidate("/agents");
-  return { ok: true };
+  return { ok: true, rewoundTo };
 }
 
 /** Close the run. `done` is one of `runs.status`'s six values from 0001. */
@@ -949,13 +1127,15 @@ export async function runStation(ctx: V2Ctx, input: {
       findings = checkBuildability(stored);
       coverage = assessCoverage(stored);
       /*
-        A DOCUMENTS LINE IS CHECKED AGAINST WHAT THE REQUEST NAMED — #87 F9.
+        A DOCUMENTS LINE IS CHECKED AGAINST WHAT ITS LINE OWES — #87 F9.
         `checkBuildability` reads code and has nothing to say about prose, so a
-        set short by one would pass it silently. The phases come from the BRIEF,
-        never from the line's name: a run owes what the person asked for.
+        set short by one would pass it silently. Since 2026-09-14 the set comes
+        from the LINE: `iso_documents` owes all nine ISO documents, and
+        `documentation` owes no fixed set — it is still checked for returning
+        code instead of documents.
       */
       if (producesDocuments(input.workflowId)) {
-        findings = [...findings, ...checkDocumentSet(stored, requestedIsoPhases(input.brief))];
+        findings = [...findings, ...checkDocumentSet(stored, requiredDocumentsFor(input.workflowId))];
       }
 
 
@@ -1026,9 +1206,14 @@ export async function runStation(ctx: V2Ctx, input: {
     has no codebase for it to describe, so asking for one would produce a file
     about nothing.
   */
+  /* `iso_documents` is a documents line with a FIXED set, so it gets the prompt
+     that names the nine and forbids a tenth; `documentation` gets the one that
+     produces whatever the request asks for. */
   const system = isExecute
     ? producesDocuments(input.workflowId)
-      ? EXECUTE_DOCUMENTS_SYSTEM
+      ? requiredDocumentsFor(input.workflowId).length > 0
+        ? EXECUTE_ISO_DOCUMENTS_SYSTEM
+        : EXECUTE_DOCUMENTS_SYSTEM
       : EXECUTE_SYSTEM + (wantsClaudeMd ? CLAUDE_MD_INSTRUCTION : "")
     : STATION_SYSTEM;
   /*
@@ -1656,13 +1841,15 @@ export async function runStation(ctx: V2Ctx, input: {
     findings = checkBuildability(bundle.files);
 
     /*
-      A DOCUMENTS LINE IS CHECKED AGAINST WHAT THE REQUEST NAMED — #87 F9.
+      A DOCUMENTS LINE IS CHECKED AGAINST WHAT ITS LINE OWES — #87 F9.
       `checkBuildability` reads code and has nothing to say about prose, so a
-      set short by one would pass it silently. The phases come from the BRIEF,
-      never from the line's name: a run owes what the person asked for.
+      set short by one would pass it silently. Since 2026-09-14 the set comes
+      from the LINE: `iso_documents` owes all nine ISO documents, and
+      `documentation` owes no fixed set — it is still checked for returning
+      code instead of documents.
     */
     if (producesDocuments(input.workflowId)) {
-      findings = [...findings, ...checkDocumentSet(bundle.files, requestedIsoPhases(input.brief))];
+      findings = [...findings, ...checkDocumentSet(bundle.files, requiredDocumentsFor(input.workflowId))];
     }
 
     coverage = assessCoverage(bundle.files);

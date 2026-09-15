@@ -16,6 +16,7 @@
  */
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { runHref } from "@/lib/runs/href";
 
 export const dynamic = "force-dynamic";
 
@@ -27,16 +28,32 @@ export default async function LegacyV2RunUrl(
 
   const { data: run } = await supabase
     .from("runs")
-    .select("id, org_id, chain_id, orgs(slug)")
+    /* `engine` is not decoration here — see below. */
+    .select("id, org_id, engine, chain_id, orgs(slug)")
     .eq("id", runId)
     .maybeSingle();
   if (!run) notFound();
 
-  const slug = (run.orgs as { slug: string } | null)?.slug;
-  if (!slug) notFound();
+  /*
+    ONE RULE FOR WHERE A RUN LIVES, and it is not re-derived here.
 
-  /* A chained run belongs to its chain's line page — an address that did not
-     exist when these URLs were being handed out. */
-  if (run.chain_id) redirect(`/factory/${slug}/chains/${run.chain_id}/${runId}`);
-  redirect(`/factory/${slug}/v2/${runId}`);
+    This redirected every non-chained run to `/factory/<slug>/v2/<runId>`
+    whatever its engine, and that page `notFound()`s anything but `engine =
+    'v2'` (0069) — so an old flat URL for a Factory run answered 404 rather than
+    the page it had always resolved to. `runs.engine` DEFAULTS to `'factory'`,
+    so this was not only about rows from before the cut.
+
+    `runHref` knows the three answers, including `/agents/<id>` for a run with
+    no station view and for a row whose org slug could not be read. The missing
+    slug is no longer a 404: bouncing to the flat page shows the run, which is
+    what this URL was always for.
+  */
+  redirect(
+    runHref({
+      id: run.id as string,
+      chain_id: run.chain_id as string | null,
+      engine: run.engine as string | null,
+      orgs: run.orgs as { slug: string } | null,
+    }),
+  );
 }

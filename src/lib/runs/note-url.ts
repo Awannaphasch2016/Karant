@@ -1,7 +1,7 @@
 import "server-only";
 import type { Ctx } from "@/lib/api/ctx";
 import { downloadUrl } from "@/lib/factory/engine";
-import { STATION_NOTE_PREFIX } from "@/lib/factory/v2-model";
+import { stationNotePrefix } from "@/lib/factory/v2-model";
 
 /**
  * A FRESH LINK TO ONE STATION'S NOTE — the ONE DOOR module (ADR-0006).
@@ -54,15 +54,22 @@ export async function stationNoteUrl(
   }
 
   /*
-    The note's filename is `<prefix><station>-…`. Matched with `like` rather
-    than reconstructed, because the suffix carries the station's id and a
+    The note's filename is `<prefix><id>.md`. Matched with `like` rather than
+    reconstructed in full, because the suffix carries the station's id and a
     reconstruction would have to know the naming rule in a second place.
+
+    THE PREFIX COMES FROM `stationNotePrefix`, and did not until 2026-09-14.
+    This built it inline as `station-${station}-`, unpadded — which matches
+    NOTHING for stations 1 to 9 and matches correctly for 10 and 11. Eight of
+    eleven stations answered "no note is stored" about a note that existed, and
+    the two that worked were enough to make the code look right. It broke the
+    download and, less visibly, the 403 re-sign that recovers an aged link.
   */
   const { data, error } = await ctx.supabase
     .from("workflow_artifacts")
     .select("filename, r2_key")
     .eq("run_id", runId)
-    .like("filename", `${STATION_NOTE_PREFIX}${station}-%`)
+    .like("filename", `${stationNotePrefix(station)}%`)
     .limit(1);
 
   if (error) return { ok: false, message: error.message };

@@ -50,7 +50,26 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang={locale} className={`${display.variable} ${mono.variable}`}>
-      <body>
+      {/*
+        `suppressHydrationWarning` ON THE BODY, AND ONLY THE BODY.
+
+        Reported 2026-09-14: a hydration mismatch naming two attributes React
+        found on the client and not in the server HTML —
+        `data-new-gr-c-s-check-loaded` and `data-gr-ext-installed`. Both are
+        Grammarly's; `gr-` is its content script, which stamps `<body>` before
+        React hydrates. Nothing in this repository writes them and nothing here
+        can stop them.
+
+        It suppresses ONE LEVEL — this element's own attributes and text, never
+        its children — so a genuine mismatch anywhere inside the app still
+        reports. That is the whole reason it goes here and not on `<html>`:
+        `lang={locale}` is a real product decision, and a wrong language on the
+        document is exactly the mismatch this must not be able to hide.
+
+        Left un-suppressed, the console carries a permanent false positive on
+        every page, which is how a real hydration error gets scrolled past.
+      */}
+      <body suppressHydrationWarning>
         {/*
           One dictionary crosses to the browser, not both. `messagesFor(locale)`
           is what the reader chose; English rides along as the per-key fallback

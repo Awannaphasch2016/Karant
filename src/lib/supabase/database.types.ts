@@ -1114,6 +1114,54 @@ export type Database = {
             referencedRelation: "orgs"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "org_members_role_fk"
+            columns: ["org_id", "role"]
+            isOneToOne: false
+            referencedRelation: "org_roles"
+            referencedColumns: ["org_id", "key"]
+          },
+        ]
+      }
+      org_roles: {
+        Row: {
+          builtin: boolean
+          created_at: string
+          key: string
+          label: string
+          min_rank: number
+          org_id: string
+          rank: number
+          sort: number
+        }
+        Insert: {
+          builtin?: boolean
+          created_at?: string
+          key: string
+          label: string
+          min_rank?: number
+          org_id: string
+          rank?: number
+          sort?: number
+        }
+        Update: {
+          builtin?: boolean
+          created_at?: string
+          key?: string
+          label?: string
+          min_rank?: number
+          org_id?: string
+          rank?: number
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_roles_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
         ]
       }
       orgs: {
@@ -1261,6 +1309,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      permission_capabilities: {
+        Row: {
+          area: string
+          key: string
+          rank_floor: number
+          sort: number
+        }
+        Insert: {
+          area: string
+          key: string
+          rank_floor?: number
+          sort: number
+        }
+        Update: {
+          area?: string
+          key?: string
+          rank_floor?: number
+          sort?: number
+        }
+        Relationships: []
       }
       platform_admins: {
         Row: {
@@ -1567,6 +1636,42 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      role_permissions: {
+        Row: {
+          capability: string
+          granted: boolean
+          org_id: string
+          role_key: string
+        }
+        Insert: {
+          capability: string
+          granted?: boolean
+          org_id: string
+          role_key: string
+        }
+        Update: {
+          capability?: string
+          granted?: boolean
+          org_id?: string
+          role_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_capability_fkey"
+            columns: ["capability"]
+            isOneToOne: false
+            referencedRelation: "permission_capabilities"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "role_permissions_org_id_role_key_fkey"
+            columns: ["org_id", "role_key"]
+            isOneToOne: false
+            referencedRelation: "org_roles"
+            referencedColumns: ["org_id", "key"]
           },
         ]
       }
@@ -2978,6 +3083,7 @@ export type Database = {
       is_runner: { Args: never; Returns: boolean }
       is_stable_idempotency_key: { Args: { k: string }; Returns: boolean }
       karant_agent_begin: { Args: { p_run_id: string }; Returns: Json }
+      karant_can: { Args: { cap: string; check_org: string }; Returns: boolean }
       karant_captioning_lease: { Args: never; Returns: string }
       karant_chain_outbox_lease: { Args: never; Returns: string }
       karant_chain_outbox_max_attempts: { Args: never; Returns: number }
@@ -2993,6 +3099,10 @@ export type Database = {
           already_open: boolean
           ask_id: string
         }[]
+      }
+      karant_recompute_role_rank: {
+        Args: { p_org: string; p_role: string }
+        Returns: undefined
       }
       karant_runner_id: { Args: never; Returns: string }
       karant_search: {
@@ -3019,6 +3129,7 @@ export type Database = {
           text: string
         }[]
       }
+      karant_seed_default_roles: { Args: { p_org: string }; Returns: undefined }
       karant_whoami: {
         Args: never
         Returns: {

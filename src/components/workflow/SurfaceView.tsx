@@ -64,7 +64,12 @@ function SurfaceBody({
     return (
       <div className="space-y-2">
         <p className="text-sm">{spec.question}</p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        {/* TWO UP BEFORE THREE. A Tailwind breakpoint reads the VIEWPORT, and
+            this component renders inside a column the workflow rail has
+            already taken 240px from — at `sm` (640px) that column is under
+            400px wide and `grid-cols-3` gave three cards too narrow for
+            their own labels. Three only once there is room for three. */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {spec.choices.map((c) => (
             <button
               key={c.id}
@@ -92,7 +97,12 @@ function SurfaceBody({
     return (
       <div className="space-y-2">
         <p className="text-sm">{spec.question}</p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        {/* TWO UP BEFORE THREE. A Tailwind breakpoint reads the VIEWPORT, and
+            this component renders inside a column the workflow rail has
+            already taken 240px from — at `sm` (640px) that column is under
+            400px wide and `grid-cols-3` gave three cards too narrow for
+            their own labels. Three only once there is room for three. */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {spec.cards.map((c) => (
             <button
               key={c.id}

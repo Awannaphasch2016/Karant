@@ -211,8 +211,15 @@ check("CANARY: corrections alone never exhaust the ceiling",
   canReworkAgain([correction, correction, correction, correction], 2).allowed === true,
   "if this ever fails, corrections are being billed as laps");
 
-console.log(`\n${passed} passed${failed ? `, \x1b[31m${failed} failed\x1b[0m` : ""}\n`);
-process.exit(failed > 0 ? 1 : 0);
+/*
+  THE SUMMARY CAME AFTER `process.exit()` AND SO NEVER RAN — found 2026-09-13.
 
-console.log("");
+  `CLAUDE.md`: every `*-checks` script ends with ONE line, `SUMMARY <name>
+  <passed>/<total>`, and "a refusal (missing env, an interlock) prints NO
+  summary line. Grep stdout for `^SUMMARY `." So this suite passed 29 checks
+  and reported, to anything reading the convention, that it had REFUSED —
+  exit 0 and silence. The two lines below were unreachable.
+*/
+console.log(`\n${passed} passed${failed ? `, \x1b[31m${failed} failed\x1b[0m` : ""}\n`);
 summary({ name: "v2-loop-checks", passed, failed });
+process.exit(failed > 0 ? 1 : 0);

@@ -167,7 +167,7 @@ export default async function FactoryV2Page({
     .map((m) => ({ id: m.id, label: m.label, isClaude: isClaudeModel(m) }));
 
   return (
-    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-5xl mx-auto w-full">
+    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <header className="mb-5">
         <div className="k-mono text-[11px] tracking-wider uppercase" style={{ color: "var(--verify)" }}>
           {(me?.org_name as string) ?? t("factoryV2.eyebrow")}

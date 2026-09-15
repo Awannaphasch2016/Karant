@@ -84,8 +84,12 @@ export async function correctStation(
   runId: string,
   station: number,
   text: string,
+  /* Defaults to the free path, so every caller that predates the choice keeps
+     the behaviour it had. See `v2-run.ts` for why that default and not the
+     documented one. */
+  rebuild = false,
 ): Promise<run.CorrectResult> {
-  return run.correctStation(await buildCtx({ kind: "cookie" }), runId, station, text);
+  return run.correctStation(await buildCtx({ kind: "cookie" }), runId, station, text, rebuild);
 }
 
 export async function finishRun(runId: string): Promise<run.StepResult> {

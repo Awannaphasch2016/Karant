@@ -335,8 +335,31 @@ check("a connection cannot be created already expired", bornDead,
    answers differently is a customer list.
    ------------------------------------------------------------------------ */
 {
-  const org = (await client.query(`select id, slug from public.orgs limit 1`)).rows[0];
-  const existing = (await client.query(`select user_id from public.org_members limit 1`)).rows[0];
+  /*
+    ONE QUERY, ORDERED, PICKING AN ORG *AND* SOMEBODY WHO CAN APPROVE IN IT.
+
+    This was two independent `limit 1` queries with no ORDER BY — one for the
+    org, one for a member — so nothing made them the same organisation. It
+    passed on heap order and stopped passing the moment 0076's role remap
+    UPDATEd rows, which rewrites tuples and moves them to the end of the heap.
+    Four checks failed with `status=not_admin`, which reads as a permission
+    regression and was a fixture picking a stranger.
+
+    0046 records the same failure in the product: "row zero was whatever
+    Postgres returned and could differ between two requests in one session".
+  */
+  const approver = (await client.query(
+    `select m.user_id, o.id as org_id, o.slug
+       from public.org_members m
+       join public.orgs o on o.id = m.org_id
+       join public.role_permissions rp
+         on rp.org_id = m.org_id and rp.role_key = m.role
+        and rp.capability = 'manage_permissions'
+      where rp.granted
+      order by o.slug, m.user_id
+      limit 1`)).rows[0];
+  const org = approver ? { id: approver.org_id, slug: approver.slug } : undefined;
+  const existing = approver ? { user_id: approver.user_id } : undefined;
 
   if (!org) {
     check("join requests", false, "no org exists to test against");
@@ -458,13 +481,13 @@ check("a connection cannot be created already expired", bornDead,
 
       if (existing) {
         const approved = await asUser(existing.user_id,
-          `select * from public.org_decide_join($1, true, 'junior')`, [req.id]);
+          `select * from public.org_decide_join($1, true, 'developer')`, [req.id]);
         check("an approver approves", approved.rows[0]?.status === "approved",
           `status=${approved.rows[0]?.status}`);
         const joined = (await client.query(
           `select role from public.org_members where user_id=$1`, [stranger])).rows[0];
         check("...and the membership exists at the role chosen",
-          joined?.role === "junior", `role=${joined?.role}`);
+          joined?.role === "developer", `role=${joined?.role}`);
         const state = (await client.query(
           `select state from public.org_join_requests where id=$1`, [req.id])).rows[0];
         check("...and the request is marked approved", state?.state === "approved", `state=${state?.state}`);

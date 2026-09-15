@@ -75,6 +75,76 @@ supabase/migrations/0061_generated_not_citable  FACTORY.md §9, closed. Karant's
                                        output, re-uploaded, was quotable as evidence.
                                        A STATEMENT trigger, so the decision does not
                                        depend on chunk 0 arriving first
+supabase/migrations/0076_permission_table THE LADDER IS NOW DERIVED. 0003's five rungs are
+                                       replaced by named roles an admin edits on /admin, and
+                                       RANK IS COMPUTED FROM THE CHECKBOXES — every capability
+                                       carries the clearance 0003 required for it, a role's rank
+                                       is the highest floor it holds, and a trigger recomputes it.
+                                       That is what lets 65 references to karant_clearance across
+                                       20 migrations keep meaning what they meant while the role
+                                       names change underneath them. ONE policy had to become a
+                                       capability question — usage_ledger — because "everything
+                                       except cost" cannot be a point on a scale. The capability
+                                       vocabulary is CLOSED (a foreign key), so an admin may add
+                                       ROLES and may move any box but may not invent a permission
+                                       nothing enforces. min_rank keeps owner above admin; without
+                                       it both derive to 40 and an admin could grant owner
+supabase/migrations/0077_permission_grants  0008 revoked the blanket table grants, so a table
+                                       created after it is UNREACHABLE until its verbs are
+                                       granted. 0076 forgot; 8 of 21 behavioural checks failed
+                                       with "permission denied", which is not an RLS refusal —
+                                       RLS was never reached
+supabase/migrations/0078_role_rank_reads_the_table  THE SECOND COPY OF THE LADDER. 0076
+                                       redefined karant_clearance() and stopped, but
+                                       role_rank(text) was still a hardcoded CASE over 0003's
+                                       five names and returned 0 for every new role. It is
+                                       called directly in twenty-odd places, and
+                                       visible_project_ids() spells "a manager sees every
+                                       project" as role_rank >= 30 — so a Project Manager saw
+                                       none. STABLE not IMMUTABLE now, and SECURITY DEFINER
+                                       because org_roles is RLS-protected
+supabase/migrations/0079_role_lists_become_lookups  AND THE THIRD AND FOURTH.
+                                       org_add_member_by_email and org_decide_join each
+                                       validated against `not in ('junior','senior',…)`, so
+                                       after 0076 nobody could be added to an organisation and
+                                       no join request could be approved — both doors into a
+                                       team, closed by a rename. Bodies taken VERBATIM from
+                                       pg_get_functiondef against the live database, not
+                                       reassembled from the migration files.
+                                       FOUR COPIES OF ONE VOCABULARY, found one failing suite
+                                       at a time. That is the lesson, not the SQL
+supabase/migrations/0080_acknowledgement_follows_the_provider  A SUB-PROCESSOR VANISHED
+                                       FROM THE BANNER WHILE STILL IN USE. 0023's
+                                       active_third_party_providers() matched acknowledgements
+                                       to settings by MODEL id, so when test-org's `answer` step
+                                       moved from one OpenRouter model to another on 2026-09-02
+                                       (no actor — written from outside the app) OpenRouter
+                                       disappeared from the disclosure while every question still
+                                       went to OpenRouter. It now matches the PROVIDER of the
+                                       selected model, because the notice is about a company, not
+                                       a model. AND a trigger on ai_settings refuses a
+                                       sub-processor nobody acknowledged: authenticated held
+                                       INSERT/UPDATE, so the function's refusal only bound writes
+                                       that went through the function. Triggers fire for every
+                                       role, postgres included. Both read a model's provider from
+                                       its id prefix; provider-checks asserts that convention
+                                       against the real catalogue, so the rule and its assumption
+                                       fail together
+supabase/migrations/0081_iso_documents_line  THE NINE ISO DOCUMENTS ARE THEIR OWN LINE.
+                                       They rode on `documentation` as a prefill button and a
+                                       checker that read phase names back out of the brief —
+                                       one line, two jobs. `documentation` is back to whatever
+                                       documents the request asks for and owes NO fixed set;
+                                       `iso_documents` owes all nine BY DEFINITION
+                                       (FIXED_DOCUMENT_SET in line-deliverable.ts). Re-issues
+                                       all three database lists together — runs_workflow_row,
+                                       karant_workflow_rows(), the decision-point CHECKs —
+                                       because widening one and not the others stores a plan the
+                                       runs table then refuses. iso_documents FLOATS off the
+                                       phase ladder in chain-plan.ts, so it may run before
+                                       requirement discovery or after code review without a
+                                       "goes backwards" note, while a real step backwards ACROSS
+                                       it is still reported
 supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen and
                                        nobody ever wrote down. It is TWENTY-NINE, as
                                        `<line>.<decision>`, and guards keeps it in
@@ -131,10 +201,23 @@ src/lib/api/ctx.ts                     THE ONE DOOR — ADR-0006. Ctx for a cook
 src/app/api/v1/                        31 bearer routes over those modules. ONE middleware
                                        exclusion (api/v1); every route fails closed itself
 src/lib/api/openapi/                   one fragment per feature, merged at /api/v1/openapi.json
-src/lib/factory/v1-run.ts · v1-attach.ts · v1-build.ts   the document line, lifted out of a
-                                       725-line server action. Same functions, now callable
+src/lib/factory/v1-attach.ts · v1-build.ts   what is LEFT of the document line, lifted
+                                       out of a 725-line server action. Same functions,
+                                       now callable. `v1-run.ts` stood here and went with
+                                       `2bfd2ac` — the same commit that deleted
+                                       /factory/[orgSlug]/runs/[runId] and left runHref
+                                       pointing at it until the 2026-09-12 path audit.
+                                       Corrected here on the same day; a list that names
+                                       a file which is not there teaches the reader to
+                                       skim the ones that are
 src/lib/answer/ask.ts · build-blueprint.ts · build-sprint-plan.ts · attachment.ts
 src/lib/admin/members.ts · ai-models.ts · src/lib/mcp/connections.ts
+src/lib/admin/permissions.ts           the permission matrix, read and written. NO clearance
+                                       check here on purpose — 0076's policies decide, and a
+                                       second copy of the rules would drift from the one that
+                                       also protects MCP, the CLI and PostgREST. The save is a
+                                       DIFF, so two admins editing different columns do not
+                                       overwrite each other
 src/lib/projects/ · src/lib/runs/stop.ts · src/lib/org/onboarding.ts
 src/lib/workflow/attention.ts          ONE definition of "waiting on you" across both
                                        machines. Derived, never stored — see FACTORY.md §12
@@ -492,7 +575,16 @@ an interlock) prints NO summary line. Grep stdout for `^SUMMARY `. Decided
 2026-08-21; the per-suite comments below are history and keep their old counts.**
 
 ```bash
-npm run build          # TypeScript strict, zero errors
+npm run build          # TypeScript strict, zero errors. `noUnusedLocals` and
+                       #   `noUnusedParameters` are ON since 2026-09-12, so dead code
+                       #   FAILS THE BUILD rather than waiting for a linter nobody ran
+npm run lint           # eslint, NARROW ON PURPOSE — react-hooks and the Next link
+                       #   rules, which tsc and guards cannot see. It said `next lint`
+                       #   from create-next-app until 2026-09-12 and eslint was never a
+                       #   dependency, so the script had NEVER RUN; that is how a dead
+                       #   usePathname() sat in SidebarNav uncaught. Named here so
+                       #   `command-list-is-real` fails if it is deleted again.
+                       #   `guards` is still this repo's real linter
 npm run family  -- [X] # the FAMILY of one branch: ancestors above, every branch below,
                        #   --window 2 --hook is what the session-start hook prints as [family]
                        #   each with fork point (~ = merge-base, later than the true split once
@@ -540,7 +632,11 @@ npm run attention-checks # 41 — attentionOf: all three waiting sources and the
                        #   negatives, both machines. CANARIED on the gate-8 rule
 npm run thread-checks  # 30 — buildThread: ordering, every turn kind, a note-less
                        #   station still appears. CANARIED by dropping the sort
-npm run documents-line-checks # 32 — a line that hands over DOCUMENTS (#87 F9), PURE.
+npm run documents-line-checks # 47 — a line that hands over DOCUMENTS (#87 F9), PURE. Since
+                       #   2026-09-14 TWO such lines: `documentation` (the request decides the
+                       #   set) and `iso_documents` (owes all nine). CANARIED: move the code-file
+                       #   check back below the empty-set return and the trail-1 scaffold stops
+                       #   being caught on the documentation line it was written for.
                        #   Trail 1's documentation line shipped a Vite scaffold with a
                        #   WorkspaceHeader.tsx, because V2_BUNDLE_SYSTEM is a CONSTANT
                        #   opening "produces a REPOSITORY" and Execute was never told its
@@ -627,6 +723,22 @@ npm run mcp-checks     # the MCP server, over stdio. Asserts the tool AND prompt
                        #   gate, that no prompt asks for one, and that the prompts
                        #   which ANSWER name the coverage gate first
 npm run http-checks    # middleware + open-redirect — needs `npm run dev`
+npm run daytona-build-checks # the DAYTONA VENUE — Phase 0 passed there on 2026-09-13
+                       #   after Cloudflare failed in five shapes (sandbox-sdk #844, plus
+                       #   `outbound` handlers never invoked at all). Pure checks run
+                       #   everywhere: a venue must REFUSE reportably — no package.json
+                       #   and no credential are both `skipped` with a reason, never
+                       #   `failed`, because a build that did not happen must not look
+                       #   like one that found nothing. The LIVE build is gated behind
+                       #   KARANT_DAYTONA_LIVE=1 in the spirit of rls-test's interlocks:
+                       #   it starts a real container and spends real money, so it is a
+                       #   decision rather than an ambient consequence of running a
+                       #   suite. Measured 2026-09-13: install + build in 2,239 ms with
+                       #   egress deny-by-default. NOTHING IN THE PRODUCT CALLS IT —
+                       #   v2-run.ts still calls buildLocally (the call site moves;
+                       #   grep for it rather than trusting a line number), and must
+                       #   until the
+                       #   0053 sub-processor gate exists. docs/spec/DAYTONA-RUNNER.md
 npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, five interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
 # ---- the rest of the suite ledger (union completed at the chain merge,
@@ -671,6 +783,18 @@ npm run chain-walk-checks       # the walk's decision, PURE — no database, no 
 npm run chain-plan-checks       # station 0's arithmetic, PURE
 npm run chain-obligation-checks # station 0's paid half — verbatim quotes or refusal
 npm run rework-checks           # 0071/0072, BEHAVIOURAL and rolled back — who may set the ceiling
+npm run permission-checks       # 0076, BEHAVIOURAL and rolled back — the PERMISSION TABLE.
+                       #   Drives the database as four people and reports what Postgres let
+                       #   each of them do; a checkbox is only real if RLS agrees. The case
+                       #   the migration exists for is the pair at the MIDDLE: Project
+                       #   Coordinator and Business Analysis sit at the SAME RANK and differ
+                       #   on the cost sheet, which a scalar ladder cannot express — that is
+                       #   why one policy asks a capability. Positive control first (s21's
+                       #   lesson: a suite of NOs proves nothing until a YES proves the
+                       #   fixture can say yes), savepoints around every attempt, and a
+                       #   CANARY that grants see_costs and watches the sheet appear —
+                       #   without it, "the coordinator sees no costs" is satisfied by a
+                       #   policy that shows nobody anything
 npm run line-checks             # the LINE channel, PURE + STUBBED: known-vector signature HMAC
                        #   (canaried by tampering one byte), event parsing, env-absent refusal
                        #   REPORTED not thrown, request shape against a stubbed fetch. Phase 1
