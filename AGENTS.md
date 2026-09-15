@@ -592,6 +592,15 @@ npm run notify-checks  # the Slack notify projection (#46/#54), PURE + STUBBED: 
                        #   a Slack reply maps to an asks UPDATE through the one door
                        #   (stubbed ctx). No live Slack — the bot token is Anak-only.
                        #   CANARIED: a still-waiting run produces no ping
+npm run toc            # the standing queue, DERIVED at read time, never stored —
+                       #   census (tracker + gaps via lane's rules + record claims)
+                       #   -> one list, filtered per claimant (--for agent|human),
+                       #   ordered: declared classification, then age. `toc claim <id>
+                       #   --by <body>` APPENDS the claim to the shared record (seq'd,
+                       #   idempotent), so grabbing an item is itself evidence and two
+                       #   bodies cannot silently take the same one. Unreadable sources
+                       #   print UNKNOWN, never zero. Round-tripped 2026-09-15: claim of
+                       #   #144 landed seq 100 and left the queue on re-read
 npm run canary-checks  # 6 — CALIBRATES scripts/canary.mjs against planted ground
                        #   truth: known positive, known negative, discrimination
                        #   (the inertness check), and 3-draw repeatability. Canaried
