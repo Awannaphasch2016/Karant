@@ -41,10 +41,11 @@ const recordAnswer = (item, choice, actor = "anak") => {
 const deskPayload = () => {
   const d = desk();
   if (!d) return null;
-  const rows = d.items.slice(0, 6).map(i => [{ text: `${i.id} · ${i.text.slice(0, 40)}`, callback_data: `open:${i.id}` }]);
-  rows.push([{ text: "🔄 refresh", callback_data: "toc" }]);
+  const SHOW = 12;
+  const rows = d.items.slice(0, SHOW).map(i => [{ text: `${i.id} · ${i.text.slice(0, 40)}`, callback_data: `open:${i.id}` }]);
+  rows.push([{ text: `⚖ deal one at a time (${d.items.length})`, callback_data: "toc" }]);
   const unknown = d.sources.filter(s => /UNKNOWN|UNREACHABLE/.test(s)).length;
-  return { text: `📌 *Your desk — ${Math.min(6,d.items.length)} of ${d.items.length}* · ${new Date().toISOString().slice(11,16)}Z\n_${unknown ? unknown+" source UNKNOWN — real count may be higher" : "no source UNKNOWN"}_`,
+  return { text: `📋 *All — showing ${Math.min(12,d.items.length)} of ${d.items.length}* (the desk deals these one at a time; this is the browse fallback) · ${new Date().toISOString().slice(11,16)}Z\n_${unknown ? unknown+" source UNKNOWN — real count may be higher" : "no source UNKNOWN"}_`,
            kb: { inline_keyboard: rows } };
 };
 // CSW typing: the ask is DERIVED from the item's state — a question form,
