@@ -17,3 +17,9 @@ is DECISIONS — "TOC is supposed to be for a human to make decisions." So:
 **Amended 2026-09-15:** a bare "give me TOC" means exactly this — the set of
 decisions whose answer UNBLOCKS agent-runnable work, as cards, highest-leverage
 first. Not a status report; already-approved work never appears on it.
+
+**Amended 2026-09-15 (evening):** the rule covers MORE than a requested TOC —
+any time the agent addresses Anak with a list of pending/open items or asks
+him things in prose ("still open on your side: X · Y · Z"), render it as
+clickable cards. A tick-list in prose makes him screenshot and dictate; the
+cards are the comfortable surface. Prose may summarize; the ASKS are cards.
