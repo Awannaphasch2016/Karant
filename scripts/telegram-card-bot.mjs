@@ -261,13 +261,34 @@ while (true) {
     if (!seat) {
       // unknown sender: capture ONCE, notify the principal, stay silent to them.
       // Enrollment is Anak's explicit act ("enroll <chatid> <seat>"), never automatic.
-      state.unknown ??= {};
+      state.unknown ??= {}; state.reg ??= {};
+      const who = u.message?.from ?? u.callback_query?.from ?? {};
       if (!state.unknown[chat]) {
-        const who = u.message?.from ?? u.callback_query?.from ?? {};
         state.unknown[chat] = { name: [who.first_name, who.last_name].filter(Boolean).join(" "), user: who.username ?? null, at: new Date().toISOString() };
         saveState();
+      }
+      const reg = state.reg[chat];
+      const cb = u.callback_query?.data ?? "";
+      if (cb) await tg("answerCallbackQuery", { callback_query_id: u.callback_query.id });
+      if (cb === "reg:start") {
+        state.reg[chat] = { stage: 1, answers: {} }; saveState();
+        await tg("sendMessage", { chat_id: chat, text: "1/2 · คุณคือใครครับ? (ชื่อ + รู้จัก Anak / องค์กรไหน)\nWho are you? (name + how you're connected)" });
+      } else if (reg?.stage === 1 && u.message?.text) {
+        reg.answers.who = u.message.text.slice(0, 300); reg.stage = 2; saveState();
+        await tg("sendMessage", { chat_id: chat, text: "2/2 · อยากให้ Karant ช่วยเรื่องอะไรครับ?\nWhat do you want Karant's help with?" });
+      } else if (reg?.stage === 2 && u.message?.text) {
+        reg.answers.want = u.message.text.slice(0, 400); reg.stage = 3; saveState();
+        recordAnswer("register", `${state.unknown[chat].name}: ${reg.answers.who} | wants: ${reg.answers.want}`, "system");
+        await tg("sendMessage", { chat_id: chat, text: "✅ ส่งคำขอแล้วครับ — Anak จะเปิดที่นั่งให้เร็วๆ นี้\nRequest sent — Anak will open your seat shortly." });
+        const slug = (state.unknown[chat].name || "guest").split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) || "guest";
         await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown",
-          text: `👤 unknown sender: *${state.unknown[chat].name || "?"}*${state.unknown[chat].user ? " @"+state.unknown[chat].user : ""} · chat \`${chat}\`\nTo seat them: \`enroll ${chat} top\`` });
+          text: `📝 *seat request* — ${state.unknown[chat].name || "?"}${state.unknown[chat].user ? " @" + state.unknown[chat].user : ""}\n*who:* ${reg.answers.who}\n*wants:* ${reg.answers.want}`,
+          reply_markup: { inline_keyboard: [[{ text: `✅ seat as "${slug}"`, callback_data: `enr:${chat}:${slug}` }, { text: "🗑 decline", callback_data: `enr:${chat}:-` }]] } });
+      } else if (!reg || reg.stage >= 3) {
+        if (!reg) await tg("sendMessage", { chat_id: chat,
+          text: "สวัสดีครับ ผม Karant — ผู้ช่วย AI ของ Anak ครับ 🙏\nHi, I'm Karant, Anak's AI. Register to get a seat:",
+          reply_markup: { inline_keyboard: [[{ text: "📝 ลงทะเบียน / Register", callback_data: "reg:start" }]] } });
+        // stage>=3: request pending — stay quiet, no nagging
       }
       continue;
     }
@@ -315,6 +336,18 @@ while (true) {
     if (u.callback_query) {
       const q = u.callback_query, data = q.data ?? "";
       await tg("answerCallbackQuery", { callback_query_id: q.id });
+      if (data.startsWith("enr:")) {
+        const [, id, slug] = data.split(":");
+        if (slug === "-") { delete state.reg?.[id]; saveState(); await tg("sendMessage", { chat_id: ANAK, text: `🗑 declined ${id}` }); }
+        else {
+          state.seats ??= {}; state.seats[id] = { seat: slug, by: "anak-tap", at: new Date().toISOString() };
+          delete state.unknown?.[id]; delete state.reg?.[id]; saveState();
+          recordAnswer(`enroll:${slug}`, `telegram chat ${id} seated as ${slug} by one-tap`, "anak");
+          await tg("sendMessage", { chat_id: ANAK, text: `✅ ${slug} seated (chat ${id})` });
+          await tg("sendMessage", { chat_id: id, text: `🎉 ที่นั่งเปิดแล้วครับ! กด /start เพื่อเริ่ม\nYour seat is open — press /start to begin.` });
+        }
+        continue;
+      }
       if (data.startsWith("bp:")) {
         const [, act, id] = data.split(":");
         const m = state.held?.[id];
