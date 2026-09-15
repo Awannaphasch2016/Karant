@@ -80,10 +80,13 @@ const sendItem = async (chat, id) => {
 // ── seat egress: WIRE TAP always (a copy of every outbound reaches the
 // principal), BREAKPOINT when set (outbound HOLDS for approve/drop). The
 // debugger vocabulary, on a conversation channel — Anak 2026-09-16.
-let bpQueue = [];   // held messages awaiting the principal's step
+// held messages PERSIST (state file -> survives restarts; audit row on the
+// record) — "store his stuff in my stuff": a hold is an event, never memory.
 const sendToSeat = async (chat, seatName, text, extra = {}) => {
   if (state.bp?.[seatName]) {
-    const id = bpQueue.push({ chat, seatName, text, extra }) - 1;
+    state.held ??= {}; const id = String(Date.now());
+    state.held[id] = { chat, seatName, text, extra }; saveState();
+    recordAnswer(`bp:hold:${seatName}`, text.slice(0, 200), "system");
     await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown",
       text: `⏸ *breakpoint [${seatName}]* — held:\n“${text.slice(0,300)}”`,
       reply_markup: { inline_keyboard: [[{ text: "▶ send", callback_data: `bp:s:${id}` }, { text: "🗑 drop", callback_data: `bp:d:${id}` }]] } });
@@ -117,7 +120,7 @@ const handleThin = async (chat, seat, raw) => {
     const c = capabilityCard(who);
     await sendToSeat(chat, seat, `📋 โต๊ะของ${who} ยังว่างครับ (ว่างจริง ไม่ใช่ระบบล่ม) — เริ่มจากตัวอย่างนี้ได้เลย:`, { reply_markup: c.kb });
   } else {
-    const r = recordAnswer(`seat:${seat}`, raw.slice(0, 500), seat);
+    const sim = String(chat) === ANAK; const r = recordAnswer(sim ? `sim:${seat}` : `seat:${seat}`, raw.slice(0, 500), sim ? "anak" : seat);
     await sendToSeat(chat, seat, r ? `✅ บันทึกแล้วครับ (${r.replace("appended: ","record ").split("|")[0]}) — ถึงมือ Anak แน่นอน` : "ระบบบันทึกขัดข้องชั่วคราว — ลองอีกครั้งนะครับ");
     // relay to the principal so nothing waits silently
     await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown", text: `📨 *${who}*: ${raw.slice(0,300)}` });
@@ -126,6 +129,24 @@ const handleThin = async (chat, seat, raw) => {
 
 const handleText = async (chat, raw) => {
   const t = raw.trim().toLowerCase();
+  if (t === "as top" || t.startsWith("as ")) {
+    const target = t.split(/\s+/)[1];
+    state.viewAs = target; saveState();
+    await tg("sendMessage", { chat_id: chat, text: `🧪 SEAT-VIEW: ${target} — you now see exactly what ${target} sees; your actions are recorded as YOURS (sim-tagged), never as theirs. "exit" to return.`,
+      reply_markup: { keyboard: [[{text:`🧪 viewing as ${target.toUpperCase()} — tap to exit`}],[{text:"desk"},{text:"/start"}]], resize_keyboard: true, is_persistent: true } });
+    return;
+  }
+  if (t === "exit" || t.startsWith("🧪 viewing as")) {
+    delete state.viewAs; saveState();
+    await tg("sendMessage", { chat_id: chat, text: "↩ back to your own seat.", reply_markup: BOTTOM });
+    return;
+  }
+  if (state.viewAs) {
+    // route through the thin surface AS IF the target seat, but honestly:
+    // renders their view; records stay anak's, tagged sim
+    await handleThin(chat, state.viewAs, raw);
+    return;
+  }
   if (t.startsWith("bp ")) {
     const [, seatName, mode] = t.split(/\s+/);
     state.bp ??= {}; state.bp[seatName] = mode !== "off"; saveState();
@@ -231,7 +252,7 @@ while (true) {
       if (d.startsWith("ex:")) {  // an example request from a thin seat
         const label = THIN_EXAMPLES[d.slice(3)];
         if (label) {
-          const r = recordAnswer(`seat:${seat}:request`, label, seat);
+          const sim2 = String(chat) === ANAK; const r = recordAnswer(sim2 ? `sim:${seat}:request` : `seat:${seat}:request`, label, sim2 ? "anak" : seat);
           await sendToSeat(chat, seat, r ? `✅ ขอแล้วครับ: “${label}”\n(${r.replace("appended: ","record ").split("|")[0]}) — ถึงมือ Anak แล้ว จะส่งผลกลับมาที่นี่` : "ระบบขัดข้องชั่วคราว ลองใหม่นะครับ");
           await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown", text: `📨 *${seat}* pressed example: ${label}` });
         }
@@ -242,11 +263,11 @@ while (true) {
       const q = u.callback_query, data = q.data ?? "";
       await tg("answerCallbackQuery", { callback_query_id: q.id });
       if (data.startsWith("bp:")) {
-        const [, act, idx] = data.split(":");
-        const m = bpQueue[Number(idx)];
-        if (!m) { await tg("sendMessage", { chat_id: chat, text: "(already handled or lost to a restart)" }); }
-        else if (act === "s") { bpQueue[Number(idx)] = null; await tg("sendMessage", { chat_id: m.chat, text: m.text, ...m.extra }); await tg("sendMessage", { chat_id: ANAK, text: `▶ sent to ${m.seatName}` }); }
-        else { bpQueue[Number(idx)] = null; await tg("sendMessage", { chat_id: ANAK, text: `🗑 dropped (${m.seatName})` }); }
+        const [, act, id] = data.split(":");
+        const m = state.held?.[id];
+        if (!m) { await tg("sendMessage", { chat_id: chat, text: "(already handled)" }); }
+        else if (act === "s") { delete state.held[id]; saveState(); await tg("sendMessage", { chat_id: m.chat, text: m.text, ...m.extra }); await tg("sendMessage", { chat_id: ANAK, text: `▶ sent to ${m.seatName}` }); }
+        else { delete state.held[id]; saveState(); await tg("sendMessage", { chat_id: ANAK, text: `🗑 dropped (${m.seatName})` }); }
       }
       else if (data === "toc") await sendDesk(chat);
       else if (data.startsWith("more:")) {
