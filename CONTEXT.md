@@ -1876,6 +1876,32 @@ cards — is the accepted design, building.
 _Avoid_: thread (the carrier, not the return-to-main contract); drill-down
 (navigation without dialogue); tangent (implies the detour is illegitimate —
 the whole point is that it is licensed and returns)
+
+**Working cell**:
+A STANDING scope of same-kind work — never closes, active or stalled
+irrelevant — into which newly found agent-runnable work is automatically
+filed by classification, and into which agents are continuously thrown. The
+routing rule: work-family -> its cell (you staff the cell, not the task).
+The continuity rule: a cell is served by a standing loop, so nothing in it
+waits for conversation to re-ignite it. Not a lane (parallel mechanics), not
+a changework (one scoped change): the PLACE the lane draws from and the
+changework is born in.
+_Provenance_: name coined by Anak 2026-09-16 ("WorkingCell" — typed in chat
+because the mint card had no write-in option, founding the card-type gap
+ledger in the act); structure borrowed from cellular manufacturing (Toyota
+lineage — a dedicated cell continuously processes one part family; new parts
+route to their cell by classification).
+_Where we depart_: manufacturing cells process PHYSICAL flow; ours are
+epistemic — a cell = anchor (the named scope) + queue (its slice of toc) +
+serving loop (which reconciliation type eats it) + agent-throwable flag. The
+anchors #103–#109 are proto-cells: umbrellas nothing serves yet; a Working
+cell is an anchor WITH a motor.
+_Realization_: to build — the binding of anchor+queue+loop is the
+dispatcher-on-the-body's routing table; the first cells fall out of the
+existing anchors and the card-type ledger below.
+_Avoid_: lane (parallelism, not scope); workstream (the PM synonym — legible
+but drops the staffing/routing rules the manufacturing tradition carries);
+backlog (a pile, not a served place)
 ## Branches
 
 **Lineage**:
