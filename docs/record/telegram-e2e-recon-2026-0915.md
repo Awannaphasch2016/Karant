@@ -49,3 +49,19 @@ creation succeeds at all.
 
 Sources: mtproto-core.js.org/docs/test-phone-numbers · docs.telethon.dev
 test-servers · blog.1a23.com integration-tests · dev.to end-to-end-telegram
+
+## Addendum — the loop table (the first one, adopted as standing practice 2026-09-15)
+
+Every surface ships one of these. The Telegram card bot's:
+
+| loop | oracle | closed by |
+|---|---|---|
+| process (one instance, alive) | ps count + soak + self-probe | machine (tgbot-ctl gate) |
+| behavior (update -> replies) | handler contracts | machine (owed: the pure-fn split) |
+| flow (button -> receipt placement) | test-DC user-actor | machine (owed: the trial) |
+| form (how it looks) | Playwright screenshots -> designer-oracle | partial |
+| feel (is it nice to drive) | the sponsor's thumb | human, by nature |
+| intent (is this what was meant) | the sponsor | human, by nature |
+
+Rule: a question above the line reaching the sponsor is an inner-loop leak —
+the defect even when the answer comes back fine.

@@ -1621,6 +1621,65 @@ two founding instances. The `volatile` field convention in
 `docs/record/conclusions.jsonl` and `facts dirty`'s expired-is-superseded rule.
 _Avoid_: stale (names the outcome, not the property that predicts it); TTL
 (names the field, not the discipline — the check matters more than the expiry)
+
+**Oracle**:
+What pronounces an output right or wrong — the thing a loop needs before it
+can CLOSE. "Does a closed loop exist for this?" is the ORACLE QUESTION: a loop
+closes mechanically iff a mechanical oracle exists; where none does, a human
+is the oracle of last resort, and different questions take different human
+oracles — the user is the oracle of FEEL, the designer of FORM, the architect
+of FIT, the sponsor of INTENT. The operating rule (Anak's executive-seat rule
+made precise, 2026-09-15): mechanize every oracle that can be mechanized;
+route each residual question to the CHEAPEST SUFFICIENT human oracle; never
+spend a human on a question a machine can pronounce.
+_Provenance_: borrowed (software testing — Weyuker 1982, "On Testing
+Non-Testable Programs": a program is non-testable "if there does not exist an
+oracle" or the oracle is impractically hard to apply).
+_Where we depart_: testing treats the missing oracle as a limit to note; here
+it is a ROUTING INSTRUCTION — the absence of a mechanical oracle names WHICH
+human the question belongs to, and every surface ships a LOOP TABLE saying
+which loops close mechanically and which human closes the rest (adopted
+2026-09-15; the Telegram card bot carries the first).
+_Realization_: canary-checks (a mechanical oracle for the canary instrument);
+handler contracts + the test-DC user-actor (mechanical oracles for bot
+behavior and flow); the sponsor's thumb as the standing feel-oracle — three
+interaction bugs of 2026-09-15 were feel-oracle spend on machine-answerable
+questions, which is the failure the rule exists against.
+_Avoid_: verifier (names a component, not the closes-the-loop role); ground
+truth (a dataset property; an oracle is a JUDGE, present at run time)
+
+**Inner and outer loop**:
+Loops ranked by cycle time and by WHO CLOSES them. The inner loop is the
+agent's own — edit, run, assert, seconds, no one else spent. The outer loop
+runs through another person — the sponsor's thumb, a reviewer, a user — and
+costs hours and attention. THE RULE: an inner-loop question must never bill
+the outer loop; a question that reaches a person while a machine could have
+answered it is an inner-loop leak, and the leak is the defect even when the
+answer comes back fine.
+_Provenance_: borrowed (developer-experience tradition — the inner/outer
+development loop, popularized in DevEx and platform-engineering practice).
+_Realization_: the three Telegram bug reports of 2026-09-15 (double reply,
+dead toc, no typing cue) — all inner-loop questions billed at outer-loop
+prices; the tgbot-ctl start-gate and handler contracts exist to re-home them.
+[[Oracle]] decides which loop a question belongs to.
+_Avoid_: fast/slow feedback (speed is a symptom; the CLOSER is the essence)
+
+**Double-loop learning**:
+Single-loop learning corrects an error WITHIN the governing rules; double-loop
+learning revises the rules themselves. A bug report is single-loop input; a
+correction to the FRAME ("the conversation should follow the act, not make me
+navigate") is double-loop input, and conflating the two wastes the rarer kind.
+The sponsor's design corrections are double-loop by default and get recorded
+as principles (preferences, glossary entries), never as ticket fixes.
+_Provenance_: borrowed (Argyris 1977, "Double Loop Learning in Organizations":
+single-loop like a thermostat holding a set temperature; double-loop questions
+whether the set temperature is right).
+_Realization_: 2026-09-15's pairs — double-reply fix (single) vs
+follow-the-act principle (double); hook-noise fix (single) vs
+"length is billed to the wrong party" rule (double). The preference files and
+this glossary are where double-loop output lands.
+_Avoid_: feedback (undifferentiated); retro/lesson (names the ritual, not
+which loop it feeds)
 ## Branches
 
 **Lineage**:
