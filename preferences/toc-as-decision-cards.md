@@ -13,3 +13,7 @@ is DECISIONS — "TOC is supposed to be for a human to make decisions." So:
   happens, partial answers write only what was answered.
 - More items than one card round allows -> batch by priority, highest first;
   the long tail goes to /work-graph triage rather than an endless card stack.
+
+**Amended 2026-09-15:** a bare "give me TOC" means exactly this — the set of
+decisions whose answer UNBLOCKS agent-runnable work, as cards, highest-leverage
+first. Not a status report; already-approved work never appears on it.
