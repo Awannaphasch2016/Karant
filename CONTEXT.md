@@ -1848,6 +1848,34 @@ _Avoid_: self-improvement (names the hope, not the mechanism); autonomous
 (drops the oracle line, which is the safety of the thing); outermost loop
 (topology where the truth is a TYPE — retired 2026-09-16 by the sponsor's
 refinement)
+
+**Side sequence**:
+A scoped detour from the main flow to deal with ONE thing — clarify it, probe
+it, repair it — after which the main flow RESUMES where it left off. The
+design affordance it names (Anak, 2026-09-16, from driving the CSW cards):
+every item on a decision surface affords opening its side sequence — "there
+must be a thing I want to know about that thing, and a way to know it better"
+— a mini-thread locked to the item, whose messages are tagged to it on the
+record, with an explicit way back. Distinct from a [[Common ground]] change:
+a side sequence stays in the SAME ground with the SAME participants; only the
+focus narrows.
+_Provenance_: borrowed (Jefferson 1972, conversation analysis — the side
+sequence: talk steps out of the ongoing sequence to handle something, then
+returns to the sequence in progress). Same tradition as [[Recipient design]].
+Shneiderman's details-on-demand is the visualization cousin (overview first,
+zoom and filter, then details on demand) — the onion ([[Briefing book]]) is
+details-on-demand; the side sequence adds DIALOGUE at the detail.
+_Where we depart_: CA describes what speakers do naturally; here it is an
+ENGINEERED affordance with bookkeeping — entering tags subsequent messages to
+the item (ref csw:<qid>/toc:<id>), leaving is explicit, and the detour's
+content lands on the record so the ruling that follows can cite what was
+asked. A side sequence that leaves no trace is just a distraction.
+_Realization_: 💬 Discuss (the crude v1 — tags the next message to an item);
+the More onion (the monologue half); the full form — per-option focus on CSW
+cards — is the accepted design, building.
+_Avoid_: thread (the carrier, not the return-to-main contract); drill-down
+(navigation without dialogue); tangent (implies the detour is illegitimate —
+the whole point is that it is licensed and returns)
 ## Branches
 
 **Lineage**:

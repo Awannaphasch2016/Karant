@@ -10,14 +10,15 @@ if (!TOKEN || !ANAK) { console.error("REFUSED: need TELEGRAM_BOT_TOKEN + TELEGRA
 const [q, ...opts] = process.argv.slice(2);
 if (!q || opts.length < 2) { console.error('tg-ask "question" "opt1" "opt2" [...]'); process.exit(2); }
 const qid = Math.random().toString(36).slice(2, 8);
-const kb = opts.map(o => {
-  const label = o.slice(0, 40);
-  if (Buffer.byteLength(`q:${qid}:${label}`) > 64) { console.error(`option too long for callback: ${o}`); process.exit(2); }
-  return [{ text: label, callback_data: `q:${qid}:${label}` }];
-});
+// FULL TEXT LIVES IN THE BODY (4096-char room), buttons are NUMBERS — nothing
+// truncates, and the 64-byte callback wall stops shaping the prose.
+// (Anak's catch 2026-09-16: option labels were slicing at 40.)
+const body = `⚖ *${q}*\n\n` + opts.map((o,i)=>`*${i+1}.* ${o}`).join("\n\n");
+const row = opts.map((o,i)=>({ text: String(i+1), callback_data: `q:${qid}:${i+1}· ${o.slice(0,30)}` }));
+const kb = [row];
 const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
   method: "POST", headers: { "content-type": "application/json" },
-  body: JSON.stringify({ chat_id: ANAK, parse_mode: "Markdown", text: `⚖ *${q}*`, reply_markup: { inline_keyboard: kb } }) });
+  body: JSON.stringify({ chat_id: ANAK, parse_mode: "Markdown", text: body, reply_markup: { inline_keyboard: kb } }) });
 const j = await r.json();
 if (!j.ok) { console.error(j.description); process.exit(5); }
 console.log(`asked · qid ${qid} — answer will land on the record as csw:${qid}`);
