@@ -29,3 +29,8 @@ cards are the comfortable surface. Prose may summarize; the ASKS are cards.
 "go ahead", or NAME work that is not yet on any TOC. The cards are the
 steady-state interface: he decides continuously; conversation is for the
 things cards cannot carry.
+
+**Amended 2026-09-15 (Book):** cards must not be memory tests. Every option's
+description carries its one-line brief, and rounds reference the Briefing Book
+(artifact db2364d0 — standing, updated in place) for the onion: conclusion ->
+stands-on -> provenance. A bare id like "#144" on a card is a violation.

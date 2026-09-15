@@ -1575,6 +1575,28 @@ _Avoid_: evidence (what supports a CLAIM to others; justification is what a
 belief stands on internally); dependency (build-system jargon that invites
 edges everywhere); tag (a stored instance-index, which drifts — justifications
 live in the row)
+
+**Briefing book**:
+The standing surface of CONCLUSIONS with drill-down provenance — what is now
+believed, each conclusion naming its [[Justification]]s, each justification
+opening to its raw rows: an onion the reader peels only as deep as their gap.
+It is RENDERED FROM THE LEDGERS (conclusions.jsonl + toc + facts + trials +
+canary-runs), with prose living only in the conclusion sentences — so `facts
+dirty` flags the Book itself when a support is superseded, and it cannot go
+stale silently the way a hand-written page does (#25). Cards then carry a
+one-line brief plus the Book's anchor: decidable on sight, or one click from
+full context, never a memory test.
+_Provenance_: borrowed (staff tradition — the briefing book / read-ahead
+prepared before a decision meeting, consumed at whatever depth the principal
+needs, so the meeting spends judgement, not reconstruction). Sibling of
+Completed staff work; the UX half is Nielsen's progressive disclosure.
+_Realization_: `scripts/book.mjs` -> artifact db2364d0 (stable URL, updated in
+place per the standing-live rule); docs/record/conclusions.jsonl is the one
+hand-written input, ingested by `facts` as cn- ids. Transposes to the Telegram
+Mini App as-is (same JSON, different carrier).
+_Avoid_: dashboard (activity-shaped; this is epistemic state); report (a
+report is ABOUT work done; the Book is what is NOW believed and what it
+stands on)
 ## Branches
 
 **Lineage**:

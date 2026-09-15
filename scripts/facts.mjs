@@ -24,7 +24,7 @@ const rd = (p) => existsSync(resolve(REPO,p)) ? readFileSync(resolve(REPO,p),"ut
 const jsonl = (p) => (rd(p) ?? "").split("\n").filter(Boolean).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } });
 
 // ── the fact universe: id -> {text, cites[], supersedes[], src} ───────────
-const ID = /(g-\d{8}-[0-9a-f]{6}|pf-\d{2}|#\d{1,4}\b)/g;
+const ID = /(g-\d{8}-[0-9a-f]{6}|pf-\d{2}|cn-\d{2}|#\d{1,4}\b)/g;
 const SUP = /\b(CLOSES|CLOSED|ANSWERS|SUPERSEDES|Supersedes|closes|answers|supersedes|CORRECTION to)\b/;
 const facts = new Map();
 const put = (id, f) => facts.set(id, { cites:[], supersedes:[], ...facts.get(id), ...f });
@@ -35,6 +35,9 @@ for (const g of jsonl("docs/record/gaps.jsonl")) {
   const sup = SUP.test(t);
   put(g.id, { text:t.slice(0,100), src:"gaps", at:g.at,
     supersedes: sup ? named : [], cites: sup ? [] : named });
+}
+for (const c of jsonl("docs/record/conclusions.jsonl")) {
+  put(c.id, { text:String(c.text??"").slice(0,120), src:"book", cites:(c.cites??[]), supersedes:[] });
 }
 for (const c of jsonl("docs/record/precondition-failures.jsonl")) {
   const named = [...String(c.source??"").matchAll(ID)].map(m=>m[0]);
