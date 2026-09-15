@@ -337,6 +337,15 @@ while (true) {
     if (u.callback_query) {
       const q = u.callback_query, data = q.data ?? "";
       await tg("answerCallbackQuery", { callback_query_id: q.id });
+      if (data.startsWith("q:")) {
+        // a seat-pushed CSW answered by the principal: record it, receipt it
+        const qid = data.split(":")[1];
+        const label = data.slice(3 + qid.length);
+        const r = recordAnswer(`csw:${qid}`, label, "anak");
+        await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, parse_mode: "Markdown",
+          text: `${q.message.text}\n\n✅ *${label}* · ${r ? "`" + r.replace("appended: ","record seq ").split("|")[0] + "`" : "⚠ record unreachable — tap again"}` });
+        continue;
+      }
       if (data.startsWith("enr:")) {
         const [, id, slug] = data.split(":");
         if (slug === "-") { delete state.reg?.[id]; saveState(); await tg("sendMessage", { chat_id: ANAK, text: `🗑 declined ${id}` }); }
