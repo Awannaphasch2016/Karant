@@ -1680,6 +1680,52 @@ follow-the-act principle (double); hook-noise fix (single) vs
 this glossary are where double-loop output lands.
 _Avoid_: feedback (undifferentiated); retro/lesson (names the ritual, not
 which loop it feeds)
+
+**Frontstage and backstage**:
+Two interfaces, currently collapsed and due to separate: the FRONTSTAGE is
+where the principal is addressed — cards, receipts, briefs, priced for the
+thumb; the BACKSTAGE is where the thinking happens visibly — tool calls, hook
+nudges, self-correction, the churn of work. A backstage line rendering into
+the frontstage (hook liturgy on the phone, 2026-09-15) is a STAGING LEAK —
+the same defect as an inner-loop question billing the outer loop, one level
+up. The composed rule: think frontstage-facing only when addressing the
+principal; think backstage always; keep backstage auditable, never billed to
+the principal's attention.
+_Provenance_: borrowed (Goffman 1956, "The Presentation of Self in Everyday
+Life" — dramaturgy: the front region where the performance is given, the back
+region "where the suppressed facts make an appearance" and the performer can
+drop the front).
+_Where we depart_: Goffman's backstage is CONCEALED from the audience; ours is
+AUDITABLE BY DESIGN and merely un-billed — the transcript is evidence, the
+record exists so backstage cannot be rewritten, and the principal may walk in
+at will (mid-turn steering is backstage reading). Separation is about billing
+attention, never secrecy.
+_Realization_: Telegram (frontstage-to-be) vs the terminal transcript
+(backstage); the Stop-hook compression of 2026-09-15 as the first frontstage-
+hygiene fix; report-handles and decision cards as frontstage forms.
+_Avoid_: hidden/internal (implies concealment, the exact departure); UI vs
+logs (names surfaces, not the billing rule)
+
+**Private speech**:
+Thinking spoken as it happens. Vygotsky: a child thinks aloud, then the
+dialogue internalizes into inner speech; the agent's tool-narration is private
+speech kept DELIBERATELY EXTERNAL — never internalized, because an auditable
+thinker beats a silent one and because mid-turn steering only works when the
+thinking is visible somewhere. Even where a line of thought STARTS is on the
+record, which is what lets the principal audit initiative rather than trust
+it. Private speech is the CONTENT of the backstage ([[Frontstage and
+backstage]]); it is also itself a feedback interface — the second one, beside
+the cards.
+_Provenance_: borrowed (Vygotsky, "Thought and Language" — egocentric/private
+speech as thinking-for-oneself that later becomes inner speech).
+_Where we depart_: development runs TOWARD internalization; this agent runs
+away from it on purpose. Internalized thought would be cheaper and unauditable
+— the trade is refused.
+_Realization_: the visible tool stream; the mid-turn catches of 2026-09-15
+(the sponsor steering from inside a turn); the record rows that carry what was
+considered, not only what was concluded.
+_Avoid_: chain-of-thought (a vendor mechanism, not the practice); logging
+(instrumentation of a system, not speech of a thinker)
 ## Branches
 
 **Lineage**:
