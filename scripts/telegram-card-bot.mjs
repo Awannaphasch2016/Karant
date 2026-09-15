@@ -31,9 +31,9 @@ const tg = async (method, body) => {
 const sh = (c, a) => { try { return execFileSync(c, a, { cwd: REPO, encoding: "utf8", stdio: ["ignore","pipe","pipe"], timeout: 120000 }); } catch (e) { return null; } };
 
 const desk = () => { const raw = sh("node", ["scripts/toc.mjs","--for","human","--json"]); return raw ? JSON.parse(raw) : null; };
-const recordAnswer = (item, choice) => {
+const recordAnswer = (item, choice, actor = "anak") => {
   const out = sh("node", ["scripts/record.mjs","append","--kind","binding","--channel","telegram",
-    "--actor","anak","--trust","authenticated:telegram","--recorded-body","anak-phone",
+    "--actor", actor, "--trust","authenticated:telegram","--recorded-body", actor + "-phone",
     "--ref",`toc:${item}`,"--payload",JSON.stringify({ tg_answer: item, choice })]);
   return out ? out.trim().split("\n")[0] : null; // "appended: <seq>|<ts> …"
 };
@@ -101,7 +101,7 @@ const handleThin = async (chat, seat, raw) => {
     const c = capabilityCard(who);
     await tg("sendMessage", { chat_id: chat, text: `📋 โต๊ะของ${who} ยังว่างครับ (ว่างจริง ไม่ใช่ระบบล่ม) — เริ่มจากตัวอย่างนี้ได้เลย:`, reply_markup: c.kb });
   } else {
-    const r = recordAnswer(`seat:${seat}`, raw.slice(0, 500));
+    const r = recordAnswer(`seat:${seat}`, raw.slice(0, 500), seat);
     await tg("sendMessage", { chat_id: chat, text: r ? `✅ บันทึกแล้วครับ (${r.replace("appended: ","record ").split("|")[0]}) — ถึงมือ Anak แน่นอน` : "ระบบบันทึกขัดข้องชั่วคราว — ลองอีกครั้งนะครับ" });
     // relay to the principal so nothing waits silently
     await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown", text: `📨 *${who}*: ${raw.slice(0,300)}` });
@@ -209,7 +209,7 @@ while (true) {
       if (d.startsWith("ex:")) {  // an example request from a thin seat
         const label = THIN_EXAMPLES[d.slice(3)];
         if (label) {
-          const r = recordAnswer(`seat:${seat}:request`, label);
+          const r = recordAnswer(`seat:${seat}:request`, label, seat);
           await tg("sendMessage", { chat_id: chat, text: r ? `✅ ขอแล้วครับ: “${label}”\n(${r.replace("appended: ","record ").split("|")[0]}) — ถึงมือ Anak แล้ว จะส่งผลกลับมาที่นี่` : "ระบบขัดข้องชั่วคราว ลองใหม่นะครับ" });
           await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown", text: `📨 *${seat}* pressed example: ${label}` });
         }
