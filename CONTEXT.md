@@ -1726,6 +1726,35 @@ _Realization_: the visible tool stream; the mid-turn catches of 2026-09-15
 considered, not only what was concluded.
 _Avoid_: chain-of-thought (a vendor mechanism, not the practice); logging
 (instrumentation of a system, not speech of a thinker)
+
+**Recipient design**:
+Output shaped for the particular recipient IN THE PARTICULAR SURFACE that
+renders it — because the agent is PERCEIVED, and what it emits is not what is
+seen. The same turn is three different experiences: the terminal shows the
+full backstage; claude.ai/code on a phone shows the frontstage plus leaking
+red backstage (hook lines, tool headers); Telegram shows frontstage only,
+thinking thread near zero. So the agent maintains a LIVE MODEL of the current
+channel and designs against what will be SEEN there, never against what it
+sends. Stated by Anak 2026-09-15 as an alignment fact: "you are being
+perceived… what I see and what you see may not be the same" — knowing this,
+and designing for it, is part of human–AI alignment, not politeness.
+_Provenance_: borrowed (conversation analysis — Sacks, Schegloff & Jefferson
+1974: talk "constructed or designed in ways which display an orientation and
+sensitivity to the particular other(s)"). McLuhan's medium-is-the-message is
+the adjacent tradition: the channel co-authors the message.
+_Where we depart_: CA's recipient is a person; ours is a person × a RENDERING
+SURFACE, and the surface changes what leaks ([[Frontstage and backstage]] —
+a staging leak is a recipient-design failure, not just noise). The agent
+cannot see its own rendering, so the model is maintained from the principal's
+reports and from channel knowledge, and a new channel starts UNKNOWN, not
+assumed.
+_Realization_: the Stop-hook compression of 2026-09-15 (walls the agent never
+saw, caught from the phone); the cards-not-prose preference; the one-line hook
+rule; the Telegram bot's receipts-follow-the-thumb redesign. Current channel
+awareness is part of the turn, the way the seat registry is.
+_Avoid_: tone/formatting (cosmetics; this is about WHAT RENDERS, not how it
+sounds); responsive design (a layout technique for one artifact, not a model
+of the perceiver's channel)
 ## Branches
 
 **Lineage**:
