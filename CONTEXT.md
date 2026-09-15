@@ -1782,6 +1782,37 @@ record_events sensitivity as the clearance on cross-ground reads.
 _Avoid_: context (says nothing about WHOSE); shared knowledge (drops the
 between-exactly-whom that carries the whole meaning); thread (the carrier,
 not the epistemic scope)
+
+**MAPE-K**:
+The autonomic capability-acquisition loop — Monitor, Analyze, Plan, Execute,
+over shared Knowledge: a missing capability is ITSELF a signal (Monitor: gaps,
+tripwires, a failed attempt); recon-pull answers what exists (Analyze); the
+trial ladder designs the cheapest sufficient experiments (Plan); binding adds
+the capability with its pressable example as the acceptance test (Execute) —
+and every step reads and writes the record, which is K. One TYPE of
+reconciliation loop (the Acquire row), not the genus: its invariant is "every
+demanded capability exists."
+_Provenance_: borrowed (IBM autonomic computing, Kephart & Chess 2003, "The
+Vision of Autonomic Computing" — the MAPE-K reference model for self-managing
+systems).
+_Where we depart_: IBM's loop manages a system's OWN resources; ours acquires
+NEW capabilities, and Execute has a ceiling — the ORACLE LINE. Mechanically-
+oracled capabilities (rung-2 tools, calibrated both states) auto-bind; anything
+touching clients, credentials, egress or product surface arrives as a CSW card
+for the principal — the machine acquires, binding into the product stays a
+ruling. Two more house laws ride Execute: exploration runs under a budget the
+principal sets (the trial-cascade doctrine), and NO EXAMPLE, NO BIND — the
+pressable demo is the acceptance test, so every acquisition is self-evidencing.
+_Realization_: the DR-data acquisition of 2026-09-15/16, run manually end to
+end in four hours (P'Top's press -> recon -> tripwire -> three parallel trials
+-> bind -> delivered with example, record 111->115) — the loop's founding
+instance and its spec. The dispatcher that makes it standing is the payload of
+multi-machine (MMP-2's executor + the Daytona body): not redundancy,
+COMPOUNDING.
+_Avoid_: self-improvement (names the hope, not the mechanism); autonomous
+(drops the oracle line, which is the safety of the thing); outermost loop
+(topology where the truth is a TYPE — retired 2026-09-16 by the sponsor's
+refinement)
 ## Branches
 
 **Lineage**:
