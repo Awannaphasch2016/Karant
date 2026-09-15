@@ -338,12 +338,23 @@ while (true) {
       const q = u.callback_query, data = q.data ?? "";
       await tg("answerCallbackQuery", { callback_query_id: q.id });
       if (data.startsWith("q:")) {
-        // a seat-pushed CSW answered by the principal: record it, receipt it
+        // ADDITIVE batch-select (Anak 2026-09-16: "eat the whole bandwidth"):
+        // each tap appends a ✅ and the card STAYS OPEN; 🚀 closes the batch.
         const qid = data.split(":")[1];
         const label = data.slice(3 + qid.length);
+        if (label === "🚀") {
+          recordAnswer(`csw:${qid}:launch`, "batch closed", "anak");
+          await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, parse_mode: "Markdown",
+            text: `${q.message.text}\n\n🚀 *batch launched* — the seat is on it.` });
+          continue;
+        }
         const r = recordAnswer(`csw:${qid}`, label, "anak");
+        const kb = q.message.reply_markup?.inline_keyboard ?? [];
+        if (!kb.some(row => row.some(b => b.callback_data === `q:${qid}:🚀`)))
+          kb.push([{ text: "🚀 that's the load — launch", callback_data: `q:${qid}:🚀` }]);
         await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, parse_mode: "Markdown",
-          text: `${q.message.text}\n\n✅ *${label}* · ${r ? "`" + r.replace("appended: ","record seq ").split("|")[0] + "`" : "⚠ record unreachable — tap again"}` });
+          text: `${q.message.text}\n✅ ${label} ${r ? "· `" + r.replace("appended: ","seq ").split("|")[0] + "`" : "⚠ not recorded"}`,
+          reply_markup: { inline_keyboard: kb } });
         continue;
       }
       if (data.startsWith("enr:")) {
