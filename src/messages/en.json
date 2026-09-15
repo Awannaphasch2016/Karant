@@ -635,7 +635,7 @@
     "waitingOne": "Waiting on 1 commercial document",
     "waitingMany": "Waiting on {count} commercial documents",
     "namedMissing": "Named as missing",
-    "notReadyNote": "Commercial questions are refused for this project until the documents above are searchable. That refusal is deliberate: an answer drawn from an incomplete corpus would report a missing clause as a missing obligation.",
+    "notReadyNote": "Every question on this project is refused — not only commercial ones — until the documents above are searchable. That refusal is deliberate: an answer drawn from an incomplete corpus would report a missing clause as a missing obligation.",
     "chip": {
       "processing": "{count} still processing",
       "failed": "{count} failed",
@@ -811,11 +811,11 @@
     "footer": "No answer is ever built on an unquotable chunk as evidence. That is enforced in the database, not by convention."
   },
   "waitingHelp": {
-    "title": "Why commercial questions are held",
+    "title": "Why questions are held",
     "aria": "Why are commercial documents being waited on?",
     "p1": "A commercial document is one that an answer about money, penalties, liability or scope would have to rest on — a contract, a statement of work, a cost sheet. They are listed separately because they are the ones worth refusing over.",
     "p2": "The documents below are already in this project. Nothing is missing and there is nothing for you to upload; they are still being read and indexed.",
-    "p3": "Until they finish, commercial questions are refused rather than answered. That is deliberate: answering from a corpus known to be incomplete is how a system reports the absence of a clause as the absence of an obligation, which is the worst thing this product can do. Questions that do not depend on these documents are unaffected.",
+    "p3": "Until they finish, every question in this project is refused rather than answered — not only commercial ones. That is deliberate: a question that does not look commercial can still rest on one of these documents, and answering from a corpus known to be incomplete is how a system reports the absence of a clause as the absence of an obligation, which is the worst thing this product can do.",
     "p4": "This resolves on its own. If a document sits here showing “failed”, the error beside it is the reason — and that one does need attention."
   },
   "upload": {
