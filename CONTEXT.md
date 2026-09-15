@@ -1548,6 +1548,33 @@ capability") is proposed, not built. The sandbox half is the Daytona clean-room
 (#137, MMP).
 _Avoid_: tool-preflight (the sibling check, different question); onboarding (the
 vendor's word for their funnel, not our acquisition discipline)
+
+**Justification**:
+The recorded support a belief stands on — the facts it was formed FROM, named
+in the belief itself, so that when a supporting fact is superseded the beliefs
+standing on it are TRACEABLE rather than remembered. A belief with no recorded
+justification cannot be invalidated by anything, which is not strength: it is
+the #25 failure, where a memory believed "pending" for a month after the
+tracker closed, because no edge existed from the fact to the belief formed on
+it.
+_Provenance_: borrowed (Doyle 1979, "A Truth Maintenance System": beliefs are
+held while their recorded justifications hold; when support fails the belief
+goes out. The build-system dependency edge is the same idea industrialised —
+`make` computes staleness from recorded edges, it never remembers it).
+_Where we depart_: TMS re-derives beliefs automatically; here the machine only
+FLAGS (the suspect closure is mechanical, a [[Falsifiable condition]]) and
+re-deriving what to now believe stays a judgement — the reach/selection line.
+And edges are written ONLY where a belief was actually formed (the instances
+rule); exhaustive support-enumeration is a tax that kills the habit.
+_Realization_: `gaps.jsonl`'s CLOSES/Supersedes verbs; `ref`/`prev_seq` on
+record rows; `source:` on precondition-failures.jsonl cases; the graph is
+always a PROJECTION of these in-row names, never a second store. The dirty
+closure is computed by `facts` (in build); minting a name for that closure was
+offered and NOT taken 2026-09-15 — it stays "the suspect closure", descriptive.
+_Avoid_: evidence (what supports a CLAIM to others; justification is what a
+belief stands on internally); dependency (build-system jargon that invites
+edges everywhere); tag (a stored instance-index, which drifts — justifications
+live in the row)
 ## Branches
 
 **Lineage**:
