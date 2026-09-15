@@ -48,7 +48,7 @@ const items = [];
       const isAgent = l.includes("ready-for-agent");
       const isHuman = l.includes("ready-for-human") || (l.includes("needs-info") && l.includes("anak-comment"));
       if (!isAgent && !isHuman) continue;
-      items.push({ id:`#${num}`, lane: isAgent ? "agent" : "human", src:"tracker", rank:1, text:t });
+      items.push({ id:`#${num}`, lane: isAgent ? "agent" : "human", src:"tracker", rank:1, text:t, labels:l });
       n++;
     }
     sources.push(`tracker: ${n} classified item(s) read`);

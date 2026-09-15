@@ -47,6 +47,31 @@ const deskPayload = () => {
   return { text: `📌 *Your desk — ${Math.min(6,d.items.length)} of ${d.items.length}* · ${new Date().toISOString().slice(11,16)}Z\n_${unknown ? unknown+" source UNKNOWN — real count may be higher" : "no source UNKNOWN"}_`,
            kb: { inline_keyboard: rows } };
 };
+// CSW typing: the ask is DERIVED from the item's state — a question form,
+// never a container title (desk-v2, Anak's ruling g-20260915-844c50).
+const askOf = (i) => {
+  const L = i.labels ?? [];
+  if (i.id.startsWith("tg:")) return { q: `🗣 Your own note awaits handling — still wanted?`, verbs: ["done","park"] };
+  if (L.includes("needs-info") || L.includes("anak-comment")) return { q: `❓ An answer is owed on ${i.id} — settle it?`, verbs: ["approve","park"] };
+  if (L.includes("ready-for-human")) return { q: `🫱 Only your hands can do ${i.id} — commit to it now?`, verbs: ["approve","park"] };
+  if (i.src === "gaps") return { q: `🕳 Is this still a real gap?`, verbs: ["approve","park"] };
+  return { q: `⚖ Ruling requested on ${i.id}:`, verbs: ["approve","park"] };
+};
+const dealCSW = async (chat, idx = 0) => {
+  const d = desk();
+  if (!d || !d.items.length) return tg("sendMessage", { chat_id: chat, text: d ? "desk clear — nothing needs you." : "desk UNREACHABLE — UNKNOWN, not empty." });
+  const i = d.items[idx % d.items.length];
+  const a = askOf(i);
+  const gh = i.id.startsWith("#") ? `https://github.com/Nordize/karant/issues/${i.id.slice(1)}` : null;
+  const kb = [[{ text: "✅ Approve", callback_data: `a:approve:${i.id}` }, { text: "🅿 Park", callback_data: `a:park:${i.id}` }],
+              [{ text: "ℹ️ More", callback_data: `more:0:${i.id}` }, { text: "💬 Discuss", callback_data: `d:${i.id}` }],
+              [{ text: `⏭ next (${(idx%d.items.length)+1}/${d.items.length})`, callback_data: `deal:${idx+1}` }, { text: "📋 all", callback_data: "all" }, ...(gh ? [{ text: "↗", url: gh }] : [])]];
+  await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+    text: `*${a.q}*\n${i.id.startsWith("#") ? "" : ""}${esc0(i.text)}`,
+    reply_markup: { inline_keyboard: kb } });
+};
+const esc0 = (t) => String(t).replace(/([_*\[\]()~\x60>#+\-=|{}.!])/g, "\\$1").slice(0, 200);
+
 // DESK: always a FRESH message at the bottom — the pin pattern was vetoed by
 // the driver 2026-09-15 ("everything just stays at the bottom, more pleasant").
 // The previous desk message is deleted so the chat never stacks stale desks.
@@ -182,7 +207,8 @@ const handleText = async (chat, raw) => {
     }
   }
   if (t === "/start") { await tg("sendMessage", { chat_id: chat, text: "Karant at your pocket. The bar below is always there.", reply_markup: BOTTOM }); await sendDesk(chat); }
-  else if (t === "toc" || t === "/toc" || t === "📋 desk" || t === "desk") await sendDesk(chat);
+  else if (t === "toc" || t === "/toc" || t === "📋 desk" || t === "desk") await dealCSW(chat, 0);
+  else if (t === "all" || t === "📋 all") await sendDesk(chat);
   else if (t === "book" || t === "/book" || t === "📖 book") await tg("sendMessage", { chat_id: chat, text: BOOK, reply_markup: BOTTOM });
   else if (t === "/status" || t === "🔔 status" || t === "status") await sendStatus(chat);
   else if (t === "/note" || t === "✍️ note" || t === "note") { pendingDiscuss = "note"; await tg("sendMessage", { chat_id: chat, text: "✍️ listening — your next message goes to the record.", reply_markup: BOTTOM }); }
@@ -296,7 +322,9 @@ while (true) {
         else if (act === "s") { delete state.held[id]; saveState(); await tg("sendMessage", { chat_id: m.chat, text: m.text, ...m.extra }); await tg("sendMessage", { chat_id: ANAK, text: `▶ sent to ${m.seatName}` }); }
         else { delete state.held[id]; saveState(); await tg("sendMessage", { chat_id: ANAK, text: `🗑 dropped (${m.seatName})` }); }
       }
-      else if (data === "toc") await sendDesk(chat);
+      else if (data === "toc") await dealCSW(chat, 0);
+      else if (data === "all") await sendDesk(chat);
+      else if (data.startsWith("deal:")) await dealCSW(chat, Number(data.slice(5)) || 0);
       else if (data.startsWith("more:")) {
         // the ONION AS AN ITERATOR (Anak, 2026-09-15): each press peels one
         // layer deeper — enrichment with no obligation to speak; Discuss is
