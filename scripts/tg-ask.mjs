@@ -21,4 +21,9 @@ const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
   body: JSON.stringify({ chat_id: ANAK, parse_mode: "Markdown", text: body, reply_markup: { inline_keyboard: kb } }) });
 const j = await r.json();
 if (!j.ok) { console.error(j.description); process.exit(5); }
-console.log(`asked · qid ${qid} — answer will land on the record as csw:${qid}`);
+// remember the card so closure can EDIT it (poka-yoke: an answered card's
+// buttons cease to exist). Append-only sidecar — no contention with bot state.
+const { appendFileSync } = await import("node:fs");
+appendFileSync("/tmp/claude-1000/-workspaces-karant/tg-asks.jsonl",
+  JSON.stringify({ qid, message_id: j.result.message_id, chat: ANAK, q, at: new Date().toISOString() }) + "\n");
+console.log(`asked · qid ${qid} · msg ${j.result.message_id} — answer lands as csw:${qid}`);

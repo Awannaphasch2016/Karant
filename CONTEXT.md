@@ -1917,6 +1917,32 @@ but drops the staffing/routing rules the manufacturing tradition carries);
 backlog (a pile, not a served place); "loop is a cell" (collapsing scope into
 motor loses the staffing rule — you can re-motor a cell without redrawing
 the mesh)
+
+**Poka-yoke**:
+Making a class of error IMPOSSIBLE by construction rather than handled after
+the fact — the wrong action gets nothing to occur against. Anak's geometry
+(2026-09-16): a bad solution has a large intersection with the problem-space;
+a good one reshapes the landscape until the intersection is EMPTY. The grades,
+worst to best: warn -> check-and-refuse -> UNREPRESENTABLE — and a guard where
+a poka-yoke is possible is a lapse (the stale-card guard intercepted taps;
+the fix removes the buttons).
+_Provenance_: borrowed (Shigeo Shingo, Toyota — mistake-proofing: fixtures
+and shapes that admit only the correct action). Software twin in the
+tradition chain: "make illegal states unrepresentable" (Minsky, type-system
+practice). Third Toyota borrow of one night (cells, 5S, poka-yoke) — the
+well keeps giving.
+_Where we depart_: Shingo's devices are physical; ours are structural
+absences — the failure mode is prevented by there being NOTHING to misuse:
+thin seats lack the buttons rather than failing a permission check; the
+record has no UPDATE grant to abuse; the constitution has no second copy to
+drift; an answered card has no keyboard. Absence beats validation.
+_Realization_: tg-close editing answered cards (keyboard gone); the agent
+cage's no-INSERT construction; the symlinked constitution; walls-by-default
+on unenrolled chats; [[Falsifiable condition]] is the check grade — this
+entry names the grade ABOVE it, reached whenever construction allows.
+_Avoid_: validation/guard (the grade below — handling, not prevention);
+foolproof (blames the user; the design owns the error); defensive
+programming (defends at every site; poka-yoke removes the site)
 ## Branches
 
 **Lineage**:
