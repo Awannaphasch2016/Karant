@@ -58,17 +58,39 @@ const askOf = (i) => {
   if (i.src === "gaps") return { q: `🕳 Is this still a real gap?`, verbs: ["approve","park"] };
   return { q: `⚖ Ruling requested on ${i.id}:`, verbs: ["approve","park"] };
 };
+// QUESTION-MINING (Anak's pick, csw seq 117/118): for tracker items the card
+// quotes the ACTUAL open question from the issue thread — the last
+// question-mark sentence of the most recent comment — never a template alone.
+// One gh call per deal, cached for the process lifetime; mining failure is
+// said, not papered over.
+const qMineCache = new Map();
+const mineQuestion = (id) => {
+  if (qMineCache.has(id)) return qMineCache.get(id);
+  let out = null;
+  if (id.startsWith("#")) {
+    const raw = sh("gh", ["issue","view",id.slice(1),"--repo","Nordize/karant","--json","comments","--jq",
+      '[.comments[].body] | reverse | .[0:3] | join("\n---\n")']);
+    if (raw) {
+      const qs = raw.replace(/\r/g,"").split(/\n/).filter(l => l.includes("?") && !l.startsWith(">") && l.trim().length > 15);
+      if (qs.length) out = qs[qs.length - 1].trim().slice(0, 280);
+    }
+  }
+  qMineCache.set(id, out);
+  return out;
+};
+
 const dealCSW = async (chat, idx = 0) => {
   const d = desk();
   if (!d || !d.items.length) return tg("sendMessage", { chat_id: chat, text: d ? "desk clear — nothing needs you." : "desk UNREACHABLE — UNKNOWN, not empty." });
   const i = d.items[idx % d.items.length];
   const a = askOf(i);
+  const mined = mineQuestion(i.id);
   const gh = i.id.startsWith("#") ? `https://github.com/Nordize/karant/issues/${i.id.slice(1)}` : null;
   const kb = [[{ text: "✅ Approve", callback_data: `a:approve:${i.id}` }, { text: "🅿 Park", callback_data: `a:park:${i.id}` }],
               [{ text: "ℹ️ More", callback_data: `more:0:${i.id}` }, { text: "💬 Discuss", callback_data: `d:${i.id}` }],
               [{ text: `⏭ next (${(idx%d.items.length)+1}/${d.items.length})`, callback_data: `deal:${idx+1}` }, { text: "📋 all", callback_data: "all" }, ...(gh ? [{ text: "↗", url: gh }] : [])]];
   await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
-    text: `*${a.q}*\n${i.id.startsWith("#") ? "" : ""}${esc0(i.text)}`,
+    text: `*${a.q}*\n${esc0(i.text)}${mined ? `\n\n❓ _the open question:_\n"${esc0(mined)}"` : (i.id.startsWith("#") ? `\n\n_(no question found in the thread — ℹ️ More for context)_` : "")}`,
     reply_markup: { inline_keyboard: kb } });
 };
 const esc0 = (t) => String(t).replace(/([_*\[\]()~\x60>#+\-=|{}.!])/g, "\\$1").slice(0, 200);
