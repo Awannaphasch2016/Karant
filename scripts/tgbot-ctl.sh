@@ -14,7 +14,8 @@ start() {
   local n=$(ps aux | grep -c '[t]elegram-card-bot.mjs')
   [ "$n" -gt 0 ] && { echo "already running ($n) — stop first"; return 1; }
   local OPS=$(doppler secrets get OPS_LOG_DB_URL -p ops -c dev --plain 2>/dev/null)
-  setsid nohup env OPS_LOG_DB_URL="$OPS" doppler run -p ai-pilot -c dev --preserve-env \
+  local GROQ=$(doppler secrets get GROQ_API_KEY -p assistant-agent -c dev --plain 2>/dev/null)
+  setsid nohup env OPS_LOG_DB_URL="$OPS" GROQ_API_KEY="$GROQ" doppler run -p ai-pilot -c dev --preserve-env \
     -- node /workspaces/karant/scripts/telegram-card-bot.mjs >> "$LOG" 2>&1 < /dev/null &
   echo $! > "$PIDF"; sleep 6
   ps aux | grep '[t]elegram-card-bot.mjs' | awk '{print "bot node pid:", $2}'

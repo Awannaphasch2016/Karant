@@ -47,22 +47,16 @@ const deskPayload = () => {
   return { text: `📌 *Your desk — ${Math.min(6,d.items.length)} of ${d.items.length}* · ${new Date().toISOString().slice(11,16)}Z\n_${unknown ? unknown+" source UNKNOWN — real count may be higher" : "no source UNKNOWN"}_`,
            kb: { inline_keyboard: rows } };
 };
-// the desk is a PINNED message edited in place — D of the board
+// DESK: always a FRESH message at the bottom — the pin pattern was vetoed by
+// the driver 2026-09-15 ("everything just stays at the bottom, more pleasant").
+// The previous desk message is deleted so the chat never stacks stale desks.
 const sendDesk = async (chat) => {
   const p = deskPayload();
   if (!p) return tg("sendMessage", { chat_id: chat, text: "desk UNREACHABLE — UNKNOWN, not empty." });
-  if (state.deskMsg) {
-    const r = await tg("editMessageText", { chat_id: chat, message_id: state.deskMsg, text: p.text, parse_mode: "Markdown", reply_markup: p.kb });
-    if (r) {
-      // RECIPIENT DESIGN (caught live 2026-09-15): an edit at the TOP is
-      // invisible at the BOTTOM where the eyes are. Ack where the thumb is.
-      await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
-        text: `📌 desk refreshed — *${p.text.match(/— ([^*]+)\*/)?.[1] ?? "updated"}* · tap the pin bar to jump` });
-      return;
-    }
-  }
-  const m = await tg("sendMessage", { chat_id: chat, text: p.text, parse_mode: "Markdown", reply_markup: p.kb });
-  if (m) { state.deskMsg = m.message_id; saveState(); await tg("pinChatMessage", { chat_id: chat, message_id: m.message_id, disable_notification: true }); }
+  if (state.deskMsg) { await tg("deleteMessage", { chat_id: chat, message_id: state.deskMsg }); }
+  if (state.deskPinned) { await tg("unpinAllChatMessages", { chat_id: chat }); state.deskPinned = false; }
+  const m = await tg("sendMessage", { chat_id: chat, text: p.text.replace("📌 ",""), parse_mode: "Markdown", reply_markup: p.kb });
+  if (m) { state.deskMsg = m.message_id; saveState(); }
 };
 const sendStatus = async (chat) => {
   const rec = sh("node", ["scripts/record.mjs","read","--limit","5000","--json"]);
@@ -79,13 +73,28 @@ const sendItem = async (chat, id) => {
   await tg("sendMessage", { chat_id: chat, text: `*${id}*\n${it.text}`, parse_mode: "Markdown", reply_markup: { inline_keyboard: kb } });
 };
 
+const handleText = async (chat, raw) => {
+  const t = raw.trim().toLowerCase();
+  if (t === "/start") { await tg("sendMessage", { chat_id: chat, text: "Karant at your pocket. The bar below is always there.", reply_markup: BOTTOM }); await sendDesk(chat); }
+  else if (t === "toc" || t === "/toc" || t === "📋 desk" || t === "desk") await sendDesk(chat);
+  else if (t === "book" || t === "/book" || t === "📖 book") await tg("sendMessage", { chat_id: chat, text: BOOK, reply_markup: BOTTOM });
+  else if (t === "/status" || t === "🔔 status" || t === "status") await sendStatus(chat);
+  else if (t === "/note" || t === "✍️ note" || t === "note") { pendingDiscuss = "note"; await tg("sendMessage", { chat_id: chat, text: "✍️ listening — your next message goes to the record.", reply_markup: BOTTOM }); }
+  else if (/^#\d+$/.test(raw.trim())) await sendItem(chat, raw.trim());
+  else {
+    const tag = pendingDiscuss ?? "free-text"; pendingDiscuss = null;
+    const r = recordAnswer(tag, raw.slice(0, 500));
+    await tg("sendMessage", { chat_id: chat, text: r ? `noted, on the record (${r.replace("appended: ","")})` : "record unreachable — say it again in the seat." });
+  }
+};
+
 let offset = 0;
 let pendingDiscuss = null;
 // D · pinned desk: ONE message, edited in place, pinned once. State survives
 // restarts via a file; a lost file just means one fresh pin.
 import { readFileSync as rf, writeFileSync as wf, existsSync as ex } from "node:fs";
 const STATE = "/tmp/claude-1000/-workspaces-karant/tgbot-state.json";
-let state = ex(STATE) ? JSON.parse(rf(STATE, "utf8")) : {};
+let state = ex(STATE) ? JSON.parse(rf(STATE, "utf8")) : {}; if (state.deskMsg && state.deskPinned === undefined) state.deskPinned = true;
 const saveState = () => { try { wf(STATE, JSON.stringify(state)); } catch {} };
 
 // F · the command menu (the CLI index, transposed)
@@ -108,19 +117,30 @@ while (true) {
     const chat = String(u.message?.chat?.id ?? u.callback_query?.message?.chat?.id ?? "");
     if (chat !== ANAK) continue; // silence to the world
     tg("sendChatAction", { chat_id: chat, action: "typing" }); // instant cue, fire-and-forget
-    if (u.message?.text) {
-      const t = u.message.text.trim().toLowerCase();
-      if (t === "/start") { await tg("sendMessage", { chat_id: chat, text: "Karant at your pocket. The bar below is always there; the 📌 pin is always current.", reply_markup: BOTTOM }); await sendDesk(chat); }
-      else if (t === "toc" || t === "/toc" || t === "📋 desk") await sendDesk(chat);
-      else if (t === "book" || t === "/book" || t === "📖 book") await tg("sendMessage", { chat_id: chat, text: BOOK, reply_markup: BOTTOM });
-      else if (t === "/status" || t === "🔔 status") await sendStatus(chat);
-      else if (t === "/note" || t === "✍️ note") { pendingDiscuss = "note"; await tg("sendMessage", { chat_id: chat, text: "✍️ listening — your next message goes to the record.", reply_markup: BOTTOM }); }
-      else if (t.match(/^#\d+$/)) await sendItem(chat, u.message.text.trim());
-      else { // free text -> onto the record; tagged to a discussion when one is open
-        const tag = pendingDiscuss ?? "free-text"; pendingDiscuss = null;
-        const r = recordAnswer(tag, u.message.text.slice(0, 500));
-        await tg("sendMessage", { chat_id: chat, text: r ? `noted, on the record (${r.replace("appended: ","")})` : "record unreachable — say it again in the seat." });
+    if (u.message?.voice) {
+      // Telegram gives a bot AUDIO, never text — transcription is assembled,
+      // not provided. Rent: Groq whisper-large-v3-turbo (key: assistant-agent).
+      const v = u.message.voice;
+      const ack = await tg("sendMessage", { chat_id: chat, text: `🎙 ${v.duration}s — transcribing…` });
+      try {
+        const f = await tg("getFile", { file_id: v.file_id });
+        const audio = await (await fetch(`https://api.telegram.org/file/bot${TOKEN}/${f.file_path}`)).arrayBuffer();
+        const form = new FormData();
+        form.append("file", new Blob([audio], { type: "audio/ogg" }), "voice.ogg");
+        form.append("model", "whisper-large-v3-turbo");
+        const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions",
+          { method: "POST", headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` }, body: form });
+        const j = await r.json();
+        const heard = (j.text ?? "").trim();
+        if (!heard) throw new Error(j.error?.message ?? "empty transcript");
+        await tg("editMessageText", { chat_id: chat, message_id: ack.message_id, text: `🎙 heard: “${heard.slice(0,300)}”` });
+        await handleText(chat, heard);
+      } catch (e) {
+        await tg("editMessageText", { chat_id: chat, message_id: ack.message_id, text: `🎙 transcription FAILED (${String(e.message).slice(0,80)}) — text it instead; the voice was not silently dropped.` });
       }
+    }
+    if (u.message?.text) {
+      await handleText(chat, u.message.text);
     }
     if (u.callback_query) {
       const q = u.callback_query, data = q.data ?? "";
