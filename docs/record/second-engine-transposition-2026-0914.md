@@ -260,3 +260,14 @@ Restored, verified: `found()` is back and the inert line is gone.
 
 The sponsor's bar stands unchanged: a split result means no run is usable. But
 its converse does not hold, and nothing in the output said so until now.
+
+## E7 (2026-09-15) — the "no @-import" claim was wrong too
+
+E2's consequence section said "There is also no `@`-import mechanism in the
+binary" — from a strings-grep, the same instrument class that produced E2's
+attempt 1. vercel-labs/eve-software-factory-template ships `CLAUDE.md`
+containing exactly `@AGENTS.md` (11 bytes). Canaried: scratch repo, phrase
+only in AGENTS.md, CLAUDE.md = `@AGENTS.md` → claude -p answered the phrase.
+**@-import works.** Third wrong claim in this fact family; third settled by a
+canary that costs under a minute. The symlink remains this repo's mechanism
+(also verified); the @-import is the alternative with a public referent.

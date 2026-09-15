@@ -267,7 +267,13 @@ hosting (~1 GiB+1 CPU/session, no serverless), per-tenant isolation knobs.
 
 ---
 
-## BridgeMind re-look 2026-09-05
+## BridgeMind + Factory.ai re-look 2026-09-05
+
+Anak surfaced both names in the same Instagram breath (2026-09-05):
+"BridgeMind. defly" plus the `factory.ai` link, as UI/harness references for
+Karant. Web recon only — nothing installed, nothing run.
+
+### BridgeMind
 
 Anak surfaced the name via Instagram (2026-09-05): "try BridgeMind. I may use
 that as UI for Karant." Web recon only — nothing installed, nothing run.

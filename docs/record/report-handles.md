@@ -59,3 +59,7 @@ are reserved and cannot be minted for something else.
   shared-record line; ORC-1 asks how the `anak-ops` connection string reaches
   an apply — by Anak running it once, by an owner string in Doppler, or by a
   restricted role.
+
+- **MMP** — "the multi-machine path" (2026-09-13): the modulation path from one
+  body to many, as a `path`-mode projection. MMP-1…MMP-9 are its steps; each is
+  independently vetoable and a path accepted to step N stops at step N.
