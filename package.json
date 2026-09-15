@@ -121,7 +121,8 @@
     "inngest-canary": "node scripts/inngest-canary.mjs",
     "line-checks": "node --no-warnings scripts/line-checks.mts",
     "telegram-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/s22-telegram-checks.mts",
-    "telegram:register": "node --no-warnings --env-file-if-exists=.env.local scripts/telegram-register.mjs"
+    "telegram:register": "node --no-warnings --env-file-if-exists=.env.local scripts/telegram-register.mjs",
+    "canary-checks": "node --env-file-if-exists=.env.local scripts/canary-checks.mjs"
   },
   "dependencies": {
     "@next/env": "^15.1.0",
