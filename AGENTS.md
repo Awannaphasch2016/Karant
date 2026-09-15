@@ -592,6 +592,12 @@ npm run notify-checks  # the Slack notify projection (#46/#54), PURE + STUBBED: 
                        #   a Slack reply maps to an asks UPDATE through the one door
                        #   (stubbed ctx). No live Slack — the bot token is Anak-only.
                        #   CANARIED: a still-waiting run produces no ping
+npm run facts          # the justification graph, DERIVED from in-row names (gaps
+                       #   verbs, eval-set sources) — never a second store. `dirty`
+                       #   lists beliefs citing superseded facts (13 found on first
+                       #   run, 2026-09-15, exit 1); `trace <id>` shows what a fact
+                       #   stands on and its suspect closure. Record + prose docs NOT
+                       #   yet projected — reported absent, never clean
 npm run toc            # the standing queue, DERIVED at read time, never stored —
                        #   census (tracker + gaps via lane's rules + record claims)
                        #   -> one list, filtered per claimant (--for agent|human),
