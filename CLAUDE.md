@@ -608,9 +608,14 @@ npm run db-checks      # 13 read-only checks against the live schema. Said 9 unt
 npm run clearance-checks # 6 · router-checks 13 · drain-resume-checks 13 — all live,
                        #   and all UNDOCUMENTED until 2026-08-06. Run them.
 npm run ingest-checks  # 91 — extraction, classification, xlsx records
-npm run gate-checks    # the coverage gate. The count is DATA-DEPENDENT — 31 static
-                       #   plus 3 live checks per project in the target database,
-                       #   so it grows as the stage corpus does. 37 on 2026-08-06.
+npm run gate-checks    # the coverage gate. The count is DATA-DEPENDENT — 55 static
+                       #   plus 1 + 4 live checks per project in the target database,
+                       #   so it grows as the stage corpus does. 37 on 2026-08-06;
+                       #   76 on 2026-09-15 (5 projects). Holds ONE policy in three
+                       #   places — 0017's `allowed` (read statically AND live, both
+                       #   values of p_needs_commercial), GATE_POLICY in gate.ts, and
+                       #   the copy that describes it, pinned. #18 shipped because the
+                       #   live probe only ever asked the commercial half. CANARIED
 npm run cite-checks    # 18 — citation validation, five drop reasons
 npm run answer-checks  # 38 — the answer contract, vendor stubbed
 npm run plan-checks    # 50 — the generated build and sprint plans

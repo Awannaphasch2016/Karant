@@ -59,8 +59,11 @@ export function ChunksHelp() {
  *
  * The distinction this has to land is the one the product turns on: these
  * documents are HERE. Nothing is missing, nothing needs uploading, and the
- * honest thing meanwhile is to refuse commercial questions rather than answer
- * them from a corpus known to be incomplete.
+ * honest thing meanwhile is to refuse EVERY question rather than answer it from
+ * a corpus known to be incomplete — `GATE_POLICY` in `src/lib/answer/gate.ts`,
+ * `commercial_documents_not_ready`. Until 2026-09-15 `waitingHelp.p3` said
+ * questions not resting on these documents were unaffected, which no layer of
+ * the gate ever did; the copy is now pinned to that table by `gate-checks`.
  */
 export function WaitingHelp() {
   const t = useT();
