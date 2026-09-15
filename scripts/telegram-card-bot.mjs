@@ -1,0 +1,178 @@
+#!/usr/bin/env node
+// telegram-card-bot — the card interface, live, long-polling.
+//
+// The mock (artifact 5e783fd1) is the spec: `toc` -> your desk as inline
+// buttons with briefs; tap an item -> the verdict card; a verdict -> APPENDED
+// TO THE SHARED RECORD (seq'd, unforgeable) and the message edited to its
+// receipt. Long-poll on purpose: no webhook, no public URL, runs on this box
+// today and any body tomorrow. Speaks ONLY to TELEGRAM_ANAK_CHAT_ID — any
+// other chat gets silence (a room is a room; Karant answers its principal).
+//
+// Env (doppler ai-pilot/dev): TELEGRAM_BOT_TOKEN · TELEGRAM_ANAK_CHAT_ID ·
+// OPS_LOG_DB_URL (via ops/dev for record appends — run under BOTH configs or
+// pass OPS_LOG_DB_URL through).
+import { execFileSync } from "node:child_process";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const ANAK = String(process.env.TELEGRAM_ANAK_CHAT_ID ?? "");
+if (!TOKEN || !ANAK) { console.error("REFUSED: need TELEGRAM_BOT_TOKEN and TELEGRAM_ANAK_CHAT_ID"); process.exit(3); }
+const API = `https://api.telegram.org/bot${TOKEN}`;
+const BOOK = "https://claude.ai/code/artifact/db2364d0-33c0-4524-80db-68903586c5bf";
+
+const tg = async (method, body) => {
+  const r = await fetch(`${API}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!j.ok) console.error(`${method}: ${j.description}`);
+  return j.result;
+};
+const sh = (c, a) => { try { return execFileSync(c, a, { cwd: REPO, encoding: "utf8", stdio: ["ignore","pipe","pipe"], timeout: 120000 }); } catch (e) { return null; } };
+
+const desk = () => { const raw = sh("node", ["scripts/toc.mjs","--for","human","--json"]); return raw ? JSON.parse(raw) : null; };
+const recordAnswer = (item, choice) => {
+  const out = sh("node", ["scripts/record.mjs","append","--kind","binding","--channel","telegram",
+    "--actor","anak","--trust","authenticated:telegram","--recorded-body","anak-phone",
+    "--ref",`toc:${item}`,"--payload",JSON.stringify({ tg_answer: item, choice })]);
+  return out ? out.trim().split("\n")[0] : null; // "appended: <seq>|<ts> …"
+};
+
+const deskPayload = () => {
+  const d = desk();
+  if (!d) return null;
+  const rows = d.items.slice(0, 6).map(i => [{ text: `${i.id} · ${i.text.slice(0, 40)}`, callback_data: `open:${i.id}` }]);
+  rows.push([{ text: "🔄 refresh", callback_data: "toc" }]);
+  const unknown = d.sources.filter(s => /UNKNOWN|UNREACHABLE/.test(s)).length;
+  return { text: `📌 *Your desk — ${Math.min(6,d.items.length)} of ${d.items.length}* · ${new Date().toISOString().slice(11,16)}Z\n_${unknown ? unknown+" source UNKNOWN — real count may be higher" : "no source UNKNOWN"}_`,
+           kb: { inline_keyboard: rows } };
+};
+// the desk is a PINNED message edited in place — D of the board
+const sendDesk = async (chat) => {
+  const p = deskPayload();
+  if (!p) return tg("sendMessage", { chat_id: chat, text: "desk UNREACHABLE — UNKNOWN, not empty." });
+  if (state.deskMsg) {
+    const r = await tg("editMessageText", { chat_id: chat, message_id: state.deskMsg, text: p.text, parse_mode: "Markdown", reply_markup: p.kb });
+    if (r) return; // edited in place; nothing new in the stream
+  }
+  const m = await tg("sendMessage", { chat_id: chat, text: p.text, parse_mode: "Markdown", reply_markup: p.kb });
+  if (m) { state.deskMsg = m.message_id; saveState(); await tg("pinChatMessage", { chat_id: chat, message_id: m.message_id, disable_notification: true }); }
+};
+const sendStatus = async (chat) => {
+  const rec = sh("node", ["scripts/record.mjs","read","--limit","5000","--json"]);
+  let last = "record unreachable";
+  try { const rows = JSON.parse(rec).rows; last = rows.slice(-3).map(r=>`#${r.seq} ${r.channel}/${r.kind} ${r.actor}${r.ref?" →"+r.ref:""}`).join("\n"); } catch {}
+  await tg("sendMessage", { chat_id: chat, text: `*Latest on the record:*\n\`${last}\``, parse_mode: "Markdown", reply_markup: BOTTOM });
+};
+const sendItem = async (chat, id) => {
+  const d = desk(); const it = d?.items.find(x => x.id === id);
+  if (!it) return tg("sendMessage", { chat_id: chat, text: `${id} is no longer on the desk (claimed or closed).` });
+  const gh = id.startsWith("#") ? `https://github.com/Nordize/karant/issues/${id.slice(1)}` : null;
+  const kb = [[{ text: "✅ Approve", callback_data: `a:approve:${id}` }, { text: "🅿 Park", callback_data: `a:park:${id}` }],
+              [{ text: "ℹ️ More", callback_data: `more:0:${id}` }, { text: "💬 Discuss", callback_data: `d:${id}` }, ...(gh ? [{ text: "↗", url: gh }] : [])]];
+  await tg("sendMessage", { chat_id: chat, text: `*${id}*\n${it.text}`, parse_mode: "Markdown", reply_markup: { inline_keyboard: kb } });
+};
+
+let offset = 0;
+let pendingDiscuss = null;
+// D · pinned desk: ONE message, edited in place, pinned once. State survives
+// restarts via a file; a lost file just means one fresh pin.
+import { readFileSync as rf, writeFileSync as wf, existsSync as ex } from "node:fs";
+const STATE = "/tmp/claude-1000/-workspaces-karant/tgbot-state.json";
+let state = ex(STATE) ? JSON.parse(rf(STATE, "utf8")) : {};
+const saveState = () => { try { wf(STATE, JSON.stringify(state)); } catch {} };
+
+// F · the command menu (the CLI index, transposed)
+await tg("setMyCommands", { commands: [
+  { command: "toc",    description: "your desk as cards" },
+  { command: "book",   description: "the Briefing Book" },
+  { command: "status", description: "latest record rows + trials" },
+  { command: "note",   description: "next message goes to the record" },
+]});
+// C · persistent bottom bar
+const BOTTOM = { keyboard: [[{text:"📋 Desk"},{text:"📖 Book"}],[{text:"🔔 Status"},{text:"✍️ Note"}]], resize_keyboard: true, is_persistent: true };
+
+console.log(`card bot up — @Karant_is_your_bot ↔ chat ${ANAK}. Long-polling.`);
+while (true) {
+  let updates;
+  try { updates = await tg("getUpdates", { offset, timeout: 50, allowed_updates: ["message","callback_query"] }) ?? []; }
+  catch (e) { console.error("poll:", e.message); await new Promise(r=>setTimeout(r,5000)); continue; }
+  for (const u of updates) {
+    offset = u.update_id + 1;
+    const chat = String(u.message?.chat?.id ?? u.callback_query?.message?.chat?.id ?? "");
+    if (chat !== ANAK) continue; // silence to the world
+    tg("sendChatAction", { chat_id: chat, action: "typing" }); // instant cue, fire-and-forget
+    if (u.message?.text) {
+      const t = u.message.text.trim().toLowerCase();
+      if (t === "/start") { await tg("sendMessage", { chat_id: chat, text: "Karant at your pocket. The bar below is always there; the 📌 pin is always current.", reply_markup: BOTTOM }); await sendDesk(chat); }
+      else if (t === "toc" || t === "/toc" || t === "📋 desk") await sendDesk(chat);
+      else if (t === "book" || t === "/book" || t === "📖 book") await tg("sendMessage", { chat_id: chat, text: BOOK, reply_markup: BOTTOM });
+      else if (t === "/status" || t === "🔔 status") await sendStatus(chat);
+      else if (t === "/note" || t === "✍️ note") { pendingDiscuss = "note"; await tg("sendMessage", { chat_id: chat, text: "✍️ listening — your next message goes to the record.", reply_markup: BOTTOM }); }
+      else if (t.match(/^#\d+$/)) await sendItem(chat, u.message.text.trim());
+      else { // free text -> onto the record; tagged to a discussion when one is open
+        const tag = pendingDiscuss ?? "free-text"; pendingDiscuss = null;
+        const r = recordAnswer(tag, u.message.text.slice(0, 500));
+        await tg("sendMessage", { chat_id: chat, text: r ? `noted, on the record (${r.replace("appended: ","")})` : "record unreachable — say it again in the seat." });
+      }
+    }
+    if (u.callback_query) {
+      const q = u.callback_query, data = q.data ?? "";
+      await tg("answerCallbackQuery", { callback_query_id: q.id });
+      if (data === "toc") await sendDesk(chat);
+      else if (data.startsWith("more:")) {
+        // the ONION AS AN ITERATOR (Anak, 2026-09-15): each press peels one
+        // layer deeper — enrichment with no obligation to speak; Discuss is
+        // the branch you take when a layer gives you something to say.
+        const rest = data.slice(5);
+        const depth = /^\d+:/.test(rest) ? Number(rest.split(":")[0]) : 0;
+        const id = /^\d+:/.test(rest) ? rest.slice(rest.indexOf(":")+1) : rest;
+        let text = "", hasNext = true;
+        if (depth === 0) {
+          let brief = "(no tracker body)";
+          if (id.startsWith("#")) {
+            const body = sh("gh", ["issue","view",id.slice(1),"--repo","Nordize/karant","--json","body","--jq",".body"]);
+            brief = body ? body.replace(/\r/g,"").split("\n").filter(l=>l.trim()&&!l.startsWith(">")).slice(0,10).join("\n").slice(0,900) : "(tracker unreachable)";
+          }
+          text = `*${id} — layer 1 · the brief*\n${brief}`;
+        } else if (depth === 1) {
+          const tr = sh("node",["scripts/facts.mjs","trace",id]);
+          text = `*${id} — layer 2 · what it stands on*\n\`\`\`\n${(tr??"(trace unavailable)").slice(0,900)}\n\`\`\``;
+        } else if (depth === 2) {
+          const rec = sh("node",["scripts/record.mjs","read","--limit","5000","--json"]);
+          let hits = "(record unreachable)";
+          try { const rows = JSON.parse(rec).rows.filter(r => (r.ref??"").includes(id) || JSON.stringify(r.payload??{}).includes(id));
+                hits = rows.length ? rows.slice(-6).map(r=>`#${r.seq} ${r.at.slice(0,16)} ${r.channel}/${r.kind} ${r.actor}`).join("\n") : "(no record rows touch it — absent, not zero)"; } catch {}
+          text = `*${id} — layer 3 · its history on the record*\n\`${hits}\``;
+        } else { text = `*${id}* — bottom of the onion: brief, justifications, record history shown. Deeper means the raw files at the seat.`; hasNext = false; }
+        const kb = [];
+        if (hasNext) kb.push([{ text: "ℹ️ More", callback_data: `more:${depth+1}:${id}` }, { text: "💬 Discuss", callback_data: `d:${id}` }]);
+        else kb.push([{ text: "💬 Discuss", callback_data: `d:${id}` }]);
+        await tg("sendMessage", { chat_id: chat, text, parse_mode: "Markdown", reply_markup: { inline_keyboard: kb } });
+      }
+      else if (data.startsWith("d:")) {
+        const id = data.slice(2);
+        pendingDiscuss = id;
+        await tg("sendMessage", { chat_id: chat, text: `💬 Discussing *${id}* — say your piece; your next message lands on the record tagged to it and reaches the seat.`, parse_mode: "Markdown" });
+      }
+      else if (data.startsWith("open:")) await sendItem(chat, data.slice(5));
+      else if (data.startsWith("a:")) {
+        const [, choice, id] = data.split(":");
+        const r = recordAnswer(id, choice);
+        // compact the tapped card in place…
+        await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id,
+          text: r ? `✅ ${id} — ${choice} · ${r.replace("appended: ","seq ").split("|")[0]}` : `⚠ ${id} ${choice}: record UNREACHABLE — not recorded.` });
+        // …then the conversation FOLLOWS THE ACT: receipt at the bottom, next offered, pin refreshed
+        if (r) {
+          const d = desk();
+          const next = d?.items.find(x => x.id !== id);
+          const kb = next ? { inline_keyboard: [[{ text: `Next: ${next.id} · ${next.text.slice(0,32)}`, callback_data: `open:${next.id}` }, { text: "📋 desk", callback_data: "toc" }]] } : undefined;
+          await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+            text: `✅ *${id} — ${choice}.* \`${r.replace("appended: ","record seq ")}\`\n_the pin is refreshing; you are already where the next thing is_`,
+            ...(kb ? { reply_markup: kb } : {}) });
+          await sendDesk(chat); // edits the pinned message in place
+        }
+      }
+    }
+  }
+}
