@@ -77,13 +77,29 @@ const sendItem = async (chat, id) => {
 // and THEIR desk — which is honestly EMPTY until their work lands. No shared
 // toc, no Book, no status: those are the principal's internals, and a tenancy
 // wall is worth more than a feature. P'Top speaks Thai; the surface does too.
+const THIN_EXAMPLES = {
+  factsheet: "จัดทำ DR factsheet (2 หน้า สไตล์ Yuanta) — เช่น DELL19",
+  drdata:    "ดึงข้อมูล DR ที่สนใจ (ราคา/โปรไฟล์บริษัท) จาก SET",
+  idea:      "ฝากไอเดีย/โจทย์งาน DR ให้ทีมทำต่อ",
+};
+const capabilityCard = (who) => ({
+  text: `นี่คือสิ่งที่ Karant ช่วย${who}ได้ตอนนี้ครับ — กดตัวอย่างเพื่อลอง แล้วผมจะบันทึกเป็นงานจริงให้ ส่งถึง Anak ทันที:`,
+  kb: { inline_keyboard: [
+    [{ text: "📄 ขอทำ DR factsheet (DELL19)", callback_data: "ex:factsheet" }],
+    [{ text: "📊 ขอข้อมูล DR", callback_data: "ex:drdata" }],
+    [{ text: "✍️ ฝากไอเดียงาน", callback_data: "ex:idea" }],
+  ] },
+});
 const handleThin = async (chat, seat, raw) => {
   const t = raw.trim().toLowerCase();
   const who = seat === "top" ? "พี่ทอป" : seat;
   if (t === "/start") {
-    await tg("sendMessage", { chat_id: chat, text: `สวัสดีครับ${who === "พี่ทอป" ? " " + who : ""} 🙏 ผม Karant ครับ\n\nตอนนี้ใช้ได้: พิมพ์หรืออัดเสียงอะไรก็ได้ ผมจะบันทึกเข้าระบบให้ (มีใบรับทุกครั้ง) · พิมพ์ "desk" ดูงานของพี่\n\nงาน Yuanta/DR กำลังทยอยเข้ามาครับ — โต๊ะยังว่างช่วงนี้` });
+    await tg("sendMessage", { chat_id: chat, text: `สวัสดีครับ${who === "พี่ทอป" ? " " + who : ""} 🙏 ผม Karant ครับ\n\nที่นี่ไม่เหมือน claude.ai — พี่ไม่ต้องพิมพ์ยาว บอกสั้นๆ หรือกดปุ่ม แล้วผมทำงานเบื้องหลังให้ พร้อมใบรับทุกครั้งครับ` });
+    const c = capabilityCard(who);
+    await tg("sendMessage", { chat_id: chat, text: c.text, reply_markup: c.kb });
   } else if (t === "desk" || t === "/toc" || t === "toc") {
-    await tg("sendMessage", { chat_id: chat, text: `📋 โต๊ะของ${who} — ยังว่างครับ (งาน DR/Yuanta จะเข้ามาเร็วๆ นี้)\nว่างจริง ไม่ใช่ระบบล่ม — พิมพ์/อัดเสียงฝากเรื่องไว้ได้เลยครับ` });
+    const c = capabilityCard(who);
+    await tg("sendMessage", { chat_id: chat, text: `📋 โต๊ะของ${who} ยังว่างครับ (ว่างจริง ไม่ใช่ระบบล่ม) — เริ่มจากตัวอย่างนี้ได้เลย:`, reply_markup: c.kb });
   } else {
     const r = recordAnswer(`seat:${seat}`, raw.slice(0, 500));
     await tg("sendMessage", { chat_id: chat, text: r ? `✅ บันทึกแล้วครับ (${r.replace("appended: ","record ").split("|")[0]}) — ถึงมือ Anak แน่นอน` : "ระบบบันทึกขัดข้องชั่วคราว — ลองอีกครั้งนะครับ" });
@@ -187,7 +203,19 @@ while (true) {
       if (seat === "anak") await handleText(chat, u.message.text);
       else await handleThin(chat, seat, u.message.text);
     }
-    if (u.callback_query && seat !== "anak") { await tg("answerCallbackQuery", { callback_query_id: u.callback_query.id }); continue; }
+    if (u.callback_query && seat !== "anak") {
+      await tg("answerCallbackQuery", { callback_query_id: u.callback_query.id });
+      const d = u.callback_query.data ?? "";
+      if (d.startsWith("ex:")) {  // an example request from a thin seat
+        const label = THIN_EXAMPLES[d.slice(3)];
+        if (label) {
+          const r = recordAnswer(`seat:${seat}:request`, label);
+          await tg("sendMessage", { chat_id: chat, text: r ? `✅ ขอแล้วครับ: “${label}”\n(${r.replace("appended: ","record ").split("|")[0]}) — ถึงมือ Anak แล้ว จะส่งผลกลับมาที่นี่` : "ระบบขัดข้องชั่วคราว ลองใหม่นะครับ" });
+          await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown", text: `📨 *${seat}* pressed example: ${label}` });
+        }
+      }
+      continue;
+    }
     if (u.callback_query) {
       const q = u.callback_query, data = q.data ?? "";
       await tg("answerCallbackQuery", { callback_query_id: q.id });
