@@ -23,3 +23,9 @@ any time the agent addresses Anak with a list of pending/open items or asks
 him things in prose ("still open on your side: X · Y · Z"), render it as
 clickable cards. A tick-list in prose makes him screenshot and dictate; the
 cards are the comfortable surface. Prose may summarize; the ASKS are cards.
+
+**Amended 2026-09-15 (night):** every card round ends with a standing
+"anything else?" card — an always-open door where Anak can answer "not yet",
+"go ahead", or NAME work that is not yet on any TOC. The cards are the
+steady-state interface: he decides continuously; conversation is for the
+things cards cannot carry.
