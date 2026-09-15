@@ -1,0 +1,15 @@
+# TOC = interactive decision cards
+
+Stated by Anak 2026-09-15. When he asks for a "TOC" of open items, the point
+is DECISIONS — "TOC is supposed to be for a human to make decisions." So:
+
+- Render the decision items through the harness's interactive question cards
+  (AskUserQuestion in Claude Code: clickable options, multi-select where the
+  items are independent) — not as a markdown table he has to answer in prose.
+- A markdown table may accompany the cards as context, but the pickable
+  surface is the cards.
+- The decision-brief rules still bind (preferences/decision-briefs.md):
+  every option pickable, default marked on the choice, silence = nothing
+  happens, partial answers write only what was answered.
+- More items than one card round allows -> batch by priority, highest first;
+  the long tail goes to /work-graph triage rather than an endless card stack.
