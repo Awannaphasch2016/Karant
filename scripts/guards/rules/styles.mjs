@@ -141,6 +141,109 @@ export function checkNativeDialogs() {
 }
 
 /**
+ * A `k-` CLASS MAY NOT SILENTLY CANCEL A SPACING UTILITY ON THE SAME ELEMENT.
+ *
+ * -----------------------------------------------------------------------------
+ * WHY THIS RULE EXISTS
+ * -----------------------------------------------------------------------------
+ *
+ * `globals.css` opens with `@import "tailwindcss"`, which puts every utility in
+ * a CASCADE LAYER. Every `k-` rule after it is UNLAYERED — and an unlayered rule
+ * beats a layered one whatever the specificity. So an element carrying both a
+ * `k-` class that declares padding and a `px-4` gets the `k-` class's padding,
+ * and the `px-4` in the markup is a lie nobody sees.
+ *
+ * Found 2026-09-15 from a screenshot of the project Overview: `.k-tree`
+ * declared `padding: 0`, the chain list under it said `px-4 pb-1`, and every
+ * step's status ran into the card's right edge. The first scan found four more
+ * of the same shape already in the tree — `.k-input` under `p-2` twice,
+ * `.k-modal-note` under `mt-2`, and `.k-chip` under `px-2.5 py-1` on a toggle
+ * button that was meant to be a larger hit target than a label. Each looked
+ * right in review, typechecked, and rendered differently from what it said.
+ *
+ * -----------------------------------------------------------------------------
+ * WHAT IT CAN AND CANNOT SAY
+ * -----------------------------------------------------------------------------
+ *
+ * It reads which single-class `.k-*` selectors declare `padding*` or `margin*`,
+ * then looks for a `className` string (plain or template literal) that names
+ * one of those classes AND a Tailwind utility on the same axis — `p-`/`px-`/…
+ * against padding, `m-`/`mt-`/… against margin. It does not model responsive
+ * prefixes (`sm:px-4` is layered the same way and is not caught), compound
+ * selectors, or any property other than spacing. An empty finding list is not
+ * "the classes compose"; it is "none of the spacing collisions it knows the
+ * shape of".
+ *
+ * The fix is to decide who owns the spacing: drop the declaration from the
+ * `k-` rule and let utilities set it, or drop the utility and let the class own
+ * it — or add a modifier class declared after the base one.
+ */
+const PADDING_UTILITY = /(?<![\w:-])-?p[xytrbl]?-(?:\[[^\]]+\]|[\d.]+|px)(?![\w-])/g;
+const MARGIN_UTILITY = /(?<![\w:-])-?m[xytrbl]?-(?:\[[^\]]+\]|[\d.]+|px|auto)(?![\w-])/g;
+
+export function checkUtilitiesNotCancelled() {
+  let css;
+  try {
+    css = readFileSync(join(ROOT, SHEET), "utf8");
+  } catch {
+    report("utility-not-cancelled", "SKIP", `${SHEET} could not be read — nothing to compare against.`);
+    return;
+  }
+
+  /* Which k- classes own spacing. Innermost `{…}` blocks, so rules inside an
+     @media or @container block are read too. */
+  const owns = new Map();
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const m of bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const props = [];
+    if (/(?:^|;)\s*padding(?:-[a-z]+)?\s*:/.test(m[2])) props.push("padding");
+    if (/(?:^|;)\s*margin(?:-[a-z]+)?\s*:/.test(m[2])) props.push("margin");
+    if (props.length === 0) continue;
+    for (const sel of m[1].split(",")) {
+      const one = sel.trim().match(/^\.(k-[A-Za-z0-9_-]+)$/);
+      if (!one) continue;
+      owns.set(one[1], new Set([...(owns.get(one[1]) ?? []), ...props]));
+    }
+  }
+
+  const hits = [];
+  for (const f of ALL_FILES) {
+    if (!f.startsWith("src/")) continue;
+    if (!f.endsWith(".tsx")) continue;
+
+    let raw;
+    try { raw = readFileSync(join(ROOT, f), "utf8"); } catch { continue; }
+    const rawLines = raw.split("\n");
+    const lines = stripComments(raw, kindOf(f)).split("\n");
+
+    for (let i = 0; i < lines.length; i++) {
+      for (const m of lines[i].matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\})/g)) {
+        const cls = m[1] ?? m[2] ?? "";
+        const named = cls.match(/(?<![\w-])k-[A-Za-z0-9_-]+/g) ?? [];
+        for (const k of named) {
+          const props = owns.get(k);
+          if (!props) continue;
+          const cancelled = [
+            ...(props.has("padding") ? cls.match(PADDING_UTILITY) ?? [] : []),
+            ...(props.has("margin") ? cls.match(MARGIN_UTILITY) ?? [] : []),
+          ];
+          if (cancelled.length === 0) continue;
+          if (isExempt(rawLines, i, "utility-not-cancelled")) continue;
+          hits.push(`${f}:${i + 1}  .${k} sets ${[...props].join("/")} — ignored: ${cancelled.join(" ")}`);
+        }
+      }
+    }
+  }
+
+  report("utility-not-cancelled", hits.length ? "FAIL" : "PASS",
+    hits.length
+      ? `${hits.length} element(s) where an unlayered k- rule silently discards a spacing utility the ` +
+        `markup asks for. The element renders with the k- class's spacing, not the utility's.`
+      : `No element pairs one of ${owns.size} spacing-owning k- class(es) with a spacing utility it would cancel.`,
+    hits);
+}
+
+/**
  * A `<table>` MUST SIT INSIDE SOMETHING THAT SCROLLS.
  *
  * A `w-full` table whose columns need more room than the viewport does not

@@ -27,7 +27,7 @@ import { checkCompletionClaims } from "./rules/claims.mjs";
 import { checkOneDoor } from "./rules/one-door.mjs";
 import { checkInternalLinks, checkLinkFragments } from "./rules/routes.mjs";
 import { checkFileManifest } from "./rules/manifest.mjs";
-import { checkStyleClasses, checkNativeDialogs, checkTableOverflow } from "./rules/styles.mjs";
+import { checkStyleClasses, checkNativeDialogs, checkTableOverflow, checkUtilitiesNotCancelled } from "./rules/styles.mjs";
 
 /** Every guard family, in the order the report prints them. */
 const SUITE = [
@@ -52,6 +52,7 @@ const SUITE = [
   checkStyleClasses,
   checkNativeDialogs,
   checkTableOverflow,
+  checkUtilitiesNotCancelled,
   checkFileManifest,
 ];
 

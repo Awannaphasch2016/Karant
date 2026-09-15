@@ -69,7 +69,8 @@ export function MemberRow({
       if (r.ok) {
         setAssigned((prev) => {
           const s = new Set(prev ?? []);
-          next ? s.add(projectId) : s.delete(projectId);
+          if (next) s.add(projectId);
+          else s.delete(projectId);
           return s;
         });
       }
@@ -154,7 +155,7 @@ export function MemberRow({
                     key={p.id}
                     disabled={pending}
                     onClick={() => onToggleProject(p.id, !on)}
-                    className={`k-chip ${on ? "k-chip-verify" : "k-chip-quiet"} px-2.5 py-1`}
+                    className={`k-chip k-chip-toggle ${on ? "k-chip-verify" : "k-chip-quiet"}`}
                     style={{ cursor: pending ? "default" : "pointer" }}
                   >
                     {on ? "✓ " : "+ "}

@@ -618,7 +618,7 @@
       "extracted": "Extracted",
       "captioning": "Captioning",
       "chunked": "Indexed",
-      "chunkedNote": "Searchable by keyword; vectors still to come.",
+      "chunkedNote": "Found by exact words now; search by meaning is still being prepared.",
       "embedded": "Searchable",
       "failed": "Failed",
       "skippedDuplicate": "Duplicate",
@@ -651,9 +651,9 @@
     "col": {
       "file": "File",
       "type": "Type",
-      "state": "State",
+      "state": "Status",
       "pages": "Pages",
-      "chunks": "Chunks",
+      "chunks": "Passages",
       "size": "Size",
       "actions": "Actions"
     },
@@ -661,12 +661,36 @@
     "scanned": "Scanned — no text layer. Read by transcription, never quotable.",
     "zeroChunksTitle": "No text was extracted — this document cannot be found by search",
     "unquotable": " · {count} unquotable",
+    "unquotableCount": "{count} unquotable",
     "pager": {
       "aria": "Documents pagination",
       "range": "{from}–{to} of {total}",
       "previous": "← Previous",
       "next": "Next →",
       "page": "Page {page} of {total}"
+    },
+    "health": {
+      "summary": "{ready} of {total} documents ready to search",
+      "commercial": "{ready} of {total} commercial documents ready (contract, SOW, cost sheet, TOR)",
+      "readError": "Couldn't read this project's document figures",
+      "passages": "{count} passages indexed"
+    },
+    "attention": {
+      "title": "Needs attention ({count})",
+      "failed": "Couldn't be read",
+      "noText": "No text came out, so search can't find it",
+      "moreFailed": "Showing {shown} of {total} failed documents.",
+      "bounded": "Checked the first {count} indexed documents.",
+      "processing": "{count} document(s) still processing",
+      "commercialWaiting": "Commercial documents not ready yet",
+      "replace": "Upload a replacement"
+    },
+    "tools": {
+      "title": "Search index tools",
+      "body": "Use these after re-uploading a document, or after an administrator changes a model."
+    },
+    "rowMenu": {
+      "aria": "Actions for {filename}"
     }
   },
   "roles": {
@@ -805,10 +829,10 @@
     }
   },
   "chunksHelp": {
-    "title": "Chunks, and what “unquotable” means",
-    "aria": "What do the chunk numbers mean?",
-    "p1": "A chunk is one searchable passage. A document is found through its chunks, so a document with 0 of them is invisible to search however healthy it looks.",
-    "p2": "Unquotable chunks are retrievable but may never be shown as a quotation. There are two kinds, and they are not the same problem:",
+    "title": "Passages, and what “unquotable” means",
+    "aria": "What do the passage numbers mean?",
+    "p1": "A passage is one searchable piece of a document. A document is found through its passages, so a document with 0 of them is invisible to search however healthy it looks.",
+    "p2": "Unquotable passages are retrievable but may never be shown as a quotation. There are two kinds, and they are not the same problem:",
     "scansLead": "Transcribed scans.",
     "scansRest": "A page with no text layer was read by a vision model. It produces fluent text that may be nearly what the page said — on one page in this project it rendered the Thai word for “resources” as the Thai word for “lecturer”, a one-character difference. Close enough to find the document, not close enough to quote in front of a client.",
     "captionsLead": "Image captions.",
@@ -818,7 +842,7 @@
     "fixCaptionsRest": "They are working as intended and will always be unquotable.",
     "fixScansLead": "Scans — eventually.",
     "fixScansRest": "Azure Document Intelligence returns the text with coordinates, which is what makes a scanned page quotable and lets a citation highlight the exact spot. Until it is configured, those pages stay searchable and unquotable. Nothing is lost meanwhile — it is recorded, not discarded.",
-    "footer": "No answer is ever built on an unquotable chunk as evidence. That is enforced in the database, not by convention."
+    "footer": "No answer is ever built on an unquotable passage as evidence. That is enforced in the database, not by convention."
   },
   "waitingHelp": {
     "title": "Why commercial questions are held",
@@ -896,12 +920,12 @@
     "projectAria": "Filter projects by name or slug"
   },
   "recalibrate": {
-    "docAria": "Re-calibrate {filename}",
-    "docTitle": "Embed anything unembedded in this file and re-run its checks",
+    "docAria": "Re-check {filename}",
+    "docTitle": "Finish preparing this file for search and re-run its checks",
     "working": "Working…",
-    "label": "Re-calibrate",
-    "busy": "Re-calibrating…",
-    "title": "What re-calibrate does",
+    "label": "Re-check",
+    "busy": "Re-checking…",
+    "title": "What re-check does",
     "lede": "Re-runs the work that quietly goes out of date, for this project only:",
     "embedLead": "Embeds anything unembedded.",
     "embedRest": "A chunk without a vector is findable by keyword and invisible to meaning — so an answer can miss it without anything looking broken.",
@@ -1868,7 +1892,8 @@
     "tab": {
       "workflows": "Workflows",
       "documents": "Documents ({count})",
-      "ask": "Ask"
+      "ask": "Ask",
+      "overview": "Overview"
     },
     "projectStatus": {
       "active": "active",
@@ -1887,17 +1912,92 @@
     "start": {
       "toggle": "Start a workflow",
       "line": "Workflow",
-      "brief": "Brief",
+      "brief": "What should it produce?",
       "briefPlaceholder": "What should this workflow produce? Name the obligation, the system, the constraint.",
-      "outputName": "Output name (optional)",
+      "outputName": "Folder name (optional)",
       "outputNamePlaceholder": "e.g. upload-flow",
       "outputNameHelp": "Letters, digits, dot, dash and underscore; up to 60 characters. Blank means the workflow's name.",
       "outputNameBad": "That name has a character the folder cannot carry. Letters, digits, dot, dash and underscore only.",
       "modelHeld": "No model is ready for Factory V2: {reason}",
-      "submit": "Start"
+      "submit": "Start",
+      "title": "Start work",
+      "lede": "Two ways in. Both work from this project's documents.",
+      "chainTitle": "A chain of workflows",
+      "chainBody": "Describe what you need. Karant proposes the steps, for example requirement discovery, then feature development, then code review, and runs them in order. It stops whenever a person has to decide.",
+      "chainAction": "Plan a chain",
+      "oneTitle": "One workflow",
+      "oneBody": "Run a single piece of work, such as a bug fix or a code review.",
+      "oneAction": "Choose a workflow",
+      "close": "Close"
     },
     "noChains": "No chain has run against this project yet.",
-    "startChain": "Start a chain"
+    "startChain": "Start a chain",
+    "actions": {
+      "ask": "Ask a question",
+      "start": "Start work"
+    },
+    "menu": {
+      "aria": "More project options"
+    },
+    "stand": {
+      "title": "Where this project stands"
+    },
+    "step": {
+      "documents": "Documents",
+      "questions": "Questions",
+      "work": "Work"
+    },
+    "stepState": {
+      "ready": "Ready",
+      "attention": "Needs attention",
+      "next": "Next step",
+      "later": "Not yet",
+      "active": "In progress"
+    },
+    "docs": {
+      "none": "Nothing uploaded yet. Start with the TOR, the contract and the SOW, or anything else the team works from.",
+      "ready": "{ready} of {total} documents ready to search",
+      "processing": "{count} still processing",
+      "attention": "Needs attention: {count}"
+    },
+    "q": {
+      "noDocs": "Available once a document is ready to search.",
+      "ok": "Ready. If a question needs a document that was never uploaded, the answer names it.",
+      "noCommercial": "On hold until a contract, SOW, cost sheet or TOR is uploaded. Until then questions are refused rather than answered from an incomplete set.",
+      "notReady": "On hold until {count} commercial document(s) finish processing. Answering sooner would use an incomplete set.",
+      "commercialFailed": "On hold: {count} commercial document(s) couldn't be read. Questions wait until they are replaced.",
+      "fixUpload": "Upload a contract or TOR",
+      "fixProcessing": "See what's processing",
+      "fixFailed": "See what failed"
+    },
+    "work": {
+      "none": "Nothing started yet. A chain plans the steps and runs them in order.",
+      "waiting": "Waiting on you: {count}",
+      "inProgress": "In progress: {count}",
+      "finished": "Finished: {count}"
+    },
+    "inChain": "In chain: {name}",
+    "list": {
+      "title": "Work in this project",
+      "emptyActive": "Nothing is running right now.",
+      "emptyFinished": "Nothing has finished yet.",
+      "chainsCapped": "Showing the {count} most recent chains."
+    },
+    "view": {
+      "aria": "Show work",
+      "active": "Active ({count})",
+      "finished": "Finished ({count})"
+    },
+    "chain": {
+      "kind": "Chain",
+      "steps": "{done} of {total} steps done",
+      "planning": "The steps are still being planned.",
+      "notStarted": "Not started",
+      "budget": "Spent {spent} of {budget}",
+      "noPlan": "Stopped before a plan was made.",
+      "readyToContinue": "Ready to carry on"
+    },
+    "readError": "Some figures couldn't be read, so they aren't shown: {error}"
   },
   "thread": {
     "eyebrow": {

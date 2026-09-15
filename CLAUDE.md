@@ -223,8 +223,11 @@ src/lib/workflow/attention.ts          ONE definition of "waiting on you" across
                                        machines. Derived, never stored — see FACTORY.md §12
 src/lib/workflow/thread.ts             a run's persisted rows → conversation turns. Pure,
                                        so a reopened tab shows exactly what was written
-src/app/(app)/projects/[id]/           the workspace: Workflows · Documents · Ask tabs,
-                                       and workflows/[runId], the conversation
+src/app/(app)/projects/[id]/           the workspace: Overview · Documents · Ask tabs (Overview
+                                       replaced Workflows 2026-09-15; ?tab=workflows still lands),
+                                       and workflows/[runId], the conversation. A single workflow
+                                       is a CHAIN OF ONE underneath (plan[0].chosenByHand, status
+                                       `running` forever) — drawn as a workflow, never as a chain
 ```
 
 **A cast is a promise, not a check.** Never `as`-cast PostgREST rows; map the

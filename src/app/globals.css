@@ -29,6 +29,11 @@
   --verify-bg: #e7f4ec;
   --stale: #b96a1b;
   --stale-bg: #fbf0e0;
+  /* Text tones for SMALL coloured text and text-bearing fills: --verify and --stale
+     are 4.1:1 on white, under AA for 12px. Measured 5.1-5.6:1 here. */
+  --verify-ink: #177a48;
+  --stale-ink: #9a5714;
+  --menu-edge: #e4e7de;
   --crit: #b3362b;
   --crit-bg: #f9e8e6;
   --line: #e4e7de;
@@ -49,6 +54,9 @@
     --verify-bg: #102c1e;
     --stale: #d99a3c;
     --stale-bg: #2e2312;
+    --verify-ink: #4fbd83;
+    --stale-ink: #d99a3c;
+    --menu-edge: #86988c;
     --crit: #e08277;
     --crit-bg: #331915;
     --line: #24352c;
@@ -65,6 +73,7 @@
   color-scheme: light;
   --ink: #0f1d15; --ink2: #1b2e22; --paper: #fafaf6; --card: #ffffff;
   --verify: #1e8f55; --verify-bg: #e7f4ec; --stale: #b96a1b; --stale-bg: #fbf0e0;
+  --verify-ink: #177a48; --stale-ink: #9a5714; --menu-edge: #e4e7de;
   --crit: #b3362b; --crit-bg: #f9e8e6; --line: #e4e7de; --muted: #66716a;
   --text: #18211b; --nav-fg: #9db3a4; --nav-fg-dim: #7e947f;
 }
@@ -72,6 +81,7 @@
   color-scheme: dark;
   --ink: #08110c; --ink2: #12211a; --paper: #0c1410; --card: #121d17;
   --verify: #4fbd83; --verify-bg: #102c1e; --stale: #d99a3c; --stale-bg: #2e2312;
+  --verify-ink: #4fbd83; --stale-ink: #d99a3c; --menu-edge: #86988c;
   --crit: #e08277; --crit-bg: #331915; --line: #24352c; --muted: #86988c;
   --text: #e6efe8; --nav-fg: #9db3a4; --nav-fg-dim: #6f8574;
 }
@@ -145,7 +155,10 @@ body {
 .k-chip-quiet  { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 
 .k-btn {
-  background: var(--verify); color: #fff; border-radius: 8px;
+  /* --paper on --verify-ink: 5.13:1 light, 7.96:1 dark. It was white on --verify,
+     4.11:1 and 2.35:1 — measured again 2026-09-15 when the project workspace made
+     this button its primary action everywhere. */
+  background: var(--verify-ink); color: var(--paper); border-radius: 8px;
   font-weight: 500; transition: opacity 0.15s; cursor: pointer; border: none;
 }
 .k-btn:hover { opacity: 0.88; }
@@ -576,3 +589,167 @@ a:focus-visible {
   background-size: 34px 100%, 34px 100%, 12px 100%, 12px 100%;
   background-attachment: local, local, scroll, scroll;
 }
+
+/* ---------------------------------------------------------------------------
+   THE PROJECT WORKSPACE — where a project stands, and what to do next
+
+   The Overview opens with three steps that really are a sequence: documents
+   have to be searchable before a question can be answered from them, and work
+   runs against both. So the numbers are information, not decoration, and the
+   strip is the one bold thing on the page; everything under it stays quiet.
+
+   A step's STATE is carried three ways — the top rule, the filled number and a
+   word — so it never depends on colour alone.
+
+   Three columns by the width of the SECTION, not the viewport: the sidebar takes
+   15rem from md up, so a viewport query made the cards narrowest exactly where
+   they split.
+   --------------------------------------------------------------------------- */
+.k-steps-host { container-type: inline-size; }
+.k-steps {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+  list-style: none;
+}
+@container (min-width: 46rem) {
+  .k-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.k-step {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem 1.1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.k-step-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
+.k-step-n {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.k-step-title { font-weight: 700; font-size: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.k-step-state { margin-left: auto; font-size: 0.75rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.k-step-body { font-size: 0.875rem; line-height: 1.5; }
+.k-step-foot { margin-top: auto; padding-top: 0.35rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+
+/* Numerals and state words use the -ink tones: --paper on them is 5.1:1 or better
+   in light and 7.7:1 or better in dark (measured). The plain --verify/--stale
+   fills were 3.9:1 in light for a 13.6px numeral. */
+.k-step-ready     { border-top-color: var(--verify); }
+.k-step-ready     .k-step-n { background: var(--verify-ink); color: var(--paper); box-shadow: none; }
+.k-step-ready     .k-step-state { color: var(--verify-ink); }
+.k-step-attention { border-top-color: var(--stale); }
+.k-step-attention .k-step-n { background: var(--stale-ink); color: var(--paper); box-shadow: none; }
+.k-step-attention .k-step-state { color: var(--stale-ink); }
+/* The person's move: solid. */
+.k-step-next      { border-top-color: var(--text); }
+.k-step-next      .k-step-n { background: var(--text); color: var(--paper); box-shadow: none; }
+.k-step-next      .k-step-state { color: var(--text); }
+/* Karant's move: outlined, so "in progress" never reads as "your turn". */
+.k-step-active    { border-top-color: var(--text); }
+.k-step-active    .k-step-n { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text); }
+.k-step-active    .k-step-state { color: var(--muted); }
+.k-step-later     .k-step-title { color: var(--muted); }
+
+/* How much of a whole is done. A real <meter>-like bar, labelled in the page. */
+.k-meter {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.k-meter-fill { height: 100%; border-radius: inherit; background: var(--verify); }
+
+/* A two-way view switch built from links, so the URL names the view. */
+.k-seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.k-seg a {
+  font-size: 0.8rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.k-seg a:hover { color: var(--text); }
+.k-seg a[aria-current="page"] { background: var(--text); color: var(--paper); font-weight: 600; }
+
+/* A chain's own workflows, drawn INSIDE the chain so they are not listed twice. */
+/*
+  NO margin OR padding HERE, and that is the bug it once was. Everything in this
+  file is UNLAYERED, and `@import "tailwindcss"` puts utilities in a layer — so a
+  rule here beats `px-4` whatever the specificity. `.k-tree { padding: 0 }` threw
+  away the list's `px-4 pb-1`, and every step's status ran into the card's right
+  edge (reported with a screenshot, 2026-09-15). Preflight already zeroes list
+  spacing; the element's utilities decide the rest. `npm run guards`
+  `utility-not-cancelled` now fails on the pattern.
+*/
+.k-tree { list-style: none; }
+.k-tree-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0;
+  font-size: 0.875rem;
+  border-top: 1px solid var(--line);
+}
+.k-tree-item:first-child { border-top: none; }
+.k-tree-i { width: 1.25rem; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.75rem; }
+
+/* The project's rarely-used and destructive actions, out of the header's way. */
+.k-menu { position: relative; display: inline-block; }
+.k-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  min-width: 13rem;
+  padding: 0.5rem;
+  background: var(--card);
+  /* --line was 1.3:1 against a dark page and the shadow invisible on near-black;
+     --menu-edge is --muted in dark (6.1:1 on --paper) and --line in light. */
+  border: 1px solid var(--menu-edge);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 14%);
+}
+
+/* A row's actions, folded behind one control. In the flow rather than floating,
+   so a table that scrolls sideways cannot clip it. */
+.k-rowmenu > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 1.75rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  color: var(--muted);
+}
+.k-rowmenu > summary::-webkit-details-marker { display: none; }
+.k-rowmenu > summary:hover { border-color: var(--line); color: var(--text); }
+.k-rowmenu > summary:focus-visible { outline: 2px solid var(--verify); outline-offset: 2px; }
+.k-rowmenu[open] > summary { border-color: var(--line); color: var(--text); }
+
+/* A chip that is a BUTTON — a toggle on /admin/members. `.k-chip`'s own 2px 8px
+   is a label's padding, not a hit target; MemberRow asked for more with
+   `px-2.5 py-1`, which the unlayered `.k-chip` rule silently discarded. */
+.k-chip-toggle { padding: 0.25rem 0.625rem; }
