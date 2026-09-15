@@ -68,6 +68,30 @@ const items = [];
   } catch (e) { sources.push(`gaps: UNREADABLE (${e.message}) — UNKNOWN, not zero`); }
 }
 
+// telegram asks on the record — a note/request from ANY seat is agent-lane
+// work until a later row resolves it (ref resolve:<seq>). This is what makes
+// "say it in Telegram" equal "it is in the queue": no noticing required.
+{
+  const out = process.env.OPS_LOG_DB_URL
+    ? sh("node", ["scripts/record.mjs","read","--limit","5000","--json"]) : null;
+  if (out === null) sources.push("record asks: UNREACHABLE — telegram asks UNKNOWN, not zero");
+  else try {
+    const rows = JSON.parse(out).rows ?? [];
+    const resolved = new Set(rows.filter(r=>String(r.ref??"").startsWith("resolve:")).map(r=>r.ref.slice(8)));
+    let n=0;
+    for (const r of rows) {
+      const isAsk = r.channel==="telegram" && r.kind==="binding" &&
+        (String(r.ref??"")==="toc:note" || String(r.ref??"").includes(":request") || r.payload?.tg_answer==="free-text" || r.payload?.tg_answer==="note");
+      if (!isAsk || resolved.has(String(r.seq))) continue;
+      const text = r.payload?.choice ?? r.payload?.tg_answer ?? "(voice/text ask)";
+      items.push({ id:`tg:${r.seq}`, lane:"agent", src:"record", rank:1,
+        text:`[${r.actor}] ${String(text).slice(0,90)}`, at:r.at });
+      n++;
+    }
+    sources.push(`record asks: ${n} open telegram ask(s)`);
+  } catch { sources.push("record asks: unparseable — UNKNOWN"); }
+}
+
 // claims already on the record — a claimed item leaves the queue
 const claimed = new Set();
 {
@@ -76,8 +100,13 @@ const claimed = new Set();
   if (out === null) sources.push("record claims: UNREACHABLE (no OPS_LOG_DB_URL) — claims UNKNOWN, items may be taken");
   else {
     try {
-      for (const r of JSON.parse(out).rows ?? [])
-        if (r.kind === "binding" && r.payload?.toc_claim) claimed.add(r.payload.toc_claim);
+      for (const r of JSON.parse(out).rows ?? []) {
+        if (r.kind !== "binding") continue;
+        // releases undo claims IN SEQ ORDER — rows arrive seq-ascending, so a
+        // later release clears an earlier claim, and a re-claim after that stands
+        if (r.payload?.toc_claim) claimed.add(r.payload.toc_claim);
+        if (r.payload?.toc_release) claimed.delete(r.payload.toc_release);
+      }
       sources.push(`record claims: ${claimed.size} standing`);
     } catch { sources.push("record claims: unparseable — UNKNOWN"); }
   }
@@ -102,6 +131,18 @@ if (cmd === "list") {
   process.exit(0);
 }
 
+if (cmd === "release") {
+  const id = argv[1];
+  if (!id) { console.error("toc release <item-id> --by <body>"); process.exit(2); }
+  const by = flag("by", process.env.CLAUDE_CODE_SESSION_ID ?? "unknown");
+  const out = sh("node", ["scripts/record.mjs","append","--kind","binding","--channel","system",
+    "--actor", by, "--trust","authenticated:codespace","--recorded-body", by,
+    "--ref", `toc:${id}`, "--payload", JSON.stringify({ toc_release: id, by })]);
+  if (out === null) { console.error("release FAILED — record unreachable"); process.exit(4); }
+  console.log(out.trim() + `\n${id} released by ${by} — back in the queue.`);
+  process.exit(0);
+}
+
 if (cmd === "claim") {
   const id = argv[1];
   if (!id) { console.error("toc claim <item-id> --by <body>"); process.exit(2); }
@@ -114,5 +155,5 @@ if (cmd === "claim") {
   process.exit(0);
 }
 
-console.error(`unknown: ${cmd}\n  toc [list] [--for agent|human|all] [--limit N] [--json]\n  toc claim <id> --by <body>`);
+console.error(`unknown: ${cmd}\n  toc [list] [--for agent|human|all] [--limit N] [--json]\n  toc claim <id> --by <body> · toc release <id> --by <body>`);
 process.exit(2);
