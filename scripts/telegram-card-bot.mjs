@@ -250,7 +250,28 @@ let pendingDiscuss = null;
 import { readFileSync as rf, writeFileSync as wf, existsSync as ex } from "node:fs";
 const STATE = "/tmp/claude-1000/-workspaces-karant/tgbot-state.json";
 let state = ex(STATE) ? JSON.parse(rf(STATE, "utf8")) : {}; if (state.deskMsg && state.deskPinned === undefined) state.deskPinned = true;
+
 const saveState = () => { try { wf(STATE, JSON.stringify(state)); } catch {} };
+// SEATS ARE FACTS, NOT CACHE (Anak 2026-09-16, after a /tmp wipe scared him):
+// reconstruct enrollments from the append-only record on every boot, so a
+// vanished /tmp never loses a real user. The record is truth; state is derived.
+state.seats ??= {};
+try {
+  const raw = execFileSync("node", [resolve(REPO,"scripts/record.mjs"),"read","--json"],
+    { cwd: REPO, encoding:"utf8", stdio:["ignore","pipe","ignore"], timeout:60000 });
+  let seated = 0, released = 0;
+  for (const r of JSON.parse(raw).rows ?? []) {
+    const ref = String(r.ref ?? ""), pl = r.payload ?? {};
+    // enrollment: ref seat:<name> with an {enroll: "...chat <id>..."} payload
+    const m = /chat (\d+) bound to seat (\w+)/.exec(pl.enroll ?? "");
+    if (m) { state.seats[m[1]] = { seat: m[2], by: "record:"+r.seq, at: r.at }; seated++; }
+    // one-tap enrollments recorded as enroll:<slug>
+    const m2 = /telegram chat (\d+) seated as (\w+)/.exec(pl.choice ?? pl.enroll ?? "");
+    if (m2) { state.seats[m2[1]] = { seat: m2[2], by: "record:"+r.seq, at: r.at }; seated++; }
+  }
+  if (seated) console.log(`seats reconstructed from record: ${seated} enrollment row(s)`);
+} catch (e) { console.error("seat reconstruction skipped:", e.message); }
+saveState();
 
 // F · the command menu (the CLI index, transposed)
 await tg("setMyCommands", { commands: [
