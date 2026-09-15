@@ -131,7 +131,8 @@ src/lib/api/ctx.ts                     THE ONE DOOR — ADR-0006. Ctx for a cook
 src/app/api/v1/                        31 bearer routes over those modules. ONE middleware
                                        exclusion (api/v1); every route fails closed itself
 src/lib/api/openapi/                   one fragment per feature, merged at /api/v1/openapi.json
-src/lib/factory/v1-run.ts · v1-attach.ts · v1-build.ts   the document line, lifted out of a
+src/lib/factory/v1-attach.ts · v1-build.ts   the document line, lifted out of a
+                                       725-line action; v1-run.ts fell with the V1 cut (2bfd2ac) —
                                        725-line server action. Same functions, now callable
 src/lib/answer/ask.ts · build-blueprint.ts · build-sprint-plan.ts · attachment.ts
 src/lib/admin/members.ts · ai-models.ts · src/lib/mcp/connections.ts
