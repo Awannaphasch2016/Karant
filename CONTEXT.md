@@ -1899,9 +1899,24 @@ cell is an anchor WITH a motor.
 _Realization_: to build — the binding of anchor+queue+loop is the
 dispatcher-on-the-body's routing table; the first cells fall out of the
 existing anchors and the card-type ledger below.
+_Tradition_ (second borrow, added same day at Anak's find): FEA MESHING —
+"breaking a continuous geometry into a grid of small interconnected cell
+elements to run simulation." It contributes the two laws the manufacturing
+borrow lacked: (1) THE TILING LAW — the cell set discretizes the continuous
+work domain WITHOUT GAPS; intake that fits no cell is a mesh hole, a
+detectable defect, never a shrug; cells interact only at boundaries, where
+contracts (envelopes) live. (2) THE REFINEMENT LAW — adaptive mesh
+refinement as the cells' birth-and-death rule: SPLIT where the gradient is
+steep (queue deepening, latency growing), COARSEN/MERGE where flat (a quiet
+cell folds into its neighbor). Lifecycle by measurement, not taste.
+Note two senses of "mesh" now live here and stay distinct: gear-mesh
+(transmission — the cog train, how the main seat drives the loops) and
+FEA-mesh (discretization — how cells tile the domain).
 _Avoid_: lane (parallelism, not scope); workstream (the PM synonym — legible
 but drops the staffing/routing rules the manufacturing tradition carries);
-backlog (a pile, not a served place)
+backlog (a pile, not a served place); "loop is a cell" (collapsing scope into
+motor loses the staffing rule — you can re-motor a cell without redrawing
+the mesh)
 ## Branches
 
 **Lineage**:
