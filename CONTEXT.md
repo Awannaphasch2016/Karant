@@ -1755,6 +1755,33 @@ awareness is part of the turn, the way the seat registry is.
 _Avoid_: tone/formatting (cosmetics; this is about WHAT RENDERS, not how it
 sounds); responsive design (a layout technique for one artifact, not a model
 of the perceiver's channel)
+
+**Common ground**:
+What is mutually known WITHIN one conversation — accumulated between exactly
+its participants, and reaching no one else except by an explicit act (a relay,
+a record row). The pairing defines the scope: principal+seat is one ground;
+principal+client another; a group thread a collective ground. Consequences the
+design already runs on: an agreement made in another pairing does not bind
+this one until a participant carries it across ("we said tomorrow" lived in
+Anak+P'Top's ground until Anak overrode it here, 2026-09-16); and a seat's
+relay-to-principal is principled because the principal is a RATIFIED
+participant of the client's ground by declared design, never an eavesdropper.
+_Provenance_: borrowed (Clark 1996, "Using Language" — conversation as joint
+activity; common ground as the accumulating mutual knowledge grounding each
+contribution). Goffman's participation framework ("Footing", 1979) supplies
+the roles inside a ground: ratified participant · addressee · bystander.
+_Where we depart_: THE RECORD IS THE DELIBERATE CROSS-GROUND LAYER. Grounds
+are private by default; what lands on the record is grounded for every seat
+cleared to read it (sensitivity/clearance), so cross-ground knowledge is an
+APPEND, auditable, never osmosis. A fact known in one ground and absent from
+the record is absent from every other ground — claiming otherwise is
+[[Confabulation]] about who was in the room.
+_Realization_: the bot's thin-seat relay (P'Top → record → Anak's chat);
+seat-casting's per-seat conversations; rooms/#134 as named group grounds;
+record_events sensitivity as the clearance on cross-ground reads.
+_Avoid_: context (says nothing about WHOSE); shared knowledge (drops the
+between-exactly-whom that carries the whole meaning); thread (the carrier,
+not the epistemic scope)
 ## Branches
 
 **Lineage**:
