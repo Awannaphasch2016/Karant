@@ -48,3 +48,4 @@ rather than resolved quietly.
 Edit the file and say so in the change. A preference that is silently reversed
 is worse than one that was never written down, because the next reader will
 assume the file is current.
+- [TOC as decision cards](toc-as-decision-cards.md) — a requested TOC of open items renders as interactive pickable cards, not a table

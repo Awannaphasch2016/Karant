@@ -123,6 +123,9 @@
     "line-checks": "node --no-warnings scripts/line-checks.mts",
     "telegram-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/s22-telegram-checks.mts",
     "telegram:register": "node --no-warnings --env-file-if-exists=.env.local scripts/telegram-register.mjs",
+    "canary-checks": "node --env-file-if-exists=.env.local scripts/canary-checks.mjs",
+    "toc": "node --env-file-if-exists=.env.local scripts/toc.mjs",
+    "facts": "node scripts/facts.mjs",
     "daytona-build-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/daytona-build-checks.mts"
   },
   "dependencies": {

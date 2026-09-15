@@ -1,0 +1,927 @@
+# Karant — operating instructions
+
+A subscription SaaS giving a software house a persistent engineering knowledge
+layer, scoped per client. Corpus is Thai government software-delivery documents.
+
+**Every answer resolves to a page, clause or cell in a real file — or names the
+file that is missing. That behaviour is not a feature. It is the product.**
+
+---
+
+## Read these, in this order
+
+| File | What it is | When |
+|---|---|---|
+| `docs/spec/SPRINTS.md` | **Execution order.** Eleven sprints (S0–S10), acceptance criteria each | Start of any work session |
+| `docs/spec/PHASE-1.md` | Reference spec — what to build and why each decision went that way | Before touching an area |
+| `docs/diagrams/karant-flow.src.html` | The same thing as diagrams, including C4 at four levels. Built output is not tracked: `node tools/build-flow-doc.mjs docs/diagrams/karant-flow.src.html` | To orient |
+| `docs/spec/FACTORY.md` | **START AT §17. §§1–16 DESCRIBE A DELETED MACHINE** — Factory V1, the eight-gate document machine, was CUT on 2026-08-30 (`2bfd2ac`), so §§1–16 — over 800 lines — are a dated record, not the product. §17 onward is Factory V2: eleven stations, stops rather than gates, the machine that still runs. Read §§1–16 only for the history behind a decision §17 inherited | Before touching `runs`, `asks`, `/agents` or anything multi-org |
+| `docs/spec/RUNNER.md` | **DESIGN, NOT BUILT.** How Karant could learn whether generated code runs, without running it. Self-hosted runner; managed sandbox recorded and deferred | Before anyone proposes an execution environment |
+
+`SPRINTS.md` tells you what is next. `PHASE-1.md` tells you why. Do not
+re-derive a decision that is already written down — and do not overturn one
+without saying so out loud.
+
+**`runs.workflow_row` and `runs.current_function` were designed, encoded in
+`0001`, wired to a UI chip and a dot ribbon, and never written down.** If you
+find another decision in a `CHECK` constraint with no prose behind it, that is
+the same failure — write it down rather than working around it. → docs/record/lessons.md#decisions-with-no-prose-behind-them
+
+---
+
+## Do not rebuild these
+
+On disk, **applied to a live database and exercised** — not merely reviewed:
+
+```
+supabase/migrations/0001_init.sql      12 tables, RLS on all, the agent cage
+supabase/migrations/0002_search.sql    check_coverage, search_chunks, find_precedent
+supabase/migrations/0003_roles.sql     5-role ladder, clearance vs assignment
+supabase/migrations/0004_admin.sql     permission management, last-owner guard
+supabase/migrations/0005_typed_tables  8 typed tables, sensitivity inheritance
+supabase/migrations/0006_ai_settings   per-org model choice + append-only audit
+supabase/migrations/0007_profiles      profiles mirror of auth.users, platform admins
+supabase/migrations/0008_least_privilege  anon's blanket table grants, removed
+supabase/migrations/0009_function_grants  the same for routines
+supabase/migrations/0010_agent_claims  THE AGENT-TOKEN ROUTE + record_usage()
+supabase/migrations/0011_routine_lockdown karant_lock_down_routines(), and why
+supabase/migrations/0014_chunk_writer  write_document_chunks — the ONLY way a chunk is written
+supabase/migrations/0032_karant_search single-client assertion; search_chunks delegates
+supabase/migrations/0036_quarantine    ocr_no_transcription excluded from retrieval
+supabase/migrations/0039_mcp_connections  self-service MCP credentials, revocable
+supabase/migrations/0040_add_member_by_email  add a person WITHOUT the Supabase editor
+supabase/migrations/0041_mcp_column_grants  0039's column revoke was a NO-OP. Read it
+supabase/migrations/0042_join_requests  ask to join; a wrong slug answers the same
+supabase/migrations/0043_join_request_search_path  search_path='' vs inlined SQL helpers
+supabase/migrations/0044_is_agent_search_path  is_agent() un-inlined. COST MEASURED
+supabase/migrations/0045_join_request_unresolved  identical response was not enough
+supabase/migrations/0046_factory_prereq  whoami ORDER BY · visible_project_ids(uuid)
+supabase/migrations/0047_factory_objects run_gates — the ONLY table whose agent
+                                       cage has no escape clause. Read its header
+supabase/migrations/0048_run_requirements  generated tests, NEVER in test_cases
+supabase/migrations/0049_runners       the ceiling AND the cage. Read the header twice
+supabase/migrations/0054_mcp_expiry    per-connection expiry. NULL is never. mcp_heartbeat
+                                       returns a REASON, and the header says what expiry
+                                       does not reach
+supabase/migrations/0055_workflow_rows_ten  the CHECK widened from six lines to ten
+supabase/migrations/0056_raise_loop_ask  a stalled loop raises its OWN ask. authenticated
+                                       has no INSERT on asks and must not get one
+supabase/migrations/0057_wants_claude_md  per-run CLAUDE.md choice. Header records the
+                                       measurement that no column grant was needed
+supabase/migrations/0058_output_name   the folder name a PERSON typed, with the CHECK
+supabase/migrations/0059_runner_log    a runner may NOT name the object Karant reads
+                                       back. 0049 took p_log_key verbatim. Read it
+supabase/migrations/0061_generated_not_citable  FACTORY.md §9, closed. Karant's OWN
+                                       output, re-uploaded, was quotable as evidence.
+                                       A STATEMENT trigger, so the decision does not
+                                       depend on chunk 0 arriving first
+supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen and
+                                       nobody ever wrote down. It is TWENTY-NINE, as
+                                       `<line>.<decision>`, and guards keeps it in
+                                       step with v2-model.ts
+src/lib/factory/local-build.ts         BOTH factories build in Karant's OWN process
+                                       — V2 at station 9, the Factory at gate 5.
+                                       Refused on Vercel, off outside development, and
+                                       the refusal is REPORTED. No container, so it
+                                       runs registry scripts as whoever started it.
+                                       The runner it replaced is DELETED; RUNNER.md
+                                       section 0 says why and what to restore
+scripts/rls-test.mjs                   23 isolation invariants — 23/23, run 2026-08-06
+scripts/guards.mjs                     the static guards six acceptance boxes promise
+scripts/build-mermaid-bundle.mjs       DERIVES tools/mermaid.min.js in prebuild, and
+                                       EXECUTES it before believing it
+scripts/s8-connect-checks.mjs          proves the credential column is unreadable
+src/lib/agent/session.ts               the only way the agent reaches Postgres
+src/lib/usage/ledger.ts                the only way usage_ledger is written
+src/lib/answer/answer.ts               the three states, in order: gate → retrieve → generate → validate
+src/lib/answer/cite.ts                 five drop reasons; an unresolvable citation is never rendered
+src/lib/answer/retrieve.ts             maps chunk_id → id EXPLICITLY. Never cast the rows
+src/lib/answer/doc-style.ts            ONE stylesheet for every generated document
+mcp/index.mjs                          MCP server, 11 tools + 6 PROMPTS. Tools are
+                                       READ-ONLY on purpose: no tool may open a gate,
+                                       and no prompt may ask for one either
+src/lib/supabase/database.types.ts     GENERATED — npm run db:types, never by hand
+src/lib/i18n/                          config · dictionary (server) · provider (client)
+src/messages/en.json · th.json         EVERY user-facing string. Nothing in a component
+src/app/(app)/admin/                   permission dashboard, join queue, add-by-email
+src/app/(app)/mcp/                     self-service MCP connections. Token shown ONCE
+src/app/(app)/agents/                  running-agent dashboard
+src/app/(app)/factory/                 the factory floor. READ-ONLY until the gate pages
+src/lib/factory/config.ts              rows · stations · gates. Copies of CHECKs — see 22
+src/lib/factory/engine.ts              what opening each gate DOES. Gates 2 and 4 cost
+src/lib/factory/assert.ts              what Validate can honestly claim. Read the nfc note
+src/lib/factory/key.ts                 workflow-output keys. NOT in r2/sign.ts, so it is testable
+src/lib/factory/v2-requirements.ts     an obligation quoted VERBATIM from the request,
+                                       or dropped. There is no document behind a brief
+src/lib/factory/buildability.ts        what can be known about generated code WITHOUT
+                                       running it. It can say "this is wrong"; it can
+                                       NEVER say "this builds". Read the header — and
+                                       the shadcn rules, which catch a repository that
+                                       COMPILES CLEANLY and renders unstyled
+src/lib/factory/v2-repo.ts             the folder a V2 run hands over. Deliverables at the
+                                       root, docs/ beside them, README composed
+src/lib/factory/v2-bundle.ts           V2's Execute prompt. The stack is the request
+src/app/(app)/factory-v2/              Factory V2 — the eleven stations, walkable
+src/lib/factory/zip.ts                 the ZIP WRITER. STORE-only, no dependency. .docx needs it too
+src/lib/org/                           config (pure pickOrg) · current (getCurrentOrg)
+src/lib/api/ctx.ts                     THE ONE DOOR — ADR-0006. Ctx for a cookie caller
+                                       (actionCtx) and a bearer caller (apiCtx); every
+                                       operation module takes it, so one function serves
+                                       the browser and a script alike
+src/app/api/v1/                        31 bearer routes over those modules. ONE middleware
+                                       exclusion (api/v1); every route fails closed itself
+src/lib/api/openapi/                   one fragment per feature, merged at /api/v1/openapi.json
+src/lib/factory/v1-attach.ts · v1-build.ts   the document line, lifted out of a
+                                       725-line action; v1-run.ts fell with the V1 cut (2bfd2ac) —
+                                       725-line server action. Same functions, now callable
+src/lib/answer/ask.ts · build-blueprint.ts · build-sprint-plan.ts · attachment.ts
+src/lib/admin/members.ts · ai-models.ts · src/lib/mcp/connections.ts
+src/lib/projects/ · src/lib/runs/stop.ts · src/lib/org/onboarding.ts
+src/lib/workflow/attention.ts          ONE definition of "waiting on you" across both
+                                       machines. Derived, never stored — see FACTORY.md §12
+src/lib/workflow/thread.ts             a run's persisted rows → conversation turns. Pure,
+                                       so a reopened tab shows exactly what was written
+src/app/(app)/projects/[id]/           the workspace: Overview · Documents · Ask tabs (Overview
+                                       replaced Workflows 2026-09-15; ?tab=workflows still lands),
+                                       and workflows/[runId], the conversation. A single workflow
+                                       is a CHAIN OF ONE underneath (plan[0].chosenByHand, status
+                                       `running` forever) — drawn as a workflow, never as a chain
+```
+
+**A cast is a promise, not a check.** Never `as`-cast PostgREST rows; map the
+columns, and let a live check compare what the function returns with what the
+file reads. → docs/record/lessons.md#cast-is-a-promise
+
+**A STATION THAT VERIFIES NOTHING IS WORSE THAN ONE THAT IS ABSENT.** An
+interface that reports a check as done is worse than one that never offered it,
+because the reader stops looking. → docs/record/lessons.md#station-that-verifies-nothing
+
+**AND ONLY A FILE CAN SAY WHAT A FILE CONTAINS.** `buildability.ts` reads the
+files rather than asking the model — and **an empty finding list is not "this
+builds"**; every message there is a defect found, never a verdict. → docs/record/lessons.md#only-a-file-can-say-what-a-file-contains
+
+**A LIBRARY SET UP BY A CLI ARRIVES HALF-BUILT, AND IT BUILDS GREEN.** A
+shadcn project without `components.json`, the colour map and the `:root` tokens
+is an open item (four rules in `buildability.ts`, gated on two signals, silent
+under a palette plugin and on Tailwind 4) — and canary every rule against a
+hand-fixed copy, because the first matcher had its own false positive. → docs/record/lessons.md#library-set-up-by-a-cli-arrives-half-built
+
+**A BANNER DOES NOT HAVE TO DRIFT TO BECOME FALSE. THE PRODUCT CAN MOVE
+UNDERNEATH IT.** Two banners, `AI_DRAFT_BANNER` and `AI_DRAFT_BANNER_BUILT`,
+chosen per run from `build.log`; a station a PERSON rewrote says so instead. → docs/record/lessons.md#banner-does-not-have-to-drift-to-become-false
+
+**A NON-CHECKING STATION MUST REPORT ABSENT, NOT ZERO.** Absent and clean are
+different facts, and a shared return shape is where they get conflated. → docs/record/lessons.md#non-checking-station-reports-absent
+
+**`--read-only` DENIES npm A WRITABLE HOME, AND IT PRESENTS AS A BROKEN
+REPOSITORY.** Point `HOME` and `npm_config_cache` inside the tmpfs. And
+**`npm run`'s listing must not be scraped to detect a script** — parse the
+manifest; a green run that ran nothing is the worst answer a runner can give. → docs/record/lessons.md#read-only-denies-npm-a-writable-home
+
+**A CHECK CANARY THAT UPDATES ZERO ROWS TESTS NOTHING.** Verify the canary
+touched a row before believing what it says about the constraint. → docs/record/lessons.md#canary-that-updates-zero-rows
+
+**If a task appears to require changing a policy in `0001`–`0038`, stop and
+raise it.** Those encode decisions that took a full review to reach.
+
+**A column-level `REVOKE` cannot subtract from a table-level `GRANT`.** Never
+grant table-level SELECT on a table holding a secret — enumerate the readable
+columns instead, so the secret is excluded by never being included. 0041. → docs/record/lessons.md#column-revoke-cannot-subtract
+
+**An R2 object carries NO Content-Type unless you set one, and the default is
+`application/xml`.** Set `response-content-type` and
+`response-content-disposition` as SIGNED query parameters on the presigned GET;
+`<a download>` is IGNORED for cross-origin URLs. `engine.ts` `downloadUrl()`. → docs/record/lessons.md#r2-object-carries-no-content-type
+
+**Sanitise what the product DERIVES; validate what a person TYPED.** A rule
+tightened on the input side breaks every name derived from data stored before
+it. `toSafeStem()` in `src/lib/factory/key.ts`. → docs/record/lessons.md#sanitise-derived-validate-typed
+
+**A GITIGNORED BUILD INPUT IS A DEPLOYMENT THAT DIFFERS FROM YOUR LAPTOP.**
+`tools/mermaid.min.js` is derived in `prebuild` from a pinned version, `guards`
+compares the three files that name the path, and the build EXECUTES the bundle
+against DOM stubs — because the bundle's global is not visible from the rendered
+page, and a wrong footer still draws charts, in the wrong colours. → docs/record/lessons.md#gitignored-build-input
+
+**A PLACEHOLDER BEHIND A COPY BUTTON GETS PASTED.** Ask for the value and
+substitute it, ABOVE the snippet rather than in a note under it. `clonePath` in
+`McpPanel.tsx`. → docs/record/lessons.md#placeholder-behind-a-copy-button
+
+**`@karant/mcp` HAS NEVER BEEN PUBLISHED, and every config on that page told
+people to run it.** Until it is published the snippets point at a clone, and
+`mcp/` needs its own `npm install` because it is not hoisted to the root. → docs/record/lessons.md#karant-mcp-has-never-been-published
+
+**AND IT MUST NOT BE PUBLISHED PUBLICLY. KARANT IS PRIVATELY LICENSED.** When
+it happens it is a private scoped package or a private registry.
+`mcp/package.json` carries `"private": true` — and `npm publish --dry-run` does
+NOT exercise that guard; the refusal lives in `libnpmpublish`, not npm's CLI. → docs/record/lessons.md#must-not-be-published-publicly
+
+**Every export from a `"use server"` module must be an async function.**
+`tsc` has nothing to say about it; shared constants go in a plain module
+(`TTL_DAYS` lives in `src/lib/mcp/ttl.ts`, not in `mcp/actions.ts`). → docs/record/lessons.md#use-server-exports-must-be-async
+
+**A throw inside a server action is a crash page, not a message.** Wrap the
+work, return the message. And **`.maybeSingle()` ERRORS on two rows**, so it is
+the wrong call on any table where a stage can legitimately write twice. → docs/record/lessons.md#throw-in-a-server-action-is-a-crash-page
+
+**PostgREST reports a write RLS refused as a SUCCESS affecting zero rows.**
+Check the error on every write — and a refused INSERT raises while a refused
+DELETE returns zero rows, so count `rowCount` rather than asking "did it throw?". → docs/record/lessons.md#postgrest-reports-a-refused-write-as-success
+
+**A `search_path = ''` function may not call a SQL helper that has no `SET`
+clause of its own.** Give every NEW `LANGUAGE sql` helper a `SET` clause, or
+accept that no `search_path = ''` function may call it. 0044's cost was
+measured: +2.0% to +5.4% on RLS-filtered reads. → docs/record/lessons.md#empty-search_path-and-inlined-sql-helpers
+
+**A test that connects through `DIRECT_URL` runs as `postgres`, which carries
+`BYPASSRLS`.** `set_config('role','authenticated',true)` as well as the claims,
+or the policy layer is unverified. → docs/record/lessons.md#direct_url-tests-run-as-postgres
+
+**Any migration that creates a routine ends with `select
+karant_lock_down_routines();`** — `ALTER DEFAULT PRIVILEGES … REVOKE EXECUTE ON
+ROUTINES FROM PUBLIC` does not stop a new function carrying the built-in PUBLIC
+EXECUTE grant on this database. Measured, twice, in `0011`'s header. `npm run
+db-checks` check 7 fails if one is forgotten.
+
+**"Reviewed" is not "runs".** Prefer evidence from a command over confidence
+from a reading — of your own work most of all. → docs/record/lessons.md#reviewed-is-not-runs
+
+---
+
+## Non-negotiables
+
+### Security is in the database, not the UI
+
+RLS is the boundary. Hiding a nav link is presentation; redirecting is courtesy.
+**Build every page as though the route check did not exist.**
+
+- Never import the service-role key into `src/` or `mcp/`. It carries `BYPASSRLS`
+  and turns every policy off, including the agent cage. Under Supabase's current
+  key naming that is `sb_secret_…`; its browser-safe twin is `sb_publishable_…`
+  and they differ by one word.
+- **No ORM and no direct `pg` client in the app path — Prisma, Drizzle, or
+  otherwise.** Hyperdrive is banned for the same reason: they all authenticate
+  as a database *role*, and a role is not a user. `(select auth.uid())` returns
+  null and every policy stops applying, while the app keeps working. `src/`
+  reaches Postgres only through PostgREST as the signed-in user. Generated types
+  come from `supabase gen types typescript`, which opens no connection.
+  `DIRECT_URL` is for `scripts/` and `psql` only.
+- Never put a connection string in anything prefixed `NEXT_PUBLIC_`.
+- Policies: `AS RESTRICTIVE` for restrictions, per-command never `FOR ALL`,
+  `(select auth.uid())` so the planner hoists it.
+
+### One door — ADR-0006, 2026-08-21
+
+Every operation lives in a module under `src/lib/` that takes a `Ctx` and knows
+nothing about who is calling. It has a bearer route under `src/app/api/v1/`.
+A server action may exist only as a thin wrapper — build the ctx, call the
+module, return — over such a module, and carries `// one-door: src/lib/<module>.ts`.
+The three cookie-writers (`(auth)/actions.ts`, `locale-action.ts`,
+`org-action.ts`) are the named exemption: only a page's own response can set a
+first-party cookie. `npm run guards` `one-door` fails on a thick action, a
+missing marker, or a module no route imports. Stated by Anak: an agent that
+grows its own way in is the colleague who bypasses the team's interface.
+
+The browser still calls the thin actions. That is allowed by the rule and is
+not debt; re-pointing pages at `fetch()` was considered and not adopted.
+
+### The interface has two languages. The corpus has one.
+
+Three different things, and conflating any two breaks the third.
+
+**Amended 2026-08-04.** The interface ships **EN and TH**, chosen by the
+reader; a Thai string typed into a component is still a hard-coded label, and it
+is still wrong. → docs/record/lessons.md#interface-amended-to-two-languages
+
+- **No user-facing string lives in a component, in either language.** They live
+  in `src/messages/en.json` and `src/messages/th.json`, reached through `t()` —
+  `await getT()` on the server, `useT()` in the browser. `npm run guards` fails
+  on a sentence in JSX (`no-hardcoded-ui-string`) and on a literal
+  `placeholder` / `title` / `aria-label` / `label` (`no-hardcoded-ui-attribute`).
+  Both were canaried on 2026-08-04: broken on purpose, watched go red, restored.
+- **`no-thai-in-ui` still fails on a Thai character under `src/`** — with
+  `src/messages/` excluded, and nothing else. The guard is AIMED, not switched
+  off; a Thai literal in a `.tsx` still fails, and that was canaried too.
+- **The dictionaries are checked against each other.** `npm run messages-checks`
+  — 8 checks — fails on a key English has and Thai lacks, on the reverse (the
+  dangerous direction: a typo'd Thai key falls back to English forever and looks
+  like a pending translation), on an empty Thai value, and on a `{placeholder}`
+  that did not survive translation. Per-KEY fallback means a missing translation
+  degrades to a readable English label rather than a blank.
+- **The switch is a cookie, not a URL segment.** `karant-locale`, read by
+  `getLocale()`. A `/[locale]/…` segment would mean rewriting middleware, which
+  already decides auth on `pathname`, holds `PUBLIC_PATHS`, preserves `?next=`
+  and rescues the recovery `code` — four things that must not move to add a
+  language menu. The cookie is not `httpOnly`: it carries no authority, and
+  `asLocale()` narrows anything else to `en`.
+- **Data values are not labels.** A `status`, a `doc_type`, an `asks.reason`, a
+  `FileState` — those stay as Postgres stores them, and the code carries a
+  `labelKey` beside them. An unknown value prints RAW rather than a guessed
+  translation: an unlisted status is a schema change, and inventing wording for
+  it would hide that.
+- **Thai content still has to render, and that is a separate thing.**
+  `layout.tsx` keeps Sarabun's `thai` subset: every quoted clause, filename and
+  citation snippet on screen comes out of a Thai government document. `<html
+  lang>` now follows the reader's choice; a rendered Thai passage still carries
+  its own `lang="th"` on the element, in both interface languages.
+- **A quotation is never translated.** The answer-language picker on `/ask`
+  changes the PROSE of an answer and nothing else — a quoted clause and a
+  filename are reproduced exactly as they appear in the document. A translated
+  quote could not be matched against the file on disk, and `cite.ts` would drop
+  it anyway. The interface language and the answer language are two controls
+  because they are two decisions.
+- Dates and numbers format with `en-GB` in both languages. `฿` stays for
+  `contract_value_thb`, which genuinely is baht — but never for a `*Usd` field.
+- The rare legitimate Thai literal in `scripts/` or `mcp/` (the `hasThai`
+  character class, the U+0E33 explanation, a corpus fixture) carries a
+  `guard-allow:no-thai-in-ui` marker at the line saying which it is. The one in
+  `src/` is `ask/AskForm.tsx`'s `WORDMARK_TH` — the product's own name, which no
+  table holds and no language translates.
+
+### Thai will fail silently if you get these wrong
+
+1. **`Intl.Segmenter('th')`, and write `text_seg`.** Postgres has no Thai
+   text-search configuration — an unsegmented Thai sentence becomes ONE lexeme
+   and `ts_rank` returns 0 with no error. Segment the query with the **same**
+   segmenter.
+2. **NFC exactly once**, in the ingest worker, before chunking, offsets, hashing,
+   embedding or storage. **NFKC is forbidden** — `ำ` (U+0E33) has a compatibility
+   decomposition, so every NFKC pass shifts all following offsets. It presents as
+   "the highlighter is slightly off" and drifts further with each `ำ`.
+3. **Thai numerals `๐-๙` → `0-9`** in indexed and embedded text, on **both** the
+   document and the query side. Preserve originals for display.
+4. **`pg_trgm` cannot tell Thai tone marks apart.** Measured: `similarity('ค่า',
+   'ค้า') = 1.0` — mai ek and mai tho hash into the same 3-byte bucket, and those
+   are different words ("cost" vs "trade"). It *does* detect mark presence
+   (`0.2` vs the stripped form). So `decisions_question_trgm` is a **fuzzy
+   candidate index only** — never use trigram similarity for exact Thai
+   matching. Also: `show_trgm` renders every multibyte trigram as `0x…`, so
+   reading its output for literal marks always reports a false negative.
+5. **Chunk on characters, not tokens.** The same Thai sentence is 71 tokens on
+   `cl100k` and 31 on `o200k`. Never a splitter whose ladder ends in `''`.
+6. **`<w:br/>` in a Thai run is a space-less JOIN**, not a paragraph break.
+7. **Never** `/<w:t[^>]*>(.*?)<\/w:t>/` on DOCX — it matches `<w:tab/>` too and
+   inflated one measured extraction 6×.
+8. **Offsets via `Array.from()`**, not `String.length`. Assert
+   `Array.from(text).length === char_length(text)` at ingest.
+9. **Glyph corruption is per text run**, not per file. One PDF embeds up to eight
+   subset fonts with different broken CMaps. Flag `quality_flag` and set
+   `citable = false` — such chunks may inform an answer, never be quoted.
+
+### The answer contract
+
+The coverage gate runs **before** retrieval. A system that searches first and
+checks second will always find a reason to answer.
+
+Three states, never two:
+- **Answered** — the documents state it. Verbatim Thai quote plus a resolvable anchor.
+- **Silent** — relevant documents are indexed and do not address it.
+- **Absent** — what would answer was never uploaded. Name the file.
+
+Reporting *absence of a clause* as *absence of an obligation* is the worst output
+this product can produce.
+
+Every returned `document_index` is validated against the chunks actually
+retrieved. **Unresolvable citations are dropped, not rendered.**
+
+### Cost gates
+
+Free: `.md`, `.html`, `.docx`, `.xlsx`, `.pptx`, code, email, **text-layer PDF
+pages** (470 of 551 measured), manual entry. Upload without limit.
+
+Paid, and gated: OCR on text-layer-**absent** pages only (**81/project measured,
+78 after dedupe ≈ $0.78**), vision captioning after the free filter cascade
+(~363 of 1,658). Both metered to `usage_ledger` with `idempotency_key`.
+Ungated OCR measures **$5.51**, so the gate is worth ~7×.
+
+**Never estimate cost from file size.** `Project_ DMCR MOU.docx` is 300 KB
+holding 428 characters of text; 331 KB is embedded fonts.
+
+---
+
+## Never claim completion
+
+Two different environments, and the rule differs.
+
+**The deployed product has no execution environment.** Vercel has no filesystem
+and no subprocess — the running agent cannot clone a repo, install dependencies,
+build, or run a test suite. Everything it produces is a draft.
+
+| Never write | Write instead |
+|---|---|
+| "Built the system" | "Drafted — not run, not tested" |
+| "Fixed the bug" | "Proposed one approach; someone must run the tests" |
+| "All tests pass" | "Wrote 12 test cases; none have been executed" |
+| "Ready for production" | "Ready for review — not built, not deployed" |
+
+**A RUNNER DOES NOT CHANGE THIS RULE. It changes who the sentence is about.**
+`docs/spec/RUNNER.md` §7. When a runner has executed something, Karant may report
+what it reported — naming the machine, the commit and the time — and may not
+speak as though it had run anything itself.
+
+| Never write | Write instead |
+|---|---|
+| "All tests pass" | "14 of 14 passed on runner `hq-01`, commit `a3f2c91`, 2026-08-07 — raw output attached" |
+| "It works" | "The suite passed. Nobody has used it." |
+| "Clause 4.2.1 is satisfied" | "TC-007, derived from clause 4.2.1, passed. Whether it tests the clause faithfully is a human judgement." |
+
+Three things stay true after a runner exists, and every piece of copy has to
+hold to them: **Karant still executes nothing**; it **cannot verify the runner
+told the truth**; and a green suite proves those tests passed, **not that the
+software is correct and not that the TOR is satisfied**. A runner makes that
+last sentence easier to say carelessly, not harder.
+
+**Development has one, so use it.** Never tick a box in `SPRINTS.md` from having
+read the code — name the command and quote its output. A green tick nobody
+verified is worse than an unticked box, because it stops anyone looking again.
+And a check that cannot fail is not a check: break the thing on purpose, watch
+it go red, put it back. Several checks in this repo reported confidently on
+databases they were reading wrong.
+
+Every generated `.md` and every completed run card carries this, **verbatim** —
+and so does any AI-written analysis handed to a person in any shape at all: a
+`.docx`, a spreadsheet, an issue comment, a chat reply. **A paraphrased
+disclaimer in the reader's own language is not this banner**, because a wording
+chosen per deliverable is a wording that can be softened per deliverable:
+
+```
+⚠ AI draft · not run · not tested · not reviewed
+Karant reads documents and proposes approaches. It cannot execute code.
+```
+
+**EXCEPT where Karant executed something, and then that banner is a lie.**
+`local-build.ts` runs `npm install` and `npm run build` in Karant's own process,
+so on such a run "not run" is ambiguous and "It cannot execute code" is false. → docs/record/lessons.md#banner-is-a-lie-where-karant-built
+
+Those runs carry the second banner instead:
+
+```
+⚠ AI draft · not tested · not reviewed
+Karant ran a build for this, on the machine Karant itself was running on — see
+build.log for what it printed. Nobody has used it, no test suite exists, and a
+build that exits 0 is not evidence the software is correct or that the request
+was met.
+```
+
+It asserts **no outcome**, because a run can build several times before it is
+packaged and can be packaged at the rework ceiling with a failing build. Any
+wording claiming success would be false in both cases, and false in the
+flattering direction.
+
+**AND A THIRD, FOR A SURFACE LISTING MANY RUNS AT ONCE.** The two above are
+about one run and are chosen by a fact about that run. The factory floor has no
+such fact: it lists twenty runs, three of which Karant may have built. Neither
+of the others can go there — the first asserts "It cannot execute code", false
+the moment one row was built; the second says "for **this**" and "see
+build.log", singular and pointing at a file a list page does not carry.
+
+```
+⚠ AI drafts · not tested · not reviewed
+Each run below says what was done for it. Open one to see whether Karant
+built anything for that run.
+```
+
+It makes no claim about execution in either direction, because any such claim
+would be false for part of a mixed page — and on a list, unlike a card, nothing
+tells the reader which rows it meant. What it does assert holds for every row
+without exception.
+
+All three blocks are pinned to `src/lib/ai/draft-banner.ts`
+character for character by `npm run guards`.
+
+---
+
+## Commands
+
+**Every `*-checks` script (and `guards`) ends with ONE line, printed by
+`scripts/lib/summary.mjs`: `SUMMARY <name> <passed>/<total>`, plus `· <n> failed`
+and `· <n> skipped` when non-zero; exit 1 iff failed > 0. A refusal (missing env,
+an interlock) prints NO summary line. Grep stdout for `^SUMMARY `. Decided
+2026-08-21; the per-suite comments below are history and keep their old counts.**
+
+```bash
+npm run build          # TypeScript strict, zero errors
+npm run family  -- [X] # the FAMILY of one branch: ancestors above, every branch below,
+                       #   --window 2 --hook is what the session-start hook prints as [family]
+                       #   each with fork point (~ = merge-base, later than the true split once
+                       #   a parent was merged), +ahead/-behind, and WHICH WORKTREE holds it —
+                       #   two sessions can run in parallel only on branches that each have one
+npm run verify         # thai + zip + ingest + guards + typecheck + build + bundle
+npm run env-check      # validate .env.local — shape, then live read-only probes
+npm run demo-preflight # the automated half of a demo dry-run: vendor credit, app up,
+                       #   sign-in, demo-org data, the chain door, the demo-ops files.
+                       #   Proves the MACHINERY ANSWERED, never that the demo lands;
+                       #   run under doppler (ai-pilot/dev) with the dev server up
+npm run db:push        # supabase db push — applies 0001 → 0038
+npm run db:types       # regenerate src/lib/supabase/database.types.ts
+npm run db:seed        # psql -f supabase/seed.sql — karant-stage ONLY
+npm run db-checks      # 13 read-only checks against the live schema. Said 9 until
+                       #   2026-08-31 — the count drifted as checks were added and
+                       #   nothing compares this ledger's numbers to the suites
+npm run clearance-checks # 6 · router-checks 13 · drain-resume-checks 13 — all live,
+                       #   and all UNDOCUMENTED until 2026-08-06. Run them.
+npm run ingest-checks  # 91 — extraction, classification, xlsx records
+npm run gate-checks    # the coverage gate. The count is DATA-DEPENDENT — 55 static
+                       #   plus 1 + 4 live checks per project in the target database,
+                       #   so it grows as the stage corpus does. 37 on 2026-08-06;
+                       #   76 on 2026-09-15 (5 projects). Holds ONE policy in three
+                       #   places — 0017's `allowed` (read statically AND live, both
+                       #   values of p_needs_commercial), GATE_POLICY in gate.ts, and
+                       #   the copy that describes it, pinned. #18 shipped because the
+                       #   live probe only ever asked the commercial half. CANARIED
+npm run cite-checks    # 18 — citation validation, five drop reasons
+npm run answer-checks  # 38 — the answer contract, vendor stubbed
+npm run plan-checks    # 50 — the generated build and sprint plans
+npm run export-checks  # 15 — provenance appendix, tamper detection
+npm run messages-checks # 8 — en.json vs th.json: key parity BOTH ways, placeholders
+npm run org-checks     # 15 — the karant-org cookie narrowing (8 static, incl. a
+                       #   canary) plus 0046 in the live schema (7)
+npm run factory-checks # 22 — 0047, BEHAVIOURAL: a real senior, junior, agent and
+                       #   stranger try to open a gate. Rolled back, always
+npm run gate-engine-checks # 32 — the factory's pure logic: object-key traversal,
+                       #   input parsing, substitution, every assertion
+npm run zip-checks     # 15 — the ZIP WRITER, read back by src/lib/ingest/zip.ts.
+                       #   Thai paths, CRC-32 check value, refusals
+npm run requirements-checks # 17 — clause -> requirement -> test attachment, and
+                       #   0048. Generated tests NEVER land in test_cases
+npm run attention-checks # 41 — attentionOf: all three waiting sources and their
+                       #   negatives, both machines. CANARIED on the gate-8 rule
+npm run thread-checks  # 30 — buildThread: ordering, every turn kind, a note-less
+                       #   station still appears. CANARIED by dropping the sort
+npm run documents-line-checks # 32 — a line that hands over DOCUMENTS (#87 F9), PURE.
+                       #   Trail 1's documentation line shipped a Vite scaffold with a
+                       #   WorkspaceHeader.tsx, because V2_BUNDLE_SYSTEM is a CONSTANT
+                       #   opening "produces a REPOSITORY" and Execute was never told its
+                       #   line. The line now picks its prompt (line-deliverable.ts, a map
+                       #   SEPARATE from v2-model so dsl-parity is untouched; every line
+                       #   named, none defaulted), and the handover is measured against
+                       #   what the BRIEF named — never against the line's name, or a run
+                       #   would owe documents nobody asked for. CANARIED three ways:
+                       #   reverting documentation to repository, the pre-fix prompt, and
+                       #   a loose any-word matcher. That last canary FAILED TO BITE at
+                       #   first — the test case shared no words, so both matchers passed;
+                       #   "integration alone is not integration and tests" is the case
+                       #   that discriminates
+npm run chain-blocks-checks # 26 — the two blocks appended to a chain request, PURE. A read
+                       #   REGENERATES (baseRequest -> rebuild -> server appends fresh);
+                       #   ten reads converge to the same bytes.
+                       #   REPORTED FROM THE FORM 2026-09-11: "this step is blocking me
+                       #   again and again". `stripRetrieved` cut from its marker to the
+                       #   END of the text, on a comment's assumption that clarifications
+                       #   come FIRST. They come second — the first read appends the
+                       #   retrieved block before the questions can be answered — so every
+                       #   press of "Read the request" DELETED the person's answers and
+                       #   every line justification inside them. They re-added, the request
+                       #   changed, the read went stale, the page said read it again: a
+                       #   loop with no exit, costing a paid call per lap. CANARIED by
+                       #   restoring the old one-line cut
+npm run chain-fuse-checks # 25 — the chain's TWO fuses, PURE with a stubbed client.
+                       #   SPEND (#87 F1/F11): trail 1 showed FOUR surfaces and THREE
+                       #   numbers — ledger $0.8565 · run_chains.spend_usd $0.464 ·
+                       #   summary $0.517. Both mistakes are pinned by a CANARY that
+                       #   reproduces the wrong number: the per-outcome accumulator that
+                       #   misses a station which billed then refused, and the .find()
+                       #   that took ONE ledger row for a station Execute billed several
+                       #   times. Spend is MAX(ledger, runs.spend_usd) because
+                       #   usage_ledger needs clearance >= 30 and RLS FILTERS rather than
+                       #   erroring — a ledger-only sum would read $0.00 for a low-
+                       #   clearance caller and the ceiling would never blow. CANARIED.
+                       #   ASK (#87 F7/F12): an OPEN ask STOPS the walk. Trail 1 ran
+                       #   station 10 with ask e6c1df17 open and finished `done` over it.
+                       #   The gate reads the asks TABLE, not runs.status (0056 lets a
+                       #   loop raise its own ask, so the label lags the fact), and an
+                       #   UNREADABLE read stops rather than reading as "nobody waiting".
+                       #   It does NOT void the ask — 0003's `answer` policy needs
+                       #   clearance >= ask_required_rank and a refused UPDATE returns
+                       #   success affecting zero rows
+npm run notify-checks  # the Slack notify projection (#46/#54), PURE + STUBBED: an
+                       #   attention TRANSITION → one Slack payload per change kind,
+                       #   rendered through the real dictionary; the real poster
+                       #   REFUSES-and-reports with no token AND touches no network;
+                       #   a Slack reply maps to an asks UPDATE through the one door
+                       #   (stubbed ctx). No live Slack — the bot token is Anak-only.
+                       #   CANARIED: a still-waiting run produces no ping
+npm run permission-checks # 21 — 0076-0080 BEHAVIOURAL: the role ladder DERIVED from a
+                       #   table, grants enumerated, acknowledgement follows the
+                       #   provider. Nordize's suite, merged up 2026-09-15
+npm run daytona-build-checks # the DAYTONA VENUE — Phase 0 passed 2026-09-13: allowlisted
+                       #   npm install 577ms; network_block_all refuses with EAI_AGAIN.
+                       #   Nordize's suite + docs/spec/DAYTONA-RUNNER.md, merged up
+npm run facts          # the justification graph, DERIVED from in-row names (gaps
+                       #   verbs, eval-set sources) — never a second store. `dirty`
+                       #   lists beliefs citing superseded facts (13 found on first
+                       #   run, 2026-09-15, exit 1); `trace <id>` shows what a fact
+                       #   stands on and its suspect closure. Record + prose docs NOT
+                       #   yet projected — reported absent, never clean
+npm run toc            # the standing queue, DERIVED at read time, never stored —
+                       #   census (tracker + gaps via lane's rules + record claims)
+                       #   -> one list, filtered per claimant (--for agent|human),
+                       #   ordered: declared classification, then age. `toc claim <id>
+                       #   --by <body>` APPENDS the claim to the shared record (seq'd,
+                       #   idempotent), so grabbing an item is itself evidence and two
+                       #   bodies cannot silently take the same one. Unreadable sources
+                       #   print UNKNOWN, never zero. Round-tripped 2026-09-15: claim of
+                       #   #144 landed seq 100 and left the queue on re-read
+npm run canary-checks  # 6 — CALIBRATES scripts/canary.mjs against planted ground
+                       #   truth: known positive, known negative, discrimination
+                       #   (the inertness check), and 3-draw repeatability. Canaried
+                       #   2026-09-14 by making the instrument inert: B and C went
+                       #   red, and D PASSED — 3/3 agreement on a false verdict, so
+                       #   trials measure STABILITY, never truth. Spends real engine
+                       #   probes (KARANT_CANARY_ENGINE, default claude/haiku)
+npm run repo-checks    # 51 — the folder a run hands over: deliverables at the ROOT,
+                       #   README/.gitignore collisions keep BOTH sides, "how to run"
+                       #   derived from the manifest rather than assumed, and what the
+                       #   archive says about ITSELF — the banner follows whether
+                       #   Karant actually built, read out of build.log
+npm run buildability-checks # 73 — what reading generated code can prove. CANARIED
+                       #   against run 7450ad44 in BOTH states: reports the repo that
+                       #   failed `next build`, silent on the same repo three lines later
+                       #   — and against 764fce10, which BUILT GREEN and rendered
+                       #   unstyled, silent once the shadcn half a CLI writes is back
+npm run bundle-checks  # 28 — multi-file output: path escape, dangling <script src>
+runner-checks          # DOES NOT EXIST as a command. Listed here twice until 2026-08-21 with two
+                       #   different counts (20 and 31); no script in package.json, no file
+                       #   under scripts/. The runner it would test was DELETED (RUNNER.md §0).
+                       #   Left as a line so nobody re-adds the claim without adding the suite
+npm run factory-checks # 27 — now includes the writes that silently did nothing
+                       #   until 0051. Counts rowCount, not just absence of error
+npm run provenance-checks # 16 — 0061, BEHAVIOURAL and rolled back. Karant's own
+                       #   output is never quotable; a client's document is untouched;
+                       #   a banner in the LAST chunk still un-quotes the whole
+                       #   document; and the trigger is disabled on purpose to prove
+                       #   every other PASS was the trigger and not a column default
+npm run connect-checks # 70 — could not START from an unknown date until 2026-08-21:
+                       #   three stray lines outside the env-loader IIFE (SyntaxError). The
+                       #   count above was unverifiable the whole time. Fixed, 70/70 again
+                       # — MCP connections, join requests, the agent cage,
+                       #   RLS policies, CROSS-TENANT isolation for both new tables,
+                       #   and 0054's expiry: reason precedence, the column grants,
+                       #   and a canary proving a FUTURE expiry is still honoured
+npm run mcp-checks     # the MCP server, over stdio. Asserts the tool AND prompt
+                       #   surfaces as SETS, that NO tool can start a run or open a
+                       #   gate, that no prompt asks for one, and that the prompts
+                       #   which ANSWER name the coverage gate first
+npm run http-checks    # middleware + open-redirect — needs `npm run dev`
+npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, five interlocks
+npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
+# ---- the rest of the suite ledger (union completed at the chain merge,
+# 2026-08-28 — command-list-is-real now enforces that every *-checks script in
+# package.json is named here; one line each, headers in the scripts say more)
+npm run thai-checks             # S0 · the Thai rules that need no database and no vendor
+npm run corpus-checks           # S3 acceptance, against the LIVE INDEXED CORPUS
+npm run spend-checks            # S4 · the spend cap tested as a CAP, not as a table that exists
+npm run reaper-checks           # S4 · the reaper covers BOTH stages, with distinct reasons
+npm run typed-checks            # S4 · typed test-case extraction
+npm run cascade-checks          # S4 · the free CPU filter cascade
+npm run provider-checks         # S4 · a provider adding sub-processors cannot be selected silently
+npm run caption-checks          # S4 · vision captioning rules
+npm run caption-run-checks      # S4 · the caption run end to end
+npm run ocr-checks              # S4 · OCR gating
+npm run risk-checks             # risk extraction
+npm run correction-checks       # corrections pipeline
+npm run artifact-checks         # workflow artifacts
+npm run defect-checks           # defect records
+npm run cache-checks            # answer cache
+npm run page-gate-checks        # per-page gating
+npm run drain-resume-checks     # drain and resume
+npm run search-isolation-checks # search stays inside the org
+npm run router-checks           # model routing
+npm run cropbox-checks          # PDF cropbox handling
+npm run anchor-checks           # citation anchors
+npm run contamination-checks    # cross-corpus contamination
+npm run v2-requirements-checks  # clause → requirement extraction, V2 side
+npm run v2-loop-checks          # Execute's loop arithmetic + the rework ceiling (0071)
+npm run virtual-walk-checks     # #74 · the virtual station provider: flag resolution, the
+                       #   planted-defect fixture in BOTH states against the REAL checker,
+                       #   and (gated, KARANT_VIRTUAL_WALK=1) a full zero-spend walk
+npm run dsl-parity-checks       # the DSL compiles to v2-model VERBATIM — 15, canaried
+npm run dsl-org-checks          # 18 — the DSL's ORGANIZATION layer: roles, performers, RACI
+                       #   parties, and INDEPENDENCE declared per decision. The first
+                       #   version of that rule was inferred from the station graph and
+                       #   its own dogfood refused it — responsible and accountable are
+                       #   routinely one party. Canaried, and it proves compile() is
+                       #   byte-identical for a line that declares roles
+npm run chain-checks            # 0062/0064/0065, BEHAVIOURAL and rolled back
+npm run chain-walk-checks       # the walk's decision, PURE — no database, no vendor
+npm run chain-plan-checks       # station 0's arithmetic, PURE
+npm run chain-obligation-checks # station 0's paid half — verbatim quotes or refusal
+npm run rework-checks           # 0071/0072, BEHAVIOURAL and rolled back — who may set the ceiling
+npm run line-checks             # the LINE channel, PURE + STUBBED: known-vector signature HMAC
+                       #   (canaried by tampering one byte), event parsing, env-absent refusal
+                       #   REPORTED not thrown, request shape against a stubbed fetch. Phase 1
+                       #   sends NOTHING — the webhook route imports no send function
+npm run telegram-checks         # 44 — the Telegram Mini App AND the /karantai command,
+                       #   PURE: no bot, no network, no environment. The initData accept case is
+                       #   a vector computed by OPENSSL, not by the code under test, because the
+                       #   classic error (HMAC key and message swapped) makes a stable digest
+                       #   that agrees with itself and never matches Telegram. The webhook
+                       #   secret is a STRING COMPARE, not a signature — Telegram does not sign
+                       #   the body. And webhook.ts is asserted to import nothing that can reach
+                       #   the database: a channel is a room, so the bot replies with a BUTTON
+                       #   and never with a run title. That import check ONCE COULD NOT FAIL —
+                       #   a lost backslash made the pattern `froms+` — so it is a substring
+                       #   test now, canaried by planting the string
+npm run telegram:register       # setWebhook, once. Generates the 32-byte secret rather than
+                       #   inviting somebody to think of a word, REFUSES to guess the origin,
+                       #   and never prints the bot token — which is a path segment of every
+                       #   Bot API URL and so the easiest credential here to leak into a log
+node tools/build-flow-doc.mjs docs/diagrams/karant-flow.src.html
+```
+
+**Environment reaches every command above by either of two paths, and neither is
+mandatory.** Each script that needs a file declares
+`--env-file-if-exists=.env.local`: a file that exists loads exactly as it always
+did, and a machine without one runs env-less and fails at its own validation
+rather than dying at the flag before any code runs. That is what makes injection
+possible at all.
+
+```bash
+npm run env-check                    # .env.local on this machine
+doppler run -- npm run env-check     # Doppler delivers; no file needed
+```
+
+Project and config are chosen per machine with `doppler setup` and are **never**
+baked into `package.json` — a hardcoded `doppler run` prefix would make Doppler
+mandatory for everyone and break the file path, which is the same coordination
+problem in mirror image. Real environment wins over the file per-variable, so
+under `doppler run` a stale `.env.local` can only fill gaps, never override.
+
+Everything below about what the environment may CONTAIN applies to a Doppler
+config unchanged — `env-check` reads `process.env`, so it works identically
+under either delivery. `SUPABASE_SERVICE_ROLE_KEY` and `JWT_SECRET` are as
+banned from a Doppler config as from a file, and for the same reason: a config
+that exists to be injected into the app is exactly where they must not be.
+
+`engines.node` is `>=20.12.0` because that is the release
+`--env-file-if-exists` arrived in; a lower floor would promise a Node where all
+25 scripts fail with `bad option`. Measured 2026-08-28 on Node 26.5.1:
+`--env-file` on a missing file prints `not found` and never reaches the script;
+`--env-file-if-exists` warns and continues.
+
+**`mcp/` has its own `node_modules`.** `cd mcp && npm install` — it is not
+hoisted to the root, and without it the server dies on `Cannot find package
+'@modelcontextprotocol/sdk'`. → docs/record/lessons.md#mcp-has-its-own-node_modules
+
+**Three variables, one letter apart, and none falls back to another.**
+
+| variable | what it is | who uses it |
+|---|---|---|
+| `KARANT_MCP_TOKEN` | `krnt_v1.…` — a Karant connection issued on `/mcp`. Does not expire | the MCP server |
+| `KARANT_MCP_ACCESS_TOKEN` | a signed-in USER's `access_token` (a JWT, ~1 hour) | the MCP server, legacy path |
+| `SUPABASE_ACCESS_TOKEN` | the Supabase CLI's management PAT, `sbp_…` | `db:types` · `db:push` |
+→ docs/record/lessons.md#three-variables-one-letter-apart
+
+**Prefer `KARANT_MCP_TOKEN`, and the reason is a failure mode rather than
+convenience.** An expired `KARANT_MCP_ACCESS_TOKEN` does not error: the server
+starts, every tool lists, and every query returns NO ROWS because RLS filters
+them — absence of a clause reported as absence of an obligation, through a
+different door. → docs/record/lessons.md#prefer-karant_mcp_token
+
+A connection refreshes itself and reports in to Karant on every refresh, which
+is what makes per-connection revocation reach a machine nobody can walk over to.
+It FAILS CLOSED: a client that cannot reach Karant stops rather than running
+unsupervised. 0039, 0041.
+
+**`JWT_SECRET` must never be in `.env.local`.** A symmetric HS256 secret for
+this project can mint `{"role":"service_role"}`, which carries `BYPASSRLS` and
+turns off every policy including the agent cage — *a secret that mints the
+banned key is worse than the banned key* (`src/lib/agent/session.ts`).
+`env-check` fails if it appears.
+
+**Supabase is hosted. No Docker, no local stack.** The Supabase CLI's `gen types
+--db-url` and `db --local` both start containers, so type generation goes
+through `SUPABASE_ACCESS_TOKEN` and the Management API. **TWO projects, both
+`ap-southeast-1`:** `karant-stage` (development and the isolation suite;
+disposable) · `karant-prod` (migrations only, never a reset). The destructive
+suite runs against the same project development uses. → docs/record/lessons.md#two-supabase-projects-not-three
+
+`DIRECT_URL` must be the **session pooler, port 5432**. The transaction pooler
+on 6543 rejects `SET LOCAL ROLE`, which every policy test depends on — and it
+fails looking like a policy bug, not a connection one.
+
+**`npm run rls-test` deletes orgs. Five interlocks:**
+
+1. not the transaction pooler
+2. `KARANT_ALLOW_DESTRUCTIVE_TEST=1`
+3. **never production** — refuses when the target ref equals
+   `KARANT_PROD_PROJECT_REF`. **No override exists, on purpose.** Set that
+   variable permanently in `.env.local`; the ref is not a secret, and it is the
+   only guard here that cannot be argued with. Blank means the guard is off, and
+   both the suite and `env-check` say so out loud
+4. `KARANT_TEST_PROJECT_REF` must **equal** the target ref. Keep it and
+   `KARANT_ALLOW_DESTRUCTIVE_TEST` **blank** in `.env.local` and pass them per
+   command, so wiping a database stays a decision rather than an ambient setting
+5. **the census arms interlock 3** — added 2026-08-31, because 3 was dead.
+   `KARANT_PROD_PROJECT_REF` cannot be set today: `karant-prod` does not exist,
+   so the guard CLAUDE.md called unarguable was switched off and no value could
+   arm it. Both `rls-test` and `env-check` now take a read-only project census
+   (`GET /v1/projects` with the `sbp_` PAT) and **refuse when the account holds
+   more than one project while the ref is blank**. One project and a blank ref
+   passes, and says out loud that it becomes a refusal the moment there are two.
+   A census that cannot be taken is reported **UNKNOWN and does not refuse** —
+   refusing on "I could not look" makes an offline run impossible and gets
+   routed around, which is how an interlock dies. The condition is the guard;
+   the value was never the guard
+
+**A Supabase pooler string carries the project REF and never the project
+NAME** — measured. Never infer the target from the URL's text; compare refs. → docs/record/lessons.md#compare-refs-not-url-text
+
+---
+
+## Working agreement
+
+- **Branches are two hops deep and wide at the leaves — `develop › anak_dev ›
+  <stream>`.** Every stream is a sibling under `anak_dev`; none stacks on
+  another. Need what another stream built? It merges up first, then
+  `merge-parent` brings it down — one hop. `proto/<name>` is the exception:
+  ephemeral, may hang off anything, its result lives in a PR. Stated 2026-08-21
+  after a six-deep chain grew in one week; `new-branch.sh` refuses a third hop
+  and `lineage`/`family` flag one.
+- **Plan before building.** Anything touching more than three files gets a
+  written plan first.
+- **Never mark a task complete without proving it works.** A checkbox ticked from
+  reading the code is worse than an unticked box, because it stops anyone looking
+  again.
+- **When something is blocked or wrong, say so and stop.** A silent workaround
+  here becomes a silent wrong answer in front of a client.
+- **Run `npm run lane` before stopping.** Added 2026-08-31, after I stopped with
+  **115 items in the agent lane** and he had to ask why nothing was running. I
+  had not judged the lane empty; I had *recalled* it empty, which is the same
+  failure as an audit that scans for artifacts instead of walking the asks —
+  **memory is not a queue.** A lane held in the head empties whenever attention
+  moves, silently, and silently is indistinguishable from the work being done.
+  Two corollaries, both learned the same afternoon: **waiting on my own
+  subagents is not being blocked** — their work is in the agent lane, not his;
+  and **a report is not a reason to stop.** The rule below says never stop
+  without a report, and I had inverted it into never report without stopping.
+- **Never stop without a report.** Stated by Anak 2026-08-31. There are exactly
+  two reasons to stop: the work is finished, or a judgement is needed that only
+  he can make. Both are reportable, so **a stop with no report is a third thing
+  and it should not exist** — the cadence for reporting is the act of stopping
+  itself, not a clock. What the report must carry differs by which stop it is:
+  finished → what was done and what evidence says so; blocked → what is needed,
+  from whom, and what is already prepared behind it. A report that says only
+  "waiting on you" while agent-runnable work sits undone is the failure this
+  rule exists against: **drive the agent-runnable queue toward zero, so that
+  what remains in front of a person is only ever judgement.** Reports for a
+  person to answer carry a handle — `preferences/report-handles.md`.
+- **Cut stretch items, never acceptance criteria.** Each sprint names what to cut
+  first. If that is not enough the sprint gets longer; the bar does not drop.
+- **Correct the record out loud.** If a fact in `PHASE-1.md`, `SPRINTS.md` or a
+  memory file turns out to be wrong, fix that document in the same session —
+  several errors in this spec survived because they were only ever mentioned in
+  conversation. Noting the contradiction in chat is not correcting it.
+
+---
+
+## Shared surfaces
+
+These four are reached the same way from any harness: through the files named,
+using whatever affordance the running harness provides. Where a harness offers
+a shortcut for one of them, the shortcut is a convenience — the file is the
+authority. Nothing in this section overrides the sections above; where a
+harness's default workflow disagrees with `SPRINTS.md` or with anything in
+**Non-negotiables**, this file wins and the disagreement gets said out loud
+rather than resolved quietly.
+
+### Issue tracker
+
+Issues live in GitHub Issues on `Nordize/karant`, reached through the `gh` CLI.
+Every agent-written issue or comment carries the AI-draft banner from **Never
+claim completion**. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical triage roles under their own names — `needs-triage`,
+`needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Only `wontfix`
+exists on the repo today; the other four are created on first use, which is
+expected. See `docs/agents/triage-labels.md`.
+
+### Where writing goes
+
+`docs/agents/storage.md` — the age test (record · rule · procedure ·
+preference · working note · tripwire) and the shelf each type lives on. Apply
+it to a passage, a file or a folder, and log every run in
+`docs/record/shelve-runs.md`. This file holds rules only; the dated story
+behind a rule is in `docs/record/lessons.md`, and a new lesson is appended
+there and pointed at from its rule, never written here in full.
+Adopted 2026-08-21.
+
+### Domain docs
+
+Single-context — one `CONTEXT.md` and `docs/adr/` at the root, created
+2026-08-12. `CONTEXT.md` holds the work-graph and collaboration vocabulary
+(the product vocabulary stays in `PHASE-1.md` and `SPRINTS.md`, which it
+supplements and never restates); `docs/adr/` opens with the substrate decision
+and its seam. `docs/adr/0000-anthropic-direct-key.md` is an ADR in everything
+but location — reconcile rather than duplicate if a later ADR touches model
+access. See `docs/agents/domain.md`.
+
+### Preferences
+
+`preferences/` holds the user's durable taste — style, document shape,
+ergonomics. Before producing a document, diagram, or page, check its index
+(`preferences/README.md`) and apply any file covering that kind of work.
+Presentation only: nothing there overrides this file. A new one is a file in
+`preferences/`, added to that index.

@@ -54,3 +54,12 @@ are reserved and cannot be minted for something else.
 ## Y1 — Yuanta Demo Pack · 2026-09-01 (demo 09-02 11:00 BKK)
 - plan: https://claude.ai/code/artifact/2575d0de-1046-485c-91e9-830d40dba195
 - sources: docs/outreach/yuanta/{demo-plan,objection-map,discovery-questions}.md · milestone Y1
+
+- **ORC** — "the ops-project credential" (2026-09-12): the single gate on the
+  shared-record line; ORC-1 asks how the `anak-ops` connection string reaches
+  an apply — by Anak running it once, by an owner string in Doppler, or by a
+  restricted role.
+
+- **MMP** — "the multi-machine path" (2026-09-13): the modulation path from one
+  body to many, as a `path`-mode projection. MMP-1…MMP-9 are its steps; each is
+  independently vetoable and a path accepted to step N stops at step N.
