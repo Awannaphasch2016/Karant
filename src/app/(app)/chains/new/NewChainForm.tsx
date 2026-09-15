@@ -904,11 +904,15 @@ export function NewChainForm({
                         the button, and nothing here reaches the request until
                         the person does.
 
-                        Documentation only: the nine phases are a documentation
-                        deliverable set, and offering them against a line that
-                        builds software would be a suggestion nobody asked for.
+                        ON `iso_documents` ONLY, since 2026-09-14. It sat on
+                        `documentation`, which made that line produce the ISO
+                        set whenever somebody pressed this — one line doing two
+                        jobs. The nine phases have their own line now, and
+                        `documentation` is back to whatever the request asks for.
+                        Offering them anywhere else would be a suggestion nobody
+                        asked for.
                       */}
-                      {r.line === "documentation" && (
+                      {r.line === "iso_documents" && (
                         <button
                           type="button"
                           className="k-btn-ghost text-xs px-3 py-1.5 mt-1.5"

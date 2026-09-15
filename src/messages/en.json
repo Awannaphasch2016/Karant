@@ -71,6 +71,7 @@
     "row": {
       "requirement_discovery": "Requirement discovery",
       "documentation": "Documentation",
+      "iso_documents": "9 ISO documents",
       "feature_development": "Feature development",
       "code_review": "Code review",
       "bug_fixing": "Bug fixing",
@@ -1607,6 +1608,10 @@
       "documentation": {
         "name": "Documentation",
         "desc": "Create and maintain documentation for users or developers."
+      },
+      "iso_documents": {
+        "name": "9 ISO Documents",
+        "desc": "Produce the nine ISO delivery documents, one per phase, for the project in the request."
       },
       "project_coordination": {
         "name": "Project Coordination",

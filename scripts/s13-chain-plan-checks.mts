@@ -150,8 +150,12 @@ console.log("\n  the stop count is EXACT, and it is not the decision count\n");
 
 const all = KNOWN.map(plannedOf);
 const totals = planStops(all);
-check("all ten lines: 27 stops carrying 29 decisions",
-  totals.stops === 27 && totals.decisions === 29,
+/* 27 and 29 across ten lines until 2026-09-14, when iso_documents added one
+   line of three stops and three decisions (0081). A pin, not a derivation, on
+   purpose: this is the arithmetic of stopsFor checked against a number a person
+   counted, and it should have to be moved by hand when a line is added. */
+check("all eleven lines: 30 stops carrying 32 decisions",
+  totals.stops === 30 && totals.decisions === 32,
   `${totals.stops} stops, ${totals.decisions} decisions`);
 
 const worked = ["requirement_discovery", "feature_development", "documentation", "sales_deal_closing"]

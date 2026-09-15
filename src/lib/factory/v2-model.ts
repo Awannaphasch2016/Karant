@@ -39,7 +39,7 @@
  * screen rather than presented as read from the source.
  */
 
-import { V2_BUNDLE_SYSTEM, V2_DOCUMENTS_SYSTEM } from "./v2-bundle.ts";
+import { V2_BUNDLE_SYSTEM, V2_DOCUMENTS_SYSTEM, V2_ISO_DOCUMENTS_SYSTEM } from "./v2-bundle.ts";
 
 
 /**
@@ -197,6 +197,27 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   },
   {
     id: "documentation",
+    uses: [2, 3, 4, 7, 8, 9, 10, 11],
+    decisions: [
+      { id: "audience_scope", at: "interpret" },
+      { id: "accuracy_completeness", at: "verify" },
+      { id: "publish_update_decision", at: "confirm" },
+    ],
+  },
+  /*
+    THE NINE ISO DELIVERY DOCUMENTS — separated from `documentation` on
+    2026-09-14. Same stations and the same three stops, chosen by the person
+    who asked for it: a proven shape, and the decisions mean the same thing
+    here — who and what the set is for, whether it is accurate and complete,
+    whether to publish it. What differs is the deliverable, which is fixed at
+    nine (`FIXED_DOCUMENT_SET` in line-deliverable.ts), and the prompt.
+
+    It sits OUTSIDE the phase ladder in chain-plan.ts, so a chain may run it
+    before requirement discovery or after feature development or code review
+    without being told it is going backwards.
+  */
+  {
+    id: "iso_documents",
     uses: [2, 3, 4, 7, 8, 9, 10, 11],
     decisions: [
       { id: "audience_scope", at: "interpret" },
@@ -568,3 +589,16 @@ export const EXECUTE_DOCUMENTS_SYSTEM = [
   "",
   "When nothing remains, return an empty `open`.",
 ].join("\n");
+
+/**
+ * The `iso_documents` twin — the SAME loop suffix, by construction.
+ *
+ * Swapping the head of `EXECUTE_DOCUMENTS_SYSTEM` rather than restating its
+ * tail means the part `v2-loop.ts` and the rework ceiling depend on (`closed`,
+ * `open`, the complete file set every turn) cannot differ between the two
+ * documents lines.
+ */
+export const EXECUTE_ISO_DOCUMENTS_SYSTEM = EXECUTE_DOCUMENTS_SYSTEM.replace(
+  V2_DOCUMENTS_SYSTEM,
+  V2_ISO_DOCUMENTS_SYSTEM,
+);

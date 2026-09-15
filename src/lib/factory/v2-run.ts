@@ -45,6 +45,7 @@ import {
   STATION_BRIEF,
   STATION_SYSTEM,
   EXECUTE_DOCUMENTS_SYSTEM,
+  EXECUTE_ISO_DOCUMENTS_SYSTEM,
   EXECUTE_SYSTEM,
   V2_SOURCE,
   DELIVERABLE_STAGE,
@@ -71,8 +72,8 @@ import {
    constant opening "produces a REPOSITORY" is what shipped a Vite scaffold
    down the documentation line. The dead import outlived the fix. */
 import { CLAUDE_MD_INSTRUCTION } from "@/lib/factory/v2-bundle";
-import { producesDocuments } from "@/lib/factory/line-deliverable";
-import { checkDocumentSet, requestedIsoPhases } from "@/lib/factory/documents-check";
+import { producesDocuments, requiredDocumentsFor } from "@/lib/factory/line-deliverable";
+import { checkDocumentSet } from "@/lib/factory/documents-check";
 import { TESTS_SYSTEM, attachTests } from "@/lib/factory/requirements";
 import {
   V2_REQUIREMENTS_SYSTEM,
@@ -1126,13 +1127,15 @@ export async function runStation(ctx: V2Ctx, input: {
       findings = checkBuildability(stored);
       coverage = assessCoverage(stored);
       /*
-        A DOCUMENTS LINE IS CHECKED AGAINST WHAT THE REQUEST NAMED — #87 F9.
+        A DOCUMENTS LINE IS CHECKED AGAINST WHAT ITS LINE OWES — #87 F9.
         `checkBuildability` reads code and has nothing to say about prose, so a
-        set short by one would pass it silently. The phases come from the BRIEF,
-        never from the line's name: a run owes what the person asked for.
+        set short by one would pass it silently. Since 2026-09-14 the set comes
+        from the LINE: `iso_documents` owes all nine ISO documents, and
+        `documentation` owes no fixed set — it is still checked for returning
+        code instead of documents.
       */
       if (producesDocuments(input.workflowId)) {
-        findings = [...findings, ...checkDocumentSet(stored, requestedIsoPhases(input.brief))];
+        findings = [...findings, ...checkDocumentSet(stored, requiredDocumentsFor(input.workflowId))];
       }
 
 
@@ -1203,9 +1206,14 @@ export async function runStation(ctx: V2Ctx, input: {
     has no codebase for it to describe, so asking for one would produce a file
     about nothing.
   */
+  /* `iso_documents` is a documents line with a FIXED set, so it gets the prompt
+     that names the nine and forbids a tenth; `documentation` gets the one that
+     produces whatever the request asks for. */
   const system = isExecute
     ? producesDocuments(input.workflowId)
-      ? EXECUTE_DOCUMENTS_SYSTEM
+      ? requiredDocumentsFor(input.workflowId).length > 0
+        ? EXECUTE_ISO_DOCUMENTS_SYSTEM
+        : EXECUTE_DOCUMENTS_SYSTEM
       : EXECUTE_SYSTEM + (wantsClaudeMd ? CLAUDE_MD_INSTRUCTION : "")
     : STATION_SYSTEM;
   /*
@@ -1833,13 +1841,15 @@ export async function runStation(ctx: V2Ctx, input: {
     findings = checkBuildability(bundle.files);
 
     /*
-      A DOCUMENTS LINE IS CHECKED AGAINST WHAT THE REQUEST NAMED — #87 F9.
+      A DOCUMENTS LINE IS CHECKED AGAINST WHAT ITS LINE OWES — #87 F9.
       `checkBuildability` reads code and has nothing to say about prose, so a
-      set short by one would pass it silently. The phases come from the BRIEF,
-      never from the line's name: a run owes what the person asked for.
+      set short by one would pass it silently. Since 2026-09-14 the set comes
+      from the LINE: `iso_documents` owes all nine ISO documents, and
+      `documentation` owes no fixed set — it is still checked for returning
+      code instead of documents.
     */
     if (producesDocuments(input.workflowId)) {
-      findings = [...findings, ...checkDocumentSet(bundle.files, requestedIsoPhases(input.brief))];
+      findings = [...findings, ...checkDocumentSet(bundle.files, requiredDocumentsFor(input.workflowId))];
     }
 
     coverage = assessCoverage(bundle.files);

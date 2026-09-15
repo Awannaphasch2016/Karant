@@ -71,6 +71,7 @@
     "row": {
       "requirement_discovery": "ค้นหาความต้องการ",
       "documentation": "งานเอกสาร",
+      "iso_documents": "เอกสาร ISO 9 ฉบับ",
       "feature_development": "พัฒนาฟีเจอร์",
       "code_review": "ตรวจทานโค้ด",
       "bug_fixing": "แก้ข้อบกพร่อง",
@@ -1607,6 +1608,10 @@
       "documentation": {
         "name": "การจัดทำเอกสาร",
         "desc": "สร้างและดูแลเอกสารสำหรับผู้ใช้หรือนักพัฒนา"
+      },
+      "iso_documents": {
+        "name": "เอกสาร ISO 9 ฉบับ",
+        "desc": "จัดทำเอกสารส่งมอบตามมาตรฐาน ISO ครบ 9 ฉบับ ฉบับละหนึ่งเฟส สำหรับโปรเจกต์ในคำขอ"
       },
       "project_coordination": {
         "name": "การประสานงานโครงการ",

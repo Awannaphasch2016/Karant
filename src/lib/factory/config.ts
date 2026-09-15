@@ -45,6 +45,8 @@
 export const WORKFLOW_ROWS = [
   "requirement_discovery",
   "documentation",
+  /* 0081 — the nine ISO delivery documents, separated from documentation. */
+  "iso_documents",
   "feature_development",
   "code_review",
   "bug_fixing",

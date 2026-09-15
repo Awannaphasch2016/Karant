@@ -130,6 +130,21 @@ supabase/migrations/0080_acknowledgement_follows_the_provider  A SUB-PROCESSOR V
                                        its id prefix; provider-checks asserts that convention
                                        against the real catalogue, so the rule and its assumption
                                        fail together
+supabase/migrations/0081_iso_documents_line  THE NINE ISO DOCUMENTS ARE THEIR OWN LINE.
+                                       They rode on `documentation` as a prefill button and a
+                                       checker that read phase names back out of the brief —
+                                       one line, two jobs. `documentation` is back to whatever
+                                       documents the request asks for and owes NO fixed set;
+                                       `iso_documents` owes all nine BY DEFINITION
+                                       (FIXED_DOCUMENT_SET in line-deliverable.ts). Re-issues
+                                       all three database lists together — runs_workflow_row,
+                                       karant_workflow_rows(), the decision-point CHECKs —
+                                       because widening one and not the others stores a plan the
+                                       runs table then refuses. iso_documents FLOATS off the
+                                       phase ladder in chain-plan.ts, so it may run before
+                                       requirement discovery or after code review without a
+                                       "goes backwards" note, while a real step backwards ACROSS
+                                       it is still reported
 supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen and
                                        nobody ever wrote down. It is TWENTY-NINE, as
                                        `<line>.<decision>`, and guards keeps it in
@@ -612,7 +627,11 @@ npm run attention-checks # 41 — attentionOf: all three waiting sources and the
                        #   negatives, both machines. CANARIED on the gate-8 rule
 npm run thread-checks  # 30 — buildThread: ordering, every turn kind, a note-less
                        #   station still appears. CANARIED by dropping the sort
-npm run documents-line-checks # 32 — a line that hands over DOCUMENTS (#87 F9), PURE.
+npm run documents-line-checks # 47 — a line that hands over DOCUMENTS (#87 F9), PURE. Since
+                       #   2026-09-14 TWO such lines: `documentation` (the request decides the
+                       #   set) and `iso_documents` (owes all nine). CANARIED: move the code-file
+                       #   check back below the empty-set return and the trail-1 scaffold stops
+                       #   being caught on the documentation line it was written for.
                        #   Trail 1's documentation line shipped a Vite scaffold with a
                        #   WorkspaceHeader.tsx, because V2_BUNDLE_SYSTEM is a CONSTANT
                        #   opening "produces a REPOSITORY" and Execute was never told its

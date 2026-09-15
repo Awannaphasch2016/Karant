@@ -1,7 +1,8 @@
 /*
-  The ten workflows, authored in the DSL builder. Transcribed from
+  The eleven workflows, authored in the DSL builder. Transcribed from
   src/lib/factory/v2-model.ts and held to it by `npm run dsl-parity-checks`
-  (deep equality, all ten lines, order included) — ADR-0005's bar.
+  (deep equality, every line, order included) — ADR-0005's bar. Eleven since
+  2026-09-14, when `iso_documents` was separated from `documentation`.
 
   Judgment shapes are declared only where a surface has actually been designed
   (feature_development, by the #71 showcase). Absent means "not yet decided",
@@ -56,7 +57,18 @@ export const DSL_LINES = [
     ],
   }),
   line("documentation", {
-    /* The one line that does not start at trigger. */
+    /* One of the two lines that do not start at trigger. */
+    stations: ["perceive", "interpret", "reconstruct", "plan", "execute", "verify", "confirm", "continue"],
+    decisions: [
+      { id: "audience_scope", at: "interpret" },
+      { id: "accuracy_completeness", at: "verify" },
+      { id: "publish_update_decision", at: "confirm" },
+    ],
+  }),
+  line("iso_documents", {
+    /* The nine ISO delivery documents — separated from documentation on
+       2026-09-14. Documentation's stations and stops, chosen to match; the
+       fixed deliverable lives in line-deliverable.ts, not here. */
     stations: ["perceive", "interpret", "reconstruct", "plan", "execute", "verify", "confirm", "continue"],
     decisions: [
       { id: "audience_scope", at: "interpret" },
