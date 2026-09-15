@@ -47,10 +47,21 @@ const psql = (sql, args = []) => {
 const lit = (s) => (s === undefined || s === null ? "null" : `'${String(s).replace(/'/g, "''")}'`);
 
 if (cmd === "read") {
-  const after = Number(flag("after", 0)), limit = Number(flag("limit", 500));
-  const rows = psql(`select json_agg(t) from (select seq, at, body, actor, trust, channel, kind, ref, sensitivity, engine, payload from record_read(${after}, ${limit})) t;`).trim();
-  const withheld = psql(`select record_withheld(${after}, ${limit});`).trim();
-  const parsed = rows && rows !== "" ? JSON.parse(rows) : [];
+  // PAGES THE FULL RECORD (g-20260915-468f77: the silent 5000 cap read a
+  // truncated world). --limit now bounds one page, not the truth; we loop
+  // record_read until a short page. Withheld counts accumulate per page.
+  const after0 = Number(flag("after", 0)), page = Math.min(Number(flag("limit", 5000)), 5000);
+  let parsed = [], withheldN = 0, cursor = after0;
+  for (;;) {
+    const rows = psql(`select json_agg(t) from (select seq, at, body, actor, trust, channel, kind, ref, sensitivity, engine, payload from record_read(${cursor}, ${page})) t;`).trim();
+    const w = psql(`select record_withheld(${cursor}, ${page});`).trim();
+    withheldN += Number(w) || 0;
+    const batch = rows && rows !== "" ? JSON.parse(rows) : [];
+    parsed = parsed.concat(batch);
+    if (batch.length < page) break;
+    cursor = batch[batch.length - 1].seq;
+  }
+  const withheld = String(withheldN);
   if (argv.includes("--json")) { console.log(JSON.stringify({ rows: parsed, withheld: Number(withheld) }, null, 2)); }
   else {
     for (const r of parsed) console.log(`#${r.seq}  ${r.at}  ${r.channel}/${r.kind}  ${r.actor}${r.ref ? "  ->" + r.ref : ""}  ${r.body ?? ""}`.trim());
