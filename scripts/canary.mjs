@@ -17,9 +17,27 @@ import { createHash } from 'node:crypto';
 const WORDS = ['ORTOLAN','SANDGROUSE','BITTERN','CURLEW','GODWIT','DUNLIN','AVOCET','SHRIKE','WHEATEAR','REDPOLL'];
 const MARK = '\n<!-- canary: removed automatically. If you are reading this, a run died mid-probe. -->\n';
 
+// Codex truncates a project doc at project_doc_max_bytes. The DEFAULT is 32768
+// (measured in the packaged binary, 2026-09-14), but the machine's own
+// ~/.codex/config.toml may raise it — provisioning this repo's machines does
+// exactly that (Anak's ruling, 2026-09-15: satisfy the condition through
+// configuration, and let a CHECK catch the unconfigured machine loudly, rather
+// than shrinking the file to the default). So `fits` must judge by the
+// EFFECTIVE cap on THIS machine, or it refuses falsely on every provisioned
+// box. The default is the fallback, never the verdict.
+const codexEffectiveCap = () => {
+  try {
+    const toml = readFileSync(join(process.env.HOME ?? '', '.codex', 'config.toml'), 'utf8');
+    // last uncommented assignment wins, matching TOML override behaviour
+    const m = [...toml.matchAll(/^\s*project_doc_max_bytes\s*=\s*(\d+)/gm)].pop();
+    if (m) return { value: Number(m[1]), source: '~/.codex/config.toml' };
+  } catch {}
+  return { value: 32768, source: 'packaged default' };
+};
+
 const ENGINES = {
   claude: { native: 'CLAUDE.md', cap: null, run: q => ['claude', ['-p', q, '--model','haiku']] },
-  codex:  { native: 'AGENTS.md', cap: 32768, run: q => ['codex',  ['exec','--sandbox','read-only','--skip-git-repo-check',q]] },
+  codex:  { native: 'AGENTS.md', cap: codexEffectiveCap(), run: q => ['codex',  ['exec','--sandbox','read-only','--skip-git-repo-check',q]] },
   cursor: { native: 'AGENTS.md', cap: null, run: q => ['cursor-agent',['-p','--output-format','text',q]] },
 };
 
@@ -140,10 +158,11 @@ if (argv.includes('--fits')) {
   console.log(`\n${file} — ${bytes.toLocaleString()} bytes\n`);
   for (const [name, { cap }] of Object.entries(ENGINES)) {
     if (cap == null) { console.log(`   ${name.padEnd(7)} no published cap — unknown, not clean`); continue; }
-    if (bytes <= cap) { console.log(`   ${name.padEnd(7)} fits (${cap.toLocaleString()} cap) ✓`); continue; }
-    const line = Buffer.from(text, 'utf8').subarray(0, cap).toString('utf8').split('\n').length;
+    const { value, source } = cap;
+    if (bytes <= value) { console.log(`   ${name.padEnd(7)} fits (${value.toLocaleString()} cap, ${source}) ✓`); continue; }
+    const line = Buffer.from(text, 'utf8').subarray(0, value).toString('utf8').split('\n').length;
     const total = text.split('\n').length;
-    console.log(`   ${name.padEnd(7)} OVER by ${(bytes - cap).toLocaleString()} bytes — cut at line ${line} of ${total}; ${total - line} lines never arrive ✗`);
+    console.log(`   ${name.padEnd(7)} OVER by ${(bytes - value).toLocaleString()} bytes vs ${source} — cut at line ${line} of ${total}; ${total - line} lines never arrive ✗`);
     bad = 1;
   }
   console.log(bad ? '\nREFUSED — the file does not reach every engine.' : '\nOK');
