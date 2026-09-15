@@ -157,6 +157,39 @@ const capabilityCard = (who) => ({
     [{ text: "✍️ ฝากไอเดียงาน", callback_data: "ex:idea" }],
   ] },
 });
+// 🏁 PIT WALL — ambient situational awareness: glance = throttle state.
+// EVIDENCE ONLY: every line from a live check or the record; absent says
+// UNKNOWN. One message, edited on a timer — the Monitor loop's face.
+const pitPayload = () => {
+  const now = Date.now();
+  let rec = { last: "?", total: "?", hour: "?" };
+  try {
+    const raw = sh("node", ["scripts/record.mjs","read","--json"]);
+    const rows = JSON.parse(raw).rows;
+    rec.total = rows.length; rec.last = rows[rows.length-1]?.seq ?? "?";
+    rec.hour = rows.filter(r => now - Date.parse(r.at) < 3600e3).length;
+  } catch { rec = { last: "UNREACHABLE", total: "?", hour: "?" }; }
+  let lanes = "UNKNOWN";
+  try { const d = JSON.parse(sh("node", ["scripts/toc.mjs","--for","all","--json"]) ?? "null");
+        if (d) lanes = `${d.items.filter(i=>i.lane==="agent").length}A / ${d.items.filter(i=>i.lane==="human").length}H`; } catch {}
+  let dev = "DOWN"; try { if ((sh("bash",["-c","ss -ltn | grep -c ':3000 '"])??"0").trim() !== "0") dev = "up"; } catch {}
+  const seats = Object.values(state.seats ?? {}).map(v=>v.seat).join(",") || "none";
+  const upMin = Math.floor((now - BOT_T0) / 60000);
+  return `🏁 *Pit wall* · ${new Date().toISOString().slice(11,16)}Z
+bot up ${upMin}m · dev-server ${dev} · seats: anak,${seats}
+record: seq ${rec.last} · ${rec.total} rows · ${rec.hour}/hr pulse
+lanes: ${lanes} open
+seat-engine: turn-bound (dispatcher not yet live — honest gap)`;
+};
+const BOT_T0 = Date.now();
+const sendPit = async (chat) => {
+  const text = pitPayload();
+  if (state.pitMsg) { const r = await tg("editMessageText", { chat_id: chat, message_id: state.pitMsg, parse_mode: "Markdown", text }); if (r) return; }
+  const m = await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text });
+  if (m) { state.pitMsg = m.message_id; saveState(); }
+};
+setInterval(() => { if (state.pitMsg) sendPit(ANAK).catch(()=>{}); }, 150000);
+
 const handleThin = async (chat, seat, raw) => {
   const t = raw.trim().toLowerCase();
   const who = seat === "top" ? "พี่ทอป" : seat;
@@ -177,6 +210,13 @@ const handleThin = async (chat, seat, raw) => {
 
 const handleText = async (chat, raw) => {
   const t = raw.trim().toLowerCase();
+  if (state.writeIn) {
+    const w = state.writeIn; delete state.writeIn; saveState();
+    const r = recordAnswer(`csw:${w.qid}`, raw.slice(0, 400), "anak");
+    await tg("editMessageText", { chat_id: chat, message_id: w.message_id, parse_mode: "Markdown",
+      text: `${w.text}\n\n✍️ *${raw.slice(0,200)}*\n${r ? "`" + r.replace("appended: ","seq ").split("|")[0] + "`" : "⚠ not recorded"}` });
+    return;
+  }
   if (t === "🐞") {
     await tg("sendMessage", { chat_id: chat, text: "🐞 depth mode — the hidden kit. ↩ to surface.", reply_markup: DEBUG_BAR() });
     return;
@@ -234,6 +274,7 @@ const handleText = async (chat, raw) => {
   else if (t === "all" || t === "📋 all") await sendDesk(chat);
   else if (t === "book" || t === "/book" || t === "📖 book") await tg("sendMessage", { chat_id: chat, text: BOOK, reply_markup: BOTTOM });
   else if (t === "/status" || t === "🔔 status" || t === "status") await sendStatus(chat);
+  else if (t === "🏁" || t === "pit" || t === "/pit") await sendPit(chat);
   else if (t === "/note" || t === "✍️ note" || t === "note") { pendingDiscuss = "note"; await tg("sendMessage", { chat_id: chat, text: "✍️ listening — your next message goes to the record.", reply_markup: BOTTOM }); }
   else if (/^#\d+$/.test(raw.trim())) await sendItem(chat, raw.trim());
   else {
@@ -281,7 +322,7 @@ await tg("setMyCommands", { commands: [
   { command: "note",   description: "next message goes to the record" },
 ]});
 // C · persistent bottom bar
-const BOTTOM = { keyboard: [[{text:"📋 Desk"},{text:"📖 Book"}],[{text:"🔔 Status"},{text:"✍️ Note"},{text:"🐞"}]], resize_keyboard: true, is_persistent: true };
+const BOTTOM = { keyboard: [[{text:"📋 Desk"},{text:"📖 Book"}],[{text:"🔔 Status"},{text:"✍️ Note"},{text:"🏁"},{text:"🐞"}]], resize_keyboard: true, is_persistent: true };
 // 🐞 depth mode: the debug kit, hidden until tapped, principal-only. One tap
 // in, one tap out — "not to fucking click on that" for anyone else, and no
 // typing for Anak. Rows derive from whoever is enrolled.
@@ -380,6 +421,14 @@ while (true) {
     if (u.callback_query) {
       const q = u.callback_query, data = q.data ?? "";
       await tg("answerCallbackQuery", { callback_query_id: q.id });
+      if (data.startsWith("q:") && data.endsWith(":✍️")) {
+        // WRITE-IN (card-type gap #1, the WorkingCell moment): next text
+        // message IS the answer; card closes on it.
+        const qid = data.split(":")[1];
+        state.writeIn = { qid, message_id: q.message.message_id, text: q.message.text }; saveState();
+        await tg("sendMessage", { chat_id: chat, text: `✍️ type your answer for this card — your next message closes it.` });
+        continue;
+      }
       if (data.startsWith("q:")) {
         // STALE-CARD GUARD (Anak 2026-09-16): a decision resolved out-of-band
         // marks its qid closed; a tap on the stale card CLOSES it visibly and

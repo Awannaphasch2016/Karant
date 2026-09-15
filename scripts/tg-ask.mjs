@@ -15,7 +15,7 @@ const qid = Math.random().toString(36).slice(2, 8);
 // (Anak's catch 2026-09-16: option labels were slicing at 40.)
 const body = `⚖ *${q}*\n\n` + opts.map((o,i)=>`*${i+1}.* ${o}`).join("\n\n");
 const row = opts.map((o,i)=>({ text: String(i+1), callback_data: `q:${qid}:${i+1}· ${o.slice(0,30)}` }));
-const kb = [row];
+const kb = [row, [{ text: "✍️ other (type it)", callback_data: `q:${qid}:✍️` }]];
 const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
   method: "POST", headers: { "content-type": "application/json" },
   body: JSON.stringify({ chat_id: ANAK, parse_mode: "Markdown", text: body, reply_markup: { inline_keyboard: kb } }) });
