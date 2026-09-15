@@ -1463,6 +1463,37 @@ advises is a check and is exactly what this excludes); boolean condition (a
 value, not a run); falsifiability unqualified (claims Popper's full
 theory-demarcation sense)
 
+
+**Capability ladder**:
+The rungs a capability climbs as it detaches from what it depends on, and the
+rule that it climbs no further than its need. Rung 0 coupled to a conversation;
+1 extracted to a module (detaches the session); 2 a CLI (detaches the AGENT —
+any engine runs it); 3 wire-reachable, MCP/API/credential (detaches the
+MACHINE); 4 a registered act with schedule and owner (detaches the SEAT —
+nobody need remember it). Each rung raises the cost of changing the interface,
+so a capability is PROMOTED by proven stillness, not by ambition, and DEMOTES
+when its callers go away.
+_Provenance_: coined 2026-09-14 (Anak), from the maturity-ladder lens
+([[maturity-ladder]]) specialised to reach. Related but distinct: a **maturity
+ladder** grades a thing's REACH; a credibility ladder grades a CLAIM's warrant;
+the pin between them is that a thing may climb reach only as far as its warrant
+reaches ([[Falsifiable condition]] is the rung-2 discipline — a CLI whose
+verdict is calibrated).
+_Where we depart_: the stopping rung. Classic maturity models read as "higher
+is better"; here **every capability has its own stopping rung, set by who needs
+it** — a capability only this seat uses correctly STOPS at 2, and climbing past
+the need is infrastructure-first waste wearing a ladder as a disguise. A healthy
+system is a RAGGED FRONT (capabilities at different rungs); the unhealthy shape
+is a whole system pushed to rung 3 because someone decided it needed a service
+layer.
+_Realization_: rung 2 heavy — `precheck`, `gap.mjs`, `event.mjs`, `canary.mjs`,
+the 61 check suites; rung 3 — the MCP server, claude-mem; **rung 4 empty** (no
+executor — the missing rung that would detach the seat). The record
+(`record_events`) went 1→3 and SKIPPED 2, which is why a second engine cannot
+reach it — a hole the ladder names.
+_Avoid_: maturity ladder (grades reach generally, not this detachment
+sequence, and lacks the stopping rule); tech-readiness level (implies higher is
+always the goal)
 ## Branches
 
 **Lineage**:
