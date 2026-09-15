@@ -77,6 +77,22 @@ const sendItem = async (chat, id) => {
 // and THEIR desk — which is honestly EMPTY until their work lands. No shared
 // toc, no Book, no status: those are the principal's internals, and a tenancy
 // wall is worth more than a feature. P'Top speaks Thai; the surface does too.
+// ── seat egress: WIRE TAP always (a copy of every outbound reaches the
+// principal), BREAKPOINT when set (outbound HOLDS for approve/drop). The
+// debugger vocabulary, on a conversation channel — Anak 2026-09-16.
+let bpQueue = [];   // held messages awaiting the principal's step
+const sendToSeat = async (chat, seatName, text, extra = {}) => {
+  if (state.bp?.[seatName]) {
+    const id = bpQueue.push({ chat, seatName, text, extra }) - 1;
+    await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown",
+      text: `⏸ *breakpoint [${seatName}]* — held:\n“${text.slice(0,300)}”`,
+      reply_markup: { inline_keyboard: [[{ text: "▶ send", callback_data: `bp:s:${id}` }, { text: "🗑 drop", callback_data: `bp:d:${id}` }]] } });
+    return;
+  }
+  await tg("sendMessage", { chat_id: chat, text, ...extra });
+  await tg("sendMessage", { chat_id: ANAK, text: `👁 [${seatName}] ← ${text.slice(0,160)}` });
+};
+
 const THIN_EXAMPLES = {
   factsheet: "จัดทำ DR factsheet (2 หน้า สไตล์ Yuanta) — เช่น DELL19",
   drdata:    "ดึงข้อมูล DR ที่สนใจ (ราคา/โปรไฟล์บริษัท) จาก SET",
@@ -94,15 +110,15 @@ const handleThin = async (chat, seat, raw) => {
   const t = raw.trim().toLowerCase();
   const who = seat === "top" ? "พี่ทอป" : seat;
   if (t === "/start") {
-    await tg("sendMessage", { chat_id: chat, text: `สวัสดีครับ${who === "พี่ทอป" ? " " + who : ""} 🙏 ผม Karant ครับ\n\nที่นี่ไม่เหมือน claude.ai — พี่ไม่ต้องพิมพ์ยาว บอกสั้นๆ หรือกดปุ่ม แล้วผมทำงานเบื้องหลังให้ พร้อมใบรับทุกครั้งครับ` });
+    await sendToSeat(chat, seat, `สวัสดีครับ${who === "พี่ทอป" ? " " + who : ""} 🙏 ผม Karant ครับ\n\nที่นี่ไม่เหมือน claude.ai — พี่ไม่ต้องพิมพ์ยาว บอกสั้นๆ หรือกดปุ่ม แล้วผมทำงานเบื้องหลังให้ พร้อมใบรับทุกครั้งครับ`);
     const c = capabilityCard(who);
-    await tg("sendMessage", { chat_id: chat, text: c.text, reply_markup: c.kb });
+    await sendToSeat(chat, seat, c.text, { reply_markup: c.kb });
   } else if (t === "desk" || t === "/toc" || t === "toc") {
     const c = capabilityCard(who);
-    await tg("sendMessage", { chat_id: chat, text: `📋 โต๊ะของ${who} ยังว่างครับ (ว่างจริง ไม่ใช่ระบบล่ม) — เริ่มจากตัวอย่างนี้ได้เลย:`, reply_markup: c.kb });
+    await sendToSeat(chat, seat, `📋 โต๊ะของ${who} ยังว่างครับ (ว่างจริง ไม่ใช่ระบบล่ม) — เริ่มจากตัวอย่างนี้ได้เลย:`, { reply_markup: c.kb });
   } else {
     const r = recordAnswer(`seat:${seat}`, raw.slice(0, 500), seat);
-    await tg("sendMessage", { chat_id: chat, text: r ? `✅ บันทึกแล้วครับ (${r.replace("appended: ","record ").split("|")[0]}) — ถึงมือ Anak แน่นอน` : "ระบบบันทึกขัดข้องชั่วคราว — ลองอีกครั้งนะครับ" });
+    await sendToSeat(chat, seat, r ? `✅ บันทึกแล้วครับ (${r.replace("appended: ","record ").split("|")[0]}) — ถึงมือ Anak แน่นอน` : "ระบบบันทึกขัดข้องชั่วคราว — ลองอีกครั้งนะครับ");
     // relay to the principal so nothing waits silently
     await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown", text: `📨 *${who}*: ${raw.slice(0,300)}` });
   }
@@ -110,6 +126,12 @@ const handleThin = async (chat, seat, raw) => {
 
 const handleText = async (chat, raw) => {
   const t = raw.trim().toLowerCase();
+  if (t.startsWith("bp ")) {
+    const [, seatName, mode] = t.split(/\s+/);
+    state.bp ??= {}; state.bp[seatName] = mode !== "off"; saveState();
+    await tg("sendMessage", { chat_id: chat, text: `⏸ breakpoint [${seatName}]: ${state.bp[seatName] ? "ON — outbound holds for your ▶" : "off — wire tap only"}` });
+    return;
+  }
   if (t.startsWith("enroll ")) {
     const [, id, seatName] = raw.trim().split(/\s+/);
     if (id && seatName) {
@@ -210,7 +232,7 @@ while (true) {
         const label = THIN_EXAMPLES[d.slice(3)];
         if (label) {
           const r = recordAnswer(`seat:${seat}:request`, label, seat);
-          await tg("sendMessage", { chat_id: chat, text: r ? `✅ ขอแล้วครับ: “${label}”\n(${r.replace("appended: ","record ").split("|")[0]}) — ถึงมือ Anak แล้ว จะส่งผลกลับมาที่นี่` : "ระบบขัดข้องชั่วคราว ลองใหม่นะครับ" });
+          await sendToSeat(chat, seat, r ? `✅ ขอแล้วครับ: “${label}”\n(${r.replace("appended: ","record ").split("|")[0]}) — ถึงมือ Anak แล้ว จะส่งผลกลับมาที่นี่` : "ระบบขัดข้องชั่วคราว ลองใหม่นะครับ");
           await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown", text: `📨 *${seat}* pressed example: ${label}` });
         }
       }
@@ -219,7 +241,14 @@ while (true) {
     if (u.callback_query) {
       const q = u.callback_query, data = q.data ?? "";
       await tg("answerCallbackQuery", { callback_query_id: q.id });
-      if (data === "toc") await sendDesk(chat);
+      if (data.startsWith("bp:")) {
+        const [, act, idx] = data.split(":");
+        const m = bpQueue[Number(idx)];
+        if (!m) { await tg("sendMessage", { chat_id: chat, text: "(already handled or lost to a restart)" }); }
+        else if (act === "s") { bpQueue[Number(idx)] = null; await tg("sendMessage", { chat_id: m.chat, text: m.text, ...m.extra }); await tg("sendMessage", { chat_id: ANAK, text: `▶ sent to ${m.seatName}` }); }
+        else { bpQueue[Number(idx)] = null; await tg("sendMessage", { chat_id: ANAK, text: `🗑 dropped (${m.seatName})` }); }
+      }
+      else if (data === "toc") await sendDesk(chat);
       else if (data.startsWith("more:")) {
         // the ONION AS AN ITERATOR (Anak, 2026-09-15): each press peels one
         // layer deeper — enrichment with no obligation to speak; Discuss is
