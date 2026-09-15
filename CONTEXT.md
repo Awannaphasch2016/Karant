@@ -1494,6 +1494,60 @@ reach it — a hole the ladder names.
 _Avoid_: maturity ladder (grades reach generally, not this detachment
 sequence, and lacks the stopping rule); tech-readiness level (implies higher is
 always the goal)
+
+**Confabulation**:
+Producing a plausible, confident account from PRIORS when the real value was
+never retrieved — with no intent to deceive, which is what makes it dangerous:
+the speaker believes it. The precise name for the flaw Anak spent a week
+catching ("the preconditions are wrong so often I can't trust you"), sharper
+than "I know but I forget" — it is not lost memory, it is a prior confidently
+filling a gap the check would have filled. Two kinds: FACTUAL (is X true —
+"DAYTONA is absent", "grep returned 0 so the string is absent") and PROCEDURAL
+(how does tool T work — "sign up and install the App", generated from a generic
+SaaS prior while T's own CLI sat unread in scrollback).
+_Provenance_: borrowed (neuropsychology — Korsakoff's and split-brain
+confabulation: a patient gives a fluent, sincere, unfounded account to bridge a
+gap in recall or awareness. Gazzaniga's interpreter: the left hemisphere
+narrates a reason it does not have). The AI parallel is exact and not a
+metaphor of convenience — a model completing a plausible continuation IS the
+mechanism.
+_Where we depart_: the clinical term describes a deficit to be diagnosed; here
+it is a standing operating hazard to be ENGINEERED AGAINST, and the counter is
+mechanical — [[Falsifiable condition]] (run, do not recall), the both-states
+[[Canary]], and the eval set of caught instances
+(`docs/record/precondition-failures.jsonl`, 12 classes). The measure of
+progress is the falling rate of confabulations that reach the user unlabelled.
+_Realization_: the twelve rows of precondition-failures.jsonl; the three
+wrong-then-canaried claims of the AGENTS.md fact family (E2/E7); the Greptile
+onboarding sent to a person while greptileai/cli sat in my own search output.
+_Avoid_: hallucination (the field's word for fabricated FACTS; confabulation
+keeps the sincerity-and-priors mechanism and covers procedures too); "forgot"
+(nothing was stored to forget — the account was generated, not retrieved)
+
+**Tool literacy**:
+Operating a tool is itself a capability, acquired by EVIDENCE before use, never
+assumed. Before first use of an external tool, the operable-yet unknown is
+established by reading — what surfaces it really has (CLI · skill · API · docs),
+the chosen acquisition path and why, and a disposable trial — so that the
+procedure driving it is retrieved from the tool, not confabulated from a prior
+([[Confabulation]], procedural kind). The clean room for this is a sandbox: a
+tool installed, tried, and reset there leaves no clutter in the main codebase
+and costs nothing to abandon, which is what makes "always learn before use"
+cheap enough to be a rule.
+_Provenance_: coined 2026-09-15 (Anak), the agent-side dual of [[Affordance]] —
+affordance is what the tool offers; tool literacy is whether this agent has
+established how to take it. Sits one rung below use on the [[Capability ladder]]:
+a tool is not a rung-2 capability of ours until its operation is evidenced.
+_Where we depart_: distinct from [[tool-preflight]] (does the instrument already
+exist — the DON'T-REBUILD check); this is the LEARN-TO-OPERATE check that runs
+after preflight says "rent this one" and before first use.
+_Realization_: the gap is currently OPEN — the Greptile skip is its founding
+instance (two failed onboardings, CLI ignored); the guarding condition ("a tool
+is not operable until its operation is evidenced; no artifact -> a hope, not a
+capability") is proposed, not built. The sandbox half is the Daytona clean-room
+(#137, MMP).
+_Avoid_: tool-preflight (the sibling check, different question); onboarding (the
+vendor's word for their funnel, not our acquisition discipline)
 ## Branches
 
 **Lineage**:
