@@ -2794,7 +2794,7 @@ The how-to-read figure a storyboarded page opens with, defining every mark
 used — the legend rule generalized, so the page reads with zero prior
 context.
 
-**Completed staff work**:
+**Completed staff work** (handle: **CSW**):
 A report to a decider arrives FINISHED — the substrate explained in the
 decider's own terms, the options named and priced, one marked as the
 recommendation, and what silence means stated — so that the only act left is
