@@ -360,6 +360,15 @@ while (true) {
       const q = u.callback_query, data = q.data ?? "";
       await tg("answerCallbackQuery", { callback_query_id: q.id });
       if (data.startsWith("q:")) {
+        // STALE-CARD GUARD (Anak 2026-09-16): a decision resolved out-of-band
+        // marks its qid closed; a tap on the stale card CLOSES it visibly and
+        // records NOTHING — a false verdict never lands from an expired card.
+        const qidPeek = data.split(":")[1];
+        if (state.closed?.[qidPeek]) {
+          await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, parse_mode: "Markdown",
+            text: `${q.message.text}\n\n🔒 *already resolved out-of-band:* ${state.closed[qidPeek]}\n_(your tap recorded nothing)_` });
+          continue;
+        }
         // ADDITIVE batch-select (Anak 2026-09-16: "eat the whole bandwidth"):
         // each tap appends a ✅ and the card STAYS OPEN; 🚀 closes the batch.
         const qid = data.split(":")[1];
