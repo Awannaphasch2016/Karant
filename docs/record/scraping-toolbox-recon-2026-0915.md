@@ -48,3 +48,6 @@ ON FIRE: run rung 0 probe first (script drafted:
 verdict row to capability-trials; only a measured rung-0/1 failure prices
 rung 2/3, and any client-facing recurring use triggers the licensed-feed
 conversation with Yuanta.
+
+---
+**ARRIVAL ADDENDUM 2026-09-16:** the Vercel Marketplace (catalog screened: vercel-marketplace-screen-2026-0916.md) re-prices this ladder — Firecrawl/CodeRabbit/Browserbase are now one-click via the token we hold. Rows above stand as history; current pricing lives in the screen.

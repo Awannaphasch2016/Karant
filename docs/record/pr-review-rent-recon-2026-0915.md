@@ -48,3 +48,6 @@ broke on purpose is not a gate.
 Sources: greptile.com/pricing · coderabbit.ai/pricing ·
 macroscope.com/content/coderabbit-vs-macroscope-ai-code-review-2026 (vendor) ·
 macroscope.com/content/usage-based-pricing-developer-tools-ai-code-review (vendor)
+
+---
+**ARRIVAL ADDENDUM 2026-09-16:** the Vercel Marketplace (catalog screened: vercel-marketplace-screen-2026-0916.md) re-prices this ladder — Firecrawl/CodeRabbit/Browserbase are now one-click via the token we hold. Rows above stand as history; current pricing lives in the screen.
