@@ -73,8 +73,38 @@ const sendItem = async (chat, id) => {
   await tg("sendMessage", { chat_id: chat, text: `*${id}*\n${it.text}`, parse_mode: "Markdown", reply_markup: { inline_keyboard: kb } });
 };
 
+// THIN SURFACE for enrolled non-principal seats: /start, notes (text+voice),
+// and THEIR desk — which is honestly EMPTY until their work lands. No shared
+// toc, no Book, no status: those are the principal's internals, and a tenancy
+// wall is worth more than a feature. P'Top speaks Thai; the surface does too.
+const handleThin = async (chat, seat, raw) => {
+  const t = raw.trim().toLowerCase();
+  const who = seat === "top" ? "พี่ทอป" : seat;
+  if (t === "/start") {
+    await tg("sendMessage", { chat_id: chat, text: `สวัสดีครับ${who === "พี่ทอป" ? " " + who : ""} 🙏 ผม Karant ครับ\n\nตอนนี้ใช้ได้: พิมพ์หรืออัดเสียงอะไรก็ได้ ผมจะบันทึกเข้าระบบให้ (มีใบรับทุกครั้ง) · พิมพ์ "desk" ดูงานของพี่\n\nงาน Yuanta/DR กำลังทยอยเข้ามาครับ — โต๊ะยังว่างช่วงนี้` });
+  } else if (t === "desk" || t === "/toc" || t === "toc") {
+    await tg("sendMessage", { chat_id: chat, text: `📋 โต๊ะของ${who} — ยังว่างครับ (งาน DR/Yuanta จะเข้ามาเร็วๆ นี้)\nว่างจริง ไม่ใช่ระบบล่ม — พิมพ์/อัดเสียงฝากเรื่องไว้ได้เลยครับ` });
+  } else {
+    const r = recordAnswer(`seat:${seat}`, raw.slice(0, 500));
+    await tg("sendMessage", { chat_id: chat, text: r ? `✅ บันทึกแล้วครับ (${r.replace("appended: ","record ").split("|")[0]}) — ถึงมือ Anak แน่นอน` : "ระบบบันทึกขัดข้องชั่วคราว — ลองอีกครั้งนะครับ" });
+    // relay to the principal so nothing waits silently
+    await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown", text: `📨 *${who}*: ${raw.slice(0,300)}` });
+  }
+};
+
 const handleText = async (chat, raw) => {
   const t = raw.trim().toLowerCase();
+  if (t.startsWith("enroll ")) {
+    const [, id, seatName] = raw.trim().split(/\s+/);
+    if (id && seatName) {
+      state.seats ??= {}; state.seats[id] = { seat: seatName.toLowerCase(), by: "anak", at: new Date().toISOString() };
+      delete state.unknown?.[id]; saveState();
+      recordAnswer(`enroll:${seatName}`, `telegram chat ${id} bound to seat ${seatName} by anak`);
+      await tg("sendMessage", { chat_id: chat, text: `✅ chat ${id} seated as ${seatName} — thin surface (notes+voice+empty desk), walls up.` });
+      await tg("sendMessage", { chat_id: id, text: `สวัสดีครับ 🙏 Anak เปิดที่นั่งให้แล้วครับ — พิมพ์ /start เพื่อเริ่มได้เลย` });
+      return;
+    }
+  }
   if (t === "/start") { await tg("sendMessage", { chat_id: chat, text: "Karant at your pocket. The bar below is always there.", reply_markup: BOTTOM }); await sendDesk(chat); }
   else if (t === "toc" || t === "/toc" || t === "📋 desk" || t === "desk") await sendDesk(chat);
   else if (t === "book" || t === "/book" || t === "📖 book") await tg("sendMessage", { chat_id: chat, text: BOOK, reply_markup: BOTTOM });
@@ -115,7 +145,20 @@ while (true) {
   for (const u of updates) {
     offset = u.update_id + 1;
     const chat = String(u.message?.chat?.id ?? u.callback_query?.message?.chat?.id ?? "");
-    if (chat !== ANAK) continue; // silence to the world
+    const seat = chat === ANAK ? "anak" : (state.seats?.[chat]?.seat ?? null);
+    if (!seat) {
+      // unknown sender: capture ONCE, notify the principal, stay silent to them.
+      // Enrollment is Anak's explicit act ("enroll <chatid> <seat>"), never automatic.
+      state.unknown ??= {};
+      if (!state.unknown[chat]) {
+        const who = u.message?.from ?? u.callback_query?.from ?? {};
+        state.unknown[chat] = { name: [who.first_name, who.last_name].filter(Boolean).join(" "), user: who.username ?? null, at: new Date().toISOString() };
+        saveState();
+        await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown",
+          text: `👤 unknown sender: *${state.unknown[chat].name || "?"}*${state.unknown[chat].user ? " @"+state.unknown[chat].user : ""} · chat \`${chat}\`\nTo seat them: \`enroll ${chat} top\`` });
+      }
+      continue;
+    }
     tg("sendChatAction", { chat_id: chat, action: "typing" }); // instant cue, fire-and-forget
     if (u.message?.voice) {
       // Telegram gives a bot AUDIO, never text — transcription is assembled,
@@ -134,14 +177,17 @@ while (true) {
         const heard = (j.text ?? "").trim();
         if (!heard) throw new Error(j.error?.message ?? "empty transcript");
         await tg("editMessageText", { chat_id: chat, message_id: ack.message_id, text: `🎙 heard: “${heard.slice(0,300)}”` });
-        await handleText(chat, heard);
+        if (seat === "anak") await handleText(chat, heard);
+        else await handleThin(chat, seat, heard);
       } catch (e) {
         await tg("editMessageText", { chat_id: chat, message_id: ack.message_id, text: `🎙 transcription FAILED (${String(e.message).slice(0,80)}) — text it instead; the voice was not silently dropped.` });
       }
     }
     if (u.message?.text) {
-      await handleText(chat, u.message.text);
+      if (seat === "anak") await handleText(chat, u.message.text);
+      else await handleThin(chat, seat, u.message.text);
     }
+    if (u.callback_query && seat !== "anak") { await tg("answerCallbackQuery", { callback_query_id: u.callback_query.id }); continue; }
     if (u.callback_query) {
       const q = u.callback_query, data = q.data ?? "";
       await tg("answerCallbackQuery", { callback_query_id: q.id });
