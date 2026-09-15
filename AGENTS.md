@@ -434,7 +434,11 @@ And a check that cannot fail is not a check: break the thing on purpose, watch
 it go red, put it back. Several checks in this repo reported confidently on
 databases they were reading wrong.
 
-Every generated `.md` and every completed run card carries:
+Every generated `.md` and every completed run card carries this, **verbatim** —
+and so does any AI-written analysis handed to a person in any shape at all: a
+`.docx`, a spreadsheet, an issue comment, a chat reply. **A paraphrased
+disclaimer in the reader's own language is not this banner**, because a wording
+chosen per deliverable is a wording that can be softened per deliverable:
 
 ```
 ⚠ AI draft · not run · not tested · not reviewed
@@ -834,9 +838,10 @@ NAME** — measured. Never infer the target from the URL's text; compare refs. �
   person to answer carry a handle — `preferences/report-handles.md`.
 - **Cut stretch items, never acceptance criteria.** Each sprint names what to cut
   first. If that is not enough the sprint gets longer; the bar does not drop.
-- **Correct the record out loud.** If a fact in `PHASE-1.md` or `SPRINTS.md`
-  turns out to be wrong, fix the document in the same change — several errors in
-  this spec survived because they were only ever mentioned in conversation.
+- **Correct the record out loud.** If a fact in `PHASE-1.md`, `SPRINTS.md` or a
+  memory file turns out to be wrong, fix that document in the same session —
+  several errors in this spec survived because they were only ever mentioned in
+  conversation. Noting the contradiction in chat is not correcting it.
 
 ---
 
