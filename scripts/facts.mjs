@@ -37,7 +37,7 @@ for (const g of jsonl("docs/record/gaps.jsonl")) {
     supersedes: sup ? named : [], cites: sup ? [] : named });
 }
 for (const c of jsonl("docs/record/conclusions.jsonl")) {
-  put(c.id, { text:String(c.text??"").slice(0,120), src:"book", cites:(c.cites??[]), supersedes:[], volatile:c.volatile });
+  put(c.id, { text:String(c.text??"").slice(0,120), src:"book", cites:(c.cites??[]), supersedes:(c.supersedes??[]), volatile:c.volatile });
 }
 for (const c of jsonl("docs/record/precondition-failures.jsonl")) {
   const named = [...String(c.source??"").matchAll(ID)].map(m=>m[0]);
