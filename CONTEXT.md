@@ -1433,6 +1433,36 @@ heartbeat lifeline; `authenticated:telegram` as a trust grade in
 _Avoid_: precision (names only the too-fine failure), granularity / detail
 level (neither implies the truth bound)
 
+**Falsifiable condition**:
+A condition — a precondition, an experiment, a tool's claim, a specialist
+judgment — expressed as a command that can return false, so it is RUN rather
+than recalled, and can gate what it protects by refusing. The convergence this
+names, seen by Anak 2026-09-15: tools, specialist agents, experiments and
+preconditions are ONE surface — an index of false-able checks with the engine
+as a parameter — not four kinds of thing; what remains agent-resident is only
+what no run can refute.
+_Provenance_: narrowed (Popper, *The Logic of Scientific Discovery* — a theory
+is scientific only if observation could refute it). Design by Contract's
+runtime-checked precondition (Meyer) is the same move one level down.
+_Where we depart_: Popper demarcates THEORIES by refutability in principle;
+this demarcates CONDITIONS by refutability per run — the refutation is not an
+available argument but an executed command, exit non-zero. And it carries a
+floor Popper does not need: **a condition can be false; a verdict must be
+calibrated** — an exit code is a verdict only after the check has been seen
+failing ([[Canary]]). Measured the hard way 2026-09-14: an instrument made
+deliberately inert returned 0 three times, unanimous and wrong — agreement is
+stability, never truth.
+_Realization_: `scripts/canary.mjs` (`--fits` exits 1 on the 32 KiB overage;
+verdicts require controls); `npm run canary-checks` (the calibration);
+`npm run guards` and the 61 `*-checks` suites (the standing population); the
+experiment-eligibility gate of the equal-initial-conditions rule (#161, #162).
+The eleven precondition failures of 2026-09-08..14 are the counter-population:
+every one was a condition held in the head instead of run.
+_Avoid_: check (names the artifact, not the demarcation — a paragraph that
+advises is a check and is exactly what this excludes); boolean condition (a
+value, not a run); falsifiability unqualified (claims Popper's full
+theory-demarcation sense)
+
 ## Branches
 
 **Lineage**:
