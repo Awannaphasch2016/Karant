@@ -107,6 +107,16 @@ CLAUDE.md. Applies to every card, board, and receipt the bot sends.
     idea for you to just keep example too? … here's a way to try it. And
     then if you want to try it now, click here."* (2026-09-16, voice)
 
+21. **Mechanic's language stays in the garage.** A receipt explains in the
+    driver's words — what broke, why he saw it, whether it's fixed NOW vs
+    in progress, and how HE can check. Internals (ref grammars,
+    writer/reader, restarts' bookkeeping) go to the session/commit, never
+    the receipt. — *"Fix what exactly? … Why does it sound like a claim
+    that it's fixed and then within the text it said that it's doing
+    something? I'm confused."* (2026-09-16, the #168 fix receipt — Whisper
+    garbled the jargon into "deck memory of Dunn", proving the words never
+    belonged in the channel)
+
 ## Standing procedure for new interface work
 
 Show a working prototype in the real surface (his phone), smallest honest
