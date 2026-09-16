@@ -459,7 +459,10 @@ try {
       if (ref.startsWith("csw:") && !ref.includes(":launch")) qid = ref.slice(4);
       if (ref.startsWith("toc:csw:")) qid = ref.slice(8);
       if (qid && !state.closed[qid]) state.closed[qid] = `answered on record seq ${r.seq}`;
-      if (ref.startsWith("resolve:")) (state.done ??= {})[ref.slice(8)] = true;
+      // the bot's own writer prefixes refs with "toc:" — accept BOTH shapes,
+      // or every restart resurrects resolved cards (the #168-comes-back bug)
+      const rv = ref.startsWith("toc:resolve:") ? ref.slice(12) : ref.startsWith("resolve:") ? ref.slice(8) : null;
+      if (rv) (state.done ??= {})[rv] = true;
     }
   } catch {}
 } catch (e) { console.error("seat reconstruction skipped:", e.message); }
