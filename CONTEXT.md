@@ -2059,6 +2059,32 @@ and closing turn (the "got it" row) are its two anchors when built.
 _Avoid_: search (no objective contract); deep-dive (no closure contract);
 report (an output, not a dialogue)
 
+**Independence (of verification)**:
+The structural separation between a verifier and the thing it verifies —
+the property that GENERATES trust in a verdict, because a checker sharing
+nothing with the checked cannot be tainted by it. Never binary: declared
+PER AXIS (compute · state · operation · authorship · incentive), and a
+verdict's credibility is the sum of the axes that hold. An axis that does
+not hold is stated, not smuggled.
+_Provenance_: IV&V — NASA / IEEE 1012: verification by a party
+"technically, managerially, and financially independent" of the
+developer. Cousin: cleanroom design, where separation BY CONSTRUCTION
+proves the output underived from the tainted source. Named for the seat
+2026-09-16 from Anak's framing: "sharing no parts … could increase the
+credibility that it is what is claimed to be, because it's not tainted."
+_Where we depart_: IV&V's three axes are organizational; ours are
+per-mechanism and DECLARED in the experiment file — EXP-002 is the
+founding instance (compute ✓ · state ✓ · operation ✓ · authorship ✗:
+the graders were written by the graded party, stated as the remaining
+taint, with the lift path being the driver's taps as labels and a second
+party on grader code). Cross-link: the DSL organization layer already
+declares INDEPENDENCE per decision (dsl-org-checks) — same concept, human
+decision-roles there, verification environments here; one word on
+purpose.
+_Avoid_: isolation (the mechanism, not the property); objectivity (a
+claim about minds, not structures); trustlessness (the effect, not the
+axis-wise property that produces it)
+
 **Integrity (of a store)**:
 The property that neither the VALUES nor the SHAPE of a store's content
 can change in a way not already accounted for — so verification replaces
