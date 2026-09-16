@@ -98,6 +98,24 @@ if (cmd === "read") {
 
 if (cmd === "gaps") { console.log(psql(`select coalesce(json_agg(g)::text,'[]') from record_gaps() g;`).trim()); process.exit(0); }
 
+if (cmd === "append" && REST && !DB) {
+  // REST append (MMP-4): same record_append RPC, over 443. Runs only when
+  // psql is NOT available (a body); the codespace keeps the pooler path.
+  const kind = flag("kind"), channel = flag("channel"), actor = flag("actor"), trust = flag("trust");
+  if (!kind || !channel || !actor || !trust) { console.error("REFUSED: append needs --kind --channel --actor --trust"); process.exit(2); }
+  const ref = flag("ref", null), eventId = flag("event-id", randomUUID());
+  const refHash = ref ? createHash("sha256").update(ref).digest("hex").slice(0, 16) : null;
+  const out = await restRpc("record_append", {
+    p_event_id: eventId, p_at: flag("at", new Date().toISOString()),
+    p_body: flag("recorded-body", "unknown"), p_actor: flag("actor"), p_trust: trust,
+    p_channel: channel, p_kind: kind, p_payload: JSON.parse(flag("payload", "{}")),
+    p_ref: ref, p_ref_hash: refHash, 
+    p_sensitivity: Number(flag("sensitivity", 0)), p_engine: flag("engine", "unknown") });
+  const row = Array.isArray(out) ? out[0] : out;
+  console.log(`appended: ${row.seq}|${row.landed_at}  (event_id ${eventId})`);
+  process.exit(0);
+}
+
 if (cmd === "append") {
   const kind = flag("kind"), channel = flag("channel"), actor = flag("actor"), trust = flag("trust");
   if (!kind || !channel || !actor || !trust) { console.error("REFUSED: append needs --kind --channel --actor --trust"); process.exit(2); }
