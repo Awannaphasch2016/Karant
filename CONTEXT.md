@@ -1956,6 +1956,35 @@ the conclusion from "bot doesn't relay" to "ticks don't read".
 _Avoid_: sensitivity analysis (parameter wiggling inside a fixed boundary —
 this moves the boundary itself); robustness (the property, not the check)
 
+**The projection law**:
+Every live surface is `project(record)` — a derivation from the one fact
+store, never a peer of it. When a fact lands, the surfaces that project it
+re-derive, or visibly say they are stale; no surface is ever "synced" by
+hand, because a hand-synced view is a stored belief wearing a screen. The
+defect class it eliminates has one shape: fact changed, projection didn't
+— a resolved card re-dealt, a "none" over a full desk, an old wall left
+standing after the rendering rule moved.
+_Provenance_: Concord (explain-visually — one fact model, every element a
+named projection at a declared scale) EXTENDED from one-shot pages to live
+surfaces, at Anak's diagnosis 2026-09-16: "the state that represents what
+you do is not yet reflective of what you know … when I make edit to one
+thing, I have to still sync it with five other things." Tradition: the Elm
+architecture / single source of truth — view = f(model), edit the model
+and every view re-renders; kin to attention.ts ("derived, never stored").
+_Where we depart_: Elm re-renders synchronously in one process; our
+surfaces live in other people's chat histories, so the law adds the STALE
+obligation — a surface that cannot re-derive (a sent message, a dead
+sidecar) must say so rather than stand as if current. Instance #1, the
+deck invariant: `deal(i) ∉ resolved(record)` — enforced 2026-09-16 after
+a resolved card re-dealt; the founding breaks are the three catches of
+that day (waiting-none, deck-redeal, stale-wall g-740a0f).
+_Realization_: the bot's boot-from-record (seats, closures, done-set) is
+the law's recovery half; re-projection of already-sent surfaces
+(g-740a0f) is the unbuilt half and says so here on purpose.
+_Avoid_: sync (the hand-maintained anti-pattern this law deletes); cache
+invalidation (mechanism, not obligation); refresh (the user doing the
+law's job)
+
 **The Norman triad (design model · system image · user model)**:
 The three states every built surface lives in, and the chain that must hold:
 the DESIGN MODEL (what the maker believes and intends), the SYSTEM IMAGE
