@@ -2129,6 +2129,34 @@ without a signal — which is why receipts and beats exist.
 _Avoid_: sync (mechanism-free); rapport (affect, not tempo); alignment
 (claimed by another field entirely)
 
+**The ratchet**:
+The mechanism by which this partnership's gains become FLOORS instead of
+memories: an insight is minted (named, traditioned, departed), committed
+to the shared substrate, and loaded into every future session — so
+neither mind ever re-derives it, and the next thought starts on top of
+it. Each cycle: one mind scaffolds the other past its solo reach, the
+gain is written, and the written gain becomes the new ground both climb
+from.
+_Provenance_: Tomasello's cultural ratchet (cumulative culture — gains
+that do not slip back); Vygotsky's zone of proximal development, then
+internalization, as the per-cycle mechanism (kin to [[Private speech]]);
+Engelbart's bootstrapping — A-work (doing), B-work (improving the
+doing), C-work (improving the improving) — as the strategy, with his bet
+that C-work compounds fastest. Named 2026-09-17 from Anak's observation:
+"I can use your way of thinking to enhance mine to think even further …
+I'm optimizing my thinking process through you."
+_Where we depart_: a TWO-MIND culture with an EXPLICIT PAWL — the repo.
+The ratchet holds because the substrate is written and session-loaded,
+not because anyone remembers; a purely conversational version would slip
+nightly with the agent's amnesia. Mutual rather than teacher-to-learner
+(each is the more-capable peer in different dimensions). And C-work is
+SCHEDULED, not accidental: minting is a deliberate act with a ritual
+(name · tradition · departure · commit), not a byproduct.
+_Realization_: this glossary is the ratchet's tooth-rack; the mint
+ritual is its pawl-click; CLAUDE.md's session-load is the engagement.
+_Avoid_: learning (one mind, no pawl); knowledge base (a pile, not a
+climbing mechanism); progress (the effect, not the mechanism)
+
 **Integrity (of a store)**:
 The property that neither the VALUES nor the SHAPE of a store's content
 can change in a way not already accounted for — so verification replaces
