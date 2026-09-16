@@ -53,8 +53,13 @@ try {
     if (!verdictFilled) continue;
     const runner = (t.match(/## Runner\s*\n([\s\S]*?)(?=\n## )/) ?? [])[1] ?? "";
     if (/\/tmp\//.test(runner)) bad.push(`${f}: runner in /tmp`);
-    else if (!/scripts\/experiments\//.test(runner) && !/inline/i.test(runner)) bad.push(`${f}: no committed runner named`);
-    else { const m = runner.match(/scripts\/experiments\/[\w.-]+/); if (m) { try { readFileSync(resolve(REPO, m[0])); } catch { bad.push(`${f}: ${m[0]} missing`); } } }
+    else {
+      // any committed script path counts (standing evals live outside
+      // scripts/experiments/); every named path must actually exist.
+      const paths = runner.match(/(?:scripts|\.github)\/[\w\/.-]+\.\w+/g) ?? [];
+      if (!paths.length && !/inline/i.test(runner)) bad.push(`${f}: no committed runner named`);
+      for (const pth of paths) { try { readFileSync(resolve(REPO, pth)); } catch { bad.push(`${f}: ${pth} missing`); } }
+    }
   }
   grade("runner permanence (verdict-filled EXPs)", bad.length === 0, bad.join("; ") || "all committed");
 } catch (e) { grade("runner permanence (verdict-filled EXPs)", false, e.message); }
