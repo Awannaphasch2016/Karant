@@ -11,6 +11,7 @@
 // Env (doppler ai-pilot/dev): TELEGRAM_BOT_TOKEN · TELEGRAM_ANAK_CHAT_ID ·
 // OPS_LOG_DB_URL (via ops/dev for record appends — run under BOTH configs or
 // pass OPS_LOG_DB_URL through).
+import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -179,12 +180,28 @@ const pitPayload = () => {
   let dev = "DOWN"; try { if ((sh("bash",["-c","ss -ltn | grep -c ':3000 '"])??"0").trim() !== "0") dev = "up"; } catch {}
   const seats = Object.values(state.seats ?? {}).map(v=>v.seat).join(",") || "none";
   const upMin = Math.floor((now - BOT_T0) / 60000);
+  // WAITING ON YOU: open cards = sidecar minus closed; sidecar unreadable -> UNKNOWN (rule 11)
+  let waiting = "UNKNOWN (sidecar unreadable)";
+  try {
+    const lines = readFileSync("/tmp/claude-1000/-workspaces-karant/tg-asks.jsonl","utf8").trim().split("\n").map(l=>JSON.parse(l));
+    const open = lines.filter(a => !state.closed?.[a.qid]);
+    waiting = open.length ? open.map((a,i)=>`${i+1}. ${a.q.slice(0,40)}… [${a.qid}]`).join("\n") : "— none —";
+  } catch {}
   return `🏁 *Pit wall* · ${new Date().toISOString().slice(11,16)}Z
-bot up ${upMin}m · dev-server ${dev} · seats: anak,${seats}
-record: seq ${rec.last} · ${rec.total} rows · ${rec.hour}/hr pulse
-bodies: ${rec.bodies ?? "?"}
-lanes: ${lanes} open
-seat-engine: turn-bound (dispatcher not yet live — honest gap)`;
+\`\`\`
+BODY        BEAT   STATE
+${(rec.bodies||"").split(" · ").map(b=>{const[n,a]=b.split(" ");return `${(n||"?").slice(0,11).padEnd(11)} ${(a||"?").padStart(4)}   ${parseInt(a)<25?"🟢":"🔴"}`}).join("\n")}
+──────────────────────
+LANE          DEPTH
+agent/human   ${lanes}
+seats         anak,${seats}
+session       UNKNOWN
+──────────────────────
+record  seq ${rec.last} · ${rec.hour}/hr
+bot up  ${upMin}m · dev ${dev}
+\`\`\`
+🟡 *WAITING ON YOU*
+${waiting}`;
 };
 const BOT_T0 = Date.now();
 const sendPit = async (chat) => {
