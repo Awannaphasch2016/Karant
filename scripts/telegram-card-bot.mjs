@@ -31,7 +31,15 @@ const tg = async (method, body) => {
 };
 const sh = (c, a) => { try { return execFileSync(c, a, { cwd: REPO, encoding: "utf8", stdio: ["ignore","pipe","pipe"], timeout: 120000 }); } catch (e) { return null; } };
 
-const desk = () => { const raw = sh("node", ["scripts/toc.mjs","--for","human","--json"]); return raw ? JSON.parse(raw) : null; };
+const desk = () => {
+  const raw = sh("node", ["scripts/toc.mjs","--for","human","--json"]);
+  if (!raw) return null;
+  const d = JSON.parse(raw);
+  // seat-resolved items leave EVERY projection here, at the source —
+  // deal, browse and counts can then never disagree (rule 16 / projection law)
+  d.items = d.items.filter((i) => !state.done?.[i.id]);
+  return d;
+};
 const recordAnswer = (item, choice, actor = "anak") => {
   const out = sh("node", ["scripts/record.mjs","append","--kind","binding","--channel","telegram",
     "--actor", actor, "--trust","authenticated:telegram","--recorded-body", actor + "-phone",
@@ -83,7 +91,6 @@ const mineQuestion = (id) => {
 const dealCSW = async (chat, idx = 0) => {
   state.deckIdx = idx; saveState();
   const d = desk();
-  if (d) d.items = d.items.filter(i => !state.done?.[i.id]); // a closed card leaves the deck — the projection consumes the fact
   if (!d || !d.items.length) return tg("sendMessage", { chat_id: chat, text: d ? "desk clear — nothing needs you." : "desk UNREACHABLE — UNKNOWN, not empty." });
   const i = d.items[idx % d.items.length];
   const a = askOf(i);
