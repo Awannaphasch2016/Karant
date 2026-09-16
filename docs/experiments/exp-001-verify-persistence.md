@@ -1,0 +1,64 @@
+# EXP-001 — Verify's verdict survives the tab (#170 end-to-end)
+
+First experiment through the format. The #170 fix (commit 3a9daf9) is
+typed-clean and suite-green but has NEVER flowed end-to-end — exactly the
+gap between "reviewed" and "runs" the format exists to close.
+
+## Objective
+Belief: after a V2 run's Verify station completes, a page reload (fresh
+server render, no tab state) still shows the acceptance card's Verify
+line with the persisted {blocking, checked}. Loses if: the segment.done
+payload lacks the keys, or the page derives null despite the event.
+
+## Invariants under test
+| id | statement | residual |
+|---|---|---|
+| INV-3 (instance) | acceptance surface ≡ project(run_events) | card shows no Verify line while a verify segment.done with blocking exists |
+| house rule | absent ≠ zero | a run with NO verify event must show the ABSENT wording, not "0 findings" |
+
+## Loop identification
+Cogs: v2-run.ts verify branch → run_events insert → page.tsx derivation →
+ConversationClient seed → rendered card. Boundary OUT: the live-tab path
+(setLastVerify from runStation's return — already proven by use), spend
+arithmetic, the repair pass.
+
+## Context bundle
+- repo at ≥ 3a9daf9, branch anak_dev_ui
+- env: KARANT_VIRTUAL_WALK=1 (zero-spend provider; virtual-walk-checks
+  gate) + doppler ai-pilot/dev (Supabase stage creds)
+- dev server on :3000 (scripts/dev-supervisor.sh)
+- a project + V2 run created via the virtual provider, walked to Verify
+
+## Determinism statement
+Deterministic: the virtual provider's station content is recorded fixture;
+the event write, the derivation, the render. Stochastic: none on this
+path (no vendor call under the flag). Trials: 1 is sufficient IF the
+virtual walk is used; a live-model run would need 3.
+
+## Procedure
+1. Under the flag, create a run and advance to Verify; capture runId.
+2. psql/REST: select the verify segment.done payload → artifact A (the
+   written keys).
+3. curl the page (or headless load) after a fresh render → artifact B
+   (the card HTML containing the Verify line).
+4. N control: repeat on a run stopped BEFORE Verify → card must carry the
+   ABSENT wording.
+5. C control: the count in artifact B equals the count in artifact A
+   equals blockingOf(findings) the fixture plants.
+
+## Oracle
+Mechanical: string assertions on artifacts A and B. No human judgement on
+the pass; a human (Anak) rules only on whether the wording reads right.
+
+## Controls
+- N: pre-Verify run shows ABSENT (step 4).
+- C: A = B = fixture count (step 5).
+- M re-cut: run the same assertion with the CLIENT boundary moved — read
+  artifact B from a second browser context (colleague simulation); the
+  conclusion must survive.
+
+## Verdict
+UNRUN. Nothing above this line claims the fix works.
+
+⚠ AI draft · not run · not tested · not reviewed
+Karant reads documents and proposes approaches. It cannot execute code.
