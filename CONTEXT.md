@@ -1956,6 +1956,38 @@ the conclusion from "bot doesn't relay" to "ticks don't read".
 _Avoid_: sensitivity analysis (parameter wiggling inside a fixed boundary —
 this moves the boundary itself); robustness (the property, not the check)
 
+**The Norman triad (design model · system image · user model)**:
+The three states every built surface lives in, and the chain that must hold:
+the DESIGN MODEL (what the maker believes and intends), the SYSTEM IMAGE
+(what the artifact actually presents — the only channel the maker has), and
+the USER MODEL (what the perceiver constructs from the system image). A
+failure at any link reads downstream as a worse one: a stale system image
+makes a correct design model look like confabulation to the user.
+_Provenance_: Don Norman, The Design of Everyday Things — the designer
+"communicates with the user only through the system image"; the mismatch
+gaps are his GULF OF EXECUTION (intent → available action) and GULF OF
+EVALUATION (system state → perceived state). Named for the seat 2026-09-16
+after Anak's diagnosis: "there is a state in which you understand things,
+a state in which you have to implement, and a state in which others
+perceive it — and these need to be chained for you to reason correctly."
+_Where we depart_ (three, each load-bearing): (1) Norman's links are
+critiqued after the fact; ours are CHECKABLE INVARIANTS — the system image
+is a projection of the record (see Concord / the projection law), so
+"image ≡ project(record)" is testable per surface, and today's deck defect
+(resolved card re-dealt) is the founding instance. (2) Norman's designer is
+absent at use time; our maker is an agent whose design model is ON THE
+RECORD (design notes, loop declarations) — the record is a side-channel
+across the gulf of evaluation that Norman's world lacks. (3) The user
+model is probed, not assumed: reaction cards close the loop as evidence
+(seat rules 1, 14, 19), and the user's quoted feedback is the check.
+_Realization_: the seat rules in preferences/telegram-interface.md are
+gulf-of-evaluation patches; the factory transfer is the point — every
+deliverable ships its design model (rationale), its system-image checks
+(buildability, rendering), and a user-model probe (the client's card).
+_Avoid_: mental model alone (names one corner, loses the chain);
+"perception gap" (names the symptom, not the three states); UX (the field,
+not the mechanism)
+
 **Poka-yoke**:
 Making a class of error IMPOSSIBLE by construction rather than handled after
 the fact — the wrong action gets nothing to occur against. Anak's geometry
