@@ -82,7 +82,12 @@ export async function WorkflowRail({
                   href={w.href}
                   aria-current={current ? "page" : undefined}
                   className="block rounded px-2 py-1.5 text-sm leading-snug"
-                  style={current ? { background: "var(--paper)", border: "1px solid var(--line)" } : undefined}
+                  /* `--card`, not `--paper`. The rail sits ON `--paper`, so the
+                     row saying "you are here" was painted the same colour as the
+                     page behind it and only its 1px border showed. */
+                  style={current
+                    ? { background: "var(--card)", border: "1px solid var(--line)", borderLeft: "3px solid var(--verify)" }
+                    : undefined}
                 >
                   <span className="flex items-baseline gap-2">
                     <span className="k-mono text-xs shrink-0" style={{ color: TONE[w.state] }}>{GLYPH[w.state]}</span>
@@ -95,9 +100,16 @@ export async function WorkflowRail({
                       {w.outputName ? <span className="k-muted"> · {w.outputName}</span> : null}
                     </span>
                   </span>
+                  {/* WITH THE DATE, because a project runs the same line more
+                      than once and `output_name` is optional: three rows read
+                      "Requirement Discovery / Stopped" and nothing told them
+                      apart. en-GB in both languages, as dates are everywhere. */}
                   <span className="block pl-5 text-[11px] k-muted">
-                    {t(STATE_LABEL_KEY[w.state])}
-                    {w.station !== null && w.state !== "completed" ? ` · ${t("thread.rail.station", { n: w.station })}` : ""}
+                    {[
+                      t(STATE_LABEL_KEY[w.state]),
+                      w.station !== null && w.state !== "completed" ? t("thread.rail.station", { n: w.station }) : null,
+                      new Date(w.updatedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
+                    ].filter(Boolean).join(" · ")}
                   </span>
                 </Link>
               </li>

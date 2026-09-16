@@ -240,7 +240,7 @@ export function AiComponentRow({
               </dl>
               <p className="k-modal-attest">{notice.attestation}</p>
               {/* Stated plainly. The record is routinely mistaken for the agreement. */}
-              <p className="k-modal-note mt-2">{notice.limits}</p>
+              <p className="k-modal-note">{notice.limits}</p>
               <p className="k-modal-note k-mono">
                 {t("ai.recordedAgainst", { version: notice.version })}
               </p>

@@ -34,7 +34,10 @@ export function SurfaceView({
   return (
     <div className="k-card p-3 space-y-3" style={{ borderColor: resolution ? "var(--line)" : "var(--verify)" }}>
       <div className="flex items-center justify-between gap-2">
-        <span className="k-chip k-chip-quiet k-mono text-xs">{decisionPoint}</span>
+        {/* `.k-chip` is `white-space: nowrap`, and a decision point runs to 42
+            characters — in a `justify-between` row it pushed the state chip off
+            the card. It shrinks and ellipses now; the full value is the title. */}
+        <span className="k-chip k-chip-quiet k-mono text-xs truncate min-w-0" title={decisionPoint}>{decisionPoint}</span>
         {resolution ? (
           <span className="k-chip k-chip-verify text-xs">{t("thread.surface.resolved", { value: resolution })}</span>
         ) : (

@@ -278,11 +278,18 @@ export async function answerQuestion(args: {
   }
 
   // --- 1. the gate, before anything is searched -----------------------------
+  /*
+    ONE VALUE, ASKED OF THE DATABASE AND OF `classify()` ALIKE. 0034 lets a
+    trigger name only a commercial type, so "rests on a named type" and "needs a
+    commercial document" are the same fact. Two derivations of it would be two
+    answers to one question, and `classify()` refuses when they disagree.
+  */
+  const needsCommercial = requiredDocTypes.length > 0;
   const rows: CoverageRow[] = [];
   for (const projectId of projectIds) {
     const { data, error } = await supabase.rpc("coverage_gate", {
       p_project_id: projectId,
-      p_needs_commercial: requiredDocTypes.length > 0,
+      p_needs_commercial: needsCommercial,
     });
     if (error) {
       /*
@@ -334,16 +341,44 @@ export async function answerQuestion(args: {
   }
 
   /*
-    Classified against the WORST row, so one unready project cannot be hidden by
-    a ready one. `absent_doc_types` is replaced with the intersection computed
-    above — the per-project value would refuse a question another project can
-    answer.
+    EVERY ROW IS CLASSIFIED, AND THE FIRST REFUSAL WINS, so one unready project
+    cannot be hidden by a ready one. `absent_doc_types` is replaced with the
+    intersection computed above — the per-project value would refuse a question
+    another project can answer.
+
+    This used to classify only the first row whose reason was not `ok`. That was
+    the same thing while every such reason refused. It stopped being the same
+    thing when a question needing no commercial document began to PROCEED on
+    `no_commercial_documents_uploaded` (2026-09-15): a notes-only project listed
+    first would have been "the worst row", proceeded, and hidden a second
+    project whose contract was still indexing.
   */
-  const worst = rows.find((r) => r.reason !== "ok") ?? rows[0];
-  const verdict = classify(
-    { ...worst, absent_doc_types: absentEverywhere },
-    { requiredDocTypes, labels },
-  );
+  const verdicts = rows.map((r) =>
+    classify({ ...r, absent_doc_types: absentEverywhere }, { needsCommercial, requiredDocTypes, labels }));
+  const verdict = verdicts.find((v) => v.state !== "proceed") ?? verdicts[0];
+
+  /*
+    "NOTHING IS MISSING" IS A CLAIM, AND THE GATE NOW PASSES QUESTIONS IT IS
+    FALSE FOR.
+
+    A question the router matched to no commercial type proceeds on a project
+    holding no contract, SOW, TOR or cost sheet. If it then lands on Silent, the
+    sentence may not say nothing is missing: the router is a vocabulary, and a
+    question it did not recognise can still rest on a contract nobody uploaded.
+    Silent stays the state — the documents here really do not address it — and
+    the sentence says what is not here.
+  */
+  const noCommercialHeld = rows.filter((r) => r.reason === "no_commercial_documents_uploaded").length;
+  const notHeld =
+    noCommercialHeld === 0
+      ? null
+      : " That is not a finding that nothing is missing: no contract, statement of work, TOR or cost sheet " +
+        (rows.length === 1
+          ? "has been uploaded to this project"
+          : noCommercialHeld === rows.length
+            ? "has been uploaded to any project in scope"
+            : `has been uploaded to ${noCommercialHeld} of the ${rows.length} projects in scope`) +
+        ", so if the answer would rest on one of those, it is not here to be found.";
 
   /*
     The gate refuses here — unless this is a demo, in which case the refusal is
@@ -400,7 +435,8 @@ export async function answerQuestion(args: {
     return {
       state: "silent",
       sentence:
-        "The documents in scope are indexed and do not address this. Nothing is missing — they are silent on it.",
+        "The documents in scope are indexed and do not address this." +
+        (notHeld ?? " Nothing is missing — they are silent on it."),
       attachmentsUsed: attached.length,
       evidence: [],
     };
@@ -599,10 +635,10 @@ export async function answerQuestion(args: {
       state: "silent",
       sentence: fabricated
         ? "I will not answer this from these documents. The passages searched do not contain the text " +
-          "the answer relied on, so none of it can be traced to a source. Nothing is missing — what is " +
-          "here does not support an answer."
-        : "The documents in scope are indexed and do not address this. Nothing is missing — they are " +
-          "silent on it.",
+          "the answer relied on, so none of it can be traced to a source." +
+          (notHeld ?? " Nothing is missing — what is here does not support an answer.")
+        : "The documents in scope are indexed and do not address this." +
+          (notHeld ?? " Nothing is missing — they are silent on it."),
       attachmentsUsed: attached.length,
       evidence: chunks,
       dropped,

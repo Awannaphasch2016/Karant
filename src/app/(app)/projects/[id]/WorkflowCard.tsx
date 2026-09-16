@@ -42,7 +42,14 @@ function relative(iso: string, locale: string, t: (k: string) => string): string
   return new Date(ms).toLocaleDateString("en-GB");
 }
 
-export async function WorkflowCard({ summary: w }: { summary: WorkflowSummary }) {
+export async function WorkflowCard({
+  summary: w,
+  context,
+}: {
+  summary: WorkflowSummary;
+  /** A line under the title naming what this run belongs to — the chain it is a step of. */
+  context?: string;
+}) {
   const t = await getT();
   const locale = await getLocale();
 
@@ -82,6 +89,7 @@ export async function WorkflowCard({ summary: w }: { summary: WorkflowSummary })
             )}
             {progress && <span className="k-muted k-tabular">{progress}</span>}
           </div>
+          {context && <p className="k-muted text-xs mt-1.5 truncate">{context}</p>}
         </div>
         <div className="k-muted text-xs shrink-0 flex items-center gap-3">
           <time dateTime={w.updatedAt}>{relative(w.updatedAt, locale, t)}</time>

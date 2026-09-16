@@ -2316,13 +2316,34 @@ Spec: `PHASE-1.md` §8, §12E
       `classify()` is pure and exhaustive over `reason`, so the trap is settled
       in code rather than in a convention:
 
-      | reason | allowed | verdict |
+      | reason | ~~allowed~~ `ready` | verdict |
       |---|---|---|
       | `ok` | true | **proceed** |
       | `no_documents` | **true** | absent — refuse, name the file |
       | `no_commercial_documents_uploaded` | **true** | absent — refuse, name the file |
       | `commercial_documents_not_ready` | false | pending — refuse, nothing is missing |
       | anything unrecognised | — | **refuse** |
+
+      **CORRECTED 2026-09-15 — the column was `ready`, not `allowed`, and one
+      row was wrong.** `coverage_gate()` (0017) has never returned `allowed =
+      true` for `no_documents`; it returns `allowed = not p_needs_commercial`
+      for `no_commercial_documents_uploaded`. Reading `ready` as `allowed` made
+      `classify()` refuse EVERY question on a project holding no commercial
+      document — issue #18, a notes-only project answering nothing — while 0017
+      and the MCP server answered the ones that need none. Raised twice
+      (2026-08-06, 2026-08-31) and ruled on the third: 0017 is intended. Today:
+
+      | reason | commercial question | any other question |
+      |---|---|---|
+      | `ok` | proceed | proceed |
+      | `no_documents` | absent | absent |
+      | `no_commercial_documents_uploaded` | absent — names the types | **proceed**; a Silent says no commercial document is held |
+      | `commercial_documents_not_ready` | pending | **pending** |
+
+      That is `GATE_POLICY` in `gate.ts`, and `gate-checks` now reads 0017's
+      `allowed` statically and live with both values of `p_needs_commercial` —
+      the live probe below only ever passed `true`, the half where the layers
+      agreed. The "Canaried" paragraph below describes the suite as it was.
 
       Three deliberate choices worth naming:
 

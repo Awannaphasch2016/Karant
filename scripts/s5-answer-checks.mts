@@ -256,6 +256,147 @@ console.log("\nKarant — the answer contract\n");
 }
 
 /*
+  --- 6a. WHAT THE QUESTION NEEDS DECIDES THE GATE — issue #18 ---------------
+
+  Ruled 2026-09-15: 0017 is the intended behaviour. A project holding no
+  contract, SOW, TOR or cost sheet answers questions that need none of them,
+  refuses those that do, and holds EVERY question while commercial documents
+  are still indexing. Each row below is what `coverage_gate` returns for the
+  `p_needs_commercial` the stub was asked — and the stub records what it was
+  asked, because a gate consulted with one question and classified with another
+  is the failure `classify()` now refuses on.
+*/
+{
+  const NO_COMMERCIAL = {
+    reason: "no_commercial_documents_uploaded", message: null, missing_files: [],
+    absent_doc_types: ["contract", "cost_sheet", "sow", "tor"],
+    docs_total: 1, docs_embedded: 1, critical_total: 0, critical_embedded: 0,
+  };
+  const NOT_READY = {
+    reason: "commercial_documents_not_ready", allowed: false, message: null,
+    missing_files: [THAI_CONTRACT + ".pdf"], absent_doc_types: ["cost_sheet", "sow", "tor"],
+    docs_total: 2, docs_embedded: 1, critical_total: 1, critical_embedded: 0,
+  };
+
+  /** A gate stub per project id that answers as 0017 does for the value it is passed. */
+  function gates(byProject: Record<string, (needs: boolean) => Record<string, unknown>>) {
+    const asked: boolean[] = [];
+    const supabase = {
+      rpc: async (_fn: string, args: { p_project_id: string; p_needs_commercial: boolean }) => {
+        asked.push(args.p_needs_commercial);
+        return { data: [byProject[args.p_project_id](args.p_needs_commercial)], error: null };
+      },
+      from: () => ({ select: () => ({ in: async () => ({
+        data: [{ doc_type: "contract", label_en: "Contract", label_th: THAI_CONTRACT }], error: null,
+      }) }) }),
+    } as unknown as SupabaseClient;
+    return { supabase, asked };
+  }
+  const noCommercial = (needs: boolean) => ({ ...NO_COMMERCIAL, allowed: !needs });
+  const notReady = () => NOT_READY;
+
+  {
+    let retrieved = 0, called = 0;
+    const g = gates({ p1: noCommercial });
+    const r = await answerQuestion({
+      supabase: g.supabase, projectIds: ["p1"], question: "What does the project specification say?",
+      modelId: "m", requiredDocTypes: [],
+      retrieve: async () => { retrieved++; return { chunks: [] }; },
+      deps: { call: (async () => { called++; return { ok: true, text: "x", blocks: [] } as unknown as CallResult; }) as never },
+    });
+    check("#18: a non-commercial question on a notes-only project is SEARCHED, not refused",
+      retrieved === 1 && r.state === "silent", `${r.state}, ${retrieved} retrieval(s)`);
+    check("the gate was asked the same question the answer path classified",
+      g.asked.length === 1 && g.asked[0] === false, `p_needs_commercial = ${g.asked.join(",")}`);
+    const s = r.state === "silent" ? r.sentence : "";
+    check("its Silent does NOT say nothing is missing", s !== "" && !/Nothing is missing/.test(s), s.slice(0, 70));
+    check("it says what is not here", /no contract, statement of work, TOR or cost sheet has been uploaded to this project/.test(s),
+      s.slice(-110));
+    check("no model was paid to say nothing", called === 0, `${called} model call(s)`);
+  }
+
+  {
+    const g = gates({ p1: noCommercial });
+    const r = await answerQuestion({
+      supabase: g.supabase, projectIds: ["p1"], question: "How far may a buoy drift?",
+      modelId: "m", requiredDocTypes: [],
+      retrieve: async () => ({ chunks: [chunk()] }),
+      deps: {
+        call: (async () => ({
+          ok: true, provider: "openrouter", model: "haiku", inputTokens: 1, outputTokens: 1,
+          text: "A moored buoy may not move more than 900 metres.",
+          // guard-allow:no-thai-in-ui — a fabricated Thai quote, not in the evidence
+          blocks: [{ type: "text", text: "…", citations: [{ document_index: 0, cited_text: "ไม่เกิน ๙๐๐ เมตร" }] }],
+        })) as never,
+      },
+    });
+    const s = r.state === "silent" ? r.sentence : "";
+    check("the after-validation Silent is qualified the same way",
+      /do not contain the text/.test(s) && !/Nothing is missing/.test(s) && /no contract/.test(s), s.slice(-90));
+  }
+
+  {
+    let retrieved = 0;
+    const g = gates({ p1: noCommercial });
+    const r = await answerQuestion({
+      supabase: g.supabase, projectIds: ["p1"], question: "What are the penalty terms?",
+      modelId: "m", requiredDocTypes: ["contract"],
+      retrieve: async () => { retrieved++; return { chunks: [chunk()] }; },
+    });
+    check("the same project REFUSES a commercial question as absent, before retrieval",
+      r.state === "absent" && retrieved === 0, `${r.state}, ${retrieved} retrieval(s)`);
+    check("and asked the gate a commercial question", g.asked[0] === true, `p_needs_commercial = ${g.asked.join(",")}`);
+  }
+
+  {
+    let retrieved = 0;
+    const r = await answerQuestion({
+      supabase: gates({ p1: notReady }).supabase, projectIds: ["p1"],
+      question: "What does the project specification say?", modelId: "m", requiredDocTypes: [],
+      retrieve: async () => { retrieved++; return { chunks: [chunk()] }; },
+    });
+    check("commercial documents still indexing HOLD a non-commercial question, before retrieval",
+      r.state === "pending" && retrieved === 0, `${r.state}, ${retrieved} retrieval(s)`);
+    check("and the hold names the file that is indexing",
+      r.state === "pending" && r.sentence.includes(THAI_CONTRACT), r.state === "pending" ? r.sentence.slice(0, 80) : "");
+  }
+
+  /*
+    ORDER. A notes-only project listed FIRST used to be "the worst row" — the
+    first whose reason is not `ok` — and was the only row classified. Now that
+    it proceeds, that would hide the second project's contract still indexing.
+  */
+  {
+    let retrieved = 0;
+    const g = gates({ p1: noCommercial, p2: notReady });
+    const r = await answerQuestion({
+      supabase: g.supabase, projectIds: ["p1", "p2"],
+      question: "What does the project specification say?", modelId: "m", requiredDocTypes: [],
+      retrieve: async () => { retrieved++; return { chunks: [chunk()] }; },
+    });
+    check("cross-project: a proceeding notes-only project does not hide an indexing one",
+      r.state === "pending" && retrieved === 0, `${r.state}, ${retrieved} retrieval(s)`);
+
+    const { classify } = await import("../src/lib/answer/gate.ts");
+    const firstNonOk = [noCommercial(false), notReady()].find((x) => x.reason !== "ok")!;
+    check("CANARY: classifying only the first non-ok row would have PROCEEDED",
+      classify(firstNonOk as never, { needsCommercial: false }).state === "proceed",
+      "so classifying every row is what makes the difference");
+  }
+
+  {
+    const g = gates({ p1: noCommercial, p2: () => OK_GATE });
+    const r = await answerQuestion({
+      supabase: g.supabase, projectIds: ["p1", "p2"], question: "Who owns the coffee machine?",
+      modelId: "m", requiredDocTypes: [], retrieve: async () => ({ chunks: [] }),
+    });
+    const s = r.state === "silent" ? r.sentence : "";
+    check("cross-project Silent counts the projects holding no commercial document",
+      /uploaded to 1 of the 2 projects in scope/.test(s), s.slice(-100));
+  }
+}
+
+/*
   --- 6b. CORPUS-DERIVED SUGGESTIONS ----------------------------------------
 
   `PHASE-1.md` cut the intake form — "a form in front of a question box kills
