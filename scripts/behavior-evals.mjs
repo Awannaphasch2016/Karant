@@ -40,5 +40,24 @@ const broken = readFileSync(resolve(REPO, "docs/experiments/exp-001-verify-persi
 const tmp = resolve(tmpdir(), "exp-broken.md"); writeFileSync(tmp, broken);
 grade("exp-gate REFUSES a stripped declaration (N)", expOk(tmp) === 1, "oracle section removed at runtime");
 
+// ── Grader 3: runner permanence (the re-shelving failure mode, 09-17) —
+// every EXP with a FILLED verdict must name a committed runner (or state
+// why inline suffices); a /tmp path in a Runner section is the defect.
+import { readdirSync } from "node:fs";
+try {
+  const dir = resolve(REPO, "docs/experiments");
+  let bad = [];
+  for (const f of readdirSync(dir).filter((x) => /^exp-\d+.*\.md$/.test(x))) {
+    const t = readFileSync(resolve(dir, f), "utf8");
+    const verdictFilled = /## Verdict\s*\n(?!\s*UNRUN)/.test(t);
+    if (!verdictFilled) continue;
+    const runner = (t.match(/## Runner\s*\n([\s\S]*?)(?=\n## )/) ?? [])[1] ?? "";
+    if (/\/tmp\//.test(runner)) bad.push(`${f}: runner in /tmp`);
+    else if (!/scripts\/experiments\//.test(runner) && !/inline/i.test(runner)) bad.push(`${f}: no committed runner named`);
+    else { const m = runner.match(/scripts\/experiments\/[\w.-]+/); if (m) { try { readFileSync(resolve(REPO, m[0])); } catch { bad.push(`${f}: ${m[0]} missing`); } } }
+  }
+  grade("runner permanence (verdict-filled EXPs)", bad.length === 0, bad.join("; ") || "all committed");
+} catch (e) { grade("runner permanence (verdict-filled EXPs)", false, e.message); }
+
 console.log(`SUMMARY behavior-evals ${passed}/${passed + failed}${failed ? ` · ${failed} failed` : ""}`);
 process.exit(failed ? 1 : 0);

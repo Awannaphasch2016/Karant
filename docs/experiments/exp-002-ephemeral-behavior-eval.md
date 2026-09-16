@@ -32,6 +32,10 @@ credential beyond record's anon append grant, and the script only reads).
   GitHub repo secrets; the script REFUSES by name if absent
 - Node 20+ (runner default)
 
+## Runner
+`scripts/behavior-evals.mjs` (the graders) + `.github/workflows/behavior-evals.yml`
+(the ephemeral venue) — both committed before the verdict was filled.
+
 ## Determinism statement
 Fully deterministic given the record's state at read time: no model
 calls, no sampling. Run-to-run variance = only real record drift (new

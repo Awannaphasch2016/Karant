@@ -30,6 +30,12 @@ builds (public image + inline script on purpose), the bot.
 - ECS cluster (created if absent), task definition registered by this
   experiment, default-VPC subnet + SG with public IP for egress
 
+## Runner
+Inline by design: the procedure is AWS CLI calls (steps 1–6 below) and the
+container's beat loop is embedded verbatim in the task definition within
+this declaration — reproducible from this file alone; no separate script
+existed or exists.
+
 ## Determinism statement
 Fully deterministic given AWS control-plane availability: no model calls.
 IAM permission set is UNKNOWN until probed — a refusal is a finding, not
