@@ -19,7 +19,7 @@ honestly per row:
 | close a card | answer flow / `tg-close` | point | structural — closed cards refuse taps, rebuilt from record |
 | claim/release queue items | `toc claim/release` | point | evidential — seq'd claim row |
 | capture an absence | `scripts/gap.mjs` | point (capture), region (wording) | evidential — appended line printed back |
-| verify a capability claim | an EXP file (docs/experiments/TEMPLATE.md) | profile-derived per part | habitual — the run-exp validator that REFUSES an incomplete declaration is the named lift (next) |
+| verify a capability claim | an EXP file, gated by `scripts/exp-check.mjs` (refuses incomplete, exit 1, canaried) | profile-derived per part | structural since 2026-09-16 |
 | state "it works" | ONLY from a filled Verdict with artifacts | — | habitual — backed by CLAUDE.md's never-claim-completion; lift = the validator above |
 | ship code | edit → suite/`tsc` → commit+push → issue comment | point (checks) | evidential — commit hash + SUMMARY lines quoted |
 | deliver to a seat (P'Top etc.) | request row with actor=recipient → render → send mirrored | region (content) | structural since g-cf6893 for the request check — NOT yet coded; today: evidential |
