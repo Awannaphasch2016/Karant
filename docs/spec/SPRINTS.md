@@ -823,13 +823,8 @@ target's ref instead of merely being non-empty.
       deliberate NFKC call in the S0 measurement carries a `guard-allow:no-nfkc`
       marker at the line, with the reason
 - [x] `npm run build` — TypeScript strict, **zero errors**, 10 routes
-- [x] CI runs and can actually fail the build — `.github/workflows/ci.yml`.
-      Every guard exits non-zero on a violation; canary-tested.
-      **IT NO LONGER RUNS ON EVERY PUSH.** Manual only (`workflow_dispatch`)
-      since 2026-09-16 BKK: GitHub refuses every job before it starts over a
-      failed payment / spending limit, and a refusal is reported as a FAILED
-      check, which reads as a failing test. #167 holds the billing fix, what to
-      re-run, and the restore (put `push` and `pull_request` back)
+- [x] CI runs on every push and can actually fail the build — `.github/workflows/ci.yml`.
+      Every guard exits non-zero on a violation; canary-tested
 - [x] Pages `/login`, `/signup`, `/onboarding`, `/projects` exist, build, and
       render. Screenshotted at 1280×900 and 390×844
 - [x] **The middleware never lets an unauthenticated request reach a protected

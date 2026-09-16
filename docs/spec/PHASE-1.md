@@ -39,7 +39,7 @@ These are on disk, reviewed, and correct. Read them before writing anything.
 | `src/lib/ai/catalogue.ts` | The AI component / provider / model catalogue, and `resolveModel()` / `assertReady()`. The catalogue is code; the *choice* is a row in `ai_settings` |
 | `src/lib/ingest/file-types.ts` | File-type catalogue with readiness. `pdf_scanned`, `image_with_text` and `image_no_text` are **held**: accepted for upload, classified, given a row, then stopped at the point of spend |
 | `scripts/guards.mjs` | The static guards six acceptance boxes call "a CI grep". PASS / FAIL / **SKIP**, where SKIP is never a pass |
-| `.github/workflows/ci.yml` | CI. Thai invariants, guards, typecheck, build, post-build bundle scan, and the RLS suite when `KARANT_TEST_DB_URL` exists. **MANUAL ONLY since 2026-09-16 BKK** — Actions is refusing every job over billing, so the triggers are `workflow_dispatch` alone; #167 |
+| `.github/workflows/ci.yml` | CI. Thai invariants, guards, typecheck, build, post-build bundle scan, and the RLS suite when `KARANT_TEST_DB_URL` exists |
 
 **Nothing in this list may be modified without saying why.** If a Phase 1 need
 appears to require changing a policy in `0001`–`0006`, stop and raise it — the

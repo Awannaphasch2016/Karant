@@ -5,28 +5,23 @@ name: CI
 # check here fails the build on a non-zero exit — a green tick that cannot go
 # red is worse than no tick, because it stops anyone looking again.
 
-# MANUAL ONLY SINCE 2026-09-16 (BKK), AND THIS IS A BILLING STATE, NOT A
-# JUDGEMENT ABOUT THE SUITES.
+# THESE TRIGGERS WERE REMOVED FOR SIX HOURS ON 2026-09-16 (BKK) AND PUT BACK.
+# From 15 Sep 16:17 BKK GitHub refused every job before it started — "recent
+# account payments have failed or your spending limit needs to be increased" —
+# and reported each refusal as a FAILED check, which reads as a failing test:
+# PR #166 looked broken when its only real problem was a merge conflict. The
+# answer was manual-only; Nordize reverted it ("seems like we lost more than we
+# get, I will pay for it"), because what stops running is the part nothing else
+# covers — guards, the Thai invariants, the bundle secret scan, the middleware
+# checks, and the 23 RLS isolation invariants. Vercel only covers typecheck and
+# build. Issue #167 holds the billing fix and what to re-run.
 #
-# Every job has been REFUSED BEFORE IT STARTED since 15 Sep 16:17 BKK —
-# "recent account payments have failed or your spending limit needs to be
-# increased" — which GitHub reports as a FAILED check. 79 of 100 runs, on every
-# branch. A red tick that means "nothing ran" is worse than no tick: it reads
-# as a failing test, and PR #166 looked broken when its only real problem was a
-# merge conflict. Issue #167 holds the billing fix and what must be re-run.
-#
-# `push` and `pull_request` are therefore removed and `workflow_dispatch` kept,
-# so the suites are one press away (Actions tab -> CI -> Run workflow) rather
-# than gone. RESTORING IS THIS BLOCK: put the two triggers back once billing is
-# fixed. Note they ran the SAME jobs twice on a PR branch, which is worth not
-# restoring as it was.
-#
-# WHAT STILL RUNS WITHOUT THIS FILE: Vercel builds every push with
-# `typescript.ignoreBuildErrors: false`, so typecheck and build are still
-# checked. NOTHING ELSE IS — guards, the Thai invariants, the bundle secret
-# scan, the middleware checks, and the 23 RLS isolation invariants now run only
-# when a person runs them.
+# NOT DEDUPLICATED, and that is a live cost: `push` on every branch plus
+# `pull_request` runs these two jobs TWICE for a branch with an open PR.
 on:
+  push:
+    branches: ["**"]
+  pull_request:
   workflow_dispatch:
 
 concurrency:
