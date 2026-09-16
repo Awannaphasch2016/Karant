@@ -168,6 +168,10 @@ const pitPayload = () => {
     const rows = JSON.parse(raw).rows;
     rec.total = rows.length; rec.last = rows[rows.length-1]?.seq ?? "?";
     rec.hour = rows.filter(r => now - Date.parse(r.at) < 3600e3).length;
+    // per-body pulse: last beat age for each dispatcher body on the record
+    const seen = {};
+    for (const r of rows) if (r.kind === "beat" && String(r.actor||"").startsWith("dispatcher@")) seen[r.actor.slice(11)] = r.at;
+    rec.bodies = Object.entries(seen).map(([b,at]) => `${b} ${Math.round((now-Date.parse(at))/60000)}m`).join(" · ") || "none yet";
   } catch { rec = { last: "UNREACHABLE", total: "?", hour: "?" }; }
   let lanes = "UNKNOWN";
   try { const d = JSON.parse(sh("node", ["scripts/toc.mjs","--for","all","--json"]) ?? "null");
@@ -178,6 +182,7 @@ const pitPayload = () => {
   return `🏁 *Pit wall* · ${new Date().toISOString().slice(11,16)}Z
 bot up ${upMin}m · dev-server ${dev} · seats: anak,${seats}
 record: seq ${rec.last} · ${rec.total} rows · ${rec.hour}/hr pulse
+bodies: ${rec.bodies ?? "?"}
 lanes: ${lanes} open
 seat-engine: turn-bound (dispatcher not yet live — honest gap)`;
 };
