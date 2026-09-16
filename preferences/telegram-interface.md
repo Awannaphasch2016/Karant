@@ -95,6 +95,12 @@ CLAUDE.md. Applies to every card, board, and receipt the bot sends.
     asking about ("what is the bug looking thing?"), the surface owes a
     legend. (2026-09-16)
 
+19. **Format for the channel.** A card is glanceable: bold headline, short
+    lines, bullets over prose, one idea per line; file paths, seq numbers
+    and reasoning stay behind More or in the session — never in the card
+    body. — *"This is hard to read, man. Format it for this channel,
+    please."* (2026-09-16, the loop-id card)
+
 ## Standing procedure for new interface work
 
 Show a working prototype in the real surface (his phone), smallest honest
