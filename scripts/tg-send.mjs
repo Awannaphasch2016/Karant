@@ -26,3 +26,9 @@ const send = async (id, t) => { const r = await fetch(`https://api.telegram.org/
 await send(chat, text);
 if (seat && chat !== ANAK) await send(ANAK, `📤 sent to ${seat}: ${text.slice(0,200)}`);
 console.log(`delivered -> ${seat ?? "anak"}`);
+
+// ambient scope (seat rule: comments bind to the current scope by default)
+try {
+  const sc = process.env.TG_SCOPE;
+  if (sc) (await import("node:fs")).writeFileSync("/tmp/claude-1000/-workspaces-karant/tg-scope", JSON.stringify({ scope: sc, at: new Date().toISOString() }));
+} catch {}

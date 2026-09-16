@@ -27,3 +27,9 @@ const { appendFileSync } = await import("node:fs");
 appendFileSync("/tmp/claude-1000/-workspaces-karant/tg-asks.jsonl",
   JSON.stringify({ qid, message_id: j.result.message_id, chat: ANAK, q, at: new Date().toISOString() }) + "\n");
 console.log(`asked · qid ${qid} · msg ${j.result.message_id} — answer lands as csw:${qid}`);
+
+// ambient scope (seat rule: comments bind to the current scope by default)
+try {
+  const sc = process.env.TG_SCOPE ?? `card:${qid}`;
+  if (sc) (await import("node:fs")).writeFileSync("/tmp/claude-1000/-workspaces-karant/tg-scope", JSON.stringify({ scope: sc, at: new Date().toISOString() }));
+} catch {}

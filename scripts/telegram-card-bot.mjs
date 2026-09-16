@@ -264,6 +264,21 @@ const handleText = async (chat, raw) => {
     await tg("sendMessage", { chat_id: chat, text: r ? `📝 on ${state.focus} · ${r.replace("appended: ","seq ").split("|")[0]} — the seat picks it up` : "⚠ not recorded — say it again" });
     return;
   }
+  if (!state.focus && !state.writeIn) {
+    // AMBIENT SCOPE: a bare message binds to the current scope (the unit the
+    // recent outbound batch was about) instead of a dead-letter. Fresh = 2h.
+    try {
+      const sc = JSON.parse(readFileSync("/tmp/claude-1000/-workspaces-karant/tg-scope","utf8"));
+      if (Date.now() - Date.parse(sc.at) < 7200e3 && !raw.startsWith("/")) {
+        const r = recordAnswer(`focus:${sc.scope}`, raw.slice(0, 800), "anak");
+        await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: r
+          ? `📝 on *${sc.scope}* · ${r.replace("appended: ","seq ").split("|")[0]}
+_(current scope — 💬 Discuss on any card re-aims)_`
+          : "⚠ not recorded — say it again" });
+        return;
+      }
+    } catch {}
+  }
   if (state.writeIn) {
     const w = state.writeIn; delete state.writeIn; saveState();
     const r = recordAnswer(`csw:${w.qid}`, raw.slice(0, 400), "anak");
