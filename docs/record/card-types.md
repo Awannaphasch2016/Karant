@@ -21,12 +21,10 @@ and lands here. This ledger IS the roadmap to full remote driving.
 
 ## Card-type GAPS — from the operator's side, doing real work
 
-1. **write-in** (founding gap): no free-text option — "press N then type"
-   needs a pending-input state per card. The WorkingCell moment.
+1. ~~**write-in**~~ ✅ CLOSED 2026-09-16: every tg-ask card has "✍️ other (type it)"; next message answers.
 2. **ranked-select**: batch says WHICH, not IN WHAT ORDER — max-pace wants
    priority expressed in the same gesture.
-3. **side-sequence entry** (accepted design, unbuilt): interrogate an option
-   before choosing, messages tagged, explicit return.
+3. ~~**side-sequence entry**~~ ✅ CLOSED 2026-09-16: Discuss enters a PERSISTENT focus on an item; every message tags to it until /exit; ℹ️ more gives context without leaving.
 4. **rich-context card**: no figures/tables in Telegram text — a decision
    needing a diagram breaks altitude (out to the Book and back).
 5. **un-tap**: a tap is instant-final; no edit/undo window. A mis-tap is a
