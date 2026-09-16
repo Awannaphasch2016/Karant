@@ -4,7 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/dictionary";
 import { downloadUrl } from "@/lib/factory/engine";
 import { resolveModel } from "@/lib/ai/catalogue";
-import { STATION_NOTE_PREFIX, workflowLabelKey, functionLabelKey, FUNCTION_IDS } from "@/lib/factory/v2-model";
+import { STATION_NOTE_PREFIX, workflowLabelKey, functionLabelKey, FUNCTION_IDS, WORKFLOW_TYPES, modelStations } from "@/lib/factory/v2-model";
+import { buildStationViews, gapLabel } from "@/lib/workflow/station-view";
+import { StationRows } from "@/app/(app)/factory/[orgSlug]/chains/[chainId]/StationRows";
 import { buildThread, threadMeta, type ThreadRows } from "@/lib/workflow/thread";
 import { loadProjectWorkflows, type WorkflowSummary } from "@/lib/workflow/attention";
 import { runHref } from "@/lib/runs/href";
@@ -84,7 +86,7 @@ export default async function WorkflowConversationPage({
   const { data: project } = await supabase.from("projects").select("id, name").eq("id", id).maybeSingle();
   if (!project) notFound();
 
-  const [events, asks, gates, artifacts, aiRows] = await Promise.all([
+  const [events, asks, gates, artifacts, aiRows, usageRows] = await Promise.all([
     supabase.from("run_events").select("id, type, ts, function_id, payload").eq("run_id", runId).order("ts").order("id"),
     supabase
       .from("asks")
@@ -98,6 +100,13 @@ export default async function WorkflowConversationPage({
       .eq("run_id", runId)
       .order("created_at"),
     supabase.from("ai_settings").select("component_id, model_id").in("component_id", ["factory_v2"]),
+    /*
+      WHAT EACH STATION COST — #169's neighbour. This page drew the eleven
+      stations as coloured dots and never read `usage_ledger` at all, so the
+      only place a person could see a model, a cost or a station's own note was
+      the chain page. Same rows, same builder, drawn inside the workflow.
+    */
+    supabase.from("usage_ledger").select("function_id, model, usd, units").eq("run_id", runId),
   ]);
 
   /*
@@ -114,6 +123,34 @@ export default async function WorkflowConversationPage({
     const res = await fetch(downloadUrl(a.r2_key, a.filename, "text/plain"));
     if (res.ok) notes[station] = await res.text();
   }
+
+  /*
+    THE STATION TABLE — what each station cost, which model answered, and the
+    note it wrote. Built by the SAME function the chain page uses
+    (`src/lib/workflow/station-view.ts`), so the four rules inside it — Execute
+    billing per model call, corrected-vs-sent-back, what "ran" means, what a
+    gap measures — cannot diverge between the two screens.
+
+    A workflow is still DRAWN AS A WORKFLOW (CLAUDE.md): the conversation below
+    is the page, and this is a detail panel under it. Nothing here turns the
+    run into a chain — it is the same eleven stations the ribbon already draws
+    as dots, with the numbers a person kept having to open the chain page to see.
+  */
+  const wfType = WORKFLOW_TYPES.find((w) => w.id === run.workflow_row);
+  const stationViews = buildStationViews({
+    workflow: wfType,
+    modelStations: wfType ? modelStations(wfType) : [],
+    reached: Number(run.current_function ?? 0),
+    usage: (usageRows.data ?? []) as never,
+    events: (events.data ?? []) as never,
+    notes: (artifacts.data ?? []).filter((a) => a.filename.startsWith(STATION_NOTE_PREFIX)) as never,
+    /* Decision chips belong to the chain's gate surface, not here — this panel
+       reports what a station DID, and an empty set says exactly that rather
+       than pretending no decision was ever opened. */
+    opened: new Set<string>(),
+    noteUrl: (key, filename) => downloadUrl(key, filename, "text/plain"),
+    gapLabel: (a, b) => gapLabel(a, b, t),
+  });
 
   const rows: ThreadRows = {
     run: {
@@ -310,6 +347,39 @@ export default async function WorkflowConversationPage({
             turns={turns}
             notes={notes}
           />
+        )}
+
+        {/*
+          THE STATION DETAIL, UNDER the conversation — #169's neighbour.
+
+          Deliberately BELOW and collapsed by default: CLAUDE.md records that a
+          single workflow is a chain of one underneath and must be "drawn as a
+          workflow, never as a chain". The conversation stays the page. This is
+          the same eleven stations the ribbon above already draws as dots, with
+          the model, the cost and the note a person otherwise had to open the
+          chain page to read.
+
+          `actionable={false}`: opening a gate is a CHAIN action and belongs to
+          the chain surface. Offering the button here would be a second door
+          into the same decision, and a station that reports a control it
+          cannot honour is worse than one that offers none.
+        */}
+        {stationViews.some((v) => v.inLine) && (
+          <details className="k-card mt-4 p-4">
+            <summary className="text-sm font-semibold cursor-pointer">
+              {t("thread.stations.heading")}
+            </summary>
+            <div className="mt-3">
+              <StationRows
+                runId={runId}
+                actionable={false}
+                chainId={(run.chain_id as string | null) ?? ""}
+                chainStatus={run.status as string}
+                executeStation={null}
+                stations={stationViews}
+              />
+            </div>
+          </details>
         )}
       </div>
     </div>

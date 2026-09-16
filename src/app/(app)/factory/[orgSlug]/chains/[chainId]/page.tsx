@@ -33,10 +33,10 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { orgFromSlug, assertSameOrg } from "@/lib/org/slug-scope";
-import { getT, type Translate } from "@/lib/i18n/dictionary";
+import { getT } from "@/lib/i18n/dictionary";
 import {
-  workflowLabelKey, FUNCTION_IDS, WORKFLOW_TYPES,
-  modelStations, functionNumber, STATION_NOTE_PREFIX, stationOfNote,
+  workflowLabelKey, WORKFLOW_TYPES,
+  modelStations, functionNumber, STATION_NOTE_PREFIX,
 } from "@/lib/factory/v2-model";
 import { downloadUrl } from "@/lib/factory/engine";
 import { stopsFor } from "@/lib/factory/chain-walk";
@@ -44,7 +44,8 @@ import { AdvanceChain } from "./AdvanceChain";
 import { StopChain } from "./StopChain";
 import { RestartChain } from "./RestartChain";
 import { Ribbon } from "@/app/(app)/factory-v2/Ribbon";
-import { StationRows, type StationView } from "./StationRows";
+import { StationRows } from "./StationRows";
+import { buildStationViews, gapLabel } from "@/lib/workflow/station-view";
 import { ChainRequest } from "./ChainRequest";
 import type { Obligation, Question } from "@/lib/factory/chain-obligations";
 import { ClosingReport } from "./ClosingReport";
@@ -420,8 +421,6 @@ export default async function ChainDetail({ params }: Params) {
               no model call    — part of the line, spends nothing, records nothing
               (neither)        — a real station that calls a model
           */
-          const usesStation = new Set(w?.uses ?? []);
-          const modelStation = new Set(stations);
           const runEvents = events.filter((e) => e.run_id === run?.id);
           /*
             WHICH DECISIONS THIS RUN HAS RECORDED. The `gate.opened` payload is
@@ -554,68 +553,16 @@ export default async function ChainDetail({ params }: Params) {
                   executeStation={(w?.uses ?? []).includes(functionNumber("execute"))
                     ? functionNumber("execute")
                     : null}
-                  stations={FUNCTION_IDS.map((fnId, zero) => {
-                    const st = zero + 1;
-                    /* EVERY ledger row for this station, not the first (#87
-                       F1/F11): Execute bills once per model call and makes
-                       several per pass, so `.find()` showed a looping
-                       station's FIRST call as its whole cost. */
-                    const uRows = runUsage.filter((x) => Number(x.function_id) === st);
-                    const u = uRows[0];
-                    const here = (w?.decisions ?? [])
-                      .filter((d) => functionNumber(d.at) === st)
-                      .map((d) => d.id);
-                    const finishedAt = runEvents
-                      .filter((e) => Number(e.function_id) === st && e.type === "segment.done")
-                      .at(-1);
-                    const mIdx = stations.indexOf(st);
-                    const prev = mIdx > 0
-                      ? runEvents.filter((e) =>
-                          Number(e.function_id) === stations[mIdx - 1] && e.type === "segment.done").at(-1)
-                      : undefined;
-                    const note = noteRows.find(
-                      (n) => n.run_id === run.id && stationOfNote(n.filename as string) === st,
-                    );
-                    /*
-                      WAS THIS STATION EDITED BY A PERSON?
-
-                      `correctStation` stores the new text over the station's
-                      note and writes `gate.reopened` with `corrected: true` —
-                      and until 2026-09-13 this page showed NEITHER, so saving
-                      an edit changed nothing a reader could see. The events are
-                      already fetched for the decision chips; only this reading
-                      of them was missing.
-
-                      `corrected: true` distinguishes an edit from a send-back,
-                      which writes the same event type without it. The two are
-                      the same act at different grains and must not read the
-                      same on screen.
-                    */
-                    const corrected = runEvents.some((e) =>
-                      Number(e.function_id) === st
-                      && e.type === "gate.reopened"
-                      && (e.payload as { corrected?: boolean } | null)?.corrected === true,
-                    );
-                    const view: StationView = {
-                      station: st,
-                      id: fnId,
-                      corrected,
-                      inLine: usesStation.has(st),
-                      callsModel: modelStation.has(st),
-                      ran: usesStation.has(st) && modelStation.has(st) && st <= done,
-                      decisions: here,
-                      recorded: here.filter((d) => openedHere.has(d)),
-                      model: (u?.model as string | null) ?? null,
-                      usd: uRows.length ? uRows.reduce((n, x) => n + Number(x.usd ?? 0), 0) : null,
-                      units: uRows.length ? uRows.reduce((n, x) => n + Number(x.units ?? 0), 0) : null,
-                      gap: finishedAt && prev
-                        ? gapLabel(String(prev.ts), String(finishedAt.ts), t)
-                        : null,
-                      noteUrl: note
-                        ? downloadUrl(note.r2_key as string, note.filename as string, "text/plain")
-                        : null,
-                    };
-                    return view;
+                  stations={buildStationViews({
+                    workflow: w,
+                    modelStations: stations,
+                    reached: done,
+                    usage: runUsage as never,
+                    events: runEvents as never,
+                    notes: noteRows.filter((n) => n.run_id === run.id) as never,
+                    opened: openedHere,
+                    noteUrl: (key, filename) => downloadUrl(key, filename, "text/plain"),
+                    gapLabel: (a, b) => gapLabel(a, b, t),
                   })}
                 />
               )}
@@ -693,18 +640,4 @@ export default async function ChainDetail({ params }: Params) {
   );
 }
 
-/**
- * Elapsed between two finishes. NOT a duration — see the file header.
- *
- * A GAP, not a timestamp, and the words have to be different. This first reused
- * the list page's `chains.since.*` keys and rendered "26m ago" in a column
- * headed "Since previous" — which reads as WHEN the station finished rather
- * than how long after the one before. `chains.gap.*` says "26m".
- */
-function gapLabel(from: string, to: string, t: Translate): string {
-  const mins = Math.max(0, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 60_000));
-  if (mins < 60) return t("chains.gap.minutes", { n: mins });
-  const hours = Math.floor(mins / 60);
-  if (hours < 48) return t("chains.gap.hours", { n: hours });
-  return t("chains.gap.days", { n: Math.floor(hours / 24) });
-}
+

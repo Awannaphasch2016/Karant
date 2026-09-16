@@ -751,7 +751,9 @@
       "projectsMany": "{count} projects",
       "all": "all",
       "close": "Close",
-      "assign": "Assign"
+      "assign": "Assign",
+      "addRole": "Add role…",
+      "removeRole": "Remove this role"
     },
     "add": {
       "heading": "Add someone to this organisation",
@@ -1258,7 +1260,15 @@
       "roleChanged": "Role changed.",
       "projectGone": "That project does not exist.",
       "assignFailed": "Assignment failed: {error}",
-      "unassignFailed": "Unassignment failed: {error}"
+      "unassignFailed": "Unassignment failed: {error}",
+      "noOrg": "You do not belong to an organisation, so there is no membership to change.",
+      "roleAdded": "Role added.",
+      "roleRemoved": "Role removed.",
+      "roleAlreadyHeld": "They already hold that role.",
+      "rolePrimary": "That is already their main role. A person does not need it twice.",
+      "roleOwnerNotSecondary": "Owner cannot be an additional role. Make it their main role instead.",
+      "roleNotAllowed": "You cannot grant a role that ranks above your own.",
+      "roleRefused": "You do not have permission to change roles here."
     },
     "ai": {
       "unknownComponent": "Unknown component “{id}”.",
@@ -1900,7 +1910,6 @@
       "archived": "archived"
     },
     "band": {
-      "waiting": "Waiting on you",
       "in_progress": "In progress",
       "completed": "Completed",
       "chains": "Chains"
@@ -1976,7 +1985,6 @@
       "inProgress": "In progress: {count}",
       "finished": "Finished: {count}"
     },
-    "inChain": "In chain: {name}",
     "list": {
       "title": "Work in this project",
       "emptyActive": "Nothing is running right now.",
@@ -2145,6 +2153,9 @@
       "cancel": "Cancel",
       "placeholder": "Write what this step should have said…",
       "sending": "Replacing"
+    },
+    "stations": {
+      "heading": "Stations — what each one cost and wrote"
     }
   },
   "chains": {

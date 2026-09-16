@@ -167,11 +167,6 @@ export async function OverviewTab({
     if (chain && !chain.single) membersOf.set(chain.id, [...(membersOf.get(chain.id) ?? []), w]);
     else singles.push(w);
   }
-  const plannedChainOf = (runId: string) => {
-    const chain = chainById.get(chainOfRun.get(runId) ?? "");
-    return chain && !chain.single ? chain : null;
-  };
-
   /*
     `karant_whoami()` carries no slug (org/current.ts says why), and the chain
     pages live under /factory/[orgSlug]. One lookup, only when there is a
@@ -278,8 +273,34 @@ export async function OverviewTab({
 
   const stateLabel = (s: StepState) => t(`workspace.stepState.${s}`);
   const viewHref = (v: "active" | "finished") => (v === "active" ? `/projects/${projectId}` : `/projects/${projectId}?view=finished`);
-  const shownChains = view === "active" ? activeChains : finishedChains;
-  const shownSingles = view === "active" ? activeSingles : finishedSingles;
+  /*
+    ONE LIST, URGENT FIRST — 2026-09-16.
+
+    A "Waiting on you" band stood above this list and drew the same work a
+    second time, so a project with one waiting workflow mentioned it THREE
+    times: in step 3's count, as a card in the band, and as a row here. Worse,
+    the two drawings disagreed in KIND — the band drew a chained run as a
+    WORKFLOW card while this list draws its chain as a CHAIN row, so one job
+    appeared as two different things.
+
+    The band is gone rather than this list filtered. A list titled "work in
+    this project" that silently omits the urgent items is the worse failure —
+    a surface claiming a completeness it does not have. Everything stays,
+    ordered by whether it needs a person.
+
+    Nothing is lost: `ChainRow` already prints each line's own state, "Waiting
+    on you" included, and `WorkflowCard` carries it for a single. Step 3 keeps
+    its one-line count, which is a summary OF this list, not a second copy of
+    it.
+  */
+  const needsPerson = (w: WorkflowSummary) => w.state === "waiting";
+  const chainNeedsPerson = (c: Chain) =>
+    (membersOf.get(c.id) ?? []).some(needsPerson) || c.status === "blocked";
+
+  const shownChains = [...(view === "active" ? activeChains : finishedChains)]
+    .sort((a, b) => Number(chainNeedsPerson(b)) - Number(chainNeedsPerson(a)));
+  const shownSingles = [...(view === "active" ? activeSingles : finishedSingles)]
+    .sort((a, b) => Number(needsPerson(b)) - Number(needsPerson(a)));
 
   return (
     <div className="space-y-10">
@@ -363,25 +384,6 @@ export async function OverviewTab({
         defaultModelId={defaultModelId}
         modelHoldReason={modelHoldReason}
       />
-
-      {/* --- 3 · waiting on you — drawn only when something is ---------------
-          An empty "Waiting on you" heading would be read as "nothing is
-          waiting", which is a claim; the page makes it only by omission. */}
-      {waiting.length > 0 && (
-        <section aria-labelledby="waiting-title">
-          <h2 id="waiting-title" className="text-base font-bold mb-3">{t("workspace.band.waiting")}</h2>
-          <ul className="space-y-2">
-            {waiting.map((w) => {
-              const chain = plannedChainOf(w.runId);
-              return (
-                <li key={w.runId}>
-                  <WorkflowCard summary={w} context={chain ? t("workspace.inChain", { name: chain.name }) : undefined} />
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
 
       {/* --- 4 · the work, once ---------------------------------------------- */}
       <section aria-labelledby="work-title">
