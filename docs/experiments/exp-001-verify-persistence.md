@@ -29,6 +29,11 @@ arithmetic, the repair pass.
 - dev server on :3000 (scripts/dev-supervisor.sh)
 - a project + V2 run created via the virtual provider, walked to Verify
 
+## Runner
+Fresh-render probe: `scripts/experiments/exp001-fresh-render.mjs`
+(committed 2026-09-17; the drive script was inline and is reproducible
+from the Procedure section).
+
 ## Determinism statement
 Deterministic: the virtual provider's station content is recorded fixture;
 the event write, the derivation, the render. Stochastic: none on this

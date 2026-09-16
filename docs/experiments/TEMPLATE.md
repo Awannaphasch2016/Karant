@@ -21,6 +21,11 @@ Exactly what the runner needs, BY NAME: files, env vars (name + which
 Doppler config), fixtures, flags. Nothing ambient. A runner missing one
 item refuses with the item's name.
 
+## Runner
+The executable procedure lives in `scripts/experiments/` and is COMMITTED
+before the Verdict is filled. A runner in /tmp or inline-only makes the
+experiment unreproducible — the proof includes the instrument.
+
 ## Determinism statement
 Which steps are deterministic, which are stochastic (model calls), and for
 the stochastic ones: trials count + the agreement rule. Trials measure

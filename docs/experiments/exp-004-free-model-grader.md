@@ -27,6 +27,10 @@ model-grading (the inventory's call), Telegram itself, paid models.
   120-word wall (Anak: "this is hard to read, man") labeled BAD; the
   reformatted 5-line version labeled GOOD
 
+## Runner
+`scripts/experiments/exp004-run.mjs` — committed; a procedure in /tmp
+is an unreproducible claim (rescued 2026-09-17 at Anak's catch).
+
 ## Determinism statement
 Model call is stochastic → 3 trials per case, majority rules; the frame
 (prompt, cases, parse) is frozen. Trials measure stability, never truth.
