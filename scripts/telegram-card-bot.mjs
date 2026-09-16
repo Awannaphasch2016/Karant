@@ -94,6 +94,7 @@ const dealCSW = async (chat, idx = 0) => {
   await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
     text: `*${a.q}*\n${esc0(i.text)}${mined ? `\n\n❓ _the open question:_\n"${esc0(mined)}"` : (i.id.startsWith("#") ? `\n\n_(no question found in the thread — ℹ️ More for context)_` : "")}`,
     reply_markup: { inline_keyboard: kb } });
+  return i.id;
 };
 const esc0 = (t) => String(t).replace(/([_*\[\]()~\x60>#+\-=|{}.!])/g, "\\$1").slice(0, 200);
 
@@ -216,6 +217,7 @@ dispatcher   ${loopDecl("dispatcher")}
 tick         ${loopDecl("tick")}
 acquire      ${loopDecl("acquire")}
 \`\`\`
+🎯 driving: ${state.focus ?? "— (no focus)"}
 🟡 *WAITING ON YOU*
 ${waiting}`;
 };
@@ -261,6 +263,20 @@ const handleText = async (chat, raw) => {
     if (t === "/exit" || t.startsWith("💬 in ")) { const was = state.focus; delete state.focus; saveState();
       await tg("sendMessage", { chat_id: chat, text: `↩ left ${was} — back to the main flow.`, reply_markup: BOTTOM }); return; }
     if (t === "ℹ️ more" || t === "more") { await sendItem(chat, state.focus); return; }  // context without leaving
+    if (t.startsWith("✅ done") || t.startsWith("⏭ skip")) {
+      // DRIVE MODE: close (or skip) this card, deal the next, stay zoomed.
+      const was = state.focus, done = t.startsWith("✅");
+      if (done) recordAnswer(`resolve:${was}`, "done from the seat (drive mode)", "anak");
+      delete state.focus; saveState();
+      const nid = await dealCSW(chat, (state.deckIdx ?? 0) + 1);
+      if (nid) {
+        state.focus = nid; saveState();
+        await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+          text: `${done ? "✅ *"+was+" done*" : "⏭ *"+was+" skipped*"} → now in *${nid}* — speak freely, it tags here.`,
+          reply_markup: { keyboard: [[{text:`💬 in ${nid} — /exit to leave`}],[{text:"✅ done → next"},{text:"⏭ skip → next"}],[{text:"ℹ️ more"},{text:"/exit"}]], resize_keyboard: true, is_persistent: true } });
+      } else await tg("sendMessage", { chat_id: chat, text: "🏁 deck empty — lane clear.", reply_markup: BOTTOM });
+      return;
+    }
     const r = recordAnswer(`focus:${state.focus}`, raw.slice(0, 800), "anak");
     await tg("sendMessage", { chat_id: chat, text: r ? `📝 on ${state.focus} · ${r.replace("appended: ","seq ").split("|")[0]} — the seat picks it up` : "⚠ not recorded — say it again" });
     return;
@@ -595,7 +611,7 @@ while (true) {
         state.focus = id; saveState();  // SIDE SEQUENCE: a locked thread on this item
         await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
           text: `💬 *focused on ${id}* — every message now tags to it on the record (a side sequence). ℹ️ More for context; type \`/exit\` to return to the main flow.`,
-          reply_markup: { keyboard: [[{text:`💬 in ${id} — /exit to leave`}],[{text:"ℹ️ more"},{text:"/exit"}]], resize_keyboard: true, is_persistent: true } });
+          reply_markup: { keyboard: [[{text:`💬 in ${id} — /exit to leave`}],[{text:"✅ done → next"},{text:"⏭ skip → next"}],[{text:"ℹ️ more"},{text:"/exit"}]], resize_keyboard: true, is_persistent: true } });
       }
       else if (data.startsWith("open:")) await sendItem(chat, data.slice(5));
       else if (data.startsWith("a:")) {
