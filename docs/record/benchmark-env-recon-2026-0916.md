@@ -246,3 +246,14 @@ lifted-operator cases. Build only the graders; rent the plumbing.
 Net: with (1) for region-shaped graders and Actions/local for compute,
 the ENTIRE eval + experiment loop runs at $0 — the OpenRouter top-up is
 needed only for live client-facing factory stations, on their own terms.
+
+## Correction (same day) — claude-code-action auth, verified against README
+
+The earlier hoped-for subscription/OAuth path DOES NOT EXIST: the action
+supports Anthropic API key / workload identity, **Amazon Bedrock**,
+Google Vertex, Microsoft Foundry — no CLAUDE_CODE_OAUTH_TOKEN. The
+correction lands BETTER than the hope for our case: the Bedrock rail
+means the intelligent-unit-in-CI authenticates through Anak's AWS buying
+power directly (workload identity, no long-lived key in GitHub), same
+Claude family as our tests. The "subscription lock-in" concern dissolves
+via AWS, not via OAuth. (Source: anthropics/claude-code-action README.)
