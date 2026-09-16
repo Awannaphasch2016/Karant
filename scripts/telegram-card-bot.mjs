@@ -522,6 +522,11 @@ while (true) {
       await tg("sendMessage", { chat_id: g.id, message_thread_id: topics.opslog, text: "📜 backstage open — fleet alarms, receipts and the ops trail land here. The 1:1 stays conversation." });
       continue;
     }
+    // A GROUP IS A ROOM, NOT A PERSON (the channel-is-a-room rule): rooms
+    // never enter the stranger funnel. Only /ops-setup (handled above) and
+    // ops-room traffic mean anything here; everything else is ignored.
+    const ctype = u.message?.chat?.type ?? u.callback_query?.message?.chat?.type ?? "";
+    if (ctype === "group" || ctype === "supergroup") continue;
     const seat = chat === ANAK ? "anak" : (state.seats?.[chat]?.seat ?? null);
     if (!seat) {
       // unknown sender: capture ONCE, notify the principal, stay silent to them.
