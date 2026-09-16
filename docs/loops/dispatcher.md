@@ -25,6 +25,10 @@ Break any one and the next cog visibly starves (stale age → red dot).
 - the tick (a different loop; reads the same record but is not driven by beats)
 - seat replies (proven out by the 09-16 re-cut — they starve the TICK, not this loop)
 
+## Invariants enforced (see INVARIANTS.md)
+INV-5: every beat ≤ interval old per live body — this loop IS that
+invariant's motor; the pit wall's age column renders its residual.
+
 ## Mesh-independence checks
 | date | re-cut tried | conclusion before | after | verdict |
 |---|---|---|---|---|
