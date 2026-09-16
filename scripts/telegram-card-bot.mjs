@@ -261,10 +261,11 @@ setInterval(async () => {
     state.alerted ??= {};
     for (const [b, at] of Object.entries(seen)) {
       const gapMin = (now - at) / 60000, red = gapMin > 40;
+      const fleetDst = state.opsRoom ? { chat_id: state.opsRoom.chat, message_thread_id: state.opsRoom.topics.fleet } : { chat_id: ANAK };
       if (red && !state.alerted[b]) { state.alerted[b] = true; saveState();
-        await tg("sendMessage", { chat_id: ANAK, text: `🔴 body ${b}: no beat for ${Math.round(gapMin)}min (limit 40) — the standing loop there is down.` }); }
+        await tg("sendMessage", { ...fleetDst, text: `🔴 body ${b}: no beat for ${Math.round(gapMin)}min (limit 40) — the standing loop there is down.` }); }
       else if (!red && state.alerted[b]) { delete state.alerted[b]; saveState();
-        await tg("sendMessage", { chat_id: ANAK, text: `🟢 body ${b}: beating again.` }); }
+        await tg("sendMessage", { ...fleetDst, text: `🟢 body ${b}: beating again.` }); }
     }
   } catch {}
 }, 300000);
@@ -503,6 +504,24 @@ while (true) {
   for (const u of updates) {
     offset = u.update_id + 1;
     const chat = String(u.message?.chat?.id ?? u.callback_query?.message?.chat?.id ?? "");
+    // ── BACKSTAGE (frontstage/backstage, Goffman — auditable not hidden):
+    // /ops-setup in a Topics-enabled group Anak created makes it the ops
+    // room. Only ANAK may bind it; topics created via the Bot API.
+    if (u.message?.text?.trim() === "/ops-setup" || u.message?.text?.startsWith("/ops-setup@")) {
+      if (String(u.message.from?.id) !== ANAK) continue;
+      const g = u.message.chat;
+      if (!g.is_forum) { await tg("sendMessage", { chat_id: g.id, text: "This group needs Topics enabled (group settings → Topics), then /ops-setup again." }); continue; }
+      const topics = {};
+      for (const [key, name, emoji] of [["fleet","🏁 fleet",""],["receipts","🧾 receipts",""],["opslog","📜 ops log",""]]) {
+        const t = await tg("createForumTopic", { chat_id: g.id, name });
+        if (t?.message_thread_id) topics[key] = t.message_thread_id;
+      }
+      if (!topics.opslog) { await tg("sendMessage", { chat_id: g.id, text: "Topic creation refused — make the bot an ADMIN with 'manage topics', then /ops-setup again." }); continue; }
+      state.opsRoom = { chat: String(g.id), topics }; saveState();
+      recordAnswer("ops-room:bound", `group ${g.id} topics ${JSON.stringify(topics)}`, "anak");
+      await tg("sendMessage", { chat_id: g.id, message_thread_id: topics.opslog, text: "📜 backstage open — fleet alarms, receipts and the ops trail land here. The 1:1 stays conversation." });
+      continue;
+    }
     const seat = chat === ANAK ? "anak" : (state.seats?.[chat]?.seat ?? null);
     if (!seat) {
       // unknown sender: capture ONCE, notify the principal, stay silent to them.
