@@ -268,11 +268,11 @@ const handleText = async (chat, raw) => {
       const was = state.focus, done = t.startsWith("✅");
       if (done) recordAnswer(`resolve:${was}`, "done from the seat (drive mode)", "anak");
       delete state.focus; saveState();
+      await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: done ? `✅ *${was} done* — next up:` : `⏭ *${was} skipped* — next up:` });
       const nid = await dealCSW(chat, (state.deckIdx ?? 0) + 1);
       if (nid) {
         state.focus = nid; saveState();
-        await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
-          text: `${done ? "✅ *"+was+" done*" : "⏭ *"+was+" skipped*"} → now in *${nid}* — speak freely, it tags here.`,
+        await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: `🎯 in *${nid}* — speak freely, it tags here.`,
           reply_markup: { keyboard: [[{text:`💬 in ${nid} — /exit to leave`}],[{text:"✅ done → next"},{text:"⏭ skip → next"}],[{text:"ℹ️ more"},{text:"/exit"}]], resize_keyboard: true, is_persistent: true } });
       } else await tg("sendMessage", { chat_id: chat, text: "🏁 deck empty — lane clear.", reply_markup: BOTTOM });
       return;
@@ -348,6 +348,12 @@ const handleText = async (chat, raw) => {
   else if (t === "🏁" || t === "pit" || t === "/pit") await sendPit(chat);
   else if (t === "/note" || t === "✍️ note" || t === "note") { pendingDiscuss = "note"; await tg("sendMessage", { chat_id: chat, text: "✍️ listening — your next message goes to the record.", reply_markup: BOTTOM }); }
   else if (/^#\d+$/.test(raw.trim())) await sendItem(chat, raw.trim());
+  else if (/^ui[\s:]/i.test(raw.trim())) {
+    // the INTERFACE cell: a standing, always-open lane — spot a UI defect
+    // mid-anything, say "ui …", it lands without leaving what you were doing.
+    const r = recordAnswer("cell:interface", raw.trim().replace(/^ui[\s:]+/i,"").slice(0, 3500), "anak");
+    await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: r ? `🧪 *interface cell* · ${r.replace("appended: ","seq ").split("|")[0]} — filed, your focus unchanged` : "⚠ not recorded" });
+  }
   else {
     // fallback order: explicit discuss-tag > fresh ambient scope > dead-letter.
     // Commands above always win — a bar tap must never read as a comment.
