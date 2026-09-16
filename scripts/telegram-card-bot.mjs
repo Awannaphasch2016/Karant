@@ -83,6 +83,7 @@ const mineQuestion = (id) => {
 const dealCSW = async (chat, idx = 0) => {
   state.deckIdx = idx; saveState();
   const d = desk();
+  if (d) d.items = d.items.filter(i => !state.done?.[i.id]); // a closed card leaves the deck — the projection consumes the fact
   if (!d || !d.items.length) return tg("sendMessage", { chat_id: chat, text: d ? "desk clear — nothing needs you." : "desk UNREACHABLE — UNKNOWN, not empty." });
   const i = d.items[idx % d.items.length];
   const a = askOf(i);
@@ -266,7 +267,7 @@ const handleText = async (chat, raw) => {
     if (t.startsWith("✅ done") || t.startsWith("⏭ skip")) {
       // DRIVE MODE: close (or skip) this card, deal the next, stay zoomed.
       const was = state.focus, done = t.startsWith("✅");
-      if (done) recordAnswer(`resolve:${was}`, "done from the seat (drive mode)", "anak");
+      if (done) { recordAnswer(`resolve:${was}`, "done from the seat (drive mode)", "anak"); (state.done ??= {})[was] = true; }
       delete state.focus; saveState();
       await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: done ? `✅ *${was} done* — next up:` : `⏭ *${was} skipped* — next up:` });
       const nid = await dealCSW(chat, (state.deckIdx ?? 0) + 1);
@@ -408,6 +409,7 @@ try {
       if (ref.startsWith("csw:") && !ref.includes(":launch")) qid = ref.slice(4);
       if (ref.startsWith("toc:csw:")) qid = ref.slice(8);
       if (qid && !state.closed[qid]) state.closed[qid] = `answered on record seq ${r.seq}`;
+      if (ref.startsWith("resolve:")) (state.done ??= {})[ref.slice(8)] = true;
     }
   } catch {}
 } catch (e) { console.error("seat reconstruction skipped:", e.message); }
