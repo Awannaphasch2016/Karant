@@ -5,6 +5,19 @@ name: CI
 # check here fails the build on a non-zero exit — a green tick that cannot go
 # red is worse than no tick, because it stops anyone looking again.
 
+# THESE TRIGGERS WERE REMOVED FOR SIX HOURS ON 2026-09-16 (BKK) AND PUT BACK.
+# From 15 Sep 16:17 BKK GitHub refused every job before it started — "recent
+# account payments have failed or your spending limit needs to be increased" —
+# and reported each refusal as a FAILED check, which reads as a failing test:
+# PR #166 looked broken when its only real problem was a merge conflict. The
+# answer was manual-only; Nordize reverted it ("seems like we lost more than we
+# get, I will pay for it"), because what stops running is the part nothing else
+# covers — guards, the Thai invariants, the bundle secret scan, the middleware
+# checks, and the 23 RLS isolation invariants. Vercel only covers typecheck and
+# build. Issue #167 holds the billing fix and what to re-run.
+#
+# NOT DEDUPLICATED, and that is a live cost: `push` on every branch plus
+# `pull_request` runs these two jobs TWICE for a branch with an open PR.
 on:
   push:
     branches: ["**"]

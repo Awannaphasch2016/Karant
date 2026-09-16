@@ -80,6 +80,22 @@ export async function stationNoteUrl(
   return noteUrl.stationNoteUrl(await buildCtx({ kind: "cookie" }), runId, station);
 }
 
+/**
+ * A fresh link to one file the run produced.
+ *
+ * // one-door: src/lib/runs/note-url.ts
+ *
+ * Thin by the rule and thin in fact. Asked for at the moment somebody presses
+ * Download, because a link signed when the page rendered has usually expired by
+ * then — and a finished run never re-renders the page that holds it.
+ */
+export async function artifactUrl(
+  runId: string,
+  artifactId: string,
+): Promise<noteUrl.NoteUrlResult> {
+  return noteUrl.artifactUrl(await buildCtx({ kind: "cookie" }), runId, artifactId);
+}
+
 export async function correctStation(
   runId: string,
   station: number,

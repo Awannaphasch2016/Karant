@@ -1,6 +1,7 @@
 import "server-only";
 import type { Ctx } from "@/lib/api/ctx";
 import { downloadUrl } from "@/lib/factory/engine";
+import { ARCHIVE_MEDIA_TYPE } from "@/lib/factory/formats";
 import { stationNotePrefix } from "@/lib/factory/v2-model";
 
 /**
@@ -86,6 +87,52 @@ export async function stationNoteUrl(
   return {
     ok: true,
     url: downloadUrl(row.r2_key as string, row.filename as string, "text/plain"),
+    filename: row.filename as string,
+  };
+}
+
+/**
+ * THE SAME FIX FOR THE FILES A RUN HANDS OVER — 2026-09-16.
+ *
+ * The conversation page minted a presigned GET for every artifact while it
+ * rendered and put them in the markup. A finished run performs no further
+ * action, so nothing ever re-rendered the page: fifteen minutes after arriving,
+ * every Download button on it led to an expired signature. It is the defect
+ * `stationNoteUrl` above was written for, in the one place that had not been
+ * moved to click time.
+ *
+ * The caller names an ARTIFACT ID, never a key, for the reason the header
+ * gives: signing happens with Karant's credentials rather than the reader's, so
+ * a key taken from the caller would be an oracle over the whole bucket. The row
+ * is read through the caller's own client, and the run id must match the row —
+ * RLS decides what exists, and a mismatch is treated as not existing.
+ */
+export async function artifactUrl(
+  ctx: Ctx,
+  runId: string,
+  artifactId: string,
+): Promise<NoteUrlResult> {
+  const { data, error } = await ctx.supabase
+    .from("workflow_artifacts")
+    .select("filename, r2_key, stage")
+    .eq("id", artifactId)
+    .eq("run_id", runId)
+    .limit(1);
+
+  if (error) return { ok: false, message: error.message };
+
+  const row = data?.[0];
+  if (!row) return { ok: false, message: ctx.t("thread.result.missing") };
+
+  /* Stage 7 is the handed-over archive and is served as a zip; everything else
+     a run produces is text. Page and module agree because only this decides. */
+  return {
+    ok: true,
+    url: downloadUrl(
+      row.r2_key as string,
+      row.filename as string,
+      row.stage === 7 ? ARCHIVE_MEDIA_TYPE : "text/plain; charset=utf-8",
+    ),
     filename: row.filename as string,
   };
 }
