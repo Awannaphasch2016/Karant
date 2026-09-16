@@ -180,6 +180,27 @@ export default async function WorkflowConversationPage({
   const meta = threadMeta(rows);
 
   /*
+    #170: Verify's verdict, read back from the station's own audit event.
+    It used to live only in one browser tab's React state — reload and the
+    acceptance card silently dropped its Verify line, in front of exactly the
+    person with the least context. The LAST verify `segment.done` carrying a
+    `blocking` count wins (a later pass supersedes an earlier one); a run
+    whose events carry none stays null, and the client says ABSENT — absent
+    and clean are different facts.
+  */
+  const verifyNo = FUNCTION_IDS.indexOf("verify") + 1;
+  const persistedVerify = (() => {
+    for (let i = rows.events.length - 1; i >= 0; i--) {
+      const e = rows.events[i];
+      const pl = e.payload as { blocking?: number; checked?: boolean } | null;
+      if (e.type === "segment.done" && Number(e.function_id) === verifyNo && typeof pl?.blocking === "number") {
+        return { blocking: pl.blocking, checked: pl.checked, text: notes[verifyNo] ?? "" };
+      }
+    }
+    return null;
+  })();
+
+  /*
     NO PRESIGNED LINKS ARE MINTED HERE ANY MORE. They were signed while this
     page rendered, live fifteen minutes, and a finished run never re-renders —
     so every Download on a page left open failed. The row asks for its own link
@@ -346,6 +367,7 @@ export default async function WorkflowConversationPage({
             modelId={modelId}
             turns={turns}
             notes={notes}
+            persistedVerify={persistedVerify}
           />
         )}
 

@@ -1695,7 +1695,27 @@ export async function runStation(ctx: V2Ctx, input: {
     run_id: input.runId,
     type: "segment.done",
     function_id: input.station,
-    payload: { source: V2_SOURCE, chars: call.text.length, model: call.model },
+    payload: {
+      source: V2_SOURCE,
+      chars: call.text.length,
+      model: call.model,
+      /*
+        #170: Verify's verdict was React state in ONE BROWSER TAB — reload it
+        and the acceptance card silently dropped its Verify line, showing the
+        person with the LEAST context the least evidence. Persisted here, in
+        the station's own audit event, because this is where the check ran;
+        the page re-reads run_events already, so no second implementation of
+        the judgement exists anywhere. Absent stays absent: no key is written
+        for any other station, and `checked` distinguishes zero-because-clean
+        from zero-because-unread.
+      */
+      ...(isVerifyStation && coverage !== null
+        ? {
+            blocking: blockingOf(findings).length + (build?.state === "failed" ? 1 : 0),
+            checked: !coverage.blind,
+          }
+        : {}),
+    },
   });
   /* Not fatal: the station DID run and was billed. Losing the audit line is
      worth reporting, never worth discarding work already paid for. */

@@ -98,6 +98,8 @@ type Props = {
   modelId: string | null;
   turns: Turn[];
   notes: Record<number, string>;
+  /* #170: Verify's verdict as persisted in run_events — the tab-survivable copy. */
+  persistedVerify: { blocking: number; checked: boolean | undefined; text: string } | null;
 };
 
 type Verify = { blocking: number; checked: boolean | undefined; text: string };
@@ -108,7 +110,10 @@ export function ConversationClient(p: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [lastVerify, setLastVerify] = useState<Verify | null>(null);
+  /* Seeded from the persisted event so a reload (or a colleague's first
+     open) shows the same evidence the tab that ran Verify saw. A live run
+     in THIS tab overwrites it with the fresher result. */
+  const [lastVerify, setLastVerify] = useState<Verify | null>(p.persistedVerify);
   const [incidentResolved, setIncidentResolved] = useState<string | undefined>(undefined);
   const [sendBackOpen, setSendBackOpen] = useState(false);
   const [rewriteOpen, setRewriteOpen] = useState(false);
