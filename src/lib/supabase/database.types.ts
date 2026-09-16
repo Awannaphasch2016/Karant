@@ -1043,6 +1043,45 @@ export type Database = {
           },
         ]
       }
+      member_roles: {
+        Row: {
+          created_at: string
+          granted_by: string | null
+          org_id: string
+          role_key: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          granted_by?: string | null
+          org_id: string
+          role_key: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted_by?: string | null
+          org_id?: string
+          role_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_roles_org_id_role_key_fkey"
+            columns: ["org_id", "role_key"]
+            isOneToOne: false
+            referencedRelation: "org_roles"
+            referencedColumns: ["org_id", "key"]
+          },
+          {
+            foreignKeyName: "member_roles_org_id_user_id_fkey"
+            columns: ["org_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "org_members"
+            referencedColumns: ["org_id", "user_id"]
+          },
+        ]
+      }
       org_join_requests: {
         Row: {
           created_at: string
@@ -3130,6 +3169,10 @@ export type Database = {
         }[]
       }
       karant_seed_default_roles: { Args: { p_org: string }; Returns: undefined }
+      karant_seed_org_permissions_0082: {
+        Args: { p_org: string }
+        Returns: undefined
+      }
       karant_whoami: {
         Args: never
         Returns: {

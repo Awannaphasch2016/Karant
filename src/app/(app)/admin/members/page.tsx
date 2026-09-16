@@ -40,7 +40,7 @@ export default async function MembersPage() {
   // else even with this removed.
   if (!me?.can_manage_people) redirect("/projects");
 
-  const [{ data: members }, { data: projects }, { data: joinRequests }] = await Promise.all([
+  const [{ data: members }, { data: projects }, { data: joinRequests }, { data: extraRoles }] = await Promise.all([
     supabase.rpc("org_member_list"),
     supabase.from("projects").select("id, name").order("name"),
     /*
@@ -52,7 +52,24 @@ export default async function MembersPage() {
       permission rather than two.
     */
     supabase.rpc("org_pending_join_requests", { p_org_id: me.org_id }),
+    /*
+      #169 — the ADDITIONAL roles, 0082. One read for the whole org rather than
+      one per row: the table is small, and a query per member would be a request
+      per person on a page whose whole job is listing people.
+
+      Read through the caller's own client, so 0082's `sel` policy decides —
+      a person who cannot see the org sees no rows, and the page shows no extra
+      roles rather than erroring.
+    */
+    supabase.from("member_roles").select("user_id, role_key").eq("org_id", me.org_id as string),
   ]);
+
+  /* user_id -> the extra roles they hold. Absent means none, which is the
+     common case and must render as nothing rather than as a spinner. */
+  const extraByUser = new Map<string, string[]>();
+  for (const r of (extraRoles ?? []) as Array<{ user_id: string; role_key: string }>) {
+    extraByUser.set(r.user_id, [...(extraByUser.get(r.user_id) ?? []), r.role_key]);
+  }
 
   const rows = members ?? [];
   const myRank: number = me.clearance;
@@ -173,6 +190,7 @@ export default async function MembersPage() {
                   roles={orgRoles}
                   key={m.user_id}
                   member={m as never}
+                  extraRoles={extraByUser.get(m.user_id) ?? []}
                   projects={projects ?? []}
                   myClearance={myRank}
                 />
