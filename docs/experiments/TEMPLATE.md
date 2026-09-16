@@ -40,7 +40,11 @@ What pronounces pass/fail — a command, a file comparison, or a NAMED human
 
 ## Verdict (after the run — never before)
 Result · evidence (quoted output, seq/commit refs) · residuals remaining ·
-what this does NOT show.
+what this does NOT show. Keep TWO things in separate sentences, always:
+what the EXPERIMENT proved (its objective, via its controls) and what the
+RUN happened to find (payload findings on real data). Blurring them is a
+claim outrunning its evidence (g-20260916-9aadd3, caught by Anak on
+EXP-002's report).
 
 ⚠ AI draft · not run · not tested · not reviewed
 Karant reads documents and proposes approaches. It cannot execute code.
