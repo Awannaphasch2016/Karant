@@ -482,6 +482,7 @@ await tg("setMyCommands", { commands: [
   { command: "book",   description: "the Briefing Book" },
   { command: "status", description: "latest record rows + trials" },
   { command: "note",   description: "next message goes to the record" },
+  { command: "ops_setup", description: "bind THIS group as the backstage ops room" },
 ]});
 // C · persistent bottom bar
 const BOTTOM = { keyboard: [[{text:"📋 Desk"},{text:"📖 Book"}],[{text:"🔔 Status"},{text:"✍️ Note"},{text:"🏁"},{text:"🐞"}]], resize_keyboard: true, is_persistent: true };
@@ -507,7 +508,7 @@ while (true) {
     // ── BACKSTAGE (frontstage/backstage, Goffman — auditable not hidden):
     // /ops-setup in a Topics-enabled group Anak created makes it the ops
     // room. Only ANAK may bind it; topics created via the Bot API.
-    if (u.message?.text?.trim() === "/ops-setup" || u.message?.text?.startsWith("/ops-setup@")) {
+    if (/^\/ops[-_]setup(@|\s|$)/.test(u.message?.text?.trim() ?? "")) {
       if (String(u.message.from?.id) !== ANAK) continue;
       const g = u.message.chat;
       if (!g.is_forum) { await tg("sendMessage", { chat_id: g.id, text: "This group needs Topics enabled (group settings → Topics), then /ops-setup again." }); continue; }
