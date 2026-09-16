@@ -319,6 +319,19 @@ try {
     if (m2) { state.seats[m2[1]] = { seat: m2[2], by: "record:"+r.seq, at: r.at }; seated++; }
   }
   if (seated) console.log(`seats reconstructed from record: ${seated} enrollment row(s)`);
+  // CLOSURES ARE FACTS TOO: a resolve:<ref> or csw:<qid> answer row means that
+  // card is answered — rebuild state.closed so a /tmp recycle can't resurrect a
+  // stale card (poka-yoke durability, same pattern as seats).
+  try {
+    state.closed ??= {};
+    for (const r of JSON.parse(execFileSync("node",[resolve(REPO,"scripts/record.mjs"),"read","--json"],{cwd:REPO,encoding:"utf8",stdio:["ignore","pipe","ignore"],timeout:60000}).toString()).rows ?? []) {
+      const ref = String(r.ref ?? "");
+      let qid = null;
+      if (ref.startsWith("csw:") && !ref.includes(":launch")) qid = ref.slice(4);
+      if (ref.startsWith("toc:csw:")) qid = ref.slice(8);
+      if (qid && !state.closed[qid]) state.closed[qid] = `answered on record seq ${r.seq}`;
+    }
+  } catch {}
 } catch (e) { console.error("seat reconstruction skipped:", e.message); }
 saveState();
 
