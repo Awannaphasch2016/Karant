@@ -239,6 +239,28 @@ const sendPit = async (chat) => {
   if (m) { state.pitMsg = m.message_id; saveState(); }
 };
 setInterval(() => { if (state.pitMsg) sendPit(ANAK).catch(()=>{}); }, 150000);
+// INV-5's ALARM MOTOR (g-a963dd: the residual existed, nothing watched it).
+// Edge-triggered: one 🔴 when a body's beat gap crosses 40min, one 🟢 when
+// it recovers — never a repeat while the state holds.
+setInterval(async () => {
+  try {
+    const raw = sh("node", ["scripts/record.mjs","read","--json"]);
+    const rows = JSON.parse(raw).rows, now = Date.now(), seen = {};
+    for (const r of rows) if (r.kind === "beat" && String(r.actor||"").startsWith("dispatcher@")) {
+      const b = r.actor.slice(11);
+      if (b.endsWith("-test") || b.startsWith("rest-")) continue;
+      seen[b] = Date.parse(r.at);
+    }
+    state.alerted ??= {};
+    for (const [b, at] of Object.entries(seen)) {
+      const gapMin = (now - at) / 60000, red = gapMin > 40;
+      if (red && !state.alerted[b]) { state.alerted[b] = true; saveState();
+        await tg("sendMessage", { chat_id: ANAK, text: `🔴 body ${b}: no beat for ${Math.round(gapMin)}min (limit 40) — the standing loop there is down.` }); }
+      else if (!red && state.alerted[b]) { delete state.alerted[b]; saveState();
+        await tg("sendMessage", { chat_id: ANAK, text: `🟢 body ${b}: beating again.` }); }
+    }
+  } catch {}
+}, 300000);
 
 const handleThin = async (chat, seat, raw) => {
   const t = raw.trim().toLowerCase();
