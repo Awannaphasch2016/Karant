@@ -227,3 +227,22 @@ Implication for the trial order: unchanged (claude plugin eval first),
 but behavior-evals.yml should NOT grow bespoke reporting — promptfoo-action
 owns the diff-comment pattern, claude-code-action owns model-graded and
 lifted-operator cases. Build only the graders; rent the plumbing.
+
+## Addendum 2 — the zero-cost intelligence supply (Anak's two ideas, verified)
+
+1. **OpenRouter free tier, checked live 2026-09-16**: 24 of 444 models at
+   $0/$0 (models API, public). Includes nemotron-3-ultra-550b:free (1M
+   ctx), nex-n2.5-pro:free, and stealth previews (union-alpha). Fits:
+   model-graded eval rows, canary engine, experiment-internal reasoning.
+   Two caveats, stated so they cannot be un-stated later: (a) free tiers
+   commonly license the traffic for training — fine for OUR experiments,
+   NEVER for client/corpus data without the provider-checks pass (S4:
+   "a provider adding sub-processors cannot be selected silently");
+   (b) free listings churn — fine for evals, wrong for anything promised.
+2. **Serverless model calls from ephemeral containers**: Bedrock
+   InvokeModel is pay-per-call, no standing infra — an ephemeral runner
+   calls intelligence as a function and dies. The Fargate move applied to
+   the model layer: rent nothing standing, call everything.
+Net: with (1) for region-shaped graders and Actions/local for compute,
+the ENTIRE eval + experiment loop runs at $0 — the OpenRouter top-up is
+needed only for live client-facing factory stations, on their own terms.
