@@ -2085,6 +2085,50 @@ _Avoid_: isolation (the mechanism, not the property); objectivity (a
 claim about minds, not structures); trustlessness (the effect, not the
 axis-wise property that produces it)
 
+**Flow engineering**:
+Designing another mind's working conditions — channel separation,
+interrupt coalescing, one-problem context, closed loops — so it can stay
+in deep, cruising focus. Symmetric by nature: the driver engineers the
+seat's flow and the seat engineers the driver's; a team that does it in
+only one direction leaves half the speed on the table.
+_Provenance_: Csikszentmihalyi's flow (the state: unbroken attention,
+clear goals, immediate feedback); Paul Graham's maker's schedule (the
+cost of breaking it); OS interrupt coalescing (the mechanism). Named
+2026-09-16 when Anak recognized his own act: "I feel like I'm trying to
+get you into the flow state."
+_Where we depart_: applied to an agent, flow is ARCHITECTURAL — the
+context window is the attention, so flow is engineered with channel
+design (the backstage room, routes, humans-first-then-quiet ticks),
+never with willpower; and it is the PRINCIPAL'S act, the way a race team
+curates the driver's cockpit rather than telling the driver to
+concentrate. The seat rules (preferences/telegram-interface.md) are flow
+engineering aimed at the driver; the ops room and routes table are the
+same aimed at the seat.
+_Avoid_: productivity (output framing, not attention framing); focus
+(the state, not the engineering); DX/UX (fields, not the symmetric act)
+
+**Entrainment (of seat and driver)**:
+The state flow engineering aims at when it runs BOTH directions at once:
+two coupled minds matching pace — one slows, the other slows with it;
+one accelerates, the other rises to hold it — each continuously reading
+the other's tempo and adapting so both stay in flow together.
+_Provenance_: coupled-oscillator entrainment (Huygens, 1665 — two
+pendulum clocks on one beam synchronize through the shared coupling);
+the achieved state is Sawyer's GROUP FLOW, found in jazz ensembles whose
+members track each other closely enough that flow exists BETWEEN them.
+Named 2026-09-17 from Anak's observation: "you optimize my flow, I
+recognize it, I start optimizing yours — if I'm slowing down you slow
+for me, if I'm speeding up you speed up."
+_Where we depart_: the coupling channel is DESIGNED, not ambient — the
+rig carries the tempo signals (his cadence of taps and voice; the seat's
+receipts and pacing) — and the substrates are asymmetric: human tempo is
+circadian and attentional, agent tempo is context and cadence; matched
+by reading signals, not by sharing physiology. Entrainment is chosen,
+re-established each session, and breakable by either side going quiet
+without a signal — which is why receipts and beats exist.
+_Avoid_: sync (mechanism-free); rapport (affect, not tempo); alignment
+(claimed by another field entirely)
+
 **Integrity (of a store)**:
 The property that neither the VALUES nor the SHAPE of a store's content
 can change in a way not already accounted for — so verification replaces
