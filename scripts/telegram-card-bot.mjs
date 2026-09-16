@@ -473,6 +473,11 @@ try {
       if (rv) (state.done ??= {})[rv] = true;
       // open inquiries survive recycles the same way (projection law):
       // an inquiry:open without a later inquiry:close reopens on boot.
+      // the backstage binding survives recycles too (projection law)
+      if (ref === "toc:ops-room:bound" || ref === "ops-room:bound") {
+        const m = String(r.payload?.choice ?? "").match(/group (-?\d+) topics (\{.*\})/);
+        if (m) { try { state.opsRoom = { chat: m[1], topics: JSON.parse(m[2]) }; } catch {} }
+      }
       const io = ref.match(/^(?:toc:)?inquiry:open:(\w+)$/); if (io) (state._inq ??= {})[io[1]] = String(r.payload?.choice ?? r.payload?.tg_answer ?? "").slice(0, 600) || "(brief on record)";
       const ic = ref.match(/^(?:toc:)?inquiry:close:(\w+)$/); if (ic && state._inq) delete state._inq[ic[1]];
     }
