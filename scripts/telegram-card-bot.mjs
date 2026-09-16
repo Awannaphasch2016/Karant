@@ -11,7 +11,7 @@
 // Env (doppler ai-pilot/dev): TELEGRAM_BOT_TOKEN · TELEGRAM_ANAK_CHAT_ID ·
 // OPS_LOG_DB_URL (via ops/dev for record appends — run under BOTH configs or
 // pass OPS_LOG_DB_URL through).
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -282,6 +282,16 @@ const handleThin = async (chat, seat, raw) => {
 
 const handleText = async (chat, raw) => {
   const t = raw.trim().toLowerCase();
+  if (state.inquiry?.awaiting && !raw.startsWith("/") && !/^(📋|📖|🔔|✍️|🏁|🐞)/.test(raw)) {
+    const id = Math.random().toString(36).slice(2, 8);
+    state.inquiry = { open: true, id, brief: raw.slice(0, 600) }; saveState();
+    const r = recordAnswer(`inquiry:open:${id}`, raw.slice(0, 600), "anak");
+    try { writeFileSync("/tmp/claude-1000/-workspaces-karant/tg-scope", JSON.stringify({ scope: `inquiry:${id}`, at: new Date().toISOString() })); } catch {}
+    await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+      text: `🔎 inquiry *${id}* open — “${raw.slice(0,120)}”
+${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the seat digs against this brief and unrolls HERE. Follow-ups land on it automatically. Close with *got it*.` });
+    return;
+  }
   if (state.focus) {
     if (t === "/exit" || t.startsWith("💬 in ")) { const was = state.focus; delete state.focus; saveState();
       await tg("sendMessage", { chat_id: chat, text: `↩ left ${was} — back to the main flow.`, reply_markup: BOTTOM }); return; }
@@ -366,7 +376,25 @@ const handleText = async (chat, raw) => {
   if (t === "/start") { await tg("sendMessage", { chat_id: chat, text: "Karant at your pocket. The bar below is always there.", reply_markup: BOTTOM }); await sendDesk(chat); }
   else if (t === "toc" || t === "/toc" || t === "📋 desk" || t === "desk") await dealCSW(chat, 0);
   else if (t === "all" || t === "📋 all") await sendDesk(chat);
-  else if (t === "book" || t === "/book" || t === "📖 book") await tg("sendMessage", { chat_id: chat, text: BOOK, reply_markup: BOTTOM });
+  else if (t === "book" || t === "/book" || t === "📖 book") {
+    // STUDY MODE (glass cockpit): the Book is a mode, not a place. An
+    // inquiry opens with the driver's brief and closes on his "got it".
+    if (state.inquiry?.open) {
+      await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+        text: `🔎 inquiry *${state.inquiry.id}* still open: “${state.inquiry.brief.slice(0,80)}…”
+Say *got it* to close, or keep asking — everything lands on it.
+_(old static Book: ${BOOK} )_` });
+    } else {
+      state.inquiry = { awaiting: true }; saveState();
+      await tg("sendMessage", { chat_id: chat, text: "📖 study mode — what are you trying to understand? Speak or type the brief; the dig runs against it and you close it with “got it”." });
+    }
+  }
+  else if ((t === "got it" || t === "/gotit") && state.inquiry?.open) {
+    const iq = state.inquiry; delete state.inquiry; saveState();
+    const r = recordAnswer(`inquiry:close:${iq.id}`, "driver closure: got it", "anak");
+    await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+      text: `✅ inquiry *${iq.id}* closed — your understanding is the oracle, and it ruled. ${r ? r.replace("appended: ","seq ").split("|")[0] : ""}`, reply_markup: BOTTOM });
+  }
   else if (t === "/status" || t === "🔔 status" || t === "status") await sendStatus(chat);
   else if (t === "🏁" || t === "pit" || t === "/pit") await sendPit(chat);
   else if (t === "/note" || t === "✍️ note" || t === "note") { pendingDiscuss = "note"; await tg("sendMessage", { chat_id: chat, text: "✍️ listening — your next message goes to the record.", reply_markup: BOTTOM }); }
