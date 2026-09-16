@@ -222,3 +222,18 @@ The free-first ladder is unchanged — it governs COST and RISK when
 renting capabilities, not durability. Durability has no ladder.
 Anak: "the bottom rung is no longer a good starting point when the
 higher rung can do the same thing without the need to transpose."
+
+### Unification with the maturity ladder (2026-09-17, Anak)
+
+The birth rule does not contradict "start at the bottom and climb with
+proof" — it completes it. The ladder's law was never start-at-zero; it
+was NEVER OCCUPY A RUNG WITHOUT PROOF, and proof comes two ways: climb it
+yourself (the first time), or CITE A STANDING CERTIFICATE — a prior
+climb's evidence, still valid (Anak: "a fast lane through case
+reference"). Re-climbing a proven rung yields no knowledge, only
+transposition cost. Unified: start at the highest rung you hold a
+certificate for; climb only where none exists; a failure revokes or
+narrows the certificate (then climb down, per the maturity-ladder lens).
+A certificate certifies the INVARIANT, not the venue — which is what
+makes it transferable to new artifacts. The ratchet is the certificate
+ledger.
