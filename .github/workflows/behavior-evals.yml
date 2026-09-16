@@ -1,0 +1,27 @@
+# EXP-002 — operator behavior evals in an EPHEMERAL runner (nothing shared
+# with any agent session). Graders: scripts/behavior-evals.mjs. The commit
+# check is the human interface; the runner is destroyed after each run.
+name: behavior-evals
+on:
+  push:
+    paths:
+      - scripts/behavior-evals.mjs
+      - scripts/exp-check.mjs
+      - .github/workflows/behavior-evals.yml
+      - docs/experiments/**
+  workflow_dispatch:
+  schedule:
+    - cron: "23 */6 * * *"   # the standing nightly-ish sweep, 4x/day
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: run behavior evals
+        env:
+          OPS_REST_URL: ${{ secrets.OPS_REST_URL }}
+          OPS_REST_KEY: ${{ secrets.OPS_REST_KEY }}
+        run: node scripts/behavior-evals.mjs
