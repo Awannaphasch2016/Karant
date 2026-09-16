@@ -171,7 +171,11 @@ const pitPayload = () => {
     rec.hour = rows.filter(r => now - Date.parse(r.at) < 3600e3).length;
     // per-body pulse: last beat age for each dispatcher body on the record
     const seen = {};
-    for (const r of rows) if (r.kind === "beat" && String(r.actor||"").startsWith("dispatcher@")) seen[r.actor.slice(11)] = r.at;
+    for (const r of rows) if (r.kind === "beat" && String(r.actor||"").startsWith("dispatcher@")) {
+      const b = r.actor.slice(11);
+      if (b.endsWith("-test") || b.startsWith("rest-")) continue; // probe fixtures are not bodies
+      seen[b] = r.at;
+    }
     rec.bodies = Object.entries(seen).map(([b,at]) => `${b} ${Math.round((now-Date.parse(at))/60000)}m`).join(" · ") || "none yet";
   } catch { rec = { last: "UNREACHABLE", total: "?", hour: "?" }; }
   let lanes = "UNKNOWN";
@@ -181,12 +185,18 @@ const pitPayload = () => {
   const seats = Object.values(state.seats ?? {}).map(v=>v.seat).join(",") || "none";
   const upMin = Math.floor((now - BOT_T0) / 60000);
   // WAITING ON YOU: open cards = sidecar minus closed; sidecar unreadable -> UNKNOWN (rule 11)
-  let waiting = "UNKNOWN (sidecar unreadable)";
+  // ONE definition across surfaces (attention.ts principle): waiting-on-you =
+  // open cards + desk depth. A lost sidecar prints UNKNOWN, never "none";
+  // "none" requires EVERY source to answer empty.
+  let cards = "UNKNOWN (card ledger unreadable — /tmp may have recycled)";
   try {
     const lines = readFileSync("/tmp/claude-1000/-workspaces-karant/tg-asks.jsonl","utf8").trim().split("\n").map(l=>JSON.parse(l));
     const open = lines.filter(a => !state.closed?.[a.qid]);
-    waiting = open.length ? open.map((a,i)=>`${i+1}. ${a.q.slice(0,40)}… [${a.qid}]`).join("\n") : "— none —";
+    cards = open.length ? open.map((a,i)=>`${i+1}. ${a.q.slice(0,40)}… [${a.qid}]`).join("\n") : null;
   } catch {}
+  const deskN = (lanes.match(/(\d+)H/) || [])[1];
+  const waiting = [cards, deskN && deskN !== "0" ? `📋 desk: ${deskN} items (tap Desk)` : null]
+    .filter(Boolean).join("\n") || (cards === null && deskN === "0" ? "— none —" : "UNKNOWN");
   return `🏁 *Pit wall* · ${new Date().toISOString().slice(11,16)}Z
 \`\`\`
 BODY        BEAT   STATE
