@@ -101,6 +101,12 @@ CLAUDE.md. Applies to every card, board, and receipt the bot sends.
     body. — *"This is hard to read, man. Format it for this channel,
     please."* (2026-09-16, the loop-id card)
 
+20. **A try-it card carries the try.** When a card invites him to test
+    something, it embeds the example and the button that runs it — never
+    "go try it" with the how left to him. — *"Don't you think it's a better
+    idea for you to just keep example too? … here's a way to try it. And
+    then if you want to try it now, click here."* (2026-09-16, voice)
+
 ## Standing procedure for new interface work
 
 Show a working prototype in the real surface (his phone), smallest honest
