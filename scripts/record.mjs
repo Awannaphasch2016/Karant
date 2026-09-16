@@ -17,6 +17,17 @@ import { execFileSync } from "node:child_process";
 import { randomUUID, createHash } from "node:crypto";
 
 const DB = process.env.OPS_LOG_DB_URL;
+// REST mode (MMP-3, the second-body path): reach the record over 443/PostgREST
+// instead of the 5432 pooler — needs no postgres port and no full-power
+// credential. OPS_REST_URL=https://<ref>.supabase.co · OPS_REST_KEY=<anon|service>.
+const REST = process.env.OPS_REST_URL, RESTKEY = process.env.OPS_REST_KEY;
+const restRpc = async (fn, body) => {
+  const r = await fetch(`${REST}/rest/v1/rpc/${fn}`, { method: "POST",
+    headers: { apikey: RESTKEY, authorization: `Bearer ${RESTKEY}`, "content-type": "application/json" },
+    body: JSON.stringify(body) });
+  if (!r.ok) { console.error(`REST ${fn} failed: ${r.status} ${await r.text().catch(()=>"")}`); process.exit(4); }
+  return r.json();
+};
 const argv = process.argv.slice(2);
 const cmd = argv[0];
 const flag = (n, d) => { const i = argv.indexOf(`--${n}`); return i === -1 ? d : argv[i + 1]; };
@@ -36,7 +47,7 @@ const usage = `record — read and append the shared record from any machine
   empty read that reads like "nothing there".`;
 
 if (!cmd || cmd === "help" || cmd === "--help") { console.log(usage); process.exit(cmd ? 0 : 1); }
-if (!DB) { console.error("REFUSED: OPS_LOG_DB_URL is not set — cannot reach the record.\nRun under: doppler run -p ops -c dev -- node scripts/record.mjs " + argv.join(" ")); process.exit(3); }
+if (!DB && !REST) { console.error("REFUSED: neither OPS_LOG_DB_URL nor OPS_REST_URL/KEY set — cannot reach the record.\nRun under: doppler run -p ops -c dev -- node scripts/record.mjs " + argv.join(" ")); process.exit(3); }
 
 const psql = (sql, args = []) => {
   try {
@@ -45,6 +56,21 @@ const psql = (sql, args = []) => {
   } catch (e) { console.error("psql failed:\n" + (e.stderr || e.message)); process.exit(4); }
 };
 const lit = (s) => (s === undefined || s === null ? "null" : `'${String(s).replace(/'/g, "''")}'`);
+
+if (cmd === "read" && REST) {
+  const after0 = Number(flag("after", 0)), page = Math.min(Number(flag("limit", 5000)), 5000);
+  let rows = [], cursor = after0;
+  for (;;) {
+    const batch = await restRpc("record_read", { p_after: cursor, p_limit: page });
+    rows = rows.concat(batch);
+    if (batch.length < page) break;
+    cursor = batch[batch.length - 1].seq;
+  }
+  const withheld = (await restRpc("record_withheld", { p_after: after0, p_limit: page }));
+  if (argv.includes("--json")) console.log(JSON.stringify({ rows, withheld }, null, 2));
+  else { for (const r of rows) console.log(`#${r.seq}  ${r.at}  ${r.channel}/${r.kind}  ${r.actor}${r.ref?" ->"+r.ref:""}  ${r.body??""}`.trim()); console.log(`— ${rows.length} row(s); ${withheld} withheld (REST mode)`); }
+  process.exit(0);
+}
 
 if (cmd === "read") {
   // PAGES THE FULL RECORD (g-20260915-468f77: the silent 5000 cap read a
