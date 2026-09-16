@@ -81,6 +81,7 @@ const mineQuestion = (id) => {
 };
 
 const dealCSW = async (chat, idx = 0) => {
+  state.deckIdx = idx; saveState();
   const d = desk();
   if (!d || !d.items.length) return tg("sendMessage", { chat_id: chat, text: d ? "desk clear — nothing needs you." : "desk UNREACHABLE — UNKNOWN, not empty." });
   const i = d.items[idx % d.items.length];
@@ -560,6 +561,7 @@ while (true) {
         else { delete state.held[id]; saveState(); await tg("sendMessage", { chat_id: ANAK, text: `🗑 dropped (${m.seatName})` }); }
       }
       else if (data === "toc") await dealCSW(chat, 0);
+      else if (data === "deck:pause") { await tg("sendMessage", { chat_id: chat, text: "⏸ deck paused — 📋 Desk resumes." }); }
       else if (data === "all") await sendDesk(chat);
       else if (data.startsWith("deal:")) await dealCSW(chat, Number(data.slice(5)) || 0);
       else if (data.startsWith("more:")) {
@@ -616,6 +618,8 @@ while (true) {
             ...(kb ? { reply_markup: kb } : {}) });
           await sendDesk(chat); // edits the pinned message in place
         }
+        // his close deals the next card (deck-of-cards; his verbs, his tempo)
+        await dealCSW(chat, (state.deckIdx ?? 0) + 1);
       }
     }
   }
