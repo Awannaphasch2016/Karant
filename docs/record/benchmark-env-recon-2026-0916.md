@@ -203,3 +203,27 @@ Karant's existing evals: SQL over `usage_ledger`, transcript scanning, Playwrigh
 - W&B Weave: JSON structured output for CI parsing (leaderboard UI primary; UNVERIFIED if --json flag exists).
 - Arize Phoenix: CLI gating pattern (dashboard-primary; UNVERIFIED if gate-on-exit-code exists).
 - All tools: real-world agent-behavior eval benchmark corpus (all appear domain-agnostic; UNVERIFIED if any ship agent-specific test suites).
+
+## Addendum (same day) — Actions-marketplace preflight, at Anak's prompt
+
+Before hand-rolling more CI eval machinery, the toolbox check:
+
+- **promptfoo-action** (github.com/promptfoo/promptfoo-action, marketplace
+  "Test LLM outputs"): base-branch vs PR-branch eval, side-by-side diff
+  posted as a PR comment, pass/fail counts, GH-Actions + internal caching.
+  The "eval as PR gate with human-readable diff" pattern, rented free.
+- **anthropics/claude-code-action**: the FULL Claude Code runtime inside
+  an ephemeral runner — repo events (comment, issue, schedule) trigger a
+  Claude session that shares nothing with any local session; supports
+  plugins (plugin_marketplaces) and claude_args. Two uses for us:
+  (1) model-graded scorers for region-shaped eval rows, run in CI;
+  (2) A LIFTED OPERATOR — the lift-out doctrine's serverless shape:
+  an agent-in-a-container, waiting to be called, zero shared state.
+  Setup: /install-github-app from Claude Code.
+- **anthropics/skills**: public Agent Skills repo — skills shippable into
+  those CI-run sessions, so a lifted operator can carry house procedure.
+
+Implication for the trial order: unchanged (claude plugin eval first),
+but behavior-evals.yml should NOT grow bespoke reporting — promptfoo-action
+owns the diff-comment pattern, claude-code-action owns model-graded and
+lifted-operator cases. Build only the graders; rent the plumbing.
