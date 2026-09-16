@@ -594,7 +594,14 @@ while (true) {
           let brief = "(no tracker body)";
           if (id.startsWith("#")) {
             const body = sh("gh", ["issue","view",id.slice(1),"--repo","Nordize/karant","--json","body","--jq",".body"]);
-            brief = body ? body.replace(/\r/g,"").split("\n").filter(l=>l.trim()&&!l.startsWith(">")).slice(0,10).join("\n").slice(0,900) : "(tracker unreachable)";
+            // rule 19: digest, never the wall — headings + first plain paragraph;
+            // code spans, file paths and long lines stay behind the ↗ link.
+            if (body) {
+              const lines = body.replace(/\r/g,"").split("\n").filter(l=>l.trim() && !l.startsWith(">"));
+              const heads = lines.filter(l=>l.startsWith("#")).map(l=>"• "+l.replace(/^#+\s*/,"")).slice(0,4);
+              const para = lines.find(l=>!l.startsWith("#") && !l.startsWith("-") && !l.includes("`") && l.length>40) ?? "";
+              brief = [para.slice(0,220), heads.length?"\n*inside:*":"", ...heads].filter(Boolean).join("\n") + "\n_↗ for the full text_";
+            } else brief = "(tracker unreachable)";
           }
           text = `*${id} — layer 1 · the brief*\n${brief}`;
         } else if (depth === 1) {
