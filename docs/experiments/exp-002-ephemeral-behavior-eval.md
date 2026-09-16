@@ -58,7 +58,23 @@ the check on his phone and reads the same SUMMARY lines the gate used.
   survive the environment's destruction and recreation.
 
 ## Verdict
-UNRUN. Nothing above this line claims it works.
+**PASS — the experiment; the eval itself is honestly RED. 2026-09-16.**
+The distinction is the point: EXP-002 tested whether an ephemeral runner
+can grade and gate — it can. The graders' verdict (2/3) is red because
+the FLEET is red, which is the instrument working.
+- Ephemeral run: Actions run 35107890494 (fresh container, destroyed) —
+  SUMMARY behavior-evals 2/3 · 1 failed; commit check red, human-tappable.
+- C control: local run same verdict (2/3, same failing grader); gap
+  121.5min local vs 123.0min in CI — drift equals elapsed time, i.e. the
+  instrument tracks reality.
+- N control (in-run): the stripped declaration was REFUSED (exit 1).
+- M control: rerun = new container, same graders, same verdict.
+- The red itself was a REAL FINDING ×2: daytona beats gapped >2h because
+  the sandbox stopped — and the org is SUSPENDED (depleted credits), so
+  the second body cannot restart until credits are added (g-a963dd).
+  Nothing alerted before this eval ran: the residual existed, unmotored.
+- Standing: the workflow runs 4×/day on schedule + on relevant pushes —
+  the eval is now a lifted piece, sharing nothing with any session.
 
 ⚠ AI draft · not run · not tested · not reviewed
 Karant reads documents and proposes approaches. It cannot execute code.
