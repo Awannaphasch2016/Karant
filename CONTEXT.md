@@ -2017,6 +2017,48 @@ _Avoid_: mental model alone (names one corner, loses the chain);
 "perception gap" (names the symptom, not the three states); UX (the field,
 not the mechanism)
 
+**Glass cockpit**:
+One panel, many pages: the rig's surfaces are MODES of a single cockpit —
+wheel (glance), drive (deck), pit wall (monitor), study (the Book's
+successor) — switched without leaving the seat or dropping the controls,
+the record underneath throughout. "Book" stops being a place you go and
+becomes a mode you shift into. Kills the second-cockpit failure: a
+separate static page with its own buttons competing for the driver's
+model of where things live.
+_Provenance_: aviation glass cockpits — one display, pages for flight /
+navigation / systems; the pilot never leaves the panel. Accepted by Anak
+2026-09-16 ("I am cool with that").
+_Where we depart_: avionics pages are read-only instruments; every one of
+our modes carries CONVERSATION — the driver can speak into any page and
+the input lands in that mode's slot (ambient scope, drive focus, inquiry
+brief). And mode state derives from the record (projection law), so
+switching modes can never show two truths.
+_Realization_: wheel/pit wall/drive exist; study mode is the redesign
+that dissolves the Briefing Book artifact into the rig.
+_Avoid_: dashboard (a page, not a paneled seat); portal (somewhere you
+go); the Book as a destination (the anti-pattern this replaces)
+
+**Inquiry**:
+A dig with a declared objective and a human closure: entering study mode
+opens with the driver's brief — "here is what I am trying to understand"
+— everything unrolled is measured against that objective, and the exit is
+the driver's "I get it," landed as a record row (the inquiry's closure).
+Digging without a declared objective is scrolling, and the mode should
+say so.
+_Provenance_: research practice — an investigation is defined by its
+question under study and terminates at closure, not exhaustion. Accepted
+by Anak 2026-09-16 alongside Glass cockpit ("must have an object and
+objectives … to the point I can say okay, I understand this, I get it").
+_Where we depart_: the closure oracle is explicitly the DRIVER'S felt
+understanding (the feel-oracle), recorded — never a citation count or
+page budget. Cost follows the fact grades (cn-11): walking the
+justification chain is free; upgrading a fact's grade is the paid act,
+chosen inside the inquiry.
+_Realization_: unbuilt — the study mode's opening turn (brief capture)
+and closing turn (the "got it" row) are its two anchors when built.
+_Avoid_: search (no objective contract); deep-dive (no closure contract);
+report (an output, not a dialogue)
+
 **Integrity (of a store)**:
 The property that neither the VALUES nor the SHAPE of a store's content
 can change in a way not already accounted for — so verification replaces
