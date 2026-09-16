@@ -2017,6 +2017,38 @@ _Avoid_: mental model alone (names one corner, loses the chain);
 "perception gap" (names the symptom, not the three states); UX (the field,
 not the mechanism)
 
+**Integrity (of a store)**:
+The property that neither the VALUES nor the SHAPE of a store's content
+can change in a way not already accounted for — so verification replaces
+trust in whoever holds the keys. Graded on a ladder, and a store's rung is
+itself checkable (try the illegal write; watch it refuse or leave a
+trace): (1) mutable-but-audited · (2) permission-caged writes · (3)
+append-only by construction · (4) tamper-EVIDENT (any alteration, by
+anyone including an admin, breaks a visible chain) · (5) externally
+anchored (even a full rewrite is evident against a head published
+elsewhere).
+_Provenance_: security engineering — the I of the CIA triad ("data cannot
+be altered in an unauthorized manner"); the tamper-RESISTANT vs
+tamper-EVIDENT distinction is that tradition's (Anderson), with its deep
+lesson kept: nothing resists a sufficiently privileged admin, so EVIDENCE
+beats resistance at the top of the ladder. Named for the seat 2026-09-16
+from Anak's framing: "the information is where you don't expect the value
+or the shape of the content to change in a way we don't already take into
+account."
+_Where we depart_: the triad grades a system pass/fail; ours is a LADDER
+aligned with the capability rungs, and the current rung is DECLARED per
+store rather than implied. The ops record sits at rung 3 today — writes
+only via SECURITY DEFINER RPCs, no UPDATE/DELETE grant exists, seq holes
+are visible, bitemporal stamps separate a backdated claim from a late
+arrival. Rung 4 (hash-chained rows) and rung 5 (anchored head) are named
+lifts, not features.
+_Realization_: generalizes [[Poka-yoke]] to storage; completes the trust
+triangle — the record cannot lie about the past (integrity), the surfaces
+cannot lie about the record (the projection law), and the claims cannot
+outrun their evidence (the fact grades, cn-11).
+_Avoid_: immutability (only rung 3, and mute about shape); security (the
+whole field, not this property); trust (the thing this makes unnecessary)
+
 **Poka-yoke**:
 Making a class of error IMPOSSIBLE by construction rather than handled after
 the fact — the wrong action gets nothing to occur against. Anak's geometry
