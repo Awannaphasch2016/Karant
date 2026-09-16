@@ -14,7 +14,17 @@ const si = argv.indexOf("--seat");
 const seat = si >= 0 ? argv[si+1] : null;
 const text = (si<0 ? argv : argv.filter((a,i)=>i!==si&&i!==si+1)).join(" ").trim();
 if (!text) { console.error("nothing to send"); process.exit(2); }
-let chat = ANAK;
+let chat = ANAK, thread = null;
+// TG_ROOM=fleet|receipts|opslog -> the backstage topic (frontstage/backstage:
+// ops trail to the room, conversation stays 1:1). Unknown room refuses.
+if (process.env.TG_ROOM) {
+  try {
+    const st = JSON.parse(readFileSync("/tmp/claude-1000/-workspaces-karant/tgbot-state.json","utf8"));
+    const t = st.opsRoom?.topics?.[process.env.TG_ROOM];
+    if (!t) { console.error(`REFUSED: room "${process.env.TG_ROOM}" unknown (have: ${Object.keys(st.opsRoom?.topics ?? {}).join(",") || "none — /ops-setup first"})`); process.exit(4); }
+    chat = st.opsRoom.chat; thread = t;
+  } catch (e) { console.error("REFUSED: ops-room state unreadable — " + e.message); process.exit(4); }
+}
 if (seat) {
   const st = "/tmp/claude-1000/-workspaces-karant/tgbot-state.json";
   const seats = existsSync(st) ? (JSON.parse(readFileSync(st,"utf8")).seats ?? {}) : {};
@@ -22,7 +32,7 @@ if (seat) {
   if (!hit) { console.error(`REFUSED: seat "${seat}" not enrolled`); process.exit(4); }
   chat = hit[0];
 }
-const send = async (id, t) => { const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:id,text:t})}); const j = await r.json(); if(!j.ok){console.error(j.description);process.exit(5);} };
+const send = async (id, t) => { const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:id,text:t,...(thread&&id===chat?{message_thread_id:thread}:{})})}); const j = await r.json(); if(!j.ok){console.error(j.description);process.exit(5);} };
 await send(chat, text);
 if (seat && chat !== ANAK) await send(ANAK, `📤 sent to ${seat}: ${text.slice(0,200)}`);
 console.log(`delivered -> ${seat ?? "anak"}`);
