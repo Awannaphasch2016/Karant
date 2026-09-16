@@ -75,6 +75,26 @@ CLAUDE.md. Applies to every card, board, and receipt the bot sends.
     — *"But C, I don't see the picture yet. I don't see what it would look
     like."* (2026-09-16)
 
+15. **Unaddressed input gets a defined slot and a stated consequence.**
+    Free voice/text with no active card must not vanish into a bare
+    "noted" — say what it became (question → answered; instruction → task;
+    note → note) and what happens next. — *"I can do some action that you
+    haven't taken account into … the output of it is just unclear."*
+    (2026-09-16, voice with no card active)
+
+16. **One definition of "waiting on you" across every surface.** The pit
+    wall, the desk, and any card must agree; "none" is only utterable when
+    every source answers empty. — *"It said nothing is waiting on me. How
+    can that be when there are things on the desk?"* (2026-09-16)
+
+17. **Test fixtures never appear on a production board.** A probe actor on
+    the body list made him ask "what is a rest test?" — the reader pays for
+    every fake row. (2026-09-16)
+
+18. **Every visible control is explainable on demand.** If a button needs
+    asking about ("what is the bug looking thing?"), the surface owes a
+    legend. (2026-09-16)
+
 ## Standing procedure for new interface work
 
 Show a working prototype in the real surface (his phone), smallest honest
