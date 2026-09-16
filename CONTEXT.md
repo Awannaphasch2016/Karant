@@ -1876,6 +1876,73 @@ cards — is the accepted design, building.
 _Avoid_: thread (the carrier, not the return-to-main contract); drill-down
 (navigation without dialogue); tangent (implies the detour is illegitimate —
 the whole point is that it is licensed and returns)
+
+**Working cell**:
+A STANDING scope of same-kind work — never closes, active or stalled
+irrelevant — into which newly found agent-runnable work is automatically
+filed by classification, and into which agents are continuously thrown. The
+routing rule: work-family -> its cell (you staff the cell, not the task).
+The continuity rule: a cell is served by a standing loop, so nothing in it
+waits for conversation to re-ignite it. Not a lane (parallel mechanics), not
+a changework (one scoped change): the PLACE the lane draws from and the
+changework is born in.
+_Provenance_: name coined by Anak 2026-09-16 ("WorkingCell" — typed in chat
+because the mint card had no write-in option, founding the card-type gap
+ledger in the act); structure borrowed from cellular manufacturing (Toyota
+lineage — a dedicated cell continuously processes one part family; new parts
+route to their cell by classification).
+_Where we depart_: manufacturing cells process PHYSICAL flow; ours are
+epistemic — a cell = anchor (the named scope) + queue (its slice of toc) +
+serving loop (which reconciliation type eats it) + agent-throwable flag. The
+anchors #103–#109 are proto-cells: umbrellas nothing serves yet; a Working
+cell is an anchor WITH a motor.
+_Realization_: to build — the binding of anchor+queue+loop is the
+dispatcher-on-the-body's routing table; the first cells fall out of the
+existing anchors and the card-type ledger below.
+_Tradition_ (second borrow, added same day at Anak's find): FEA MESHING —
+"breaking a continuous geometry into a grid of small interconnected cell
+elements to run simulation." It contributes the two laws the manufacturing
+borrow lacked: (1) THE TILING LAW — the cell set discretizes the continuous
+work domain WITHOUT GAPS; intake that fits no cell is a mesh hole, a
+detectable defect, never a shrug; cells interact only at boundaries, where
+contracts (envelopes) live. (2) THE REFINEMENT LAW — adaptive mesh
+refinement as the cells' birth-and-death rule: SPLIT where the gradient is
+steep (queue deepening, latency growing), COARSEN/MERGE where flat (a quiet
+cell folds into its neighbor). Lifecycle by measurement, not taste.
+Note two senses of "mesh" now live here and stay distinct: gear-mesh
+(transmission — the cog train, how the main seat drives the loops) and
+FEA-mesh (discretization — how cells tile the domain).
+_Avoid_: lane (parallelism, not scope); workstream (the PM synonym — legible
+but drops the staffing/routing rules the manufacturing tradition carries);
+backlog (a pile, not a served place); "loop is a cell" (collapsing scope into
+motor loses the staffing rule — you can re-motor a cell without redrawing
+the mesh)
+
+**Poka-yoke**:
+Making a class of error IMPOSSIBLE by construction rather than handled after
+the fact — the wrong action gets nothing to occur against. Anak's geometry
+(2026-09-16): a bad solution has a large intersection with the problem-space;
+a good one reshapes the landscape until the intersection is EMPTY. The grades,
+worst to best: warn -> check-and-refuse -> UNREPRESENTABLE — and a guard where
+a poka-yoke is possible is a lapse (the stale-card guard intercepted taps;
+the fix removes the buttons).
+_Provenance_: borrowed (Shigeo Shingo, Toyota — mistake-proofing: fixtures
+and shapes that admit only the correct action). Software twin in the
+tradition chain: "make illegal states unrepresentable" (Minsky, type-system
+practice). Third Toyota borrow of one night (cells, 5S, poka-yoke) — the
+well keeps giving.
+_Where we depart_: Shingo's devices are physical; ours are structural
+absences — the failure mode is prevented by there being NOTHING to misuse:
+thin seats lack the buttons rather than failing a permission check; the
+record has no UPDATE grant to abuse; the constitution has no second copy to
+drift; an answered card has no keyboard. Absence beats validation.
+_Realization_: tg-close editing answered cards (keyboard gone); the agent
+cage's no-INSERT construction; the symlinked constitution; walls-by-default
+on unenrolled chats; [[Falsifiable condition]] is the check grade — this
+entry names the grade ABOVE it, reached whenever construction allows.
+_Avoid_: validation/guard (the grade below — handling, not prevention);
+foolproof (blames the user; the design owns the error); defensive
+programming (defends at every site; poka-yoke removes the site)
 ## Branches
 
 **Lineage**:
