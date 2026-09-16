@@ -210,6 +210,14 @@ const handleThin = async (chat, seat, raw) => {
 
 const handleText = async (chat, raw) => {
   const t = raw.trim().toLowerCase();
+  if (state.focus) {
+    if (t === "/exit" || t.startsWith("💬 in ")) { const was = state.focus; delete state.focus; saveState();
+      await tg("sendMessage", { chat_id: chat, text: `↩ left ${was} — back to the main flow.`, reply_markup: BOTTOM }); return; }
+    if (t === "ℹ️ more" || t === "more") { await sendItem(chat, state.focus); return; }  // context without leaving
+    const r = recordAnswer(`focus:${state.focus}`, raw.slice(0, 800), "anak");
+    await tg("sendMessage", { chat_id: chat, text: r ? `📝 on ${state.focus} · ${r.replace("appended: ","seq ").split("|")[0]} — the seat picks it up` : "⚠ not recorded — say it again" });
+    return;
+  }
   if (state.writeIn) {
     const w = state.writeIn; delete state.writeIn; saveState();
     const r = recordAnswer(`csw:${w.qid}`, raw.slice(0, 400), "anak");
@@ -512,8 +520,10 @@ while (true) {
       }
       else if (data.startsWith("d:")) {
         const id = data.slice(2);
-        pendingDiscuss = id;
-        await tg("sendMessage", { chat_id: chat, text: `💬 Discussing *${id}* — say your piece; your next message lands on the record tagged to it and reaches the seat.`, parse_mode: "Markdown" });
+        state.focus = id; saveState();  // SIDE SEQUENCE: a locked thread on this item
+        await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+          text: `💬 *focused on ${id}* — every message now tags to it on the record (a side sequence). ℹ️ More for context; type \`/exit\` to return to the main flow.`,
+          reply_markup: { keyboard: [[{text:`💬 in ${id} — /exit to leave`}],[{text:"ℹ️ more"},{text:"/exit"}]], resize_keyboard: true, is_persistent: true } });
       }
       else if (data.startsWith("open:")) await sendItem(chat, data.slice(5));
       else if (data.startsWith("a:")) {
