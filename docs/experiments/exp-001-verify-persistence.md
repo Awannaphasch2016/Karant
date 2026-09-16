@@ -58,7 +58,24 @@ the pass; a human (Anak) rules only on whether the wording reads right.
   conclusion must survive.
 
 ## Verdict
-UNRUN. Nothing above this line claims the fix works.
+**PASS — run 2026-09-16, zero spend, all controls held.**
+- Artifact A (write): run 4ed8e239 verify segment.done payload =
+  `{"checked": true, "blocking": 1, "model": "virtual", ...}` (psql, stage).
+- Artifact B (read, FRESH browser that never ran Verify — playwright,
+  new profile; the run itself was driven over the bearer API with no
+  browser at all, which is stronger than the declared re-cut): page
+  renders "1 blocking finding(s) from reading the generated files" + the
+  repair offer.
+- C: A = B = fixture (1 = 1 = 1).
+- N: run 648b8d16 parked BEFORE Verify — 0 verify events in run_events,
+  fresh render shows no finding line, only "Continue to Verify".
+- What this does NOT show: the CONFIRM-station acceptance card wording
+  (the walk line parks at Verify; the acceptance card needs a pending
+  decision at Confirm) — the same persistedVerify seed feeds it, but its
+  rendering was not observed. Also surfaced en route, recorded as gaps:
+  g-8acbb4 (suite counts expected refusals as spend-fail) and the
+  two-dev-servers hazard (the first walk hit an UNFLAGGED server on :3000
+  and went to the real vendor — refused only by low OpenRouter credits).
 
 ⚠ AI draft · not run · not tested · not reviewed
 Karant reads documents and proposes approaches. It cannot execute code.
