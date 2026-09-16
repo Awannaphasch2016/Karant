@@ -265,21 +265,6 @@ const handleText = async (chat, raw) => {
     await tg("sendMessage", { chat_id: chat, text: r ? `📝 on ${state.focus} · ${r.replace("appended: ","seq ").split("|")[0]} — the seat picks it up` : "⚠ not recorded — say it again" });
     return;
   }
-  if (!state.focus && !state.writeIn) {
-    // AMBIENT SCOPE: a bare message binds to the current scope (the unit the
-    // recent outbound batch was about) instead of a dead-letter. Fresh = 2h.
-    try {
-      const sc = JSON.parse(readFileSync("/tmp/claude-1000/-workspaces-karant/tg-scope","utf8"));
-      if (Date.now() - Date.parse(sc.at) < 7200e3 && !raw.startsWith("/")) {
-        const r = recordAnswer(`focus:${sc.scope}`, raw.slice(0, 800), "anak");
-        await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: r
-          ? `📝 on *${sc.scope}* · ${r.replace("appended: ","seq ").split("|")[0]}
-_(current scope — 💬 Discuss on any card re-aims)_`
-          : "⚠ not recorded — say it again" });
-        return;
-      }
-    } catch {}
-  }
   if (state.writeIn) {
     const w = state.writeIn; delete state.writeIn; saveState();
     const r = recordAnswer(`csw:${w.qid}`, raw.slice(0, 400), "anak");
@@ -348,9 +333,18 @@ _(current scope — 💬 Discuss on any card re-aims)_`
   else if (t === "/note" || t === "✍️ note" || t === "note") { pendingDiscuss = "note"; await tg("sendMessage", { chat_id: chat, text: "✍️ listening — your next message goes to the record.", reply_markup: BOTTOM }); }
   else if (/^#\d+$/.test(raw.trim())) await sendItem(chat, raw.trim());
   else {
-    const tag = pendingDiscuss ?? "free-text"; pendingDiscuss = null;
-    const r = recordAnswer(tag, raw.slice(0, 500));
-    await tg("sendMessage", { chat_id: chat, text: r ? `noted, on the record (${r.replace("appended: ","")})` : "record unreachable — say it again in the seat." });
+    // fallback order: explicit discuss-tag > fresh ambient scope > dead-letter.
+    // Commands above always win — a bar tap must never read as a comment.
+    let tag = pendingDiscuss; pendingDiscuss = null;
+    if (!tag) {
+      try {
+        const sc = JSON.parse(readFileSync("/tmp/claude-1000/-workspaces-karant/tg-scope","utf8"));
+        if (Date.now() - Date.parse(sc.at) < 7200e3) tag = `focus:${sc.scope}`;
+      } catch {}
+    }
+    const r = recordAnswer(tag ?? "free-text", raw.slice(0, 3500), "anak");
+    const where = tag?.startsWith("focus:") ? `📝 on *${tag.slice(6)}*` : "noted";
+    await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: r ? `${where} · ${r.replace("appended: ","seq ").split("|")[0]}` : "record unreachable — say it again in the seat." });
   }
 };
 
@@ -477,7 +471,9 @@ while (true) {
         const j = await r.json();
         const heard = (j.text ?? "").trim();
         if (!heard) throw new Error(j.error?.message ?? "empty transcript");
-        await tg("editMessageText", { chat_id: chat, message_id: ack.message_id, text: `🎙 heard: “${heard.slice(0,300)}”` });
+        const shown = heard.slice(0, 3500);
+        await tg("editMessageText", { chat_id: chat, message_id: ack.message_id,
+          text: `🎙 heard: “${shown}”${heard.length > 3500 ? `\n…(+${heard.length-3500} chars — recorded in full)` : ""}` });
         if (seat === "anak") await handleText(chat, heard);
         else await handleThin(chat, seat, heard);
       } catch (e) {
