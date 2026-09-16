@@ -1918,6 +1918,44 @@ backlog (a pile, not a served place); "loop is a cell" (collapsing scope into
 motor loses the staffing rule — you can re-motor a cell without redrawing
 the mesh)
 
+**Loop identification**:
+The pre-registration cut that names a loop before an experiment runs on it:
+the COG-SET (which parts are gear-meshed — one moving moves the rest), the
+COUPLINGS (how motion propagates between them), and the BOUNDARY (what is
+declared outside). Fallible on purpose: a wrong cut — a cog included that
+is not coupled, a coupled cog missed, a boundary drawn through a coupling —
+reconstructs a DISTORTED SHAPE, and the experiment then measures against
+the distortion while still producing valid-looking results. A running loop
+with no declared cog-set prints UNKNOWN on any surface that shows it.
+_Provenance_: named by Anak 2026-09-16 ("if you identify the wrong set,
+that distorts the shape the experiment's result is measured against");
+tradition = system dynamics' model-boundary critique (Sterman: wrong
+conclusions come from what the modeler left outside the loop) + construct
+validity in experiment design.
+_Where we depart_: boundary critique is a reviewer's judgment after the
+fact; ours is a pre-registered declaration with a mechanical check (below),
+and its ABSENCE is rendered (UNKNOWN on the pit wall), not merely regretted.
+_Realization_: declarations live in docs/loops/<name>.md; the dispatcher's
+is the first. g-20260916-295ce7 is the founding gap.
+_Avoid_: scope (no coupling claim); pipeline (linear, no closure); system
+diagram (a picture, not a falsifiable cut)
+
+**Mesh-independence check**:
+The control that guards a loop identification: RE-CUT the boundary (add the
+suspect cog, split the cell finer, move the boundary off a coupling) and
+re-run; a conclusion that CHANGES under the re-cut was an artifact of the
+cut, not a fact about the work. Passes are dated on the loop's declaration;
+a declaration never checked says so.
+_Provenance_: FEA mesh-independence (mesh-convergence) study — no result is
+trusted until refinement stops changing it; transposed 2026-09-16.
+_Where we depart_: FEA refines toward a continuum limit; we re-cut toward a
+COUPLING-FAITHFUL boundary — the test is conclusion stability, not numeric
+convergence. Lived instance before the term existed: the seat-replies gap
+(g-e3a526 → g-e99990), where adding the missed cog (the tick's read) changed
+the conclusion from "bot doesn't relay" to "ticks don't read".
+_Avoid_: sensitivity analysis (parameter wiggling inside a fixed boundary —
+this moves the boundary itself); robustness (the property, not the check)
+
 **Poka-yoke**:
 Making a class of error IMPOSSIBLE by construction rather than handled after
 the fact — the wrong action gets nothing to occur against. Anak's geometry

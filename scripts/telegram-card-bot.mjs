@@ -209,9 +209,23 @@ session       UNKNOWN
 ──────────────────────
 record  seq ${rec.last} · ${rec.hour}/hr
 bot up  ${upMin}m · dev ${dev}
+──────────────────────
+LOOP         COGSET
+dispatcher   ${loopDecl("dispatcher")}
+tick         ${loopDecl("tick")}
+acquire      ${loopDecl("acquire")}
 \`\`\`
 🟡 *WAITING ON YOU*
 ${waiting}`;
+};
+// loop-identification surface (CONTEXT.md 2026-09-16): a declared cog-set
+// shows its mesh-check state; an undeclared loop prints UNKNOWN, on purpose.
+const loopDecl = (name) => {
+  try {
+    const t = readFileSync(resolve(REPO, `docs/loops/${name}.md`), "utf8");
+    const passes = (t.match(/\| PASS/g) || []).length;
+    return passes ? `✓ (${passes} mesh-check PASS)` : "✓ declared, unchecked";
+  } catch { return "UNKNOWN — undeclared"; }
 };
 const BOT_T0 = Date.now();
 const sendPit = async (chat) => {
