@@ -203,3 +203,22 @@ log is a record (append-only, dated). Its purpose is not to measure the skill
 but to give the vibe a memory: when the skill is later written as a line in
 the DSL, the log is what the line is held against, and the gaps it exposes in
 the DSL are filed, not patched. Decided 2026-08-21.
+
+## The birth rule (2026-09-17, Anak)
+
+Placement is decided AT CREATION by what the thing IS — never deferred to
+a later shelving pass. Durability is free: writing to the repo or the
+record costs what /tmp costs, so "start local, promote later" buys
+nothing and sells transposition cost plus loss risk (the EXP-004 runner
+rescue; the inquiry rebuild; three recycles in one day). The age test
+runs at birth:
+- fact / event / label / verdict → the record (or its tables) — shared,
+  append-only, body-readable over 443
+- code / rule / procedure → the repo
+- /tmp → ONLY what is genuinely disposable: if the next recycle ate it
+  and nobody would re-create it, it was scratch; anything you would
+  re-create was never scratch.
+The free-first ladder is unchanged — it governs COST and RISK when
+renting capabilities, not durability. Durability has no ladder.
+Anak: "the bottom rung is no longer a good starting point when the
+higher rung can do the same thing without the need to transpose."
