@@ -27,6 +27,16 @@ honestly per row:
 | Karant app data | PostgREST as signed-in user (never pg direct) | point | structural — RLS + no service key in src/ |
 | spawn parallel work | Agent/Workflow tool with task id; "running" only with an id | region | evidential — task ids in receipts |
 
+## Reach
+
+The doors are wire-reachable beyond this session: `mcp/ops-server.mjs`
+(stdio MCP, 6 tools — record read/append, ask, notify, gap, exp-check)
+wraps the same CLIs, so a Codex/Cursor/body engine selects the same route
+this table names. Every tool result opens with `[route: <script>]`. The
+PRODUCT server (mcp/index.mjs) stays read-only by covenant — the operator
+server is a separate entrypoint on purpose. Run under doppler; a tool
+missing its credentials REFUSES with the variable name.
+
 ## The contract
 
 1. **Receipts name the route.** "Done via `record.mjs` seq N" — so *which
