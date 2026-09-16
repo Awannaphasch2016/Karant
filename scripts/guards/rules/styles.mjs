@@ -178,6 +178,25 @@ export function checkNativeDialogs() {
  * `k-` rule and let utilities set it, or drop the utility and let the class own
  * it — or add a modifier class declared after the base one.
  */
+/** Cut every `@layer name { … }` block, braces matched, so only unlayered rules remain. */
+function stripLayers(css) {
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const m = /@layer\s+[A-Za-z0-9_-]+[^;{]*\{/.exec(css.slice(i));
+    if (!m) return out + css.slice(i);
+    const start = i + m.index;
+    out += css.slice(i, start);
+    let depth = 0;
+    let j = start + m[0].length - 1;
+    for (; j < css.length; j++) {
+      if (css[j] === "{") depth++;
+      else if (css[j] === "}" && --depth === 0) break;
+    }
+    i = j + 1;
+  }
+}
+
 const PADDING_UTILITY = /(?<![\w:-])-?p[xytrbl]?-(?:\[[^\]]+\]|[\d.]+|px)(?![\w-])/g;
 const MARGIN_UTILITY = /(?<![\w:-])-?m[xytrbl]?-(?:\[[^\]]+\]|[\d.]+|px|auto)(?![\w-])/g;
 
@@ -190,10 +209,15 @@ export function checkUtilitiesNotCancelled() {
     return;
   }
 
-  /* Which k- classes own spacing. Innermost `{…}` blocks, so rules inside an
-     @media or @container block are read too. */
+  /*
+    UNLAYERED RULES ONLY, and that distinction is the rule itself. A declaration
+    inside `@layer components` LOSES to a utility, which is how `.k-btn` can
+    carry a default padding that `px-3` still overrides; an unlayered one wins
+    whatever the specificity, which is the collision this guard exists to catch.
+    @media and @container blocks are NOT layers and stay in scope.
+  */
   const owns = new Map();
-  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const bare = stripLayers(css.replace(/\/\*[\s\S]*?\*\//g, ""));
   for (const m of bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const props = [];
     if (/(?:^|;)\s*padding(?:-[a-z]+)?\s*:/.test(m[2])) props.push("padding");

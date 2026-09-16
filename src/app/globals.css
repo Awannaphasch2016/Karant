@@ -218,10 +218,22 @@ a:focus-visible {
 
 /* The eleven cognitive functions, as a progress ribbon. State is encoded by
    fill and ring, never by hue alone. */
+/*
+  MEASURED 2026-09-16, against the page colour they sit on. `--line` ringing a
+  transparent dot is 1.20:1 in light and 1.44:1 in dark — the steps still to come
+  were not drawn at all — and the current dot differed from a finished one only
+  by a `--verify-bg` halo at 1.08:1, so a run on step 3 of 11 read as three
+  identical green dots and nothing else.
+
+  Now: done is the green fill, still-to-come is ringed in `--muted` (4.6:1 light,
+  6.1:1 dark), and WHERE THE RUN IS is the inverted one — `--text`, the body
+  pairing turned over, which is high by construction in any theme and cannot be
+  mistaken for either neighbour.
+*/
 .k-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
-.k-dot-off     { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.k-dot-off     { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
 .k-dot-done    { background: var(--verify); }
-.k-dot-current { background: var(--verify); box-shadow: 0 0 0 3px var(--verify-bg); }
+.k-dot-current { background: var(--text); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--text); }
 
 /* An INDETERMINATE bar, for work of unknown length.
 
@@ -753,3 +765,26 @@ a:focus-visible {
    is a label's padding, not a hit target; MemberRow asked for more with
    `px-2.5 py-1`, which the unlayered `.k-chip` rule silently discarded. */
 .k-chip-toggle { padding: 0.25rem 0.625rem; }
+
+/* ---------------------------------------------------------------------------
+   A BUTTON WITH NO PADDING IS A COLOURED SLIVER
+
+   `.k-btn` declared colour, radius and weight and no padding, and Tailwind's
+   preflight zeroes the UA's own — so every call site that passed no `px-*`
+   rendered its label touching all four edges, with the 8px radius cutting into
+   the first and last glyph. Thirteen call sites were in that state on
+   2026-09-16, eight of them the primary actions on the run conversation, which
+   is what "the button is broken" turned out to mean.
+
+   DECLARED INSIDE `@layer components`, and that is the whole point: everything
+   else in this file is unlayered and therefore beats a utility whatever the
+   specificity (see `.k-tree` above). A layered rule loses to `px-3`, so the
+   forty call sites that DO set their own padding keep it, and the ones that set
+   none stop being slivers. `npm run guards` `utility-not-cancelled` reads only
+   unlayered rules, for the same reason.
+   --------------------------------------------------------------------------- */
+@layer components {
+  .k-btn,
+  .k-btn-ghost,
+  .k-btn-crit { padding: 0.5rem 0.9rem; }
+}

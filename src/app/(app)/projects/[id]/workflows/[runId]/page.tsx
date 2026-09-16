@@ -3,9 +3,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/dictionary";
 import { downloadUrl } from "@/lib/factory/engine";
-import { ARCHIVE_MEDIA_TYPE } from "@/lib/factory/formats";
 import { resolveModel } from "@/lib/ai/catalogue";
-import { STATION_NOTE_PREFIX, workflowLabelKey } from "@/lib/factory/v2-model";
+import { STATION_NOTE_PREFIX, workflowLabelKey, functionLabelKey, FUNCTION_IDS } from "@/lib/factory/v2-model";
 import { buildThread, threadMeta, type ThreadRows } from "@/lib/workflow/thread";
 import { loadProjectWorkflows, type WorkflowSummary } from "@/lib/workflow/attention";
 import { runHref } from "@/lib/runs/href";
@@ -16,6 +15,20 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The one word the header answers with. `waiting` covers every live run on
+ * purpose: nothing here advances on its own — a person presses, or it sits.
+ */
+type ThreadState = "waiting" | "finished" | "stopped";
+
+const STATE_CHIP: Record<ThreadState, string> = {
+  waiting: "k-chip-crit",
+  finished: "k-chip-verify",
+  stopped: "k-chip-stale",
+};
+
+const usd = (n: number) => `$${n.toFixed(2)}`;
 
 /**
  * One workflow, as a conversation — `/projects/[id]/workflows/[runId]`.
@@ -62,7 +75,7 @@ export default async function WorkflowConversationPage({
        decides it. One literal, never a concatenation: supabase-js parses this
        string in the TYPE system and cannot follow a `+`. */
     .select(
-      "id, org_id, project_id, engine, chain_id, workflow_row, prompt, status, current_function, segment_no, open_items, output_name, created_at, ended_at, spend_usd, pending_ask_id, orgs(slug)",
+      "id, org_id, project_id, engine, chain_id, workflow_row, prompt, status, current_function, segment_no, open_items, output_name, created_at, ended_at, spend_usd, budget_usd, pending_ask_id, orgs(slug)",
     )
     .eq("id", runId)
     .maybeSingle();
@@ -129,14 +142,13 @@ export default async function WorkflowConversationPage({
   const turns = buildThread(rows);
   const meta = threadMeta(rows);
 
-  /* Signed GETs, one per non-note artifact. The archive is served as a zip;
-     everything else as text, which is what a deliverable is. */
-  const downloads: Record<string, string> = {};
-  for (const a of artifacts.data ?? []) {
-    if (a.filename.startsWith(STATION_NOTE_PREFIX)) continue;
-    downloads[a.id] = downloadUrl(a.r2_key, a.filename, a.stage === 7 ? ARCHIVE_MEDIA_TYPE : "text/plain; charset=utf-8");
-  }
-
+  /*
+    NO PRESIGNED LINKS ARE MINTED HERE ANY MORE. They were signed while this
+    page rendered, live fifteen minutes, and a finished run never re-renders —
+    so every Download on a page left open failed. The row asks for its own link
+    when somebody presses it (`artifactUrl`, the same move `stationNoteUrl`
+    made for station notes).
+  */
   /* The rail. `loadProjectWorkflows` THROWS on a PostgREST error (its header
      says why); the rail then renders empty and the thread still renders. */
   let workflows: WorkflowSummary[] = [];
@@ -153,9 +165,25 @@ export default async function WorkflowConversationPage({
   const modelId = resolved?.readiness === "not_ready" ? null : (resolved?.model.id ?? null);
 
   const lineLabel = run.workflow_row ? t(workflowLabelKey(run.workflow_row)) : (run.workflow_row ?? "");
+  const stepName = (n: number) => t(functionLabelKey(FUNCTION_IDS[n - 1] ?? String(n)));
+  /* `run.status` is the row's own word; an unlisted one reads as stopped rather
+     than inventing a state for it. */
+  const state: ThreadState = !meta.terminal ? "waiting" : run.status === "done" ? "finished" : "stopped";
 
+  /*
+    NO `min-h-full` ON THE ROOT, AND THAT ONE CLASS IS WHY THE SIDEBAR STOPPED
+    SHORT OF THE BOTTOM.
+
+    `<main>` is a stretched flex item of the app shell ((app)/layout.tsx), so its
+    height is definite. `min-height: 100%` of that, PLUS the Get-started panel
+    that renders above this page inside the same `<main>`, made the document
+    exactly the panel's height (~47px) taller than the shell. The sidebar is
+    `sticky` and clamped to the shell, so at the end of the scroll it sat that
+    far above the bottom of the window with page colour under it — reported as
+    "the bottom is broken", and visible only because that column is dark.
+  */
   return (
-    <div className="flex flex-col md:flex-row min-h-full">
+    <div className="flex flex-col md:flex-row">
       <WorkflowRail projectId={id} projectName={project.name} workflows={workflows} currentRunId={runId} />
 
       <div className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-5">
@@ -173,38 +201,88 @@ export default async function WorkflowConversationPage({
               { label: lineLabel },
             ]}
           />
-          <div className="flex items-baseline justify-between gap-3 flex-wrap">
-            <h1 className="text-base font-bold leading-snug">
-              {lineLabel}
-              <span className="k-muted"> · </span>
-              <span className="k-mono text-sm">{run.output_name ?? t("thread.header.untitled")}</span>
-            </h1>
-            {meta.machine === "software" && (
-              <span className="k-mono text-xs k-muted k-tabular">
-                {meta.stationIndex !== null
-                  ? t("thread.header.stationOf", { n: meta.stationIndex, m: meta.total })
-                  : t("thread.header.stationUnknown")}
-              </span>
-            )}
-            {meta.machine === "software" && (
-              /* The full station walker — test matrix, build panel — is not
-                 ported into the thread yet, so it stays reachable from here.
+          {/*
+            THE NAME A PERSON TYPED IS THE TITLE. It was second, in a mono face,
+            after the line's own name — so every workflow on a project opened
+            with the same four words and the one that differed was the small
+            grey one. The line, the step and the state sit under it, in the
+            order a person asks for them: what is this, where has it got to,
+            and is it waiting for me.
+          */}
+          <div className="flex items-start justify-between gap-3 flex-wrap">
+            <div className="min-w-0">
+              <h1 className="text-lg font-bold leading-snug break-words">
+                {run.output_name ?? t("thread.header.untitled")}
+              </h1>
+              <p className="k-muted text-sm mt-0.5">
+                {lineLabel}
+                {meta.machine === "software" && (
+                  <>
+                    {" · "}
+                    <span className="k-tabular">
+                      {meta.stationIndex !== null
+                        ? t("thread.header.stepOf", { n: meta.stationIndex, m: meta.total })
+                        : t("thread.header.stepUnknown")}
+                    </span>
+                    {meta.station !== null && `: ${stepName(meta.station)}`}
+                  </>
+                )}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              <span className={`k-chip ${STATE_CHIP[state]}`}>{t(`thread.state.${state}`)}</span>
+              {/*
+                SPEND AGAINST ITS CEILING, not spend alone. The run has a fuse:
+                at `budget_usd` the next paid step is refused, and until now the
+                only way to learn the ceiling existed was to hit it and read the
+                refusal. A number with nothing to compare it to says nothing
+                about how much room is left.
+              */}
+              {Number(run.spend_usd ?? 0) > 0 && (
+                <span className="k-muted text-xs k-tabular">
+                  {Number(run.budget_usd ?? 0) > 0
+                    ? t("thread.header.spendOf", { usd: usd(Number(run.spend_usd)), budget: usd(Number(run.budget_usd)) })
+                    : t("thread.header.spend", { usd: usd(Number(run.spend_usd)) })}
+                </span>
+              )}
+            </div>
+          </div>
 
-                 THE CANONICAL ADDRESS, not `/factory-v2/<runId>`. That URL is a
-                 redirector: it re-reads the row to find the org slug and the
-                 chain, then bounces. Every click paid for a round trip the row
-                 in hand already answers, and the URL a person copied out of the
-                 address bar was the legacy shape — the same complaint
-                 `/agents/[runId]` records against itself. `runHref` is the one
-                 rule for where a run lives. */
-              <Link href={runHref(run)} className="k-mono text-xs k-muted hover:underline">
-                {t("thread.header.stationView")}
+          {meta.machine === "software" && meta.uses.length > 0 && (
+            <div className="flex items-center gap-3 flex-wrap mt-2.5">
+              {/* One dot per step of THIS line, in order: done, the one it is
+                  on, and the ones ahead. A person can see how far in they are
+                  without counting, and each dot names its own step. */}
+              <div className="flex items-center gap-1" role="img" aria-label={t("thread.header.progressAria")}>
+                {meta.uses.map((s) => {
+                  const here = meta.station !== null && s === meta.station;
+                  const past = meta.station !== null && s < meta.station;
+                  return (
+                    <span
+                      key={s}
+                      title={stepName(s)}
+                      className={`k-dot ${here ? "k-dot-current" : past ? "k-dot-done" : "k-dot-off"}`}
+                    />
+                  );
+                })}
+              </div>
+              {/*
+                The full step walker — test matrix, build panel — is not ported
+                into the thread yet, so it stays reachable from here.
+
+                THE CANONICAL ADDRESS, not `/factory-v2/<runId>`. That URL is a
+                redirector: it re-reads the row to find the org slug and the
+                chain, then bounces. Every click paid for a round trip the row
+                in hand already answers, and the URL a person copied out of the
+                address bar was the legacy shape — the same complaint
+                `/agents/[runId]` records against itself. `runHref` is the one
+                rule for where a run lives.
+              */}
+              <Link href={runHref(run)} className="k-btn-ghost text-xs px-2.5 py-1.5">
+                {t("thread.header.stepView")}
               </Link>
-            )}
-          </div>
-          <div className="k-mono text-[10px] tracking-wider uppercase mt-1" style={{ color: "var(--stale)" }}>
-            {t(meta.machine === "software" ? "thread.eyebrow.software" : "thread.eyebrow.documents")}
-          </div>
+            </div>
+          )}
         </header>
 
         {meta.machine === "documents" ? (
@@ -230,7 +308,6 @@ export default async function WorkflowConversationPage({
             spend={Number(run.spend_usd ?? 0)}
             modelId={modelId}
             turns={turns}
-            downloads={downloads}
             notes={notes}
           />
         )}

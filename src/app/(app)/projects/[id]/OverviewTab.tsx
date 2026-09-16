@@ -13,14 +13,17 @@ import type { DocumentHealth } from "./document-health";
  * It replaced a "Workflows" tab that opened, on a new project, with "No workflow
  * has been started", a collapsed starter at the bottom and a separate "Chains"
  * section — nothing saying that documents come first, and every step of a chain
- * listed a second time as an unrelated card. It answers three questions, in the
+ * listed a second time as an unrelated card. It answers four questions, in the
  * order a person needs them:
  *
  *   1. WHERE DOES THIS PROJECT STAND — three steps that really are a sequence:
  *      documents must be searchable before a question can be answered from
  *      them, and work runs against both.
- *   2. WHAT IS WAITING ON ME — only drawn when something is.
- *   3. WHAT WORK EXISTS — ONE list, in which a chain HOLDS its own workflows.
+ *   2. HOW DO I START SOMETHING — a chain, or one workflow. Moved above the
+ *      lists on 2026-09-16: it is the reason most visits happen, and under two
+ *      lists that grow without limit it sank as the project was used.
+ *   3. WHAT IS WAITING ON ME — only drawn when something is.
+ *   4. WHAT WORK EXISTS — ONE list, in which a chain HOLDS its own workflows.
  *
  * Every figure here comes from the same reads the rest of the product uses:
  * `check_coverage` through `loadDocumentHealth`, and `loadProjectWorkflows`
@@ -347,7 +350,21 @@ export async function OverviewTab({
         </ol>
       </section>
 
-      {/* --- 2 · waiting on you — drawn only when something is ---------------
+      {/* --- 2 · start work -------------------------------------------------
+          Moved above "Waiting on you" on 2026-09-16, asked for: starting work
+          is why a person opens this tab on most days, and it sat under two
+          lists that grow without limit, so it drifted further down the page the
+          more the project was used. The header's "Start work" still lands here
+          by fragment, and the run rail's `#start-workflow` still opens the
+          single-workflow form inside it. */}
+      <StartWorkflow
+        projectId={projectId}
+        lines={WORKFLOW_TYPES.map((w) => w.id)}
+        defaultModelId={defaultModelId}
+        modelHoldReason={modelHoldReason}
+      />
+
+      {/* --- 3 · waiting on you — drawn only when something is ---------------
           An empty "Waiting on you" heading would be read as "nothing is
           waiting", which is a claim; the page makes it only by omission. */}
       {waiting.length > 0 && (
@@ -366,7 +383,7 @@ export async function OverviewTab({
         </section>
       )}
 
-      {/* --- 3 · the work, once ---------------------------------------------- */}
+      {/* --- 4 · the work, once ---------------------------------------------- */}
       <section aria-labelledby="work-title">
         <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
           <h2 id="work-title" className="text-base font-bold">{t("workspace.list.title")}</h2>
@@ -409,13 +426,6 @@ export async function OverviewTab({
         )}
       </section>
 
-      {/* --- start work ------------------------------------------------------ */}
-      <StartWorkflow
-        projectId={projectId}
-        lines={WORKFLOW_TYPES.map((w) => w.id)}
-        defaultModelId={defaultModelId}
-        modelHoldReason={modelHoldReason}
-      />
     </div>
   );
 }

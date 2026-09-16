@@ -1906,7 +1906,7 @@
       "chains": "Chains"
     },
     "noWorkflows": "No workflow has been started against this project yet.",
-    "stationOf": "station {n} of {total}",
+    "stationOf": "step {n} of {total}",
     "gateOf": "gate {n} of {total}",
     "justNow": "just now",
     "start": {
@@ -2000,34 +2000,31 @@
     "readError": "Some figures couldn't be read, so they aren't shown: {error}"
   },
   "thread": {
-    "eyebrow": {
-      "software": "Software Factory",
-      "documents": "Documents Factory"
-    },
     "header": {
-      "stationOf": "station {n} of {m}",
-      "stationUnknown": "station not known",
-      "stationView": "Open the station view",
-      "untitled": "untitled"
+      "untitled": "untitled",
+      "stepOf": "Step {n} of {m}",
+      "stepUnknown": "Step not known",
+      "stepView": "Open the full step view",
+      "spend": "Spent {usd}",
+      "progressAria": "Progress through the steps",
+      "spendOf": "Spent {usd} of {budget}"
     },
     "rail": {
       "heading": "Workflows",
       "start": "Start a workflow",
       "none": "No workflows in this project yet.",
-      "station": "station {n}",
+      "station": "step {n}",
       "current": "current"
     },
     "turn": {
       "you": "you",
-      "correction": "You rewrote station {n} · {station} in your own words",
-      "sendBack": "You sent it back from station {n} · {station}",
+      "correction": "You rewrote step {n} · {station}",
+      "sendBack": "You sent it back from step {n} · {station}",
       "answer": "You answered",
       "noText": "(no text was stored)"
     },
     "station": {
-      "title": "{n} · {station}",
-      "none": "stored nothing — either this station does not call a model, or the run had not got here.",
-      "read": "Read what it produced",
+      "none": "Nothing stored — either this step does not ask the model, or the run had not reached it.",
       "passes": "{n} passes",
       "corrected": "rewritten by you"
     },
@@ -2035,7 +2032,7 @@
       "recorded": "You decided: {what}"
     },
     "problem": {
-      "title": "Needs you",
+      "title": "Needs a person",
       "open": "open",
       "answered": "answered",
       "recommended": "recommended",
@@ -2047,7 +2044,9 @@
       "archive": "The handed-over folder",
       "file": "A file it produced",
       "kb": "{kb} KB",
-      "bytes": "{n} bytes"
+      "bytes": "{n} bytes",
+      "preparing": "Preparing…",
+      "missing": "That file is no longer stored."
     },
     "status": {
       "ended": "The workflow finished.",
@@ -2055,7 +2054,7 @@
       "abandoned": "The workflow was stopped.",
       "budget": "Budget warning"
     },
-    "completed": "This workflow is over, so there is nothing to press. Everything here was read back from the database and from storage — it is what the run actually produced, not a replay.",
+    "completed": "This workflow is over, so there is nothing to press. Everything in the history was read back from the database and from storage.",
     "notLive": "This workflow is not running, so nothing here can be pressed.",
     "documents": {
       "title": "This workflow ran on the documents machine — the Factory's eight gates, each opened by a person.",
@@ -2066,20 +2065,20 @@
       "running": "{station} — running",
       "advance": "Continue to {station}",
       "advancing": "Moving to {station}",
-      "finish": "Finish and package",
+      "finish": "Finish and hand over the files",
       "finishing": "Finishing",
       "packaging": "Packaging the archive",
-      "executeAgain": "Run Execute again ({n} open)",
-      "waitingOnDecision": "Record the decision above to continue.",
+      "executeAgain": "Run this step again ({n} open)",
+      "waitingOnDecision": "Decide here to continue.",
       "askBlocks": "An ask is open on this workflow. It continues once a person has answered it.",
       "refused": "Not done: {message}",
       "recorded": "Decision recorded.",
       "spend": "Model spend so far: ${usd}"
     },
     "decide": {
-      "title": "A decision: {what}",
-      "lede": "Read what the station produced above, then record your decision. It is written to the run's own record — nothing advances until it is.",
-      "record": "Record my decision",
+      "title": "Your decision: {what}",
+      "lede": "Read what the step produced, then record your decision. It is written to this workflow's own record; nothing moves on until then.",
+      "record": "Accept and continue",
       "recording": "Recording",
       "waiting": "Waiting on you"
     },
@@ -2093,7 +2092,7 @@
       "noTests": "No test suite exists; no test-pass claim is made",
       "banner": "The archive states its own provenance: its banner is chosen at pack time from build.log, not from this card.",
       "accept": "Accept — record the decision and package",
-      "changes": "Request changes"
+      "changes": "Send back with a reason"
     },
     "incident": {
       "finding": "{n} blocking finding(s) from reading the generated files",
@@ -2107,14 +2106,8 @@
       "placeholder": "The upload page ignores EXIF…",
       "confirm": "Send back to Execute",
       "sending": "Sending back",
-      "cancel": "Cancel"
-    },
-    "composer": {
-      "placeholder": "Add context or a correction…",
-      "send": "Send",
-      "sending": "Sending",
-      "hint": "Replaces what station {n} · {station} wrote with your words, verbatim. Later stations are rebuilt from your text, not the model's.",
-      "noStation": "No station to correct yet."
+      "cancel": "Cancel",
+      "warning": "The run goes back to Execute and the steps after it run again, which asks the model again and costs money. It also uses one of this organisation's rework laps."
     },
     "surface": {
       "resolved": "Resolved: {value}",
@@ -2122,6 +2115,36 @@
       "blocking": "Blocking finding",
       "acceptance": "Acceptance",
       "confirmThreshold": "Confirm threshold"
+    },
+    "state": {
+      "waiting": "Waiting on you",
+      "finished": "Finished",
+      "stopped": "Stopped"
+    },
+    "next": {
+      "title": "What to do next",
+      "runLede": "This step has not run. Running it asks the model and costs money.",
+      "executeLede": "{n} item(s) are still open, so this step runs again over what is left. It asks the model again and costs money.",
+      "advanceLede": "This step is done. Move on to {step}.",
+      "finishLede": "Every step is done. Finishing packages the files for handover.",
+      "decisionLede": "Read what the step produced, then decide. Nothing moves until you do.",
+      "nothing": "Nothing to do here."
+    },
+    "history": "What happened so far",
+    "step": {
+      "now": "now",
+      "done": "done",
+      "read": "Read what it produced",
+      "rewrite": "Rewrite this step…",
+      "current": "The step Karant is on now"
+    },
+    "rewrite": {
+      "title": "Rewrite this step in your own words",
+      "warning": "This replaces what step {n} ({step}) produced, and the steps after it run again from your text. It is not a message to Karant.",
+      "confirm": "Replace and run again from here",
+      "cancel": "Cancel",
+      "placeholder": "Write what this step should have said…",
+      "sending": "Replacing"
     }
   },
   "chains": {
