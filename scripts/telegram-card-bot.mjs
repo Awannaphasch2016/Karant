@@ -471,8 +471,19 @@ try {
       // or every restart resurrects resolved cards (the #168-comes-back bug)
       const rv = ref.startsWith("toc:resolve:") ? ref.slice(12) : ref.startsWith("resolve:") ? ref.slice(8) : null;
       if (rv) (state.done ??= {})[rv] = true;
+      // open inquiries survive recycles the same way (projection law):
+      // an inquiry:open without a later inquiry:close reopens on boot.
+      const io = ref.match(/^(?:toc:)?inquiry:open:(\w+)$/); if (io) (state._inq ??= {})[io[1]] = String(r.payload?.choice ?? r.payload?.tg_answer ?? "").slice(0, 600) || "(brief on record)";
+      const ic = ref.match(/^(?:toc:)?inquiry:close:(\w+)$/); if (ic && state._inq) delete state._inq[ic[1]];
     }
   } catch {}
+  const openInq = Object.entries(state._inq ?? {});
+  if (openInq.length && !state.inquiry?.open) {
+    const [iid, brief] = openInq[openInq.length - 1];
+    state.inquiry = { open: true, id: iid, brief };
+    console.log(`inquiry reopened from record: ${iid}`);
+  }
+  delete state._inq;
 } catch (e) { console.error("seat reconstruction skipped:", e.message); }
 saveState();
 
