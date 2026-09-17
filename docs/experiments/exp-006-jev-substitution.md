@@ -34,8 +34,29 @@ Jev use cases.
   frozen at the run's commit
 
 ## Runner
-`scripts/experiments/exp006-jev-lanes.mjs` — to be committed before the
-Verdict fills, per the template rule; skeleton lands with the first key.
+`scripts/experiments/exp006-jev-lanes.mjs` — COMMITTED 2026-09-17, before
+any verdict. It refuses without the key, refuses below 20 Anak-confirmed
+labels, and refuses on an unparsed response shape rather than guessing.
+
+## API shape (UNVERIFIED — from a video walkthrough, not TypeSafe docs)
+Rob Shocks' walkthrough (2Bs0Ink_-Uo, transcript on file) shows: a request
+carries a STATE (text/JSON: email, user, transaction context) plus typed
+questions of three primitives — **choice** (options from a criteria list),
+**score** (a scale), and a boolean/probability primitive — evaluated IN
+PARALLEL with no autoregressive loop; responses return the selection with
+LIKELIHOOD and CONFIDENCE. Our lane task is a textbook `choice`. Claimed
+latency ~185ms; claimed 20–200x cheaper than comparable models; Vercel
+reported 6x faster than Gemini 2.5 Flash-Lite and "saturated the eval"
+(HIS CLAIM, no methodology). Confirm every shape detail against the real
+docs before trusting the runner's mapping.
+
+## The "cannot hallucinate" claim — scrutinized, not accepted
+The marketing (and the video's title) says Jev cannot hallucinate. The
+honest reading: it does not GENERATE TEXT, so it cannot fabricate prose —
+but it can absolutely be WRONG, i.e. select the wrong option. Form is not
+correctness. This experiment's calibration leg exists precisely for that:
+a high-confidence wrong classification is the failure mode the claim
+obscures, and `highConfWrong > 0` falsifies the calibration claim FOR US.
 
 ## Determinism statement
 Jev's decisions are the object under test; 3 trials per item, majority.

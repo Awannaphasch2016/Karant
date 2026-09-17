@@ -20,7 +20,7 @@ declined option is information (see EXP-004).
 | # | potential | what it would give us | premium | grade | exercise |
 |---|---|---|---|---|---|
 | P-01 | **Intuit QuickBooks connector** (Claude skill, spotted 09-17) | accounting primitives without building them — **possibly the fastest path to Robert's deliverable** | $0 to add; unknown fit | declared | scope it against Robert's actual ask ONCE THE SCOPE EXISTS; then a fit-trial |
-| P-02 | **Jev / TypeSafe** (waitlist) | point-shaped decisions at ~1/238th price, calibrated confidence | $0 (early access) | declared | **EXP-006** (declared, blocked on key) |
+| P-02 | **Jev / TypeSafe** (waitlist) | point-shaped decisions at 20–200x cheaper, typed choice/score/bool with confidence, ~185ms, parallel evaluation; a Claude Code install path exists | $0 (early access; one reviewer got in within HOURS) | declared + API shape known (UNVERIFIED, from video) | **EXP-006** — runner COMMITTED, blocked only on the key |
 | P-03 | **Code-context layer** — aider repo-map (OSS) vs Greptile (rented) | precise retrieval instead of grep; the biggest standing token lever | $0 both (50 free credits Greptile) | scoped-heuristic (recon) | retrieval precision@5 vs grep baseline on real questions |
 | P-04 | **Mixedbread Stores** | rented KB retrieval — stop hand-designing storage | $5 credit free | scoped-heuristic | re-sync fidelity: does a Store stay a PROJECTION or drift into a second source? |
 | P-05 | **claude plugin eval** (native harness) | operator-behavior graders with tool-use scoring, in CI | $0.20–1.50/run | scoped-heuristic | plugin-vs-no-plugin delta on one behavior case |
