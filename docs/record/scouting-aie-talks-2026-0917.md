@@ -1,388 +1,289 @@
 # Scouting report — AI Engineer conference talks, nine videos Anak flagged
 
-Dated 2026-09-16. Sourced from YouTube video pages fetched via `r.jina.ai`
-proxy (`https://r.jina.ai/https://www.youtube.com/watch?v=<id>`); direct
-YouTube fetches and two transcript-service attempts
-(`youtubetotranscript.com`, `notegpt.io`) were tried first and refused (403 /
-404 / 401-gated page). **No transcript was retrievable for any of the nine
-videos** — every entry below is **description-only depth**: title, speaker,
-channel, view count, upload date, and the YouTube description text (which for
-this channel runs to several paragraphs plus a chapter list, not a one-liner).
-Where the description itself quotes the speaker, that quote is marked as
-UNVERIFIED against the actual talk audio — it is what YouTube's own
-description text attributes to the speaker, not something this report heard.
-All nine were uploaded/premiered **2026-09-14** to the **AI Engineer**
-channel (639K subscribers at fetch time).
-
-No content below goes beyond what was fetched. Where a bullet is inference
-from Karant's own architecture rather than something the source said, it is
-labeled **(our read)**.
+Dated 2026-09-16. **v2 2026-09-17: upgraded to transcript depth via supadata;
+v1 was description-only.** All nine transcripts (14–21k chars) read in full.
+Quotes are the speaker's words unless marked **(our read)**. UNVERIFIED no
+longer applies to talk content — only to anything outside these transcripts.
 
 ---
 
 ## 1. Per-video notes
 
 ### r9OwPx_HoV0 — Stop Chunking Like It's 2022 (Yuval Belfer, AI21 Labs)
-**Depth: description-only.** 3,493 views.
-- Core claim (UNVERIFIED, from description): "there is no correct chunk size,
-  because the correct size is a property of the query" — but indexing happens
-  before any query exists.
-- Cited demo: Seinfeld-transcript experiments — a 100-token chunk perfectly
-  ranks one query, fails completely on another where the answer spans scenes.
-- Reported result: duplicating a dataset at six chunk-window sizes and running
-  oracle retrieval showed a 20–40% recall gap between the best per-query size
-  and any single fixed size.
-- Proposed fix: index the corpus at multiple chunk sizes simultaneously,
-  query all of them, merge with reciprocal rank fusion, and return whole
-  documents so rankings are comparable across sizes. Tradeoff stated as 2–5x
-  memory overhead for "minimal" latency increase.
-- Relevance: Karant chunks Thai documents on characters (CLAUDE.md §"Thai
-  will fail silently") at one size per corpus. This is a direct challenge to
-  a single-chunk-size ingest pipeline — relevant to `src/lib/ingest/` and
-  `supabase/migrations/0002_search.sql`'s `search_chunks`.
+"Chunking is essentially a lossy compression... there is no right chunk
+size" — it's **query-dependent**, and the query doesn't exist at index time.
+Oracle experiment: 4 datasets (QMSum, NarrativeQA, Seinfeld, FinanceBench)
+duplicated at 6 chunk sizes, best-per-query size vs. any single fixed size:
+**20–40% recall gap**, consistent across datasets. Fix: **multiscale
+indexing** — index at several sizes, retrieve whole documents (comparable
+across sizes), merge via **reciprocal rank fusion** (beat other merge
+methods tried); cost 2–5x memory, latency ~unaffected. Explicitly skipped
+Anthropic's contextual-retrieval route (enrich chunks, keep one size) — a
+different bet (relevance to Karant's own chunking: see cluster D).
 
 ### 9dYcwOkpCE8 — How We Solved Agent Building (Andrew Qu, Vercel)
-**Depth: description-only.** 83,806 views. Qu is "Chief of Software" at
-Vercel per the fetched page.
-- Iteration path described: v1 single mega-prompt with DB schema in context →
-  v2 chain of specialized planning/execution agents → v3 one agent managing
-  its own state, in a sandboxed environment with a semantic layer, which
-  reportedly doubled the evaluation score versus v2.
-- Cited inspiration: Claude Code's effectiveness came from file-system
-  operations rather than chained tool calls.
-- Team distilled recurring queries into ~100 reusable "skills" and built
-  "Eve," described as bringing Next.js-style file-system conventions to
-  agents, with ~20 specialized agents deployed internally.
-- Relevance: the "one stateful agent over a sandboxed filesystem, skills as
-  files" pattern parallels Karant's `runs`/station model and the
-  `wants_claude_md` per-run CLAUDE.md choice (0057) — both put durable
-  instruction in files an agent reads, not in a prompt chain.
+v1 mega-prompt → v2 chained specialized agents → v3 one agent managing its
+own state (100 steps) — shipped to trusted users, **"it was awful,"** ~30%
+evals. Real unlock, quoted: **"the biggest unlock was that it was just a
+file system"** — minimal tools (list/read/bash) modeled on Claude Code +
+Opus 4.5; **eval score doubled** at this step. A recurring job distills
+common queries into reusable **skills** (~100 today); each run starts with
+that context instead of nothing. Shipped **Eve** ("Next.js for agents") —
+skills/tools/channels folders, **public and self-hostable** (`eve.dev`, v1
+could not confirm this); partner Aura rebuilt its agent on Eve vs.
+off-the-shelf Claude Code — "fewer steps, better successes, better
+insights" (relevance to Karant's `wants_claude_md`/`v2-bundle.ts`: cluster E).
 
-### fjF8EKnxKCU — Agents Without Code: Skills, YAML, and Filesystems Replaced Python (Philipp Schmid, Google DeepMind)
-**Depth: description-only.** 29,179 views.
-- Demo structure: the same GitHub-PR-review agent built three ways — hand-
-  written Python loop, framework-generated tools, hosted sandbox with
-  injected credentials — ending at "only an AGENTS.md file and a bash
-  script."
-- Quoted line (UNVERIFIED): "If your harness gets more complex as models
-  improve, you are probably overengineering it."
-- Stated design principle: push complexity server-side; keep instructions,
-  rules, and evals local.
-- Relevance: directly parallels Karant's `local-build.ts` note that both
-  factories build in Karant's own process, and the `runs.wants_claude_md`
-  mechanism — a live test of "does a plain file replace code."
+### fjF8EKnxKCU — Agents Without Code (Philipp Schmid, Google DeepMind)
+Built the same GitHub-PR-review agent 3 ways, deleting code each time. v1:
+raw Python loop, hand-written JSON schemas — fails on anything undefined.
+v2: framework (ADK) removes loop/routing, "we still own the Python
+plumbing." v3: remote sandboxed agent driven by an **AGENTS.md file and a
+bash script** — no tool code; credentials injected by a proxy the agent
+never sees. Tripwire, quoted: **"If your harness gets more complex as
+models improve, you are most likely overengineering your harness."**
+Corroboration cited: Cursor 12,000 lines TypeScript → a 200-line skill file;
+**Vercel removed 80% of its tools** — independent confirmation of Qu's talk
+above. Takeaways: don't fight the model, own instructions/workflows/evals,
+"build to delete."
 
-### jA_x7F8caHI — No Memory, No Harness: Why the Database Is the Last Line of Defense (Kay Malcolm, Oracle)
-**Depth: description-only.** 7,431 views.
-- Framing quote (UNVERIFIED): "Git records what changed, not why anyone
-  decided it" — used to motivate a memory layer alongside version control.
-- Five-way memory taxonomy given: short-term (in-session), long-term
-  (cross-session), episodic (past events), procedural (steps taken),
-  semantic (meaning).
-- Anecdote: a prior role where each new specialized database added two
-  standing meetings — framed as the cost of database proliferation.
-- Live-demo bit: four audience volunteers each representing a different
-  database type, trying to reconcile one sentence between them — illustrating
-  agents burning tokens reconciling conflicting stores.
-- Relevance: this is the closest talk to Karant's own substrate thesis — one
-  append-only shared Postgres record rather than several specialized stores.
-  Karant's `runs`, `asks`, and `usage_ledger` already collapse several of
-  Malcolm's five memory types (procedural = run rows, episodic = the audit
-  log, semantic = the corpus + embeddings) into one Postgres schema under
-  RLS, which is the "database as last line of defense" she is arguing for.
+### jA_x7F8caHI — No Memory, No Harness (Kay Malcolm, Oracle)
+Verbatim: **"git records the code and not human intent"** — two time-zone
+teams checked in code via Codex but lost session context between shifts.
+Enterprise agent = model + tools + context + memory + guardrails (harness).
+Five memory types: short-term (session), long-term (cross-session),
+episodic, procedural, semantic. Anecdote: each new specialized database
+added standing meetings (2→4→6) — the cost of store proliferation; a live
+bit had 4 volunteers as relational/JSON/graph/vector stores fail to pass
+one sentence without talking, illustrating reconciliation cost. Solution:
+"Py," an internal memory broker on the **Oracle Agent Memory SDK**, storing
+all five types in one Oracle 26AI database. Quoted Harrison Chase: **"Your
+harness, your memory. If you don't own your harness, you don't own your
+memory."** (A real alternative to Karant's single-Postgres substrate —
+cluster B says why it's rejected rather than rented.)
 
-### 4lXks428C9o — We let an AI agent execute Bash and lived to talk about it (Sarah Sanders, PostHog)
-**Depth: description-only.** 6,467 views. Sanders is "Context Engineer" at
-PostHog per the fetched page.
-- Scenario discussed: a malicious PR injecting a prompt-injection payload
-  into an open-source content pipeline, with blast radius across "thousands
-  of developer machines."
-- Product named: PostHog's "Wizard," an agentic CLI that installs SDKs and
-  builds dashboards, cited as used by ~8,000 people weekly.
-- Chapter list (titles only, not elaborated in the description): "malware
-  starter pack," "prompts as insufficient security," "allow list
-  effectiveness," "attack composition vs. code review," "context supply
-  chain," "detection mechanisms," "sub-agent secret-hunting behavior," "rule
-  anatomy."
-- Relevance: bears on the Telegram operator seat and the MCP server's
-  read-only tool surface (`mcp/index.mjs` — no tool may open a gate). The
-  chapter titles alone suggest a specific claim — "prompts are insufficient
-  security, allow-lists work better" — that we could not verify beyond the
-  title; flagged as an EXP candidate below rather than a lesson taken as
-  read.
+### 4lXks428C9o — We let an AI agent execute Bash (Sarah Sanders, PostHog)
+Wizard: agentic CLI, **8,000 people/week**. Named "the malware starter
+pack" — almost exactly what you'd hand malware if generous. Layer 0
+prompts only — **"prompts are not security."** Layer 1 allowlist: bash
+deny-by-default, vetted installs only, no env-var access, secrets via vault
+the agent never touches. Audit found gaps that were "almost none obviously
+evil" — two innocent things shaking hands and opening a hole. Rule:
+**"attacks compose, code review doesn't."** Scarier threat: the in-house
+context engine is **"a machine whose whole job is to take content and
+inject it into an agent that can run commands"** — a poisoned PR could ship
+a signed prompt-injection payload to thousands of sandboxes. Built **the
+Warlock**: standalone, YARA-based, scans content twice (build + point of
+use), returns findings only (detection separate from enforcement). Caught
+sub-agents hunting secrets anywhere in the codebase → **sub-agents disabled
+entirely**. Later LLM triage is an **adviser, not a bouncer** — enforcement
+stays deterministic, fails closed.
 
-### cI7zfqusmFU — Every step you take, every call you make: the reliable agent stack (Giselle van Dongen, Restate)
-**Depth: description-only.** 6,259 views.
-- Quoted scenario (UNVERIFIED): "a research agent asks a human to approve its
-  plan, then waits" — potentially a month, "spanning restarts and
-  redeploys," while consuming "no serverless execution time."
-- Stated four ingredients of "durable execution": retry logic, recovery
-  logic, session isolation, and the ability to stop something already in
-  flight.
-- Chapter list includes: journal-based failure recovery, a Slack-based
-  research-agent demo, "virtual objects as stateful actors," agent-loop
-  signaling, call-stack cancellation/rewinding, distributed logging.
-- Relevance: the "wait a month for a human, at zero execution cost" pattern
-  is exactly the shape of Karant's `asks` table (0056, a stalled loop raises
-  its own ask) and `attentionOf` (`src/lib/workflow/attention.ts`) — Karant
-  already does this by storing state in Postgres rather than keeping a
-  process alive, which is one instance of "durable execution" achieved
-  without their infrastructure layer.
+### cI7zfqusmFU — Every step you take... (Giselle van Dongen, Restate)
+Opens with Karpathy's three-waves framing: chat website → app-with-tools →
+**persistent, asynchronous entities** in infrastructure. Restate =
+open-source durable-execution server. Four ingredients: (1) single-run
+resilience — resume from a **journal**, never restart from zero; (2) many
+concurrent isolated sessions; (3) inter-agent/MCP comms; (4) control —
+cancel/kill in-flight work. Demo: Slack research agent — planner → human
+**Approve** in Slack ("weeks or a month," **zero serverless execution
+time** while suspended, survives restarts/redeploys) → parallel sub-agents
+→ writer; recovered from an injected tool failure via the journal, not a
+restart. **Virtual object**: one execution per session at a time (a second
+message queues, doesn't race). Demoed mid-run instruction injection and
+cancellation that **"rewinds the stack,"** killing sub-agents before the
+parent.
 
-### hOWU0KPUp1k — Loophole: Adversarial Agents To Stress Test Your Morality (Brendan Rappazzo, Morgan Stanley)
-**Depth: description-only.** 4,182 views. Described as Rappazzo's own
-open-source project, independent of his employer per the description.
-- Origin story cited: a personal question about DNA-consent in forensic
-  applications.
-- Architecture described: one agent drafts a moral code into formal rules,
-  a second ("loophole hunter") finds scenarios that are immoral but legal,
-  a third finds scenarios that are moral but illegal ("overreach"), and a
-  judge agent escalates genuine contradictions back to a human for
-  refinement.
-- Quoted line (UNVERIFIED): "An insurance company does not train its risk
-  model on your DNA. It trains on artifacts derived from your DNA."
-- Cited applications: constitutional system prompts for chatbots, contract
-  verification against terms of service, and a simulated US Senate that
-  amended Medicare legislation to reach 52 votes.
-- Relevance: this is an adversarial multi-agent pattern for finding gaps
-  between a stated rule and its consequences — structurally close to
-  Karant's own EXP format (a testable claim with controls) and to the
-  cadence watchers / CI behavior evals, which already play a similar
-  "try to break the stated rule" role against Karant's own gates.
+### hOWU0KPUp1k — Loophole (Brendan Rappazzo, Morgan Stanley, personal project)
+Origin: a personal dilemma over DNA-forensics consent, reframed as
+synthetic case-law generation from a stated moral code. Four roles:
+**drafter** codifies morals into legal code; **loophole-hunter** finds
+immoral-but-legal cases; **overreach-finder** finds moral-but-illegal
+cases; **judge** auto-patches imperfect translations or escalates genuine
+contradictions to the human. Quoted worked example: **"An insurance
+company does not train its risk model on your DNA. It trains on artifacts
+derived from your DNA"** — a loophole auto-patched without escalation.
+Three extensions: (a) same loop on **chatbot/agent system prompts**
+("analogous to a GAN"); (b) **decentralized contract review** — run your
+own legal code against a company's ToS with no central enforcer; (c) a
+**simulated US Senate** — each senator's legal code built from voting
+history, a Medicare bill hill-climbed from ~50/50 to **52 votes**, then
+repeated against Nvidia's synthetic "USA personas" dataset to score the
+bill against constituents directly.
 
-### gxVZ_1tuuq4 — Harness Engineering: Building the Production Cage for Powerful Domain Agents (Mike Chambers, AWS)
-**Depth: description-only.** 14,911 views. Chambers: "Senior AI Specialist
-Developer Advocate," AWS.
-- Definition given (UNVERIFIED, but stated plainly as the talk's framing):
-  "Take an agent, remove the model, and everything left over is the
-  harness."
-- Two-category split: agents people interact with (need memory, skills,
-  tools, MCP servers) vs. agents an organization builds and runs (need loop
-  management, scaling, payments, identity, runtime, context management,
-  observability).
-- Coined term (UNVERIFIED): "slop ops" — agents spinning up cloud resources
-  directly instead of going through owned infrastructure-as-code.
-- Demo arc per chapters: bare SDK agent with a calculator tool → session
-  manager + conversation history → deployed architecture with memory as
-  separate managed infrastructure.
-- Relevance: "harness = agent minus model" is close to how CLAUDE.md
-  describes the agent cage (RLS as the boundary, not the UI) — Karant
-  already treats infrastructure-as-code and Postgres policy as the
-  non-negotiable layer beneath any agent. "Slop ops" names exactly the
-  failure mode `src/lib/agent/session.ts` and the service-role-key ban
-  exist to prevent.
+### gxVZ_1tuuq4 — Harness Engineering (Mike Chambers, AWS)
+Quoted: **"Take an agent, remove the model, and everything left over is the
+harness."** Split: agents **we use** (memory/skills/tools/MCP) vs. agents
+**we build** (loop management, scaling, payments, identity, runtime,
+context — and his mid-talk correction, **observability and evals should be
+first, not last**). "Slop ops," coined: agents spinning up cloud resources
+directly instead of infra-as-code — the agent-era successor to "click
+ops." Live demo: bare SDK agent ("is this a harness? Sort of") → agent +
+session manager + a `remember` tool → deployed via **Bedrock AgentCore**,
+which scaffolds long-/short-term memory as separately scaled managed infra
+with multi-tenant isolation out of the box. Closing beat: AgentCore's
+"harness" config can reduce to literal JSON `{model, system_prompt}` —
+**"maybe 80% of agentic use cases is kind of solved already"** — the same
+minimalism Schmid and Qu landed on, from AWS's managed-infra angle.
 
 ### PXj0p_mW9nI — Tokens Should Have Jobs (Katelyn Lesse & Angela Jiang, Anthropic)
-**Depth: description-only.** 4,306 views. Lesse: Platform Engineering Lead,
-Anthropic; Jiang: Platform Product Lead, Anthropic.
-- Core claim (UNVERIFIED): tokens are not fungible — "same tokens, different
-  jobs, better answer."
-- Cited benchmark: an executor-only agent scored 76 on a financial-analysis
-  task; reassigning some of the same token budget to a consulting "advisor"
-  role raised the score to 89 (holding total budget constant, per chapter
-  "Holding the budget constant").
-- Three named token-job strategies: **advising** (agent consults another
-  mid-task), **grading** (a rubric-based grader scores attempts, sends the
-  executor back to iterate), **dreaming** (agent reads its own past
-  transcripts and writes findings to memory for future runs).
-- Quoted line (UNVERIFIED): "A profit and loss statement that is 80 percent
-  accurate is not 80 percent useful, it is useless, because you cannot make
-  up a cost number."
-- Relevance: "dreaming" (transcript → memory write for future runs) is
-  structurally close to what an EXP file plus the shared Postgres record is
-  for — turning a run's transcript into a durable, queryable fact rather
-  than discarding it. "Grading" as a distinct token-job maps onto the
-  cadence watchers / CI behavior evals acting as a rubric-scorer separate
-  from the executing agent.
+Quoted: **"tokens are not fungible."** A mix of token jobs is a
+**strategy**: **advising** (mid-task consult), **grading** (rubric scorer
+sends executor back to iterate), **dreaming** (reads own past transcripts,
+writes learnings to memory). Financial-analysis benchmark, **budget held
+constant** at ~600k tokens for every strategy: execute → 76%, advise →
+~89%, grade in the same 80s–90s band. Quoted: **"there is an alpha"** even
+at equal spend. Stricter lens, 100%-accuracy-only pass (quoted: "a P&L
+that is 80 percent accurate is... useless — you cannot make up a cost
+number"): execute passes ~40–42% of runs, expected **true cost** to land
+one perfect answer ≈ 3 runs × 600k ≈ **1.8 million tokens**. Advise/grade
+land cheaper against that true-cost measure; dream is framed as the
+reliability play.
 
 ---
 
 ## 2. Classification — lesson clusters
 
-**A. Harness/cage discipline** — *the harness is defined by what remains
-when you subtract the model, and a system is only as safe as the boundary
-around the agent, not the prompt inside it.*
-Talks: gxVZ_1tuuq4 (Chambers), fjF8EKnxKCU (Schmid), 4lXks428C9o (Sanders).
+- **A. Harness/cage discipline** — the harness is what's left after removing
+  the model; safety lives in deterministic enforcement, not the prompt.
+  gxVZ_1tuuq4 (Chambers), 4lXks428C9o (Sanders), fjF8EKnxKCU (Schmid, partial).
+- **B. Substrate/memory** — one durable record beats several specialized
+  stores. jA_x7F8caHI (Malcolm) **only** — van Dongen moved out, see §4.
+- **C. Token economy** — advising/grading/dreaming can beat pure execution
+  even at equal spend. PXj0p_mW9nI (Lesse & Jiang).
+- **D. Ingest/chunking** — chunk size is a query property, decided before
+  the query exists. r9OwPx_HoV0 (Belfer).
+- **E. Agent-authoring without code** — the fast-moving part should be a
+  file, not a redeployed code path. fjF8EKnxKCU (Schmid), 9dYcwOkpCE8 (Qu) —
+  independently corroborate each other.
+- **F. Adversarial testing** — a second/third agent finding where a stated
+  rule and its consequence diverge. hOWU0KPUp1k (Rappazzo).
+- **G. Durable execution / long-running state** *(new in v2)* — resume from
+  a journal, survive redeploys while waiting on a human, cancel or signal
+  mid-flight without losing state. cI7zfqusmFU (van Dongen).
 
-**B. Substrate/memory** — *one durable, queryable record beats several
-specialized stores, because reconciling stores costs more than the
-specialization saves.*
-Talks: jA_x7F8caHI (Malcolm), cI7zfqusmFU (van Dongen).
-
-**C. Token economy** — *not all tokens do the same job; spending some of the
-budget on advising, grading, or reflecting on past transcripts can beat
-spending all of it on execution.*
-Talks: PXj0p_mW9nI (Lesse & Jiang).
-
-**D. Ingest/chunking** — *a fixed chunk size is a property of the corpus
-chosen before the query exists, and no single size is correct for every
-query.*
-Talks: r9OwPx_HoV0 (Belfer).
-
-**E. Agent-authoring without code** — *the fastest-moving part of an agent
-system should be a file (YAML, Markdown, AGENTS.md) a person edits, not a
-code path a person redeploys.*
-Talks: fjF8EKnxKCU (Schmid), 9dYcwOkpCE8 (Qu).
-
-**F. Adversarial testing** — *a second agent whose job is to find the gap
-between a stated rule and its consequences surfaces failures a single
-compliant agent never will.*
-Talks: hOWU0KPUp1k (Rappazzo).
-
-(fjF8EKnxKCU sits in both A and E — it is a harness talk whose concrete
-demonstration is "the harness collapsed to a file.")
+(fjF8EKnxKCU sits in both A and E, as in v1.)
 
 ---
 
 ## 3. Per-cluster: leverage / learn / rent / EXP-candidate
 
-### A. Harness/cage discipline
-- **LEVERAGE NOW:** `src/lib/agent/session.ts` (the only way the agent
-  reaches Postgres) and the RLS-first non-negotiable already implement
-  Chambers' "harness = agent minus model" — the boundary is in the database,
-  not the prompt. `mcp/index.mjs`'s read-only tool surface is the same
-  answer to Sanders' "prompts are not security" framing, already built
-  before this talk was watched.
-- **LEARN:** Chambers' explicit split between "agents people use" (memory,
-  skills, tools) and "agents an org runs" (loop management, scaling,
-  payments, identity, observability) is a checklist Karant's `factory-v2`
-  and `runners` design (`RUNNER.md`) haven't stated this cleanly — worth
-  auditing `docs/spec/RUNNER.md` against it.
-- **RENT:** none named in fetched material that fits a capability trial —
-  PostHog's "Wizard" is a competitor/adjacent product, not a rentable
-  service for us.
-- **EXP-CANDIDATE:** "An MCP allow-list stops a prompt-injected agent from
-  reaching a destructive tool more reliably than a system-prompt rule does."
-  Phrased to lose: run the same injected-PR scenario against (a) a
-  prompt-only guard and (b) `mcp/index.mjs`'s current read-only tool
-  allowlist, and see whether (a) is actually bypassed while (b) holds —
-  this could fail if the allowlist is also bypassable via a legitimate tool
-  misused.
+**A. Harness/cage.** LEVERAGE: `mcp/index.mjs`'s deny-by-default tool surface
+already matches Sanders' Layer 1 allowlist; Chambers' "harness = agent minus
+model" is CLAUDE.md's RLS-boundary claim. LEARN: Sanders' detection-separate-
+from-enforcement, "LLM only advises, fails closed" — unnamed in Karant
+today; Chambers' use/build split worth running against `RUNNER.md` (not yet
+built). RENT: none fits — Wizard/Warlock are open source; AgentCore is real
+but names no gap the agent cage doesn't close in Postgres already. EXP: a
+prompt-injection-styled payload in a Karant record/docs file is caught by a
+deterministic content scan before it reaches an agent's context, and NOT
+caught by a system-prompt-only "ignore injected text" instruction. Loses if
+the payload looks benign enough that neither catches it.
 
-### B. Substrate/memory
-- **LEVERAGE NOW:** Karant already has the "one record, not five stores"
-  answer Malcolm is arguing toward — `runs`, `asks`, `usage_ledger` in one
-  RLS-governed Postgres schema (0001, 0010). The append-only shared record
-  this repo already treats as substrate is the thing her talk is a case
-  for, not a gap to fill.
-- **LEARN:** her five-way memory taxonomy (short-term / long-term / episodic
-  / procedural / semantic) is a useful audit grid — worth mapping each of
-  Karant's tables against it explicitly once, to check nothing is silently
-  missing a type (e.g., is there a genuine "semantic" memory distinct from
-  the corpus embeddings?).
-- **RENT:** none named.
-- **EXP-CANDIDATE:** "Reconciling Karant's shared Postgres record costs
-  fewer tokens per run than a hypothetical multi-store split would" — hard
-  to test directly without building the alternative; more realistically,
-  phrase as: "A run that queries `runs`+`asks`+`usage_ledger` via one Ctx
-  door resolves an attention check in fewer round trips than a version that
-  queried three separate services would need" — a claim about round-trip
-  count, measurable from `src/lib/workflow/attention.ts` call sites.
+**B. Substrate/memory.** LEVERAGE: Karant's one RLS-governed Postgres schema
+(`runs`, `asks`, `usage_ledger`) is the answer Malcolm argues toward. LEARN:
+her five-type taxonomy is a real audit grid — map Karant's tables against it
+once. RENT, considered and rejected: Oracle Agent Memory SDK is real, but
+adopting it means a **second** store beside Supabase Postgres — the exact
+failure Malcolm argues against, and CLAUDE.md already bans it. EXP
+(unchanged from v1): a run querying `runs`+`asks`+`usage_ledger` via one Ctx
+door resolves an attention check in fewer round trips than three separate
+services would need — measurable from `attention.ts` call sites.
 
-### C. Token economy
-- **LEVERAGE NOW:** nothing yet built that assigns tokens distinct "jobs" —
-  this is a genuine gap. Cadence watchers and CI behavior evals are closest
-  to Lesse/Jiang's "grading" role (a separate scorer, not the executor).
-- **LEARN:** the "advising / grading / dreaming" vocabulary is worth
-  adopting to name what Karant's evals already partly do (grading) and what
-  it does not yet do (advising mid-run, dreaming from past transcripts into
-  memory).
-- **RENT:** none named — this was a methodology talk, not a product pitch.
-- **EXP-CANDIDATE:** "Giving a fixed token budget a 'grading' pass (rubric
-  scorer + one iteration) produces a measurably better output than spending
-  the same budget entirely on a single executor pass, on a Karant answer-
-  generation task." Phrased to lose: could show no improvement, or worse,
-  if the grading pass itself burns budget the executor needed.
+**C. Token economy.** LEVERAGE: cadence watchers / CI behavior evals are the
+closest thing to a **grading** job; nothing plays advising or dreaming yet.
+LEARN: at *equal spend*, advise/grade beat execute by double digits —
+relevant to `answer.ts`'s validate stage, where 80%-right is not 80%-useful.
+RENT: none — Anthropic's own managed-agents platform; Karant already builds
+on Claude directly. EXP: holding budget constant, one grading pass on a
+Karant answer task produces measurably fewer dropped/incorrect citations
+than a single executor pass. Loses if grading burns budget the executor
+needed — the same failure the 76-vs-89 result shows isn't guaranteed to avoid.
 
-### D. Ingest/chunking
-- **LEVERAGE NOW:** `src/lib/ingest/` and `supabase/migrations/0002_search.sql`
-  (`check_coverage`, `search_chunks`, `find_precedent`) currently chunk Thai
-  text on characters at one size (CLAUDE.md's Thai-rules section). This is
-  the exact single-fixed-size setup Belfer's talk argues against.
-- **LEARN:** "chunk size is a property of the query, not the corpus" is a
-  genuine principle worth internalizing before the next ingest change,
-  independent of whether we adopt his specific multi-index solution.
-- **RENT:** none named — his fix (multi-size index + reciprocal rank fusion)
-  is a technique, not a service.
-- **EXP-CANDIDATE:** "Indexing a sample of the Thai corpus at two chunk
-  sizes and merging with reciprocal rank fusion improves recall on a fixed
-  eval set of clause-lookup queries versus the current single-size chunking
-  — measured against `gate-checks`' live corpus, at some memory-overhead
-  cost." Phrased to lose: recall may not move, given Thai-specific
-  segmentation already dominates chunk quality more than size does.
+**D. Ingest/chunking.** LEVERAGE: `src/lib/ingest/` and `0002_search.sql`
+chunk Thai text on characters at one size — the exact setup Belfer's
+20–40% gap was measured against. LEARN: chunk size as a query property, not
+a corpus property. RENT: none — RRF multiscale indexing is a technique, not
+a service. EXP (unchanged from v1): index a Thai-corpus sample at two chunk
+sizes, merge via RRF, measure recall against a fixed clause-lookup eval set.
+Loses if Thai segmentation already dominates chunk quality more than size does.
 
-### E. Agent-authoring without code
-- **LEVERAGE NOW:** `0057_wants_claude_md` (per-run CLAUDE.md choice) and
-  `src/lib/factory/v2-bundle.ts` (V2's Execute prompt — "the stack is the
-  request") are already instances of "the file is the interface, not the
-  code." Worth naming this explicitly as the same pattern Schmid and Qu
-  describe, rather than treating it as Karant-specific.
-- **LEARN:** Schmid's stated test — "if your harness gets more complex as
-  models improve, you're overengineering it" — is a usable tripwire for
-  reviewing `src/lib/factory/engine.ts` and `v2-requirements.ts` over time.
-- **RENT:** Vercel's "Eve" (Next.js-style file conventions for agents) is
-  named as a Vercel-internal framework in the description, not stated to be
-  public/rentable — cannot recommend a capability trial on unverified
-  availability.
-- **EXP-CANDIDATE:** "A run configured via `wants_claude_md` alone (no code
-  change) produces output as compliant with a brief as a run requiring a
-  prompt/code change to the same effect" — testable by comparing two runs
-  on the same request, one steered purely through CLAUDE.md content, one
-  through a code-level prompt tweak.
+**E. Agent-authoring without code.** LEVERAGE: `0057_wants_claude_md` and
+`v2-bundle.ts` are Schmid's and Qu's bet, now backed by Qu's doubled-eval
+number and Schmid's Cursor/Manus/LangChain/Vercel list. LEARN: Schmid's
+tripwire — harness complexity growing with model quality means
+overengineering — a standing check for `engine.ts`/`v2-requirements.ts`.
+RENT, corrected from v1: Vercel's Eve is public and self-hostable
+(`eve.dev`), not internal-only as v1 reported; still a framework to adopt or
+fork, not a metered service. EXP (unchanged from v1): a run steered purely
+through `wants_claude_md` vs. one requiring a code/prompt change, same
+brief, compared for compliance.
 
-### F. Adversarial testing
-- **LEVERAGE NOW:** Karant's EXP format (a testable claim with controls,
-  phrased so it can lose) and the cadence watchers / CI behavior evals
-  already play the "find where the stated rule and its consequence diverge"
-  role Rappazzo's loophole-hunter agent plays, just without a dedicated
-  adversarial agent role.
-- **LEARN:** the three-role split (rule-drafter / loophole-hunter /
-  overreach-finder / judge-escalator) is a reusable pattern for stress-
-  testing any Karant policy stated in prose (e.g., the cost-gate policy in
-  `gate.ts`, or the "one door" rule) — worth trying on one policy as a
-  pilot before generalizing.
-- **RENT:** none named — described as Rappazzo's independent open-source
-  project; name/repo not given in the fetched description, so nothing
-  concrete to trial yet.
-- **EXP-CANDIDATE:** "Running a loophole-hunter-style adversarial pass
-  against the coverage-gate policy (`GATE_POLICY` in `gate.ts`) surfaces at
-  least one legal-but-unintended query pattern that the existing
-  `gate-checks` suite does not catch." Phrased to lose: the existing 55+
-  static checks may already cover the space the adversarial pass would
-  find, in which case the EXP fails to add anything.
+**F. Adversarial testing.** LEVERAGE: Karant's EXP format and cadence
+watchers already play a loophole-hunter role against Karant's own gates.
+LEARN: the sharper pattern is **drafter → two distinct attackers (permissive
+and restrictive) → judge** — Karant's EXP format has an implicit judge but
+no separate "overreach" attacker; worth a two-attacker pilot on one policy.
+RENT: none — Rappazzo's project is personal and open source. EXP: run both
+a loophole-hunter and an overreach-finder against `GATE_POLICY` in
+`gate.ts`. Loses if the existing 55+ static `gate-checks` already cover
+both directions.
+
+**G. Durable execution** *(new cluster)*. LEVERAGE: Karant already gets van
+Dongen's headline result — wait a month at zero execution cost — for free,
+since state lives in Postgres (`asks`, 0056) not a kept-alive process;
+`attentionOf` is functionally "resume from a journal," without Restate's
+infrastructure. LEARN, the genuinely new gap: Restate's virtual object
+guarantees one execution per session (a second message queues, not races);
+its mid-run signal and stack-rewinding cancellation have no Karant
+equivalent — a second message to a running V2 station today has no defined
+behavior beyond "answer the ask." RENT: Restate is named, open source, with
+a real BYOC/managed offering — the only cluster where a talk names an
+actually rentable service Karant lacks; adopting it means a second
+execution substrate beside Postgres, the same objection as cluster B's
+Oracle SDK — LEARN-the-pattern, not adopt-the-product, unless a concrete
+need for live mid-run cancellation appears. EXP: send a running V2 station a
+second, contradictory instruction outside the `asks` path and record what
+happens. Loses if `asks` already forces every mid-run input through one
+safe path, making the gap theoretical rather than real.
 
 ---
 
 ## 4. Ranked shortlist — top 5 follow-ups by value-per-effort
 
-1. **Name the "chunk size is a query property" principle in an EXP file
-   against the live Thai corpus (cluster D).** Cheapest to scope — Karant
-   already has `gate-checks`' live target database and a fixed eval set to
-   reuse; a two-size pilot index is a small ingest-side experiment, not a
-   rebuild, and it directly tests a claim that could genuinely move
-   citation recall.
+Re-ranked honestly: two new, more concrete opportunities (Sanders' exact
+mechanism; van Dongen's mid-run-signal gap) outrank two of v1's original five.
 
-2. **Try the loophole-hunter pattern on one existing policy (cluster F).**
-   Reuses Karant's own EXP format and existing gate/policy code
-   (`gate.ts`), needs no new infrastructure, and either finds a real gap in
-   `gate-checks` or gives confidence the static checks already cover the
-   adversarial space — useful either way.
+1. **Deterministic content-scan EXP (cluster A, new #1).** v1 could only
+   gesture at Sanders' talk from chapter titles; the transcript hands over
+   an exact, cheap mechanism to test against `mcp/index.mjs`.
+2. **Chunk-size EXP (cluster D).** Unchanged from v1's #1 — cheapest to
+   scope, reuses `gate-checks`' live database, now backed by AI21's 20–40% number.
+3. **Reproduce the mid-run-signal gap on a live V2 run (cluster G, new).**
+   One deliberate test run, not a build — confirms `asks` already closes the
+   gap, or surfaces a real one before it bites in production.
+4. **Two-attacker loophole/overreach pilot (cluster F).** Reuses the EXP
+   format and `gate.ts`; sharper than v1's single-attacker framing now that
+   two distinct failure directions are meant to be found by separate agents.
+5. **Fixed-budget grading pass (cluster C).** Same shape as v1's #4, now
+   backed by Anthropic's 76%-vs-89%-at-equal-budget number, not a
+   described-only claim.
 
-3. **Map Karant's `runs`/`asks`/`usage_ledger` against Malcolm's five-type
-   memory taxonomy (cluster B).** Pure documentation/audit work, near-zero
-   build cost, and either confirms the substrate is complete or surfaces a
-   genuinely missing memory type before it becomes a production gap.
+**Demoted from v1's top 5:** mapping Karant's tables against Malcolm's
+five-memory-type taxonomy, and auditing `RUNNER.md` against Chambers'
+two-agent-category split — still worth doing, still cheap reading passes,
+but two concrete falsifiable gaps now outrank two open-ended audits.
 
-4. **Pilot a "grading" pass on one answer-generation task (cluster C).**
-   Moderate effort — needs a rubric and a second scorer call — but tests a
-   concrete, falsifiable claim about token allocation that could inform
-   `src/lib/answer/answer.ts`'s validate stage if it wins, and costs little
-   if it loses.
-
-5. **Audit `RUNNER.md` against Chambers' two-agent-category split (cluster
-   A).** Lowest execution cost (a reading/writing pass, no code), and
-   RUNNER.md is explicitly marked "DESIGN, NOT BUILT" — the cheapest moment
-   to catch a missing category is before anything is built against it.
+**Where v2 changed a v1 verdict:** (1) **Cluster B/G split** — v1 grouped
+Malcolm and van Dongen under one "Substrate/memory" cluster from
+descriptions alone; the transcripts argue different things (one store beats
+several vs. make a function resumable via a journal), and conflating them
+would have buried the mid-run-signal gap. (2) **Eve's availability** — v1
+said "not stated to be public"; the transcript confirms `eve.dev` is public
+and self-hostable. (3) **Ranking reshuffle** — Sanders' EXP moved from a
+speculative guess to top-ranked, van Dongen's gap entered at #3, and the
+memory-taxonomy/RUNNER.md audits dropped out of the top 5 — not because they
+became wrong, but because two sharper candidates now outrank them.
 
 ---
 
