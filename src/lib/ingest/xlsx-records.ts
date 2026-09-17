@@ -322,7 +322,6 @@ export function findHeaderBand(sheet: Sheet): { top: number; bottom: number } {
  */
 function buildHeaderPaths(sheet: Sheet, band: { top: number; bottom: number }): Map<number, string[]> {
   const paths = new Map<number, string[]>();
-  const columnRow = rowValues(sheet, band.bottom);
 
   /*
     Columns come from the BOTTOM row of the band — the one that labels columns

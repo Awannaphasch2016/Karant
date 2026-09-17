@@ -39,6 +39,17 @@ export default async function LoginPage({
           <Link href="/signup" style={{ color: "var(--verify)" }}>
             {t("auth.signIn.createOne")}
           </Link>
+          <br />
+          {/* THE WAY IN FOR SOMEBODY WHO HAS NOTHING.
+
+              `/tutorial` (#116) is the zero-credential onboarding page, and it
+              is public for exactly this reader. It linked OUT to sign-up and
+              sign-in and nothing anywhere linked back, so it only ever opened
+              for a person somebody had already sent the URL to — which is the
+              one person who did not need it. */}
+          <Link href="/tutorial" style={{ color: "var(--verify)" }}>
+            {t("tutorial.linkFromAuth")}
+          </Link>
         </>
       }
     />

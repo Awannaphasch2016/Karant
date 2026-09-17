@@ -65,18 +65,22 @@ const MAX_LOG_CHARS = 120_000;
  * steps were attempted instead of leaving a reader to infer it from which ones
  * appear. §7's rule — "a result that does not say cannot be read".
  */
-export const JOB_SHAPE = ["install", "lint", "build"] as const;
+/*
+  MOVED to `build-outcome.ts` and RE-EXPORTED here, 2026-09-13.
 
-export type BuildOutcome = {
-  /** `ok` · `failed` · `skipped` — never a bare boolean, because there are three. */
-  state: "ok" | "failed" | "skipped";
-  /** Which phase decided it: install, lint, build, or none. */
-  phase: "install" | "lint" | "build" | "none";
-  exitCode: number | null;
-  log: string;
-  /** Why nothing ran, when `state` is `skipped`. Always set in that case. */
-  reason: string | null;
-};
+  This file opens with `import "server-only"`, which is right — it spawns
+  processes. But it meant the CONTRACT could not be read outside Next, so no
+  check script could assert it and a second venue could not share it without
+  dragging the process-spawning along. The same reasoning `CLAUDE.md` records
+  for `TTL_DAYS` and praises `key.ts` for.
+
+  Re-exported rather than relocated, so every existing import of
+  `{ JOB_SHAPE, type BuildOutcome } from "./local-build"` keeps working —
+  `v2-run.ts` among them — and nothing had to be chased across the codebase.
+*/
+export { JOB_SHAPE, type BuildOutcome } from "./build-outcome.ts";
+/* Re-exporting does not bind the name locally, and this file USES both. */
+import { JOB_SHAPE, type BuildOutcome } from "./build-outcome.ts";
 
 /**
  * Whether this process may build at all, and why not when it may not.

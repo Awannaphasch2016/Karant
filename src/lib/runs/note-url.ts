@@ -1,7 +1,8 @@
 import "server-only";
 import type { Ctx } from "@/lib/api/ctx";
 import { downloadUrl } from "@/lib/factory/engine";
-import { STATION_NOTE_PREFIX } from "@/lib/factory/v2-model";
+import { ARCHIVE_MEDIA_TYPE } from "@/lib/factory/formats";
+import { stationNotePrefix } from "@/lib/factory/v2-model";
 
 /**
  * A FRESH LINK TO ONE STATION'S NOTE — the ONE DOOR module (ADR-0006).
@@ -54,15 +55,22 @@ export async function stationNoteUrl(
   }
 
   /*
-    The note's filename is `<prefix><station>-…`. Matched with `like` rather
-    than reconstructed, because the suffix carries the station's id and a
+    The note's filename is `<prefix><id>.md`. Matched with `like` rather than
+    reconstructed in full, because the suffix carries the station's id and a
     reconstruction would have to know the naming rule in a second place.
+
+    THE PREFIX COMES FROM `stationNotePrefix`, and did not until 2026-09-14.
+    This built it inline as `station-${station}-`, unpadded — which matches
+    NOTHING for stations 1 to 9 and matches correctly for 10 and 11. Eight of
+    eleven stations answered "no note is stored" about a note that existed, and
+    the two that worked were enough to make the code look right. It broke the
+    download and, less visibly, the 403 re-sign that recovers an aged link.
   */
   const { data, error } = await ctx.supabase
     .from("workflow_artifacts")
     .select("filename, r2_key")
     .eq("run_id", runId)
-    .like("filename", `${STATION_NOTE_PREFIX}${station}-%`)
+    .like("filename", `${stationNotePrefix(station)}%`)
     .limit(1);
 
   if (error) return { ok: false, message: error.message };
@@ -79,6 +87,52 @@ export async function stationNoteUrl(
   return {
     ok: true,
     url: downloadUrl(row.r2_key as string, row.filename as string, "text/plain"),
+    filename: row.filename as string,
+  };
+}
+
+/**
+ * THE SAME FIX FOR THE FILES A RUN HANDS OVER — 2026-09-16.
+ *
+ * The conversation page minted a presigned GET for every artifact while it
+ * rendered and put them in the markup. A finished run performs no further
+ * action, so nothing ever re-rendered the page: fifteen minutes after arriving,
+ * every Download button on it led to an expired signature. It is the defect
+ * `stationNoteUrl` above was written for, in the one place that had not been
+ * moved to click time.
+ *
+ * The caller names an ARTIFACT ID, never a key, for the reason the header
+ * gives: signing happens with Karant's credentials rather than the reader's, so
+ * a key taken from the caller would be an oracle over the whole bucket. The row
+ * is read through the caller's own client, and the run id must match the row —
+ * RLS decides what exists, and a mismatch is treated as not existing.
+ */
+export async function artifactUrl(
+  ctx: Ctx,
+  runId: string,
+  artifactId: string,
+): Promise<NoteUrlResult> {
+  const { data, error } = await ctx.supabase
+    .from("workflow_artifacts")
+    .select("filename, r2_key, stage")
+    .eq("id", artifactId)
+    .eq("run_id", runId)
+    .limit(1);
+
+  if (error) return { ok: false, message: error.message };
+
+  const row = data?.[0];
+  if (!row) return { ok: false, message: ctx.t("thread.result.missing") };
+
+  /* Stage 7 is the handed-over archive and is served as a zip; everything else
+     a run produces is text. Page and module agree because only this decides. */
+  return {
+    ok: true,
+    url: downloadUrl(
+      row.r2_key as string,
+      row.filename as string,
+      row.stage === 7 ? ARCHIVE_MEDIA_TYPE : "text/plain; charset=utf-8",
+    ),
     filename: row.filename as string,
   };
 }

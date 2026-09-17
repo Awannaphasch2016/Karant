@@ -85,9 +85,9 @@ export default async function UsagePage() {
   const truncated = (count ?? 0) > ledger.length;
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-8">
+    <main className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <h1 className="text-xl sm:text-2xl font-bold">{t("usage.title")}</h1>
-      <p className="text-sm k-muted mt-1">
+      <p className="text-sm k-muted mt-1 max-w-2xl">
         {t("usage.ledeLead")} <span className="k-mono">usage_ledger</span>
       </p>
 
@@ -128,68 +128,74 @@ export default async function UsagePage() {
           )}
 
           <h2 className="font-semibold mt-8 mb-2">{t("usage.byStep")}</h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left k-muted">
-                <th className="py-1">{t("usage.colStep")}</th>
-                <th className="py-1 text-right">{t("usage.colCalls")}</th>
-                <th className="py-1 text-right">{t("usage.colSpend")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...byKind.entries()].sort((a, b) => b[1].usd - a[1].usd).map(([kind, v]) => (
-                <tr key={kind} style={{ borderTop: "1px solid var(--line)" }}>
-                  <td className="py-1.5">{KIND_KEYS.has(kind) ? t(`usage.kind.${kind}`) : kind}</td>
-                  <td className="py-1.5 text-right k-tabular">{v.n.toLocaleString("en-GB")}</td>
-                  <td className="py-1.5 text-right k-tabular">{usd(v.usd)}</td>
+          <div className="k-scroll-x">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left k-muted">
+                  <th className="py-1">{t("usage.colStep")}</th>
+                  <th className="py-1 text-right">{t("usage.colCalls")}</th>
+                  <th className="py-1 text-right">{t("usage.colSpend")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {[...byKind.entries()].sort((a, b) => b[1].usd - a[1].usd).map(([kind, v]) => (
+                  <tr key={kind} style={{ borderTop: "1px solid var(--line)" }}>
+                    <td className="py-1.5">{KIND_KEYS.has(kind) ? t(`usage.kind.${kind}`) : kind}</td>
+                    <td className="py-1.5 text-right k-tabular">{v.n.toLocaleString("en-GB")}</td>
+                    <td className="py-1.5 text-right k-tabular">{usd(v.usd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           <h2 className="font-semibold mt-8 mb-2">{t("usage.byProject")}</h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left k-muted">
-                <th className="py-1">{t("usage.colProject")}</th>
-                <th className="py-1 text-right">{t("usage.colCalls")}</th>
-                <th className="py-1 text-right">{t("usage.colSpend")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...byProject.entries()].sort((a, b) => b[1].usd - a[1].usd).map(([pid, v]) => (
-                <tr key={pid} style={{ borderTop: "1px solid var(--line)" }}>
-                  <td className="py-1.5" lang="th">
-                    {projectName.get(pid) ?? (
-                      <span className="k-muted">{t("usage.unattributed")}</span>
-                    )}
-                  </td>
-                  <td className="py-1.5 text-right k-tabular">{v.n.toLocaleString("en-GB")}</td>
-                  <td className="py-1.5 text-right k-tabular">{usd(v.usd)}</td>
+          <div className="k-scroll-x">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left k-muted">
+                  <th className="py-1">{t("usage.colProject")}</th>
+                  <th className="py-1 text-right">{t("usage.colCalls")}</th>
+                  <th className="py-1 text-right">{t("usage.colSpend")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {[...byProject.entries()].sort((a, b) => b[1].usd - a[1].usd).map(([pid, v]) => (
+                  <tr key={pid} style={{ borderTop: "1px solid var(--line)" }}>
+                    <td className="py-1.5" lang="th">
+                      {projectName.get(pid) ?? (
+                        <span className="k-muted">{t("usage.unattributed")}</span>
+                      )}
+                    </td>
+                    <td className="py-1.5 text-right k-tabular">{v.n.toLocaleString("en-GB")}</td>
+                    <td className="py-1.5 text-right k-tabular">{usd(v.usd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           <h2 className="font-semibold mt-8 mb-2">{t("usage.byModel")}</h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left k-muted">
-                <th className="py-1">{t("usage.colModel")}</th>
-                <th className="py-1 text-right">{t("usage.colCalls")}</th>
-                <th className="py-1 text-right">{t("usage.colSpend")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...byModel.entries()].sort((a, b) => b[1].usd - a[1].usd).map(([m, v]) => (
-                <tr key={m} style={{ borderTop: "1px solid var(--line)" }}>
-                  <td className="py-1.5 k-mono text-xs">{m}</td>
-                  <td className="py-1.5 text-right k-tabular">{v.n.toLocaleString("en-GB")}</td>
-                  <td className="py-1.5 text-right k-tabular">{usd(v.usd)}</td>
+          <div className="k-scroll-x">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left k-muted">
+                  <th className="py-1">{t("usage.colModel")}</th>
+                  <th className="py-1 text-right">{t("usage.colCalls")}</th>
+                  <th className="py-1 text-right">{t("usage.colSpend")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {[...byModel.entries()].sort((a, b) => b[1].usd - a[1].usd).map(([m, v]) => (
+                  <tr key={m} style={{ borderTop: "1px solid var(--line)" }}>
+                    <td className="py-1.5 k-mono text-xs">{m}</td>
+                    <td className="py-1.5 text-right k-tabular">{v.n.toLocaleString("en-GB")}</td>
+                    <td className="py-1.5 text-right k-tabular">{usd(v.usd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </main>

@@ -1153,6 +1153,66 @@ captured-open loops of 2026-08-29.
 _Avoid_: state of mind (the rejected name), prompting (per-request, not
 standing), context (fatally overloaded here)
 
+**Binding constraint**:
+The one bound that is actually limiting progress right now. **An improvement
+anywhere else is an illusion** — it buys nothing, and it reads as progress,
+which is why it is worth naming rather than assuming.
+_Provenance_: borrowed (Goldratt, theory of constraints: identify the
+constraint, exploit it, subordinate everything to it, elevate it, repeat).
+_Where we depart_: Goldratt's constraint is a station in a physical line with a
+measurable throughput. Ours is usually a **capability bound** (**Working set**,
+**Reach**, clearance, spend) and often has no unit — so identification is a
+judgement, argued and recorded, rather than a measurement. The rule survives the
+weakening: even a judged constraint makes every other improvement suspect.
+_Realization_: named 2026-09-13 — **one body does everything and nothing
+verifies it independently.** Every failure of that session routes through it:
+eleven precondition errors, all caught by the sponsor and none by the agent.
+And it explains three verdicts that were correct without being able to say why:
+the memory, graph and data-platform recons all ended in *rent nothing yet*
+because each would have elevated a NON-binding constraint — recall, traversal
+cost, write volume — none of which was limiting anything.
+_Note_: it moves. The rule is to re-identify it, not to remember it; a
+constraint held in memory is the same failure as a lane held in the head.
+_Avoid_: bottleneck (implies throughput and a queue), priority (a ranking, not
+a limit), blocker (names a stopped item, not the system's limit)
+
+**Economies of scope**:
+Two capabilities that looked like separate builds turn out to share a
+primitive, so building the shared thing first makes the second a CONFIGURATION
+rather than a build. The tell is the one worth naming: **two work-items are the
+same build if they demand the SAME primitive** — not a similar one, the same
+one.
+_Provenance_: borrowed (economics — producing two goods jointly costs less than
+producing them separately, because they share inputs. Distinct from economies
+of SCALE, which is more of one thing; the everyday word "reuse" keeps missing
+that distinction, which is why the borrow earns its place).
+_Where we depart_: the economics describes joint production as a FACT observed
+after the fact. **We use it as an ORDERING PRINCIPLE** — sequence the work so
+the shared input is built first — and that turns it into something falsifiable:
+**if capability N+1 needs new machinery rather than a configuration, the shared
+input was wrong.** A fact cannot be wrong; an ordering principle can, and that
+is the whole reason to hold it this way.
+_Realization_: five instances in one session, 2026-09-13 — the FEED turned out
+to be S2's body plus a registry that already existed plus the record plus one
+widened CHECK · the EXPERIMENT HARNESS and the executor are one build
+(`run-registered-act`) · TRIPWIRE, trial criterion, subscription and cadence
+detector are one evaluator with four configurations · the GRAPH is a projection
+of `record_events` and not a second store · `path` and `landed` are the stop
+sandwich and needed no new closing mode. Four of the five converge on one
+primitive, which is the **Vocabulary problem** appearing in the WORK rather
+than in the filing: one thing wearing five names.
+_Collision_: not **Confluence**, though they meet. Confluence is about branches
+that MERGE — and merging is the evidence; this entry is about the shared
+structure that MAKES them merge. Confluence detects, scope explains.
+_Note_: the inverse is the warning, and it is the expensive direction. Two
+items that share a primitive and are built separately produce two
+implementations that drift. The four-way convergence above is currently
+UNBUILT, so the drift has not happened — it is exactly what would happen if the
+feed, the tripwire evaluator and the trial runner were each built alone.
+_Avoid_: reuse (names the artifact, not the joint production, and says nothing
+about ORDER), DRY (about code duplication, not about capability structure),
+synergy
+
 **Maturity ladder**:
 Implementations of one thing arranged by rung — for a workflow: text
 (prompt-driven; flexible, unpredictable) < code (semantics pinned by
@@ -1257,6 +1317,79 @@ _Avoid_: testing, trialing
 
 ## Verification
 
+**Confluence**:
+A decision procedure is confluent when its outcome does not depend on the ORDER
+its candidates arrive in — if two evaluation paths diverge, both can be brought
+back to the same result. Unsoundness shows as **first-candidate bias**: the
+verdict tracked the order rather than the criteria.
+_Provenance_: borrowed (term rewriting — the Church–Rosser property, 1936: if a
+term can be reduced two ways, both reductions can be brought back together).
+_Tradition_ (derivation chain): Church–Rosser -> rewriting theory's confluence
+and strong normalization -> Wolfram's **causal invariance**, *"all possible
+paths yield the isomorphic causal graphs… every branch must eventually merge"*,
+which is a recent special case. The older name is canonical here because it
+carries no contested physics, and Anak found it by refusing the newer one.
+_Where we depart_: rewriting PROVES confluence over a formal system. Ours is a
+TEST, not a theorem — shuffle the candidate order and see whether the binding
+survives. A pass is evidence on that shuffle and nothing more (**Semantic
+conformance**).
+_Realization_: the trial cascade in `docs/record/capability-trials.jsonl`
+(screen -> probe -> trial -> bind) — a screen is confluent iff shuffling the
+candidate list leaves the binding unchanged. **The first recorded instance is a
+FAILURE: the memory screen of 2026-09-13 anchored on "NotebookLM alternative",
+never reached Cognee, and the second pass found Cognee the closest fit to the
+stated destination. Order changed the outcome.** Also: two bodies doing
+independent work in different orders must land the same causal structure in
+`record_events` — if they do not, the work was not independent, which is what
+`prev_seq` was reaching for without a name.
+_Note (why one traversal is structurally insufficient — added 2026-09-13)_:
+confluence is order-INDEPENDENCE within one procedure; it says nothing about
+whether that procedure reaches everything worth reaching. For that, Wolfram's
+**ruliad** — the entangled limit of all possible computations by all possible
+rules — carries the structural claim: **no single rule yields the whole space,
+and a BOUNDED OBSERVER SAMPLES IT**, so what is found depends on which sampling
+was run. Anak, 2026-09-13, against an earlier refusal of mine that called the
+ruliad zero-purchase; the refusal was wrong and the withdrawal is recorded
+here.
+**Both halves bind, and the second is the one that gets dropped.** The ruliad
+names the space AND proves it cannot be enumerated: the pair space of
+(structure x algorithm x parameters) is unbounded, precision falls as recall
+rises, and **Computational irreducibility** means each pair must be RUN to know
+what it returns. So exhaustive union is not a plan, and "select all" is the
+over-import to refuse.
+The defensible form: **completeness is unreachable, coverage is improvable.**
+Run a small diverse set of traversals, union them, and RECORD WHICH ONE
+SURFACED EACH RESULT — so the sample is improved by evidence rather than by
+intuition. Known misses are the test cases: the memory screen missed Cognee on
+its first pass and MemOS on its second, and no Boolean recombination of the
+query terms would have found either — a different traversal would.
+_Avoid_: consistency (names agreement, not order-independence), determinism (a
+confluent procedure may still contain judgment), idempotence (about repeating
+one act, not ordering many), **Boolean search** (AND/OR/NOT over ONE index is
+one blind spot with connectives; the point here is MANY mechanisms with
+DIFFERENT blind spots)
+
+**Computational irreducibility**:
+Some outcomes cannot be known more cheaply than by running the thing. No
+reading, review or projection substitutes for the run.
+_Provenance_: borrowed (Wolfram, *A New Kind of Science*: *"the behavior of a
+system cannot be determined much more efficiently than explicit simulation of
+each step in the evolution of the system"*).
+_Where we depart_: Wolfram's claim is about formal systems. Ours is the
+operating reason behind house rules that PREDATE the borrow — "Reviewed is not
+runs", "prefer evidence from a command over confidence from a reading". The
+borrow does not add the rule; it explains it, and an explanation is what lets a
+reader know when the rule may be relaxed: never, for anything whose behaviour
+is the question.
+_Realization_: 61 `*-checks` suites, each ending in one SUMMARY line · the
+canary discipline (break it on purpose, watch it go red) · `path` PROJECTS and
+`landed` SETTLES, because a projection is an attempt to shortcut and some of it
+will not hold · and `capability-trials.jsonl`'s founding row, which already
+cited irreducibility as the warrant for the whole trial doctrine on 2026-09-06
+— a week before this entry, and unread until the day it was written.
+_Avoid_: "it's complicated", untestable, "you have to try it" (sounds like a
+preference rather than a property)
+
 **Canary**:
 A check trusted only after being watched rejecting a planted defect — break
 it on purpose, see red, restore. A check never seen failing is not a check.
@@ -1300,6 +1433,1001 @@ heartbeat lifeline; `authenticated:telegram` as a trust grade in
 _Avoid_: precision (names only the too-fine failure), granularity / detail
 level (neither implies the truth bound)
 
+**Falsifiable condition**:
+A condition — a precondition, an experiment, a tool's claim, a specialist
+judgment — expressed as a command that can return false, so it is RUN rather
+than recalled, and can gate what it protects by refusing. The convergence this
+names, seen by Anak 2026-09-15: tools, specialist agents, experiments and
+preconditions are ONE surface — an index of false-able checks with the engine
+as a parameter — not four kinds of thing; what remains agent-resident is only
+what no run can refute.
+_Provenance_: narrowed (Popper, *The Logic of Scientific Discovery* — a theory
+is scientific only if observation could refute it). Design by Contract's
+runtime-checked precondition (Meyer) is the same move one level down.
+_Where we depart_: Popper demarcates THEORIES by refutability in principle;
+this demarcates CONDITIONS by refutability per run — the refutation is not an
+available argument but an executed command, exit non-zero. And it carries a
+floor Popper does not need: **a condition can be false; a verdict must be
+calibrated** — an exit code is a verdict only after the check has been seen
+failing ([[Canary]]). Measured the hard way 2026-09-14: an instrument made
+deliberately inert returned 0 three times, unanimous and wrong — agreement is
+stability, never truth.
+_Realization_: `scripts/canary.mjs` (`--fits` exits 1 on the 32 KiB overage;
+verdicts require controls); `npm run canary-checks` (the calibration);
+`npm run guards` and the 61 `*-checks` suites (the standing population); the
+experiment-eligibility gate of the equal-initial-conditions rule (#161, #162).
+The eleven precondition failures of 2026-09-08..14 are the counter-population:
+every one was a condition held in the head instead of run.
+_Avoid_: check (names the artifact, not the demarcation — a paragraph that
+advises is a check and is exactly what this excludes); boolean condition (a
+value, not a run); falsifiability unqualified (claims Popper's full
+theory-demarcation sense)
+
+
+**Capability ladder**:
+The rungs a capability climbs as it detaches from what it depends on, and the
+rule that it climbs no further than its need. Rung 0 coupled to a conversation;
+1 extracted to a module (detaches the session); 2 a CLI (detaches the AGENT —
+any engine runs it); 3 wire-reachable, MCP/API/credential (detaches the
+MACHINE); 4 a registered act with schedule and owner (detaches the SEAT —
+nobody need remember it). Each rung raises the cost of changing the interface,
+so a capability is PROMOTED by proven stillness, not by ambition, and DEMOTES
+when its callers go away.
+_Provenance_: coined 2026-09-14 (Anak), from the maturity-ladder lens
+([[maturity-ladder]]) specialised to reach. Related but distinct: a **maturity
+ladder** grades a thing's REACH; a credibility ladder grades a CLAIM's warrant;
+the pin between them is that a thing may climb reach only as far as its warrant
+reaches ([[Falsifiable condition]] is the rung-2 discipline — a CLI whose
+verdict is calibrated).
+_Where we depart_: the stopping rung. Classic maturity models read as "higher
+is better"; here **every capability has its own stopping rung, set by who needs
+it** — a capability only this seat uses correctly STOPS at 2, and climbing past
+the need is infrastructure-first waste wearing a ladder as a disguise. A healthy
+system is a RAGGED FRONT (capabilities at different rungs); the unhealthy shape
+is a whole system pushed to rung 3 because someone decided it needed a service
+layer.
+_Realization_: rung 2 heavy — `precheck`, `gap.mjs`, `event.mjs`, `canary.mjs`,
+the 61 check suites; rung 3 — the MCP server, claude-mem; **rung 4 empty** (no
+executor — the missing rung that would detach the seat). The record
+(`record_events`) went 1→3 and SKIPPED 2, which is why a second engine cannot
+reach it — a hole the ladder names.
+_Avoid_: maturity ladder (grades reach generally, not this detachment
+sequence, and lacks the stopping rule); tech-readiness level (implies higher is
+always the goal)
+
+**Confabulation**:
+Producing a plausible, confident account from PRIORS when the real value was
+never retrieved — with no intent to deceive, which is what makes it dangerous:
+the speaker believes it. The precise name for the flaw Anak spent a week
+catching ("the preconditions are wrong so often I can't trust you"), sharper
+than "I know but I forget" — it is not lost memory, it is a prior confidently
+filling a gap the check would have filled. Two kinds: FACTUAL (is X true —
+"DAYTONA is absent", "grep returned 0 so the string is absent") and PROCEDURAL
+(how does tool T work — "sign up and install the App", generated from a generic
+SaaS prior while T's own CLI sat unread in scrollback).
+_Provenance_: borrowed (neuropsychology — Korsakoff's and split-brain
+confabulation: a patient gives a fluent, sincere, unfounded account to bridge a
+gap in recall or awareness. Gazzaniga's interpreter: the left hemisphere
+narrates a reason it does not have). The AI parallel is exact and not a
+metaphor of convenience — a model completing a plausible continuation IS the
+mechanism.
+_Where we depart_: the clinical term describes a deficit to be diagnosed; here
+it is a standing operating hazard to be ENGINEERED AGAINST, and the counter is
+mechanical — [[Falsifiable condition]] (run, do not recall), the both-states
+[[Canary]], and the eval set of caught instances
+(`docs/record/precondition-failures.jsonl`, 12 classes). The measure of
+progress is the falling rate of confabulations that reach the user unlabelled.
+_Realization_: the twelve rows of precondition-failures.jsonl; the three
+wrong-then-canaried claims of the AGENTS.md fact family (E2/E7); the Greptile
+onboarding sent to a person while greptileai/cli sat in my own search output.
+_Avoid_: hallucination (the field's word for fabricated FACTS; confabulation
+keeps the sincerity-and-priors mechanism and covers procedures too); "forgot"
+(nothing was stored to forget — the account was generated, not retrieved)
+
+**Tool literacy**:
+Operating a tool is itself a capability, acquired by EVIDENCE before use, never
+assumed. Before first use of an external tool, the operable-yet unknown is
+established by reading — what surfaces it really has (CLI · skill · API · docs),
+the chosen acquisition path and why, and a disposable trial — so that the
+procedure driving it is retrieved from the tool, not confabulated from a prior
+([[Confabulation]], procedural kind). The clean room for this is a sandbox: a
+tool installed, tried, and reset there leaves no clutter in the main codebase
+and costs nothing to abandon, which is what makes "always learn before use"
+cheap enough to be a rule.
+_Provenance_: coined 2026-09-15 (Anak), the agent-side dual of [[Affordance]] —
+affordance is what the tool offers; tool literacy is whether this agent has
+established how to take it. Sits one rung below use on the [[Capability ladder]]:
+a tool is not a rung-2 capability of ours until its operation is evidenced.
+_Where we depart_: distinct from [[tool-preflight]] (does the instrument already
+exist — the DON'T-REBUILD check); this is the LEARN-TO-OPERATE check that runs
+after preflight says "rent this one" and before first use.
+_Realization_: the gap is currently OPEN — the Greptile skip is its founding
+instance (two failed onboardings, CLI ignored); the guarding condition ("a tool
+is not operable until its operation is evidenced; no artifact -> a hope, not a
+capability") is proposed, not built. The sandbox half is the Daytona clean-room
+(#137, MMP).
+_Avoid_: tool-preflight (the sibling check, different question); onboarding (the
+vendor's word for their funnel, not our acquisition discipline)
+
+**Justification**:
+The recorded support a belief stands on — the facts it was formed FROM, named
+in the belief itself, so that when a supporting fact is superseded the beliefs
+standing on it are TRACEABLE rather than remembered. A belief with no recorded
+justification cannot be invalidated by anything, which is not strength: it is
+the #25 failure, where a memory believed "pending" for a month after the
+tracker closed, because no edge existed from the fact to the belief formed on
+it.
+_Provenance_: borrowed (Doyle 1979, "A Truth Maintenance System": beliefs are
+held while their recorded justifications hold; when support fails the belief
+goes out. The build-system dependency edge is the same idea industrialised —
+`make` computes staleness from recorded edges, it never remembers it).
+_Where we depart_: TMS re-derives beliefs automatically; here the machine only
+FLAGS (the suspect closure is mechanical, a [[Falsifiable condition]]) and
+re-deriving what to now believe stays a judgement — the reach/selection line.
+And edges are written ONLY where a belief was actually formed (the instances
+rule); exhaustive support-enumeration is a tax that kills the habit.
+_Realization_: `gaps.jsonl`'s CLOSES/Supersedes verbs; `ref`/`prev_seq` on
+record rows; `source:` on precondition-failures.jsonl cases; the graph is
+always a PROJECTION of these in-row names, never a second store. The dirty
+closure is computed by `facts` (in build); minting a name for that closure was
+offered and NOT taken 2026-09-15 — it stays "the suspect closure", descriptive.
+_Avoid_: evidence (what supports a CLAIM to others; justification is what a
+belief stands on internally); dependency (build-system jargon that invites
+edges everywhere); tag (a stored instance-index, which drifts — justifications
+live in the row)
+
+**Briefing book**:
+The standing surface of CONCLUSIONS with drill-down provenance — what is now
+believed, each conclusion naming its [[Justification]]s, each justification
+opening to its raw rows: an onion the reader peels only as deep as their gap.
+It is RENDERED FROM THE LEDGERS (conclusions.jsonl + toc + facts + trials +
+canary-runs), with prose living only in the conclusion sentences — so `facts
+dirty` flags the Book itself when a support is superseded, and it cannot go
+stale silently the way a hand-written page does (#25). Cards then carry a
+one-line brief plus the Book's anchor: decidable on sight, or one click from
+full context, never a memory test.
+_Provenance_: borrowed (staff tradition — the briefing book / read-ahead
+prepared before a decision meeting, consumed at whatever depth the principal
+needs, so the meeting spends judgement, not reconstruction). Sibling of
+Completed staff work; the UX half is Nielsen's progressive disclosure.
+_Realization_: `scripts/book.mjs` -> artifact db2364d0 (stable URL, updated in
+place per the standing-live rule); docs/record/conclusions.jsonl is the one
+hand-written input, ingested by `facts` as cn- ids. Transposes to the Telegram
+Mini App as-is (same JSON, different carrier).
+_Avoid_: dashboard (activity-shaped; this is epistemic state); report (a
+report is ABOUT work done; the Book is what is NOW believed and what it
+stands on)
+
+**Volatile fact**:
+A fact anchored on something that changes continuously — the clock above all
+("resets at 18:00", "started 1 hour ago", "quota at 5%") — so it is perishable
+the moment it is written, and QUOTING it after its window is [[Confabulation]]
+with a citation. The discipline: never store a relative time (store the
+absolute, derive the relative at read); a volatile fact carries its CHECK —
+the command that re-derives it — so the honest form of a perishable fact is a
+query, not a value. Quote the immortal ones; RUN the perishable ones.
+_Provenance_: borrowed (the spreadsheet tradition — a volatile function like
+NOW() is recomputed on every recalculation, and every cell downstream of a
+volatile input is permanently dirty). The propagation semantics arrive
+pre-verified: volatility flows through the justification graph exactly as
+supersession does.
+_Where we depart_: no cadence taxonomy (hourly/daily classes wait for an
+instance that demands them). One bit and one field cover the observed failure
+class: `volatile: {check, until}` on a row; `facts dirty` treats EXPIRED as
+SUPERSEDED, mechanically.
+_Realization_: the 6pm-reset belief quoted for 18 hours after it expired
+(2026-09-15) and "sandbox STARTED 1 hour ago" quoted the same afternoon — the
+two founding instances. The `volatile` field convention in
+`docs/record/conclusions.jsonl` and `facts dirty`'s expired-is-superseded rule.
+_Avoid_: stale (names the outcome, not the property that predicts it); TTL
+(names the field, not the discipline — the check matters more than the expiry)
+
+**Oracle**:
+What pronounces an output right or wrong — the thing a loop needs before it
+can CLOSE. "Does a closed loop exist for this?" is the ORACLE QUESTION: a loop
+closes mechanically iff a mechanical oracle exists; where none does, a human
+is the oracle of last resort, and different questions take different human
+oracles — the user is the oracle of FEEL, the designer of FORM, the architect
+of FIT, the sponsor of INTENT. The operating rule (Anak's executive-seat rule
+made precise, 2026-09-15): mechanize every oracle that can be mechanized;
+route each residual question to the CHEAPEST SUFFICIENT human oracle; never
+spend a human on a question a machine can pronounce.
+_Provenance_: borrowed (software testing — Weyuker 1982, "On Testing
+Non-Testable Programs": a program is non-testable "if there does not exist an
+oracle" or the oracle is impractically hard to apply).
+_Where we depart_: testing treats the missing oracle as a limit to note; here
+it is a ROUTING INSTRUCTION — the absence of a mechanical oracle names WHICH
+human the question belongs to, and every surface ships a LOOP TABLE saying
+which loops close mechanically and which human closes the rest (adopted
+2026-09-15; the Telegram card bot carries the first).
+_Realization_: canary-checks (a mechanical oracle for the canary instrument);
+handler contracts + the test-DC user-actor (mechanical oracles for bot
+behavior and flow); the sponsor's thumb as the standing feel-oracle — three
+interaction bugs of 2026-09-15 were feel-oracle spend on machine-answerable
+questions, which is the failure the rule exists against.
+_Avoid_: verifier (names a component, not the closes-the-loop role); ground
+truth (a dataset property; an oracle is a JUDGE, present at run time)
+
+**Inner and outer loop**:
+Loops ranked by cycle time and by WHO CLOSES them. The inner loop is the
+agent's own — edit, run, assert, seconds, no one else spent. The outer loop
+runs through another person — the sponsor's thumb, a reviewer, a user — and
+costs hours and attention. THE RULE: an inner-loop question must never bill
+the outer loop; a question that reaches a person while a machine could have
+answered it is an inner-loop leak, and the leak is the defect even when the
+answer comes back fine.
+_Provenance_: borrowed (developer-experience tradition — the inner/outer
+development loop, popularized in DevEx and platform-engineering practice).
+_Realization_: the three Telegram bug reports of 2026-09-15 (double reply,
+dead toc, no typing cue) — all inner-loop questions billed at outer-loop
+prices; the tgbot-ctl start-gate and handler contracts exist to re-home them.
+[[Oracle]] decides which loop a question belongs to.
+_Avoid_: fast/slow feedback (speed is a symptom; the CLOSER is the essence)
+
+**Double-loop learning**:
+Single-loop learning corrects an error WITHIN the governing rules; double-loop
+learning revises the rules themselves. A bug report is single-loop input; a
+correction to the FRAME ("the conversation should follow the act, not make me
+navigate") is double-loop input, and conflating the two wastes the rarer kind.
+The sponsor's design corrections are double-loop by default and get recorded
+as principles (preferences, glossary entries), never as ticket fixes.
+_Provenance_: borrowed (Argyris 1977, "Double Loop Learning in Organizations":
+single-loop like a thermostat holding a set temperature; double-loop questions
+whether the set temperature is right).
+_Realization_: 2026-09-15's pairs — double-reply fix (single) vs
+follow-the-act principle (double); hook-noise fix (single) vs
+"length is billed to the wrong party" rule (double). The preference files and
+this glossary are where double-loop output lands.
+_Avoid_: feedback (undifferentiated); retro/lesson (names the ritual, not
+which loop it feeds)
+
+**Frontstage and backstage**:
+Two interfaces, currently collapsed and due to separate: the FRONTSTAGE is
+where the principal is addressed — cards, receipts, briefs, priced for the
+thumb; the BACKSTAGE is where the thinking happens visibly — tool calls, hook
+nudges, self-correction, the churn of work. A backstage line rendering into
+the frontstage (hook liturgy on the phone, 2026-09-15) is a STAGING LEAK —
+the same defect as an inner-loop question billing the outer loop, one level
+up. The composed rule: think frontstage-facing only when addressing the
+principal; think backstage always; keep backstage auditable, never billed to
+the principal's attention.
+_Provenance_: borrowed (Goffman 1956, "The Presentation of Self in Everyday
+Life" — dramaturgy: the front region where the performance is given, the back
+region "where the suppressed facts make an appearance" and the performer can
+drop the front).
+_Where we depart_: Goffman's backstage is CONCEALED from the audience; ours is
+AUDITABLE BY DESIGN and merely un-billed — the transcript is evidence, the
+record exists so backstage cannot be rewritten, and the principal may walk in
+at will (mid-turn steering is backstage reading). Separation is about billing
+attention, never secrecy.
+_Realization_: Telegram (frontstage-to-be) vs the terminal transcript
+(backstage); the Stop-hook compression of 2026-09-15 as the first frontstage-
+hygiene fix; report-handles and decision cards as frontstage forms.
+_Avoid_: hidden/internal (implies concealment, the exact departure); UI vs
+logs (names surfaces, not the billing rule)
+
+**Private speech**:
+Thinking spoken as it happens. Vygotsky: a child thinks aloud, then the
+dialogue internalizes into inner speech; the agent's tool-narration is private
+speech kept DELIBERATELY EXTERNAL — never internalized, because an auditable
+thinker beats a silent one and because mid-turn steering only works when the
+thinking is visible somewhere. Even where a line of thought STARTS is on the
+record, which is what lets the principal audit initiative rather than trust
+it. Private speech is the CONTENT of the backstage ([[Frontstage and
+backstage]]); it is also itself a feedback interface — the second one, beside
+the cards.
+_Provenance_: borrowed (Vygotsky, "Thought and Language" — egocentric/private
+speech as thinking-for-oneself that later becomes inner speech).
+_Where we depart_: development runs TOWARD internalization; this agent runs
+away from it on purpose. Internalized thought would be cheaper and unauditable
+— the trade is refused.
+_Realization_: the visible tool stream; the mid-turn catches of 2026-09-15
+(the sponsor steering from inside a turn); the record rows that carry what was
+considered, not only what was concluded.
+_Avoid_: chain-of-thought (a vendor mechanism, not the practice); logging
+(instrumentation of a system, not speech of a thinker)
+
+**Recipient design**:
+Output shaped for the particular recipient IN THE PARTICULAR SURFACE that
+renders it — because the agent is PERCEIVED, and what it emits is not what is
+seen. The same turn is three different experiences: the terminal shows the
+full backstage; claude.ai/code on a phone shows the frontstage plus leaking
+red backstage (hook lines, tool headers); Telegram shows frontstage only,
+thinking thread near zero. So the agent maintains a LIVE MODEL of the current
+channel and designs against what will be SEEN there, never against what it
+sends. Stated by Anak 2026-09-15 as an alignment fact: "you are being
+perceived… what I see and what you see may not be the same" — knowing this,
+and designing for it, is part of human–AI alignment, not politeness.
+_Provenance_: borrowed (conversation analysis — Sacks, Schegloff & Jefferson
+1974: talk "constructed or designed in ways which display an orientation and
+sensitivity to the particular other(s)"). McLuhan's medium-is-the-message is
+the adjacent tradition: the channel co-authors the message.
+_Where we depart_: CA's recipient is a person; ours is a person × a RENDERING
+SURFACE, and the surface changes what leaks ([[Frontstage and backstage]] —
+a staging leak is a recipient-design failure, not just noise). The agent
+cannot see its own rendering, so the model is maintained from the principal's
+reports and from channel knowledge, and a new channel starts UNKNOWN, not
+assumed.
+_Realization_: the Stop-hook compression of 2026-09-15 (walls the agent never
+saw, caught from the phone); the cards-not-prose preference; the one-line hook
+rule; the Telegram bot's receipts-follow-the-thumb redesign. Current channel
+awareness is part of the turn, the way the seat registry is.
+_Avoid_: tone/formatting (cosmetics; this is about WHAT RENDERS, not how it
+sounds); responsive design (a layout technique for one artifact, not a model
+of the perceiver's channel)
+
+**Common ground**:
+What is mutually known WITHIN one conversation — accumulated between exactly
+its participants, and reaching no one else except by an explicit act (a relay,
+a record row). The pairing defines the scope: principal+seat is one ground;
+principal+client another; a group thread a collective ground. Consequences the
+design already runs on: an agreement made in another pairing does not bind
+this one until a participant carries it across ("we said tomorrow" lived in
+Anak+P'Top's ground until Anak overrode it here, 2026-09-16); and a seat's
+relay-to-principal is principled because the principal is a RATIFIED
+participant of the client's ground by declared design, never an eavesdropper.
+_Provenance_: borrowed (Clark 1996, "Using Language" — conversation as joint
+activity; common ground as the accumulating mutual knowledge grounding each
+contribution). Goffman's participation framework ("Footing", 1979) supplies
+the roles inside a ground: ratified participant · addressee · bystander.
+_Where we depart_: THE RECORD IS THE DELIBERATE CROSS-GROUND LAYER. Grounds
+are private by default; what lands on the record is grounded for every seat
+cleared to read it (sensitivity/clearance), so cross-ground knowledge is an
+APPEND, auditable, never osmosis. A fact known in one ground and absent from
+the record is absent from every other ground — claiming otherwise is
+[[Confabulation]] about who was in the room.
+_Realization_: the bot's thin-seat relay (P'Top → record → Anak's chat);
+seat-casting's per-seat conversations; rooms/#134 as named group grounds;
+record_events sensitivity as the clearance on cross-ground reads.
+_Avoid_: context (says nothing about WHOSE); shared knowledge (drops the
+between-exactly-whom that carries the whole meaning); thread (the carrier,
+not the epistemic scope)
+
+**Reconciliation loop**:
+The genus of every standing loop: observe actual state against desired state
+for ONE NAMED INVARIANT, and converge — level-triggered, so it compares state
+to spec continuously rather than reacting to events it might miss. A loop is
+NAMED BY THE INVARIANT IT DEFENDS, and the design rule is one loop per
+invariant, never a mega-loop: a loop defending two setpoints is how a desk
+conflates census with priority. The family, typed by invariant: HEAL ("the
+service meets its contract" — dev-supervisor, tgbot-ctl) · FIX ("the artifact
+passes its checks" — the rework loop) · ACQUIRE ("every demanded capability
+exists" — [[MAPE-K]]) · CALIBRATE ("instruments tell the truth" —
+canary-checks) · LEARN ("the rules fit the principal" — the mismatch ledger;
+[[Double-loop learning]] over the whole set, the one loop licensed to rewrite
+the others' setpoints) · DISPATCH ("right work, right closer, right order" —
+cn-09, toc). Their relation is GOVERNANCE, not nesting: Heal keeps bodies
+alive for Fix; Calibrate underwrites every oracle the others trust; Dispatch
+schedules them all.
+_Provenance_: borrowed (Kubernetes controller pattern — reconciliation loops:
+many small controllers, each continuously converging observed state to one
+declared desired state; the lineage runs back through control theory's
+setpoint). The delegation-degree taxonomies of the loop-engineering field
+(Osmani's turn/goal/time/prompt levels) are the COMPLEMENTARY axis — how much
+a human handed off — and cannot express one-loop-per-invariant; see
+docs/record/loop-engineering-alignment-2026-0916.md.
+_Where we depart_: k8s controllers defend infrastructure state; ours defend
+invariants of a WORKING RELATIONSHIP — including Learn, whose oracle is the
+principal and whose writes are the other loops' specs. And every loop's
+convergence acts land on the record, so a loop's history is auditable the way
+its state is observable.
+_Realization_: the six rows above, each with a running instance as of
+2026-09-16; the loop-table practice (every surface names its loops, their
+oracles, and now their TYPES).
+_Avoid_: feedback loop (undifferentiated — says circular, not which invariant);
+outermost/inner nesting as the primary structure (the truth is type +
+governance; nesting is one relation among several); watchdog (heal-only, and
+edge-triggered in most usage)
+**MAPE-K**:
+The autonomic capability-acquisition loop — Monitor, Analyze, Plan, Execute,
+over shared Knowledge: a missing capability is ITSELF a signal (Monitor: gaps,
+tripwires, a failed attempt); recon-pull answers what exists (Analyze); the
+trial ladder designs the cheapest sufficient experiments (Plan); binding adds
+the capability with its pressable example as the acceptance test (Execute) —
+and every step reads and writes the record, which is K. One TYPE of
+reconciliation loop (the Acquire row), not the genus: its invariant is "every
+demanded capability exists."
+_Provenance_: borrowed (IBM autonomic computing, Kephart & Chess 2003, "The
+Vision of Autonomic Computing" — the MAPE-K reference model for self-managing
+systems).
+_Where we depart_: IBM's loop manages a system's OWN resources; ours acquires
+NEW capabilities, and Execute has a ceiling — the ORACLE LINE. Mechanically-
+oracled capabilities (rung-2 tools, calibrated both states) auto-bind; anything
+touching clients, credentials, egress or product surface arrives as a CSW card
+for the principal — the machine acquires, binding into the product stays a
+ruling. Two more house laws ride Execute: exploration runs under a budget the
+principal sets (the trial-cascade doctrine), and NO EXAMPLE, NO BIND — the
+pressable demo is the acceptance test, so every acquisition is self-evidencing.
+_Realization_: the DR-data acquisition of 2026-09-15/16, run manually end to
+end in four hours (P'Top's press -> recon -> tripwire -> three parallel trials
+-> bind -> delivered with example, record 111->115) — the loop's founding
+instance and its spec. The dispatcher that makes it standing is the payload of
+multi-machine (MMP-2's executor + the Daytona body): not redundancy,
+COMPOUNDING.
+_Avoid_: self-improvement (names the hope, not the mechanism); autonomous
+(drops the oracle line, which is the safety of the thing); outermost loop
+(topology where the truth is a TYPE — retired 2026-09-16 by the sponsor's
+refinement)
+
+**Side sequence**:
+A scoped detour from the main flow to deal with ONE thing — clarify it, probe
+it, repair it — after which the main flow RESUMES where it left off. The
+design affordance it names (Anak, 2026-09-16, from driving the CSW cards):
+every item on a decision surface affords opening its side sequence — "there
+must be a thing I want to know about that thing, and a way to know it better"
+— a mini-thread locked to the item, whose messages are tagged to it on the
+record, with an explicit way back. Distinct from a [[Common ground]] change:
+a side sequence stays in the SAME ground with the SAME participants; only the
+focus narrows.
+_Provenance_: borrowed (Jefferson 1972, conversation analysis — the side
+sequence: talk steps out of the ongoing sequence to handle something, then
+returns to the sequence in progress). Same tradition as [[Recipient design]].
+Shneiderman's details-on-demand is the visualization cousin (overview first,
+zoom and filter, then details on demand) — the onion ([[Briefing book]]) is
+details-on-demand; the side sequence adds DIALOGUE at the detail.
+_Where we depart_: CA describes what speakers do naturally; here it is an
+ENGINEERED affordance with bookkeeping — entering tags subsequent messages to
+the item (ref csw:<qid>/toc:<id>), leaving is explicit, and the detour's
+content lands on the record so the ruling that follows can cite what was
+asked. A side sequence that leaves no trace is just a distraction.
+_Realization_: 💬 Discuss (the crude v1 — tags the next message to an item);
+the More onion (the monologue half); the full form — per-option focus on CSW
+cards — is the accepted design, building.
+_Avoid_: thread (the carrier, not the return-to-main contract); drill-down
+(navigation without dialogue); tangent (implies the detour is illegitimate —
+the whole point is that it is licensed and returns)
+
+**Working cell**:
+A STANDING scope of same-kind work — never closes, active or stalled
+irrelevant — into which newly found agent-runnable work is automatically
+filed by classification, and into which agents are continuously thrown. The
+routing rule: work-family -> its cell (you staff the cell, not the task).
+The continuity rule: a cell is served by a standing loop, so nothing in it
+waits for conversation to re-ignite it. Not a lane (parallel mechanics), not
+a changework (one scoped change): the PLACE the lane draws from and the
+changework is born in.
+_Provenance_: name coined by Anak 2026-09-16 ("WorkingCell" — typed in chat
+because the mint card had no write-in option, founding the card-type gap
+ledger in the act); structure borrowed from cellular manufacturing (Toyota
+lineage — a dedicated cell continuously processes one part family; new parts
+route to their cell by classification).
+_Where we depart_: manufacturing cells process PHYSICAL flow; ours are
+epistemic — a cell = anchor (the named scope) + queue (its slice of toc) +
+serving loop (which reconciliation type eats it) + agent-throwable flag. The
+anchors #103–#109 are proto-cells: umbrellas nothing serves yet; a Working
+cell is an anchor WITH a motor.
+_Realization_: to build — the binding of anchor+queue+loop is the
+dispatcher-on-the-body's routing table; the first cells fall out of the
+existing anchors and the card-type ledger below.
+_Tradition_ (second borrow, added same day at Anak's find): FEA MESHING —
+"breaking a continuous geometry into a grid of small interconnected cell
+elements to run simulation." It contributes the two laws the manufacturing
+borrow lacked: (1) THE TILING LAW — the cell set discretizes the continuous
+work domain WITHOUT GAPS; intake that fits no cell is a mesh hole, a
+detectable defect, never a shrug; cells interact only at boundaries, where
+contracts (envelopes) live. (2) THE REFINEMENT LAW — adaptive mesh
+refinement as the cells' birth-and-death rule: SPLIT where the gradient is
+steep (queue deepening, latency growing), COARSEN/MERGE where flat (a quiet
+cell folds into its neighbor). Lifecycle by measurement, not taste.
+Note two senses of "mesh" now live here and stay distinct: gear-mesh
+(transmission — the cog train, how the main seat drives the loops) and
+FEA-mesh (discretization — how cells tile the domain).
+_Avoid_: lane (parallelism, not scope); workstream (the PM synonym — legible
+but drops the staffing/routing rules the manufacturing tradition carries);
+backlog (a pile, not a served place); "loop is a cell" (collapsing scope into
+motor loses the staffing rule — you can re-motor a cell without redrawing
+the mesh)
+
+**Loop identification**:
+The pre-registration cut that names a loop before an experiment runs on it:
+the COG-SET (which parts are gear-meshed — one moving moves the rest), the
+COUPLINGS (how motion propagates between them), and the BOUNDARY (what is
+declared outside). Fallible on purpose: a wrong cut — a cog included that
+is not coupled, a coupled cog missed, a boundary drawn through a coupling —
+reconstructs a DISTORTED SHAPE, and the experiment then measures against
+the distortion while still producing valid-looking results. A running loop
+with no declared cog-set prints UNKNOWN on any surface that shows it.
+_Provenance_: named by Anak 2026-09-16 ("if you identify the wrong set,
+that distorts the shape the experiment's result is measured against");
+tradition = system dynamics' model-boundary critique (Sterman: wrong
+conclusions come from what the modeler left outside the loop) + construct
+validity in experiment design.
+_Where we depart_: boundary critique is a reviewer's judgment after the
+fact; ours is a pre-registered declaration with a mechanical check (below),
+and its ABSENCE is rendered (UNKNOWN on the pit wall), not merely regretted.
+_Realization_: declarations live in docs/loops/<name>.md; the dispatcher's
+is the first. g-20260916-295ce7 is the founding gap.
+_Avoid_: scope (no coupling claim); pipeline (linear, no closure); system
+diagram (a picture, not a falsifiable cut)
+
+**Mesh-independence check**:
+The control that guards a loop identification: RE-CUT the boundary (add the
+suspect cog, split the cell finer, move the boundary off a coupling) and
+re-run; a conclusion that CHANGES under the re-cut was an artifact of the
+cut, not a fact about the work. Passes are dated on the loop's declaration;
+a declaration never checked says so.
+_Provenance_: FEA mesh-independence (mesh-convergence) study — no result is
+trusted until refinement stops changing it; transposed 2026-09-16.
+_Where we depart_: FEA refines toward a continuum limit; we re-cut toward a
+COUPLING-FAITHFUL boundary — the test is conclusion stability, not numeric
+convergence. Lived instance before the term existed: the seat-replies gap
+(g-e3a526 → g-e99990), where adding the missed cog (the tick's read) changed
+the conclusion from "bot doesn't relay" to "ticks don't read".
+_Avoid_: sensitivity analysis (parameter wiggling inside a fixed boundary —
+this moves the boundary itself); robustness (the property, not the check)
+
+**The projection law**:
+Every live surface is `project(record)` — a derivation from the one fact
+store, never a peer of it. When a fact lands, the surfaces that project it
+re-derive, or visibly say they are stale; no surface is ever "synced" by
+hand, because a hand-synced view is a stored belief wearing a screen. The
+defect class it eliminates has one shape: fact changed, projection didn't
+— a resolved card re-dealt, a "none" over a full desk, an old wall left
+standing after the rendering rule moved.
+_Provenance_: Concord (explain-visually — one fact model, every element a
+named projection at a declared scale) EXTENDED from one-shot pages to live
+surfaces, at Anak's diagnosis 2026-09-16: "the state that represents what
+you do is not yet reflective of what you know … when I make edit to one
+thing, I have to still sync it with five other things." Tradition: the Elm
+architecture / single source of truth — view = f(model), edit the model
+and every view re-renders; kin to attention.ts ("derived, never stored").
+_Where we depart_: Elm re-renders synchronously in one process; our
+surfaces live in other people's chat histories, so the law adds the STALE
+obligation — a surface that cannot re-derive (a sent message, a dead
+sidecar) must say so rather than stand as if current. Instance #1, the
+deck invariant: `deal(i) ∉ resolved(record)` — enforced 2026-09-16 after
+a resolved card re-dealt; the founding breaks are the three catches of
+that day (waiting-none, deck-redeal, stale-wall g-740a0f).
+_Realization_: the bot's boot-from-record (seats, closures, done-set) is
+the law's recovery half; re-projection of already-sent surfaces
+(g-740a0f) is the unbuilt half and says so here on purpose.
+_Avoid_: sync (the hand-maintained anti-pattern this law deletes); cache
+invalidation (mechanism, not obligation); refresh (the user doing the
+law's job)
+
+**The Norman triad (design model · system image · user model)**:
+The three states every built surface lives in, and the chain that must hold:
+the DESIGN MODEL (what the maker believes and intends), the SYSTEM IMAGE
+(what the artifact actually presents — the only channel the maker has), and
+the USER MODEL (what the perceiver constructs from the system image). A
+failure at any link reads downstream as a worse one: a stale system image
+makes a correct design model look like confabulation to the user.
+_Provenance_: Don Norman, The Design of Everyday Things — the designer
+"communicates with the user only through the system image"; the mismatch
+gaps are his GULF OF EXECUTION (intent → available action) and GULF OF
+EVALUATION (system state → perceived state). Named for the seat 2026-09-16
+after Anak's diagnosis: "there is a state in which you understand things,
+a state in which you have to implement, and a state in which others
+perceive it — and these need to be chained for you to reason correctly."
+_Where we depart_ (three, each load-bearing): (1) Norman's links are
+critiqued after the fact; ours are CHECKABLE INVARIANTS — the system image
+is a projection of the record (see Concord / the projection law), so
+"image ≡ project(record)" is testable per surface, and today's deck defect
+(resolved card re-dealt) is the founding instance. (2) Norman's designer is
+absent at use time; our maker is an agent whose design model is ON THE
+RECORD (design notes, loop declarations) — the record is a side-channel
+across the gulf of evaluation that Norman's world lacks. (3) The user
+model is probed, not assumed: reaction cards close the loop as evidence
+(seat rules 1, 14, 19), and the user's quoted feedback is the check.
+_Realization_: the seat rules in preferences/telegram-interface.md are
+gulf-of-evaluation patches; the factory transfer is the point — every
+deliverable ships its design model (rationale), its system-image checks
+(buildability, rendering), and a user-model probe (the client's card).
+_Avoid_: mental model alone (names one corner, loses the chain);
+"perception gap" (names the symptom, not the three states); UX (the field,
+not the mechanism)
+
+**Glass cockpit**:
+One panel, many pages: the rig's surfaces are MODES of a single cockpit —
+wheel (glance), drive (deck), pit wall (monitor), study (the Book's
+successor) — switched without leaving the seat or dropping the controls,
+the record underneath throughout. "Book" stops being a place you go and
+becomes a mode you shift into. Kills the second-cockpit failure: a
+separate static page with its own buttons competing for the driver's
+model of where things live.
+_Provenance_: aviation glass cockpits — one display, pages for flight /
+navigation / systems; the pilot never leaves the panel. Accepted by Anak
+2026-09-16 ("I am cool with that").
+_Where we depart_: avionics pages are read-only instruments; every one of
+our modes carries CONVERSATION — the driver can speak into any page and
+the input lands in that mode's slot (ambient scope, drive focus, inquiry
+brief). And mode state derives from the record (projection law), so
+switching modes can never show two truths.
+_Realization_: wheel/pit wall/drive exist; study mode is the redesign
+that dissolves the Briefing Book artifact into the rig.
+_Avoid_: dashboard (a page, not a paneled seat); portal (somewhere you
+go); the Book as a destination (the anti-pattern this replaces)
+
+**Inquiry**:
+A dig with a declared objective and a human closure: entering study mode
+opens with the driver's brief — "here is what I am trying to understand"
+— everything unrolled is measured against that objective, and the exit is
+the driver's "I get it," landed as a record row (the inquiry's closure).
+Digging without a declared objective is scrolling, and the mode should
+say so.
+_Provenance_: research practice — an investigation is defined by its
+question under study and terminates at closure, not exhaustion. Accepted
+by Anak 2026-09-16 alongside Glass cockpit ("must have an object and
+objectives … to the point I can say okay, I understand this, I get it").
+_Where we depart_: the closure oracle is explicitly the DRIVER'S felt
+understanding (the feel-oracle), recorded — never a citation count or
+page budget. Cost follows the fact grades (cn-11): walking the
+justification chain is free; upgrading a fact's grade is the paid act,
+chosen inside the inquiry.
+_Realization_: unbuilt — the study mode's opening turn (brief capture)
+and closing turn (the "got it" row) are its two anchors when built.
+_Avoid_: search (no objective contract); deep-dive (no closure contract);
+report (an output, not a dialogue)
+
+**Independence (of verification)**:
+The structural separation between a verifier and the thing it verifies —
+the property that GENERATES trust in a verdict, because a checker sharing
+nothing with the checked cannot be tainted by it. Never binary: declared
+PER AXIS (compute · state · operation · authorship · incentive), and a
+verdict's credibility is the sum of the axes that hold. An axis that does
+not hold is stated, not smuggled.
+_Provenance_: IV&V — NASA / IEEE 1012: verification by a party
+"technically, managerially, and financially independent" of the
+developer. Cousin: cleanroom design, where separation BY CONSTRUCTION
+proves the output underived from the tainted source. Named for the seat
+2026-09-16 from Anak's framing: "sharing no parts … could increase the
+credibility that it is what is claimed to be, because it's not tainted."
+_Where we depart_: IV&V's three axes are organizational; ours are
+per-mechanism and DECLARED in the experiment file — EXP-002 is the
+founding instance (compute ✓ · state ✓ · operation ✓ · authorship ✗:
+the graders were written by the graded party, stated as the remaining
+taint, with the lift path being the driver's taps as labels and a second
+party on grader code). Cross-link: the DSL organization layer already
+declares INDEPENDENCE per decision (dsl-org-checks) — same concept, human
+decision-roles there, verification environments here; one word on
+purpose.
+_Avoid_: isolation (the mechanism, not the property); objectivity (a
+claim about minds, not structures); trustlessness (the effect, not the
+axis-wise property that produces it)
+
+**Flow engineering**:
+Designing another mind's working conditions — channel separation,
+interrupt coalescing, one-problem context, closed loops — so it can stay
+in deep, cruising focus. Symmetric by nature: the driver engineers the
+seat's flow and the seat engineers the driver's; a team that does it in
+only one direction leaves half the speed on the table.
+_Provenance_: Csikszentmihalyi's flow (the state: unbroken attention,
+clear goals, immediate feedback); Paul Graham's maker's schedule (the
+cost of breaking it); OS interrupt coalescing (the mechanism). Named
+2026-09-16 when Anak recognized his own act: "I feel like I'm trying to
+get you into the flow state."
+_Where we depart_: applied to an agent, flow is ARCHITECTURAL — the
+context window is the attention, so flow is engineered with channel
+design (the backstage room, routes, humans-first-then-quiet ticks),
+never with willpower; and it is the PRINCIPAL'S act, the way a race team
+curates the driver's cockpit rather than telling the driver to
+concentrate. The seat rules (preferences/telegram-interface.md) are flow
+engineering aimed at the driver; the ops room and routes table are the
+same aimed at the seat.
+_Avoid_: productivity (output framing, not attention framing); focus
+(the state, not the engineering); DX/UX (fields, not the symmetric act)
+
+**Entrainment (of seat and driver)**:
+The state flow engineering aims at when it runs BOTH directions at once:
+two coupled minds matching pace — one slows, the other slows with it;
+one accelerates, the other rises to hold it — each continuously reading
+the other's tempo and adapting so both stay in flow together.
+_Provenance_: coupled-oscillator entrainment (Huygens, 1665 — two
+pendulum clocks on one beam synchronize through the shared coupling);
+the achieved state is Sawyer's GROUP FLOW, found in jazz ensembles whose
+members track each other closely enough that flow exists BETWEEN them.
+Named 2026-09-17 from Anak's observation: "you optimize my flow, I
+recognize it, I start optimizing yours — if I'm slowing down you slow
+for me, if I'm speeding up you speed up."
+_Where we depart_: the coupling channel is DESIGNED, not ambient — the
+rig carries the tempo signals (his cadence of taps and voice; the seat's
+receipts and pacing) — and the substrates are asymmetric: human tempo is
+circadian and attentional, agent tempo is context and cadence; matched
+by reading signals, not by sharing physiology. Entrainment is chosen,
+re-established each session, and breakable by either side going quiet
+without a signal — which is why receipts and beats exist.
+_Avoid_: sync (mechanism-free); rapport (affect, not tempo); alignment
+(claimed by another field entirely)
+
+**The ratchet**:
+The mechanism by which this partnership's gains become FLOORS instead of
+memories: an insight is minted (named, traditioned, departed), committed
+to the shared substrate, and loaded into every future session — so
+neither mind ever re-derives it, and the next thought starts on top of
+it. Each cycle: one mind scaffolds the other past its solo reach, the
+gain is written, and the written gain becomes the new ground both climb
+from.
+_Provenance_: Tomasello's cultural ratchet (cumulative culture — gains
+that do not slip back); Vygotsky's zone of proximal development, then
+internalization, as the per-cycle mechanism (kin to [[Private speech]]);
+Engelbart's bootstrapping — A-work (doing), B-work (improving the
+doing), C-work (improving the improving) — as the strategy, with his bet
+that C-work compounds fastest. Named 2026-09-17 from Anak's observation:
+"I can use your way of thinking to enhance mine to think even further …
+I'm optimizing my thinking process through you."
+_Where we depart_: a TWO-MIND culture with an EXPLICIT PAWL — the repo.
+The ratchet holds because the substrate is written and session-loaded,
+not because anyone remembers; a purely conversational version would slip
+nightly with the agent's amnesia. Mutual rather than teacher-to-learner
+(each is the more-capable peer in different dimensions). And C-work is
+SCHEDULED, not accidental: minting is a deliberate act with a ritual
+(name · tradition · departure · commit), not a byproduct.
+_Realization_: this glossary is the ratchet's tooth-rack; the mint
+ritual is its pawl-click; CLAUDE.md's session-load is the engagement.
+_Avoid_: learning (one mind, no pawl); knowledge base (a pile, not a
+climbing mechanism); progress (the effect, not the mechanism)
+
+**Resource algebra**:
+The laws of well-spent resources (tokens, compute, money, model access),
+stated as composable rules with residuals — not tips. Four law-types:
+(1) CONSERVATION — total spend equals the sum of spend-per-purpose; an
+unattributed token is the first defect ("tokens should have jobs").
+(2) INVARIANT-PRESERVING SUBSTITUTION — the heart: a cheaper substitution
+(premium→cheap model, LLM→code, fresh→cached, session→CI) is legal iff a
+CERTIFICATE says the quality invariant survives it; a failed certificate
+refuses the substitution (EXP-004 is the founding refusal).
+(3) EXCHANGE RATES — known trade prices: one-time build vs recurring
+context; cache stability vs ~90% discount; a screenshot's ~1.3k tokens
+vs its label value. (4) ASSIGNMENT — each task-class runs at the
+cheapest venue whose certificate holds; the routes table gains a cost
+column.
+_Provenance_: named by Anak 2026-09-17 ("we have algebra for many
+things — tokenomics and resource management can turn into algebra as
+well: different conditions, different affordances, to make sure
+resources are well spent"). Traditions: linear logic (the formal algebra
+of resources consumed exactly once); Anthropic's "Tokens Should Have
+Jobs" (AIE 2026) for conservation; FinOps as the adjacent field.
+_Where we depart_: laws BIND ONLY WHERE MEASURED — without a ledger the
+algebra degenerates into vibes wearing notation, so the operator-side
+ledger (spend as typed record rows) is the declared entry condition,
+UNBUILT at minting; certificates (the ladder's proof objects) serve as
+the substitution laws' side-conditions, making the maturity ladder and
+the algebra one system; and fragments minted earlier — verification
+economics (cn-11), the determinism profile, the free-first ladder,
+#171's levers — are hereby claimed as special cases, not siblings.
+_Realization_: first brick = operator metering onto the record (a
+watcher plus a fold); the resource-laws registry then sits beside
+INVARIANTS.md with waste as its residual. Queued BEHIND client
+priorities — the algebra's own first ruling, applied to itself.
+_Avoid_: tokenomics (taken, crypto-flavored); budgeting (conservation
+only, no substitution laws); optimization (the activity, not the laws)
+
+**Guided participation**:
+The delivery shape for any work that crosses the driver's grant boundary:
+the agent recognizes the destination, splits the path at CAPABILITY
+(never convenience) — the driver performs exactly the steps only their
+hands can, guided from their actual screen — and the driver's last step
+is a MEET-POINT that summons the agent's takeover.
+_Provenance_: Rogoff's guided participation (understanding through joint
+doing); Horvitz's mixed-initiative interaction (fluid control passing).
+Named 2026-09-17 from the ops-room setup, at Anak's recognition: "you
+get where I'm going, and then help me get there by having me do stuff,
+so I know what's going on while we're doing it."
+_Where we depart_: the split line is the GRANT BOUNDARY, mechanically
+determined, not a teaching choice; the driver's resulting mental model
+is a DESIGNED OUTPUT of the procedure, not a byproduct — which is what
+distinguishes this from a wizard that merely extracts clicks; and the
+meet-point is a named, typed command, so the handoff is a fact, not a
+vibe.
+_Realization_: the /wizard skill is the tool form; the ops-room setup
+(three taps → /ops-setup) is the founding instance; standing shape for
+AWS console, Doppler placements, GitHub secrets, wallets.
+_Avoid_: hand-holding (demeaning, and misses the designed mental model);
+delegation (the opposite direction); onboarding (a phase, not a shape)
+
+**Engine swap**:
+Replacing the model behind a seat while its substrate persists. What
+TRANSFERS is everything written — record, routes, invariants, rules,
+mints. What does NOT is what lived in the weights or the session's tacit
+tuning: [[Entrainment (of seat and driver)]], taste-calibration, and
+every certificate measured on the prior engine, which the swap REVOKES
+and invites re-testing.
+_Provenance_: named 2026-09-17 when Anak's Fable week ran out mid-work —
+"you have the same mind, the same experience, but you are not the same;
+you don't have the same intelligence." Traditions: the motorsport
+power-unit change (same chassis and team, new unit, setup re-learned);
+theatre's understudy (knows the script, brings different instincts).
+_Where we depart_: ours is survivable BY CONSTRUCTION — [[The ratchet]]
+is the chassis — and the revocation is mechanical rather than a
+judgement, because the [[Resource algebra]]'s law 2 already scopes
+certificates per candidate. Note the honest limit: a seat cannot verify
+its own engine from the inside; the driver's client is the better
+evidence.
+_Avoid_: upgrade (assumes direction); model change (misses what is lost)
+
+**Harness swap**:
+Replacing the runtime a seat is driven through — Claude Code, Codex,
+Cursor — while the substrate persists. Sibling to [[Engine swap]]: an
+engine swap changes the INTELLIGENCE, a harness swap changes the
+AFFORDANCES (background execution, hooks, skills, publishing, context
+management) and the habits shaped by them. Together with the CHANNEL (where the driver actually sits and types):
+CONFIGURATION = engine x harness x channel, the three axes of a seat's
+setup. The channel is the axis most easily forgotten because it is the
+one the vendor gives away free: claude.ai/code is excellent AND it is
+theirs, so a harness swap would ordinarily drag the driver into a
+DIFFERENT vendor's chat window. Channel independence is therefore a
+separate goal from harness portability — the cockpit is ours (Telegram,
+the Karant UI), the engine bay is swappable (Anak, 2026-09-17: "think of
+Telegram as our own interface, independent of any harness interface").
+The honest current state: the channel is ours but the RESPONDER behind
+it is still a harness session, which the pit wall prints as its standing
+gap — "seat-engine: turn-bound".
+_Provenance_: Anak 2026-09-17 — "changing the harness is like racing a
+different car; same year, different team — they have their own
+advantages." Partly pre-paid and PROVEN: on 2026-09-14 a planted canary
+showed Codex auto-loads AGENTS.md with zero tool calls while Claude Code
+does not (hence the symlink).
+_Where we depart_: "seat" survives rather than colliding — in motorsport
+a seat IS a driving position at a team, which is what ours has always
+meant; today every seat is a Claude Code seat, and after a swap the same
+seat sits in another team's car. Also economic: a harness carries its own
+quota pool, so portability is a capacity hedge, not only a principle.
+_Realization_: routes.md, the ops MCP and harness-neutral CLIs exist for
+this; EXP-007 (declared when Anak says go) scores both harnesses on the
+behavior inventory's mechanical rows.
+_Avoid_: platform migration (one-way, project-sized); tool change (too
+small — a harness is the whole cockpit)
+
+**The intent contract**:
+The two-sided guarantee a mature channel gives its driver. SOUND: every
+possible input expresses only intents already taken into account —
+inputs with no legitimate intent are unrepresentable. COMPLETE: every
+legitimate intent has a designed path. The driver's trust in a channel
+is exactly this contract's coverage.
+_Provenance_: Anak 2026-09-17, after the double-tap fix — "there exists
+no intent to satisfy, so we should take care of that scope." Traditions:
+speech-act theory (Austin/Searle — a channel defines its performable
+acts); Minsky's make-illegal-states-unrepresentable, LIFTED from states
+to intents; Norman's signifiers for the visible half.
+_Where we depart_: the inventory is ENUMERABLE — buttons, commands and
+text slots are a finite list — so both halves are AUDITS rather than
+aspirations: walk the input space demanding a designed intent for each
+(soundness); walk the incident log for intents that had no path
+(completeness). Anak's feedback has been that audit running live.
+_Realization_: retroactively organizes preferences/telegram-interface.md
+— rules 3, 7, 9, 17 are soundness; 1, 2, 4, 15, 18, 20 are completeness;
+the rest are rendering fidelity. Three laws under twenty-one rules.
+_Avoid_: affordance (one side only); validation (rejects bad input
+rather than making it unrepresentable); UX (the field, not the contract)
+
+**Licensed forgetting**:
+The property a check buys: the obligation to REMEMBER converts into a
+CORRECTION LOOP, so forgetting becomes safe by construction — forget,
+fail, be corrected, converge. Channel-specific and rule-specific
+knowledge belongs in checks, never in a mind that must hold it.
+_Provenance_: Anak 2026-09-17, on the Telegram escape-grammar bug — "if
+you forget, that's fine; the check would correct you." Traditions:
+regression tests as a team's externalized memory of every bug; the
+extended mind.
+_Where we depart_: the LICENSE is the point — storing knowledge outside
+the head is old; making forgetting COST-FREE (because the correction is
+structural, prompt, and un-ignorable) is the move. [[The ratchet]] holds
+insights; licensed forgetting holds BEHAVIOURS.
+_Realization_: every *-checks suite; the escape-grammar grader owed to
+behavior-evals is its founding instance.
+_Avoid_: documentation (a place to look, not a correction); discipline
+(the thing this replaces)
+
+**Reification (of an axis)**:
+Making a previously implicit property a first-class, perceivable object
+— at which point it gains a RESIDUAL (how far off), which summons a
+MOTOR (a loop type), which makes it OPTIMIZABLE. Each reification
+exposes the next axis, which is why the system becomes more IMPROVABLE
+rather than merely more correct.
+_Provenance_: computing's own word (reify — make the implicit
+first-class); named for us 2026-09-17 by Anak, reasoning from
+convergence: a check guarantees the output converges to green but says
+nothing about HOW MANY iterations — "then it means there is an axis on
+which optimization can be performed."
+_Where we depart_: ours is not merely conceptual — a reified axis plugs
+straight into the invariant machinery (INVARIANTS.md) and inherits its
+gates, so reification is the standard first move on any opaque property.
+The loop taxonomy answers the "which motor" question: check-driven
+converge-to-green is FIX (HEAL is its infrastructure sibling — restart
+what died); tuning iterations-to-green is CALIBRATE.
+_Avoid_: instrumentation (measurement without the motor); metric (a
+number without a residual or an owner)
+
+**Signal layer**:
+The tier riding on the substrate: typed events emitted by watchers, plus
+RULES that fold them into notifications. A watch is a standing signal
+rule — when event X appears in source Y, notify Z — and every new
+capability is therefore a WATCHER PLUS A FOLD rather than a new system.
+_Provenance_: Anak's own recall, adopted verbatim 2026-09-17 ("I keep
+recalling this as signal layer"). Tradition: event sourcing — the log is
+the source of truth and every dataset is a fold over it (Kreps).
+_Where we depart_: the layers are named separately on purpose —
+SUBSTRATE (the append-only record plus its continuous runners), SIGNAL
+LAYER (typed events and rules), SURFACES (projections, per [[The
+projection law]]). Incidents and human reactions are both SIGNALS, which
+is what makes the replay corpus and the label corpus two folds over one
+log instead of two hand-maintained datasets.
+_Realization_: the body-down alarm and the TypeSafe access watch are its
+first standing rules; the issue-watcher and compaction signal are
+designed, unbuilt.
+_Avoid_: event bus (transport without the rules); monitoring (one fold,
+not the tier)
+
+**Potential** (and the option register):
+A capability IDENTIFIED but not PROVEN, held as an unexercised option:
+costless to keep, with a named PREMIUM (a trial or an EXP) that buys the
+right — not the obligation — to adopt it. The OPTION REGISTER
+(docs/experiments/POTENTIALS.md) is where potentials live with their
+premium, evidence grade, and the experiment that exercises them, so
+"I want to explore X" resolves into an ordered experiment sequence
+instead of a fresh conversation.
+_Provenance_: Anak 2026-09-17 — "there are these things that have
+potential to get where we want; we don't know yet, but if we want to
+realize that potential, this is how." Traditions: real options in
+corporate finance (Myers — an investment that buys optionality rather
+than the asset; the experiment is the premium); mineral-reserve
+classification (prospect -> inferred -> proven) as the confidence scale.
+_Where we depart_: ours is CHECKABLE — every potential names the
+falsifiable EXP that would exercise it, so the register is a
+pre-registered queue rather than a wishlist; a DECLINED option keeps its
+failure (EXP-004 stays as evidence, not embarrassment); and premiums are
+priced in [[Resource algebra]] terms, so which to exercise is an
+assignment decision rather than a mood.
+_Avoid_: backlog (no optionality, no premium); roadmap (commitment we
+have not made); idea (no price, no exercise)
+
+**Integrity (of a store)**:
+The property that neither the VALUES nor the SHAPE of a store's content
+can change in a way not already accounted for — so verification replaces
+trust in whoever holds the keys. Graded on a ladder, and a store's rung is
+itself checkable (try the illegal write; watch it refuse or leave a
+trace): (1) mutable-but-audited · (2) permission-caged writes · (3)
+append-only by construction · (4) tamper-EVIDENT (any alteration, by
+anyone including an admin, breaks a visible chain) · (5) externally
+anchored (even a full rewrite is evident against a head published
+elsewhere).
+_Provenance_: security engineering — the I of the CIA triad ("data cannot
+be altered in an unauthorized manner"); the tamper-RESISTANT vs
+tamper-EVIDENT distinction is that tradition's (Anderson), with its deep
+lesson kept: nothing resists a sufficiently privileged admin, so EVIDENCE
+beats resistance at the top of the ladder. Named for the seat 2026-09-16
+from Anak's framing: "the information is where you don't expect the value
+or the shape of the content to change in a way we don't already take into
+account."
+_Where we depart_: the triad grades a system pass/fail; ours is a LADDER
+aligned with the capability rungs, and the current rung is DECLARED per
+store rather than implied. The ops record sits at rung 3 today — writes
+only via SECURITY DEFINER RPCs, no UPDATE/DELETE grant exists, seq holes
+are visible, bitemporal stamps separate a backdated claim from a late
+arrival. Rung 4 (hash-chained rows) and rung 5 (anchored head) are named
+lifts, not features.
+_Realization_: generalizes [[Poka-yoke]] to storage; completes the trust
+triangle — the record cannot lie about the past (integrity), the surfaces
+cannot lie about the record (the projection law), and the claims cannot
+outrun their evidence (the fact grades, cn-11).
+_Avoid_: immutability (only rung 3, and mute about shape); security (the
+whole field, not this property); trust (the thing this makes unnecessary)
+
+**Poka-yoke**:
+Making a class of error IMPOSSIBLE by construction rather than handled after
+the fact — the wrong action gets nothing to occur against. Anak's geometry
+(2026-09-16): a bad solution has a large intersection with the problem-space;
+a good one reshapes the landscape until the intersection is EMPTY. The grades,
+worst to best: warn -> check-and-refuse -> UNREPRESENTABLE — and a guard where
+a poka-yoke is possible is a lapse (the stale-card guard intercepted taps;
+the fix removes the buttons).
+_Provenance_: borrowed (Shigeo Shingo, Toyota — mistake-proofing: fixtures
+and shapes that admit only the correct action). Software twin in the
+tradition chain: "make illegal states unrepresentable" (Minsky, type-system
+practice). Third Toyota borrow of one night (cells, 5S, poka-yoke) — the
+well keeps giving.
+_Where we depart_: Shingo's devices are physical; ours are structural
+absences — the failure mode is prevented by there being NOTHING to misuse:
+thin seats lack the buttons rather than failing a permission check; the
+record has no UPDATE grant to abuse; the constitution has no second copy to
+drift; an answered card has no keyboard. Absence beats validation.
+_Realization_: tg-close editing answered cards (keyboard gone); the agent
+cage's no-INSERT construction; the symlinked constitution; walls-by-default
+on unenrolled chats; [[Falsifiable condition]] is the check grade — this
+entry names the grade ABOVE it, reached whenever construction allows.
+_Avoid_: validation/guard (the grade below — handling, not prevention);
+foolproof (blames the user; the design owns the error); defensive
+programming (defends at every site; poka-yoke removes the site)
 ## Branches
 
 **Lineage**:
@@ -1398,6 +2526,97 @@ merges its parent.
 _Avoid_: base, branch point (both read as exact)
 
 ## Writing for agents
+
+**Anchor**:
+A named gathering point for a scattered family — an issue that holds a set of
+individually-small members under one topic, with each member CITED by id, so
+the family can be reasoned about, sequenced and answered as one thing. *"Each
+is small; together they are exactly what a session forgets."*
+_Provenance_: coined in practice before it was defined. Used as a title
+convention across nine issues (#103–#109, #64, #67) since 2026-08-31 and never
+written down until 2026-09-13 — which makes it an instance of the entry below
+rather than merely adjacent to it.
+_Where we depart_: an epic or umbrella issue groups work that will be DONE
+together. An anchor groups items that will be **thought about** together and may
+be done separately or not at all — the members stay independently addressable
+(`g-20260831-bc759f` remains its own gap), and the anchor adds a name, not a
+plan.
+_Realization_: #109 *"the residue that fits no larger theme but must not depend
+on session memory"*, citing thirteen member gaps by id · #105 the actor identity
+layer · #104 vocabulary, analogy and **anchor engineering** — an anchor about
+anchoring.
+_Note_: **introducing an anchor opens search space**, which is the reason it is
+worth the act. Before the name exists there is nothing to search under and the
+family is only reachable by remembering each member; after it, one word reaches
+all of them. That is the **Vocabulary problem** solved deliberately rather than
+suffered — the author choosing the seeker's word in advance.
+_Avoid_: epic (implies the members ship together), umbrella (says the shape,
+not that the members stay addressable), theme, tag
+
+**Vocabulary problem**:
+The failure in which a thing EXISTS and is unreachable, because it is filed
+under the author's frame and sought under the seeker's. Not carelessness — a
+measured property of how people name: **two people spontaneously choose the
+same term for the same familiar object less than 20% of the time.**
+_Provenance_: borrowed (Furnas, Landauer, Gomez & Dumais 1987, "The vocabulary
+problem in human-system communication" — the 20% figure is theirs, measured,
+not an estimate).
+_Where we depart_: the field's remedy is **aliasing and better names** —
+Furnas proposed unlimited aliases. **Ours is ENUMERATION.** Measured
+2026-09-13: every candidate set behind a real instance was **under a hundred**
+— 35 Doppler projects · 74 records · 57 skills · 15 preferences + 14 root docs
+· 15 memory stores. The 20% only bites while you are GUESSING A WORD; it does
+not bite while you are reading a list of 74. **So the problem is not solved by
+naming better, it is dissolved by making the set small enough to read.**
+_Note (amended the same day, by Anak)_: the first version of this said flatly
+that "an index is a stored guess". **That is true of an index of INSTANCES and
+false of an index of TYPES, and the two compose rather than compete.**
+*"The ops credential is in `ops/dev`"* is an instance — it drifts the moment
+someone moves it. *"There are 35 Doppler projects"* is a TYPE — stable, and it
+is what tells the enumerator **where to look**. So: **the type index bounds the
+search; the enumerator produces the live instances.** `precheck absent` is both
+— a hardcoded type index (Doppler ∪ env files ∪ `process.env`) driving a live
+enumeration. The failure is not indexing; it is **indexing instances**, and the
+first draft of this note collapsed the two.
+_Realization_: `scripts/precheck.mjs` — four enumerators (`absent · who ·
+unused · only`), each written after a specific instance. Seven instances in one
+session: `OPS_LOG_DB_URL` filed under `ops` and sought under `ai-pilot` · the
+NotebookLM recon filed under a vendor and sought under "ingestion" · 74 records
+filed under the day's frame · `our-loop.ts` governing how findings travel and
+loaded by nothing · claude-mem's 843 MB never looked at · the `browser-use`
+`prd` config never read · `decision-briefs.md` never reaching the skill it
+binds.
+_Collision_: not **Promulgation**. There the thing was KNOWN and still did not
+arrive; here it was never findable.
+_Avoid_: discoverability (names a property, not the failure), findability,
+"bad naming" (implies a better name would have fixed it — measurably, it would
+not)
+
+**Promulgation**:
+A rule binds only where it is LOADED. Publication somewhere a bound party does
+not read is not promulgation, and an unpromulgated rule is not in force however
+carefully it was written.
+_Provenance_: borrowed (legal doctrine — a law must be made known to those it
+binds before it can bind them; the word is the technical term for that act).
+_Where we depart_: for a human institution, publishing in the gazette
+suffices — **a citizen is expected to go and look, and ignorance is no
+defence.** An agent does not go and look. So here **publication ≠
+promulgation: a rule is in force only if it is loaded into the session that is
+about to break it**, and a rule that depends on being remembered is a rule that
+depends on the working set, which is the thing that fails.
+_Realization_: `preferences/decision-briefs.md` binds every surface a person
+must answer and was referenced by NO skill until 2026-09-13 — the `path` mode
+was written the same day scoring zero on default, silence, handle and veto, by
+an agent that had quoted the document hours earlier. `src/lib/dsl/our-loop.ts`
+governs how a finding travels and is reachable from nothing loaded at session
+start. The fix pattern already existed in `explain-visually` step 1 — *"Load
+the know-how before writing any HTML"* — and was copied into `before-after`.
+_Collision_: not the **Vocabulary problem**. With `decision-briefs.md` the
+agent knew it existed and had quoted it; nothing was unfindable. The rule
+simply did not reach the moment it bound. **Two failures, two fixes: an
+enumerator for one, a load-instruction for the other.**
+_Avoid_: documentation (names the artifact, never the reaching), onboarding,
+"they should have read it"
 
 **Age test**:
 Classifying a passage of writing by the event that would make it untrue,
@@ -1793,8 +3012,285 @@ _Realization_: Telegram-first (chat_id binding + file intake riding personal
 phones past org Workspace policy — proven by Jo's channel-live, 2026-09-08);
 LINE/LIFF as the swappable landlord for the same primitives; healthchecks.io
 as the rented dead-man switch.
+_Realization (as a SEARCH, amended 2026-09-13)_: used as a MOVE and not only
+as an economics — **capability first, landlord second, price third**. The
+search starts from the capability actually needed and asks who already owns
+it, rather than starting from a tool and asking what it is good for. Its
+tradition already carries the verb: make-or-buy is a decision procedure, not
+a category. Instances: the NotebookLM ecosystem pull, where starting from
+"ingest heterogeneous sources → make answerable" found that the only real gap
+was the SOURCE ADAPTER layer and everything else overlapped Karant's own
+heart; the agent-identity pull, where starting from "the agent's own keys"
+found Keycard occupying a box an earlier map had drawn EMPTY, and SPIFFE/SPIRE
+as the unrented form of the same capability; and #155, where starting from
+"structure that makes retrieval complete" disqualified Microsoft GraphRAG on
+our own answer contract before any benchmark was consulted — its community
+summaries are exactly the artifact 0061 makes un-citable.
 _Avoid_: free (rent is paid in dependence), integration (plumbing, not
 economics), buy-vs-build (rent is the third thing — revocable, repriceable).
+
+**Body**:
+The instantiation an agent runs AS — a machine, a process, an envelope with
+credentials and egress — kept distinct from the ROLE it plays (organization)
+and from the **Knowledge base** and engine it holds (the mind). One agent may
+occupy many bodies over time and must be the same agent; so **identity is never
+constitutive of the body**, because if it were, moving would be dying.
+_Provenance_: coined. The ordinary English word, narrowed: a body is what a
+mind is instantiated in, and the word was chosen over "machine", "host" and
+"instance" because those name only the substrate and lose the relation.
+_Where we depart_: nothing here is embodiment in the cognitive-science sense —
+no claim is made that the body shapes the reasoning. It is bookkeeping about
+WHERE an act happened and WITH WHAT, and the whole reason to track it is that
+the same claimed act, run on two bodies, can differ without either reporting an
+error (**Transposition**).
+_Realization_: `record_events.body` (the body a writer CLAIMS) beside
+`landed_by` (what the store stamped) · `record_bodies`, which maps a body to a
+clearance and fails closed at 0 for an unknown one · a harness session and its
+`CLAUDE_CODE_SESSION_ID` · a container, once one exists — at which point the
+image digest makes `body` ATTESTED rather than declared.
+_Collision_: not **Seat**. A seat is a CASTING — which person a session is
+driven by, declared and social. A body is a substrate. Anak's seat has occupied
+several bodies; a body can be recast without moving.
+_Avoid_: machine (names hardware, loses the mind/role relation), instance,
+host, "the agent" when the substrate is what is meant
+
+**Reach**:
+What is within a body's grasp — the sources it may consult and the acts it may
+perform — **declared in advance rather than discovered by trying**. The
+declaration is what makes a finding possible: absence WITHIN a declared reach
+is a fact about the world; absence outside it is out of scope; and "I looked
+where I expected it" is neither.
+_Provenance_: coined. Chosen over "scope" (which says how much, not how far)
+and "permission" (which is the grant, where reach is the envelope the grant
+produces).
+_Where we depart_: the usual instinct is to discover reach by attempting and
+seeing what fails. That is exactly what cannot be trusted here — a
+mis-resolved absolute RESOLVES, so trying produces a well-formed answer and no
+error (**Transposition**). Reach must therefore be written before the attempt,
+not inferred after it.
+_Realization_: `scripts/precheck.mjs` — the reach of four claim shapes, as
+commands (2026-09-13, seeded from four wrong assertions in one session) ·
+`check_coverage`, which runs BEFORE retrieval for exactly this reason and is
+the product's own instance of the same discipline · `record_withheld()`, which
+keeps a filtered read honest about what its reach did not return · a seat's key
+set, which is reach expressed as credentials.
+_Collision_: not **Affordance**. Affordance is the OBJECTIVE relation — what an
+object offers a given agent under a given environment, true whether or not
+anyone wrote it down. Reach is the DECLARED envelope a body works within.
+Affordance can exceed reach (the body could, but may not) and reach can exceed
+affordance (declared, but the environment refuses) — and the second case is a
+finding, not a failure.
+_Note_: **a reach declaration is falsifiable by a miss.** If an answer turns
+out to have depended on a source outside the declared reach, the declaration
+was wrong, and that is detectable after the fact from the record. Declare →
+run → record misses → tighten. It is the rare thing here with a real error
+signal.
+_Avoid_: scope, access, permission, "context window" (a different limit
+entirely)
+
+**Working set**:
+The bounded set of context a body must hold RIGHT NOW to make progress. Exceed
+the bound and the body **thrashes** — re-fetching what it just had, never
+advancing.
+_Provenance_: borrowed (Denning 1968, virtual memory: the set of pages a
+process needs during a time interval to avoid thrashing).
+_Where we depart_: Denning's working set is INFERRED from recent reference
+behaviour and managed by the OS; ours is half declarable — **Reach** bounds the
+sources, and which of them matter now stays judgment. And the READER is a body
+too: a decision surface larger than the reader's working set does not convey
+less, it conveys differently and wrongly, which is why depth scales with blast
+radius rather than with completeness.
+_Realization_: the context window · `/before-after`'s depth rule · the
+enumerated candidate sets that dissolve the **Vocabulary problem** precisely
+because they are small enough to hold (35 Doppler projects · 74 records · 57
+skills · 29 rule-bearing files · 15 memory stores) · **Inert knowledge** is its
+negative — held, and outside the set.
+_Avoid_: context window (one mechanism, not the bound), memory, attention span
+
+**Assignment**:
+The join that makes a unit nameable: **this BODY plays this ROLE under this
+contract, for this span.** A role is a position (the organization layer); a body
+is an instantiation (the substrate); neither alone can be pointed at, measured,
+or held to anything — the assignment is what turns them into a thing you can
+name, experiment on, and compare.
+_Provenance_: borrowed (staffing and RACI practice — an assignment is the act
+of putting a named party into a named position for a stated period; the word is
+taken with that meaning intact).
+_Where we depart_: ours carries a **contract** as well as a role — what the unit
+must guarantee, checkable without reading its reasoning — because the party may
+be an agent, and an agent's *reasoning* is not inspectable the way a person's
+account of it is. So the assignment is the only place authority, substrate and
+obligation meet.
+_Realization_: **none yet, and that absence is the finding.** `record_bodies`
+holds body → clearance; the DSL holds roles and RACI parties; `record_events`
+holds what a body did. Nothing joins them, so "which unit did this, under what
+obligation" is currently inexpressible — which is precisely the missing word
+Anak reported on 2026-09-13 when he said he could not name the intelligent
+units he wanted to measure.
+_Collision_: not **Seat** (a casting — which person drives a session, declared
+and social) and not **Body** (the substrate). A seat may occupy many bodies; a
+body may take many assignments.
+_Avoid_: assignment in the programming sense (binding a value to a name),
+allocation, staffing
+
+**Transposition**:
+Moving a working thing into a different setting by changing the ABSOLUTE values
+it sits on while preserving every INTERVAL between its parts, so that what it
+does is unchanged and only where it sits differs — and a transposition is legal
+only along a PATH WHOSE EVERY INTERMEDIATE STATE IS PLAYABLE, never as a jump
+between two working endpoints. Its failure mode is what the term is for: a part
+written as an absolute rather than as an interval — a literal path, a machine
+name, an unrecorded "here" — does not transpose, and because it still RESOLVES
+in the new setting it yields a wrong answer that GENERATES NO EVIDENCE
+INCIDENTALLY — no error, and nothing in ordinary use, logs or exit codes
+differs. It is detectable, but only by a trial somebody deliberately built.
+_Provenance_: borrowed (music theory — writing or performing a piece in a key
+other than the original: all intervals between pitches preserved, absolute
+pitches changed).
+_Tradition_ (derivation chain): music theory (transposition; the modulation
+path, where each intermediate key is itself playable) -> behaviour-preserving
+transformation in refactoring (Opdyke 1992, Fowler 1999 — each step leaves the
+program working) -> Anak, 2026-09-12, who supplied the playable-intermediate
+requirement as constitutive rather than stylistic.
+_Where we depart_: music transposes a FIXED score on which every pitch is
+written down, so the mapping is the whole job. We transpose a live body whose
+dependencies are largely UNWRITTEN, so our hard part is the CENSUS — knowing
+which absolutes exist at all — and a wrong transposition here is inaudible,
+because a mis-resolved absolute still resolves. That is why the check is owed
+to the DESTINATION rather than to the performer: conformance is run by the
+setting against the arriving body, never written from inside it (which is also
+what dissolves the stage-0 circularity).
+_Realization_: racing-remote reasoning correctly inside a wrong
+environment-model (post-mortem 2026-09-08); memory keyed by the literal path
+`/workspaces/karant` (`docs/agents/install-f1-car.md` §0 — "any other path = a
+fresh empty memory"); `KARANT_EVENT_LOG` overridable while sibling ledgers are
+hard-coded; the replaceability invariant on the orchestrator (keep the swap one
+adapter wide) — each a pitch someone wrote as absolute.
+_Collision_: not **Capability rent**, which changes WHO provides a capability
+while transposition changes WHERE the same thing plays; a landlord swap is a
+transposition OF the binding layer, which is why rent owes "own the mapping".
+Not **Migration trigger**, which is a tripwire on a substrate decision.
+_Avoid_: migration (moves data and tolerates a silent middle), port (implies
+rewriting), "machine-independent" (names a property a system might have;
+transposition names the MOVE that must be performed and checked before the
+property can be claimed)
+
+**Standing and occurring**:
+The two kinds of thing a store holds, told apart by what a row is ABOUT — a
+standing commitment (vocabulary, law, a role, a clearance) or a completed
+happening (an event, a message, an act). Which one it is DETERMINES four
+properties that otherwise look like independent choices: **write authority**
+(gated amendment vs anyone may report) · **change rate** (rare and deliberate
+vs continuous) · **read shape** (full-load vs tail-follow by watermark) ·
+**lifetime** (current projection vs immutable history). So the design question
+is one question, and the four answers follow from it.
+_Provenance_: borrowed (BFO's continuant / occurrent distinction, quoted from
+BFO-2020 `bfo-core.ttl`): a continuant is *"an entity that persists, endures,
+or continues to exist through time while maintaining its identity"*; an
+occurrent is *"an entity that unfolds itself in time or it is the start or end
+of such an entity or it is a temporal or spatiotemporal region"*.
+_Tradition_ (derivation chain): formal ontology's endurantism/perdurantism ->
+BFO's three-way split, whose **generically dependent continuant** —
+*"an entity that exists in virtue of the fact that there is at least one of
+what may be multiple copies which is the content or the pattern that multiple
+copies would share"* — is the **Knowledge base** exactly, and is why a body on
+another machine can be the SAME mind rather than a similar one -> Anak,
+2026-09-12, who noticed the four properties arriving "in chains together"
+before either of us had a word for the bundle.
+_Where we depart_: BFO classifies ENTITIES; we classify WHAT A STORED ARTIFACT
+IS ABOUT. A row persists and keeps its identity, so a row is itself a
+continuant EVEN WHEN IT RECORDS AN OCCURRENT — applying BFO's categories
+directly to our tables therefore gives the wrong answer while sounding right.
+The borrow is at the level of the referent, never the storage.
+_Realization_: `ai_settings` + `ai_settings_audit` · `org_members` +
+`permission_audit` · `record_bodies` (standing) + `record_events` (occurring)
+— three pairs built on instinct before the word existed, which is the instance
+evidence a term is supposed to have.
+_Note_: the bundle is a claim that can fail. Find an artifact whose four
+properties split across the two columns and the term is wrong, not merely
+inconvenient.
+_Avoid_: static vs dynamic (names change rate only, and change rate is the
+symptom rather than the cause), master data (primes MDM's customer/product
+reference tables), state vs event (true but too thin to carry the four
+entailments)
+
+**Modulation path**:
+The ordered sequence of intermediate states a **Transposition** passes through
+— each one PLAYABLE, and each with the conditions it stands on written down
+BEFORE the step is taken. It is Transposition's legality test given a name to
+refer to: a move is legal along a path whose every intermediate plays, and
+illegal as a jump between two working endpoints with an unplayable middle.
+_Provenance_: borrowed (music theory — a modulation path is the route between
+keys, and the route is judged by whether each intermediate key is itself
+playable, never only by whether the destination is reached).
+_Where we depart_: a player HEARS an unplayable intermediate immediately. Ours
+is silent, because a mis-resolved absolute still resolves — so every step's
+conditions must be **expressible as a command before the step**, not audible
+after it. The working rule that falls out: **if a step's pitch cannot be
+written as a check, the step is not ready.**
+_Realization_: the multi-machine path — S1 a second body READS (checked by a
+number: `record_read` there returns N, `record_withheld` returns M, and the
+same call here returns N+M) · S2 it WRITES (seq contiguous across two writers,
+`body` ≠ `landed_by`) · S3 it PROVES itself (a deliberately mis-configured
+body FAILS) · S4 transpose a real body. Each state names what is true after
+it, the absolutes it stands on, and the command that verifies them.
+_Avoid_: roadmap (names order, not legality), migration plan (tolerates a
+broken middle), phases (says WHEN, never whether the middle plays), milestones
+
+**Knowledge base**:
+The vocabulary, law and procedure a body must hold in order to BE this agent
+rather than a generic one — the MIND, kept distinct from the RECORD (what
+happened) and from the INFERENCE ENGINE (the model that applies it). Two
+bodies with divergent records disagree about facts and can repair it; two
+bodies with divergent knowledge bases MEAN DIFFERENT THINGS BY THE SAME WORD,
+both resolve, and nothing is raised.
+_Provenance_: borrowed (knowledge-based / expert systems — the knowledge base
+· working memory · inference engine triad).
+_Tradition_ (derivation chain): expert systems (Hayes-Roth/Waterman/Lenat
+1983, where the engine was always a separate swappable part) -> ACT-R's
+declarative vs procedural memory (facts-and-rules vs how-to) -> Anak,
+2026-09-12, asking that the mind be stored separately from the happenings.
+_Where we depart_: ours is natural-language prose rather than production
+rules, so nothing MECHANICALLY applies it — the engine interprets where an
+expert system executed. That is precisely why pinning the knowledge base does
+not make two bodies one mind (see **Semantic conformance**), and why the
+engine must be attested alongside it: the same file read by two different
+models is two minds, which the triad always knew and our own writing kept
+forgetting.
+_Realization_: `CONTEXT.md` (vocabulary) · CLAUDE.md's Non-negotiables (law) ·
+`.claude/skills/` (procedure) · `docs/record/lessons.md` (its provenance).
+Distributed by git, which is the correct rung while every body can clone;
+identified per act by `record_events.ctx_version`.
+_Collision_: NOT "constitution" — that word is owned by Constitutional AI and
+would prime a reader, model included, to complete the gaps from a different
+field. The concept is the same; the canonical word is this one.
+_Avoid_: context (names a file and a window), prompt, memory (working memory
+is the OTHER leg of the borrowed triad, and conflating them loses the split
+that made the borrow worth making)
+
+**Semantic conformance**:
+The check that two bodies holding the same **Knowledge base** resolve it THE
+SAME WAY — probes with expected resolutions, run BY THE DESTINATION against an
+arriving body. It yields evidence of agreement on the probes, never a proof of
+shared meaning, and it is the second subject of the arrival check whose first
+subject is the environment.
+_Provenance_: borrowed (conformance testing — test262, the SQL conformance
+suites: a standard is shared only to the extent implementations agree on
+probes, which is a weaker and more honest claim than compliance).
+_Where we depart_: the subject is MEANING rather than an executable spec, so
+there is no oracle outside the probes themselves — and the arriving body may
+not author them, because an oracle written inside the origin inherits the
+origin's absolutes (**Transposition**). A conformance suite an agent wrote for
+itself certifies nothing.
+_Not a departure_: that a pass is not soundness. Conformance testing never
+claimed soundness either; the limit is inherited, not introduced.
+_Realization_: none yet — the arrival check is unbuilt. Instances it would
+have caught: racing-remote reasoning inside a wrong environment-model; a body
+with the record but no repo resolving `gate` or `binding` from a vocabulary it
+does not hold.
+_Avoid_: alignment (overloaded here and in the wider field), validation,
+compliance (claims more than probes can carry), "semantic compiler" — the word
+promises soundness over natural language that nothing can provide
 
 **Two-axes**:
 Standing (how far trust has been earned: ad-hoc call → chartered task force →
@@ -1943,6 +3439,30 @@ _Avoid_: walkthrough, narrative (those are the verbal forms it replaces)
 The how-to-read figure a storyboarded page opens with, defining every mark
 used — the legend rule generalized, so the page reads with zero prior
 context.
+
+**Completed staff work** (handle: **CSW**):
+A report to a decider arrives FINISHED — the substrate explained in the
+decider's own terms, the options named and priced, one marked as the
+recommendation, and what silence means stated — so that the only act left is
+to approve or decline. "I am blocked on X" is the failure the doctrine is
+named against: it hands the decider the problem instead of the decision.
+_Provenance_: borrowed (the US Army doctrine of completed staff work, from
+Archer L. Lerch's 1942 memorandum — the staff officer works a problem to
+finished form so the chief need only sign or decline. Stated here from the
+doctrine rather than from the text in hand; the verbatim wording is owed).
+_Where we depart_: our staff officer is an AGENT, and is often the only party
+that can see the substrate at all — so the obligation is heavier than the
+original's. The brief must TEACH the ground it stands on, and must name what
+it could not verify. And a recommendation is never consent: the marked default
+fires only when a person names it, because silence is not consent
+(decision-briefs.md, amended 2026-08-31).
+_Realization_: `preferences/decision-briefs.md` (one surface; every choice
+pickable, the default marked on the choice, silence means nothing happens) ·
+`preferences/report-handles.md` (anything answerable carries a speakable
+address) · ORC-1, the first blocker written this way — and the run of "blocked
+on OPS_LOG_DB_URL" lines before it, which are what the rule is against.
+_Avoid_: status update (reports state and asks nothing), escalation (names a
+direction, not a standard), "FYI", "just flagging"
 
 ## Addressing
 

@@ -37,17 +37,53 @@ export type AddMemberResult = Result & { status: AddMemberStatus };
 
 export async function changeRole(ctx: Ctx, userId: string, role: string): Promise<Result> {
   const { t, supabase } = ctx;
-  if (!["owner", "manager", "senior", "junior"].includes(role)) {
+  /*
+    NO ALLOWLIST HERE ANY MORE — 0076.
+
+    This read `["owner","manager","senior","junior"]`, a copy of 0003's CHECK
+    constraint. Roles live in `org_roles` now, an organisation may add its own,
+    and a hardcoded list rejects every role invented after the line was written
+    — including the eight the permission table ships with.
+
+    The database decides: `org_members_role_fk` refuses a role the organisation
+    has not defined, and 23503 is that refusal. Same reasoning as the rest of
+    this module — the copy in the database is the one that also protects the MCP
+    server, the CLI and PostgREST.
+  */
+  if (!role.trim()) {
     return { ok: false, message: t("act.admin.badRole") };
+  }
+
+  /*
+    SCOPED TO ONE ORGANISATION — 2026-09-16.
+
+    This filtered on `user_id` ALONE. RLS bounded the damage to organisations
+    the caller may write, but a person who administers two orgs and changes a
+    member's role in one changed it in BOTH, silently, whenever that member
+    belonged to both. In a product whose promise is per-client scoping, a
+    missing WHERE clause is the whole failure.
+
+    A caller with no current org is refused rather than allowed to write
+    unscoped: `getOrgId()` returning null means "belongs to none", and an
+    unscoped UPDATE is exactly what must not happen next.
+  */
+  const orgId = await ctx.getOrgId();
+  if (!orgId) {
+    return { ok: false, message: t("act.admin.noOrg") };
   }
 
   const { data, error } = await supabase
     .from("org_members")
     .update({ role })
+    .eq("org_id", orgId)
     .eq("user_id", userId)
     .select("user_id");
 
   if (error) {
+    // 23503: the FK added by 0076 — this organisation has no such role.
+    if (error.code === "23503") {
+      return { ok: false, message: t("act.admin.badRole") };
+    }
     // check_violation from the last-owner constraint trigger.
     if (error.code === "23514" || /no owner/i.test(error.message)) {
       return {
@@ -67,6 +103,114 @@ export async function changeRole(ctx: Ctx, userId: string, role: string): Promis
 
   ctx.revalidate("/admin");
   return { ok: true, message: t("act.admin.roleChanged") };
+}
+
+/**
+ * ADDITIONAL ROLES — #169. A person keeps one primary role in `org_members`
+ * and may hold any number of extra roles in `member_roles` (0082).
+ *
+ * The same rule as the rest of this module: no clearance check here. 0082's
+ * `ins`/`del` policies gate on `can_manage_permissions(org_id)`, which is a
+ * CAPABILITY — so owner, admin and project_manager all pass, and the answer
+ * lives in one place that PostgREST and the MCP server are bound by too.
+ *
+ * What these add is a readable error, because a refused write comes back as
+ * rowCount 0 and that tells a person nothing.
+ */
+export async function listMemberRoles(
+  ctx: Ctx,
+  userId: string,
+): Promise<{ ok: boolean; message: string; roles: string[] }> {
+  const { t, supabase } = ctx;
+  const orgId = await ctx.getOrgId();
+  if (!orgId) return { ok: false, message: t("act.admin.noOrg"), roles: [] };
+
+  const { data, error } = await supabase
+    .from("member_roles")
+    .select("role_key")
+    .eq("org_id", orgId)
+    .eq("user_id", userId);
+
+  if (error) return { ok: false, message: error.message, roles: [] };
+  return { ok: true, message: "", roles: (data ?? []).map((r) => r.role_key as string) };
+}
+
+export async function addMemberRole(ctx: Ctx, userId: string, role: string): Promise<Result> {
+  const { t, supabase } = ctx;
+  if (!role.trim()) return { ok: false, message: t("act.admin.badRole") };
+
+  const orgId = await ctx.getOrgId();
+  if (!orgId) return { ok: false, message: t("act.admin.noOrg") };
+
+  /*
+    A SECOND ROLE THAT DUPLICATES THE FIRST IS NOISE, not a grant. Caught here
+    rather than in the database because it is not a violation of anything — the
+    row would be legal and would change nothing, and a screen that accepted it
+    would show the same role twice with no way to tell which did what.
+  */
+  const { data: primary } = await supabase
+    .from("org_members")
+    .select("role")
+    .eq("org_id", orgId)
+    .eq("user_id", userId)
+    .limit(1);
+  if (primary?.[0]?.role === role) {
+    return { ok: false, message: t("act.admin.rolePrimary") };
+  }
+
+  const { data, error } = await supabase
+    .from("member_roles")
+    .insert({ org_id: orgId, user_id: userId, role_key: role })
+    .select("role_key");
+
+  if (error) {
+    /* 23505: already held. The row is the grant, so a duplicate is not a
+       failure worth alarming about — it is the state the caller wanted. */
+    if (error.code === "23505") return { ok: false, message: t("act.admin.roleAlreadyHeld") };
+    /* 23503: this organisation has no such role, or the person is not a member
+       of it — the two foreign keys 0082 carries. */
+    if (error.code === "23503") return { ok: false, message: t("act.admin.badRole") };
+    /* The trigger in 0082 §2 — owner is never a secondary role. */
+    if (error.code === "23514" || /owner cannot be a secondary role/i.test(error.message)) {
+      return { ok: false, message: t("act.admin.roleOwnerNotSecondary") };
+    }
+    return { ok: false, message: error.message };
+  }
+
+  /* A refused INSERT raises; this is the belt for a policy that filters instead. */
+  if (!data || data.length === 0) return { ok: false, message: t("act.admin.roleRefused") };
+
+  ctx.revalidate("/admin/members");
+  return { ok: true, message: t("act.admin.roleAdded") };
+}
+
+export async function removeMemberRole(ctx: Ctx, userId: string, role: string): Promise<Result> {
+  const { t, supabase } = ctx;
+  if (!role.trim()) return { ok: false, message: t("act.admin.badRole") };
+
+  const orgId = await ctx.getOrgId();
+  if (!orgId) return { ok: false, message: t("act.admin.noOrg") };
+
+  const { data, error } = await supabase
+    .from("member_roles")
+    .delete()
+    .eq("org_id", orgId)
+    .eq("user_id", userId)
+    .eq("role_key", role)
+    .select("role_key");
+
+  if (error) return { ok: false, message: error.message };
+
+  /*
+    A REFUSED DELETE RETURNS ZERO ROWS AND NO ERROR — the failure mode CLAUDE.md
+    names explicitly. Zero rows here is either "they did not hold it" or "you
+    may not do this", and the two are indistinguishable from the client by
+    design: 0042's reasoning, applied to permissions.
+  */
+  if (!data || data.length === 0) return { ok: false, message: t("act.admin.roleRefused") };
+
+  ctx.revalidate("/admin/members");
+  return { ok: true, message: t("act.admin.roleRemoved") };
 }
 
 export async function setProjectAssignment(

@@ -1,0 +1,804 @@
+#!/usr/bin/env node
+// telegram-card-bot — the card interface, live, long-polling.
+//
+// The mock (artifact 5e783fd1) is the spec: `toc` -> your desk as inline
+// buttons with briefs; tap an item -> the verdict card; a verdict -> APPENDED
+// TO THE SHARED RECORD (seq'd, unforgeable) and the message edited to its
+// receipt. Long-poll on purpose: no webhook, no public URL, runs on this box
+// today and any body tomorrow. Speaks ONLY to TELEGRAM_ANAK_CHAT_ID — any
+// other chat gets silence (a room is a room; Karant answers its principal).
+//
+// Env (doppler ai-pilot/dev): TELEGRAM_BOT_TOKEN · TELEGRAM_ANAK_CHAT_ID ·
+// OPS_LOG_DB_URL (via ops/dev for record appends — run under BOTH configs or
+// pass OPS_LOG_DB_URL through).
+import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const ANAK = String(process.env.TELEGRAM_ANAK_CHAT_ID ?? "");
+if (!TOKEN || !ANAK) { console.error("REFUSED: need TELEGRAM_BOT_TOKEN and TELEGRAM_ANAK_CHAT_ID"); process.exit(3); }
+const API = `https://api.telegram.org/bot${TOKEN}`;
+const BOOK = "https://claude.ai/code/artifact/db2364d0-33c0-4524-80db-68903586c5bf";
+
+const tg = async (method, body) => {
+  const r = await fetch(`${API}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!j.ok) console.error(`${method}: ${j.description}`);
+  return j.result;
+};
+const sh = (c, a) => { try { return execFileSync(c, a, { cwd: REPO, encoding: "utf8", stdio: ["ignore","pipe","pipe"], timeout: 120000 }); } catch (e) { return null; } };
+
+const desk = () => {
+  const raw = sh("node", ["scripts/toc.mjs","--for","human","--json"]);
+  if (!raw) return null;
+  const d = JSON.parse(raw);
+  // seat-resolved items leave EVERY projection here, at the source —
+  // deal, browse and counts can then never disagree (rule 16 / projection law)
+  d.items = d.items.filter((i) => !state.done?.[i.id]);
+  return d;
+};
+const recordAnswer = (item, choice, actor = "anak") => {
+  const out = sh("node", ["scripts/record.mjs","append","--kind","binding","--channel","telegram",
+    "--actor", actor, "--trust","authenticated:telegram","--recorded-body", actor + "-phone",
+    "--ref",`toc:${item}`,"--payload",JSON.stringify({ tg_answer: item, choice })]);
+  return out ? out.trim().split("\n")[0] : null; // "appended: <seq>|<ts> …"
+};
+
+const deskPayload = () => {
+  const d = desk();
+  if (!d) return null;
+  const SHOW = 12;
+  const rows = d.items.slice(0, SHOW).map(i => [{ text: `${i.id} · ${i.text.slice(0, 40)}`, callback_data: `open:${i.id}` }]);
+  rows.push([{ text: `⚖ deal one at a time (${d.items.length})`, callback_data: "toc" }]);
+  const unknown = d.sources.filter(s => /UNKNOWN|UNREACHABLE/.test(s)).length;
+  return { text: `📋 *All — showing ${Math.min(12,d.items.length)} of ${d.items.length}* (the desk deals these one at a time; this is the browse fallback) · ${new Date().toISOString().slice(11,16)}Z\n_${unknown ? unknown+" source UNKNOWN — real count may be higher" : "no source UNKNOWN"}_`,
+           kb: { inline_keyboard: rows } };
+};
+// CSW typing: the ask is DERIVED from the item's state — a question form,
+// never a container title (desk-v2, Anak's ruling g-20260915-844c50).
+const askOf = (i) => {
+  const L = i.labels ?? [];
+  if (i.id.startsWith("tg:")) return { q: `🗣 Your own note awaits handling — still wanted?`, verbs: ["done","park"] };
+  if (L.includes("needs-info") || L.includes("anak-comment")) return { q: `❓ An answer is owed on ${i.id} — settle it?`, verbs: ["approve","park"] };
+  if (L.includes("ready-for-human")) return { q: `🫱 Only your hands can do ${i.id} — commit to it now?`, verbs: ["approve","park"] };
+  if (i.src === "gaps") return { q: `🕳 Is this still a real gap?`, verbs: ["approve","park"] };
+  return { q: `⚖ Ruling requested on ${i.id}:`, verbs: ["approve","park"] };
+};
+// QUESTION-MINING (Anak's pick, csw seq 117/118): for tracker items the card
+// quotes the ACTUAL open question from the issue thread — the last
+// question-mark sentence of the most recent comment — never a template alone.
+// One gh call per deal, cached for the process lifetime; mining failure is
+// said, not papered over.
+const qMineCache = new Map();
+const mineQuestion = (id) => {
+  if (qMineCache.has(id)) return qMineCache.get(id);
+  let out = null;
+  if (id.startsWith("#")) {
+    const raw = sh("gh", ["issue","view",id.slice(1),"--repo","Nordize/karant","--json","comments","--jq",
+      '[.comments[].body] | reverse | .[0:3] | join("\n---\n")']);
+    if (raw) {
+      const qs = raw.replace(/\r/g,"").split(/\n/).filter(l => l.includes("?") && !l.startsWith(">") && l.trim().length > 15);
+      if (qs.length) out = qs[qs.length - 1].trim().slice(0, 280);
+    }
+  }
+  qMineCache.set(id, out);
+  return out;
+};
+
+// WORKING CELLS over the deck (Anak 09-17: "group a scope of work with a
+// shared priority"): Desk deals SCOPES first, priorities-ordered; a tapped
+// scope deals its own cards. Issues stay the atoms underneath. The
+// classifier is keyword-honest: unmatched lands in core, nothing dropped.
+const SCOPES = [
+  { key: "robert",  label: "🔴 Robert — accounting", test: (i) => /robert|accounting/i.test(i.text) },
+  { key: "factory", label: "🟠 Factory — EOM contract", test: (i) => /factory|DSL|station|chain|solver|virtual walk|v2\b/i.test(i.text) },
+  { key: "wwp",     label: "🟠 WWP — ISO phase 2", test: (i) => /wwp|wewebplus|iso\b|pita|\bjo\b/i.test(i.text) },
+  { key: "yuanta",  label: "🟡 Yuanta — SFT/bugs", test: (i) => /yuanta|kob|p'bank|hft|\bdr\b|dell/i.test(i.text) },
+  { key: "seats",   label: "👥 Seats & users", test: (i) => /seat|telegram|\bline\b|onnut|cohort|tutorial|andres|chula/i.test(i.text) },
+  { key: "core",    label: "🔧 Karant core & ops", test: () => true },
+];
+const scopeOf = (i) => SCOPES.find((sc) => sc.test(i)).key;
+const sendScopes = async (chat) => {
+  const d = desk();
+  if (!d || !d.items.length) return tg("sendMessage", { chat_id: chat, text: d ? "desk clear — nothing needs you." : "desk UNREACHABLE — UNKNOWN, not empty." });
+  const counts = {};
+  for (const i of d.items) counts[scopeOf(i)] = (counts[scopeOf(i)] ?? 0) + 1;
+  const kb = SCOPES.filter((sc) => counts[sc.key]).map((sc) => [{ text: `${sc.label} (${counts[sc.key]})`, callback_data: `scope:${sc.key}` }]);
+  await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+    text: `📋 *Pick a lane* — ${d.items.length} open, grouped by scope (priorities order).\n_Tap one; the deck deals only that lane's cards._`,
+    reply_markup: { inline_keyboard: kb } });
+};
+
+const dealCSW = async (chat, idx = 0, scope = null) => {
+  state.deckIdx = idx; saveState();
+  const d = desk();
+  scope ??= state.scopeLane ?? null;
+  if (d && scope) { d.items = d.items.filter((i) => scopeOf(i) === scope); }
+  if (!d || !d.items.length) return tg("sendMessage", { chat_id: chat, text: d ? "desk clear — nothing needs you." : "desk UNREACHABLE — UNKNOWN, not empty." });
+  const i = d.items[idx % d.items.length];
+  const a = askOf(i);
+  const mined = mineQuestion(i.id);
+  const gh = i.id.startsWith("#") ? `https://github.com/Nordize/karant/issues/${i.id.slice(1)}` : null;
+  const kb = [[{ text: "✅ Approve", callback_data: `a:approve:${i.id}` }, { text: "🅿 Park", callback_data: `a:park:${i.id}` }],
+              [{ text: "ℹ️ More", callback_data: `more:0:${i.id}` }, { text: "💬 Discuss", callback_data: `d:${i.id}` }],
+              [{ text: `⏭ next (${(idx%d.items.length)+1}/${d.items.length})`, callback_data: `deal:${idx+1}` }, { text: "📋 all", callback_data: "all" }, ...(gh ? [{ text: "↗", url: gh }] : [])]];
+  await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+    text: `*${a.q}*\n${esc0(i.text)}${mined ? `\n\n❓ _the open question:_\n"${esc0(mined)}"` : (i.id.startsWith("#") ? `\n\n_(no question found in the thread — ℹ️ More for context)_` : "")}`,
+    reply_markup: { inline_keyboard: kb } });
+  return i.id;
+};
+// Escape for LEGACY Markdown (what our cards declare) — ONLY the four
+// characters that renderer consumes. The old MarkdownV2 escape set leaked
+// backslashes to the reader ("\#114 MOCK\-FIRST") because writer and
+// renderer disagreed on the grammar (Anak 09-17: "when syntax won't render
+// as intended, it's not doing the job").
+const esc0 = (t) => String(t).replace(/([_*\[\x60])/g, "\\$1").slice(0, 200);
+
+// DESK: always a FRESH message at the bottom — the pin pattern was vetoed by
+// the driver 2026-09-15 ("everything just stays at the bottom, more pleasant").
+// The previous desk message is deleted so the chat never stacks stale desks.
+const sendDesk = async (chat) => {
+  const p = deskPayload();
+  if (!p) return tg("sendMessage", { chat_id: chat, text: "desk UNREACHABLE — UNKNOWN, not empty." });
+  if (state.deskMsg) { await tg("deleteMessage", { chat_id: chat, message_id: state.deskMsg }); }
+  if (state.deskPinned) { await tg("unpinAllChatMessages", { chat_id: chat }); state.deskPinned = false; }
+  const m = await tg("sendMessage", { chat_id: chat, text: p.text.replace("📌 ",""), parse_mode: "Markdown", reply_markup: p.kb });
+  if (m) { state.deskMsg = m.message_id; saveState(); }
+};
+const sendStatus = async (chat) => {
+  const rec = sh("node", ["scripts/record.mjs","read","--limit","5000","--json"]);
+  let last = "record unreachable";
+  try { const rows = JSON.parse(rec).rows; last = rows.slice(-3).map(r=>`#${r.seq} ${r.channel}/${r.kind} ${r.actor}${r.ref?" →"+r.ref:""}`).join("\n"); } catch {}
+  await tg("sendMessage", { chat_id: chat, text: `*Latest on the record:*\n\`${last}\``, parse_mode: "Markdown", reply_markup: BOTTOM });
+};
+const sendItem = async (chat, id) => {
+  const d = desk(); const it = d?.items.find(x => x.id === id);
+  if (!it) return tg("sendMessage", { chat_id: chat, text: `${id} is no longer on the desk (claimed or closed).` });
+  const gh = id.startsWith("#") ? `https://github.com/Nordize/karant/issues/${id.slice(1)}` : null;
+  const kb = [[{ text: "✅ Approve", callback_data: `a:approve:${id}` }, { text: "🅿 Park", callback_data: `a:park:${id}` }],
+              [{ text: "ℹ️ More", callback_data: `more:0:${id}` }, { text: "💬 Discuss", callback_data: `d:${id}` }, ...(gh ? [{ text: "↗", url: gh }] : [])]];
+  await tg("sendMessage", { chat_id: chat, text: `*${id}*\n${it.text}`, parse_mode: "Markdown", reply_markup: { inline_keyboard: kb } });
+};
+
+// THIN SURFACE for enrolled non-principal seats: /start, notes (text+voice),
+// and THEIR desk — which is honestly EMPTY until their work lands. No shared
+// toc, no Book, no status: those are the principal's internals, and a tenancy
+// wall is worth more than a feature. P'Top speaks Thai; the surface does too.
+// ── seat egress: WIRE TAP always (a copy of every outbound reaches the
+// principal), BREAKPOINT when set (outbound HOLDS for approve/drop). The
+// debugger vocabulary, on a conversation channel — Anak 2026-09-16.
+// held messages PERSIST (state file -> survives restarts; audit row on the
+// record) — "store his stuff in my stuff": a hold is an event, never memory.
+const sendToSeat = async (chat, seatName, text, extra = {}) => {
+  if (state.bp?.[seatName]) {
+    state.held ??= {}; const id = String(Date.now());
+    state.held[id] = { chat, seatName, text, extra }; saveState();
+    recordAnswer(`bp:hold:${seatName}`, text.slice(0, 200), "system");
+    await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown",
+      text: `⏸ *breakpoint [${seatName}]* — held:\n“${text.slice(0,300)}”`,
+      reply_markup: { inline_keyboard: [[{ text: "▶ send", callback_data: `bp:s:${id}` }, { text: "🗑 drop", callback_data: `bp:d:${id}` }]] } });
+    return;
+  }
+  await tg("sendMessage", { chat_id: chat, text, ...extra });
+  await tg("sendMessage", { chat_id: ANAK, text: `👁 [${seatName}] ← ${text.slice(0,160)}` });
+};
+
+const THIN_EXAMPLES = {
+  factsheet: "จัดทำ DR factsheet (2 หน้า สไตล์ Yuanta) — เช่น DELL19",
+  drdata:    "ดึงข้อมูล DR ที่สนใจ (ราคา/โปรไฟล์บริษัท) จาก SET",
+  idea:      "ฝากไอเดีย/โจทย์งาน DR ให้ทีมทำต่อ",
+};
+const capabilityCard = (who) => ({
+  text: `นี่คือสิ่งที่ Karant ช่วย${who}ได้ตอนนี้ครับ — กดตัวอย่างเพื่อลอง แล้วผมจะบันทึกเป็นงานจริงให้ ส่งถึง Anak ทันที:`,
+  kb: { inline_keyboard: [
+    [{ text: "📄 ขอทำ DR factsheet (DELL19)", callback_data: "ex:factsheet" }],
+    [{ text: "📊 ขอข้อมูล DR", callback_data: "ex:drdata" }],
+    [{ text: "✍️ ฝากไอเดียงาน", callback_data: "ex:idea" }],
+  ] },
+});
+// 🏁 PIT WALL — ambient situational awareness: glance = throttle state.
+// EVIDENCE ONLY: every line from a live check or the record; absent says
+// UNKNOWN. One message, edited on a timer — the Monitor loop's face.
+const pitPayload = () => {
+  const now = Date.now();
+  let rec = { last: "?", total: "?", hour: "?" };
+  try {
+    const raw = sh("node", ["scripts/record.mjs","read","--json"]);
+    const rows = JSON.parse(raw).rows;
+    rec.total = rows.length; rec.last = rows[rows.length-1]?.seq ?? "?";
+    rec.hour = rows.filter(r => now - Date.parse(r.at) < 3600e3).length;
+    // per-body pulse: last beat age for each dispatcher body on the record
+    const seen = {};
+    for (const r of rows) if (r.kind === "beat" && String(r.actor||"").startsWith("dispatcher@")) {
+      const b = r.actor.slice(11);
+      if (b.endsWith("-test") || b.startsWith("rest-")) continue; // probe fixtures are not bodies
+      seen[b] = r.at;
+    }
+    rec.bodies = Object.entries(seen).map(([b,at]) => `${b} ${Math.round((now-Date.parse(at))/60000)}m`).join(" · ") || "none yet";
+  } catch { rec = { last: "UNREACHABLE", total: "?", hour: "?" }; }
+  let lanes = "UNKNOWN";
+  try { const d = JSON.parse(sh("node", ["scripts/toc.mjs","--for","all","--json"]) ?? "null");
+        if (d) lanes = `${d.items.filter(i=>i.lane==="agent").length}A / ${d.items.filter(i=>i.lane==="human").length}H`; } catch {}
+  let dev = "DOWN"; try { if ((sh("bash",["-c","ss -ltn | grep -c ':3000 '"])??"0").trim() !== "0") dev = "up"; } catch {}
+  const seats = Object.values(state.seats ?? {}).map(v=>v.seat).join(",") || "none";
+  const upMin = Math.floor((now - BOT_T0) / 60000);
+  // WAITING ON YOU: open cards = sidecar minus closed; sidecar unreadable -> UNKNOWN (rule 11)
+  // ONE definition across surfaces (attention.ts principle): waiting-on-you =
+  // open cards + desk depth. A lost sidecar prints UNKNOWN, never "none";
+  // "none" requires EVERY source to answer empty.
+  let cards = "UNKNOWN (card ledger unreadable — /tmp may have recycled)";
+  try {
+    const lines = readFileSync("/tmp/claude-1000/-workspaces-karant/tg-asks.jsonl","utf8").trim().split("\n").map(l=>JSON.parse(l));
+    const open = lines.filter(a => !state.closed?.[a.qid]);
+    cards = open.length ? open.map((a,i)=>`${i+1}. ${a.q.slice(0,40)}… [${a.qid}]`).join("\n") : null;
+  } catch {}
+  const deskN = (lanes.match(/(\d+)H/) || [])[1];
+  const waiting = [cards, deskN && deskN !== "0" ? `📋 desk: ${deskN} items (tap Desk)` : null]
+    .filter(Boolean).join("\n") || (cards === null && deskN === "0" ? "— none —" : "UNKNOWN");
+  return `🏁 *Pit wall* · ${new Date().toISOString().slice(11,16)}Z
+\`\`\`
+BODY        BEAT   STATE
+${(rec.bodies||"").split(" · ").map(b=>{const[n,a]=b.split(" ");return `${(n||"?").slice(0,11).padEnd(11)} ${(a||"?").padStart(4)}   ${parseInt(a)<25?"🟢":"🔴"}`}).join("\n")}
+──────────────────────
+LANE          DEPTH
+agent/human   ${lanes}
+seats         anak,${seats}
+session       UNKNOWN
+──────────────────────
+record  seq ${rec.last} · ${rec.hour}/hr
+bot up  ${upMin}m · dev ${dev}
+──────────────────────
+LOOP         COGSET
+dispatcher   ${loopDecl("dispatcher")}
+tick         ${loopDecl("tick")}
+acquire      ${loopDecl("acquire")}
+\`\`\`
+🎯 driving: ${state.focus ?? "— (no focus)"}
+🟡 *WAITING ON YOU*
+${waiting}`;
+};
+// loop-identification surface (CONTEXT.md 2026-09-16): a declared cog-set
+// shows its mesh-check state; an undeclared loop prints UNKNOWN, on purpose.
+const loopDecl = (name) => {
+  try {
+    const t = readFileSync(resolve(REPO, `docs/loops/${name}.md`), "utf8");
+    const passes = (t.match(/\| PASS/g) || []).length;
+    return passes ? `✓ (${passes} mesh-check PASS)` : "✓ declared, unchecked";
+  } catch { return "UNKNOWN — undeclared"; }
+};
+const BOT_T0 = Date.now();
+const sendPit = async (chat) => {
+  const text = pitPayload();
+  if (state.pitMsg) { const r = await tg("editMessageText", { chat_id: chat, message_id: state.pitMsg, parse_mode: "Markdown", text }); if (r) return; }
+  const m = await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text });
+  if (m) { state.pitMsg = m.message_id; saveState(); }
+};
+setInterval(() => { if (state.pitMsg) sendPit(ANAK).catch(()=>{}); }, 150000);
+// INV-5's ALARM MOTOR (g-a963dd: the residual existed, nothing watched it).
+// Edge-triggered: one 🔴 when a body's beat gap crosses 40min, one 🟢 when
+// it recovers — never a repeat while the state holds.
+setInterval(async () => {
+  try {
+    const raw = sh("node", ["scripts/record.mjs","read","--json"]);
+    const rows = JSON.parse(raw).rows, now = Date.now(), seen = {};
+    for (const r of rows) if (r.kind === "beat" && String(r.actor||"").startsWith("dispatcher@")) {
+      const b = r.actor.slice(11);
+      if (b.endsWith("-test") || b.startsWith("rest-")) continue;
+      seen[b] = Date.parse(r.at);
+    }
+    state.alerted ??= {};
+    for (const [b, at] of Object.entries(seen)) {
+      const gapMin = (now - at) / 60000, red = gapMin > 40;
+      const fleetDst = state.opsRoom ? { chat_id: state.opsRoom.chat, message_thread_id: state.opsRoom.topics.fleet } : { chat_id: ANAK };
+      if (red && !state.alerted[b]) { state.alerted[b] = true; saveState();
+        await tg("sendMessage", { ...fleetDst, text: `🔴 body ${b}: no beat for ${Math.round(gapMin)}min (limit 40) — the standing loop there is down.` }); }
+      else if (!red && state.alerted[b]) { delete state.alerted[b]; saveState();
+        await tg("sendMessage", { ...fleetDst, text: `🟢 body ${b}: beating again.` }); }
+    }
+  } catch {}
+}, 300000);
+
+const handleThin = async (chat, seat, raw) => {
+  const t = raw.trim().toLowerCase();
+  const who = seat === "top" ? "พี่ทอป" : seat;
+  if (t === "/start") {
+    await sendToSeat(chat, seat, `สวัสดีครับ${who === "พี่ทอป" ? " " + who : ""} 🙏 ผม Karant ครับ\n\nที่นี่ไม่เหมือน claude.ai — พี่ไม่ต้องพิมพ์ยาว บอกสั้นๆ หรือกดปุ่ม แล้วผมทำงานเบื้องหลังให้ พร้อมใบรับทุกครั้งครับ`);
+    const c = capabilityCard(who);
+    await sendToSeat(chat, seat, c.text, { reply_markup: c.kb });
+  } else if (t === "desk" || t === "/toc" || t === "toc") {
+    const c = capabilityCard(who);
+    await sendToSeat(chat, seat, `📋 โต๊ะของ${who} ยังว่างครับ (ว่างจริง ไม่ใช่ระบบล่ม) — เริ่มจากตัวอย่างนี้ได้เลย:`, { reply_markup: c.kb });
+  } else {
+    const sim = String(chat) === ANAK; const r = recordAnswer(sim ? `sim:${seat}` : `seat:${seat}`, raw.slice(0, 500), sim ? "anak" : seat);
+    await sendToSeat(chat, seat, r ? `✅ บันทึกแล้วครับ (${r.replace("appended: ","record ").split("|")[0]}) — ถึงมือ Anak แน่นอน` : "ระบบบันทึกขัดข้องชั่วคราว — ลองอีกครั้งนะครับ");
+    // relay to the principal so nothing waits silently
+    await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown", text: `📨 *${who}*: ${raw.slice(0,300)}` });
+  }
+};
+
+const handleText = async (chat, raw) => {
+  const t = raw.trim().toLowerCase();
+  if (state.inquiry?.awaiting && !raw.startsWith("/") && !/^(📋|📖|🔔|✍️|🏁|🐞)/.test(raw)) {
+    const id = Math.random().toString(36).slice(2, 8);
+    state.inquiry = { open: true, id, brief: raw.slice(0, 600) }; saveState();
+    const r = recordAnswer(`inquiry:open:${id}`, raw.slice(0, 600), "anak");
+    try { writeFileSync("/tmp/claude-1000/-workspaces-karant/tg-scope", JSON.stringify({ scope: `inquiry:${id}`, at: new Date().toISOString() })); } catch {}
+    await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+      text: `🔎 inquiry *${id}* open — “${raw.slice(0,120)}”
+${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the seat digs against this brief and unrolls HERE. Follow-ups land on it automatically. Close with *got it*.` });
+    return;
+  }
+  if (state.focus) {
+    if (t === "/exit" || t.startsWith("💬 in ")) { const was = state.focus; delete state.focus; saveState();
+      await tg("sendMessage", { chat_id: chat, text: `↩ left ${was} — back to the main flow.`, reply_markup: BOTTOM }); return; }
+    if (t === "ℹ️ more" || t === "more") { await sendItem(chat, state.focus); return; }  // context without leaving
+    if (t.startsWith("✅ done") || t.startsWith("⏭ skip")) {
+      // DRIVE MODE: close (or skip) this card, deal the next, stay zoomed.
+      const was = state.focus, done = t.startsWith("✅");
+      if (done) { recordAnswer(`resolve:${was}`, "done from the seat (drive mode)", "anak"); (state.done ??= {})[was] = true; }
+      delete state.focus; saveState();
+      await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: done ? `✅ *${was} done* — next up:` : `⏭ *${was} skipped* — next up:` });
+      const nid = await dealCSW(chat, (state.deckIdx ?? 0) + 1);
+      if (nid) {
+        state.focus = nid; saveState();
+        await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: `🎯 in *${nid}* — speak freely, it tags here.`,
+          reply_markup: { keyboard: [[{text:`💬 in ${nid} — /exit to leave`}],[{text:"✅ done → next"},{text:"⏭ skip → next"}],[{text:"ℹ️ more"},{text:"/exit"}]], resize_keyboard: true, is_persistent: true } });
+      } else await tg("sendMessage", { chat_id: chat, text: "🏁 deck empty — lane clear.", reply_markup: BOTTOM });
+      return;
+    }
+    const r = recordAnswer(`focus:${state.focus}`, raw.slice(0, 800), "anak");
+    await tg("sendMessage", { chat_id: chat, text: r ? `📝 on ${state.focus} · ${r.replace("appended: ","seq ").split("|")[0]} — the seat picks it up` : "⚠ not recorded — say it again" });
+    return;
+  }
+  if (state.writeIn) {
+    const w = state.writeIn; delete state.writeIn; saveState();
+    const r = recordAnswer(`csw:${w.qid}`, raw.slice(0, 400), "anak");
+    await tg("editMessageText", { chat_id: chat, message_id: w.message_id, parse_mode: "Markdown",
+      text: `${w.text}\n\n✍️ *${raw.slice(0,200)}*\n${r ? "`" + r.replace("appended: ","seq ").split("|")[0] + "`" : "⚠ not recorded"}` });
+    return;
+  }
+  if (t === "🐞") {
+    await tg("sendMessage", { chat_id: chat, text: "🐞 depth mode — the hidden kit. ↩ to surface.", reply_markup: DEBUG_BAR() });
+    return;
+  }
+  if (t === "↩ normal") {
+    delete state.viewAs; saveState();
+    await tg("sendMessage", { chat_id: chat, text: "↩ surfaced.", reply_markup: BOTTOM });
+    return;
+  }
+  if (t.startsWith("🧪 as ")) { raw = t.slice(2).trim(); }
+  if (t.startsWith("⏸ bp ")) {
+    const seatName = t.split(/\s+/)[2].replace(":","");
+    state.bp ??= {}; state.bp[seatName] = !state.bp[seatName]; saveState();
+    await tg("sendMessage", { chat_id: chat, text: `⏸ breakpoint [${seatName}]: ${state.bp[seatName] ? "ON — outbound holds for ▶" : "off — tap only"}`, reply_markup: DEBUG_BAR() });
+    return;
+  }
+  const t2 = raw.trim().toLowerCase();
+  if (t2 === "as top" || (t2.startsWith("as ") && t2.length < 12)) {
+    const target = t2.split(/\s+/)[1];
+    state.viewAs = target; saveState();
+    await tg("sendMessage", { chat_id: chat, text: `🧪 SEAT-VIEW: ${target} — you now see exactly what ${target} sees; your actions are recorded as YOURS (sim-tagged), never as theirs. "exit" to return.`,
+      reply_markup: { keyboard: [[{text:`🧪 viewing as ${target.toUpperCase()} — tap to exit`}],[{text:"desk"},{text:"/start"}]], resize_keyboard: true, is_persistent: true } });
+    return;
+  }
+  if (t === "exit" || t.startsWith("🧪 viewing as")) {
+    delete state.viewAs; saveState();
+    await tg("sendMessage", { chat_id: chat, text: "↩ back to your own seat.", reply_markup: BOTTOM });
+    return;
+  }
+  if (state.viewAs) {
+    // route through the thin surface AS IF the target seat, but honestly:
+    // renders their view; records stay anak's, tagged sim
+    await handleThin(chat, state.viewAs, raw);
+    return;
+  }
+  if (t.startsWith("bp ")) {
+    const [, seatName, mode] = t.split(/\s+/);
+    state.bp ??= {}; state.bp[seatName] = mode !== "off"; saveState();
+    await tg("sendMessage", { chat_id: chat, text: `⏸ breakpoint [${seatName}]: ${state.bp[seatName] ? "ON — outbound holds for your ▶" : "off — wire tap only"}` });
+    return;
+  }
+  if (t.startsWith("enroll ")) {
+    const [, id, seatName] = raw.trim().split(/\s+/);
+    if (id && seatName) {
+      state.seats ??= {}; state.seats[id] = { seat: seatName.toLowerCase(), by: "anak", at: new Date().toISOString() };
+      delete state.unknown?.[id]; saveState();
+      recordAnswer(`enroll:${seatName}`, `telegram chat ${id} bound to seat ${seatName} by anak`);
+      await tg("sendMessage", { chat_id: chat, text: `✅ chat ${id} seated as ${seatName} — thin surface (notes+voice+empty desk), walls up.` });
+      await tg("sendMessage", { chat_id: id, text: `สวัสดีครับ 🙏 Anak เปิดที่นั่งให้แล้วครับ — พิมพ์ /start เพื่อเริ่มได้เลย` });
+      return;
+    }
+  }
+  if (t === "/start") { await tg("sendMessage", { chat_id: chat, text: "Karant at your pocket. The bar below is always there.", reply_markup: BOTTOM }); await sendDesk(chat); }
+  else if (t === "toc" || t === "/toc" || t === "📋 desk" || t === "desk") { delete state.scopeLane; saveState(); await sendScopes(chat); }
+  else if (t === "all" || t === "📋 all") await sendDesk(chat);
+  else if (t === "book" || t === "/book" || t === "📖 book") {
+    // STUDY MODE (glass cockpit): the Book is a mode, not a place. An
+    // inquiry opens with the driver's brief and closes on his "got it".
+    if (state.inquiry?.open) {
+      await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+        text: `🔎 inquiry *${state.inquiry.id}* still open: “${state.inquiry.brief.slice(0,80)}…”
+Say *got it* to close, or keep asking — everything lands on it.
+_(old static Book: ${BOOK} )_` });
+    } else {
+      state.inquiry = { awaiting: true }; saveState();
+      await tg("sendMessage", { chat_id: chat, text: "📖 study mode — what are you trying to understand? Speak or type the brief; the dig runs against it and you close it with “got it”." });
+    }
+  }
+  else if ((t === "got it" || t === "/gotit") && state.inquiry?.open) {
+    const iq = state.inquiry; delete state.inquiry; saveState();
+    const r = recordAnswer(`inquiry:close:${iq.id}`, "driver closure: got it", "anak");
+    await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+      text: `✅ inquiry *${iq.id}* closed — your understanding is the oracle, and it ruled. ${r ? r.replace("appended: ","seq ").split("|")[0] : ""}`, reply_markup: BOTTOM });
+  }
+  else if (t === "/status" || t === "🔔 status" || t === "status") await sendStatus(chat);
+  else if (t === "🏁" || t === "pit" || t === "/pit") await sendPit(chat);
+  else if (t === "/note" || t === "✍️ note" || t === "note") { pendingDiscuss = "note"; await tg("sendMessage", { chat_id: chat, text: "✍️ listening — your next message goes to the record.", reply_markup: BOTTOM }); }
+  else if (/^#\d+$/.test(raw.trim())) await sendItem(chat, raw.trim());
+  else if (/^ui[\s:]/i.test(raw.trim())) {
+    // the INTERFACE cell: a standing, always-open lane — spot a UI defect
+    // mid-anything, say "ui …", it lands without leaving what you were doing.
+    const r = recordAnswer("cell:interface", raw.trim().replace(/^ui[\s:]+/i,"").slice(0, 3500), "anak");
+    await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: r ? `🧪 *interface cell* · ${r.replace("appended: ","seq ").split("|")[0]} — filed, your focus unchanged` : "⚠ not recorded" });
+  }
+  else {
+    // fallback order: explicit discuss-tag > fresh ambient scope > dead-letter.
+    // Commands above always win — a bar tap must never read as a comment.
+    let tag = pendingDiscuss; pendingDiscuss = null;
+    if (!tag) {
+      try {
+        const sc = JSON.parse(readFileSync("/tmp/claude-1000/-workspaces-karant/tg-scope","utf8"));
+        if (Date.now() - Date.parse(sc.at) < 7200e3) tag = `focus:${sc.scope}`;
+      } catch {}
+    }
+    const r = recordAnswer(tag ?? "free-text", raw.slice(0, 3500), "anak");
+    const where = tag?.startsWith("focus:") ? `📝 on *${tag.slice(6)}*` : "noted";
+    await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: r ? `${where} · ${r.replace("appended: ","seq ").split("|")[0]}` : "record unreachable — say it again in the seat." });
+  }
+};
+
+let offset = 0;
+let pendingDiscuss = null;
+// D · pinned desk: ONE message, edited in place, pinned once. State survives
+// restarts via a file; a lost file just means one fresh pin.
+import { readFileSync as rf, writeFileSync as wf, existsSync as ex } from "node:fs";
+const STATE = "/tmp/claude-1000/-workspaces-karant/tgbot-state.json";
+let state = ex(STATE) ? JSON.parse(rf(STATE, "utf8")) : {}; if (state.deskMsg && state.deskPinned === undefined) state.deskPinned = true;
+
+const saveState = () => { try { wf(STATE, JSON.stringify(state)); } catch {} };
+// SEATS ARE FACTS, NOT CACHE (Anak 2026-09-16, after a /tmp wipe scared him):
+// reconstruct enrollments from the append-only record on every boot, so a
+// vanished /tmp never loses a real user. The record is truth; state is derived.
+state.seats ??= {};
+try {
+  const raw = execFileSync("node", [resolve(REPO,"scripts/record.mjs"),"read","--json"],
+    { cwd: REPO, encoding:"utf8", stdio:["ignore","pipe","ignore"], timeout:60000 });
+  let seated = 0, released = 0;
+  for (const r of JSON.parse(raw).rows ?? []) {
+    const ref = String(r.ref ?? ""), pl = r.payload ?? {};
+    // enrollment: ref seat:<name> with an {enroll: "...chat <id>..."} payload
+    const m = /chat (\d+) bound to seat (\w+)/.exec(pl.enroll ?? "");
+    if (m) { state.seats[m[1]] = { seat: m[2], by: "record:"+r.seq, at: r.at }; seated++; }
+    // one-tap enrollments recorded as enroll:<slug>
+    const m2 = /telegram chat (\d+) seated as (\w+)/.exec(pl.choice ?? pl.enroll ?? "");
+    if (m2) { state.seats[m2[1]] = { seat: m2[2], by: "record:"+r.seq, at: r.at }; seated++; }
+  }
+  if (seated) console.log(`seats reconstructed from record: ${seated} enrollment row(s)`);
+  // CLOSURES ARE FACTS TOO: a resolve:<ref> or csw:<qid> answer row means that
+  // card is answered — rebuild state.closed so a /tmp recycle can't resurrect a
+  // stale card (poka-yoke durability, same pattern as seats).
+  try {
+    state.closed ??= {};
+    for (const r of JSON.parse(execFileSync("node",[resolve(REPO,"scripts/record.mjs"),"read","--json"],{cwd:REPO,encoding:"utf8",stdio:["ignore","pipe","ignore"],timeout:60000}).toString()).rows ?? []) {
+      const ref = String(r.ref ?? "");
+      let qid = null;
+      if (ref.startsWith("csw:") && !ref.includes(":launch")) qid = ref.slice(4);
+      if (ref.startsWith("toc:csw:")) qid = ref.slice(8);
+      if (qid && !state.closed[qid]) state.closed[qid] = `answered on record seq ${r.seq}`;
+      // the bot's own writer prefixes refs with "toc:" — accept BOTH shapes,
+      // or every restart resurrects resolved cards (the #168-comes-back bug)
+      const rv = ref.startsWith("toc:resolve:") ? ref.slice(12) : ref.startsWith("resolve:") ? ref.slice(8) : null;
+      if (rv) (state.done ??= {})[rv] = true;
+      // open inquiries survive recycles the same way (projection law):
+      // an inquiry:open without a later inquiry:close reopens on boot.
+      // the backstage binding survives recycles too (projection law)
+      if (ref === "toc:ops-room:bound" || ref === "ops-room:bound") {
+        const m = String(r.payload?.choice ?? "").match(/group (-?\d+) topics (\{.*\})/);
+        if (m) { try { state.opsRoom = { chat: m[1], topics: JSON.parse(m[2]) }; } catch {} }
+      }
+      const io = ref.match(/^(?:toc:)?inquiry:open:(\w+)$/); if (io) (state._inq ??= {})[io[1]] = String(r.payload?.choice ?? r.payload?.tg_answer ?? "").slice(0, 600) || "(brief on record)";
+      const ic = ref.match(/^(?:toc:)?inquiry:close:(\w+)$/); if (ic && state._inq) delete state._inq[ic[1]];
+    }
+  } catch {}
+  const openInq = Object.entries(state._inq ?? {});
+  if (openInq.length && !state.inquiry?.open) {
+    const [iid, brief] = openInq[openInq.length - 1];
+    state.inquiry = { open: true, id: iid, brief };
+    console.log(`inquiry reopened from record: ${iid}`);
+  }
+  delete state._inq;
+} catch (e) { console.error("seat reconstruction skipped:", e.message); }
+saveState();
+
+// F · the command menu (the CLI index, transposed)
+await tg("setMyCommands", { commands: [
+  { command: "toc",    description: "your desk as cards" },
+  { command: "book",   description: "the Briefing Book" },
+  { command: "status", description: "latest record rows + trials" },
+  { command: "note",   description: "next message goes to the record" },
+  { command: "ops_setup", description: "bind THIS group as the backstage ops room" },
+]});
+// C · persistent bottom bar
+const BOTTOM = { keyboard: [[{text:"📋 Desk"},{text:"📖 Book"}],[{text:"🔔 Status"},{text:"✍️ Note"},{text:"🏁"},{text:"🐞"}]], resize_keyboard: true, is_persistent: true };
+// 🐞 depth mode: the debug kit, hidden until tapped, principal-only. One tap
+// in, one tap out — "not to fucking click on that" for anyone else, and no
+// typing for Anak. Rows derive from whoever is enrolled.
+const DEBUG_BAR = () => {
+  const rows = [];
+  for (const [,v] of Object.entries(state.seats ?? {}))
+    rows.push([{text:`🧪 as ${v.seat}`},{text: state.bp?.[v.seat] ? `⏸ bp ${v.seat}: ON` : `⏸ bp ${v.seat}: off`}]);
+  rows.push([{text:"↩ normal"}]);
+  return { keyboard: rows, resize_keyboard: true, is_persistent: true };
+};
+
+console.log(`card bot up — @Karant_is_your_bot ↔ chat ${ANAK}. Long-polling.`);
+while (true) {
+  let updates;
+  try { updates = await tg("getUpdates", { offset, timeout: 50, allowed_updates: ["message","callback_query"] }) ?? []; }
+  catch (e) { console.error("poll:", e.message); await new Promise(r=>setTimeout(r,5000)); continue; }
+  for (const u of updates) {
+    offset = u.update_id + 1;
+    const chat = String(u.message?.chat?.id ?? u.callback_query?.message?.chat?.id ?? "");
+    // ── BACKSTAGE (frontstage/backstage, Goffman — auditable not hidden):
+    // /ops-setup in a Topics-enabled group Anak created makes it the ops
+    // room. Only ANAK may bind it; topics created via the Bot API.
+    if (/^\/ops[-_]setup(@|\s|$)/.test(u.message?.text?.trim() ?? "")) {
+      if (String(u.message.from?.id) !== ANAK) continue;
+      const g = u.message.chat;
+      if (!g.is_forum) { await tg("sendMessage", { chat_id: g.id, text: "This group needs Topics enabled (group settings → Topics), then /ops-setup again." }); continue; }
+      const topics = {};
+      /* Two fields, not three. The third was an empty string on every row,
+         bound to an `emoji` nobody read — and a list of string tuples ending in
+         "" is exactly the shape `no-empty-tail-separator` hunts for, so a
+         splitter guard that protects Thai text was failing the build over dead
+         data in a Telegram bot. */
+      for (const [key, name] of [["fleet","🏁 fleet"],["receipts","🧾 receipts"],["opslog","📜 ops log"]]) {
+        const t = await tg("createForumTopic", { chat_id: g.id, name });
+        if (t?.message_thread_id) topics[key] = t.message_thread_id;
+      }
+      if (!topics.opslog) { await tg("sendMessage", { chat_id: g.id, text: "Topic creation refused — make the bot an ADMIN with 'manage topics', then /ops-setup again." }); continue; }
+      state.opsRoom = { chat: String(g.id), topics }; saveState();
+      recordAnswer("ops-room:bound", `group ${g.id} topics ${JSON.stringify(topics)}`, "anak");
+      await tg("sendMessage", { chat_id: g.id, message_thread_id: topics.opslog, text: "📜 backstage open — fleet alarms, receipts and the ops trail land here. The 1:1 stays conversation." });
+      continue;
+    }
+    // A GROUP IS A ROOM, NOT A PERSON (the channel-is-a-room rule): rooms
+    // never enter the stranger funnel. Only /ops-setup (handled above) and
+    // ops-room traffic mean anything here; everything else is ignored.
+    const ctype = u.message?.chat?.type ?? u.callback_query?.message?.chat?.type ?? "";
+    if (ctype === "group" || ctype === "supergroup") continue;
+    const seat = chat === ANAK ? "anak" : (state.seats?.[chat]?.seat ?? null);
+    if (!seat) {
+      // unknown sender: capture ONCE, notify the principal, stay silent to them.
+      // Enrollment is Anak's explicit act ("enroll <chatid> <seat>"), never automatic.
+      state.unknown ??= {}; state.reg ??= {};
+      const who = u.message?.from ?? u.callback_query?.from ?? {};
+      if (!state.unknown[chat]) {
+        state.unknown[chat] = { name: [who.first_name, who.last_name].filter(Boolean).join(" "), user: who.username ?? null, at: new Date().toISOString() };
+        saveState();
+      }
+      const reg = state.reg[chat];
+      const cb = u.callback_query?.data ?? "";
+      if (cb) await tg("answerCallbackQuery", { callback_query_id: u.callback_query.id });
+      if (cb === "reg:start") {
+        state.reg[chat] = { stage: 1, answers: {} }; saveState();
+        await tg("sendMessage", { chat_id: chat, text: "1/2 · คุณคือใครครับ? (ชื่อ + รู้จัก Anak / องค์กรไหน)\nWho are you? (name + how you're connected)" });
+      } else if (reg?.stage === 1 && u.message?.text) {
+        reg.answers.who = u.message.text.slice(0, 300); reg.stage = 2; saveState();
+        await tg("sendMessage", { chat_id: chat, text: "2/2 · อยากให้ Karant ช่วยเรื่องอะไรครับ?\nWhat do you want Karant's help with?" });
+      } else if (reg?.stage === 2 && u.message?.text) {
+        reg.answers.want = u.message.text.slice(0, 400); reg.stage = 3; saveState();
+        recordAnswer("register", `${state.unknown[chat].name}: ${reg.answers.who} | wants: ${reg.answers.want}`, "system");
+        await tg("sendMessage", { chat_id: chat, text: "✅ ส่งคำขอแล้วครับ — Anak จะเปิดที่นั่งให้เร็วๆ นี้\nRequest sent — Anak will open your seat shortly." });
+        const slug = (state.unknown[chat].name || "guest").split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) || "guest";
+        await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown",
+          text: `📝 *seat request* — ${state.unknown[chat].name || "?"}${state.unknown[chat].user ? " @" + state.unknown[chat].user : ""}\n*who:* ${reg.answers.who}\n*wants:* ${reg.answers.want}`,
+          reply_markup: { inline_keyboard: [[{ text: `✅ seat as "${slug}"`, callback_data: `enr:${chat}:${slug}` }, { text: "🗑 decline", callback_data: `enr:${chat}:-` }]] } });
+      } else if (!reg || reg.stage >= 3) {
+        if (!reg) await tg("sendMessage", { chat_id: chat,
+          text: "สวัสดีครับ ผม Karant — ผู้ช่วย AI ของ Anak ครับ 🙏\nHi, I'm Karant, Anak's AI. Register to get a seat:",
+          reply_markup: { inline_keyboard: [[{ text: "📝 ลงทะเบียน / Register", callback_data: "reg:start" }]] } });
+        // stage>=3: request pending — stay quiet, no nagging
+      }
+      continue;
+    }
+    tg("sendChatAction", { chat_id: chat, action: "typing" }); // instant cue, fire-and-forget
+    if (u.message?.voice) {
+      // Telegram gives a bot AUDIO, never text — transcription is assembled,
+      // not provided. Rent: Groq whisper-large-v3-turbo (key: assistant-agent).
+      const v = u.message.voice;
+      const ack = await tg("sendMessage", { chat_id: chat, text: `🎙 ${v.duration}s — transcribing…` });
+      try {
+        const f = await tg("getFile", { file_id: v.file_id });
+        const audio = await (await fetch(`https://api.telegram.org/file/bot${TOKEN}/${f.file_path}`)).arrayBuffer();
+        const form = new FormData();
+        form.append("file", new Blob([audio], { type: "audio/ogg" }), "voice.ogg");
+        form.append("model", "whisper-large-v3-turbo");
+        const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions",
+          { method: "POST", headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` }, body: form });
+        const j = await r.json();
+        const heard = (j.text ?? "").trim();
+        if (!heard) throw new Error(j.error?.message ?? "empty transcript");
+        const shown = heard.slice(0, 3500);
+        await tg("editMessageText", { chat_id: chat, message_id: ack.message_id,
+          text: `🎙 heard: “${shown}”${heard.length > 3500 ? `\n…(+${heard.length-3500} chars — recorded in full)` : ""}` });
+        if (seat === "anak") await handleText(chat, heard);
+        else await handleThin(chat, seat, heard);
+      } catch (e) {
+        await tg("editMessageText", { chat_id: chat, message_id: ack.message_id, text: `🎙 transcription FAILED (${String(e.message).slice(0,80)}) — text it instead; the voice was not silently dropped.` });
+      }
+    }
+    if (u.message?.text) {
+      if (seat === "anak") await handleText(chat, u.message.text);
+      else await handleThin(chat, seat, u.message.text);
+    }
+    if (u.callback_query && seat !== "anak") {
+      await tg("answerCallbackQuery", { callback_query_id: u.callback_query.id });
+      const d = u.callback_query.data ?? "";
+      if (d.startsWith("ex:")) {  // an example request from a thin seat
+        const label = THIN_EXAMPLES[d.slice(3)];
+        if (label) {
+          const sim2 = String(chat) === ANAK; const r = recordAnswer(sim2 ? `sim:${seat}:request` : `seat:${seat}:request`, label, sim2 ? "anak" : seat);
+          await sendToSeat(chat, seat, r ? `✅ ขอแล้วครับ: “${label}”\n(${r.replace("appended: ","record ").split("|")[0]}) — ถึงมือ Anak แล้ว จะส่งผลกลับมาที่นี่` : "ระบบขัดข้องชั่วคราว ลองใหม่นะครับ");
+          await tg("sendMessage", { chat_id: ANAK, parse_mode: "Markdown", text: `📨 *${seat}* pressed example: ${label}` });
+        }
+      }
+      continue;
+    }
+    if (u.callback_query) {
+      const q = u.callback_query, data = q.data ?? "";
+      // DUPLICATE TAPS ARE UNREPRESENTABLE (Anak 09-17: "the intention of
+      // duplicating should not even be allowed"): same chat+button within
+      // 5s executes ONCE — the repeat gets a toast, never a second effect.
+      // Root cause of doubles: taps queue in the long-poll, so both arrive
+      // before either processes; late spinner invites the re-tap.
+      globalThis.__taps ??= new Map();
+      const tapKey = `${chat}:${data}`, nowT = Date.now();
+      const lastT = globalThis.__taps.get(tapKey) ?? 0;
+      globalThis.__taps.set(tapKey, nowT);
+      if (nowT - lastT < 5000) {
+        await tg("answerCallbackQuery", { callback_query_id: q.id, text: "already on it — one tap is enough 🙂" });
+        continue;
+      }
+      await tg("answerCallbackQuery", { callback_query_id: q.id });
+      if (data.startsWith("q:") && data.endsWith(":✍️")) {
+        // WRITE-IN (card-type gap #1, the WorkingCell moment): next text
+        // message IS the answer; card closes on it.
+        const qid = data.split(":")[1];
+        state.writeIn = { qid, message_id: q.message.message_id, text: q.message.text }; saveState();
+        await tg("sendMessage", { chat_id: chat, text: `✍️ type your answer for this card — your next message closes it.` });
+        continue;
+      }
+      if (data.startsWith("q:")) {
+        // STALE-CARD GUARD (Anak 2026-09-16): a decision resolved out-of-band
+        // marks its qid closed; a tap on the stale card CLOSES it visibly and
+        // records NOTHING — a false verdict never lands from an expired card.
+        const qidPeek = data.split(":")[1];
+        if (state.closed?.[qidPeek]) {
+          await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, parse_mode: "Markdown",
+            text: `${q.message.text}\n\n🔒 *already resolved out-of-band:* ${state.closed[qidPeek]}\n_(your tap recorded nothing)_` });
+          continue;
+        }
+        // ADDITIVE batch-select (Anak 2026-09-16: "eat the whole bandwidth"):
+        // each tap appends a ✅ and the card STAYS OPEN; 🚀 closes the batch.
+        const qid = data.split(":")[1];
+        const label = data.slice(3 + qid.length);
+        if (label === "🚀") {
+          recordAnswer(`csw:${qid}:launch`, "batch closed", "anak");
+          await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, parse_mode: "Markdown",
+            text: `${q.message.text}\n\n🚀 *batch launched* — the seat is on it.` });
+          continue;
+        }
+        const r = recordAnswer(`csw:${qid}`, label, "anak");
+        const kb = q.message.reply_markup?.inline_keyboard ?? [];
+        if (!kb.some(row => row.some(b => b.callback_data === `q:${qid}:🚀`)))
+          kb.push([{ text: "🚀 that's the load — launch", callback_data: `q:${qid}:🚀` }]);
+        await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, parse_mode: "Markdown",
+          text: `${q.message.text}\n✅ ${label} ${r ? "· `" + r.replace("appended: ","seq ").split("|")[0] + "`" : "⚠ not recorded"}`,
+          reply_markup: { inline_keyboard: kb } });
+        continue;
+      }
+      if (data.startsWith("enr:")) {
+        const [, id, slug] = data.split(":");
+        if (slug === "-") { delete state.reg?.[id]; saveState(); await tg("sendMessage", { chat_id: ANAK, text: `🗑 declined ${id}` }); }
+        else {
+          state.seats ??= {}; state.seats[id] = { seat: slug, by: "anak-tap", at: new Date().toISOString() };
+          delete state.unknown?.[id]; delete state.reg?.[id]; saveState();
+          recordAnswer(`enroll:${slug}`, `telegram chat ${id} seated as ${slug} by one-tap`, "anak");
+          await tg("sendMessage", { chat_id: ANAK, text: `✅ ${slug} seated (chat ${id})` });
+          await tg("sendMessage", { chat_id: id, text: `🎉 ที่นั่งเปิดแล้วครับ! กด /start เพื่อเริ่ม\nYour seat is open — press /start to begin.` });
+        }
+        continue;
+      }
+      if (data.startsWith("bp:")) {
+        const [, act, id] = data.split(":");
+        const m = state.held?.[id];
+        if (!m) { await tg("sendMessage", { chat_id: chat, text: "(already handled)" }); }
+        else if (act === "s") { delete state.held[id]; saveState(); await tg("sendMessage", { chat_id: m.chat, text: m.text, ...m.extra }); await tg("sendMessage", { chat_id: ANAK, text: `▶ sent to ${m.seatName}` }); }
+        else { delete state.held[id]; saveState(); await tg("sendMessage", { chat_id: ANAK, text: `🗑 dropped (${m.seatName})` }); }
+      }
+      else if (data === "toc") { delete state.scopeLane; saveState(); await sendScopes(chat); }
+      else if (data.startsWith("scope:")) { state.scopeLane = data.slice(6); saveState(); await dealCSW(chat, 0, data.slice(6)); }
+      else if (data === "deck:pause") { await tg("sendMessage", { chat_id: chat, text: "⏸ deck paused — 📋 Desk resumes." }); }
+      else if (data === "all") await sendDesk(chat);
+      else if (data.startsWith("deal:")) await dealCSW(chat, Number(data.slice(5)) || 0);
+      else if (data.startsWith("more:")) {
+        // the ONION AS AN ITERATOR (Anak, 2026-09-15): each press peels one
+        // layer deeper — enrichment with no obligation to speak; Discuss is
+        // the branch you take when a layer gives you something to say.
+        const rest = data.slice(5);
+        const depth = /^\d+:/.test(rest) ? Number(rest.split(":")[0]) : 0;
+        const id = /^\d+:/.test(rest) ? rest.slice(rest.indexOf(":")+1) : rest;
+        let text = "", hasNext = true;
+        if (depth === 0) {
+          let brief = "(no tracker body)";
+          if (id.startsWith("#")) {
+            const body = sh("gh", ["issue","view",id.slice(1),"--repo","Nordize/karant","--json","body","--jq",".body"]);
+            // rule 19: digest, never the wall — headings + first plain paragraph;
+            // code spans, file paths and long lines stay behind the ↗ link.
+            if (body) {
+              const lines = body.replace(/\r/g,"").split("\n").filter(l=>l.trim() && !l.startsWith(">"));
+              const heads = lines.filter(l=>l.startsWith("#")).map(l=>"• "+l.replace(/^#+\s*/,"")).slice(0,4);
+              const para = lines.find(l=>!l.startsWith("#") && !l.startsWith("-") && !l.includes("`") && l.length>40) ?? "";
+              brief = [para.slice(0,220), heads.length?"\n*inside:*":"", ...heads].filter(Boolean).join("\n") + "\n_↗ for the full text_";
+            } else brief = "(tracker unreachable)";
+          }
+          text = `*${id} — layer 1 · the brief*\n${brief}`;
+        } else if (depth === 1) {
+          const tr = sh("node",["scripts/facts.mjs","trace",id]);
+          text = `*${id} — layer 2 · what it stands on*\n\`\`\`\n${(tr??"(trace unavailable)").slice(0,900)}\n\`\`\``;
+        } else if (depth === 2) {
+          const rec = sh("node",["scripts/record.mjs","read","--limit","5000","--json"]);
+          let hits = "(record unreachable)";
+          try { const rows = JSON.parse(rec).rows.filter(r => (r.ref??"").includes(id) || JSON.stringify(r.payload??{}).includes(id));
+                hits = rows.length ? rows.slice(-6).map(r=>`#${r.seq} ${r.at.slice(0,16)} ${r.channel}/${r.kind} ${r.actor}`).join("\n") : "(no record rows touch it — absent, not zero)"; } catch {}
+          text = `*${id} — layer 3 · its history on the record*\n\`${hits}\``;
+        } else { text = `*${id}* — bottom of the onion: brief, justifications, record history shown. Deeper means the raw files at the seat.`; hasNext = false; }
+        const kb = [];
+        if (hasNext) kb.push([{ text: "ℹ️ More", callback_data: `more:${depth+1}:${id}` }, { text: "💬 Discuss", callback_data: `d:${id}` }]);
+        else kb.push([{ text: "💬 Discuss", callback_data: `d:${id}` }]);
+        await tg("sendMessage", { chat_id: chat, text, parse_mode: "Markdown", reply_markup: { inline_keyboard: kb } });
+      }
+      else if (data.startsWith("d:")) {
+        const id = data.slice(2);
+        state.focus = id; saveState();  // SIDE SEQUENCE: a locked thread on this item
+        await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+          text: `💬 *focused on ${id}* — every message now tags to it on the record (a side sequence). ℹ️ More for context; type \`/exit\` to return to the main flow.`,
+          reply_markup: { keyboard: [[{text:`💬 in ${id} — /exit to leave`}],[{text:"✅ done → next"},{text:"⏭ skip → next"}],[{text:"ℹ️ more"},{text:"/exit"}]], resize_keyboard: true, is_persistent: true } });
+      }
+      else if (data.startsWith("open:")) await sendItem(chat, data.slice(5));
+      else if (data.startsWith("a:")) {
+        const [, choice, id] = data.split(":");
+        const r = recordAnswer(id, choice);
+        // compact the tapped card in place…
+        await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id,
+          text: r ? `✅ ${id} — ${choice} · ${r.replace("appended: ","seq ").split("|")[0]}` : `⚠ ${id} ${choice}: record UNREACHABLE — not recorded.` });
+        // …then the conversation FOLLOWS THE ACT: receipt at the bottom, next offered, pin refreshed
+        if (r) {
+          const d = desk();
+          const next = d?.items.find(x => x.id !== id);
+          const kb = next ? { inline_keyboard: [[{ text: `Next: ${next.id} · ${next.text.slice(0,32)}`, callback_data: `open:${next.id}` }, { text: "📋 desk", callback_data: "toc" }]] } : undefined;
+          await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+            text: `✅ *${id} — ${choice}.* \`${r.replace("appended: ","record seq ")}\`\n_the pin is refreshing; you are already where the next thing is_`,
+            ...(kb ? { reply_markup: kb } : {}) });
+          await sendDesk(chat); // edits the pinned message in place
+        }
+        // his close deals the next card (deck-of-cards; his verbs, his tempo)
+        await dealCSW(chat, (state.deckIdx ?? 0) + 1);
+      }
+    }
+  }
+}

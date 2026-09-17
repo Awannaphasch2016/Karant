@@ -55,6 +55,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { WORKFLOW_TYPES } from "@/lib/factory/v2-model";
+import { linePurpose } from "@/lib/factory/line-deliverable";
 import { validatePlan } from "@/lib/factory/chain-plan";
 import {
   chainProposalSystem, validateObligations, validateQuestions, coverObligations,
@@ -451,8 +452,10 @@ async function propose(request: NextRequest) {
     }
   }
 
+  /* `what` was the id for every line. The two documents lines now say what
+     separates them — see LINE_PURPOSE in line-deliverable.ts. */
   const system = chainProposalSystem(
-    WORKFLOW_TYPES.map((w) => ({ id: w.id, what: w.id })),
+    WORKFLOW_TYPES.map((w) => ({ id: w.id, what: linePurpose(w.id) })),
   );
 
   const estimate = estimateStationUsd(

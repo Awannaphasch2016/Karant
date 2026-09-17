@@ -50,7 +50,7 @@ const owner = await mk("setlaps-owner@example.test");
 const manager = await mk("setlaps-manager@example.test");
 const senior = await mk("setlaps-senior@example.test");
 await c.query(`insert into org_members (org_id,user_id,role)
-               values ($1,$2,'owner'),($1,$3,'manager'),($1,$4,'senior')`,
+               values ($1,$2,'owner'),($1,$3,'project_manager'),($1,$4,'system_analysis')`,
   [org, owner, manager, senior]);
 
 const client = (await c.query(`insert into clients (org_id,slug,name) values ($1,'p','P') returning id`, [org])).rows[0].id;

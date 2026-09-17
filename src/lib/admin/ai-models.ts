@@ -103,10 +103,16 @@ export async function setComponentModel(
    * The notice version the administrator was shown, when the chosen provider
    * adds a sub-processor.
    *
-   * Optional in the signature and MANDATORY in the database: 0023's
-   * `set_ai_model_acknowledged()` refuses the write when the provider needs one
-   * and this is absent. That ordering is deliberate — a check that lives only
-   * in the server action is bypassed by the next server action somebody writes.
+   * Optional in the signature and MANDATORY in the database — and, until
+   * 2026-09-14, only half true. 0023's `set_ai_model_acknowledged()` refused
+   * the write when the provider needed one and this was absent, but it refused
+   * only writes that went THROUGH it: `authenticated` holds INSERT and UPDATE
+   * on `ai_settings`, so a hand-written upsert skipped the notice, and a write
+   * from outside the app on 2026-09-02 never passed the function at all.
+   *
+   * 0080 put the rule on the table, as a trigger that fires for every role. The
+   * sentence above is true now. The reasoning it gave is the reason it was not:
+   * a check that lives only in one door is bypassed by the next door.
    */
   acknowledgedNoticeVersion?: string,
 ): Promise<Result> {

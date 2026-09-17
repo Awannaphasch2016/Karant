@@ -115,7 +115,18 @@ export default async function AskPage() {
     is unreadable no matter how much room there is.
   */
   return (
-    <main className="mx-auto w-[70%] max-w-[1600px] px-4 py-8">
+    /*
+      `w-[70%]` WITH NO BREAKPOINT, corrected 2026-09-14.
+
+      Seventy per cent is a reasonable measure on a wide monitor and is the
+      wrong instruction on a phone: at 375px it left 262px of content with
+      56px of dead margin on either side — a third of the viewport given away
+      on the screen with the least of it to give.
+
+      Full width up to `lg`, seventy per cent above it. The 1600px cap and the
+      per-bubble measure below are unchanged; they were never the problem.
+    */
+    <main className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       {/*
         The heading moved into AskForm so the Demo Mode switch can sit beside
         it. The empty state keeps its own, because there is no form to carry one
@@ -124,7 +135,7 @@ export default async function AskPage() {
       {projects.length === 0 ? (
         <>
           <h1 className="text-xl sm:text-2xl font-bold">{t("ask.title")}</h1>
-          <p className="k-card p-4 text-sm k-muted mt-6">{t("ask.noProjects")}</p>
+          <p className="k-card p-4 text-sm k-muted mt-6 max-w-2xl">{t("ask.noProjects")}</p>
         </>
       ) : (
         <AskForm projects={projects} models={models} demoAllowed={await demoModeAllowed()} />

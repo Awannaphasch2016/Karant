@@ -156,7 +156,7 @@ const init = await api("/api/uploads/init", {
 });
 
 let uploadId = "";
-let parts: { partNumber: number; etag: string }[] = [];
+const parts: { partNumber: number; etag: string }[] = [];
 
 if (init.deduped) {
   console.log(`init      deduped — these bytes are already held; no upload needed`);

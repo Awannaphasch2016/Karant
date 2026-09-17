@@ -29,6 +29,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { summary } from "./lib/summary.mjs";
+import { GATE_POLICY } from "../src/lib/answer/gate.ts";
 
 /* Doppler (process.env) wins; .env.local fills only what Doppler did not set,
    so the documented `doppler run --` command is authoritative. */
@@ -216,15 +217,20 @@ if (!token) {
       the pair invites exactly the misreading this script's first run made
       (filed and closed 2026-09-01: a documented trap re-discovered as an
       "oddity"). `ready` is pipeline health; `reason` is the coverage story.
+
+      READ FROM GATE_POLICY, NOT RESTATED. This used to spell the verdict out
+      per reason, and by 2026-09-15 it said "commercial questions PENDING" for
+      a state that holds EVERY question. A second copy of a policy is a second
+      policy.
     */
-    const covVerdict =
-      covRow?.reason === "ok"
-        ? "answers proceed"
-        : covRow?.reason === "commercial_documents_not_ready"
-          ? "commercial questions PENDING (ingestion incomplete)"
-          : covRow
-            ? `commercial questions REFUSED (${covRow.reason}) — correct for this corpus, and the demo's magic moment`
-            : "";
+    const cell = covRow && Object.hasOwn(GATE_POLICY, covRow.reason) ? GATE_POLICY[covRow.reason] : undefined;
+    const covVerdict = !covRow
+      ? ""
+      : !cell
+        ? `unrecognised reason ${covRow.reason} — every question refuses`
+        : `${covRow.reason}: commercial questions ${cell.commercial.toUpperCase()} · ` +
+          `other questions ${cell.nonCommercial.toUpperCase()}` +
+          (cell.commercial === "absent" ? " — the refusal is the demo's magic moment" : "");
     check("coverage gate answers on the demo project", covRow && typeof covRow.ready === "boolean" ? "PASS" : "FAIL",
       covRow
         ? `gate verdict: ${covVerdict} · ${covRow.docs_embedded}/${covRow.docs_total} docs embedded`

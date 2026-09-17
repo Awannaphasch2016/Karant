@@ -15,6 +15,7 @@
  * Run: npm run repo-checks
  */
 import { composeRepo, howToRun, summariseBuildLog } from "../src/lib/factory/v2-repo.ts";
+import { stationNoteName, stationNotePrefix, stationOfNote } from "../src/lib/factory/v2-model.ts";
 import { summary } from "./lib/summary.mjs";
 
 let passed = 0;
@@ -335,6 +336,40 @@ check("...it carries the built banner instead",
   builtNote.includes("Karant ran a build for this"));
 check("CANARY: a station note in an UNBUILT archive still carries the original",
   contentOf(plain, R + "docs/03-interpret.md").includes("It cannot execute code"));
+
+/*
+  =============================================================================
+  THE NOTE NAMING RULE, ROUND-TRIPPED — 2026-09-14
+  =============================================================================
+
+  `runs/note-url.ts` looked a station's note up with a LIKE pattern it built
+  inline from the raw number. `stationNoteName` writes `station-02-interpret.md`
+  — ZERO-PADDED. So the lookup matched nothing for stations 1 to 9 and matched
+  correctly for 10 and 11: eight of eleven stations answered "no note is stored"
+  about a note sitting in R2, while the two that worked made the code look right.
+
+  Reported as "I click Download this note (.md) but nothing happened". It also
+  broke the 403 re-sign that recovers a link older than fifteen minutes, which
+  is the failure that would have been blamed on R2.
+
+  A writer and a reader that disagree about a name is not something either can
+  notice alone, so the check holds them against each other.
+*/
+for (let n = 1; n <= 11; n++) {
+  const name = stationNoteName(n);
+  check(`station ${n}: the note name starts with the prefix the lookup searches for`,
+    name.startsWith(stationNotePrefix(n)),
+    `${name} vs LIKE ${stationNotePrefix(n)}%`);
+  check(`station ${n}: the name reads back as the same station`,
+    stationOfNote(name) === n, name);
+}
+/* The padding is the whole bug, so it is asserted as itself rather than only
+   implied by the round trip above. */
+check("CANARY: the unpadded prefix does NOT match a single-digit station's note",
+  !stationNoteName(2).startsWith("station-2-"),
+  "the pattern note-url.ts built inline, reproduced here so it stays broken");
+check("...and the padded one does",
+  stationNoteName(2).startsWith("station-02-"));
 
 if (failed) console.log(problems.map((p) => `  · ${p}`).join("\n"));
 summary({ name: "repo-checks", passed, failed });

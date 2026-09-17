@@ -34,7 +34,10 @@ export function SurfaceView({
   return (
     <div className="k-card p-3 space-y-3" style={{ borderColor: resolution ? "var(--line)" : "var(--verify)" }}>
       <div className="flex items-center justify-between gap-2">
-        <span className="k-chip k-chip-quiet k-mono text-xs">{decisionPoint}</span>
+        {/* `.k-chip` is `white-space: nowrap`, and a decision point runs to 42
+            characters — in a `justify-between` row it pushed the state chip off
+            the card. It shrinks and ellipses now; the full value is the title. */}
+        <span className="k-chip k-chip-quiet k-mono text-xs truncate min-w-0" title={decisionPoint}>{decisionPoint}</span>
         {resolution ? (
           <span className="k-chip k-chip-verify text-xs">{t("thread.surface.resolved", { value: resolution })}</span>
         ) : (
@@ -64,7 +67,12 @@ function SurfaceBody({
     return (
       <div className="space-y-2">
         <p className="text-sm">{spec.question}</p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        {/* TWO UP BEFORE THREE. A Tailwind breakpoint reads the VIEWPORT, and
+            this component renders inside a column the workflow rail has
+            already taken 240px from — at `sm` (640px) that column is under
+            400px wide and `grid-cols-3` gave three cards too narrow for
+            their own labels. Three only once there is room for three. */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {spec.choices.map((c) => (
             <button
               key={c.id}
@@ -92,7 +100,12 @@ function SurfaceBody({
     return (
       <div className="space-y-2">
         <p className="text-sm">{spec.question}</p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        {/* TWO UP BEFORE THREE. A Tailwind breakpoint reads the VIEWPORT, and
+            this component renders inside a column the workflow rail has
+            already taken 240px from — at `sm` (640px) that column is under
+            400px wide and `grid-cols-3` gave three cards too narrow for
+            their own labels. Three only once there is room for three. */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {spec.cards.map((c) => (
             <button
               key={c.id}

@@ -35,14 +35,14 @@ export default async function ChainGuidePage() {
     <main className="mx-auto max-w-3xl p-6">
       <header className="mb-6">
         <h1 className="text-lg font-semibold">{t("chainGuide.title")}</h1>
-        <p className="k-muted text-sm mt-1">{t("chainGuide.lede")}</p>
+        <p className="k-muted text-sm mt-1 max-w-2xl">{t("chainGuide.lede")}</p>
       </header>
 
       <section className="k-card p-4 mb-6">
         <h2 className="text-xs font-semibold uppercase tracking-wide k-muted">
           {t("chainGuide.exampleLabel")}
         </h2>
-        <p className="text-sm mt-1">{t("chainGuide.exampleBody")}</p>
+        <p className="text-sm mt-1 max-w-2xl">{t("chainGuide.exampleBody")}</p>
       </section>
 
       <ol className="flex flex-col gap-3">
@@ -65,12 +65,12 @@ export default async function ChainGuidePage() {
 
       <section className="k-card p-4 mt-6">
         <h2 className="text-sm font-semibold">{t("chainGuide.costTitle")}</h2>
-        <p className="k-muted text-sm mt-1">{t("chainGuide.costBody")}</p>
+        <p className="k-muted text-sm mt-1 max-w-2xl">{t("chainGuide.costBody")}</p>
       </section>
 
       <section className="k-card p-4 mt-3">
         <h2 className="text-sm font-semibold">{t("chainGuide.stopTitle")}</h2>
-        <p className="k-muted text-sm mt-1">{t("chainGuide.stopBody")}</p>
+        <p className="k-muted text-sm mt-1 max-w-2xl">{t("chainGuide.stopBody")}</p>
       </section>
 
       <p className="mt-6">

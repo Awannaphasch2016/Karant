@@ -72,9 +72,9 @@ export default async function AsksPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-8">
+    <main className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <h1 className="text-xl sm:text-2xl font-bold">{t("asks.title")}</h1>
-      <p className="text-sm k-muted mt-1 mb-6">{t("asks.lede")}</p>
+      <p className="text-sm k-muted mt-1 mb-6 max-w-2xl">{t("asks.lede")}</p>
 
       {asks.length === 0 ? (
         <section className="k-card p-4">

@@ -71,6 +71,7 @@
     "row": {
       "requirement_discovery": "Requirement discovery",
       "documentation": "Documentation",
+      "iso_documents": "9 ISO documents",
       "feature_development": "Feature development",
       "code_review": "Code review",
       "bug_fixing": "Bug fixing",
@@ -357,7 +358,9 @@
       "nameAria": "Project name",
       "slugLead": "The slug stays",
       "slugRest": "— it is what other records refer to."
-    }
+    },
+    "noMatchHint": "The filter matches a project's slug as well as its name, so try part of that.",
+    "clearFilter": "Show all projects"
   },
   "ask": {
     "title": "Ask KarantAI",
@@ -547,8 +550,8 @@
       "heldMany": "{count} components not ready yet",
       "heldNote": "The code is written and reachable. It stops at the point of spend and says so — rather than running quietly, or arriving as a bill you did not expect.",
       "colComponent": "Component",
-      "colVendor": "Vendor / version",
-      "colProcessor": "Processor",
+      "colVendor": "Model",
+      "colProcessor": "Provider",
       "colCost": "Cost",
       "missingEnvOne": "1 component has no environment variable set — {list}.",
       "missingEnvMany": "{count} components have no environment variable set — {list}.",
@@ -615,7 +618,7 @@
       "extracted": "Extracted",
       "captioning": "Captioning",
       "chunked": "Indexed",
-      "chunkedNote": "Searchable by keyword; vectors still to come.",
+      "chunkedNote": "Found by exact words now; search by meaning is still being prepared.",
       "embedded": "Searchable",
       "failed": "Failed",
       "skippedDuplicate": "Duplicate",
@@ -635,7 +638,7 @@
     "waitingOne": "Waiting on 1 commercial document",
     "waitingMany": "Waiting on {count} commercial documents",
     "namedMissing": "Named as missing",
-    "notReadyNote": "Commercial questions are refused for this project until the documents above are searchable. That refusal is deliberate: an answer drawn from an incomplete corpus would report a missing clause as a missing obligation.",
+    "notReadyNote": "Every question on this project is refused — not only commercial ones — until the documents above are searchable. That refusal is deliberate: an answer drawn from an incomplete corpus would report a missing clause as a missing obligation.",
     "chip": {
       "processing": "{count} still processing",
       "failed": "{count} failed",
@@ -648,9 +651,9 @@
     "col": {
       "file": "File",
       "type": "Type",
-      "state": "State",
+      "state": "Status",
       "pages": "Pages",
-      "chunks": "Chunks",
+      "chunks": "Passages",
       "size": "Size",
       "actions": "Actions"
     },
@@ -658,12 +661,36 @@
     "scanned": "Scanned — no text layer. Read by transcription, never quotable.",
     "zeroChunksTitle": "No text was extracted — this document cannot be found by search",
     "unquotable": " · {count} unquotable",
+    "unquotableCount": "{count} unquotable",
     "pager": {
       "aria": "Documents pagination",
       "range": "{from}–{to} of {total}",
       "previous": "← Previous",
       "next": "Next →",
       "page": "Page {page} of {total}"
+    },
+    "health": {
+      "summary": "{ready} of {total} documents ready to search",
+      "commercial": "{ready} of {total} commercial documents ready (contract, SOW, cost sheet, TOR)",
+      "readError": "Couldn't read this project's document figures",
+      "passages": "{count} passages indexed"
+    },
+    "attention": {
+      "title": "Needs attention ({count})",
+      "failed": "Couldn't be read",
+      "noText": "No text came out, so search can't find it",
+      "moreFailed": "Showing {shown} of {total} failed documents.",
+      "bounded": "Checked the first {count} indexed documents.",
+      "processing": "{count} document(s) still processing",
+      "commercialWaiting": "Commercial documents not ready yet",
+      "replace": "Upload a replacement"
+    },
+    "tools": {
+      "title": "Search index tools",
+      "body": "Use these after re-uploading a document, or after an administrator changes a model."
+    },
+    "rowMenu": {
+      "aria": "Actions for {filename}"
     }
   },
   "roles": {
@@ -671,7 +698,14 @@
     "senior": "Senior",
     "manager": "Manager",
     "admin": "Admin",
-    "owner": "Owner"
+    "owner": "Owner",
+    "project_manager": "Project Manager",
+    "project_coordinator": "Project Coordinator",
+    "system_analysis": "System Analysis",
+    "business_analysis": "Business Analysis",
+    "database_analysis": "Database Analysis",
+    "developer": "Developer",
+    "tester": "Tester"
   },
   "members": {
     "title": "Members & roles",
@@ -717,7 +751,9 @@
       "projectsMany": "{count} projects",
       "all": "all",
       "close": "Close",
-      "assign": "Assign"
+      "assign": "Assign",
+      "addRole": "Add role…",
+      "removeRole": "Remove this role"
     },
     "add": {
       "heading": "Add someone to this organisation",
@@ -795,10 +831,10 @@
     }
   },
   "chunksHelp": {
-    "title": "Chunks, and what “unquotable” means",
-    "aria": "What do the chunk numbers mean?",
-    "p1": "A chunk is one searchable passage. A document is found through its chunks, so a document with 0 of them is invisible to search however healthy it looks.",
-    "p2": "Unquotable chunks are retrievable but may never be shown as a quotation. There are two kinds, and they are not the same problem:",
+    "title": "Passages, and what “unquotable” means",
+    "aria": "What do the passage numbers mean?",
+    "p1": "A passage is one searchable piece of a document. A document is found through its passages, so a document with 0 of them is invisible to search however healthy it looks.",
+    "p2": "Unquotable passages are retrievable but may never be shown as a quotation. There are two kinds, and they are not the same problem:",
     "scansLead": "Transcribed scans.",
     "scansRest": "A page with no text layer was read by a vision model. It produces fluent text that may be nearly what the page said — on one page in this project it rendered the Thai word for “resources” as the Thai word for “lecturer”, a one-character difference. Close enough to find the document, not close enough to quote in front of a client.",
     "captionsLead": "Image captions.",
@@ -808,14 +844,14 @@
     "fixCaptionsRest": "They are working as intended and will always be unquotable.",
     "fixScansLead": "Scans — eventually.",
     "fixScansRest": "Azure Document Intelligence returns the text with coordinates, which is what makes a scanned page quotable and lets a citation highlight the exact spot. Until it is configured, those pages stay searchable and unquotable. Nothing is lost meanwhile — it is recorded, not discarded.",
-    "footer": "No answer is ever built on an unquotable chunk as evidence. That is enforced in the database, not by convention."
+    "footer": "No answer is ever built on an unquotable passage as evidence. That is enforced in the database, not by convention."
   },
   "waitingHelp": {
-    "title": "Why commercial questions are held",
+    "title": "Why questions are held",
     "aria": "Why are commercial documents being waited on?",
     "p1": "A commercial document is one that an answer about money, penalties, liability or scope would have to rest on — a contract, a statement of work, a cost sheet. They are listed separately because they are the ones worth refusing over.",
     "p2": "The documents below are already in this project. Nothing is missing and there is nothing for you to upload; they are still being read and indexed.",
-    "p3": "Until they finish, commercial questions are refused rather than answered. That is deliberate: answering from a corpus known to be incomplete is how a system reports the absence of a clause as the absence of an obligation, which is the worst thing this product can do. Questions that do not depend on these documents are unaffected.",
+    "p3": "Until they finish, every question in this project is refused rather than answered — not only commercial ones. That is deliberate: a question that does not look commercial can still rest on one of these documents, and answering from a corpus known to be incomplete is how a system reports the absence of a clause as the absence of an obligation, which is the worst thing this product can do.",
     "p4": "This resolves on its own. If a document sits here showing “failed”, the error beside it is the reason — and that one does need attention."
   },
   "upload": {
@@ -875,7 +911,8 @@
     },
     "pageTitle": "Add documents",
     "pageLede": "Files are hashed in your browser before anything is uploaded, so a file this organisation already holds costs one request instead of one upload — and is reported by name rather than silently skipped.",
-    "alreadyHeld": "This file is already held by your organisation."
+    "alreadyHeld": "This file is already held by your organisation.",
+    "noProjectsGo": "Go to projects"
   },
   "search": {
     "matchesOne": "1 match for “{query}”",
@@ -885,12 +922,12 @@
     "projectAria": "Filter projects by name or slug"
   },
   "recalibrate": {
-    "docAria": "Re-calibrate {filename}",
-    "docTitle": "Embed anything unembedded in this file and re-run its checks",
+    "docAria": "Re-check {filename}",
+    "docTitle": "Finish preparing this file for search and re-run its checks",
     "working": "Working…",
-    "label": "Re-calibrate",
-    "busy": "Re-calibrating…",
-    "title": "What re-calibrate does",
+    "label": "Re-check",
+    "busy": "Re-checking…",
+    "title": "What re-check does",
     "lede": "Re-runs the work that quietly goes out of date, for this project only:",
     "embedLead": "Embeds anything unembedded.",
     "embedRest": "A chunk without a vector is findable by keyword and invisible to meaning — so an answer can miss it without anything looking broken.",
@@ -1002,7 +1039,8 @@
       "stopping": "Stopping…",
       "confirm": "Stop this run? It leaves the running list and cannot be resumed. Anything it already produced stays downloadable, and anything already sent to a model has already been billed.",
       "failed": "The run could not be stopped: {error}",
-      "refused": "This run could not be stopped. Either it had already finished, or stopping one needs senior clearance or above."
+      "refused": "This run could not be stopped. Either it had already finished, or stopping one needs senior clearance or above.",
+      "title": "Stop this agent?"
     },
     "detail": {
       "station": "Station",
@@ -1153,7 +1191,8 @@
     "envNotSet": "env not set",
     "metered": "metered",
     "perProject": "per project",
-    "modelForAria": "Model for {component}"
+    "modelForAria": "Model for {component}",
+    "notReadyNote": "This feature is not ready yet. It is implemented but disabled pending a decision."
   },
   "policy": {
     "tooShort": "Use at least {min} characters (currently {length}).",
@@ -1221,7 +1260,15 @@
       "roleChanged": "Role changed.",
       "projectGone": "That project does not exist.",
       "assignFailed": "Assignment failed: {error}",
-      "unassignFailed": "Unassignment failed: {error}"
+      "unassignFailed": "Unassignment failed: {error}",
+      "noOrg": "You do not belong to an organisation, so there is no membership to change.",
+      "roleAdded": "Role added.",
+      "roleRemoved": "Role removed.",
+      "roleAlreadyHeld": "They already hold that role.",
+      "rolePrimary": "That is already their main role. A person does not need it twice.",
+      "roleOwnerNotSecondary": "Owner cannot be an additional role. Make it their main role instead.",
+      "roleNotAllowed": "You cannot grant a role that ranks above your own.",
+      "roleRefused": "You do not have permission to change roles here."
     },
     "ai": {
       "unknownComponent": "Unknown component “{id}”.",
@@ -1298,6 +1345,19 @@
       "noDeleteClearance": "You do not have clearance to delete documents in this project.",
       "gone": "That document no longer exists.",
       "theDocument": "the document"
+    },
+    "perm": {
+      "noChanges": "Nothing was changed, so nothing was saved.",
+      "tooMany": "That is more changes than one save can carry. Save in smaller batches.",
+      "saveFailed": "The permissions could not be saved: {error}",
+      "refused": "That save was refused. Changing permissions needs the Manage permissions capability.",
+      "saved": "Saved — {n} permission(s) updated.",
+      "roleNameEmpty": "A role needs a name.",
+      "roleNameLong": "That role name is too long. Sixty characters is the limit.",
+      "roleNameShape": "That name has no letters or digits to build a role key from. Try a plainer name.",
+      "roleExists": "This organisation already has a role keyed {key}.",
+      "roleFailed": "The role could not be created: {error}",
+      "roleAdded": "{label} was added with nothing granted. Tick what it may do, then save."
     }
   },
   "link": {
@@ -1408,7 +1468,8 @@
       "revokedChip": "revoked",
       "revoke": "Revoke",
       "revoking": "Revoking…",
-      "revokeConfirm": "Revoke this connection? The client using it stops working within the hour, and cannot be restarted without a new one."
+      "revokeConfirm": "Revoke this connection? The client using it stops working within the hour, and cannot be restarted without a new one.",
+      "revokeTitle": "Revoke this connection?"
     },
     "error": {
       "noOrg": "This account does not belong to an organisation yet, so there is nothing to connect to.",
@@ -1581,6 +1642,10 @@
       "documentation": {
         "name": "Documentation",
         "desc": "Create and maintain documentation for users or developers."
+      },
+      "iso_documents": {
+        "name": "9 ISO Documents",
+        "desc": "Produce the nine ISO delivery documents, one per phase, for the project in the request."
       },
       "project_coordination": {
         "name": "Project Coordination",
@@ -1837,66 +1902,137 @@
     "tab": {
       "workflows": "Workflows",
       "documents": "Documents ({count})",
-      "ask": "Ask"
+      "ask": "Ask",
+      "overview": "Overview"
     },
     "projectStatus": {
       "active": "active",
       "archived": "archived"
     },
     "band": {
-      "waiting": "Waiting on you",
       "in_progress": "In progress",
       "completed": "Completed",
       "chains": "Chains"
     },
     "noWorkflows": "No workflow has been started against this project yet.",
-    "stationOf": "station {n} of {total}",
+    "stationOf": "step {n} of {total}",
     "gateOf": "gate {n} of {total}",
     "justNow": "just now",
     "start": {
       "toggle": "Start a workflow",
       "line": "Workflow",
-      "brief": "Brief",
+      "brief": "What should it produce?",
       "briefPlaceholder": "What should this workflow produce? Name the obligation, the system, the constraint.",
-      "outputName": "Output name (optional)",
+      "outputName": "Folder name (optional)",
       "outputNamePlaceholder": "e.g. upload-flow",
       "outputNameHelp": "Letters, digits, dot, dash and underscore; up to 60 characters. Blank means the workflow's name.",
       "outputNameBad": "That name has a character the folder cannot carry. Letters, digits, dot, dash and underscore only.",
       "modelHeld": "No model is ready for Factory V2: {reason}",
-      "submit": "Start"
+      "submit": "Start",
+      "title": "Start work",
+      "lede": "Two ways in. Both work from this project's documents.",
+      "chainTitle": "A chain of workflows",
+      "chainBody": "Describe what you need. Karant proposes the steps, for example requirement discovery, then feature development, then code review, and runs them in order. It stops whenever a person has to decide.",
+      "chainAction": "Plan a chain",
+      "oneTitle": "One workflow",
+      "oneBody": "Run a single piece of work, such as a bug fix or a code review.",
+      "oneAction": "Choose a workflow",
+      "close": "Close"
     },
     "noChains": "No chain has run against this project yet.",
-    "startChain": "Start a chain"
+    "startChain": "Start a chain",
+    "actions": {
+      "ask": "Ask a question",
+      "start": "Start work"
+    },
+    "menu": {
+      "aria": "More project options"
+    },
+    "stand": {
+      "title": "Where this project stands"
+    },
+    "step": {
+      "documents": "Documents",
+      "questions": "Questions",
+      "work": "Work"
+    },
+    "stepState": {
+      "ready": "Ready",
+      "attention": "Needs attention",
+      "next": "Next step",
+      "later": "Not yet",
+      "active": "In progress"
+    },
+    "docs": {
+      "none": "Nothing uploaded yet. Start with the TOR, the contract and the SOW, or anything else the team works from.",
+      "ready": "{ready} of {total} documents ready to search",
+      "processing": "{count} still processing",
+      "attention": "Needs attention: {count}"
+    },
+    "q": {
+      "noDocs": "Available once a document is ready to search.",
+      "ok": "Ready. If a question needs a document that was never uploaded, the answer names it.",
+      "noCommercial": "On hold until a contract, SOW, cost sheet or TOR is uploaded. Until then questions are refused rather than answered from an incomplete set.",
+      "notReady": "On hold until {count} commercial document(s) finish processing. Answering sooner would use an incomplete set.",
+      "commercialFailed": "On hold: {count} commercial document(s) couldn't be read. Questions wait until they are replaced.",
+      "fixUpload": "Upload a contract or TOR",
+      "fixProcessing": "See what's processing",
+      "fixFailed": "See what failed"
+    },
+    "work": {
+      "none": "Nothing started yet. A chain plans the steps and runs them in order.",
+      "waiting": "Waiting on you: {count}",
+      "inProgress": "In progress: {count}",
+      "finished": "Finished: {count}"
+    },
+    "list": {
+      "title": "Work in this project",
+      "emptyActive": "Nothing is running right now.",
+      "emptyFinished": "Nothing has finished yet.",
+      "chainsCapped": "Showing the {count} most recent chains."
+    },
+    "view": {
+      "aria": "Show work",
+      "active": "Active ({count})",
+      "finished": "Finished ({count})"
+    },
+    "chain": {
+      "kind": "Chain",
+      "steps": "{done} of {total} steps done",
+      "planning": "The steps are still being planned.",
+      "notStarted": "Not started",
+      "budget": "Spent {spent} of {budget}",
+      "noPlan": "Stopped before a plan was made.",
+      "readyToContinue": "Ready to carry on"
+    },
+    "readError": "Some figures couldn't be read, so they aren't shown: {error}"
   },
   "thread": {
-    "eyebrow": {
-      "software": "Software Factory",
-      "documents": "Documents Factory"
-    },
     "header": {
-      "stationOf": "station {n} of {m}",
-      "stationUnknown": "station not known",
-      "stationView": "Open the station view",
-      "untitled": "untitled"
+      "untitled": "untitled",
+      "stepOf": "Step {n} of {m}",
+      "stepUnknown": "Step not known",
+      "stepView": "Open the full step view",
+      "spend": "Spent {usd}",
+      "progressAria": "Progress through the steps",
+      "spendOf": "Spent {usd} of {budget}"
     },
     "rail": {
       "heading": "Workflows",
       "start": "Start a workflow",
       "none": "No workflows in this project yet.",
-      "station": "station {n}",
+      "station": "step {n}",
       "current": "current"
     },
     "turn": {
       "you": "you",
-      "correction": "You rewrote station {n} · {station} in your own words",
-      "sendBack": "You sent it back from station {n} · {station}",
+      "correction": "You rewrote step {n} · {station}",
+      "sendBack": "You sent it back from step {n} · {station}",
       "answer": "You answered",
       "noText": "(no text was stored)"
     },
     "station": {
-      "title": "{n} · {station}",
-      "none": "stored nothing — either this station does not call a model, or the run had not got here.",
-      "read": "Read what it produced",
+      "none": "Nothing stored — either this step does not ask the model, or the run had not reached it.",
       "passes": "{n} passes",
       "corrected": "rewritten by you"
     },
@@ -1904,7 +2040,7 @@
       "recorded": "You decided: {what}"
     },
     "problem": {
-      "title": "Needs you",
+      "title": "Needs a person",
       "open": "open",
       "answered": "answered",
       "recommended": "recommended",
@@ -1916,7 +2052,9 @@
       "archive": "The handed-over folder",
       "file": "A file it produced",
       "kb": "{kb} KB",
-      "bytes": "{n} bytes"
+      "bytes": "{n} bytes",
+      "preparing": "Preparing…",
+      "missing": "That file is no longer stored."
     },
     "status": {
       "ended": "The workflow finished.",
@@ -1924,7 +2062,7 @@
       "abandoned": "The workflow was stopped.",
       "budget": "Budget warning"
     },
-    "completed": "This workflow is over, so there is nothing to press. Everything here was read back from the database and from storage — it is what the run actually produced, not a replay.",
+    "completed": "This workflow is over, so there is nothing to press. Everything in the history was read back from the database and from storage.",
     "notLive": "This workflow is not running, so nothing here can be pressed.",
     "documents": {
       "title": "This workflow ran on the documents machine — the Factory's eight gates, each opened by a person.",
@@ -1935,20 +2073,20 @@
       "running": "{station} — running",
       "advance": "Continue to {station}",
       "advancing": "Moving to {station}",
-      "finish": "Finish and package",
+      "finish": "Finish and hand over the files",
       "finishing": "Finishing",
       "packaging": "Packaging the archive",
-      "executeAgain": "Run Execute again ({n} open)",
-      "waitingOnDecision": "Record the decision above to continue.",
+      "executeAgain": "Run this step again ({n} open)",
+      "waitingOnDecision": "Decide here to continue.",
       "askBlocks": "An ask is open on this workflow. It continues once a person has answered it.",
       "refused": "Not done: {message}",
       "recorded": "Decision recorded.",
       "spend": "Model spend so far: ${usd}"
     },
     "decide": {
-      "title": "A decision: {what}",
-      "lede": "Read what the station produced above, then record your decision. It is written to the run's own record — nothing advances until it is.",
-      "record": "Record my decision",
+      "title": "Your decision: {what}",
+      "lede": "Read what the step produced, then record your decision. It is written to this workflow's own record; nothing moves on until then.",
+      "record": "Accept and continue",
       "recording": "Recording",
       "waiting": "Waiting on you"
     },
@@ -1962,7 +2100,7 @@
       "noTests": "No test suite exists; no test-pass claim is made",
       "banner": "The archive states its own provenance: its banner is chosen at pack time from build.log, not from this card.",
       "accept": "Accept — record the decision and package",
-      "changes": "Request changes"
+      "changes": "Send back with a reason"
     },
     "incident": {
       "finding": "{n} blocking finding(s) from reading the generated files",
@@ -1976,14 +2114,8 @@
       "placeholder": "The upload page ignores EXIF…",
       "confirm": "Send back to Execute",
       "sending": "Sending back",
-      "cancel": "Cancel"
-    },
-    "composer": {
-      "placeholder": "Add context or a correction…",
-      "send": "Send",
-      "sending": "Sending",
-      "hint": "Replaces what station {n} · {station} wrote with your words, verbatim. Later stations are rebuilt from your text, not the model's.",
-      "noStation": "No station to correct yet."
+      "cancel": "Cancel",
+      "warning": "The run goes back to Execute and the steps after it run again, which asks the model again and costs money. It also uses one of this organisation's rework laps."
     },
     "surface": {
       "resolved": "Resolved: {value}",
@@ -1991,6 +2123,39 @@
       "blocking": "Blocking finding",
       "acceptance": "Acceptance",
       "confirmThreshold": "Confirm threshold"
+    },
+    "state": {
+      "waiting": "Waiting on you",
+      "finished": "Finished",
+      "stopped": "Stopped"
+    },
+    "next": {
+      "title": "What to do next",
+      "runLede": "This step has not run. Running it asks the model and costs money.",
+      "executeLede": "{n} item(s) are still open, so this step runs again over what is left. It asks the model again and costs money.",
+      "advanceLede": "This step is done. Move on to {step}.",
+      "finishLede": "Every step is done. Finishing packages the files for handover.",
+      "decisionLede": "Read what the step produced, then decide. Nothing moves until you do.",
+      "nothing": "Nothing to do here."
+    },
+    "history": "What happened so far",
+    "step": {
+      "now": "now",
+      "done": "done",
+      "read": "Read what it produced",
+      "rewrite": "Rewrite this step…",
+      "current": "The step Karant is on now"
+    },
+    "rewrite": {
+      "title": "Rewrite this step in your own words",
+      "warning": "This replaces what step {n} ({step}) produced, and the steps after it run again from your text. It is not a message to Karant.",
+      "confirm": "Replace and run again from here",
+      "cancel": "Cancel",
+      "placeholder": "Write what this step should have said…",
+      "sending": "Replacing"
+    },
+    "stations": {
+      "heading": "Stations — what each one cost and wrote"
     }
   },
   "chains": {
@@ -2022,6 +2187,7 @@
     "movedAt": "last moved {since}",
     "backToList": "All chains",
     "currentLine": "Current workflow",
+    "stagesAria": "Workflows in this chain",
     "notStarted": "Not started",
     "lineNotStartedNote": "This workflow has not been started. It begins when the one before it reaches its last stop.",
     "lineProgress": "workflow {n} of {total}",
@@ -2070,9 +2236,11 @@
       "answersUnknown": "Nothing records whether these were answered. A chain may be started with questions outstanding, and this one may have been."
     },
     "advance": "Run to the next stop",
+    "startWorkflow": "Start a workflow",
+    "starting": "Starting…",
     "advancing": "Running...",
     "advanceCosts": "Spends money. Runs stations until the next decision.",
-    "firstLineNotStartedNote": "Nothing has run yet. Press run to start the chain.",
+    "firstLineNotStartedNote": "Nothing has run yet. Press Start a workflow, at the top of this page, to begin.",
     "seeMore": "See the whole request",
     "seeLess": "Show less",
     "engine": "Factory V2",
@@ -2090,32 +2258,63 @@
     "noNote": "This station left no note.",
     "awaitingYou": "needs you",
     "decided": "decided",
+    "gate": {
+      "owed": "The chain is parked here. Accept what this station decided, and it can carry on.",
+      "ready": "Decided. The chain can carry on from here."
+    },
+    "downloadNote": "Download this note (.md)",
+    "downloadFailed": "That note could not be prepared for download. Reload the page and try again.",
     "decide": "Accept",
+    "decideNamed": "Accept {name}",
     "correct": "Edit what it said",
-    "sendBack": "Send it back",
+    "sendBack": "Send it back to Execute",
     "gateHint": "Editing is free. Sending back spends a rework lap.",
     "correctPlaceholder": "Rewrite what this station said.",
     "correctSave": "Save the edit",
     "correctHint": "Your words replace the station's. This costs nothing and does not spend a lap.",
     "sendBackPlaceholder": "What was wrong with it?",
-    "sendBackConfirm": "Send it back",
-    "sendBackHint": "A reason is required: doing it again with no new information is what the lap ceiling exists to stop.",
+    "sendBackConfirm": "Send it back to Execute",
+    "sendBackHint": "A reason is required, and it becomes an open item. The run moves back to Execute and re-runs from there with your reason in hand — doing it again with no new information is what the lap ceiling exists to stop.",
     "cancel": "Cancel",
     "actionFailed": "That did not go through.",
     "packageZip": "Download everything (.zip)",
     "advanceElapsed": "Running… {seconds}s",
+    "stopped": {
+      "askOpen": "Waiting on an open question — “{headline}” — before this workflow can continue. Answer it, then press Run to the next stop again.",
+      "decisionNotRecorded": "The last station is waiting for a decision: {decisions}. Record it above, then press Run to the next stop again.",
+      "chainBudgetSpent": "This chain has spent its ${budget} budget (${spend} so far) and stopped rather than run further.",
+      "stationRefused": "A station refused rather than run: {message}",
+      "requestBudget": "Still working — this request reached its own time limit, most likely mid-loop. Press Run to the next stop again to continue where it left off.",
+      "decision": "Ran to the next decision: {decisions}. Read what it produced above, then decide, then press Run to the next stop again."
+    },
     "stop": {
-      "label": "Stop",
+      "label": "Stop the chain workflow",
       "stopping": "Stopping…",
       "confirm": "Stop this chain? It leaves the running list and cannot be resumed. Anything it already produced stays downloadable, and anything already sent to a model has already been billed.",
       "failed": "The chain could not be stopped: {error}",
-      "refused": "This chain could not be stopped. Either it had already finished, or stopping one needs senior clearance or above."
+      "refused": "This chain could not be stopped. Either it had already finished, or stopping one needs senior clearance or above.",
+      "title": "Stop this chain?"
+    },
+    "restart": {
+      "label": "Restart the whole pipeline",
+      "restarting": "Restarting…",
+      "confirm": "Run this whole request again from the first workflow?\n\nThis starts a NEW chain with the same request, plan and budget, and opens it. This chain keeps everything it produced and stops where it is — nothing already downloaded or spent is lost or refunded.\n\nThe new chain spends its own budget from zero.",
+      "failed": "This chain could not be restarted: {error}",
+      "notStarted": "This chain has not run yet, so there is nothing to restart. Use Run to the next stop to start it.",
+      "noPlan": "This chain has no plan, so there is nothing to restart.",
+      "title": "Run the whole request again?"
     },
     "guideLink": "How it works",
     "noteExpired": "This note's link has expired — links are signed for 15 minutes. Reload the page and open the station again.",
     "noteMissing": "No note is stored for this station.",
     "noteFailed": "This station's note could not be read (HTTP {status}).",
-    "noteOffline": "This station's note could not be fetched. Check the connection, then reload the page."
+    "noteOffline": "This station's note could not be fetched. Check the connection, then reload the page.",
+    "fromYou": "you",
+    "corrected": "edited by a person",
+    "correctRebuild": "Rebuild everything after this station",
+    "correctRebuildHint": "Costs model calls and uses one rework lap. Leave it off and the edit is saved for the record only — nothing already produced is redone.",
+    "gateHintEditOnly": "Editing is free. Tick the rebuild box to redo everything after this station.",
+    "advanceTitle": "Start this workflow?"
   },
   "chainsNew": {
     "title": "Start a chain",
@@ -2275,7 +2474,8 @@
     "step7Body": "Once approved, sign in again if asked — your organisation's workspace is there: its projects, its documents, and Ask. What you can see is decided by the role they gave you, enforced by the database itself.",
     "noCredential": "The rule behind all of this: credentials are never shared. Your password is yours alone; access is granted by a person, per organisation, and can be revoked the same way.",
     "cta": "Start — create your account",
-    "haveAccount": "Already have an account? Sign in"
+    "haveAccount": "Already have an account? Sign in",
+    "linkFromAuth": "New here? Read how to get in"
   },
   "telegram": {
     "error": {
@@ -2361,5 +2561,89 @@
     "finished": "You have been through every step. The panel is hidden from here on.",
     "progress": "{done} of {total} done",
     "openGuide": "Read the whole guide"
+  },
+  "notFound": {
+    "title": "Not here",
+    "body": "This address resolves to nothing you can open. It may never have existed, it may have been deleted, or it may belong to another organisation — Karant answers all three the same way, because saying which would disclose what is here.",
+    "backToProjects": "Back to projects",
+    "backToSignIn": "Go to sign in"
+  },
+  "appError": {
+    "title": "This page did not finish rendering",
+    "body": "Something failed while the page was being built, so what you are looking at is incomplete. Whatever you were doing may or may not have been recorded — check the run or the project before repeating it rather than assuming either way.",
+    "retry": "Try again",
+    "digest": "Error reference"
+  },
+  "perm": {
+    "heading": "Permission Table",
+    "lede": "Every role in this organisation, against everything it may do. A ticked box changes what the database enforces, not what this page shows.",
+    "capability": "Capability",
+    "rank": "rank {n}",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "noChanges": "Nothing changed yet.",
+    "pending": "{n} box(es) moved, not saved yet.",
+    "newRole": "Add a role",
+    "newRoleCreate": "Create role",
+    "newRolePlaceholder": "Role name",
+    "cancel": "Cancel",
+    "cellAria": "{capability} for {role}",
+    "rankNote": "A rank is worked out from the boxes: it is the highest level any ticked capability needs, and it is what the older access rules read. It updates when you save.",
+    "notEnforcedNote": "Searching the knowledge tank and the workflow lines are recorded here and honoured by the interface, but no database rule reads them yet. Unticking one removes the surface, not the underlying access.",
+    "readOnly": "You can read this table but not change it. That needs the Manage permissions capability.",
+    "area": {
+      "documents": "Documents",
+      "knowledge": "Knowledge tank",
+      "delivery": "Delivery",
+      "workflows": "Workflows",
+      "commercial": "Commercial",
+      "administration": "Administration"
+    },
+    "cap": {
+      "read_documents": "Read documents",
+      "upload_documents": "Upload documents",
+      "delete_documents": "Delete documents",
+      "search_knowledge": "Search the knowledge tank",
+      "use_chat": "Ask questions",
+      "see_requirements": "See requirements",
+      "see_schema": "See the database schema",
+      "write_documentation": "Write documentation",
+      "draft_adr": "Draft a decision record",
+      "accept_adr": "Accept a decision record",
+      "answer_asks": "Answer questions from a run",
+      "answer_high_risk": "Answer high-risk questions",
+      "run_workflows": "Run workflows",
+      "run_feature_work": "Run feature development",
+      "run_bug_fixing": "Run bug fixing",
+      "run_testing": "Run testing",
+      "see_all_projects": "See every project",
+      "see_contracts": "See contracts",
+      "see_costs": "See the cost sheet and spending",
+      "manage_people": "Manage people",
+      "manage_permissions": "Manage permissions"
+    },
+    "capDesc": {
+      "read_documents": "Open anything uploaded to a project they can see.",
+      "upload_documents": "Add files to a project and send them for extraction.",
+      "delete_documents": "Remove a document and everything indexed from it.",
+      "search_knowledge": "Query the indexed corpus and get cited passages back.",
+      "use_chat": "Use the chat surface to ask about the documents.",
+      "see_requirements": "Read the obligations and test cases drawn out of a document.",
+      "see_schema": "Read schema and data-model output produced by a workflow.",
+      "write_documentation": "Produce and edit the documentation a workflow hands over.",
+      "draft_adr": "Propose an architecture decision for someone else to accept.",
+      "accept_adr": "Move a proposed decision to accepted.",
+      "answer_asks": "Settle a question an agent could not answer from the documents.",
+      "answer_high_risk": "Settle the questions marked as carrying real consequence.",
+      "run_workflows": "Start a chain and walk it from stop to stop.",
+      "run_feature_work": "Use the feature-development line.",
+      "run_bug_fixing": "Use the bug-fixing line.",
+      "run_testing": "Use the testing line and read what it produced.",
+      "see_all_projects": "See every project in the organisation, not only assigned ones.",
+      "see_contracts": "Read contracts and other commercially sensitive documents.",
+      "see_costs": "Read what every run and every model call has cost.",
+      "manage_people": "Add members, change their role, assign them to projects.",
+      "manage_permissions": "Edit this table, and add or remove roles."
+    }
   }
 }

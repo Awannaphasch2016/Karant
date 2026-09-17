@@ -1,4 +1,4 @@
-import { buildCtx, bearerToken, ctxErrorResponse, readJson, type Ctx } from "@/lib/api/ctx";
+import { buildCtx, bearerToken, ctxErrorResponse, readJson } from "@/lib/api/ctx";
 import { NextResponse } from "next/server";
 import { exportAnswer } from "@/lib/answer/ask";
 
@@ -9,9 +9,12 @@ import { exportAnswer } from "@/lib/answer/ask";
  * never shipped to the page that displays it.
  */
 export async function POST(request: Request) {
-  let ctx: Ctx;
+  /* CALLED FOR THE REFUSAL, not for the ctx. This route reads nothing off
+     it, but `buildCtx` is what authenticates the bearer token and fails
+     closed — dropping the call would drop the authentication with it, and
+     binding its result to a name nothing reads is what hid that. */
   try {
-    ctx = await buildCtx({ kind: "bearer", token: bearerToken(request) });
+    await buildCtx({ kind: "bearer", token: bearerToken(request) });
   } catch (e) {
     return ctxErrorResponse(e) ?? Promise.reject(e);
   }

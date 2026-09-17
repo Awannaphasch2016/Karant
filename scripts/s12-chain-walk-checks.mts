@@ -77,8 +77,9 @@ for (const w of WORKFLOW_TYPES) {
 console.log("\n  the numbers CHAINS.md and 0060 both carry\n");
 const decisions = WORKFLOW_TYPES.reduce((n, w) => n + decisionCount(shapeOf(w)), 0);
 const stops = WORKFLOW_TYPES.reduce((n, w) => n + stopsFor(shapeOf(w)).length, 0);
-check("twenty-nine DECISION POINTS across the ten lines", decisions === 29,
-  `${decisions} — 0060's vocabulary`);
+/* Twenty-nine across ten lines until 0081 added iso_documents' three. */
+check("thirty-two DECISION POINTS across the eleven lines", decisions === 32,
+  `${decisions} — 0081's vocabulary`);
 /*
   AND THEY ARE NOT THE SAME NUMBER. requirement_discovery puts two decisions at
   `decide` (station 6), so a person answers both at ONE stop. CHAINS.md §5.1 said

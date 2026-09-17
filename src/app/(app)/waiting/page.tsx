@@ -52,10 +52,10 @@ export default async function WaitingPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-8">
+    <main className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <header className="mb-6">
         <h1 className="text-2xl font-bold">{t("waiting.title")}</h1>
-        <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>
+        <p className="text-sm mt-1 max-w-2xl" style={{ color: "var(--muted)" }}>
           {t("waiting.lede")}
         </p>
         {rows.length > 0 && (

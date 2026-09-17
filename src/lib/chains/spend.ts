@@ -45,7 +45,7 @@ export function sumLedger(rows: readonly LedgerRow[] | null | undefined): number
  * no chain-level billing, so anything else is a derived guess.
  */
 export async function runIdsOfChain(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the PostgREST client type differs per caller; only .from() is used
+  /* The PostgREST client type differs per caller; only .from() is used. */
   supabase: any,
   chainId: string,
 ): Promise<string[]> {
@@ -63,7 +63,7 @@ export async function runIdsOfChain(
  * treat as "keep going".
  */
 export async function chainSpendUsd(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- see runIdsOfChain
+  /* See runIdsOfChain. */
   supabase: any,
   chainId: string,
   knownRunIds?: string[],

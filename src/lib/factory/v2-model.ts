@@ -39,7 +39,7 @@
  * screen rather than presented as read from the source.
  */
 
-import { V2_BUNDLE_SYSTEM, V2_DOCUMENTS_SYSTEM } from "./v2-bundle.ts";
+import { V2_BUNDLE_SYSTEM, V2_DOCUMENTS_SYSTEM, V2_ISO_DOCUMENTS_SYSTEM } from "./v2-bundle.ts";
 
 
 /**
@@ -157,8 +157,21 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
     ],
   },
   {
+    /*
+      EXECUTE ADDED 2026-09-13. It had Verify and no Execute, which meant the
+      line reviewed code and produced NOTHING — while `line-deliverable.ts`
+      had always declared it a `"repository"`, a deliverable it could not make.
+      That inconsistency is what this closes.
+
+      What it produces is its OWN artifact — the reviewed change, as a
+      repository — so Verify has something to build and the fix-loop
+      (Execute -> Verify -> open items -> Execute) closes the way it does on
+      `bug_fixing`. This is NOT the capability to run a CLIENT's existing
+      repository: no line ingests one, and #152 is explicit that such a thing
+      "should be scoped in deliberately or left out, never folded in quietly".
+    */
     id: "code_review",
-    uses: [1, 4, 5, 9, 10, 11],
+    uses: [1, 4, 5, 8, 9, 10, 11],
     decisions: [
       { id: "risk_impact_judgment", at: "evaluate" },
       { id: "approval_rejection", at: "confirm" },
@@ -184,6 +197,27 @@ export const WORKFLOW_TYPES: WorkflowType[] = [
   },
   {
     id: "documentation",
+    uses: [2, 3, 4, 7, 8, 9, 10, 11],
+    decisions: [
+      { id: "audience_scope", at: "interpret" },
+      { id: "accuracy_completeness", at: "verify" },
+      { id: "publish_update_decision", at: "confirm" },
+    ],
+  },
+  /*
+    THE NINE ISO DELIVERY DOCUMENTS — separated from `documentation` on
+    2026-09-14. Same stations and the same three stops, chosen by the person
+    who asked for it: a proven shape, and the decisions mean the same thing
+    here — who and what the set is for, whether it is accurate and complete,
+    whether to publish it. What differs is the deliverable, which is fixed at
+    nine (`FIXED_DOCUMENT_SET` in line-deliverable.ts), and the prompt.
+
+    It sits OUTSIDE the phase ladder in chain-plan.ts, so a chain may run it
+    before requirement discovery or after feature development or code review
+    without being told it is going backwards.
+  */
+  {
+    id: "iso_documents",
     uses: [2, 3, 4, 7, 8, 9, 10, 11],
     decisions: [
       { id: "audience_scope", at: "interpret" },
@@ -348,9 +382,29 @@ export function gateForStation(station: number): number {
  */
 export const STATION_NOTE_PREFIX = "station-";
 
+/**
+ * `station-02-` — everything before a note's station id, and the ONLY place the
+ * number is formatted.
+ *
+ * IT IS ZERO-PADDED, and that padding was the bug. `runs/note-url.ts` wrote its
+ * own `LIKE` pattern as `station-${station}-%`, which matches nothing for
+ * stations 1 to 9 and matches correctly for 10 and 11 — so eight of the eleven
+ * stations reported "no note is stored" on a note that was sitting in R2, and
+ * the two that worked made the rule look right. Reported 2026-09-14 as
+ * "I click Download this note (.md) but nothing happened".
+ *
+ * That file's own comment said the suffix must not be reconstructed "because a
+ * reconstruction would have to know the naming rule in a second place". The
+ * reasoning was right and it reconstructed the PREFIX anyway. So the prefix is
+ * a function now, and there is no second place.
+ */
+export function stationNotePrefix(station: number): string {
+  return `${STATION_NOTE_PREFIX}${String(station).padStart(2, "0")}-`;
+}
+
 export function stationNoteName(station: number): string {
   const id = FUNCTION_IDS[station - 1] ?? String(station);
-  return `${STATION_NOTE_PREFIX}${String(station).padStart(2, "0")}-${id}.md`;
+  return `${stationNotePrefix(station)}${id}.md`;
 }
 
 /** `station-03-interpret.md` -> `docs/03-interpret.md`, for the archive. */
@@ -535,3 +589,16 @@ export const EXECUTE_DOCUMENTS_SYSTEM = [
   "",
   "When nothing remains, return an empty `open`.",
 ].join("\n");
+
+/**
+ * The `iso_documents` twin — the SAME loop suffix, by construction.
+ *
+ * Swapping the head of `EXECUTE_DOCUMENTS_SYSTEM` rather than restating its
+ * tail means the part `v2-loop.ts` and the rework ceiling depend on (`closed`,
+ * `open`, the complete file set every turn) cannot differ between the two
+ * documents lines.
+ */
+export const EXECUTE_ISO_DOCUMENTS_SYSTEM = EXECUTE_DOCUMENTS_SYSTEM.replace(
+  V2_DOCUMENTS_SYSTEM,
+  V2_ISO_DOCUMENTS_SYSTEM,
+);

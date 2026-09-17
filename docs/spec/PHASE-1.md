@@ -794,15 +794,28 @@ check_coverage(project_id) returns FOUR reasons, not two. Handle all of them:
       → the gate PASSES because critical_total = 0, and that is the trap.
         Nothing that could answer a contract question was ever uploaded.
         Refuse commercial questions anyway, and say which types are absent.
+        A question needing no commercial document PROCEEDS — and if it lands
+        on Silent, Silent says no contract, SOW, TOR or cost sheet is held.
 
   reason = 'commercial_documents_not_ready'        ← ready = FALSE
-      → refuse, and name missing_files back to the user.
+      → refuse EVERY question, commercial or not, and name missing_files
+        back to the user.
 
   reason = 'ok'
       → proceed.
 
 Never answer a commercial question from whatever happens to be indexed.
 ```
+
+**Corrected 2026-09-15.** The block above said "refuse" for
+`commercial_documents_not_ready` without saying which questions, and the
+interface filled the gap three different ways: `0017` held every question,
+`gate.ts` refused every question on BOTH reasons, and `waitingHelp.p3` promised
+non-commercial questions were unaffected by documents still processing. Ruled
+when raised for the third time (issue #18): **0017 is the intended behaviour**,
+and the two added lines say so. The policy is one table, `GATE_POLICY` in
+`src/lib/answer/gate.ts`; `npm run gate-checks` fails if 0017's `allowed`, that
+table, or the copy describing them drift apart.
 
 **Three answer states. Never collapse them.**
 

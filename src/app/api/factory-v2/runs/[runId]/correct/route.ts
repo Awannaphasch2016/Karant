@@ -14,10 +14,19 @@ export async function POST(
   }
   const { runId } = await params;
 
-  const parsed = await readJson<{ station?: number; text?: string }>(request);
+  const parsed = await readJson<{ station?: number; text?: string; rebuild?: boolean }>(request);
   if (!parsed.ok) return parsed.response;
 
+  /* ADR-0006: a bearer caller reaches the SAME operation the browser does, so
+     the choice is offered here too. Absent means false — the free path — which
+     is what every existing client of this route already gets. */
   return asResponse(
-    await correctStation(ctx, runId, Number(parsed.body.station ?? 0), parsed.body.text ?? ""),
+    await correctStation(
+      ctx,
+      runId,
+      Number(parsed.body.station ?? 0),
+      parsed.body.text ?? "",
+      parsed.body.rebuild === true,
+    ),
   );
 }

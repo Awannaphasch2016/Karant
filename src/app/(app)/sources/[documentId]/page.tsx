@@ -179,7 +179,7 @@ export default async function SourcePage({
   const selected = selectedId !== null ? chunks.find((c) => Number(c.id) === selectedId) ?? null : null;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-8">
+    <main className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <p className="text-sm k-muted mb-2">
         <Link href={`/projects/${doc.project_id}`} className="underline">
           {t("source.back")}
@@ -188,7 +188,7 @@ export default async function SourcePage({
 
       <h1 className="text-xl sm:text-2xl font-bold break-words" lang="th">{doc.filename}</h1>
 
-      <p className="text-sm k-muted mt-1">
+      <p className="text-sm k-muted mt-1 max-w-2xl">
         {t("source.meta", {
           docType: doc.doc_type ?? t("source.unclassified"),
           pages: doc.page_count ?? 0,
@@ -249,7 +249,7 @@ export default async function SourcePage({
       </h2>
 
       {chunks.length === 0 ? (
-        <p className="k-muted text-sm">{t("source.nothingIndexed")}</p>
+        <p className="k-muted text-sm max-w-2xl">{t("source.nothingIndexed")}</p>
       ) : (
         <ul className="space-y-3">
           {chunks.map((c) => (

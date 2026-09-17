@@ -247,7 +247,20 @@ export function checkSharedVocabulary() {
         status that makes that comfortable to walk past — the runner prints "A
         skipped guard has NOT passed" for this reason.
       */
-      [...modelSrc.matchAll(/id:\s*"([a-z_]+)",\s*uses:/g)].map((m) => m[1]),
+      /*
+        COMMENTS ARE ALLOWED BETWEEN `id` AND `uses`, and this pattern refused
+        them until 2026-09-13. `code_review` gained a comment explaining its new
+        Execute and this rule reported it "missing from v2-model.ts" — a line
+        that was plainly there, three lines further down. A vocabulary guard
+        that answers "absent" when it means "not formatted the way I expected"
+        is worse than no guard, because the message sends the reader to look for
+        a deletion that never happened.
+      */
+      /* `\/\/.*` rather than `[^\n]*` — `.` already stops at a newline without
+         the `s` flag, and writing the escape got it emitted as a literal
+         newline once, which split the pattern in half and CRASHED the suite
+         rather than failing it. */
+      [...modelSrc.matchAll(/id:\s*"([a-z_]+)",(?:\s|\/\*[\s\S]*?\*\/|\/\/.*)*uses:/g)].map((m) => m[1]),
     );
     const fromCheck = check ? check.values : new Set();
     const fromFn = fn ? fn.values : new Set();

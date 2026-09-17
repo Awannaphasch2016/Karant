@@ -19,6 +19,7 @@ export function ProjectActions({
   documentCount,
   chunkCount,
   compact = false,
+  stacked = false,
 }: {
   projectId: string;
   projectName: string;
@@ -31,6 +32,12 @@ export function ProjectActions({
    */
   chunkCount?: number;
   compact?: boolean;
+  /**
+   * One above the other, full width — inside the workspace's options menu. An
+   * archive refusal is then shown under the buttons, because in that position
+   * there is no delete dialog open to carry it.
+   */
+  stacked?: boolean;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -57,12 +64,12 @@ export function ProjectActions({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={stacked ? "flex flex-col items-stretch gap-1.5" : "flex items-center gap-2"}>
       <button
         type="button"
         onClick={toggleArchive}
         disabled={pending}
-        className={`k-btn-ghost ${compact ? "text-[11px] px-2 py-1" : "text-xs px-3 py-1.5"}`}
+        className={`k-btn-ghost ${compact ? "text-[11px] px-2 py-1" : "text-xs px-3 py-1.5"} ${stacked ? "text-left" : ""}`}
         title={archived ? t("projects.unarchiveTitle") : t("projects.archiveTitle")}
       >
         {archived ? t("projects.unarchive") : t("projects.archive")}
@@ -71,11 +78,15 @@ export function ProjectActions({
       <button
         type="button"
         onClick={() => { setError(null); setTyped(""); setOpen(true); }}
-        className={`k-btn-ghost ${compact ? "text-[11px] px-2 py-1" : "text-xs px-3 py-1.5"}`}
+        className={`k-btn-ghost ${compact ? "text-[11px] px-2 py-1" : "text-xs px-3 py-1.5"} ${stacked ? "text-left" : ""}`}
         style={{ color: "var(--crit)" }}
       >
         {compact ? t("projects.delete") : t("projects.deleteProject")}
       </button>
+
+      {stacked && error && !open && (
+        <p className="text-xs max-w-[14rem]" style={{ color: "var(--crit)" }}>{error}</p>
+      )}
 
       {open && (
         <div
@@ -87,7 +98,7 @@ export function ProjectActions({
           <div className="k-card my-8 max-w-lg w-full p-6">
             <h2 className="text-base font-bold">{t("projects.deleteHeading")}</h2>
 
-            <p className="k-muted text-sm mt-3 leading-relaxed">
+            <p className="k-muted text-sm mt-3 leading-relaxed max-w-2xl">
               {t("projects.destroysLead")}{" "}
               <b>{t("projects.destroysDocs", { count: documentCount })}</b>
               {chunkCount != null && (

@@ -40,7 +40,6 @@
  */
 
 import type { Finding } from "./buildability.ts";
-import { ISO_PHASES } from "./line-deliverable.ts";
 
 type DocFile = { path: string; content?: string };
 
@@ -98,9 +97,35 @@ export function checkDocumentSet(
   files: readonly DocFile[],
   requested: readonly string[],
 ): Finding[] {
-  if (requested.length === 0) return [];
-
   const out: Finding[] = [];
+
+  /*
+    A FILE THAT IS NOT A DOCUMENT AT ALL — the trail-1 failure, where a
+    documentation line returned a Vite scaffold. Reported per extension rather
+    than per file so a whole scaffold is one finding, not forty.
+
+    MOVED ABOVE THE EMPTY-REQUEST RETURN on 2026-09-14. It sat below it, so it
+    only ever ran when a set had been requested — and `documentation` only had a
+    requested set when the brief named ISO phases. With the ISO phases moved to
+    their own line, `documentation` never has one, and the guard against the
+    exact failure this file was written for would have stopped running on the
+    line it was written for. Whether a file is a document does not depend on
+    what was asked for.
+  */
+  const CODEISH = /\.(?:[cm]?[jt]sx?|json|lock|toml|ya?ml)$/i;
+  const codeish = files.filter((f) => CODEISH.test(f.path));
+  const notDocuments: Finding | null = codeish.length > 0
+    ? {
+        id: "docset-not-documents",
+        severity: "blocking",
+        file: codeish[0].path,
+        message:
+          `${codeish.length} returned file(s) are code or configuration, not documents ` +
+          `(for example \`${codeish[0].path}\`). This line hands over documents; remove them.`,
+      }
+    : null;
+
+  if (requested.length === 0) return notDocuments ? [notDocuments] : [];
 
   /* Nothing came back at all. Reported as its own defect rather than as N
      missing documents, because one sentence is what a person can act on. */
@@ -138,43 +163,24 @@ export function checkDocumentSet(
     }
   }
 
-  /* A file that is not a document at all — the trail-1 failure, where a
-     documentation line returned a Vite scaffold. Reported per extension
-     rather than per file so a whole scaffold is one finding, not forty. */
-  const CODEISH = /\.(?:[cm]?[jt]sx?|json|lock|toml|ya?ml)$/i;
-  const codeish = files.filter((f) => CODEISH.test(f.path));
-  if (codeish.length > 0) {
-    out.push({
-      id: "docset-not-documents",
-      severity: "blocking",
-      file: codeish[0].path,
-      message:
-        `${codeish.length} returned file(s) are code or configuration, not documents ` +
-        `(for example \`${codeish[0].path}\`). This line hands over documents; remove them.`,
-    });
-  }
+  if (notDocuments) out.push(notDocuments);
 
   return out;
 }
 
-/**
- * WHICH DOCUMENTS THE REQUEST ITSELF NAMES.
- *
- * READ FROM THE BRIEF, NEVER ASSUMED. Karant must not decide that a run owes
- * nine documents because a line is called "documentation" — that would be an
- * obligation nobody asked for, checked against, and reported as a shortfall.
- * The person put the phases into the request (the `/chains/new` prefill writes
- * them into their words, and they may edit or delete any of them), so the
- * request is the only honest source for what is owed.
- *
- * A brief naming none of them yields an empty list, and `checkDocumentSet`
- * then reports nothing at all.
- */
-export function requestedIsoPhases(brief: string | null | undefined): string[] {
-  if (!brief) return [];
-  const hay = norm(brief);
-  return ISO_PHASES.filter((phase) => {
-    const key = phaseKey(phase);
-    return key.length > 0 && key.every((w) => hay.includes(w));
-  });
-}
+/*
+  `requestedIsoPhases(brief)` STOOD HERE until 2026-09-14, and it is gone rather
+  than kept for a line that no longer needs it.
+
+  It read ISO phase names back out of a `documentation` run's brief, so that
+  line owed the nine documents only when the person had written them into the
+  request. Its rule was right — "Karant must not decide that a run owes nine
+  documents because a line is called documentation" — and that rule survives:
+  `documentation` now owes no fixed set at all.
+
+  The nine phases moved to `iso_documents`, which owes all of them by
+  definition. What a run owes comes from `requiredDocumentsFor(line)` in
+  `line-deliverable.ts`, and it is the LINE that decides, not a parse of the
+  person's wording — a request that happened to spell "Project Planning"
+  differently would otherwise have owed eight.
+*/

@@ -2,9 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { setComponentModel, clearComponentModel } from "./ai-actions";
-import { NOT_READY_NOTE, PROVIDERS, type ProviderId, type Readiness } from "@/lib/ai/catalogue";
+import { PROVIDERS, type ProviderId, type Readiness } from "@/lib/ai/catalogue";
 import { PROVIDER_NOTICE_VERSION, noticeFor } from "@/lib/ai/provider-notice";
 import { useT } from "@/lib/i18n/provider";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 export interface ModelOption {
   id: string;
@@ -125,94 +126,14 @@ export function AiComponentRow({
               borderLeft: "2px solid var(--stale)",
             }}
           >
-            <strong>{NOT_READY_NOTE}</strong>
+            {/* Through the dictionary. This rendered `NOT_READY_NOTE`, an English
+                constant from the catalogue — a variable, so `no-hardcoded-ui-string`
+                could not see it, and a Thai reader got an English sentence. */}
+            <strong>{t("ai.notReadyNote")}</strong>
             {component.holdReason ? ` ${component.holdReason}` : null}
           </p>
         )}
       </td>
-
-      {/* --- the disclosure, shown on EVERY enable ---------------------- */}
-      {notice && awaitingOption ? (
-        <td style={{ position: "absolute" }}>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`notice-${component.id}`}
-            className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4"
-            style={{ background: "rgba(0,0,0,0.55)" }}
-          >
-            <div
-              className="k-card my-8 max-w-2xl w-full p-6"
-              style={{ borderTop: "4px solid var(--danger, #d33)" }}
-            >
-              <h2 id={`notice-${component.id}`} className="text-lg font-bold">
-                {notice.title}
-              </h2>
-
-              <p
-                className="text-sm mt-3 px-3 py-2 rounded"
-                style={{
-                  background: "var(--stale-bg)",
-                  borderLeft: "3px solid var(--danger, #d33)",
-                }}
-              >
-                {notice.lede}
-              </p>
-
-              <p className="text-xs k-muted mt-3">
-                {t("ai.enablingLead")} <strong>{awaitingOption.label}</strong>{" "}
-                {t("ai.enablingFor")} <strong>{component.label}</strong>.
-              </p>
-
-              <ul className="mt-4 space-y-3">
-                {notice.points.map((pt) => (
-                  <li key={pt.heading} className="text-sm">
-                    <div className="font-bold">{pt.heading}</div>
-                    <div className="k-muted mt-0.5">{pt.body}</div>
-                  </li>
-                ))}
-              </ul>
-
-              <p
-                className="text-sm mt-5 px-3 py-2.5 rounded font-bold"
-                style={{ background: "var(--stale-bg)", border: "1px solid var(--line)" }}
-              >
-                {notice.attestation}
-              </p>
-
-              {/* Stated plainly. The record is routinely mistaken for the agreement. */}
-              <p className="text-xs k-muted mt-2">{notice.limits}</p>
-
-              <p className="text-[11px] k-muted k-mono mt-3">
-                {t("ai.recordedAgainst", { version: notice.version })}
-              </p>
-
-              <div className="flex gap-2 mt-5 flex-wrap">
-                <button
-                  type="button"
-                  className="k-btn text-sm px-4 py-2"
-                  disabled={pending}
-                  onClick={() => {
-                    const id = awaitingOption.id;
-                    setAwaiting(null);
-                    save(id, PROVIDER_NOTICE_VERSION);
-                  }}
-                >
-                  {t("ai.enableConfirm")}
-                </button>
-                <button
-                  type="button"
-                  className="k-btn-ghost text-sm px-4 py-2"
-                  disabled={pending}
-                  onClick={() => setAwaiting(null)}
-                >
-                  {t("common.cancel")}
-                </button>
-              </div>
-            </div>
-          </div>
-        </td>
-      ) : null}
 
       {/* --- which model ------------------------------------------------ */}
       <td className="px-4 py-3 align-top">
@@ -251,11 +172,81 @@ export function AiComponentRow({
           </div>
         )}
 
+        {/*
+          A SENTENCE, SO IT WRAPS. This was a `k-chip`, and `.k-chip` is
+          `white-space: nowrap` — built for a two-word state, not a message. The
+          refusal for a held model is `act.ai.onHold` plus up to 240 characters
+          of the hold reason, so one refused pick laid a single unbreakable line
+          across this column and pushed the whole table wide of its card.
+        */}
         {msg && (
-          <span className={`k-chip ${msg.ok ? "k-chip-verify" : "k-chip-crit"} mt-2`}>
+          <p
+            className="text-xs mt-2 px-2 py-1.5 rounded leading-relaxed"
+            role={msg.ok ? "status" : "alert"}
+            style={msg.ok
+              ? { background: "var(--verify-bg)", color: "var(--verify)" }
+              : { background: "var(--crit-bg)", color: "var(--crit)" }}
+          >
             {msg.text}
-          </span>
+          </p>
         )}
+
+        {/*
+          THE SUB-PROCESSOR NOTICE, ON THE ONE CONFIRMATION SURFACE.
+
+          It was a hand-rolled modal rendered as its own `<td>` whenever it was
+          open — so the row carried five cells under four headers — with no
+          Escape, no focus trap, nothing making the page behind it inert, and a
+          red border from `var(--danger, #d33)`, a token that has never existed.
+
+          It lives inside this cell now because a `<dialog>` directly inside a
+          `<tr>` is invalid nesting: the HTML parser hoists it out of the row,
+          and the server markup then disagrees with the client's. `showModal()`
+          lifts it into the top layer, so where it sits in the table is
+          irrelevant to where it appears.
+
+          Destructive tone, which focuses CANCEL: the decision here is whether a
+          client's documents may leave for another company, and the Enter key of
+          someone who opened this by accident must not answer it.
+        */}
+        <ConfirmDialog
+          open={Boolean(notice && awaitingOption)}
+          tone="destructive"
+          wide
+          busy={pending}
+          title={notice?.title ?? ""}
+          body={notice?.lede ?? ""}
+          confirmLabel={t("ai.enableConfirm")}
+          onCancel={() => setAwaiting(null)}
+          onConfirm={() => {
+            const id = awaitingOption?.id;
+            setAwaiting(null);
+            if (id) save(id, PROVIDER_NOTICE_VERSION);
+          }}
+        >
+          {notice && awaitingOption && (
+            <>
+              <p className="k-modal-note">
+                {t("ai.enablingLead")} <strong>{awaitingOption.label}</strong>{" "}
+                {t("ai.enablingFor")} <strong>{component.label}</strong>
+              </p>
+              <dl className="k-modal-points">
+                {notice.points.map((pt) => (
+                  <div key={pt.heading}>
+                    <dt>{pt.heading}</dt>
+                    <dd>{pt.body}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="k-modal-attest">{notice.attestation}</p>
+              {/* Stated plainly. The record is routinely mistaken for the agreement. */}
+              <p className="k-modal-note">{notice.limits}</p>
+              <p className="k-modal-note k-mono">
+                {t("ai.recordedAgainst", { version: notice.version })}
+              </p>
+            </>
+          )}
+        </ConfirmDialog>
       </td>
 
       {/* --- provider + credentials ------------------------------------- */}
@@ -266,7 +257,10 @@ export function AiComponentRow({
         ) : (
           <span className="k-chip k-chip-crit mt-1">{t("ai.envNotSet")}</span>
         )}
-        <p className="k-muted text-[11px] mt-1.5 max-w-[22ch] leading-relaxed">
+        {/* No `max-w-[22ch]` of its own. The column is sized by the table now,
+            and a 22-character cap inside a column that had grown to 400px left
+            a narrow stripe of text beside empty space. */}
+        <p className="k-muted text-[11px] mt-1.5 leading-relaxed">
           {component.providerNote}
         </p>
       </td>

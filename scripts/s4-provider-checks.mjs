@@ -246,12 +246,155 @@ await asUser(async (q) => {
     banner outlives the setting.
   */
   const active = await q("select * from active_third_party_providers($1)", [me.org_id]);
+  /*
+    SCOPED TO THE SAME ORGANISATION AS THE ANSWER IT IS COMPARED WITH.
+
+    This counted OpenRouter settings in EVERY org the acting user belongs to and
+    compared that with a function scoped to ONE org — two queries that only
+    agreed while the user happened to belong to a single organisation. It is
+    also now asked by provider rather than by a `like 'openrouter%'` pattern,
+    because since 0080 that is the grain the function reports at.
+  */
   const stillSet = await q(
-    "select component_id from ai_settings where model_id like 'openrouter%'");
+    `select component_id from ai_settings
+      where org_id = $1 and split_part(model_id, '-', 1) = 'openrouter'`, [me.org_id]);
   check("active_third_party_providers reports only what is STILL selected",
     active.length === stillSet.length && active.every((a) => a.provider === "openrouter"),
     `${active.length} active vs ${stillSet.length} openrouter setting(s)`);
 });
+
+// ---------------------------------------------------------------------------
+console.log("\nAn acknowledgement follows the PROVIDER — 0080");
+// ---------------------------------------------------------------------------
+
+/*
+  FOUND BECAUSE THE CHECK ABOVE FAILED, 2026-09-14.
+
+  test-org's `answer` step was acknowledged for OpenRouter on 2026-08-02 with
+  Haiku, then moved to Sonnet — also OpenRouter — on 2026-09-02 by a write with
+  no actor, from outside the application. The banner joined on MODEL id, so
+  OpenRouter vanished from it while the step kept sending questions to
+  OpenRouter. A disclosure failing by HIDING a live sub-processor.
+
+  These run in a fresh organisation made inside the transaction, so they prove
+  the rule rather than whatever the live org happens to hold.
+*/
+{
+  await c.query("begin");
+  try {
+    /* As postgres: make an org (0076's trigger seeds its roles) and put the
+       acting user in it as owner, so every step starts with NO acknowledgement. */
+    const probeOrg = (await c.query(
+      `insert into orgs (slug, name) values ('ack-probe', 'Ack Probe') returning id`)).rows[0].id;
+    await c.query(`insert into org_members (org_id, user_id, role) values ($1, $2, 'owner')`,
+      [probeOrg, me.user_id]);
+
+    const attempt = async (sql, params) => {
+      await c.query("savepoint s");
+      try { const r = await c.query(sql, params); await c.query("release savepoint s"); return { ok: true, rows: r.rows }; }
+      catch (e) { await c.query("rollback to savepoint s"); return { ok: false, err: e.message }; }
+    };
+
+    /* THE OUT-OF-BAND CASE FIRST — still as postgres, which is what wrote the
+       2026-09-02 change. A trigger fires for every role; a policy does not. */
+    let r = await attempt(
+      `insert into ai_settings (org_id, component_id, model_id) values ($1, 'answer', 'openrouter-claude-sonnet-5')`,
+      [probeOrg]);
+    check("a write from OUTSIDE the app cannot select an unacknowledged sub-processor",
+      !r.ok && /adds a sub-processor/.test(r.err),
+      r.ok ? "IT WAS ACCEPTED — the table still takes what the function refuses" : "refused, as postgres");
+
+    await c.query("set local role authenticated");
+    await c.query("select set_config($1,$2,true)", [
+      "request.jwt.claims", JSON.stringify({ sub: me.user_id, role: "authenticated" })]);
+
+    r = await attempt(
+      `insert into ai_settings (org_id, component_id, model_id) values ($1, 'answer', 'openrouter-claude-sonnet-5')`,
+      [probeOrg]);
+    check("an owner's DIRECT upsert cannot skip the notice either",
+      !r.ok && /adds a sub-processor/.test(r.err),
+      r.ok ? "IT WAS ACCEPTED — a hand-written PostgREST call skips the disclosure" : "refused, as the owner");
+
+    /* The positive control — the legitimate path still works, or every refusal
+       above is satisfied by a trigger that refuses everything. */
+    r = await attempt("select set_ai_model_acknowledged($1,$2,$3,$4,$5)",
+      [probeOrg, "answer", "openrouter-claude-haiku-4-5", "openrouter", NOTICE]);
+    check("CANARY: selecting it through the notice still works",
+      r.ok, r.ok ? "acknowledgement written first, setting second" : r.err);
+
+    /* The 2026-09-02 swap, reproduced: same company, different model, no new
+       acknowledgement. Allowed — OpenRouter was agreed for this step. */
+    r = await attempt(
+      `update ai_settings set model_id = 'openrouter-claude-sonnet-5'
+        where org_id = $1 and component_id = 'answer'`, [probeOrg]);
+    check("a model swap WITHIN an acknowledged provider is allowed",
+      r.ok, r.ok ? "no new sub-processor, so no new notice" : r.err);
+
+    const banner = await c.query(
+      "select component_id, model_id from active_third_party_providers($1)", [probeOrg]);
+    const answer = banner.rows.find((b) => b.component_id === "answer");
+    check("...and the provider STAYS on the banner, naming the model in force",
+      answer?.model_id === "openrouter-claude-sonnet-5",
+      answer ? `answer -> ${answer.model_id}` : "answer is MISSING from the banner — the 2026-09-02 defect");
+
+    /* And switching to a provider that needs nothing takes it off. The half of
+       0023's intent that 0080 had to keep. */
+    await attempt(
+      `update ai_settings set model_id = 'claude-sonnet-5' where org_id = $1 and component_id = 'answer'`,
+      [probeOrg]);
+    const after = await c.query(
+      "select component_id from active_third_party_providers($1)", [probeOrg]);
+    check("switching the step to Anthropic direct takes OpenRouter OFF the banner",
+      !after.rows.some((b) => b.component_id === "answer"),
+      `${after.rows.length} row(s) on the banner`);
+  } finally {
+    await c.query("rollback");
+  }
+}
+
+// ---------------------------------------------------------------------------
+console.log("\nThe assumption 0080 rests on");
+// ---------------------------------------------------------------------------
+
+/*
+  SQL has no model-to-provider table, so 0080 reads a model's provider from its
+  id: `openrouter-claude-sonnet-5` belongs to `openrouter`. A future `openai`
+  model named `gpt-5` would break that silently and in the unsafe direction —
+  `gpt` is not a provider needing acknowledgement, so the trigger would let it
+  through. This holds the rule and its assumption together.
+
+  Read from the REAL catalogue, not parsed out of the file: the first attempt at
+  this used a regex and counted 16 models where there are 17.
+*/
+{
+  const { MODELS, PROVIDERS } = await import("../src/lib/ai/catalogue.ts");
+  const ackProviders = new Set(
+    (await c.query(
+      "select p from unnest($1::text[]) p where provider_needs_acknowledgement(p)",
+      [Object.keys(PROVIDERS)])).rows.map((r) => r.p));
+
+  const unprefixed = MODELS.filter((m) => ackProviders.has(m.provider) && !m.id.startsWith(`${m.provider}-`));
+  check("every model from a provider needing acknowledgement is prefixed with that provider",
+    unprefixed.length === 0,
+    unprefixed.length
+      ? `${unprefixed.map((m) => `${m.id} (${m.provider})`).join(", ")} — 0080's trigger cannot see these`
+      : `${MODELS.filter((m) => ackProviders.has(m.provider)).length} model(s) checked`);
+
+  /* The predicate above must be able to fail, or it proves nothing. */
+  const synthetic = { id: "gpt-5", provider: "openai" };
+  check("CANARY: an unprefixed model from such a provider is caught",
+    !synthetic.id.startsWith(`${synthetic.provider}-`));
+
+  /* The needs-acknowledgement list exists twice — PROVIDERS in TypeScript and
+     provider_needs_acknowledgement() in SQL. The UI decides whether to show the
+     notice from one, the database decides whether to demand it from the other. */
+  const disagree = Object.entries(PROVIDERS)
+    .filter(([id, p]) => Boolean(p.needsAcknowledgement) !== ackProviders.has(id))
+    .map(([id]) => id);
+  check("TypeScript and SQL agree on which providers need acknowledgement",
+    disagree.length === 0,
+    disagree.length ? `disagree on: ${disagree.join(", ")}` : `${Object.keys(PROVIDERS).length} provider(s) agree`);
+}
 
 // ---------------------------------------------------------------------------
 console.log("\nThe boundary");
