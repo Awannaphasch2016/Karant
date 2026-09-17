@@ -8,6 +8,14 @@ const models = await (await fetch("https://openrouter.ai/api/v1/models")).json()
 const free = models.data.filter(m => m.pricing?.prompt === "0" && m.pricing?.completion === "0" && !/lyria|clip|image|audio/.test(m.id)).sort((a,b)=>(b.context_length||0)-(a.context_length||0)).map(m=>m.id);
 console.log("free candidates:", free.slice(0,3).join(", "));
 const ask = async (model, card) => {
+  // guard-allow:no-chat-completions — TEXT ONLY, never a file.
+  // The guard exists because a PDF posted to this endpoint with no `engine` runs
+  // mistral-ocr on OpenRouter's own key, billed to that account, sending a
+  // client's scans through a vendor nobody chose. This body is one string this
+  // file composes itself — a rule and a Telegram card — so there is no document
+  // to route anywhere. It is also an experiment runner under scripts/experiments/,
+  // not the app path: src/lib/ai/client.ts still speaks only /v1/messages, which
+  // is what the guard protects.
   const r = await fetch("https://openrouter.ai/api/v1/chat/completions", { method: "POST",
     headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" },
     body: JSON.stringify({ model, max_tokens: 800, messages: [{ role: "user",

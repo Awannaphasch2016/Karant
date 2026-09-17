@@ -560,7 +560,12 @@ while (true) {
       const g = u.message.chat;
       if (!g.is_forum) { await tg("sendMessage", { chat_id: g.id, text: "This group needs Topics enabled (group settings → Topics), then /ops-setup again." }); continue; }
       const topics = {};
-      for (const [key, name, emoji] of [["fleet","🏁 fleet",""],["receipts","🧾 receipts",""],["opslog","📜 ops log",""]]) {
+      /* Two fields, not three. The third was an empty string on every row,
+         bound to an `emoji` nobody read — and a list of string tuples ending in
+         "" is exactly the shape `no-empty-tail-separator` hunts for, so a
+         splitter guard that protects Thai text was failing the build over dead
+         data in a Telegram bot. */
+      for (const [key, name] of [["fleet","🏁 fleet"],["receipts","🧾 receipts"],["opslog","📜 ops log"]]) {
         const t = await tg("createForumTopic", { chat_id: g.id, name });
         if (t?.message_thread_id) topics[key] = t.message_thread_id;
       }
