@@ -83,5 +83,17 @@ Falsifiable claim: **the drafted Mandate schema can represent every escalation c
 
 ---
 
+## Correction filed 2026-09-17 (same day, later)
+
+This file says "ACP merged into A2A and was archived — do not target ACP
+separately." That remains TRUE of IBM/BeeAI's **Agent Communication
+Protocol**. It is NOT true of Block's **Agent Client Protocol** (Zed /
+JetBrains), a DIFFERENT live protocol sharing the acronym, which
+standardises client↔harness communication rather than agent↔agent. Both
+facts stand; the acronym does not disambiguate them. Filed as a
+correction rather than edited away, per the house rule that a wrong
+record is corrected out loud. See
+docs/record/scouting-protocols-measurement-2026-0917.md.
+
 ⚠ AI draft · not run · not tested · not reviewed
 Karant reads documents and proposes approaches. It cannot execute code.
