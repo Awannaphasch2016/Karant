@@ -650,6 +650,19 @@ while (true) {
     }
     if (u.callback_query) {
       const q = u.callback_query, data = q.data ?? "";
+      // DUPLICATE TAPS ARE UNREPRESENTABLE (Anak 09-17: "the intention of
+      // duplicating should not even be allowed"): same chat+button within
+      // 5s executes ONCE — the repeat gets a toast, never a second effect.
+      // Root cause of doubles: taps queue in the long-poll, so both arrive
+      // before either processes; late spinner invites the re-tap.
+      globalThis.__taps ??= new Map();
+      const tapKey = `${chat}:${data}`, nowT = Date.now();
+      const lastT = globalThis.__taps.get(tapKey) ?? 0;
+      globalThis.__taps.set(tapKey, nowT);
+      if (nowT - lastT < 5000) {
+        await tg("answerCallbackQuery", { callback_query_id: q.id, text: "already on it — one tap is enough 🙂" });
+        continue;
+      }
       await tg("answerCallbackQuery", { callback_query_id: q.id });
       if (data.startsWith("q:") && data.endsWith(":✍️")) {
         // WRITE-IN (card-type gap #1, the WorkingCell moment): next text
