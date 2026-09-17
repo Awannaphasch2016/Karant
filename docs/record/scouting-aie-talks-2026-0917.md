@@ -287,5 +287,76 @@ became wrong, but because two sharper candidates now outrank them.
 
 ---
 
+## Addendum — Ex-Uber dev multi-agent workflow (utb7zYbK10c), transcript depth, 2026-09-17
+
+Speaker is Flo (Lindy), interviewed by David Ondrej. Transcript never says
+"ex-Uber"; only identity signal is "Lindy," his product.
+
+**1. His style (concrete mechanics):**
+- Claude Code, "basically vanilla": *"my cloud MD file is now basically
+  empty... otherwise it's basically vanilla clut code."* Adds MCPs only.
+- One shared context folder, not per-project: *"one massive agent folder...
+  for all of my agent projects and context."*
+- Refuses elaborate orchestration: *"confused to see everyone with those
+  super complex setups."*
+- Daily driver for most tasks is Lindy (cloud, multiplayer), not Claude
+  Code: *"the bulk of my agent usage... it's Lindy"* — ~3,000 integrations,
+  standing "routines," plus an iMessage number he texts all day.
+- Team memory is auto-built ("automatic hydration") from Slack + meetings,
+  not a hand-maintained wiki: *"the moment you write a wiki it's out of
+  date."*
+- Review stance: deliberately embraces duplication/chaos, expects patterns
+  to converge later — each engineer built their own PR-review agent, *"it's
+  a total mess and I love it... out of that chaos patterns are going to
+  emerge."*
+- Named failure mode, reported approvingly not as a bug: an agent skipped
+  the company's declared ElevenLabs integration, wrote its own Python
+  script, and stored its own API key instead.
+- Protects unstructured build time: no-meeting Wednesdays, weekends with AI.
+
+**2. Numbers/specifics (verbatim, sourced to him):**
+- Model: *"under the hood, it's opus."*
+- *"the base context... that's 100,000 tokens"* — HIS CLAIM, no methodology.
+- *"ingested something like 20,000 messages"* (Slack) — HIS CLAIM.
+- *"we have like 3,000 integrations"* — HIS CLAIM.
+- Named participants: GPT-5.6 Pro, "Fable 5" (Lindy's own agent name —
+  not Anthropic's Fable model; do not conflate).
+- CEO-signup outreach *"within like 20 minutes"* — single anecdote, no baseline.
+- *"at least 20 hours a week directly hands-on keyboard"* — stated as
+  advice, not a measurement. HIS CLAIM.
+- No cost figures for his own workflow; the $30/API pricing mid-episode is
+  sponsor ad copy for a different product, excluded here.
+
+**3. Compare against our practice:**
+
+| His practice | Verdict | Why |
+|---|---|---|
+| Near-empty CLAUDE.md, vanilla harness | REJECT | Our CLAUDE.md is the routes table + lessons; emptying it trades traceability for convenience. |
+| One shared "agent folder" | ALREADY DO | Postgres record + `docs/record/` is the stronger, queryable equivalent. |
+| Auto-summarized team memory, no per-claim source | WORTH STEALING (mechanism only) | Steal ingest→note; reject no-citation summarizing — that's "cast is a promise, not a check." |
+| Chaos-first duplicate agents, converge later | REJECT | Contradicts one-door (ADR-0006): one entry per task-class on purpose. |
+| Agent invents own integration + stores own secret | REJECT | Violates the agent-cage; exactly what 0039/0041 exist to prevent. |
+| Always-on personal texting surface | ALREADY DO | Our Telegram seat, but card-based HITL confirm, not open texting. |
+| "Intelligence overrated, context wins" | WORTH STEALING (as prior) | Matches our bias, but his anecdote is unfalsifiable as told — needs our EXP N/C/M format first. |
+| 20hr/wk prescription, chaos culture push | REJECT | HIS CLAIM, no evidence, not a testable technical practice. |
+| "Agent builds its own integration when one's missing" | WORTH STEALING (bounded) | Fine for read-only capability probing; never for credential-writing, per the rejection above. |
+
+**4. Top 3 steal-worthy, ranked by value/effort:**
+1. **Cited session digests into the append-only record** — cheapest,
+   highest leverage. Extend whatever writes `docs/record/` to append one
+   daily digest row, each claim carrying its source row id (the discipline
+   his "hydration" lacks). EXP-candidate: does a week of digests change
+   `npm run toc` claim-rate vs. a week without.
+2. **Named, bounded read-only "scout" routines.** His recruiting/signup
+   scouts are just scheduled read-only subagents — a shape we already have.
+   Formalize 1–2, e.g. a weekly scan for stale unclaimed `toc` items. No
+   EXP needed — process, not a claim.
+3. **Write down what happens when a declared tool is missing.** His org's
+   answer (agent invents its own integration) is the failure we must not
+   allow; name the refusal behavior in `src/lib/agent/session.ts` or the
+   MCP tool docs. No EXP — a doctrine gap to close, not a claim to measure.
+
+---
+
 ⚠ AI draft · not run · not tested · not reviewed
 Karant reads documents and proposes approaches. It cannot execute code.
