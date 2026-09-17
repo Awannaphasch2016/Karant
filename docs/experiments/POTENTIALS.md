@@ -32,6 +32,7 @@ declined option is information (see EXP-004).
 | P-11 | **Temporal / durable execution** | journal resume + mid-run signals | $150 free credits | declared | FIRST prove our substrate lacks it: the mid-run-signal EXP on a live V2 run |
 | P-12 | **promptfoo-action / claude-code-action** | eval-as-PR-gate with diffs; an ephemeral Claude in CI = a lifted operator | $0 action; model cost per run | scoped-heuristic | Bedrock-auth path (no long-lived key) proven on one PR |
 | P-13 | **Harness swap** (Codex/Cursor as a second seat) | quota hedge + portability certificate | $0 (separate quota pools) | procedural (AGENTS.md auto-load PROVEN on Codex 09-14) | **EXP-007** (to declare): same task, both harnesses, scored on the behavior inventory |
+| P-15 | **TrueForge** (TrueFoundry, MIT, TypeScript) — a SELF-HOSTED managed-agent runtime | the missing seat-engine: our channel in front, any model behind, on our own body. HTTP API + TS SDK + local SQLite; models incl. local (Ollama/LM Studio); MCP connectors; skill.md import. Directly answers the channel-independence gap | $0, `npx` local | scoped-heuristic (one sponsored video, transcript on file) | **primary, decisive**: a Telegram message answered end-to-end by a self-hosted TrueForge agent with NO vendor harness in the loop. **secondary**: their benchmark claim — same model, 10M tokens/run on Claude Managed Agents vs 3.8M on TrueForge (30% cheaper at equal accuracy; 75% with GLM 5.2) — THEIR numbers, sponsor-adjacent, unreplicated |
 | P-14 | **Close (CRM)** / **Leadfeeder** / **Unsplash** connectors | pipeline mgmt · visitor→lead signals · stock imagery for deliverables | $0 to connect; vendor plans vary | declared | only worth exercising when a NAMED client need exists — no speculative trials |
 
 ## Exercised — kept for their evidence
@@ -42,6 +43,17 @@ declined option is information (see EXP-004).
 | AWS Fargate as a body | **PASS** — EXP-003, ephemeral task beat the record, IAM already sufficient |
 | Free-tier model as a judge | **FAIL (scoped)** — EXP-004: two free models mis-graded the approved card with rubric v1; suspect relocated to the RUBRIC. Certificate binds that pair only |
 | Daytona as a body | **SUPERSEDED** — credits depleted; Fargate is the successor venue |
+
+## Doctrine note on P-15 (the one that could bite)
+
+TrueForge stores agent definitions and session history in its OWN store.
+That is state. Adopting it is only legal under our rules if that store
+stays a CACHE/PROJECTION and the record remains the substrate — the
+moment a fact is born inside TrueForge and nowhere else, it has become a
+second source of truth (the disease [[The projection law]] exists
+against). Any trial must declare which side of that line it sits on
+BEFORE it runs. Note also: sandboxes are "light at the moment" by the
+reviewer's own account, and the cost benchmark is the vendor's own.
 
 ## How to use this register
 
