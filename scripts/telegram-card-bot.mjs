@@ -130,7 +130,12 @@ const dealCSW = async (chat, idx = 0, scope = null) => {
     reply_markup: { inline_keyboard: kb } });
   return i.id;
 };
-const esc0 = (t) => String(t).replace(/([_*\[\]()~\x60>#+\-=|{}.!])/g, "\\$1").slice(0, 200);
+// Escape for LEGACY Markdown (what our cards declare) — ONLY the four
+// characters that renderer consumes. The old MarkdownV2 escape set leaked
+// backslashes to the reader ("\#114 MOCK\-FIRST") because writer and
+// renderer disagreed on the grammar (Anak 09-17: "when syntax won't render
+// as intended, it's not doing the job").
+const esc0 = (t) => String(t).replace(/([_*\[\x60])/g, "\\$1").slice(0, 200);
 
 // DESK: always a FRESH message at the bottom — the pin pattern was vetoed by
 // the driver 2026-09-15 ("everything just stays at the bottom, more pleasant").
