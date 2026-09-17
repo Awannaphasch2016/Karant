@@ -2157,6 +2157,41 @@ ritual is its pawl-click; CLAUDE.md's session-load is the engagement.
 _Avoid_: learning (one mind, no pawl); knowledge base (a pile, not a
 climbing mechanism); progress (the effect, not the mechanism)
 
+**Resource algebra**:
+The laws of well-spent resources (tokens, compute, money, model access),
+stated as composable rules with residuals — not tips. Four law-types:
+(1) CONSERVATION — total spend equals the sum of spend-per-purpose; an
+unattributed token is the first defect ("tokens should have jobs").
+(2) INVARIANT-PRESERVING SUBSTITUTION — the heart: a cheaper substitution
+(premium→cheap model, LLM→code, fresh→cached, session→CI) is legal iff a
+CERTIFICATE says the quality invariant survives it; a failed certificate
+refuses the substitution (EXP-004 is the founding refusal).
+(3) EXCHANGE RATES — known trade prices: one-time build vs recurring
+context; cache stability vs ~90% discount; a screenshot's ~1.3k tokens
+vs its label value. (4) ASSIGNMENT — each task-class runs at the
+cheapest venue whose certificate holds; the routes table gains a cost
+column.
+_Provenance_: named by Anak 2026-09-17 ("we have algebra for many
+things — tokenomics and resource management can turn into algebra as
+well: different conditions, different affordances, to make sure
+resources are well spent"). Traditions: linear logic (the formal algebra
+of resources consumed exactly once); Anthropic's "Tokens Should Have
+Jobs" (AIE 2026) for conservation; FinOps as the adjacent field.
+_Where we depart_: laws BIND ONLY WHERE MEASURED — without a ledger the
+algebra degenerates into vibes wearing notation, so the operator-side
+ledger (spend as typed record rows) is the declared entry condition,
+UNBUILT at minting; certificates (the ladder's proof objects) serve as
+the substitution laws' side-conditions, making the maturity ladder and
+the algebra one system; and fragments minted earlier — verification
+economics (cn-11), the determinism profile, the free-first ladder,
+#171's levers — are hereby claimed as special cases, not siblings.
+_Realization_: first brick = operator metering onto the record (a
+watcher plus a fold); the resource-laws registry then sits beside
+INVARIANTS.md with waste as its residual. Queued BEHIND client
+priorities — the algebra's own first ruling, applied to itself.
+_Avoid_: tokenomics (taken, crypto-flavored); budgeting (conservation
+only, no substitution laws); optimization (the activity, not the laws)
+
 **Integrity (of a store)**:
 The property that neither the VALUES nor the SHAPE of a store's content
 can change in a way not already accounted for — so verification replaces
