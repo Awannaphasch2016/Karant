@@ -21,6 +21,23 @@ const DB = process.env.OPS_LOG_DB_URL;
 // instead of the 5432 pooler — needs no postgres port and no full-power
 // credential. OPS_REST_URL=https://<ref>.supabase.co · OPS_REST_KEY=<anon|service>.
 const REST = process.env.OPS_REST_URL, RESTKEY = process.env.OPS_REST_KEY;
+
+/*
+  FLUSH-SAFE EMIT (g-20260917: the record's own reader was truncating at
+  exactly 65536 bytes). When stdout is a PIPE, writes are asynchronous —
+  `console.log(big)` followed by `process.exit()` kills the flush at the
+  64KB pipe buffer and every consumer silently receives half a document.
+  Never `process.exit()` after emitting; set exitCode and let Node drain.
+*/
+const emit = (text, code = 0) => {
+  /* NEVER process.exit() after a large write: with a PIPE the write is
+     async and exit kills the drain at the 64KB pipe buffer — measured
+     2026-09-17, exactly 65536 bytes to a pipe vs 200228 to a file, which
+     is how the bug hid. Set exitCode and let the event loop drain. */
+  process.exitCode = code;
+  process.stdout.write(text.endsWith("\n") ? text : text + "\n");
+};
+
 const restRpc = async (fn, body) => {
   const r = await fetch(`${REST}/rest/v1/rpc/${fn}`, { method: "POST",
     headers: { apikey: RESTKEY, authorization: `Bearer ${RESTKEY}`, "content-type": "application/json" },
@@ -67,12 +84,11 @@ if (cmd === "read" && REST) {
     cursor = batch[batch.length - 1].seq;
   }
   const withheld = (await restRpc("record_withheld", { p_after: after0, p_limit: page }));
-  if (argv.includes("--json")) console.log(JSON.stringify({ rows, withheld }, null, 2));
-  else { for (const r of rows) console.log(`#${r.seq}  ${r.at}  ${r.channel}/${r.kind}  ${r.actor}${r.ref?" ->"+r.ref:""}  ${r.body??""}`.trim()); console.log(`— ${rows.length} row(s); ${withheld} withheld (REST mode)`); }
-  process.exit(0);
+  if (argv.includes("--json")) emit(JSON.stringify({ rows, withheld }, null, 2));
+  else emit(rows.map((r) => `#${r.seq}  ${r.at}  ${r.channel}/${r.kind}  ${r.actor}${r.ref?" ->"+r.ref:""}  ${r.body??""}`.trim()).join("\n") + `\n— ${rows.length} row(s); ${withheld} withheld (REST mode)`);
 }
 
-if (cmd === "read") {
+if (cmd === "read" && !REST) {
   // PAGES THE FULL RECORD (g-20260915-468f77: the silent 5000 cap read a
   // truncated world). --limit now bounds one page, not the truth; we loop
   // record_read until a short page. Withheld counts accumulate per page.
@@ -88,7 +104,7 @@ if (cmd === "read") {
     cursor = batch[batch.length - 1].seq;
   }
   const withheld = String(withheldN);
-  if (argv.includes("--json")) { console.log(JSON.stringify({ rows: parsed, withheld: Number(withheld) }, null, 2)); }
+  if (argv.includes("--json")) { emit(JSON.stringify({ rows: parsed, withheld: Number(withheld) }, null, 2)); }
   else {
     for (const r of parsed) console.log(`#${r.seq}  ${r.at}  ${r.channel}/${r.kind}  ${r.actor}${r.ref ? "  ->" + r.ref : ""}  ${r.body ?? ""}`.trim());
     console.log(`— ${parsed.length} row(s); ${withheld} withheld above this clearance (absent ≠ zero)`);
@@ -132,4 +148,14 @@ if (cmd === "append") {
   process.exit(0);
 }
 
-console.error(`unknown command: ${cmd}\n\n${usage}`); process.exit(2);
+/*
+  GUARDED: this used to fire unconditionally at the end of the file. The
+  REST read block returns without exiting (so a large write can drain),
+  fell through to here, and this process.exit(2) killed the drain at the
+  64KB pipe buffer — every piped consumer silently received half a
+  document while a FILE redirect looked perfect, which is exactly how the
+  bug hid for days (g-20260917). Only unknown commands may exit here.
+*/
+if (!["read", "append", "gaps"].includes(cmd)) {
+  console.error(`unknown command: ${cmd}\n\n${usage}`); process.exit(2);
+}

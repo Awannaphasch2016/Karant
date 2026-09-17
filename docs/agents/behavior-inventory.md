@@ -51,6 +51,7 @@ rows I already emit.
 | overbuilding past the ask | (recurring, mild) | confirm-scope habit | human-graded eval only |
 | duplicate sends | double Discuss text 09-12 | fixed site; idempotency habit | replay tap twice → one effect |
 | fixtures leaking into production surfaces | rest-test on pit wall | INV-4 filter | planted fixture actor → assert filtered |
+| file-vs-pipe blindness: a check that reads via a FILE cannot see a pipe-only truncation | record.mjs cut at exactly 65536 through a pipe, 200228 to a file (g-20260917) — a fall-through exit killed the async drain | trailing exit guarded; canary asserts byte-count through a PIPE | pipe the record reader into a parser and assert it parses — file redirects do NOT test this |
 | scratch artifacts that BECOME load-bearing are not re-shelved | EXP-004 runner in /tmp (Anak: "the opposite of poka-yoke") — birth-category kept after status changed; causes: default-at-creation + scratchpad rule + goal-gradient myopia | template rule: runner committed before Verdict | scan verdict-filled EXPs for runner paths outside scripts/experiments/ |
 
 ## CAN (trained capabilities — the doors + skills)

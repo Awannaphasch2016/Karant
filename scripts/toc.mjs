@@ -118,7 +118,11 @@ if (cmd === "list") {
     .filter(i => !claimed.has(i.id))
     .filter(i => lane === "all" || i.lane === lane)
     .sort((a,b) => a.rank - b.rank || String(a.at ?? "").localeCompare(String(b.at ?? "")));
-  if (argv.includes("--json")) { console.log(JSON.stringify({ lane, items: view, sources }, null, 2)); process.exit(0); }
+  if (argv.includes("--json")) {
+    /* No process.exit() here: with a pipe it truncates the drain at 64KB
+       (see record.mjs emit()). Write, then fall past the human output. */
+    process.stdout.write(JSON.stringify({ lane, items: view, sources }, null, 2) + "\n");
+  } else {
   console.log(`TOC — derived now, stored nowhere · lane: ${lane}`);
   console.log("─".repeat(72));
   for (const i of view.slice(0, Number(flag("limit", 40))))
@@ -128,6 +132,7 @@ if (cmd === "list") {
   for (const s of sources) console.log(`  · ${s}`);
   console.log(`  ${view.length} item(s). An empty lane here is a CLAIM about the sources above,`);
   console.log(`  and two of them can be UNKNOWN — read the lines, not just the count.`);
+  }
   process.exit(0);
 }
 
