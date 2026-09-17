@@ -2192,6 +2192,29 @@ priorities — the algebra's own first ruling, applied to itself.
 _Avoid_: tokenomics (taken, crypto-flavored); budgeting (conservation
 only, no substitution laws); optimization (the activity, not the laws)
 
+**Guided participation**:
+The delivery shape for any work that crosses the driver's grant boundary:
+the agent recognizes the destination, splits the path at CAPABILITY
+(never convenience) — the driver performs exactly the steps only their
+hands can, guided from their actual screen — and the driver's last step
+is a MEET-POINT that summons the agent's takeover.
+_Provenance_: Rogoff's guided participation (understanding through joint
+doing); Horvitz's mixed-initiative interaction (fluid control passing).
+Named 2026-09-17 from the ops-room setup, at Anak's recognition: "you
+get where I'm going, and then help me get there by having me do stuff,
+so I know what's going on while we're doing it."
+_Where we depart_: the split line is the GRANT BOUNDARY, mechanically
+determined, not a teaching choice; the driver's resulting mental model
+is a DESIGNED OUTPUT of the procedure, not a byproduct — which is what
+distinguishes this from a wizard that merely extracts clicks; and the
+meet-point is a named, typed command, so the handoff is a fact, not a
+vibe.
+_Realization_: the /wizard skill is the tool form; the ops-room setup
+(three taps → /ops-setup) is the founding instance; standing shape for
+AWS console, Doppler placements, GitHub secrets, wallets.
+_Avoid_: hand-holding (demeaning, and misses the designed mental model);
+delegation (the opposite direction); onboarding (a phase, not a shape)
+
 **Integrity (of a store)**:
 The property that neither the VALUES nor the SHAPE of a store's content
 can change in a way not already accounted for — so verification replaces
