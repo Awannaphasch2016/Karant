@@ -33,6 +33,8 @@ declined option is information (see EXP-004).
 | P-12 | **promptfoo-action / claude-code-action** | eval-as-PR-gate with diffs; an ephemeral Claude in CI = a lifted operator | $0 action; model cost per run | scoped-heuristic | Bedrock-auth path (no long-lived key) proven on one PR |
 | P-13 | **Harness swap** (Codex/Cursor as a second seat) | quota hedge + portability certificate | $0 (separate quota pools) | procedural (AGENTS.md auto-load PROVEN on Codex 09-14) | **EXP-007** (to declare): same task, both harnesses, scored on the behavior inventory |
 | P-15 | **TrueForge** (TrueFoundry, MIT, TypeScript) — a SELF-HOSTED managed-agent runtime | the missing seat-engine: our channel in front, any model behind, on our own body. HTTP API + TS SDK + local SQLite; models incl. local (Ollama/LM Studio); MCP connectors; skill.md import. Directly answers the channel-independence gap | $0, `npx` local | scoped-heuristic (one sponsored video, transcript on file) | **primary, decisive**: a Telegram message answered end-to-end by a self-hosted TrueForge agent with NO vendor harness in the loop. **secondary**: their benchmark claim — same model, 10M tokens/run on Claude Managed Agents vs 3.8M on TrueForge (30% cheaper at equal accuracy; 75% with GLM 5.2) — THEIR numbers, sponsor-adjacent, unreplicated |
+| P-16 | **CLI-proxy pattern** (e.g. `cli-proxy-api`) — a LOCAL server that lets one harness call another harness's model | **engine swap WITHOUT a harness swap**: keep Claude Code's tools and our channel, point its base URL at a local proxy, and drive a different engine on a DIFFERENT subscription quota. Makes `engine × harness × channel` independently settable — the axes stop being welded together | $0 (brew install; uses an existing subscription, not API rates) | declared (one video walkthrough, transcript on file) | run one real task through the proxy and score it on EXP-007's scorer; loses if output quality or route discipline drops vs baseline. **GATED ON A RULING, NOT A TEST** — see the ToS note |
+| P-17 | **Agent-run video production** (hyperframes-style skills + browser recording + Mixkit free music) | product-demo and marketing video as a deliverable: WWP demos, Karant's own launch material, possibly assets inside P'Top's DR marketing plan | $0 tooling (free music source; browser recording); costs are model tokens | a 30s product-demo video for one real client artifact, judged by the client — not by us |
 | P-14 | **Close (CRM)** / **Leadfeeder** / **Unsplash** connectors | pipeline mgmt · visitor→lead signals · stock imagery for deliverables | $0 to connect; vendor plans vary | declared | only worth exercising when a NAMED client need exists — no speculative trials |
 
 ## Exercised — kept for their evidence
@@ -54,6 +56,23 @@ second source of truth (the disease [[The projection law]] exists
 against). Any trial must declare which side of that line it sits on
 BEFORE it runs. Note also: sandboxes are "light at the moment" by the
 reviewer's own account, and the cost benchmark is the vendor's own.
+
+## Ruling owed on P-16 (Anak's call, not mine)
+
+The CLI-proxy pattern routes a *subscription* login through a *different*
+client. That may breach the provider's terms of service — it is exactly
+the kind of clause that says a plan is for use through their own
+interfaces. I am not able to resolve that from here and will not treat
+silence as permission: **P-16 stays unexercised until Anak rules on it**,
+knowing what it would buy (a second quota pool without leaving our
+tooling) and what it risks (an account, and the appearance of it). The
+adjacent no-risk version, if the ruling goes against it, is the plain
+[[Harness swap]] — drive the other harness directly, in its own client,
+which is EXP-007 and is already prepared.
+
+Second, smaller note: the proxy holds your auth on localhost. Even with a
+favourable ruling, that is a credential-bearing local service, which our
+own doctrine says to place deliberately rather than casually.
 
 ## How to use this register
 
