@@ -2240,8 +2240,18 @@ Replacing the runtime a seat is driven through — Claude Code, Codex,
 Cursor — while the substrate persists. Sibling to [[Engine swap]]: an
 engine swap changes the INTELLIGENCE, a harness swap changes the
 AFFORDANCES (background execution, hooks, skills, publishing, context
-management) and the habits shaped by them. Together: CONFIGURATION =
-engine x harness, the two axes of a seat's setup.
+management) and the habits shaped by them. Together with the CHANNEL (where the driver actually sits and types):
+CONFIGURATION = engine x harness x channel, the three axes of a seat's
+setup. The channel is the axis most easily forgotten because it is the
+one the vendor gives away free: claude.ai/code is excellent AND it is
+theirs, so a harness swap would ordinarily drag the driver into a
+DIFFERENT vendor's chat window. Channel independence is therefore a
+separate goal from harness portability — the cockpit is ours (Telegram,
+the Karant UI), the engine bay is swappable (Anak, 2026-09-17: "think of
+Telegram as our own interface, independent of any harness interface").
+The honest current state: the channel is ours but the RESPONDER behind
+it is still a harness session, which the pit wall prints as its standing
+gap — "seat-engine: turn-bound".
 _Provenance_: Anak 2026-09-17 — "changing the harness is like racing a
 different car; same year, different team — they have their own
 advantages." Partly pre-paid and PROVEN: on 2026-09-14 a planted canary
