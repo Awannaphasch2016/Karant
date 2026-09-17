@@ -88,9 +88,35 @@ const mineQuestion = (id) => {
   return out;
 };
 
-const dealCSW = async (chat, idx = 0) => {
+// WORKING CELLS over the deck (Anak 09-17: "group a scope of work with a
+// shared priority"): Desk deals SCOPES first, priorities-ordered; a tapped
+// scope deals its own cards. Issues stay the atoms underneath. The
+// classifier is keyword-honest: unmatched lands in core, nothing dropped.
+const SCOPES = [
+  { key: "robert",  label: "🔴 Robert — accounting", test: (i) => /robert|accounting/i.test(i.text) },
+  { key: "factory", label: "🟠 Factory — EOM contract", test: (i) => /factory|DSL|station|chain|solver|virtual walk|v2\b/i.test(i.text) },
+  { key: "wwp",     label: "🟠 WWP — ISO phase 2", test: (i) => /wwp|wewebplus|iso\b|pita|\bjo\b/i.test(i.text) },
+  { key: "yuanta",  label: "🟡 Yuanta — SFT/bugs", test: (i) => /yuanta|kob|p'bank|hft|\bdr\b|dell/i.test(i.text) },
+  { key: "seats",   label: "👥 Seats & users", test: (i) => /seat|telegram|\bline\b|onnut|cohort|tutorial|andres|chula/i.test(i.text) },
+  { key: "core",    label: "🔧 Karant core & ops", test: () => true },
+];
+const scopeOf = (i) => SCOPES.find((sc) => sc.test(i)).key;
+const sendScopes = async (chat) => {
+  const d = desk();
+  if (!d || !d.items.length) return tg("sendMessage", { chat_id: chat, text: d ? "desk clear — nothing needs you." : "desk UNREACHABLE — UNKNOWN, not empty." });
+  const counts = {};
+  for (const i of d.items) counts[scopeOf(i)] = (counts[scopeOf(i)] ?? 0) + 1;
+  const kb = SCOPES.filter((sc) => counts[sc.key]).map((sc) => [{ text: `${sc.label} (${counts[sc.key]})`, callback_data: `scope:${sc.key}` }]);
+  await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+    text: `📋 *Pick a lane* — ${d.items.length} open, grouped by scope (priorities order).\n_Tap one; the deck deals only that lane's cards._`,
+    reply_markup: { inline_keyboard: kb } });
+};
+
+const dealCSW = async (chat, idx = 0, scope = null) => {
   state.deckIdx = idx; saveState();
   const d = desk();
+  scope ??= state.scopeLane ?? null;
+  if (d && scope) { d.items = d.items.filter((i) => scopeOf(i) === scope); }
   if (!d || !d.items.length) return tg("sendMessage", { chat_id: chat, text: d ? "desk clear — nothing needs you." : "desk UNREACHABLE — UNKNOWN, not empty." });
   const i = d.items[idx % d.items.length];
   const a = askOf(i);
@@ -382,7 +408,7 @@ ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the 
     }
   }
   if (t === "/start") { await tg("sendMessage", { chat_id: chat, text: "Karant at your pocket. The bar below is always there.", reply_markup: BOTTOM }); await sendDesk(chat); }
-  else if (t === "toc" || t === "/toc" || t === "📋 desk" || t === "desk") await dealCSW(chat, 0);
+  else if (t === "toc" || t === "/toc" || t === "📋 desk" || t === "desk") { delete state.scopeLane; saveState(); await sendScopes(chat); }
   else if (t === "all" || t === "📋 all") await sendDesk(chat);
   else if (t === "book" || t === "/book" || t === "📖 book") {
     // STUDY MODE (glass cockpit): the Book is a mode, not a place. An
@@ -681,7 +707,8 @@ while (true) {
         else if (act === "s") { delete state.held[id]; saveState(); await tg("sendMessage", { chat_id: m.chat, text: m.text, ...m.extra }); await tg("sendMessage", { chat_id: ANAK, text: `▶ sent to ${m.seatName}` }); }
         else { delete state.held[id]; saveState(); await tg("sendMessage", { chat_id: ANAK, text: `🗑 dropped (${m.seatName})` }); }
       }
-      else if (data === "toc") await dealCSW(chat, 0);
+      else if (data === "toc") { delete state.scopeLane; saveState(); await sendScopes(chat); }
+      else if (data.startsWith("scope:")) { state.scopeLane = data.slice(6); saveState(); await dealCSW(chat, 0, data.slice(6)); }
       else if (data === "deck:pause") { await tg("sendMessage", { chat_id: chat, text: "⏸ deck paused — 📋 Desk resumes." }); }
       else if (data === "all") await sendDesk(chat);
       else if (data.startsWith("deal:")) await dealCSW(chat, Number(data.slice(5)) || 0);
