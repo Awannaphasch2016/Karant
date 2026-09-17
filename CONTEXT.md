@@ -2215,6 +2215,152 @@ AWS console, Doppler placements, GitHub secrets, wallets.
 _Avoid_: hand-holding (demeaning, and misses the designed mental model);
 delegation (the opposite direction); onboarding (a phase, not a shape)
 
+**Engine swap**:
+Replacing the model behind a seat while its substrate persists. What
+TRANSFERS is everything written — record, routes, invariants, rules,
+mints. What does NOT is what lived in the weights or the session's tacit
+tuning: [[Entrainment (of seat and driver)]], taste-calibration, and
+every certificate measured on the prior engine, which the swap REVOKES
+and invites re-testing.
+_Provenance_: named 2026-09-17 when Anak's Fable week ran out mid-work —
+"you have the same mind, the same experience, but you are not the same;
+you don't have the same intelligence." Traditions: the motorsport
+power-unit change (same chassis and team, new unit, setup re-learned);
+theatre's understudy (knows the script, brings different instincts).
+_Where we depart_: ours is survivable BY CONSTRUCTION — [[The ratchet]]
+is the chassis — and the revocation is mechanical rather than a
+judgement, because the [[Resource algebra]]'s law 2 already scopes
+certificates per candidate. Note the honest limit: a seat cannot verify
+its own engine from the inside; the driver's client is the better
+evidence.
+_Avoid_: upgrade (assumes direction); model change (misses what is lost)
+
+**Harness swap**:
+Replacing the runtime a seat is driven through — Claude Code, Codex,
+Cursor — while the substrate persists. Sibling to [[Engine swap]]: an
+engine swap changes the INTELLIGENCE, a harness swap changes the
+AFFORDANCES (background execution, hooks, skills, publishing, context
+management) and the habits shaped by them. Together: CONFIGURATION =
+engine x harness, the two axes of a seat's setup.
+_Provenance_: Anak 2026-09-17 — "changing the harness is like racing a
+different car; same year, different team — they have their own
+advantages." Partly pre-paid and PROVEN: on 2026-09-14 a planted canary
+showed Codex auto-loads AGENTS.md with zero tool calls while Claude Code
+does not (hence the symlink).
+_Where we depart_: "seat" survives rather than colliding — in motorsport
+a seat IS a driving position at a team, which is what ours has always
+meant; today every seat is a Claude Code seat, and after a swap the same
+seat sits in another team's car. Also economic: a harness carries its own
+quota pool, so portability is a capacity hedge, not only a principle.
+_Realization_: routes.md, the ops MCP and harness-neutral CLIs exist for
+this; EXP-007 (declared when Anak says go) scores both harnesses on the
+behavior inventory's mechanical rows.
+_Avoid_: platform migration (one-way, project-sized); tool change (too
+small — a harness is the whole cockpit)
+
+**The intent contract**:
+The two-sided guarantee a mature channel gives its driver. SOUND: every
+possible input expresses only intents already taken into account —
+inputs with no legitimate intent are unrepresentable. COMPLETE: every
+legitimate intent has a designed path. The driver's trust in a channel
+is exactly this contract's coverage.
+_Provenance_: Anak 2026-09-17, after the double-tap fix — "there exists
+no intent to satisfy, so we should take care of that scope." Traditions:
+speech-act theory (Austin/Searle — a channel defines its performable
+acts); Minsky's make-illegal-states-unrepresentable, LIFTED from states
+to intents; Norman's signifiers for the visible half.
+_Where we depart_: the inventory is ENUMERABLE — buttons, commands and
+text slots are a finite list — so both halves are AUDITS rather than
+aspirations: walk the input space demanding a designed intent for each
+(soundness); walk the incident log for intents that had no path
+(completeness). Anak's feedback has been that audit running live.
+_Realization_: retroactively organizes preferences/telegram-interface.md
+— rules 3, 7, 9, 17 are soundness; 1, 2, 4, 15, 18, 20 are completeness;
+the rest are rendering fidelity. Three laws under twenty-one rules.
+_Avoid_: affordance (one side only); validation (rejects bad input
+rather than making it unrepresentable); UX (the field, not the contract)
+
+**Licensed forgetting**:
+The property a check buys: the obligation to REMEMBER converts into a
+CORRECTION LOOP, so forgetting becomes safe by construction — forget,
+fail, be corrected, converge. Channel-specific and rule-specific
+knowledge belongs in checks, never in a mind that must hold it.
+_Provenance_: Anak 2026-09-17, on the Telegram escape-grammar bug — "if
+you forget, that's fine; the check would correct you." Traditions:
+regression tests as a team's externalized memory of every bug; the
+extended mind.
+_Where we depart_: the LICENSE is the point — storing knowledge outside
+the head is old; making forgetting COST-FREE (because the correction is
+structural, prompt, and un-ignorable) is the move. [[The ratchet]] holds
+insights; licensed forgetting holds BEHAVIOURS.
+_Realization_: every *-checks suite; the escape-grammar grader owed to
+behavior-evals is its founding instance.
+_Avoid_: documentation (a place to look, not a correction); discipline
+(the thing this replaces)
+
+**Reification (of an axis)**:
+Making a previously implicit property a first-class, perceivable object
+— at which point it gains a RESIDUAL (how far off), which summons a
+MOTOR (a loop type), which makes it OPTIMIZABLE. Each reification
+exposes the next axis, which is why the system becomes more IMPROVABLE
+rather than merely more correct.
+_Provenance_: computing's own word (reify — make the implicit
+first-class); named for us 2026-09-17 by Anak, reasoning from
+convergence: a check guarantees the output converges to green but says
+nothing about HOW MANY iterations — "then it means there is an axis on
+which optimization can be performed."
+_Where we depart_: ours is not merely conceptual — a reified axis plugs
+straight into the invariant machinery (INVARIANTS.md) and inherits its
+gates, so reification is the standard first move on any opaque property.
+The loop taxonomy answers the "which motor" question: check-driven
+converge-to-green is FIX (HEAL is its infrastructure sibling — restart
+what died); tuning iterations-to-green is CALIBRATE.
+_Avoid_: instrumentation (measurement without the motor); metric (a
+number without a residual or an owner)
+
+**Signal layer**:
+The tier riding on the substrate: typed events emitted by watchers, plus
+RULES that fold them into notifications. A watch is a standing signal
+rule — when event X appears in source Y, notify Z — and every new
+capability is therefore a WATCHER PLUS A FOLD rather than a new system.
+_Provenance_: Anak's own recall, adopted verbatim 2026-09-17 ("I keep
+recalling this as signal layer"). Tradition: event sourcing — the log is
+the source of truth and every dataset is a fold over it (Kreps).
+_Where we depart_: the layers are named separately on purpose —
+SUBSTRATE (the append-only record plus its continuous runners), SIGNAL
+LAYER (typed events and rules), SURFACES (projections, per [[The
+projection law]]). Incidents and human reactions are both SIGNALS, which
+is what makes the replay corpus and the label corpus two folds over one
+log instead of two hand-maintained datasets.
+_Realization_: the body-down alarm and the TypeSafe access watch are its
+first standing rules; the issue-watcher and compaction signal are
+designed, unbuilt.
+_Avoid_: event bus (transport without the rules); monitoring (one fold,
+not the tier)
+
+**Potential** (and the option register):
+A capability IDENTIFIED but not PROVEN, held as an unexercised option:
+costless to keep, with a named PREMIUM (a trial or an EXP) that buys the
+right — not the obligation — to adopt it. The OPTION REGISTER
+(docs/experiments/POTENTIALS.md) is where potentials live with their
+premium, evidence grade, and the experiment that exercises them, so
+"I want to explore X" resolves into an ordered experiment sequence
+instead of a fresh conversation.
+_Provenance_: Anak 2026-09-17 — "there are these things that have
+potential to get where we want; we don't know yet, but if we want to
+realize that potential, this is how." Traditions: real options in
+corporate finance (Myers — an investment that buys optionality rather
+than the asset; the experiment is the premium); mineral-reserve
+classification (prospect -> inferred -> proven) as the confidence scale.
+_Where we depart_: ours is CHECKABLE — every potential names the
+falsifiable EXP that would exercise it, so the register is a
+pre-registered queue rather than a wishlist; a DECLINED option keeps its
+failure (EXP-004 stays as evidence, not embarrassment); and premiums are
+priced in [[Resource algebra]] terms, so which to exercise is an
+assignment decision rather than a mood.
+_Avoid_: backlog (no optionality, no premium); roadmap (commitment we
+have not made); idea (no price, no exercise)
+
 **Integrity (of a store)**:
 The property that neither the VALUES nor the SHAPE of a store's content
 can change in a way not already accounted for — so verification replaces
