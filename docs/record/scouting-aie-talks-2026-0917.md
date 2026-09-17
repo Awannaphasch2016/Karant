@@ -358,5 +358,141 @@ Speaker is Flo (Lindy), interviewed by David Ondrej. Transcript never says
 
 ---
 
+## Addendum 2 — evals/prompts (xyL2Ltkh-SA) + usage-limit automations (FqnNL8fnUWo), transcript depth, 2026-09-17
+
+### Video A — How Evals and Prompts Shape Agent Behavior (Preetika Bhateja & Daniel Bump, YouTube Ads)
+
+- **Foundation before eval.** Optimize the tool set first ("a focused and
+  strong set of LLM friendly tools") and add an independent critique
+  agent + remediation loop; only then build the larger agent eval.
+- **"Vibing" is a deliberate early stage**, not a shortcut skipped later:
+  intuition-based, non-scalable inspection of outputs finds failure
+  patterns fast and lets radical prompt/architecture changes happen
+  before an eval exists to fight you. Jumping to scaled raters too early
+  "can cause you to have very big ups and downs" while the eval itself is
+  still being calibrated. CLAIM/no methodology given for the ups-and-downs chart.
+- **Start small, test negatives.** A few core tasks first; checking the
+  model *didn't* do something bad is "just as critical" as checking it did the task.
+- **Human raters: rubric + examples, then explanations.** "Providing them
+  with a clear rubric... with very clear examples" came first; **human-human
+  agreement within the team** on what counts as pass/fail had to be strong
+  *before* raters were trusted. Getting an **explanation**, not just
+  pass/fail, from every rating was named separately as high-value —
+  multi-output/multi-turn cases especially don't reduce to pass/fail.
+- **LLM-judge calibration is ongoing, not one-shot.** They "monitored
+  disagreements" (or agreements) between human and LLM raters over time via
+  a sampling pipeline, and went "a little bit beyond pass and fail" by
+  reading agent traces and spot-checking the reasoning behind a verdict.
+- **Named failure mode, found only via trace.** An agent told repeatedly
+  "disclaimers can never be removed" still removed one; the categorical
+  pass-rate never caught it. The trace showed the agent's own reasoning:
+  *"I found a disclaimer and now I'm going to go ahead and remove it."*
+- **Hill-climb on patterns, not isolated runs.** Fixating on one failing
+  example is "kind of a trap" in a non-deterministic system — the golden
+  set needs multiple examples per pattern, judged by failure rate on the
+  pattern, and test sets should be refreshed with prod data.
+
+**What this says about EXP-004's rubric failure.** EXP-004's own diagnosis
+— my paraphrase of Anak's rule was stricter than his actual judgment — is
+exactly the gap this talk's ordering is built to catch: rubric v1 skipped
+"human-human agreement should be strong within your team" (here: agreement
+between my transcription and Anak's own judgment) before any rater, human
+or LLM, was trusted against it. Two concrete techniques transfer directly
+to rubric v2: (1) capture an **explanation** alongside every label in
+`docs/experiments/labels/`, not just pass/fail, so the labeled pair already
+planned as few-shot carries *why* Anak passed it; (2) before closing
+EXP-004, **read the two free models' actual reasoning trace** on the
+mis-graded card — the same move that caught the disclaimer removal — to
+find the exact clause of rubric v1's wording the models leaned on that
+Anak's own judgment didn't.
+
+### Video B — How to Build GPT-6 Astra Automations that don't eat your usage limit (Nate Herk)
+
+- **Scheduled tasks inside Codex bill the weekly subscription limit**,
+  even when the task is fully deterministic — the core problem statement.
+- **Split each automation into deterministic vs non-deterministic steps**
+  first; only the judgment steps (research decisions, drafting) need AI —
+  "the more deterministic your automation gets, the more of a waste it
+  would be to use codeex to host that."
+- **Three tiers, ascending cost/complexity**: (1) scheduled automation — a
+  script Codex writes once, hosted on trigger.dev, off the subscription
+  entirely; (2) webhook-triggered automation — same principle, event-based,
+  can be 100% AI-free with placeholders; (3) Codex SDK automation — the
+  full agentic loop, kept **only** for genuinely unbounded-iteration work
+  (unknown research depth), and paid for as API credits — "paying for
+  Astra via API credits is obviously more expensive than paying for Astra
+  via subscription," so this tier is deliberately last-resort.
+- **Named failure of giving an agent free rein over a side effect**: a
+  standing routine with full ClickUp access "started to just go rogue"
+  after about a month, sending DMs to the wrong channel because "the agent
+  was just interpreting the message different every time." Fix: hard-code
+  the channel/message ID in the generated script instead of trusting agent
+  discretion for a step that needs none.
+- **Numbers, single-demo (CLAIM, no baseline)**: one test run of the
+  morning-brief automation cost "about 1.33 cents"; an explicit per-run
+  research budget was set at 25 cents before scaling.
+- **Portability over native connections**: secrets kept in a local `.env`
+  file rather than harness-native plugin connections, specifically so keys
+  can be copy-pasted to a different host (Codex → trigger.dev) without
+  redoing auth.
+- **Test locally, deploy, test hosted, then enable schedule** — a fixed
+  four-step gate before flipping any automation live.
+
+**Mapped onto #171's levers:**
+
+| Video B technique | vs #171 | Note |
+|---|---|---|
+| Split deterministic steps out of the agent loop entirely | **ADDS** | Stronger than "cheap-model delegation" — zero tokens beats a cheap-model call for steps needing no judgment. |
+| Host recurring work off the metered chat surface (trigger.dev) | **ADDS** | A structural lever #171 doesn't have: leave the metered surface, don't just optimize inside it. |
+| Hard-code side effects instead of agent discretion | **CONFIRMS** | Same instinct as hook-filtered bash output — constrain what varies. |
+| Per-run cost ceiling before scaling | **CONFIRMS** | Matches `usage_ledger`/spend-cap discipline already in place. |
+| Reserve full agentic loop for genuinely unbounded steps | **ADDS**, generalizes | Extends cheap-model delegation from "cheaper model" to "no model, no harness, at all." |
+
+**Harness-drives-cost claim (TrueForge/TrueFoundry):** Video B **supports**
+it, and hands over a sharper mechanism than "fewer tokens per run" — the
+*same* model (Astra) run as a standing Codex routine bills the weekly quota
+every trigger; the identical task, authored once by Codex and executed by
+trigger.dev, costs ~1.33 cents and zero ongoing quota. That is which
+surface bills at all, not harness efficiency, driving the cost gap. Still a
+single uncontrolled demo, not a benchmark — mark CLAIM/mechanism-shown-once.
+
+### Verdicts table
+
+| Practice | Verdict | Reason |
+|---|---|---|
+| Rubric + examples before trusting any rater (human or LLM) | WORTH STEALING | Directly names EXP-004's gap; feeds rubric v2. |
+| Capture rater explanations, not just pass/fail | WORTH STEALING | Matches the planned few-shot pair; makes the label corpus richer without a second source of truth. |
+| Ongoing LLM-judge-vs-human disagreement sampling | WORTH STEALING | Interim signal before the ~30-label DSPy/TextGrad threshold is reached. |
+| Read the failing trace before re-writing the rubric | WORTH STEALING | Cheapest possible EXP-004 step; no new tooling, applies today. |
+| "Vibing"/intuition-first before any eval exists | DELIBERATELY REJECT | Contradicts pre-registered N/C/M — EXP-004 already shows what trusting an un-pre-registered rubric costs. |
+| Deterministic steps run with zero model/harness involvement | WORTH STEALING | Directly answers #171 and the exhausted-quota problem; no second source of truth, purely subtractive. |
+| Leave the metered chat surface for recurring deterministic work | WORTH STEALING | Same reasoning; a real Codex-hedge candidate beyond just adding a second harness. |
+| Hard-code side effects instead of agent discretion | ALREADY DO | Matches the agent-cage philosophy (one-door, least-privilege) already in force. |
+| Per-run spend ceiling before scaling an automation | ALREADY DO | `usage_ledger` + `idempotency_key` + spend-cap tests already do this. |
+| Local `.env` copied host-to-host over scoped, revocable connections | DELIBERATELY REJECT | Contradicts 0039/0041/0054 — per-connection, revocable, expiring credentials beat a portable static key. |
+
+### Top 3 steals, ranked by value-per-effort
+
+1. **Explanation field + trace inspection for rubric v2.** Add an
+   `explanation` field beside each label in `docs/experiments/labels/`, and
+   before closing EXP-004, read the two free models' reasoning trace on the
+   human-approved card they mis-graded. EXP-candidate: a rubric-v2 draft
+   built from Anak's own words plus explanations is re-run against the same
+   held-out card set; falsified if disagreement persists (points back to
+   model quality, not rubric fidelity, reopening the original suspect).
+2. **Disagreement-rate sampling as an interim signal**, before the ~30-label
+   DSPy/TextGrad threshold. Track model-judge-vs-Anak agreement per new
+   label as it lands, rather than waiting for the full corpus. No EXP
+   needed — a logging step added to the existing labelling flow.
+3. **Audit new/changed automation surfaces for deterministic steps that
+   don't need a model at all** — starting with `scripts/notify-checks.mts`
+   and `src/lib/notify/`, both new in this session's working tree. EXP-
+   candidate: run one automation's deterministic half as plain code vs. as
+   an agent step for a week, measure quota/token delta for identical
+   output; falsified if the "deterministic" half turns out to need judgment
+   often enough that a script can't match it.
+
+---
+
 ⚠ AI draft · not run · not tested · not reviewed
 Karant reads documents and proposes approaches. It cannot execute code.
