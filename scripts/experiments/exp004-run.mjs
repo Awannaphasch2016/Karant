@@ -8,13 +8,15 @@ const models = await (await fetch("https://openrouter.ai/api/v1/models")).json()
 const free = models.data.filter(m => m.pricing?.prompt === "0" && m.pricing?.completion === "0" && !/lyria|clip|image|audio/.test(m.id)).sort((a,b)=>(b.context_length||0)-(a.context_length||0)).map(m=>m.id);
 console.log("free candidates:", free.slice(0,3).join(", "));
 const ask = async (model, card) => {
-  const r = await fetch("https://openrouter.ai/api/v1/chat/completions", { method: "POST",
-    headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" },
+  // Anthropic-shaped /v1/messages only — PHASE-1.md §4.2, the no-chat-completions guard.
+  const r = await fetch("https://openrouter.ai/api/v1/messages", { method: "POST",
+    headers: { Authorization: `Bearer ${KEY}`, "content-type": "application/json",
+      "anthropic-version": "2023-06-01", "X-Title": "Karant" },
     body: JSON.stringify({ model, max_tokens: 800, messages: [{ role: "user",
       content: `Rule: ${RULE}\n\nDoes this Telegram card COMPLY with the rule? Reply with exactly one word, GOOD (complies) or BAD (violates), as the last word of your reply.\n\nCARD:\n${card}` }] }) });
   const j = await r.json();
   if (j.error) throw new Error(`${model}: ${j.error.message?.slice(0,80)}`);
-  const txt = j.choices?.[0]?.message?.content ?? "";
+  const txt = (j.content ?? []).filter(x => x.type === "text").map(x => x.text).join("");
   const m = txt.trim().toUpperCase().match(/\b(GOOD|BAD)\b(?!.*\b(GOOD|BAD)\b)/s);
   return m ? m[1] : "UNPARSED";
 };
