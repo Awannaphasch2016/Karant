@@ -75,6 +75,40 @@ supabase/migrations/0061_generated_not_citable  FACTORY.md §9, closed. Karant's
                                        output, re-uploaded, was quotable as evidence.
                                        A STATEMENT trigger, so the decision does not
                                        depend on chunk 0 arriving first
+supabase/migrations/0083_email_templates  THE EMAILS KARANT SENDS, EDITED ON /admin BY PLATFORM
+                                       ADMINS ONLY — every email leaves under Karant's domain, and
+                                       letting each org owner write HTML to strangers is the phishing
+                                       relay the invitation review named. The table holds OVERRIDES;
+                                       the defaults live in src/lib/email/templates.ts, so "Reset to
+                                       default" is a DELETE and a fresh database needs no seed.
+                                       EVERYONE may read (an org admin sending an invitation must render
+                                       it); the history is written only by a trigger, with auth.uid()
+                                       as the writer. templates.ts escapes every inserted value and
+                                       refuses a template that has lost its link
+supabase/migrations/0084_email_templates_per_org  SUPERSEDES 0083's WHO (product owner,
+                                       2026-09-18): templates belong to an ORGANISATION, written by
+                                       its Owner or Admin (primary role, or admin as a 0082 extra
+                                       role — role KEYS, so project_manager is out despite sharing
+                                       the rank), read by its members, invisible to other orgs. One
+                                       shared set editable by any Owner was refused: sign-up is
+                                       public. What 0083 warned of — an owner's words leaving from
+                                       Karant's domain to people THEY add — is bounded by the LINK
+                                       RULE in src/lib/email/templates.ts: a template links only to
+                                       its own link placeholders (+path), mailto: or #anchors, embeds
+                                       its images, and names no other web address ANYWHERE (text too:
+                                       mail clients autolink). Checked on save AND at send, so a row
+                                       written straight through PostgREST still never goes out.
+                                       history.org_id has NO foreign key, on purpose: the delete
+                                       trigger would otherwise block an org's deletion
+supabase/migrations/0085_email_test_sends  "SEND TEST" IN THE /admin EDITOR, and its LIMIT: 10 per
+                                       PERSON in any 24 hours (product owner, 2026-09-18), because a
+                                       test goes to ANY address from Karant's domain and sign-up is
+                                       public. karant_claim_email_test() is the only writer: Owner or
+                                       Admin of that org, not an agent token (claims.karant.run_id),
+                                       count-and-insert under a per-person advisory lock. Claimed AFTER
+                                       the draft passes the template rules and sending is configured,
+                                       BEFORE Resend — a refused send still counts. Stores NO recipient.
+                                       The bearer route offers no test op: the editor's action only
 supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen and
                                        nobody ever wrote down. It is TWENTY-NINE, as
                                        `<line>.<decision>`, and guards keeps it in
@@ -707,6 +741,64 @@ npm run chain-walk-checks       # the walk's decision, PURE — no database, no 
 npm run chain-plan-checks       # station 0's arithmetic, PURE
 npm run chain-obligation-checks # station 0's paid half — verbatim quotes or refusal
 npm run rework-checks           # 0071/0072, BEHAVIOURAL and rolled back — who may set the ceiling
+npm run email-template-checks   # 0083 · the email templates on /admin. PURE half: every value
+                       #   inserted into an email is ESCAPED (canaried by switching escaping off —
+                       #   three checks go red), the subject cannot carry a line break, an
+                       #   invitation that lost `{{ .InviteURL }}` is refused, a mistyped or
+                       #   dotless placeholder is refused by NAME, scripts are refused, and the
+                       #   keys in code equal 0083's CHECK. THE LINK RULE: 8 allowed shapes, 15
+                       #   ways of carrying a foreign address refused (href, //, unquoted, a
+                       #   placeholder plus a domain, the other email's link, img, background,
+                       #   CSS url(), bare text, www., upper case, the subject) — CANARIED: rule
+                       #   off, 19 red. Every problem code has an en AND th message, read from the
+                       #   type's own source. LIVE half, rolled back, needs 0084 (and 0085)
+                       #   applied, on two throwaway orgs: the Owner and an Admin BY EXTRA ROLE
+                       #   write; a Developer and a Project Manager of the same org read but do
+                       #   not write; another org's Owner can neither see nor change nor plant; the
+                       #   trigger records the org and the writer's OWN id; nobody writes the
+                       #   history; the history has no FK that could block an org's deletion.
+                       #   0085's claim: Owner and extra-role Admin may, a PM / another org / an
+                       #   AGENT token (claims.karant.run_id — a top-level run_id is NOT an agent,
+                       #   which this suite learned by failing) may not; the 11th in 24 hours is
+                       #   refused and the limit is per person; the count is written only by the
+                       #   claim, readable only by its owner, and holds no recipient.
+                       #   SKIPS, with the reason, when 0084 is not there — never a silent pass
+npm run resend-checks           # #175 · email through Resend, PURE: no account, no network. The
+                       #   webhook verifier is tested against the Svix documentation's OWN worked
+                       #   example, not a signature this repo computed — a verifier with the key
+                       #   and message swapped agrees with itself forever. CANARIED: decode the
+                       #   `whsec_` secret as text instead of base64 and the three accept checks go
+                       #   red while every refusal still passes, which is why the accept case
+                       #   cannot come from inside. Also: sending REFUSES with no settings or a
+                       #   free-mail From and touches no network; the exact request a send makes;
+                       #   a Resend that never answers is abandoned at the timeout (CANARIED:
+                       #   remove the signal and the test's own deadline fails it, loudly — not
+                       #   a silent exit); and the webhook route imports nothing that can reach the database.
+                       #   Proves nothing about the live account — `env-check` probes that
+npm run member-added-checks     # the "added to an organisation" email, STUBBED: no database, no
+                       #   network, no .env — fetch is a tripwire outside the sections that expect a
+                       #   send. What reaches Resend (the added address only, Reply-To the admin,
+                       #   escaped org name, absolute link from NEXT_PUBLIC_APP_URL, the saved
+                       #   template or the default when the saved one fails the rules); every way
+                       #   it does NOT send (settings missing, template unreadable, no adder) and
+                       #   that the person stays added; no address in any log line. And THE RULE,
+                       #   read from src/: only the /admin/members form's action asks for the email,
+                       #   no API route does, onboarding drafts it. CANARIED: a route passing
+                       #   `sendWelcome` and an add that ignores the flag — four checks go red.
+                       #   Also: an org name or role label carrying a web address is sent DEFANGED
+                       #   (not clickable) while Karant's link survives (canaried: five red),
+                       #   every placeholder the /admin preview offers is FILLED in what is sent,
+                       #   and a saved template carrying a foreign link is never sent (the
+                       #   default goes instead)
+npm run test-email-checks       # "Send test" in the /admin editor (0085), STUBBED like member-added-checks.
+                       #   The gates in order: ONE plain address (lists, name parts, CRLF refused);
+                       #   the DRAFT passes the template rules incl. the link rule; sending
+                       #   configured — none of these spends the allowance; then the claim, whose
+                       #   not_allowed / limit_reached never reach Resend. The email: [Test] subject,
+                       #   banner after <body> naming sender and org, real org details escaped and
+                       #   defanged, real sign-in link, Reply-To the sender, recipient in no log.
+                       #   TEST_SENDS_PER_DAY equals 0085's v_limit. THE RULE: no API route sends a
+                       #   test. CANARIED: draft check removed + a route "test" op — five red
 npm run line-checks             # the LINE channel, PURE + STUBBED: known-vector signature HMAC
                        #   (canaried by tampering one byte), event parsing, env-absent refusal
                        #   REPORTED not thrown, request shape against a stubbed fetch. Phase 1

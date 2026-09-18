@@ -45,7 +45,9 @@ export async function addMemberByEmail(
   email: string,
   role: string,
 ): Promise<Result> {
-  return members.addMemberByEmail(await buildCtx({ kind: "cookie" }), orgId, email, role);
+  // sendWelcome: the ONE caller that emails the person — a person pressed Add
+  // (2026-09-18). The bearer routes deliberately never pass it; see members.ts.
+  return members.addMemberByEmail(await buildCtx({ kind: "cookie" }), orgId, email, role, { sendWelcome: true });
 }
 
 export async function decideJoinRequest(

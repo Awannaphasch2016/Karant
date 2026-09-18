@@ -604,6 +604,74 @@
         "noOrg": "You are not in an organisation.",
         "refused": "That change was refused: {error}"
       }
+    },
+    "email": {
+      "heading": "Email templates",
+      "lede": "This organisation's emails, in English. Placeholders are filled in when an email goes out, and every value put into one is escaped, so a name cannot add HTML to the email. Links may only be Karant's own (the link placeholders) or an email address: these emails leave from Karant's domain. Changes here apply only to emails sent on behalf of this organisation; anything you have not changed uses Karant's default. Only the Owner and Admins see this section.",
+      "listAria": "Email templates",
+      "template": {
+        "invitation": {
+          "name": "Invitation",
+          "desc": "Sent when someone is invited to join an organisation. It must contain the invitation link. Karant does not send invitations yet: this is the text it will use once invitations are built."
+        },
+        "member_added": {
+          "name": "Added to an organisation",
+          "desc": "Sent when an admin adds someone who already has a Karant account on the Members page. It must contain the sign-in link. Replies go to the admin who added them."
+        }
+      },
+      "default": "Default",
+      "edited": "Edited",
+      "defaultNote": "This organisation uses Karant's default text. Nothing has been changed.",
+      "editedByYou": "Edited by you on {date}.",
+      "editedOn": "Edited on {date}.",
+      "readOnly": "Only this organisation's Owner or an Admin can change these emails.",
+      "subject": "Subject",
+      "html": "HTML",
+      "placeholders": "Placeholders — click one to insert it where your cursor is",
+      "required": "required",
+      "preview": "Preview",
+      "previewAria": "Preview of the email, filled with sample values",
+      "previewSubject": "Subject: {subject}",
+      "previewNote": "Filled with sample values. Links in the preview do nothing.",
+      "save": "Save",
+      "saving": "Saving…",
+      "unchanged": "No changes to save.",
+      "resetButton": "Reset to default",
+      "resetTitle": "Reset this email to the default?",
+      "resetBody": "Your edits to this email are removed and Karant's default text is used again.\n\nThe change is kept in the template history.",
+      "saved": "Saved. The next email of this kind will use it.",
+      "reset": "Reset. Karant's default text is used again.",
+      "notSaved": "Not saved — fix the problems listed.",
+      "notAllowed": "Only this organisation's Owner or an Admin can change its email templates.",
+      "unknownTemplate": "There is no email template called {key}.",
+      "error": {
+        "subjectEmpty": "The subject is empty.",
+        "subjectTooLong": "The subject is longer than 200 characters.",
+        "subjectLineBreak": "The subject has a line break in it.",
+        "htmlEmpty": "The email body is empty.",
+        "htmlTooLong": "The email body is longer than 100,000 characters.",
+        "requiredMissing": "{name} is missing from the body. Without it this email is useless — put it back.",
+        "unknownPlaceholder": "{name} is not a placeholder this email has. It would be left blank in the email.",
+        "dotless": "{name} is missing the dot before its name. Insert it from the list above.",
+        "script": "Scripts, event handlers and javascript: links are not allowed. Email clients remove them anyway.",
+        "foreignLink": "{name} points somewhere other than Karant. A link may only be one of this email's link placeholders (a path after it is fine) or a mailto: address, and an image must be embedded (data:image or cid:).",
+        "webAddress": "“{name}” is a web address. Mail programs turn addresses into links by themselves, and only Karant's own links may appear, so remove it or write a name instead."
+      },
+      "noOrg": "You are not in an organisation, so there are no email templates to show.",
+      "test": {
+        "heading": "Send a test",
+        "lede": "Sends the version on screen, saved or not, to one address, filled with your organisation's details. It arrives with [Test] in the subject and a note saying who sent it; replies come to you. You can send {limit} tests in any 24 hours: {left} left.",
+        "to": "Send the test to",
+        "send": "Send test",
+        "sending": "Sending…",
+        "sent": "Test sent to {to}. {left} of {limit} tests left.",
+        "badAddress": "Enter one email address.",
+        "notSent": "Not sent. Fix the problems listed first.",
+        "notConfigured": "Email sending is not set up yet, so a test cannot be sent.",
+        "limit": "You have sent {limit} tests in the last 24 hours. Try again later.",
+        "readFailed": "The test was not sent: your organisation or account could not be read.",
+        "failed": "The test was not sent: {reason}"
+      }
     }
   },
   "project": {
@@ -770,7 +838,12 @@
       "badRole": "That is not a valid role.",
       "refusedRole": "You cannot grant a role above your own.",
       "failed": "Could not add that person: {error}",
-      "inviteFirst": "They need a Karant account first. Invite them from the Supabase dashboard (Authentication → Users → Invite) and have them confirm the email, then add them here."
+      "inviteFirst": "They need a Karant account first. Invite them from the Supabase dashboard (Authentication → Users → Invite) and have them confirm the email, then add them here.",
+      "welcome": {
+        "sent": "A welcome email was sent to {email}.",
+        "not_configured": "No welcome email was sent: email sending is not set up yet. Let them know yourself.",
+        "failed": "The welcome email could not be sent. Let them know yourself."
+      }
     },
     "onboard": {
       "email": {

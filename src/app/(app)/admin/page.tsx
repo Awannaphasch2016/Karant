@@ -18,6 +18,8 @@ import { getT } from "@/lib/i18n/dictionary";
 import { buildCtx } from "@/lib/api/ctx";
 import { permissionMatrix } from "@/lib/admin/permissions";
 import { PermissionTable } from "./PermissionTable";
+import { listEmailTemplates } from "@/lib/admin/email-templates";
+import { EmailTemplatesPanel } from "./EmailTemplatesPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +81,7 @@ export default async function AdminPage() {
     and the section renders its own refusal.
   */
   const permissions = await permissionMatrix(await buildCtx({ kind: "cookie" }), me.org_id as string);
+  const emailTemplates = await listEmailTemplates(await buildCtx({ kind: "cookie" }), me.org_id as string);
 
   const emailFor = new Map((members ?? []).map((m: any) => [m.user_id, m.email]));
   const nameFor = new Map((projects ?? []).map((p: any) => [p.id, p.name]));
@@ -215,6 +218,27 @@ export default async function AdminPage() {
           <p className="k-card p-4 text-sm" style={{ color: "var(--crit)" }}>{permissions.message}</p>
         )}
       </section>
+
+      {/*
+        EMAIL TEMPLATES — 0084. THIS organisation's emails, drawn only for its
+        Owner or Admin (asked of `karant_is_org_owner_or_admin`, the function
+        the write policies use). That is presentation; the policies on
+        `email_templates` are what refuse anyone else's write.
+      */}
+      {emailTemplates.ok && emailTemplates.canEdit && (
+        <section id="email-templates" className="mb-10 scroll-mt-6">
+          <h2 className="text-sm font-bold mb-1">{t("admin.email.heading")}</h2>
+          <p className="k-muted text-sm max-w-2xl mb-3 leading-relaxed">{t("admin.email.lede")}</p>
+          <EmailTemplatesPanel
+            orgId={emailTemplates.orgId}
+            templates={emailTemplates.templates}
+            canEdit={emailTemplates.canEdit}
+            myEmail={emailTemplates.myEmail}
+            testsLeft={emailTemplates.testsLeft}
+            testLimit={emailTemplates.testLimit}
+          />
+        </section>
+      )}
 
       {/* ---------------------------------------------------------------- */}
       <section className="mb-10">

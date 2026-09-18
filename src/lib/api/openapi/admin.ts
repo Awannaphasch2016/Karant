@@ -20,7 +20,9 @@ export const paths: OpenApiFragment["paths"] = {
       summary: "Add a person to the organisation by the email they registered with (0040)",
       description:
         "not_available deliberately covers no-such-account, unconfirmed and belongs-elsewhere, " +
-        "so this is not an account oracle. orgId defaults to the first org the token belongs to.",
+        "so this is not an account oracle. orgId defaults to the first org the token belongs to. " +
+        "Sends NO email: only the /admin/members form emails the person it adds, and " +
+        "POST /api/v1/admin/onboard returns that email as a draft.",
       requestBody: json({
         type: "object",
         required: ["email", "role"],
@@ -39,8 +41,9 @@ export const paths: OpenApiFragment["paths"] = {
       description:
         "Adds by registered email (same machinery and same not_available privacy answer as " +
         "/admin/members), then returns {subject, body} drafts in en and th plus a `manual` list " +
-        "of what a person must still do. No mail is sent by Karant; sending stays behind the " +
-        "human gate. orgId defaults to the first org the token belongs to.",
+        "of what a person must still do, and `welcome`: the HTML email the /admin/members form " +
+        "sends, built from the organisation's member_added template or Karant's default (English). No mail is sent by this " +
+        "route; sending stays behind the human gate. orgId defaults to the first org the token belongs to.",
       requestBody: json({
         type: "object",
         required: ["email", "role"],
@@ -52,7 +55,7 @@ export const paths: OpenApiFragment["paths"] = {
       }),
       responses: {
         "200": {
-          description: "ok · status · message · email{en,th}{subject,body} · manual[]",
+          description: "ok · status · message · email{en,th}{subject,body} · welcome{to,subject,html,replyTo,source} · manual[]",
           content: {
             "application/json": {
               schema: {
@@ -67,6 +70,21 @@ export const paths: OpenApiFragment["paths"] = {
                     additionalProperties: {
                       type: "object",
                       properties: { subject: { type: "string" }, body: { type: "string" } },
+                    },
+                  },
+                  welcome: {
+                    type: "object",
+                    nullable: true,
+                    description:
+                      "Null when the add did not succeed (ok:false), when NEXT_PUBLIC_APP_URL is unset or not a bare " +
+                      "http(s) origin (no path, e.g. https://karant-ai.vercel.app), or when a value it needs " +
+                      "(the template, the organisation, the caller's email) could not be read.",
+                    properties: {
+                      to: { type: "string" },
+                      subject: { type: "string" },
+                      html: { type: "string" },
+                      replyTo: { type: "string" },
+                      source: { type: "string", enum: ["saved", "default", "default_because_saved_invalid"] },
                     },
                   },
                   manual: { type: "array", items: { type: "string" } },
@@ -162,6 +180,31 @@ export const paths: OpenApiFragment["paths"] = {
     get: {
       summary: "Which providers have credentials on this deployment — presence only, never a value",
       responses: { "200": { description: "ok · providers {providerId: boolean}" }, "401": R.unauthorized },
+    },
+  },
+  "/api/v1/admin/email-templates": {
+    get: {
+      summary: "One organisation's emails (0084), Karant's defaults filled in, and whether the caller may edit them",
+      parameters: [{ name: "orgId", in: "query", required: false, schema: { type: "string", format: "uuid" } }],
+      responses: {
+        "200": {
+          description:
+            "ok · { orgId, canEdit, templates: [{ key, subject, html, isDefault, updatedAt, updatedByMe }], " +
+            "myEmail, testsLeft, testLimit } — testsLeft is the caller's own test emails left in 24 hours (0085)",
+        },
+        "401": R.unauthorized,
+      },
+    },
+    post: {
+      summary: "Save or reset one of an organisation's email templates — its Owner or Admin only, decided by RLS",
+      description:
+        "`{ op: \"save\", key, subject, html, orgId? }` or `{ op: \"reset\", key, orgId? }`; orgId defaults to the " +
+        "first organisation the token belongs to. A save is refused before the database when the template breaks " +
+        "its own rules: a required placeholder missing from the body, an unknown or dotless placeholder, a script, " +
+        "or a subject with a line break. Anyone who is not that organisation's Owner or Admin gets a refusal, " +
+        "never a silent no-op. There is deliberately NO \"test\" op: sending a test emails any address, so only " +
+        "a person pressing Send test in the /admin editor may do it (0085, 10 per person per 24 hours).",
+      responses: { "200": { description: "ok or refused — see `ok` and `message`" }, "401": R.unauthorized },
     },
   },
 };

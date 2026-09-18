@@ -6,6 +6,11 @@ import { addMemberByEmail } from "@/lib/admin/members";
  * with. `org_add_member_by_email()` (0040) answers with a status code, and the
  * module turns it into a sentence; `not_available` deliberately covers three
  * cases so the route is not an account oracle.
+ *
+ * SENDS NO EMAIL, deliberately: `sendWelcome` is not passed. Only the
+ * /admin/members form emails the person (2026-09-18) — a token alone must not
+ * make Karant email an address. POST /api/v1/admin/onboard returns the same
+ * email as a draft for a person to send.
  */
 export async function POST(request: Request) {
   let ctx: Ctx;

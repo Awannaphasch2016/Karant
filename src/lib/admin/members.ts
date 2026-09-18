@@ -1,4 +1,7 @@
 import type { Ctx } from "@/lib/api/ctx";
+/* Relative, with the extension, so scripts/member-added-checks.mts can import
+   this module under plain Node — the same convention as src/lib/ai/client.ts. */
+import { sendMemberAddedEmail, type WelcomeOutcome } from "../email/member-added.ts";
 
 /**
  * The permission dashboard's operations — roles, project assignment, adding a
@@ -33,7 +36,11 @@ export type AddMemberStatus =
   | "not_available"
   | "failed";
 
-export type AddMemberResult = Result & { status: AddMemberStatus };
+export type AddMemberResult = Result & {
+  status: AddMemberStatus;
+  /** Set only when the caller asked for the welcome email: what happened to it. */
+  welcome?: WelcomeOutcome["status"];
+};
 
 export async function changeRole(ctx: Ctx, userId: string, role: string): Promise<Result> {
   const { t, supabase } = ctx;
@@ -288,6 +295,13 @@ export async function addMemberByEmail(
   orgId: string,
   email: string,
   role: string,
+  /*
+    `sendWelcome` — email the person that they were added (src/lib/email/member-added.ts).
+    ONLY the /admin/members form's action passes it (decided 2026-09-18): a person
+    pressed Add there. The bearer routes never do, so a token alone cannot make
+    Karant email an address — #138's reason for drafting, not sending.
+  */
+  opts: { sendWelcome?: boolean } = {},
 ): Promise<AddMemberResult> {
   const { t } = ctx;
   const address = email.trim();
@@ -300,14 +314,21 @@ export async function addMemberByEmail(
   const roleKey = `roles.${role}`;
 
   switch (status) {
-    case "added":
+    case "added": {
       ctx.revalidate("/admin/members");
       ctx.revalidate("/admin");
+      const added = t("members.add.added", { email: address, role: t(roleKey) });
+      if (!opts.sendWelcome) return { ok: true, status, message: added };
+      /* The person IS added whatever happens next, so ok stays true and the
+         second sentence says what became of the email. */
+      const welcome = await sendMemberAddedEmail(ctx, { orgId, email: address, role });
       return {
         ok: true,
         status,
-        message: t("members.add.added", { email: address, role: t(roleKey) }),
+        welcome: welcome.status,
+        message: `${added} ${t(`members.add.welcome.${welcome.status}`, { email: address })}`,
       };
+    }
     case "already_member":
       return { ok: false, status, message: t("members.add.alreadyMember", { email: address }) };
     case "not_admin":

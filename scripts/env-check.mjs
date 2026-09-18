@@ -1193,28 +1193,35 @@ if (!tgToken && !tgSecret && !tgAppUrl) {
 }
 
 /*
-  RESEND — transactional email for member invitations. Optional, and checked as
-  a PAIR, for the same reason Telegram is: the misleading state is a partial one.
+  RESEND — transactional email, #175. Checked as a PAIR, for the same reason
+  Telegram is: the misleading state is a partial one. Then, when the pair is
+  whole, PROBED LIVE and read-only, because a stored key is not a connection.
 
-  NOTHING READS THESE YET (2026-09-15). They were added ahead of the invitation
-  feature so the key could be stored first, which is why blank SKIPS.
+  WHAT THE PROBE CAN AND CANNOT SAY. `GET /domains` with the key proves the key
+  reaches the account and says whether the From address's domain is VERIFIED —
+  the one fact that decides whether a send is refused with a 403. But a key
+  with SENDING ACCESS only, which is the key this repo asks for, may not list
+  domains at all. That answer is reported as UNKNOWN, never as a failure: the
+  key authenticated, and the domain question is simply not answerable from
+  here. A check that refuses on "I could not look" gets routed around.
 
-  A key with no From address, or the reverse, is the state worth catching: the
-  admin would create an invitation, be told it was created, and the email would
-  be refused at send. So a half-configured pair FAILS.
+  A FREE-MAIL FROM FAILS before any probe. Resend sends only from a domain
+  verified by DNS and nobody can do that for gmail.com, so every send would be
+  refused — which this file used to pass, because it checked only the SHAPE.
+  The pattern is src/lib/email/resend.ts's, restated because a .mjs script
+  cannot import TypeScript on every Node this repo supports; `resend-checks`
+  fails if the two copies drift.
 
-  SHAPE ONLY. Whether the domain in RESEND_FROM_EMAIL is verified in Resend is
-  not checked from here — a sending-access key cannot list domains, and a
-  full-access key is the wrong key to hold. The first real send is what proves
-  it, and that is said out loud rather than implied by a PASS.
-
-  The key itself is never printed.
+  No test email is ever sent from here. The key and the webhook secret are
+  never printed.
 */
 const resendKey = env("RESEND_API_KEY");
 const resendFrom = env("RESEND_FROM_EMAIL");
+const resendWebhookSecret = env("RESEND_WEBHOOK_SECRET");
 const publicResend = Object.keys(process.env).filter((k) => /^NEXT_PUBLIC_RESEND/i.test(k) && env(k));
 /* `Name <addr@domain.tld>` or a bare `addr@domain.tld`. */
 const RESEND_FROM_SHAPE = /^(?:[^<>@]+<[^<>\s@]+@[^<>\s@]+\.[a-z]{2,}>|[^<>\s@]+@[^<>\s@]+\.[a-z]{2,})$/i;
+const FREE_MAIL = /@(?:gmail\.com|googlemail\.com|yahoo\.com|yahoo\.co\.[a-z]{2}|ymail\.com|hotmail\.com|hotmail\.co\.[a-z]{2}|outlook\.com|live\.com|msn\.com|icloud\.com|me\.com|aol\.com|proton\.me|protonmail\.com)>?$/i;
 
 if (publicResend.length > 0) {
   fail(publicResend.join(", "),
@@ -1222,34 +1229,106 @@ if (publicResend.length > 0) {
     "        lets anyone send mail under Karant's domain. Use RESEND_API_KEY, which is server-only.");
 }
 
+let resendReady = false;
 if (!resendKey && !resendFrom) {
-  skip("Resend (invitation email)",
-    "not configured — no RESEND_API_KEY or RESEND_FROM_EMAIL. Nothing reads them yet; they are\n" +
-    "        for member invitations. .env.example says how to issue a sending-access key.");
+  skip("Resend (email)",
+    "not configured — no RESEND_API_KEY or RESEND_FROM_EMAIL. src/lib/email/resend.ts refuses to\n" +
+    "        send without both. .env.example says how to issue a sending-access key.");
 } else if (!resendKey) {
   fail("RESEND_API_KEY",
-    "blank while RESEND_FROM_EMAIL is set. Every invitation would be created and then refused at\n" +
-    "        send. Create a SENDING ACCESS key in Resend, restricted to the sending domain.");
+    "blank while RESEND_FROM_EMAIL is set. Every send would be refused. Create a SENDING ACCESS key\n" +
+    "        in Resend, restricted to the sending domain.");
 } else if (!/^re_[A-Za-z0-9_-]{16,}$/.test(resendKey)) {
   fail("RESEND_API_KEY",
     "set, but not the shape Resend issues (`re_…`). A truncated paste looks exactly like this, and\n" +
     "        every send would answer 401.");
 } else if (!resendFrom) {
   fail("RESEND_FROM_EMAIL",
-    "blank while a key IS set. Every invitation would be refused at send. Set it to\n" +
+    "blank while a key IS set. Every send would be refused. Set it to\n" +
     "        `Karant <invite@your-verified-domain>`.");
 } else if (!RESEND_FROM_SHAPE.test(resendFrom)) {
   fail("RESEND_FROM_EMAIL",
     `${resendFrom} is not a From line. Expected \`Name <address@domain>\` or a bare address.`);
-} else if (/@resend\.dev>?$/i.test(resendFrom)) {
-  pass("Resend (invitation email)",
-    `key shape right · secret not shown · from ${resendFrom}\n` +
-    "        — Resend's TEST sender: it delivers only to the Resend account owner's own address,\n" +
-    "        so no one else can be invited until a domain is verified.");
+} else if (FREE_MAIL.test(resendFrom)) {
+  fail("RESEND_FROM_EMAIL",
+    `${resendFrom} is on a free-mail domain. Resend sends only from a domain VERIFIED by DNS, and\n` +
+    "        nobody can publish DNS for a free-mail provider — every send would be refused with a 403.\n" +
+    "        Use an address on a domain you own (Resend → Domains → Add domain), or `onboarding@resend.dev`\n" +
+    "        to test: that one delivers only to the Resend account owner's own address.");
 } else {
-  pass("Resend (invitation email)",
-    `key shape right · secret not shown · from ${resendFrom}\n` +
-    "        — SHAPE only: whether that domain is verified in Resend is proven by the first send.");
+  resendReady = true;
+  pass("Resend (email) · settings",
+    `key shape right · secret not shown · from ${resendFrom}` +
+    (/@resend\.dev>?$/i.test(resendFrom)
+      ? "\n        — Resend's TEST sender: it delivers only to the Resend account owner's own address."
+      : ""));
+}
+
+/* THE LIVE PROBE — read-only, and it runs whenever the key is well-formed, so
+   a bad From address does not hide whether the key itself works. */
+if (resendKey && /^re_[A-Za-z0-9_-]{16,}$/.test(resendKey)) {
+  const domainOf = (from) => ((from || "").match(/@([^>\s]+)>?$/) || [])[1]?.toLowerCase() ?? "";
+  const fromDomain = domainOf(resendFrom);
+  const testSender = /@resend\.dev>?$/i.test(resendFrom || "");
+  try {
+    const res = await fetch("https://api.resend.com/domains", {
+      headers: { Authorization: `Bearer ${resendKey}` },
+      signal: AbortSignal.timeout(10000),
+    });
+    const text = await res.text().catch(() => "");
+    if (res.ok) {
+      let domains = [];
+      try { domains = JSON.parse(text).data ?? []; } catch { /* reported below as not found */ }
+      const hit = domains.find((d) => String(d.name).toLowerCase() === fromDomain);
+      const held = domains.map((d) => `${d.name} (${d.status})`).join(", ") || "none";
+      if (testSender) {
+        pass("Resend (email) · live", `the key authenticates · domains in the account: ${held}`);
+      } else if (!resendReady) {
+        pass("Resend (email) · live",
+          `the key authenticates · domains in the account: ${held}\n` +
+          "        (the From address is the problem above, not the key)");
+      } else if (!hit) {
+        fail("Resend (email) · live",
+          `the key authenticates, but ${fromDomain} is not a domain in this Resend account.\n` +
+          `        Domains it holds: ${held}. Add ${fromDomain} under Resend → Domains.`);
+      } else if (hit.status !== "verified") {
+        fail("Resend (email) · live",
+          `the key authenticates, but ${fromDomain} is "${hit.status}" in Resend. Sends from it are refused\n` +
+          "        until it is verified — publish the DNS records Resend shows for it.");
+      } else {
+        pass("Resend (email) · live", `the key authenticates · ${fromDomain} is verified`);
+      }
+    } else if ((res.status === 401 || res.status === 403) && /restricted/i.test(text)) {
+      pass("Resend (email) · live", "the key authenticates (sending access only — the right kind)");
+      skip("Resend (email) · domain",
+        `UNKNOWN: a sending-access key cannot list domains, so whether ${fromDomain || "the From domain"} is\n` +
+        "        verified cannot be read from here. The first real send proves it; Resend → Domains shows it now.");
+    } else if (res.status === 401 || res.status === 403) {
+      fail("Resend (email) · live", `Resend refused the key (${res.status}) — revoked, mistyped or from another account.`);
+    } else {
+      skip("Resend (email) · live", `UNKNOWN: Resend answered ${res.status}; nothing is concluded from that.`);
+    }
+  } catch (e) {
+    skip("Resend (email) · live", `UNKNOWN: Resend did not answer (${e instanceof Error ? e.message : String(e)}).`);
+  }
+}
+
+/*
+  THE WEBHOOK SECRET — `whsec_<base64>`, shown once when the webhook is created
+  in Resend. Without it /api/v1/email/webhook answers 503 to every delivery and
+  verifies nothing; with a malformed one it refuses every delivery as unverified,
+  which reads like Resend misbehaving.
+*/
+if (!resendWebhookSecret) {
+  skip("RESEND_WEBHOOK_SECRET",
+    "blank — /api/v1/email/webhook answers 503 to every delivery until it is set. Copy the signing\n" +
+    "        secret from Resend → Webhooks after creating the endpoint.");
+} else if (!/^whsec_[A-Za-z0-9+/]+={0,2}$/.test(resendWebhookSecret)) {
+  fail("RESEND_WEBHOOK_SECRET",
+    "set, but not the shape Resend issues (`whsec_` then base64). The webhook would refuse every\n" +
+    "        delivery as unverified.");
+} else {
+  pass("RESEND_WEBHOOK_SECRET", "shape is right (`whsec_…`) · secret not shown");
 }
 
 // ---------------------------------------------------------------------------
