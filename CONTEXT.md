@@ -1275,10 +1275,21 @@ _Avoid_: author (the drafter may be an agent), owner
 ## Time and change
 
 **Transition**:
-One label added or removed — the unit of graph change, and the signal stream
-automation consumes (#25 §1). Richer event vocabulary (what a webhook carries,
-ping semantics) is reserved for #46.
-_Avoid_: event, update
+The unit of graph change — one move of an issue's state. A label added or
+removed is how a transition is PERFORMED and PROJECTED on GitHub today, and
+that is not the same fact: the label is a projection, so anything reading it
+binds to the projection's **Attachment point** rather than to the state's.
+Richer event vocabulary (what a webhook carries, ping semantics) is reserved
+for #46.
+_Amended 2026-09-18_ (Anak): this read "one label added or removed" — defining
+the transition AS its projection. Corrected because the signal-layer design
+turns on the difference; #25 §1's settlement is unchanged, only its altitude.
+_Realization_: GitHub labels, validated by the A4 "exactly one owner-state"
+rule in `docs/agents/issue-labels.md`. There is no DECLARED state machine — the
+legal transitions live in prose, so no transition can be illegal against them.
+The factory has the counterpart Karant lacks here: 29 decision points declared
+as `<line>.<decision>`, kept in step by guards.
+_Avoid_: event, update; label change (the projection, not the move)
 
 **As-of**:
 The moment a view claims to describe.
@@ -1314,6 +1325,30 @@ Using the tool on its own real work as the stabilization evidence — feeding
 the tripwires is the point, not a side effect (ADR-0003's phase boundary runs
 on it).
 _Avoid_: testing, trialing
+
+**Phase coupling**:
+Whether an observer's sample times are driven by the emitter's event times, or
+run free. A COUPLED observer is woken by the emission — zero phase error, and
+cost paid only when something happened. An UNCOUPLED observer keeps its own
+clock: latency uniform across its interval, cost paid every tick, and
+transitions arriving faster than the tick ALIAS — two changes read as one, or
+as none. Gives `docs/loops/INVARIANTS.md`'s transition/cadence column its
+reason: a transition gate is a coupled observer, a cadence gate an uncoupled
+one.
+_Provenance_: borrowed (signal processing — phase error and aliasing between a
+signal and its sampler), at Anak's framing 2026-09-18: "a detection cadence
+off-beat with the emission cadence".
+_Tradition_ (derivation chain): Nyquist–Shannon sampling -> aliasing -> the
+hardware interrupt-vs-polling choice, where the same distinction stops being a
+limit and becomes a design decision.
+_Where we depart_: sampling theory is about fidelity of a reconstructed signal;
+we also care about the COST asymmetry — an uncoupled observer pays on every
+tick whether or not anything happened, which has no analogue there. And an
+uncoupled observer is kept ON PURPOSE as an audit, since a checker that shares
+fate with the checked is no checker — so "uncoupled" is not simply the worse
+choice, which is the inference the borrowed word would otherwise carry.
+_Avoid_: push vs poll (the mechanism, not the property); latency (a symptom of
+it); real-time (a guarantee neither side makes)
 
 ## Verification
 
@@ -1984,6 +2019,36 @@ the law's recovery half; re-projection of already-sent surfaces
 _Avoid_: sync (the hand-maintained anti-pattern this law deletes); cache
 invalidation (mechanism, not obligation); refresh (the user doing the
 law's job)
+
+**Projection is not a witness**:
+A projection may be RENDERED from a fact; a fact may never be CONCLUDED from a
+projection. A check attached to a rendering inherits every defect of whatever
+produced the rendering — silently, because a rendering looks like the thing it
+renders. The corollary the projection law did not state: that law says surfaces
+derive FROM the record; this says nothing derives FROM the surfaces.
+_Provenance_: coined 2026-09-18, at Anak's catch that gating on a GitHub label
+means gating on what an agent happened to apply, not on the state it stood for.
+Third member of a family already in `CLAUDE.md`: *only a file can say what a
+file contains*, and *a cast is a promise, not a check* — naming it makes the
+family visible as one rule rather than three habits.
+_Avoid_: don't trust the UI (a rule about people, not about where a check binds)
+
+**Attachment point**:
+The layer a gate, check or subscriber READS: the substrate (the fact as stored)
+or a projection of it. Claims two things at once — a gate on a projection
+inherits the projector's defects, AND it does not transpose, because the
+projection belongs to whichever system renders it while the substrate is ours.
+Portability is therefore not a property added later; it is a consequence of
+where the check was attached.
+_Provenance_: coined 2026-09-18. Adjacent to the SEAM vocabulary `/work-graph`
+uses — a seam is where two things meet; an attachment point is which side of it
+a check binds to.
+_Realization_: open, and named as open. The work-graph signal layer is the
+instance being decided — GitHub label webhooks as INGEST appending to the
+record, with the router subscribing to the record rather than to GitHub. Today
+nothing does this: `src/lib/notify/` is written and imported by no caller but
+its own test.
+_Avoid_: layer, level (neither names the binding decision)
 
 **The Norman triad (design model · system image · user model)**:
 The three states every built surface lives in, and the chain that must hold:
@@ -3463,6 +3528,59 @@ address) · ORC-1, the first blocker written this way — and the run of "blocke
 on OPS_LOG_DB_URL" lines before it, which are what the rule is against.
 _Avoid_: status update (reports state and asks nothing), escalation (names a
 direction, not a standard), "FYI", "just flagging"
+
+**Continuous documentation**:
+Deliverable documents derived from an append-only record at read time, rather
+than authored at a moment. The document is never the source of truth and can
+always be discarded; what is kept is the log it projects from. Marginal cost
+per document approaches zero, and staleness becomes impossible — nothing is
+stored that could go stale.
+_Provenance_: borrowed (continuous delivery), Anak 2026-09-18, reasoning about
+the 24 ISO work products the Wewebplus contract names but never gives a form.
+_Tradition_: CD — every change to source triggers a build, so the shippable
+artifact is always current and never hand-maintained.
+_Where we depart_: CD builds an artifact FROM SOURCE and ships it as the
+product; here the record is not source, the artifact is a projection of
+EVIDENCE, and there is no build to keep green whose failure blocks anything.
+_Avoid_: doc generation (implies a one-way build); living document (implies a
+stored thing being edited)
+
+**Pinned cut**:
+A projection frozen at a position in the record, and reproducible from that
+position forever. What a person approved is therefore re-derivable and
+diffable against today — stronger provenance than a file somebody wrote. A
+Design Freeze is a pinned cut, not a separate ceremony.
+_Provenance_: borrowed (bitemporality — already carried by the ops-log's `at`
+vs `landed_at`), 2026-09-18.
+_Tradition_: bitemporal modelling — a store answers both "what is true" and
+"what did we believe at time T", so a past view is reconstructed rather than
+overwritten. Kin: point-in-time recovery; a git tag.
+_Where we depart_: a bitemporal store reconstructs the DATA as-of a time; a
+pinned cut reconstructs a RENDERING, so the projection FUNCTION is part of what
+must be pinned — a changed renderer invalidates the cut with the record
+untouched. That half has no counterpart in the tradition and is the easiest to
+forget.
+_Avoid_: snapshot (implies a stored copy — a pinned cut stores only a
+position); version
+
+**As-built / as-designed**:
+The two halves of a projection that runs past the present: AS-BUILT is folded
+from the record and is evidenced; AS-DESIGNED is intent that has not happened.
+They must not render identically — a document where the two are
+indistinguishable asserts as built what was only planned, which is the answer
+contract's worst failure wearing a new costume.
+_Provenance_: borrowed (engineering document control — design drawings vs
+as-built/record drawings), 2026-09-18.
+_Tradition_: construction and plant engineering keep the two document sets
+separate for the life of an asset, precisely because the built thing diverges
+from the drawn one.
+_Where we depart_: construction maintains TWO artifacts; we derive both from
+one log, so the distinction is a per-claim MARKER inside a single rendering.
+That makes conflating them possible in a way it is not on a drawing board —
+which is why the rule has to be written, rather than being enforced by the
+filing cabinet.
+_Avoid_: current vs future state; plan (none carries the evidenced /
+not-evidenced distinction that is the entire point)
 
 ## Addressing
 
