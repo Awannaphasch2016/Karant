@@ -151,6 +151,11 @@ export async function attachToRun(
     return { ok: false, message: t("factory.error.attachFailed", { error: error?.message ?? "" }) };
   }
 
+  /* guard-allow:no-dead-internal-link  `/factory` was deleted by `2bfd2ac`
+   * with the rest of Factory V1, so this revalidates a path no route serves
+   * and does nothing. LEFT AS IT IS rather than repointed: V1 is frozen, and
+   * no surviving V1 surface can be made stale by these writes. Recorded
+   * rather than deleted — "the machine this served is gone" is the fact. */
   ctx.revalidate("/factory");
   return { ok: true, id: row.id as string };
 }
@@ -159,6 +164,11 @@ export async function detachFromRun(ctx: Ctx, attachmentId: string): Promise<Det
   const { supabase, t } = ctx;
   const { error } = await supabase.from("run_attachments").delete().eq("id", attachmentId);
   if (error) return { ok: false, message: t("factory.error.attachFailed", { error: error.message }) };
+  /* guard-allow:no-dead-internal-link  `/factory` was deleted by `2bfd2ac`
+   * with the rest of Factory V1, so this revalidates a path no route serves
+   * and does nothing. LEFT AS IT IS rather than repointed: V1 is frozen, and
+   * no surviving V1 surface can be made stale by these writes. Recorded
+   * rather than deleted — "the machine this served is gone" is the fact. */
   ctx.revalidate("/factory");
   return { ok: true };
 }

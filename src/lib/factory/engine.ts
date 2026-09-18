@@ -11,7 +11,7 @@ import { runAssertions, bundleAssertions, requiredStringsFrom, allPassed, type A
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sweepEvidence, sourceBlock, REQUIREMENTS_SYSTEM, validateRequirements, extractJsonObject, type RequirementsShape } from "@/lib/answer/plan-core";
 import type { BlueprintRequirement } from "@/lib/answer/blueprint";
-import { TESTS_SYSTEM, requirementBlock, attachTests, coverage, type GeneratedTest, type ProposedTest } from "./requirements.ts";
+import { TESTS_SYSTEM, requirementBlock, attachTests, type GeneratedTest, type ProposedTest } from "./requirements.ts";
 import { GATES } from "./config.ts";
 import { buildZip, type ZipFile } from "./zip.ts";
 import { BUNDLE_SYSTEM, validateBundle, danglingReferences, externalReferences, type ProposedFile, type BundleFile } from "./bundle.ts";

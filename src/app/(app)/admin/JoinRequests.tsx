@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useT } from "@/lib/i18n/provider";
-import { ROLE_LADDER, type RoleValue } from "@/lib/auth/clearance";
+import { ROLE_LADDER, roleLabel, type RoleValue, type RoleOption } from "@/lib/auth/clearance";
 import { decideJoinRequest } from "./actions";
 
 export type JoinRequestRow = {
@@ -33,12 +33,17 @@ export type JoinRequestRow = {
 export function JoinRequests({
   requests,
   myClearance,
+  orgRoles,
 }: {
   requests: JoinRequestRow[];
   myClearance: number;
+  /* Named `orgRoles`, not `roles`: the state below already owns that word for
+     "which role has been picked for each request", and two meanings of one
+     name in one component is how the wrong one gets read. */
+  orgRoles?: RoleOption[];
 }) {
   const t = useT();
-  const grantable = ROLE_LADDER.filter((r) => r.rank <= myClearance);
+  const grantable = (orgRoles ?? ROLE_LADDER).filter((r) => r.rank <= myClearance);
 
   const [roles, setRoles] = useState<Record<string, RoleValue>>({});
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -46,7 +51,8 @@ export function JoinRequests({
   const [pending, start] = useTransition();
 
   const roleFor = (id: string): RoleValue =>
-    roles[id] ?? (grantable.find((r) => r.value === "senior")?.value ?? grantable[0]?.value ?? "junior");
+    roles[id]
+    ?? (grantable.find((r) => r.value === "system_analysis")?.value ?? grantable[0]?.value ?? "");
 
   function decide(row: JoinRequestRow, approve: boolean) {
     start(async () => {
@@ -120,7 +126,7 @@ export function JoinRequests({
                     >
                       {grantable.map((g) => (
                         <option key={g.value} value={g.value}>
-                          {t(g.labelKey)}
+                          {roleLabel(g, t)}
                         </option>
                       ))}
                     </select>

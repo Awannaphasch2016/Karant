@@ -30,8 +30,14 @@ export const CLEARANCE = {
 
 export type Clearance = (typeof CLEARANCE)[keyof typeof CLEARANCE];
 
-/** The `role` values allowed by `org_members.role`'s CHECK constraint. */
-export type RoleValue = "junior" | "senior" | "manager" | "admin" | "owner";
+/**
+ * A stored `role` value.
+ *
+ * A STRING, not a union, since 0076. `org_members.role` is a foreign key into
+ * `org_roles` now and an organisation may add its own roles on /admin — so the
+ * set is open, and a union here would be a closed copy of an open thing.
+ */
+export type RoleValue = string;
 
 /**
  * The ladder, ordered low to high, for rendering a role picker.
@@ -52,15 +58,69 @@ export const ROLE_LADDER: ReadonlyArray<{
   labelKey: string;
   rank: number;
 }> = [
-  { value: "junior", labelKey: "roles.junior", rank: CLEARANCE.JUNIOR },
-  { value: "senior", labelKey: "roles.senior", rank: CLEARANCE.SENIOR },
-  { value: "manager", labelKey: "roles.manager", rank: CLEARANCE.MANAGER },
+  { value: "tester", labelKey: "roles.tester", rank: 10 },
+  { value: "developer", labelKey: "roles.developer", rank: 10 },
+  { value: "database_analysis", labelKey: "roles.database_analysis", rank: 10 },
+  { value: "system_analysis", labelKey: "roles.system_analysis", rank: CLEARANCE.SENIOR },
+  { value: "business_analysis", labelKey: "roles.business_analysis", rank: CLEARANCE.MANAGER },
+  { value: "project_coordinator", labelKey: "roles.project_coordinator", rank: CLEARANCE.MANAGER },
+  { value: "project_manager", labelKey: "roles.project_manager", rank: CLEARANCE.ADMIN },
   { value: "admin", labelKey: "roles.admin", rank: CLEARANCE.ADMIN },
   { value: "owner", labelKey: "roles.owner", rank: CLEARANCE.OWNER },
 ];
 
+/*
+  =============================================================================
+  WHAT THIS LIST IS AFTER 0076, AND WHAT IT IS NOT
+  =============================================================================
+
+  The EIGHT BUILT-IN ROLES, with the ranks 0076's seed derives for them. It is
+  not the source of truth and never was — `org_roles` is, and its ranks are
+  recomputed from the permission table every time a box is ticked.
+
+  A REAL LIMIT, not a detail: a role an admin ADDS on /admin does not appear in
+  these pickers yet. It exists, it can hold permissions, and a member can be
+  moved onto it through /api/v1/admin/members/[userId]/role — but the dropdowns
+  read this constant. Making them read `org_roles` means threading the org's
+  roles through five components, which is its own change.
+
+  The ranks here can drift from the database. They decide ONE thing — which
+  roles a person may hand out — and the database refuses the grant regardless,
+  so a drift narrows or widens a MENU, never an authorisation.
+*/
+
 /** The ladder entry for a stored `role` value, or undefined if it is unknown. */
 export const roleEntry = (value: string) => ROLE_LADDER.find((r) => r.value === value);
+
+/**
+ * One role a picker may offer.
+ *
+ * `label` is what `org_roles.label` holds — the words an admin typed for a role
+ * they invented. It is absent for the built-ins, whose names are translated.
+ */
+export type RoleOption = { value: string; rank: number; label?: string };
+
+/**
+ * What to call a role on screen.
+ *
+ * TRANSLATED WHERE A TRANSLATION EXISTS, the admin's own words otherwise. A
+ * role somebody typed on /admin has no entry in `src/messages/`, and `t()`
+ * returns the key itself when it cannot resolve one — so without this rule a
+ * custom role renders as the literal string `roles.site_reliability`.
+ *
+ * The fallback is not a gap being papered over. A name a person chose for their
+ * own organisation is content, like a project's name, and no language
+ * translates it — the same reasoning the language switcher uses for showing
+ * each language's own endonym.
+ */
+export function roleLabel(
+  option: RoleOption,
+  t: (key: string) => string,
+): string {
+  const key = `roles.${option.value}`;
+  const resolved = t(key);
+  return resolved === key ? (option.label ?? option.value) : resolved;
+}
 
 /**
  * May this user create a project?

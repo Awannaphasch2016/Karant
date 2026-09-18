@@ -16,7 +16,7 @@ output this system can produce, so it never has two answer states. It has three:
 | **Silent** | Relevant documents are indexed and do not address it. |
 | **Absent** | What would answer was never uploaded. The missing file is named. |
 
----
+--- 
 
 ## Status — 2026-08-06
 
@@ -155,7 +155,7 @@ npm run dev
 
 ---
 
-## Commands
+## Commands 
 
 Every count below was read from a run, not from memory.
 

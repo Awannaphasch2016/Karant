@@ -50,7 +50,7 @@ export default async function McpPage() {
   const entry = me?.role ? roleEntry(me.role as string) : undefined;
 
   return (
-    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-4xl mx-auto w-full">
+    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <header className="mb-6">
         <div className="k-mono text-[11px] tracking-wider uppercase" style={{ color: "var(--verify)" }}>
           {me?.org_name ?? ""}

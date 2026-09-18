@@ -328,6 +328,27 @@ const PHASE: Record<string, number> = {
   accounting_finance: 7,     // account for it
 };
 
+/*
+  LINES WITH NO PLACE ON THE LADDER, BY DESIGN — 2026-09-14.
+
+  `iso_documents` produces the nine ISO delivery documents, and a chain may
+  want them at any point: before requirement discovery as the plan of record,
+  after feature development or code review as the delivery set. Giving it a
+  rung would call two of those three "going backwards", which is the warning
+  crying wolf that gets warnings ignored.
+
+  So it is not placed at all, and that is a different fact from a line nobody
+  placed: `unknown-order` means this file has not heard of the line and flags
+  it; FLOATING means the ladder has deliberately nothing to say. A floating
+  line never raises a note, the lines on either side of it are compared with
+  each other as if it were not there, and `orderByPhase` leaves it where the
+  person put it.
+*/
+const FLOATING: ReadonlySet<string> = new Set(["iso_documents"]);
+
+/** True for a line that may sit anywhere in a chain without comment. */
+export const isFloatingLine = (line: string): boolean => FLOATING.has(line);
+
 export type PlanNote =
   | { kind: "goes-backwards"; from: string; to: string }
   | { kind: "unknown-order"; line: string };
@@ -341,16 +362,25 @@ export type PlanNote =
  */
 export function planNotes(lines: string[]): PlanNote[] {
   const notes: PlanNote[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    const here = PHASE[lines[i]];
-    if (here === undefined) { notes.push({ kind: "unknown-order", line: lines[i] }); continue; }
-    if (i === 0) continue;
-    const before = PHASE[lines[i - 1]];
+  /* The last line that IS on the ladder. Compared against rather than
+     `lines[i - 1]`, so a floating line between two others does not hide a
+     genuine step backwards across it: feature_development → iso_documents →
+     requirement_discovery still goes backwards, and says so. */
+  let prev: string | null = null;
+  for (const line of lines) {
+    if (FLOATING.has(line)) continue;
+    const here = PHASE[line];
+    /* An UNKNOWN line still becomes `prev`, exactly as before: the step after
+       it has nothing on the ladder to be compared with, so it raises nothing.
+       Only a FLOATING line is stepped over. */
+    if (here === undefined) { notes.push({ kind: "unknown-order", line }); prev = line; continue; }
+    const before = prev === null ? undefined : PHASE[prev];
     /* Equal is fine — three lines share phase 3, and building a feature after
        fixing a bug is ordinary. Only a step DOWN the ladder is remarked on. */
-    if (before !== undefined && here < before) {
-      notes.push({ kind: "goes-backwards", from: lines[i - 1], to: lines[i] });
+    if (prev !== null && before !== undefined && here < before) {
+      notes.push({ kind: "goes-backwards", from: prev, to: line });
     }
+    prev = line;
   }
   return notes;
 }
@@ -374,12 +404,20 @@ export function planNotes(lines: string[]): PlanNote[] {
  * not carry -- `planNotes` already raises `unknown-order` for it separately.
  */
 export function orderByPhase(lines: readonly string[]): string[] {
-  return lines
+  /* A FLOATING line keeps its exact position; only the lines around it are
+     sorted into the slots that remain. Sorting it too would move the ISO set
+     somewhere the person did not put it, in the name of fixing an order the
+     ladder never objected to. */
+  const sorted = lines
     .map((line, i) => ({ line, i, phase: PHASE[line] }))
+    .filter((x) => !FLOATING.has(x.line))
     .sort((a, b) => {
       const ap = a.phase ?? Number.POSITIVE_INFINITY;
       const bp = b.phase ?? Number.POSITIVE_INFINITY;
       return ap === bp ? a.i - b.i : ap - bp;
     })
     .map((x) => x.line);
+
+  let next = 0;
+  return lines.map((line) => (FLOATING.has(line) ? line : sorted[next++]));
 }

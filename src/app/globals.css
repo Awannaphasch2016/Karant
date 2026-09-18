@@ -7,6 +7,20 @@
    --------------------------------------------------------------------------- */
 
 :root {
+  /*
+    NATIVE CONTROLS FOLLOW THE THEME, and until 2026-09-14 they did not.
+
+    `color-scheme` was declared nowhere in `src/`. Every checkbox, scrollbar,
+    select popup and file-picker button in this product therefore rendered in
+    the browser's LIGHT chrome on a dark page — including the rebuild checkbox
+    on the chain page and the file button on upload, both of which are the
+    control a person is being asked to use.
+
+    It is set per theme rather than as `light dark` on its own, because the
+    reader's explicit choice must win over the media query the same way every
+    token below it does.
+  */
+  color-scheme: light;
   --ink: #0f1d15;
   --ink2: #1b2e22;
   --paper: #fafaf6;
@@ -15,6 +29,11 @@
   --verify-bg: #e7f4ec;
   --stale: #b96a1b;
   --stale-bg: #fbf0e0;
+  /* Text tones for SMALL coloured text and text-bearing fills: --verify and --stale
+     are 4.1:1 on white, under AA for 12px. Measured 5.1-5.6:1 here. */
+  --verify-ink: #177a48;
+  --stale-ink: #9a5714;
+  --menu-edge: #e4e7de;
   --crit: #b3362b;
   --crit-bg: #f9e8e6;
   --line: #e4e7de;
@@ -26,6 +45,7 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
     --ink: #08110c;
     --ink2: #12211a;
     --paper: #0c1410;
@@ -34,6 +54,9 @@
     --verify-bg: #102c1e;
     --stale: #d99a3c;
     --stale-bg: #2e2312;
+    --verify-ink: #4fbd83;
+    --stale-ink: #d99a3c;
+    --menu-edge: #86988c;
     --crit: #e08277;
     --crit-bg: #331915;
     --line: #24352c;
@@ -47,14 +70,18 @@
 /* The viewer's theme toggle stamps data-theme on the root; it must win over
    the media query in both directions. */
 :root[data-theme="light"] {
+  color-scheme: light;
   --ink: #0f1d15; --ink2: #1b2e22; --paper: #fafaf6; --card: #ffffff;
   --verify: #1e8f55; --verify-bg: #e7f4ec; --stale: #b96a1b; --stale-bg: #fbf0e0;
+  --verify-ink: #177a48; --stale-ink: #9a5714; --menu-edge: #e4e7de;
   --crit: #b3362b; --crit-bg: #f9e8e6; --line: #e4e7de; --muted: #66716a;
   --text: #18211b; --nav-fg: #9db3a4; --nav-fg-dim: #7e947f;
 }
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --ink: #08110c; --ink2: #12211a; --paper: #0c1410; --card: #121d17;
   --verify: #4fbd83; --verify-bg: #102c1e; --stale: #d99a3c; --stale-bg: #2e2312;
+  --verify-ink: #4fbd83; --stale-ink: #d99a3c; --menu-edge: #86988c;
   --crit: #e08277; --crit-bg: #331915; --line: #24352c; --muted: #86988c;
   --text: #e6efe8; --nav-fg: #9db3a4; --nav-fg-dim: #6f8574;
 }
@@ -128,7 +155,10 @@ body {
 .k-chip-quiet  { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 
 .k-btn {
-  background: var(--verify); color: #fff; border-radius: 8px;
+  /* --paper on --verify-ink: 5.13:1 light, 7.96:1 dark. It was white on --verify,
+     4.11:1 and 2.35:1 — measured again 2026-09-15 when the project workspace made
+     this button its primary action everywhere. */
+  background: var(--verify-ink); color: var(--paper); border-radius: 8px;
   font-weight: 500; transition: opacity 0.15s; cursor: pointer; border: none;
 }
 .k-btn:hover { opacity: 0.88; }
@@ -141,6 +171,35 @@ body {
 .k-btn-ghost:hover:not(:disabled) { border-color: var(--muted); }
 .k-btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
 
+/*
+  `.k-input` WAS USED BY EIGHT CALL SITES AND DEFINED BY NONE.
+
+  Found on 2026-09-14 by comparing every `k-` class named under `src/` against
+  the classes this file declares — `scripts/guards/rules/styles.mjs` runs that
+  comparison now, so the next one fails the suite instead of shipping.
+
+  What it cost: the chain request box on `/chains/new`, the clarification
+  answers beside it, the rework-laps field in admin and the send-back reason on
+  the chain page were all rendering as UNSTYLED browser defaults. `tsc` has
+  nothing to say about a class name, the build is green, and the page renders —
+  it just renders wrong, and only for whoever opens it.
+
+  `.k-select` is the sibling that always existed; this matches it and adds the
+  padding, because every `k-input` call site passes width and size classes and
+  NONE passes padding. Placeholder colour is set explicitly: the UA default is
+  a grey chosen against a white page and is close to unreadable on the dark one.
+*/
+.k-input {
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card); color: var(--text); outline: none;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  width: 100%;
+}
+.k-input::placeholder { color: var(--muted); opacity: 1; }
+.k-input:focus { border-color: var(--verify); }
+.k-input:disabled { opacity: 0.55; cursor: not-allowed; }
+
 .k-select {
   border: 1px solid var(--line); border-radius: 8px;
   background: var(--card); color: var(--text); outline: none;
@@ -149,6 +208,7 @@ body {
 
 .k-btn:focus-visible,
 .k-btn-ghost:focus-visible,
+.k-input:focus-visible,
 .k-select:focus-visible,
 .k-nav:focus-visible,
 a:focus-visible {
@@ -158,10 +218,22 @@ a:focus-visible {
 
 /* The eleven cognitive functions, as a progress ribbon. State is encoded by
    fill and ring, never by hue alone. */
+/*
+  MEASURED 2026-09-16, against the page colour they sit on. `--line` ringing a
+  transparent dot is 1.20:1 in light and 1.44:1 in dark — the steps still to come
+  were not drawn at all — and the current dot differed from a finished one only
+  by a `--verify-bg` halo at 1.08:1, so a run on step 3 of 11 read as three
+  identical green dots and nothing else.
+
+  Now: done is the green fill, still-to-come is ringed in `--muted` (4.6:1 light,
+  6.1:1 dark), and WHERE THE RUN IS is the inverted one — `--text`, the body
+  pairing turned over, which is high by construction in any theme and cannot be
+  mistaken for either neighbour.
+*/
 .k-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
-.k-dot-off     { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.k-dot-off     { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
 .k-dot-done    { background: var(--verify); }
-.k-dot-current { background: var(--verify); box-shadow: 0 0 0 3px var(--verify-bg); }
+.k-dot-current { background: var(--text); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--text); }
 
 /* An INDETERMINATE bar, for work of unknown length.
 
@@ -195,4 +267,524 @@ a:focus-visible {
   /* With the sweep off, the bar would be an empty groove. Fill it so it still
      reads as "in progress" beside the elapsed counter. */
   .k-working::after { width: 100%; transform: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   THE CHAIN'S WORKFLOWS, AS A STAGE BAR
+
+   A chain IS an ordered list of workflows, so the page opens with that order
+   drawn rather than with a chip saying "workflow 2 of 4". The chevron grammar
+   is borrowed from a change-management record: each segment points at the next,
+   which is the one thing a row of equal boxes cannot say.
+
+   STATE IS FILL *AND* A WORD, NEVER HUE ALONE — the rule `.k-dot` already
+   follows. Every segment carries its state in text under the name, so the
+   palette is reinforcement and not the message. The verify underline marks
+   which segment the chain is actually sitting on; `aria-current="step"` says
+   the same thing to a screen reader.
+
+   HOVER IS AN UNDERLINE, NOT A COLOUR SHIFT. Each segment is a link to that
+   workflow's section further down the page, and a colour change would collide
+   with the five that already mean something.
+
+   NO CLIP-PATH BELOW 640px. A chevron cannot survive a phone width: four of
+   them need ~600px, which would make the bar a horizontal scroll trap on the
+   one screen where a reader is least able to find it. They unfold into a
+   stacked list instead, same colours, same words, no scrolling.
+   --------------------------------------------------------------------------- */
+.k-stage-bar {
+  display: flex;
+  gap: 3px;
+  align-items: stretch;
+}
+
+.k-stage-item { flex: 1 1 0; display: flex; }
+.k-stage-link { flex: 1; display: flex; text-decoration: none; color: inherit; }
+
+.k-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 0.5rem 0.875rem;
+  min-width: 0;
+  background: var(--line);
+  color: var(--muted);
+}
+
+/*
+  FILLS, MEASURED IN BOTH THEMES ON 2026-09-14 rather than chosen by eye. Two
+  readings drove what is here:
+
+  `--ink` on `--paper` is 16.6:1 in the light theme and **1.02:1 in the dark
+  one** — the dark palette has no tone below its own page colour, so a segment
+  filled with `--ink` would have been a bold slab on one theme and an invisible
+  rectangle of floating text on the other. The running segment is INVERTED
+  instead (`--text` on `--paper`, the body pairing turned over), which is 15.8:1
+  and 15.9:1 — high by construction in any theme, present and future.
+
+  Text on the saturated fills is `--ink`, not white. White on `--verify` is
+  4.11:1 in light and **2.35:1 in dark**, because the dark theme's verify is a
+  pale mint; `--ink` reads 4.24:1 and 8.16:1 on the same two fills. Better in
+  both directions, and far better in the one that was failing.
+
+  The tinted pairs (`--crit-bg`/`--crit`, `--line`/`--muted`) are the product's
+  existing chip pairings and sit in the same 3.6–5.9 band as every `k-chip` on
+  screen. Raising this one component above the palette it belongs to is a
+  palette decision, not a stage-bar decision.
+*/
+.k-stage-done    { background: var(--verify);  color: var(--ink); }
+.k-stage-running { background: var(--text);    color: var(--paper); }
+.k-stage-waiting { background: var(--stale);   color: var(--ink); }
+.k-stage-stopped { background: var(--crit-bg); color: var(--crit); }
+
+/* Where the chain is. Drawn as an edge rather than a fill, so it can sit on any
+   of the five states above without replacing the one it is marking. */
+.k-stage-now { box-shadow: inset 0 -4px 0 0 var(--verify); }
+/* A verify edge on a verify fill is no edge at all — which is what the LAST
+   segment of a finished chain would have been, since `position` stays on it. */
+.k-stage-done.k-stage-now { box-shadow: inset 0 -4px 0 0 var(--ink); }
+
+/* `1 Requirement Discovery` — one line, one baseline. `align-items: baseline`
+   and not `center`: the index is mono and the name is not, so centring two
+   different faces leaves the digit visibly sitting low. */
+.k-stage-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.k-stage-i {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  opacity: 0.65;
+  flex: none;
+}
+.k-stage-name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.k-stage-state {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  opacity: 0.85;
+  line-height: 1.3;
+}
+
+.k-stage-link:hover .k-stage-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (min-width: 641px) {
+  .k-stage-item { min-width: 9.5rem; }
+  .k-stage {
+    --k-notch: 0.85rem;
+    padding-left: calc(0.875rem + var(--k-notch));
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--k-notch)) 0,
+      100% 50%,
+      calc(100% - var(--k-notch)) 100%,
+      0 100%,
+      var(--k-notch) 50%
+    );
+  }
+  /* The first segment has no segment behind it to point into, and the last has
+     none to point at. Squaring those two ends is what makes the run of
+     chevrons read as one bar rather than as four loose arrows. */
+  .k-stage-item:first-child .k-stage {
+    padding-left: 0.875rem;
+    clip-path: polygon(0 0, calc(100% - var(--k-notch)) 0, 100% 50%, calc(100% - var(--k-notch)) 100%, 0 100%);
+  }
+  .k-stage-item:last-child .k-stage {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--k-notch) 50%);
+  }
+}
+
+@media (max-width: 640px) {
+  .k-stage-bar { flex-direction: column; }
+  .k-stage { border-radius: 8px; }
+  .k-stage-now { box-shadow: inset 4px 0 0 0 var(--verify); }
+}
+
+/* ---------------------------------------------------------------------------
+   THE CONFIRM SHEET — what `window.confirm()` could not say
+
+   Five controls in this product asked for confirmation through the browser's
+   own dialog: stop a chain, restart a pipeline, start a paid walk, stop an
+   agent, revoke an MCP connection. Three of those are irreversible, one spends
+   money, and `confirm()` drew all five as the same grey box with the same two
+   words on its buttons. A person cannot check their intent against "OK".
+
+   So the dialog carries the ACT, in three places at once:
+
+     the edge   a 4px bar in the act's own colour — the idiom this product
+                already uses on the send-back panel and the gate block, so an
+                interruption looks like the thing it interrupted
+     the words  the confirm button repeats the TRIGGER's exact label. The row
+                says "Stop the chain workflow"; so does the button that does it
+     the tone   `--crit` for what cannot be undone, `--stale` for what spends
+
+   TEXT ON A SATURATED FILL IS `--paper`, measured 2026-09-14. `--crit` inverts
+   between themes — #b3362b in light, a pale #e08277 in dark — so white reads
+   6.04 then 2.75, and `--ink` reads 2.88 then 6.96. Each fails in the theme the
+   other passes. `--paper` flips WITH the fill and holds: 5.77 and 6.79.
+
+   No close X. Cancel is the exit, and a dialog about an irreversible act should
+   not offer three ways out of itself — two, one of which is obviously safe.
+   --------------------------------------------------------------------------- */
+.k-modal {
+  /*
+    `margin: auto` IS THE CENTERING, AND TAILWIND TAKES IT AWAY.
+
+    A `<dialog>` opened with `showModal()` gets `position: fixed; inset: 0` and
+    `height: fit-content` from the UA, and centres itself purely because the UA
+    also says `dialog { margin: auto }` — the over-constrained box equation then
+    splits the free space evenly on both axes.
+
+    Preflight's very first rule is `*, ::before, ::after, ::backdrop { margin: 0 }`.
+    That wins over the UA sheet, the equation resolves to zero on both axes, and
+    the dialog pins to the TOP-LEFT CORNER of the viewport. Reported that way
+    2026-09-14, with the sheet's rounded left edge and its tone bar off-screen.
+
+    So it is restated here. `height: fit-content` is restated with it: the
+    vertical half of that centring only works while the height is definite, and
+    a future `height` declaration anywhere above would silently drop the sheet
+    back to the top while leaving it horizontally centred — which looks
+    deliberate and is not.
+  */
+  margin: auto;
+  height: fit-content;
+  /* A long body scrolls INSIDE the sheet rather than growing past the viewport,
+     where the buttons would be unreachable with no scrollbar to find them. */
+  max-height: calc(100dvh - 2rem);
+  border: none;
+  padding: 0;
+  background: transparent;
+  max-width: min(34rem, calc(100vw - 2rem));
+  width: 100%;
+  color: var(--text);
+}
+.k-modal::backdrop { background: rgb(0 0 0 / 45%); }
+
+.k-modal-sheet {
+  max-height: 100%;
+  overflow-y: auto;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  border-radius: 10px;
+  padding: 1.25rem 1.25rem 1rem;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 22%), 0 3px 10px rgb(0 0 0 / 12%);
+}
+.k-modal-spend       { border-left-color: var(--stale); }
+.k-modal-destructive { border-left-color: var(--crit); }
+
+.k-modal-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0 0 0.6rem;
+}
+/* Under 70 characters a line. The bodies here are consequence statements and
+   are read once, carefully, by somebody deciding. */
+.k-modal-body {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  max-width: 60ch;
+  margin: 0 0 0.6rem;
+}
+/* Every paragraph after the first: the same words, said quieter. The lead is
+   what happens; these are what it costs and what it cannot take back. */
+.k-modal-note {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--muted);
+  max-width: 60ch;
+  margin: 0 0 0.6rem;
+}
+/*
+  A DISCLOSURE, NOT A QUESTION. The sub-processor notice on /admin carries
+  headed points, an attestation and a version line, and it needs a wider
+  measure than a yes/no sheet: 42rem rather than 34, which still keeps its body
+  under seventy characters a line.
+*/
+.k-modal-wide { max-width: min(42rem, calc(100vw - 2rem)); }
+
+.k-modal-points {
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+.k-modal-points dt { font-size: 0.8125rem; font-weight: 600; line-height: 1.35; }
+.k-modal-points dd { font-size: 0.75rem; line-height: 1.5; color: var(--muted); margin: 0.15rem 0 0; }
+
+/* What the administrator is attesting to. Set apart by an edge in the dialog's
+   own tone colour rather than a second hardcoded red — the notice this replaced
+   used `var(--danger, #d33)`, a token that has never existed, so it rendered a
+   fixed red that ignored the dark theme. */
+.k-modal-attest {
+  margin: 1rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  background: var(--crit-bg);
+  color: var(--text);
+  border-left: 3px solid var(--crit);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.k-modal-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+/* The committing button when the act cannot be undone. Solid, because it is
+   the one thing on the sheet that does something. */
+.k-btn-crit {
+  background: var(--crit); color: var(--paper); border-radius: 8px;
+  font-weight: 500; transition: opacity 0.15s; cursor: pointer; border: none;
+}
+.k-btn-crit:hover:not(:disabled) { opacity: 0.88; }
+.k-btn-crit:disabled { opacity: 0.4; cursor: not-allowed; }
+.k-btn-crit:focus-visible { outline: 2px solid var(--crit); outline-offset: 2px; }
+
+/* THE ONE MOMENT OF MOTION on this surface, and it answers a press rather than
+   announcing itself. The blanket `prefers-reduced-motion` rule further up
+   switches it off; the sheet then simply appears, which is correct. */
+@keyframes k-modal-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+.k-modal[open] .k-modal-sheet { animation: k-modal-in 120ms ease-out; }
+
+/* ---------------------------------------------------------------------------
+   A SIDEWAYS SCROLL THAT SAYS SO
+
+   Seven tables in this product had no scroll container. A `w-full` table whose
+   columns need more room than the viewport does not shrink — it overflows, and
+   with nothing to catch it the PAGE BODY scrolls sideways, which moves every
+   other element on the screen. One of them was worse: `admin/members` wrapped
+   its table in `overflow-hidden`, so the columns past the fold were clipped and
+   unreachable rather than merely awkward.
+
+   The obvious fix is `overflow-x: auto`, and on its own it is a trap: a region
+   that scrolls with no sign that it scrolls is a region people do not scroll.
+   So the shadow is the sign, and it is INFORMATION rather than decoration — it
+   appears on the side that has more content and disappears at the end.
+
+   No JavaScript. Two background layers are `local` (they scroll with the
+   content and cover the shadow when the edge is reached) and two are `scroll`
+   (they stay pinned to the box). The pair cancels exactly at each end.
+   --------------------------------------------------------------------------- */
+.k-scroll-x {
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--card) 30%, rgb(0 0 0 / 0%)) left center,
+    linear-gradient(to left,  var(--card) 30%, rgb(0 0 0 / 0%)) right center,
+    radial-gradient(farthest-side at 0% 50%,   rgb(0 0 0 / 16%), rgb(0 0 0 / 0%)) left center,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 16%), rgb(0 0 0 / 0%)) right center;
+  background-repeat: no-repeat;
+  background-size: 34px 100%, 34px 100%, 12px 100%, 12px 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+/* ---------------------------------------------------------------------------
+   THE PROJECT WORKSPACE — where a project stands, and what to do next
+
+   The Overview opens with three steps that really are a sequence: documents
+   have to be searchable before a question can be answered from them, and work
+   runs against both. So the numbers are information, not decoration, and the
+   strip is the one bold thing on the page; everything under it stays quiet.
+
+   A step's STATE is carried three ways — the top rule, the filled number and a
+   word — so it never depends on colour alone.
+
+   Three columns by the width of the SECTION, not the viewport: the sidebar takes
+   15rem from md up, so a viewport query made the cards narrowest exactly where
+   they split.
+   --------------------------------------------------------------------------- */
+.k-steps-host { container-type: inline-size; }
+.k-steps {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+  list-style: none;
+}
+@container (min-width: 46rem) {
+  .k-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.k-step {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem 1.1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.k-step-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
+.k-step-n {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.k-step-title { font-weight: 700; font-size: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.k-step-state { margin-left: auto; font-size: 0.75rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.k-step-body { font-size: 0.875rem; line-height: 1.5; }
+.k-step-foot { margin-top: auto; padding-top: 0.35rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+
+/* Numerals and state words use the -ink tones: --paper on them is 5.1:1 or better
+   in light and 7.7:1 or better in dark (measured). The plain --verify/--stale
+   fills were 3.9:1 in light for a 13.6px numeral. */
+.k-step-ready     { border-top-color: var(--verify); }
+.k-step-ready     .k-step-n { background: var(--verify-ink); color: var(--paper); box-shadow: none; }
+.k-step-ready     .k-step-state { color: var(--verify-ink); }
+.k-step-attention { border-top-color: var(--stale); }
+.k-step-attention .k-step-n { background: var(--stale-ink); color: var(--paper); box-shadow: none; }
+.k-step-attention .k-step-state { color: var(--stale-ink); }
+/* The person's move: solid. */
+.k-step-next      { border-top-color: var(--text); }
+.k-step-next      .k-step-n { background: var(--text); color: var(--paper); box-shadow: none; }
+.k-step-next      .k-step-state { color: var(--text); }
+/* Karant's move: outlined, so "in progress" never reads as "your turn". */
+.k-step-active    { border-top-color: var(--text); }
+.k-step-active    .k-step-n { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text); }
+.k-step-active    .k-step-state { color: var(--muted); }
+.k-step-later     .k-step-title { color: var(--muted); }
+
+/* How much of a whole is done. A real <meter>-like bar, labelled in the page. */
+.k-meter {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.k-meter-fill { height: 100%; border-radius: inherit; background: var(--verify); }
+
+/* A two-way view switch built from links, so the URL names the view. */
+.k-seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.k-seg a {
+  font-size: 0.8rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.k-seg a:hover { color: var(--text); }
+.k-seg a[aria-current="page"] { background: var(--text); color: var(--paper); font-weight: 600; }
+
+/* A chain's own workflows, drawn INSIDE the chain so they are not listed twice. */
+/*
+  NO margin OR padding HERE, and that is the bug it once was. Everything in this
+  file is UNLAYERED, and `@import "tailwindcss"` puts utilities in a layer — so a
+  rule here beats `px-4` whatever the specificity. `.k-tree { padding: 0 }` threw
+  away the list's `px-4 pb-1`, and every step's status ran into the card's right
+  edge (reported with a screenshot, 2026-09-15). Preflight already zeroes list
+  spacing; the element's utilities decide the rest. `npm run guards`
+  `utility-not-cancelled` now fails on the pattern.
+*/
+.k-tree { list-style: none; }
+.k-tree-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0;
+  font-size: 0.875rem;
+  border-top: 1px solid var(--line);
+}
+.k-tree-item:first-child { border-top: none; }
+.k-tree-i { width: 1.25rem; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.75rem; }
+
+/* The project's rarely-used and destructive actions, out of the header's way. */
+.k-menu { position: relative; display: inline-block; }
+.k-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  min-width: 13rem;
+  padding: 0.5rem;
+  background: var(--card);
+  /* --line was 1.3:1 against a dark page and the shadow invisible on near-black;
+     --menu-edge is --muted in dark (6.1:1 on --paper) and --line in light. */
+  border: 1px solid var(--menu-edge);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 14%);
+}
+
+/* A row's actions, folded behind one control. In the flow rather than floating,
+   so a table that scrolls sideways cannot clip it. */
+.k-rowmenu > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 1.75rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  color: var(--muted);
+}
+.k-rowmenu > summary::-webkit-details-marker { display: none; }
+.k-rowmenu > summary:hover { border-color: var(--line); color: var(--text); }
+.k-rowmenu > summary:focus-visible { outline: 2px solid var(--verify); outline-offset: 2px; }
+.k-rowmenu[open] > summary { border-color: var(--line); color: var(--text); }
+
+/* A chip that is a BUTTON — a toggle on /admin/members. `.k-chip`'s own 2px 8px
+   is a label's padding, not a hit target; MemberRow asked for more with
+   `px-2.5 py-1`, which the unlayered `.k-chip` rule silently discarded. */
+.k-chip-toggle { padding: 0.25rem 0.625rem; }
+
+/* ---------------------------------------------------------------------------
+   A BUTTON WITH NO PADDING IS A COLOURED SLIVER
+
+   `.k-btn` declared colour, radius and weight and no padding, and Tailwind's
+   preflight zeroes the UA's own — so every call site that passed no `px-*`
+   rendered its label touching all four edges, with the 8px radius cutting into
+   the first and last glyph. Thirteen call sites were in that state on
+   2026-09-16, eight of them the primary actions on the run conversation, which
+   is what "the button is broken" turned out to mean.
+
+   DECLARED INSIDE `@layer components`, and that is the whole point: everything
+   else in this file is unlayered and therefore beats a utility whatever the
+   specificity (see `.k-tree` above). A layered rule loses to `px-3`, so the
+   forty call sites that DO set their own padding keep it, and the ones that set
+   none stop being slivers. `npm run guards` `utility-not-cancelled` reads only
+   unlayered rules, for the same reason.
+   --------------------------------------------------------------------------- */
+@layer components {
+  .k-btn,
+  .k-btn-ghost,
+  .k-btn-crit { padding: 0.5rem 0.9rem; }
 }

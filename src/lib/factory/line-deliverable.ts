@@ -25,10 +25,11 @@
  * is the guard against that — a line missing from this map is a build error,
  * not a silent default.
  *
- * CONSERVATIVE ON PURPOSE. Only `documentation` changes behaviour. Every other
- * line keeps exactly the repository framing it has today, named explicitly
- * rather than left to fall through a default, so that changing one later is a
- * decision somebody makes rather than something that happens.
+ * CONSERVATIVE ON PURPOSE. Only the two documents lines — `documentation` and,
+ * since 2026-09-14, `iso_documents` — hand over documents. Every other line
+ * keeps exactly the repository framing it has today, named explicitly rather
+ * than left to fall through a default, so that changing one later is a decision
+ * somebody makes rather than something that happens.
  */
 
 /** Every line in `v2-model.ts`'s `WORKFLOW_TYPES`, by id. */
@@ -39,6 +40,7 @@ export const ALL_LINES = [
   "incident_response",
   "requirement_discovery",
   "documentation",
+  "iso_documents",
   "project_coordination",
   "customer_support",
   "accounting_finance",
@@ -92,6 +94,7 @@ export const LINE_DELIVERABLE: Record<LineId, DeliverableKind> = {
   incident_response: "repository",
   requirement_discovery: "repository",
   documentation: "documents",
+  iso_documents: "documents",
   project_coordination: "repository",
   customer_support: "repository",
   accounting_finance: "repository",
@@ -114,3 +117,70 @@ export function deliverableFor(lineId: string | null | undefined): DeliverableKi
 /** True when this line hands over documents rather than a repository. */
 export const producesDocuments = (lineId: string | null | undefined): boolean =>
   deliverableFor(lineId) === "documents";
+
+/*
+  =============================================================================
+  TWO DOCUMENTS LINES, AND THE ONE DIFFERENCE BETWEEN THEM — 2026-09-14
+  =============================================================================
+
+  `documentation` and `iso_documents` both hand over documents. What separates
+  them is WHO DECIDES WHICH DOCUMENTS.
+
+  `documentation` produces whatever the request asks for. Until 2026-09-14 it
+  also carried the nine ISO phases: a prefill button on /chains/new wrote them
+  into the request, and a checker read phase names back out of the brief. That
+  made one line do two jobs, and a chain that wanted a user guide and the ISO
+  set had to spell both into one box and hope the checker read it right. It is
+  back to plain documents now, and owes no fixed set.
+
+  `iso_documents` produces the nine ISO delivery documents and nothing else.
+  Here the set IS the line's definition, so it is owed in full whatever the
+  request's wording — which is the opposite of the rule `documents-check.ts`
+  states for `documentation` ("Karant must not decide that a run owes nine
+  documents because a line is called documentation"). That rule still holds
+  for `documentation`. It does not apply to a line that exists to produce
+  exactly those nine, and whose name says so.
+*/
+
+/**
+ * The documents a line owes BY DEFINITION, independent of the request.
+ *
+ * Only a line whose purpose is a fixed set appears here. Every other line owes
+ * nothing up front — absent, not empty, which is why the map is partial.
+ */
+export const FIXED_DOCUMENT_SET: Partial<Record<LineId, readonly string[]>> = {
+  iso_documents: ISO_PHASES,
+};
+
+/** The documents this line owes before the request says anything. Empty for all but a fixed-set line. */
+export function requiredDocumentsFor(lineId: string | null | undefined): readonly string[] {
+  if (!lineId) return [];
+  return FIXED_DOCUMENT_SET[lineId as LineId] ?? [];
+}
+
+/**
+ * WHAT STATION 0 IS TOLD A LINE IS FOR, where its id alone cannot say.
+ *
+ * Station 0 lists the lines it may plan as `id — what`, and `what` has always
+ * been the id itself: `feature_development — feature_development`. That was
+ * enough while every id named a different kind of work. With two documents
+ * lines it is not — `documentation — documentation` beside
+ * `iso_documents — iso_documents` leaves the model to guess which one "produce
+ * the nine ISO delivery documents" belongs to, and a guess onto `documentation`
+ * would quietly undo the separation this line exists for.
+ *
+ * So the two documents lines say what separates them. Every other line keeps
+ * its id, exactly as before — deliberately partial, so station 0's prompt
+ * changes only where it had to. English, because station 0's prompt is.
+ */
+export const LINE_PURPOSE: Partial<Record<LineId, string>> = {
+  documentation:
+    "documents the request asks for — any kind, any number. NOT the nine ISO delivery documents",
+  iso_documents:
+    "exactly the nine ISO delivery documents, one per phase (Project Planning through Product Delivery)",
+};
+
+/** What station 0 is told this line is for: its purpose where one is written, its id otherwise. */
+export function linePurpose(lineId: string): string {
+  return LINE_PURPOSE[lineId as LineId] ?? lineId;
+}

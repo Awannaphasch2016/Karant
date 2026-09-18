@@ -5,7 +5,7 @@ import { getCurrentOrg } from "@/lib/org/current";
 import { MemberRow } from "../MemberRow";
 import { AddMemberForm } from "../AddMemberForm";
 import { JoinRequests, type JoinRequestRow } from "../JoinRequests";
-import { ROLE_LADDER, CLEARANCE, roleEntry } from "@/lib/auth/clearance";
+import { ROLE_LADDER, CLEARANCE, roleLabel as labelFor, type RoleOption } from "@/lib/auth/clearance";
 import { getT } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +40,7 @@ export default async function MembersPage() {
   // else even with this removed.
   if (!me?.can_manage_people) redirect("/projects");
 
-  const [{ data: members }, { data: projects }, { data: joinRequests }] = await Promise.all([
+  const [{ data: members }, { data: projects }, { data: joinRequests }, { data: extraRoles }] = await Promise.all([
     supabase.rpc("org_member_list"),
     supabase.from("projects").select("id, name").order("name"),
     /*
@@ -52,30 +52,65 @@ export default async function MembersPage() {
       permission rather than two.
     */
     supabase.rpc("org_pending_join_requests", { p_org_id: me.org_id }),
+    /*
+      #169 — the ADDITIONAL roles, 0082. One read for the whole org rather than
+      one per row: the table is small, and a query per member would be a request
+      per person on a page whose whole job is listing people.
+
+      Read through the caller's own client, so 0082's `sel` policy decides —
+      a person who cannot see the org sees no rows, and the page shows no extra
+      roles rather than erroring.
+    */
+    supabase.from("member_roles").select("user_id, role_key").eq("org_id", me.org_id as string),
   ]);
+
+  /* user_id -> the extra roles they hold. Absent means none, which is the
+     common case and must render as nothing rather than as a spinner. */
+  const extraByUser = new Map<string, string[]>();
+  for (const r of (extraRoles ?? []) as Array<{ user_id: string; role_key: string }>) {
+    extraByUser.set(r.user_id, [...(extraByUser.get(r.user_id) ?? []), r.role_key]);
+  }
 
   const rows = members ?? [];
   const myRank: number = me.clearance;
 
+  /*
+    THE ORGANISATION'S OWN ROLES — 0076.
+
+    Read from `org_roles` rather than from the constant, so a role an admin
+    invented on the permission table actually appears in the pickers here. The
+    constant remains the fallback: a read that fails leaves the nine built-ins
+    on screen rather than an empty select, and an admin who cannot pick a role
+    cannot fix a read that is failing.
+  */
+  const { data: roleRows } = await supabase
+    .from("org_roles")
+    .select("key, label, rank")
+    .eq("org_id", me.org_id as string)
+    .order("sort", { ascending: true });
+
+  const orgRoles: RoleOption[] = roleRows?.length
+    ? roleRows.map((r) => ({ value: r.key as string, label: r.label as string, rank: Number(r.rank) }))
+    : ROLE_LADDER.map((r) => ({ value: r.value, rank: r.rank }));
+
   // What this person can actually hand out. Mirrors the policy's third clause
   // so the picker never offers something Postgres will refuse.
-  const grantable = ROLE_LADDER.filter((r) => r.rank <= myRank);
+  const grantable = orgRoles.filter((r) => r.rank <= myRank);
   const isOwner = myRank >= CLEARANCE.OWNER;
 
-  /* A stored role that is not on the ladder prints its raw value rather than a
-     guessed translation — an unknown role is a schema change, not a wording one. */
-  const roleLabel = (value: string) => {
-    const entry = roleEntry(value);
-    return entry ? t(entry.labelKey) : value;
-  };
+  /* Translated where a translation exists, the admin's own words otherwise —
+     `roleLabel` in clearance.ts carries the reasoning. A role somebody typed
+     for their own organisation is content, and no language translates it. */
+  const roleLabel = (value: string) =>
+    labelFor(orgRoles.find((r) => r.value === value) ?? { value, rank: 0 }, t);
 
-  const counts = ROLE_LADDER.map((r) => ({
+  const counts = orgRoles.map((r) => ({
     ...r,
     n: rows.filter((m: { role: string }) => m.role === r.value).length,
   }));
 
   return (
-    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-5xl mx-auto w-full">
+    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <header className="mb-2">
         <div
           className="k-mono text-[11px] tracking-wider uppercase"
@@ -95,7 +130,7 @@ export default async function MembersPage() {
         {t("members.youAre")} <b>{roleLabel(me.role)}</b>{" "}
         {t(isOwner ? "members.canGrantOwner" : "members.canGrant", {
           rank: myRank,
-          list: grantable.map((r) => t(r.labelKey)).join(", "),
+          list: grantable.map((r) => labelFor(r, t)).join(", "),
         })}{" "}
         {!isOwner && (
           <>
@@ -108,20 +143,31 @@ export default async function MembersPage() {
       <JoinRequests
         requests={(joinRequests ?? []) as unknown as JoinRequestRow[]}
         myClearance={myRank}
+        orgRoles={orgRoles}
       />
 
-      <AddMemberForm orgId={me.org_id as string} myClearance={myRank} />
+      <AddMemberForm orgId={me.org_id as string} myClearance={myRank} roles={orgRoles} />
 
       {/* --- who is who, at a glance -------------------------------------- */}
       <div className="flex gap-2 flex-wrap mb-4">
         {counts.map((r) => (
           <span key={r.value} className="k-chip k-chip-quiet k-tabular">
-            {t(r.labelKey)} · {r.n}
+            {labelFor(r, t)} · {r.n}
           </span>
         ))}
       </div>
 
-      <div className="k-card overflow-hidden">
+      {/*
+        `overflow-hidden` CLIPPED the columns rather than letting them scroll.
+
+        It was there to keep the card's rounded corners off the table's own
+        square ones, which it does — and on any screen too narrow for the
+        columns it also made them invisible AND unreachable. A person on a phone
+        saw a members table with the last column simply missing, and nothing on
+        screen said there was more. `k-scroll-x` keeps the corners and gives the
+        content somewhere to go, with a shadow saying it went there.
+      */}
+      <div className="k-card k-scroll-x">
         <table className="w-full text-sm">
           <thead>
             <tr className="k-muted text-[11px] uppercase tracking-wide">
@@ -141,8 +187,10 @@ export default async function MembersPage() {
             ) : (
               rows.map((m: { user_id: string }) => (
                 <MemberRow
+                  roles={orgRoles}
                   key={m.user_id}
                   member={m as never}
+                  extraRoles={extraByUser.get(m.user_id) ?? []}
                   projects={projects ?? []}
                   myClearance={myRank}
                 />
@@ -191,7 +239,7 @@ export default async function MembersPage() {
       {/* --- the ladder, so the numbers are not folklore ------------------- */}
       <section className="mt-10">
         <h2 className="text-sm font-bold mb-3">{t("members.ladder.heading")}</h2>
-        <div className="k-card overflow-x-auto">
+        <div className="k-card k-scroll-x">
           <table className="w-full text-sm min-w-[520px]">
             <thead>
               <tr className="k-muted text-[11px] uppercase tracking-wide">

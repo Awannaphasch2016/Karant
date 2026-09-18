@@ -150,8 +150,12 @@ console.log("\n  the stop count is EXACT, and it is not the decision count\n");
 
 const all = KNOWN.map(plannedOf);
 const totals = planStops(all);
-check("all ten lines: 27 stops carrying 29 decisions",
-  totals.stops === 27 && totals.decisions === 29,
+/* 27 and 29 across ten lines until 2026-09-14, when iso_documents added one
+   line of three stops and three decisions (0081). A pin, not a derivation, on
+   purpose: this is the arithmetic of stopsFor checked against a number a person
+   counted, and it should have to be moved by hand when a line is added. */
+check("all eleven lines: 30 stops carrying 32 decisions",
+  totals.stops === 30 && totals.decisions === 32,
   `${totals.stops} stops, ${totals.decisions} decisions`);
 
 const worked = ["requirement_discovery", "feature_development", "documentation", "sales_deal_closing"]
@@ -177,7 +181,14 @@ check("the floor is never above the ceiling", bound.floorUsd <= bound.ceilingUsd
 check("it does not claim to be measured", bound.measured === false,
   "§10 row one — what a station actually emits has never been observed");
 
-const oneLine = planCostBound([plannedOf("code_review")], PER_CALL, 5, 2);
+/*
+  `project_coordination`, NOT `code_review`. This check needs a line with no
+  Execute, and it named `code_review` until 2026-09-13, when that line gained
+  one — so the check kept passing its own assertion against a line that had
+  stopped being an example of it. It went red on the change, which is the whole
+  point of naming the property in the title rather than the line.
+*/
+const oneLine = planCostBound([plannedOf("project_coordination")], PER_CALL, 5, 2);
 check("a line with no Execute has floor === ceiling",
   oneLine.floorUsd === oneLine.ceilingUsd,
   `$${oneLine.floorUsd} — nothing loops, so there is no range to give`);

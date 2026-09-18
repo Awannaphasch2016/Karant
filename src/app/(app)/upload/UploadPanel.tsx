@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { uploadFiles, type FileProgress, type FileState } from "@/lib/ingest/upload";
 import { useT } from "@/lib/i18n/provider";
@@ -198,9 +199,21 @@ export function UploadPanel({ projects, initialProjectId }: { projects: Project[
 
   if (!projects.length) {
     return (
+      /*
+        IT TOLD PEOPLE WHERE TO GO AND DID NOT TAKE THEM THERE.
+
+        "Create a project first — documents belong to one" is the right thing to
+        say and, on its own, a dead end: the only screen in the product with
+        nothing on it also had nothing to press, so the next move was to find
+        Projects in the nav and hope that was what it meant. The sentence names
+        an action; the button performs it.
+      */
       <div className="k-card p-4 text-sm">
         <b>{t("upload.noProjectsTitle")}</b>
         <div className="k-muted mt-1">{t("upload.noProjectsBody")}</div>
+        <Link className="k-btn px-3 py-1.5 text-xs inline-block mt-3" href="/projects">
+          {t("upload.noProjectsGo")}
+        </Link>
       </div>
     );
   }
@@ -312,7 +325,7 @@ export function UploadPanel({ projects, initialProjectId }: { projects: Project[
               nothing to suggest they existed. A wide table must scroll inside
               its own card — never the page, and never silently.
             */}
-            <div className="k-card overflow-x-auto">
+            <div className="k-card k-scroll-x">
               <table className="w-full text-sm min-w-[34rem]">
                 <thead>
                   <tr className="k-muted text-[11px] uppercase tracking-wide">

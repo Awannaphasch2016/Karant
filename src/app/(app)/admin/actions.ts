@@ -23,6 +23,15 @@ export async function changeRole(userId: string, role: string): Promise<Result> 
   return members.changeRole(await buildCtx({ kind: "cookie" }), userId, role);
 }
 
+/* #169 — additional roles. Thin by the rule: build the ctx, call the module. */
+export async function addMemberRole(userId: string, role: string): Promise<Result> {
+  return members.addMemberRole(await buildCtx({ kind: "cookie" }), userId, role);
+}
+
+export async function removeMemberRole(userId: string, role: string): Promise<Result> {
+  return members.removeMemberRole(await buildCtx({ kind: "cookie" }), userId, role);
+}
+
 export async function setProjectAssignment(
   userId: string,
   projectId: string,
@@ -46,4 +55,18 @@ export async function decideJoinRequest(
   email: string,
 ): Promise<Result> {
   return members.decideJoinRequest(await buildCtx({ kind: "cookie" }), requestId, approve, role, email);
+}
+
+// one-door: src/lib/admin/permissions.ts
+import * as permissions from "@/lib/admin/permissions";
+
+export async function savePermissions(
+  orgId: string,
+  changes: permissions.Change[],
+): Promise<permissions.Result> {
+  return permissions.savePermissions(await buildCtx({ kind: "cookie" }), orgId, changes);
+}
+
+export async function addRole(orgId: string, label: string): Promise<permissions.Result> {
+  return permissions.addRole(await buildCtx({ kind: "cookie" }), orgId, label);
 }

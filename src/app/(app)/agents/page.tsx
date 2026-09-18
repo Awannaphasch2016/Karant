@@ -119,13 +119,13 @@ export default async function AgentsPage() {
   );
 
   return (
-    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-5xl mx-auto w-full">
+    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <AutoRefresh seconds={3} />
 
       <header className="mb-6 flex items-baseline justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold">{t("agents.title")}</h1>
-          <p className="k-muted text-sm mt-1">
+          <p className="k-muted text-sm mt-1 max-w-2xl">
             {t("agents.refresh", { running: working.length, waiting: needsYou.length })}
           </p>
         </div>

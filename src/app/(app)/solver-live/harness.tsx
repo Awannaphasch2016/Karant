@@ -24,7 +24,6 @@ for (const key of [
   "Event", "KeyboardEvent", "MouseEvent", "InputEvent", "DOMRect", "location", "history",
 ]) {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     Object.defineProperty(g, key, { value: (win as any)[key], configurable: true, writable: true });
   } catch {
     // node owns this global — leave it

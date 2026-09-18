@@ -209,6 +209,137 @@ export async function stopChain(ctx: Ctx, chainId: string): Promise<PlainResult>
   return { ok: true };
 }
 
+/**
+ * Run the same request again, from the top, as a NEW chain.
+ *
+ * =============================================================================
+ * WHY A NEW ROW AND NOT A RESET
+ * =============================================================================
+ *
+ * Asked for 2026-09-14 as "restart the whole pipeline". Resetting this chain in
+ * place — position back to 0, its runs abandoned — was the other reading, and
+ * it loses twice.
+ *
+ * It DESTROYS THE RECORD. A chain's runs carry their station notes, their
+ * artifacts and their per-station spend, and this product's whole claim is that
+ * an answer resolves to a real file. A restart that empties the evidence and
+ * keeps the address is the product deleting its own case.
+ *
+ * And it INHERITS ITS OWN SPEND. The budget fuse reads MAX(usage_ledger,
+ * SUM(runs.spend_usd)) — see `chains/spend.ts` for why that MAX and not the
+ * stored column — so a reset chain restarts already holding what it has spent
+ * and can refuse to move on the first press with `chain_budget_spent`. Zeroing
+ * the counter to fix that would put the chain and the append-only ledger in
+ * disagreement about what was spent, and the ledger is the one that is true.
+ *
+ * A new row has neither problem: no runs, so no spend, and the old chain is
+ * left whole and readable at its own address.
+ *
+ * =============================================================================
+ * WHAT IS COPIED, AND THE ONE THING THAT MIGHT SURPRISE
+ * =============================================================================
+ *
+ * The request, the validated plan, the budget and the output name — so the new
+ * chain is the same request under the same ceiling, not a re-plan.
+ *
+ * `obligations`, `questions` and `proposed_at` come too. Those are station 0's
+ * PAID reading of the prompt, and the prompt is byte-identical: re-running it
+ * would charge a second time for an answer that cannot differ. `proposed_at`
+ * keeps its ORIGINAL timestamp rather than being stamped now, because it is the
+ * fact "this request was read, then" — and `ClosingReport` reads it to tell an
+ * empty obligation list apart from one nobody ever filled.
+ *
+ * The source chain is abandoned only if it is LIVE. A finished chain stays
+ * `done`: it did finish, and restarting the request does not un-finish it.
+ */
+export async function restartChain(ctx: Ctx, chainId: string): Promise<ChainResult> {
+  const { t, supabase } = ctx;
+  try {
+    const { data: source, error: readError } = await supabase
+      .from("run_chains")
+      .select("id, org_id, client_id, project_id, prompt, plan, plan_lines, budget_usd, output_name, status, obligations, questions, proposed_at")
+      .eq("id", chainId)
+      .maybeSingle();
+    if (readError) return { ok: false, message: readError.message };
+    if (!source) return { ok: false, message: t("chainsNew.error.noChain") };
+
+    /* A chain still in `planning` has never run and has no validated plan.
+       "Restart" would mean "start", and there is already a control for that —
+       offering a second one that does the same thing under a different word is
+       how two screens end up disagreeing about what a chain is. */
+    if (source.status === "planning") {
+      return { ok: false, message: t("chains.restart.notStarted") };
+    }
+    const lines = (source.plan_lines ?? []) as string[];
+    if (lines.length === 0) return { ok: false, message: t("chains.restart.noPlan") };
+
+    /* `created_by = auth.uid()` is in 0065's INSERT policy, so this is the
+       caller's own id or the write is refused. */
+    const { data: whoami } = await supabase.rpc("karant_whoami");
+    const me = whoami?.[0];
+    if (!me) return { ok: false, message: t("chainsNew.error.noOrg") };
+
+    const { data: created, error } = await supabase
+      .from("run_chains")
+      .insert({
+        org_id: source.org_id as string,
+        client_id: source.client_id as string,
+        project_id: source.project_id as string,
+        prompt: source.prompt as string,
+        plan: source.plan,
+        plan_lines: lines,
+        budget_usd: source.budget_usd as number,
+        output_name: (source.output_name as string | null) ?? null,
+        obligations: source.obligations,
+        questions: source.questions,
+        proposed_at: (source.proposed_at as string | null) ?? null,
+        /* Straight to `running` at position 0. The plan was validated when the
+           source chain started and is copied byte for byte, so sending the
+           person back through planning would ask them to re-approve their own
+           approved plan. */
+        status: "running",
+        position: 0,
+        created_by: me.user_id as string,
+      })
+      .select("id")
+      .single();
+    if (error) return { ok: false, message: t("chains.restart.failed", { error: error.message }) };
+    if (!created) return { ok: false, message: t("chains.restart.failed", { error: "no row" }) };
+
+    /*
+      THE SOURCE IS STOOD DOWN, but only if it was live — two running chains for
+      one request would race each other into the same project folder.
+
+      Zero rows is NOT an error here: the chain may have finished between the
+      read above and this write, and a finished chain is exactly the one this
+      must not touch.
+    */
+    await supabase
+      .from("run_chains")
+      .update({ status: "abandoned", ended_at: new Date().toISOString() })
+      .eq("id", chainId)
+      .in("status", ["running", "blocked"]);
+    await supabase
+      .from("runs")
+      .update({ status: "abandoned", ended_at: new Date().toISOString() })
+      .eq("chain_id", chainId)
+      .in("status", ["queued", "running", "blocked_ask"]);
+
+    ctx.revalidate("/chains");
+
+    const { data: project } = await supabase
+      .from("projects").select("orgs(slug)").eq("id", source.project_id as string).maybeSingle();
+
+    return {
+      ok: true,
+      chainId: created.id as string,
+      orgSlug: (project?.orgs as { slug?: string } | null)?.slug ?? null,
+    };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 /** The org's rework-lap ceiling. The RPC raises with a message written for a
     person; it is carried through, not replaced — "you may not" and "that
     number is out of range" are different problems with different fixes. */

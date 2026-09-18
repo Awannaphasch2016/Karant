@@ -185,12 +185,12 @@ export default async function PanePage() {
   if (runners.ok) for (const r of runners.rows) runnerLabel.set(r.id, r.label);
 
   return (
-    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-5xl mx-auto w-full">
+    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">
       <AutoRefresh seconds={3} />
 
       <header className="mb-6">
         <h1 className="text-2xl font-bold">{t("pane.title")}</h1>
-        <p className="k-muted text-sm mt-1">{t("pane.lede")}</p>
+        <p className="k-muted text-sm mt-1 max-w-2xl">{t("pane.lede")}</p>
       </header>
 
       {/* -------------------------------------------------------------- */}

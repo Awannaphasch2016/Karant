@@ -54,12 +54,30 @@ type Perms = {
   /asks entry is replaced by /waiting, the one page that shows every kind of
   waiting (attention.ts), as the design specified.
 */
+/*
+  `/decisions` and `/pane` JOINED THIS LIST after the 2026-09-12 path audit.
+
+  Both shipped as full production pages — #97's decision inbox and #96's
+  coordination pane — and neither was linked from anywhere in the product. A
+  page that only opens if you already know its URL is not shipped, it is
+  installed; the redesign's argument for a small sidebar was about ENGINE ROOMS
+  (/agents, /factory-v2, /chains, /upload), which are entered through the work
+  they belong to. These two are not engine rooms: they are the "what is waiting
+  on me" surfaces, which is what this group is for.
+
+  Their labels are the pages' OWN titles rather than new `nav.*` keys. Both are
+  already translated in en.json and th.json, and a second string for the same
+  destination is a second thing to keep in step — the nav saying one word and
+  the page heading another is how a reader stops trusting either.
+*/
 const WORK_NAV: NavItem[] = [
   { href: "/projects", labelKey: "nav.projects", show: () => true, sprint: "S1" },
   /* Every kind of waiting, every project — RLS scopes the list, so the link
      shows for everyone; a junior's waiting is a junior's projects. */
   { href: "/waiting", labelKey: "nav.asks", show: () => true, sprint: "S5" },
+  { href: "/decisions", labelKey: "decisions.title", show: () => true, sprint: "S5" },
   { href: "/ask", labelKey: "nav.ask", show: () => true, sprint: "S5" },
+  { href: "/pane", labelKey: "pane.title", show: () => true, sprint: "S6" },
 ];
 const SETTINGS_NAV: NavItem[] = [
   // Admin and owner only — a manager never sees this link, and would be
@@ -123,13 +141,21 @@ const BUILT = new Set([
   "/asks",
   /* `/mcp` landed 2026-08-06 — self-service MCP credentials (0039). */
   "/mcp",
+  /* Both on disk since #97 and #96; listed here only on 2026-09-12, when the
+     audit found that nothing linked to either. */
+  "/decisions",
+  "/pane",
   /*
-    `/factory` landed 2026-08-06 — the floor, read-only. The gate pages that
-    make it pressable are not built, so a run shows where it is and offers no
-    way to advance it. That is the honest half to ship first: the alternative
-    was a Continue button that does nothing.
+    `/factory` IS NOT HERE, and the entry that used to be was wrong from
+    `2bfd2ac`. That commit cut Factory V1 and deleted `factory/page.tsx` with
+    it, so the floor this set claimed existed has not been on disk since. It
+    stayed listed because nothing in NAV points at `/factory` any more — the
+    dead claim could not light a dead link, which is exactly why it survived.
+
+    This set's contract is "routes that exist on disk today". An entry nobody
+    reads is still a false statement in the one place a future nav item would
+    consult before deciding whether its link is safe to render.
   */
-  "/factory",
 ]);
 
 /**
@@ -155,7 +181,12 @@ const CLAIMED: { href: string; test: RegExp }[] = [
     these routes under /projects/[id]; the 2026-08-23 lesson (a lit link must
     not lie) is preserved by lighting the truthful ancestor, not a sibling.
   */
-  { href: "/projects", test: /^\/(factory|factory-v2|chains|agents|upload|asks|pane)(\/|$)/ },
+  /* `pane` IS GONE FROM THIS LIST, and it had to go the moment /pane became a
+     nav item of its own. A claim beats a prefix in `activeHref`, so leaving it
+     here would light PROJECTS while the reader is standing on the coordination
+     pane — the exact failure the comment above this array records, in the same
+     component, for the same reason. */
+  { href: "/projects", test: /^\/(factory|factory-v2|chains|agents|upload|asks)(\/|$)/ },
 ];
 
 /**
@@ -218,7 +249,6 @@ export function SidebarNav({
      answers. */
   const active = activeHref(usePathname() ?? "", NAV.map((n) => n.href));
   const t = useT();
-  const pathname = usePathname();
   const router = useRouter();
 
   async function signOut() {

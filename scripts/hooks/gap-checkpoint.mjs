@@ -351,21 +351,9 @@ function message(event, input, entries, drift) {
   const out = [header(event, input, entries.length)];
 
   if (entries.length > 0) {
-    const SHOW = 5;
-    const shown = entries.slice(0, SHOW).map((e) => `  ${e.code.trim().padEnd(2)} ${e.path}`);
-    const rest = entries.length - shown.length;
-    out.push(shown.join("\n") + (rest > 0 ? `\n  … and ${rest} more file${rest === 1 ? "" : "s"}` : ""));
-    out.push("");
-    out.push(
-      "Is anything undecided being rounded off — a choice made because it had to",
-      "be made, a question closed without an answer, something that should exist",
-      "and does not? Capture it before it evaporates:",
-      "",
-      '  npm run gap -- judged "<what is missing>"',
-      '  npm run gap -- derived "<structural finding>" --source <file:line>',
-      "",
-      "Nothing to capture is a complete answer.",
-    );
+    // COMPRESSED 2026-09-15: this renders into the sponsor's phone stream at
+    // every stop. The agent knows the capture liturgy; one line carries it.
+    out.push(`${entries.length} changed file(s) — anything undecided rounded off? \`npm run gap\` or say none.`);
   }
 
   if (drift.fires) {

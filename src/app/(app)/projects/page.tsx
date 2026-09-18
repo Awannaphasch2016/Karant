@@ -157,7 +157,7 @@ export default async function ProjectsPage({
       <div className="flex items-start justify-between gap-4 flex-wrap mb-6">
         <div>
           <h1 className="text-2xl font-bold">{t("projects.title")}</h1>
-          <p className="k-muted text-sm mt-1">
+          <p className="k-muted text-sm mt-1 max-w-2xl">
             {t("projects.visible", {
               org: me.org_name,
               count: visible.length.toLocaleString("en-GB"),
@@ -178,14 +178,34 @@ export default async function ProjectsPage({
           <p className="font-medium text-sm mb-1">
             {query ? t("projects.noMatch", { query }) : t("projects.noneTitle")}
           </p>
+          {/*
+            A FILTER THAT MATCHED NOTHING IS NOT AN EMPTY ORGANISATION.
+
+            Both states shared one second line, so searching for a project that
+            exists under a different spelling answered "Create the first
+            project, then upload documents into it" — advice for somebody with
+            no projects, given to somebody looking at a filtered list of the
+            ones they have. The hint that belongs here is the one `ProjectSearch`
+            documents and the screen never said: the filter matches the SLUG
+            too, which is how a person who cannot type Thai finds `ทุ่นทะเล`.
+          */}
           <p className="k-muted text-sm">
-            {canCreate
-              ? t("projects.noneCanCreate")
-              : t("projects.noneCannotCreate")}
+            {query
+              ? t("projects.noMatchHint")
+              : canCreate
+                ? t("projects.noneCanCreate")
+                : t("projects.noneCannotCreate")}
           </p>
+          {/* An empty screen is an invitation to act, and clearing a filter you
+              cannot see the effect of is the act this one needs. */}
+          {query && (
+            <Link className="k-btn-ghost text-xs px-3 py-1.5 inline-block mt-3" href="/projects">
+              {t("projects.clearFilter")}
+            </Link>
+          )}
         </div>
       ) : (
-        <div className="k-card overflow-x-auto">
+        <div className="k-card k-scroll-x">
           <table className="w-full text-sm min-w-[44rem]">
             <thead>
               <tr className="k-muted text-[11px] uppercase tracking-wide">
@@ -292,5 +312,5 @@ function CoverageCell({ cov }: { cov: Coverage }) {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="p-4 sm:p-6 lg:p-10 max-w-6xl mx-auto w-full">{children}</div>;
+  return <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-8 w-full">{children}</div>;
 }

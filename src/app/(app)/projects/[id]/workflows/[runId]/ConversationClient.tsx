@@ -24,15 +24,28 @@
   name — FACTORY.md §12: the band must not lie about motion.
 
   -----------------------------------------------------------------------------
-  WHAT THE COMPOSER DOES, PRECISELY
+  WHAT TO DO NEXT COMES FIRST, AND THE REWRITE BOX IS NOT A CHAT BOX
   -----------------------------------------------------------------------------
 
-  It is `correctStation`: the text REPLACES the current station's note,
-  verbatim, and the run rewinds so later stations are rebuilt from it. That is
-  a stronger act than "add a message", and the hint under the box says so. It
-  is deliberately aimed at the CURRENT station only — correcting an earlier
-  one would leave downstream notes in storage that a resume would read as
-  done, and `FactoryV2` only gets away with that because it holds the
+  Reordered 2026-09-16, reported as "messed up ... make it make sense for a
+  normal user". Two things were wrong with the shape rather than the wording.
+
+  THE ONE THING TO DO SAT UNDER THE WHOLE TRANSCRIPT, which grows with every
+  step, so the further a run got the further a person scrolled to find the
+  button — on a page whose entire purpose is that nothing advances without a
+  press. It is now a panel above the history, with a sentence saying what
+  pressing does and that running a step spends money.
+
+  AND THE BOX AT THE FOOT LOOKED LIKE A MESSAGE BOX. It is `correctStation`:
+  the text REPLACES the current station's note, verbatim, and the run rewinds
+  so later stations are rebuilt from it. Drawn as a composer with an 11px hint,
+  it read as "send a message to Karant" — the one reading that is not true. It
+  now opens from a button ON the step it rewrites, and says in full what it
+  replaces and what re-runs.
+
+  It is still deliberately aimed at the CURRENT station only — correcting an
+  earlier one would leave downstream notes in storage that a resume would read
+  as done, and `FactoryV2` only gets away with that because it holds the
   invalidation in client state, which this page refuses to do.
 */
 
@@ -48,6 +61,7 @@ import {
   correctStation,
   finishRun,
   packageRun,
+  artifactUrl,
 } from "@/app/(app)/factory-v2/actions";
 import {
   WORKFLOW_TYPES,
@@ -83,9 +97,9 @@ type Props = {
   spend: number;
   modelId: string | null;
   turns: Turn[];
-  /** artifactId → signed GET. Resolved by the page; the pure builder knows no URLs. */
-  downloads: Record<string, string>;
   notes: Record<number, string>;
+  /* #170: Verify's verdict as persisted in run_events — the tab-survivable copy. */
+  persistedVerify: { blocking: number; checked: boolean | undefined; text: string } | null;
 };
 
 type Verify = { blocking: number; checked: boolean | undefined; text: string };
@@ -96,9 +110,13 @@ export function ConversationClient(p: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [lastVerify, setLastVerify] = useState<Verify | null>(null);
+  /* Seeded from the persisted event so a reload (or a colleague's first
+     open) shows the same evidence the tab that ran Verify saw. A live run
+     in THIS tab overwrites it with the fresher result. */
+  const [lastVerify, setLastVerify] = useState<Verify | null>(p.persistedVerify);
   const [incidentResolved, setIncidentResolved] = useState<string | undefined>(undefined);
   const [sendBackOpen, setSendBackOpen] = useState(false);
+  const [rewriteOpen, setRewriteOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [draft, setDraft] = useState("");
 
@@ -127,6 +145,17 @@ export function ConversationClient(p: Props) {
     if (!r.ok) setError(t("thread.tail.refused", { message: r.message ?? "" }));
     else { setError(null); if (ok) setNotice(ok); }
     router.refresh();
+  };
+
+  /*
+    A REJECTED ACTION MUST CLEAR `busy`. Every press ran as `void doX()`, so a
+    server action that threw — a dropped connection, a redeploy mid-press — left
+    `busy` set, and `canAct` disables every button while it is. The page then
+    had no enabled control at all and no sentence saying why: "the buttons are
+    broken". A rejection now ends the same way a refusal does, in the panel.
+  */
+  const safely = (fn: () => Promise<unknown>) => () => {
+    void fn().catch((e: unknown) => finish({ ok: false, message: e instanceof Error ? e.message : String(e) }));
   };
 
   const prior = () =>
@@ -161,10 +190,16 @@ export function ConversationClient(p: Props) {
   const doSendBack = async (text: string) => {
     if (current === null) return;
     setBusy(t("thread.sendBack.sending"));
+    /*
+       NO SECOND MOVE. `sendBack` picks the station to rewind to and writes
+       `current_function` itself, returning it as `rewoundTo` (v2-run.ts). This
+       used to follow it with `advance(runId, EXECUTE)`, which overrode that
+       choice — and on a line with no Execute station parked the run on a station
+       the line never walks.
+    */
     const r = await sendBack(p.runId, current, text);
-    if (!r.ok) { finish(r); return; }
-    /* The laps go back to Execute, as FactoryV2 does after a refusal. */
-    finish(await advance(p.runId, EXECUTE));
+    finish(r);
+    if (!r.ok) return;
     setSendBackOpen(false);
     setReason("");
   };
@@ -179,9 +214,9 @@ export function ConversationClient(p: Props) {
 
   const doCorrect = async () => {
     if (current === null || !draft.trim()) return;
-    setBusy(t("thread.composer.sending"));
+    setBusy(t("thread.rewrite.sending"));
     const r = await correctStation(p.runId, current, draft.trim());
-    if (r.ok) setDraft("");
+    if (r.ok) { setDraft(""); setRewriteOpen(false); }
     finish(r);
   };
 
@@ -241,19 +276,24 @@ export function ConversationClient(p: Props) {
             ],
           }}
           onResolve={(v) => {
-            if (v === "accept") void doRecord(p.pendingDecision!.id);
+            if (v === "accept") safely(() => doRecord(p.pendingDecision!.id))();
             else setSendBackOpen(true);
           }}
         />
       ) : (
         <div className="k-card p-3 space-y-2" style={{ borderColor: "var(--verify)" }}>
+          {/* The decision's own name, not its code. `feature_development.
+              requirements_scope` is what the database stores and what the
+              recorded-decision line below still shows; on the card a person is
+              being asked to act on, it was the first thing they read. */}
           <div className="flex items-center justify-between gap-2">
-            <span className="k-chip k-chip-quiet k-mono text-xs">{p.pendingDecision.decisionPoint}</span>
-            <span className="k-chip k-chip-stale text-xs">{t("thread.decide.waiting")}</span>
+            <p className="text-sm font-medium" title={p.pendingDecision.decisionPoint}>
+              {t("thread.decide.title", { what: t(decisionLabelKey(p.pendingDecision.id)) })}
+            </p>
+            <span className="k-chip k-chip-stale text-xs shrink-0">{t("thread.decide.waiting")}</span>
           </div>
-          <p className="text-sm font-medium">{t("thread.decide.title", { what: t(decisionLabelKey(p.pendingDecision.id)) })}</p>
           <p className="text-xs k-muted">{t("thread.decide.lede")}</p>
-          <button type="button" className="k-btn text-sm" disabled={!canAct} onClick={() => void doRecord(p.pendingDecision!.id)}>
+          <button type="button" className="k-btn text-sm" disabled={!canAct} onClick={safely(() => doRecord(p.pendingDecision!.id))}>
             {busy ?? t("thread.decide.record")}
           </button>
         </div>
@@ -265,13 +305,13 @@ export function ConversationClient(p: Props) {
       const label = isExecute && hasNote
         ? t("thread.tail.executeAgain", { n: p.openItems.length })
         : t("thread.tail.run", { station: stationName(current) });
-      primary = <button type="button" className="k-btn text-sm" disabled={!canAct} onClick={() => void doRunStation()}>{busy ?? label}</button>;
+      primary = <button type="button" className="k-btn text-sm" disabled={!canAct} onClick={safely(doRunStation)}>{busy ?? label}</button>;
     } else if (p.pendingDecision) {
       primary = <p className="text-xs k-muted">{t("thread.tail.waitingOnDecision")}</p>;
     } else if (next !== null) {
-      primary = <button type="button" className="k-btn text-sm" disabled={!canAct} onClick={() => void doAdvance(next)}>{busy ?? t("thread.tail.advance", { station: stationName(next) })}</button>;
+      primary = <button type="button" className="k-btn text-sm" disabled={!canAct} onClick={safely(() => doAdvance(next))}>{busy ?? t("thread.tail.advance", { station: stationName(next) })}</button>;
     } else {
-      primary = <button type="button" className="k-btn text-sm" disabled={!canAct} onClick={() => void doFinish()}>{busy ?? t("thread.tail.finish")}</button>;
+      primary = <button type="button" className="k-btn text-sm" disabled={!canAct} onClick={safely(doFinish)}>{busy ?? t("thread.tail.finish")}</button>;
     }
 
     tail = (
@@ -284,7 +324,11 @@ export function ConversationClient(p: Props) {
             busy={busy !== null}
             onResolve={(v) => {
               setIncidentResolved(v);
-              if (v === "apply" && lastVerify) void doSendBack(lastVerify.text.slice(0, 2000));
+              if (v === "apply" && lastVerify) safely(() => doSendBack(lastVerify.text.slice(0, 2000)))();
+              /* It said "Continue anyway" and did nothing but close itself.
+                 Continuing is moving to the next step, which is what the
+                 primary button would have done. */
+              if (v === "continue" && next !== null) safely(() => doAdvance(next))();
             }}
           />
         )}
@@ -300,10 +344,11 @@ export function ConversationClient(p: Props) {
         </div>
         {sendBackOpen && (
           <div className="k-card p-3 space-y-2" style={{ borderLeft: "3px solid var(--crit)" }}>
-            <label className="text-xs font-bold block" htmlFor="send-back-reason">{t("thread.sendBack.reason")}</label>
+            <label className="text-sm font-medium block" htmlFor="send-back-reason">{t("thread.sendBack.reason")}</label>
+            <p className="k-muted text-xs max-w-prose">{t("thread.sendBack.warning")}</p>
             <textarea
               id="send-back-reason"
-              className="k-card w-full px-2 py-1.5 text-sm"
+              className="k-input w-full text-sm"
               rows={3}
               value={reason}
               placeholder={t("thread.sendBack.placeholder")}
@@ -311,7 +356,7 @@ export function ConversationClient(p: Props) {
               disabled={busy !== null}
             />
             <div className="flex gap-2">
-              <button type="button" className="k-btn text-sm" disabled={!canAct || !reason.trim()} onClick={() => void doSendBack(reason.trim())}>
+              <button type="button" className="k-btn text-sm" disabled={!canAct || !reason.trim()} onClick={safely(() => doSendBack(reason.trim()))}>
                 {busy ?? t("thread.sendBack.confirm")}
               </button>
               <button type="button" className="k-btn-ghost text-sm" disabled={busy !== null} onClick={() => { setSendBackOpen(false); setReason(""); }}>
@@ -324,60 +369,202 @@ export function ConversationClient(p: Props) {
     );
   }
 
+  /*
+    THE SENTENCE ABOVE THE BUTTON. A button alone says what will happen to the
+    machine; this says what it means for the person, including that running a
+    step costs money. Null where the tail is itself a sentence (finished,
+    not running, an ask holds it).
+  */
+  let lede: string | null = null;
+  if (p.live && !p.terminal && !p.pendingAskOpen && current !== null) {
+    if (awaitingOutput) {
+      lede = isExecute && hasNote
+        ? t("thread.next.executeLede", { n: p.openItems.length })
+        : t("thread.next.runLede");
+    } else if (p.pendingDecision) {
+      lede = t("thread.next.decisionLede");
+    } else if (next !== null) {
+      lede = t("thread.next.advanceLede", { step: stationName(next) });
+    } else {
+      lede = t("thread.next.finishLede");
+    }
+  }
+
+  /*
+    REWRITING A STEP IS NOT A CHAT MESSAGE, so it is no longer a box that looks
+    like one at the foot of the page. It sits on the step it rewrites, behind a
+    button, and says in full what pressing it does: the text REPLACES that
+    step's note and the steps after it run again from it.
+  */
+  const rewritePanel = current === null ? null : (
+    <div className="k-card p-3 space-y-2 mt-2" style={{ borderLeft: "3px solid var(--stale)" }}>
+      <label className="text-sm font-medium block" htmlFor="rewrite-text">{t("thread.rewrite.title")}</label>
+      <p className="k-muted text-xs max-w-prose">
+        {t("thread.rewrite.warning", { n: current, step: stationName(current) })}
+      </p>
+      <textarea
+        id="rewrite-text"
+        className="k-input w-full text-sm"
+        rows={4}
+        value={draft}
+        placeholder={t("thread.rewrite.placeholder")}
+        onChange={(e) => setDraft(e.target.value)}
+        disabled={busy !== null || p.pendingAskOpen}
+      />
+      <div className="flex gap-2 flex-wrap">
+        <button type="button" className="k-btn text-sm px-3 py-1.5" disabled={!canAct || !draft.trim()} onClick={safely(doCorrect)}>
+          {busy ?? t("thread.rewrite.confirm")}
+        </button>
+        <button type="button" className="k-btn-ghost text-sm px-3 py-1.5" disabled={busy !== null} onClick={() => { setRewriteOpen(false); setDraft(""); }}>
+          {t("thread.rewrite.cancel")}
+        </button>
+      </div>
+    </div>
+  );
+
+  /* An open ask holds the run, so the panel this opens would be entirely
+     disabled. The button goes with it, and the panel above says why. */
+  const canRewrite = p.live && !p.pendingAskOpen && current !== null;
+  /* The step Karant is on has no turn of its own until it has produced one, and
+     it is the one a person is looking for. Drawn as the last row so the list
+     always ends where the run actually is. */
+  const currentHasTurn = p.turns.some((x) => x.kind === "station" && x.station === current);
+
   return (
-    <div className="max-w-3xl flex flex-col gap-3">
-      <ol className="space-y-2">
-        {p.turns.map((turn, i) => (
-          <li key={`${turn.kind}-${turn.at}-${i}`}>
-            <TurnRow turn={turn} downloads={p.downloads} stationName={stationName} />
-          </li>
-        ))}
-      </ol>
+    <div className="max-w-3xl flex flex-col gap-6 pb-10">
+      {/*
+        --- 1 · what to do next, before the history -------------------------
+        STICKY, because the history is what a person scrolls and the action is
+        what they came for. Above the fold on arrival, still reachable at the
+        bottom of a long run; the panel is opaque (`--card`) so the turns pass
+        under it rather than through it.
+      */}
+      <section
+        aria-labelledby="next-title"
+        className="k-card p-4 md:sticky md:top-0 md:max-h-[calc(100dvh-1rem)] md:overflow-y-auto z-10"
+        style={{ borderLeft: "3px solid var(--text)" }}
+      >
+        <h2 id="next-title" className="text-sm font-bold">{t("thread.next.title")}</h2>
+        {lede && <p className="k-muted text-sm mt-1 max-w-prose">{lede}</p>}
+        <div className="mt-3">{tail ?? <p className="k-muted text-sm">{t("thread.next.nothing")}</p>}</div>
+        {error && (
+          <p className="text-xs px-3 py-2 rounded mt-3" style={{ background: "var(--crit-bg)", color: "var(--crit)", borderLeft: "2px solid var(--crit)" }}>{error}</p>
+        )}
+        {notice && !error && <p className="text-xs k-muted mt-3">{notice}</p>}
+      </section>
 
-      {error && (
-        <p className="text-xs px-3 py-2 rounded" style={{ background: "var(--crit-bg)", color: "var(--crit)", borderLeft: "2px solid var(--crit)" }}>{error}</p>
-      )}
-      {notice && !error && <p className="text-xs k-muted">{notice}</p>}
+      {/* --- 2 · what happened so far --------------------------------------- */}
+      <section aria-labelledby="history-title">
+        <h2 id="history-title" className="text-base font-bold mb-2">{t("thread.history")}</h2>
+        <ol className="space-y-2">
+          {p.turns.map((turn, i) => {
+            const onThisStep = turn.kind === "station" && turn.station === current;
+            return (
+              <li key={`${turn.kind}-${turn.at}-${i}`}>
+                <TurnRow
+                  turn={turn}
+                  runId={p.runId}
+                  stationName={stationName}
+                  current={onThisStep}
+                  onRewrite={onThisStep && canRewrite && !rewriteOpen ? () => setRewriteOpen(true) : undefined}
+                />
+                {onThisStep && rewriteOpen && rewritePanel}
+              </li>
+            );
+          })}
 
-      {tail}
-
-      {p.live && current !== null && (
-        <form
-          className="k-card p-2 mt-2"
-          onSubmit={(ev) => { ev.preventDefault(); void doCorrect(); }}
-        >
-          <div className="flex gap-2 items-start">
-            <textarea
-              className="flex-1 px-2 py-1.5 text-sm bg-transparent outline-none"
-              rows={2}
-              value={draft}
-              placeholder={t("thread.composer.placeholder")}
-              onChange={(e) => setDraft(e.target.value)}
-              disabled={busy !== null || p.pendingAskOpen}
-            />
-            <button type="submit" className="k-btn text-sm" disabled={!canAct || !draft.trim()}>
-              {busy === t("thread.composer.sending") ? busy : t("thread.composer.send")}
-            </button>
-          </div>
-          <p className="text-[11px] k-muted px-2 pb-1">
-            {t("thread.composer.hint", { n: current, station: stationName(current) })}
-          </p>
-        </form>
-      )}
+          {current !== null && !currentHasTurn && (
+            <li>
+              <div className="pl-2" style={{ borderLeft: "2px solid var(--verify)" }}>
+                <p className="text-xs">
+                  <span className="k-mono k-muted">{current}</span>{" "}
+                  <span className="font-bold">{stationName(current)}</span>
+                  <span className="k-chip k-chip-verify ml-2">{t("thread.step.now")}</span>
+                </p>
+                <p className="k-muted text-xs mt-1">{t("thread.step.current")}</p>
+                {canRewrite && !rewriteOpen && (
+                  <button type="button" className="k-btn-ghost text-xs px-2 py-1 mt-1.5" onClick={() => setRewriteOpen(true)}>
+                    {t("thread.step.rewrite")}
+                  </button>
+                )}
+              </div>
+              {rewriteOpen && rewritePanel}
+            </li>
+          )}
+        </ol>
+      </section>
     </div>
   );
 }
 
 // ------------------------------------------------------------------- turns
 
+/**
+ * One file the run produced, with a link minted WHEN PRESSED.
+ *
+ * The page used to sign every artifact while it rendered and put the URLs in
+ * the markup. A presigned URL lives fifteen minutes and a finished run never
+ * re-renders, so Download quietly stopped working on any page left open —
+ * exactly the defect `stationNoteUrl` was written for, in the one place that
+ * had not moved to click time.
+ */
+function ResultRow({ turn, runId }: { turn: Extract<Turn, { kind: "result" }>; runId: string }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const open = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await artifactUrl(runId, turn.artifactId);
+      if (!r.ok) { setError(r.message); return; }
+      window.location.href = r.url;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="k-card p-3" style={turn.archive ? { borderLeft: "3px solid var(--verify)" } : undefined}>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <span className="min-w-0">
+          <span className="k-muted text-xs block">
+            {t(turn.archive ? "thread.result.archive" : "thread.result.file")}
+          </span>
+          <span className="k-mono text-xs break-all">{turn.filename}</span>{" "}
+          <span className="k-muted text-[11px] k-tabular">{t("thread.result.kb", { kb: (turn.bytes / 1024).toFixed(1) })}</span>
+        </span>
+        <button
+          type="button"
+          className={`${turn.archive ? "k-btn" : "k-btn-ghost"} text-xs px-2.5 py-1.5 shrink-0`}
+          disabled={busy}
+          onClick={() => void open()}
+        >
+          {busy ? t("thread.result.preparing") : t("thread.result.download")}
+        </button>
+      </div>
+      {error && <p className="text-xs mt-2" style={{ color: "var(--crit)" }}>{error}</p>}
+    </div>
+  );
+}
+
 function TurnRow({
   turn,
-  downloads,
+  runId,
   stationName,
+  current = false,
+  onRewrite,
 }: {
   turn: Turn;
-  downloads: Record<string, string>;
+  runId: string;
   stationName: (n: number) => string;
+  /** This turn is the step the run is on now. */
+  current?: boolean;
+  /** Present only on that step, and only while the run can still be changed. */
+  onRewrite?: () => void;
 }) {
   const t = useT();
   /* A data value's label, or the value itself when this build has no word for
@@ -412,21 +599,42 @@ function TurnRow({
       <span className="text-xs">
         <span className="k-mono" style={{ color: "var(--muted)" }}>{turn.station}</span>{" "}
         <span className="font-bold">{stationName(turn.station)}</span>
+        {current
+          ? <span className="k-chip k-chip-verify ml-2">{t("thread.step.now")}</span>
+          : <span className="k-muted ml-2">{t("thread.step.done")}</span>}
         {turn.passes > 1 && <span className="k-chip k-chip-quiet ml-2">{t("thread.station.passes", { n: turn.passes })}</span>}
         {turn.corrected && <span className="k-chip k-chip-verify ml-2">{t("thread.station.corrected")}</span>}
         {" · "}
         <span className="k-muted">{turn.summary ?? t("thread.station.none")}</span>
       </span>
     );
-    if (turn.text === null) return <p className="pl-1" style={{ borderLeft: "2px solid var(--line)" }}>{head}</p>;
+    /* The rewrite control sits on the step it rewrites — never at the foot of
+       the page, where it read as "send a message to Karant". */
+    const rewrite = onRewrite ? (
+      <button type="button" className="k-btn-ghost text-xs px-2 py-1 mt-1.5" onClick={onRewrite}>
+        {t("thread.step.rewrite")}
+      </button>
+    ) : null;
+    const edge = current ? "verify" : turn.corrected ? "verify" : "line";
+    if (turn.text === null) {
+      return (
+        <div className="pl-2" style={{ borderLeft: `2px solid var(--${edge})` }}>
+          <p>{head}</p>
+          {rewrite}
+        </div>
+      );
+    }
     return (
-      <details className="pl-1" style={{ borderLeft: `2px solid var(--${turn.corrected ? "verify" : "line"})` }}>
-        <summary className="cursor-pointer">{head}</summary>
-        <pre
-          className="text-[12.5px] leading-relaxed whitespace-pre-wrap p-3 rounded overflow-x-auto mt-2"
-          style={{ background: "var(--paper)", border: "1px solid var(--line)", maxHeight: "26rem" }}
-        >{turn.text}</pre>
-      </details>
+      <div className="pl-2" style={{ borderLeft: `2px solid var(--${edge})` }}>
+        <details>
+          <summary className="cursor-pointer">{head}</summary>
+          <pre
+            className="text-[12.5px] leading-relaxed whitespace-pre-wrap p-3 rounded overflow-x-auto mt-2"
+            style={{ background: "var(--paper)", border: "1px solid var(--line)", maxHeight: "26rem" }}
+          >{turn.text}</pre>
+        </details>
+        {rewrite}
+      </div>
     );
   }
 
@@ -474,19 +682,7 @@ function TurnRow({
   }
 
   if (turn.kind === "result") {
-    const url = downloads[turn.artifactId];
-    return (
-      <div className="k-card p-3 flex items-center justify-between gap-3 flex-wrap" style={turn.archive ? { borderLeft: "3px solid var(--verify)" } : undefined}>
-        <span>
-          <span className="k-mono text-[10px] tracking-wider uppercase k-muted block">
-            {t(turn.archive ? "thread.result.archive" : "thread.result.file")}
-          </span>
-          <span className="k-mono text-xs break-all">{turn.filename}</span>{" "}
-          <span className="k-muted text-[11px] k-tabular">{t("thread.result.kb", { kb: (turn.bytes / 1024).toFixed(1) })}</span>
-        </span>
-        {url && <a href={url} className={`${turn.archive ? "k-btn" : "k-btn-ghost"} text-xs px-2.5 py-1`}>{t("thread.result.download")}</a>}
-      </div>
-    );
+    return <ResultRow turn={turn} runId={runId} />;
   }
 
   // status

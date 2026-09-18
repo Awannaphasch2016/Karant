@@ -33,4 +33,24 @@ export const paths = {
       },
     },
   },
+  "/api/v1/runs/{runId}/artifact/{artifactId}": {
+    parameters: [
+      { name: "runId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+      { name: "artifactId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+    ],
+    get: {
+      summary: "A freshly signed link to one file the run produced",
+      description:
+        "The same fifteen-minute problem as the note above, for the files a run hands over: the conversation page signed " +
+        "them while it rendered, and a finished run never re-renders, so every Download on a page left open failed. The " +
+        "caller names an artifact ID, never an object key — signing uses Karant's credentials rather than the reader's, so " +
+        "a caller-supplied key would be an oracle over the bucket. The row is read through the caller's own client and must " +
+        "belong to the run named, so a row the reader cannot see is simply not there.",
+      responses: {
+        "200": { description: "ok — `url` is valid for fifteen minutes", content: { "application/json": { schema: { $ref: "#/components/schemas/Result" } } } },
+        "400": { description: "No such file on that run, or it is not visible", content: { "application/json": { schema: { $ref: "#/components/schemas/Result" } } } },
+        "401": { description: "No or invalid bearer token" },
+      },
+    },
+  },
 };

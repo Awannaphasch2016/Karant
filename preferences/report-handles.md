@@ -80,3 +80,7 @@ was which. The handle removes the ambiguity at the cost of two letters.
 - **Sub-items get a letter**: `FT-1a`, `FT-1b`. Choices inside an item keep
   their names and take no handle — a reply is "FT-1, delete them", which is an
   address plus a name, and needs nothing else.
+
+- **CS** — "Group C Under Load" (2026-09-08): scenario stress-test of the
+  deferred semantic-space candidates; findings CS-1…CS-10 feed the next
+  station-8 sitting.

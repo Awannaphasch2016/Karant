@@ -24,7 +24,8 @@
   Measured 2026-08-16 across the ten real lines, only two structural
   invariants hold — stations strictly ascending, and every decision on a
   station its line walks. Everything else a designer would reach for is
-  falsified by a real line (code_review has verify with no execute;
+  falsified by a real line (project_coordination has verify with no execute —
+                  code_review did too until 2026-09-13, when it gained Execute;
   documentation never triggers; requirement_discovery has TWO decisions at
   one station).
 */

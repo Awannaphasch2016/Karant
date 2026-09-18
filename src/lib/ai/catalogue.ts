@@ -330,6 +330,41 @@ export const MODELS: readonly Model[] = [
     readiness: "ready",
   },
   {
+    /*
+      A FREE MODEL, ADDED SO THE LINE CAN BE WALKED AT ZERO SPEND.
+
+      Added 2026-09-17: the paid routes were exhausted (OpenRouter credits
+      depleted mid-run during EXP-001, weekly premium quota spent), which
+      stopped the product owner walking a REAL run to finish the factory UI.
+      The virtual provider gives recorded content; this gives real generation
+      at $0 — a different thing, and the one the UI work needs.
+
+      PROBED, NOT ASSUMED, through https://openrouter.ai/api/v1/messages —
+      the Anthropic-shaped endpoint this client actually posts to — on
+      2026-09-17: returned clean text in 2.5s. Three sibling free models were
+      probed in the same pass and are NOT listed: two answered 200 with NO
+      TEXT AT ALL (the silent failure this file has caught before), and
+      nemotron-3.5-lightning leaked its reasoning preamble ("Here's a thinking
+      process:") into the body, which would land verbatim in a station note.
+      A fourth, nemotron-3-ultra-550b, answered cleanly but took 33s — eleven
+      stations of that is six minutes of waiting, so it is omitted for the
+      UI-iteration purpose this row exists to serve rather than for quality.
+
+      WHAT IT IS NOT: a quality certificate. Nothing here says this model
+      drafts as well as Sonnet, and EXP-004 is the standing reminder that a
+      cheap substitution must earn its invariant rather than inherit it. It is
+      listed so the LINE can be exercised for free; the default stays Sonnet.
+    */
+    id: "openrouter-nex-n2-5-pro-free",
+    provider: "openrouter",
+    pricing: { inPerMTok: 0, outPerMTok: 0 },
+    label: "Nex N2.5 Pro (free) · via OpenRouter",
+    apiName: "nex-agi/nex-n2.5-pro:free",
+    capabilities: ["text"],
+    note: "FREE tier. Probed 2026-09-17 through the Anthropic-shaped endpoint: clean text, 2.5s. For walking the line at zero spend — draft quality is UNMEASURED against Sonnet, and free-tier traffic is commonly licensed for training, so never point client or corpus work at it.",
+    readiness: "ready",
+  },
+  {
     id: "openrouter-gemini-2-5-flash-lite",
     provider: "openrouter",
     label: "Gemini 2.5 Flash Lite · via OpenRouter",

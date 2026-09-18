@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useT } from "@/lib/i18n/provider";
 import { createConnection, revokeConnection, sweepExpiredConnections } from "./actions";
 import { TTL_DAYS, DEFAULT_TTL_DAYS, type TtlDays } from "@/lib/mcp/ttl";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 export type ConnectionRow = {
   id: string;
@@ -165,6 +166,10 @@ export function McpPanel({
   const [issued, setIssued] = useState<{ label: string; token: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  /* WHICH connection is being revoked — the label rides along so the dialog can
+     name it. `null` is the closed state; there is no separate boolean to fall
+     out of step with it. */
+  const [revoking, setRevoking] = useState<{ id: string; label: string } | null>(null);
   const [pending, start] = useTransition();
 
   /*
@@ -321,7 +326,7 @@ export function McpPanel({
       {/* --- the tools ------------------------------------------------------ */}
       <section>
         <h2 className="text-sm font-bold mb-2">{t("mcp.tools.heading")}</h2>
-        <div className="k-card overflow-x-auto">
+        <div className="k-card k-scroll-x">
           <table className="w-full text-sm min-w-[34rem]">
             <tbody>
               {TOOLS.map((tool) => (
@@ -342,7 +347,7 @@ export function McpPanel({
       <section>
         <h2 className="text-sm font-bold mb-1">{t("mcp.prompts.heading")}</h2>
         <p className="k-muted text-sm max-w-2xl mb-3 leading-relaxed">{t("mcp.prompts.lede")}</p>
-        <div className="k-card overflow-x-auto">
+        <div className="k-card k-scroll-x">
           <table className="w-full text-sm min-w-[34rem]">
             <tbody>
               {PROMPTS.map((p) => (
@@ -369,7 +374,7 @@ export function McpPanel({
         <p className="k-muted text-sm max-w-2xl mb-3 leading-relaxed">{t("mcp.create.lede")}</p>
 
         {!hasOrg ? (
-          <p className="k-card p-4 text-sm k-muted">{t("mcp.error.noOrg")}</p>
+          <p className="k-card p-4 text-sm k-muted max-w-2xl">{t("mcp.error.noOrg")}</p>
         ) : (
           <div className="k-card p-4 space-y-3 max-w-lg">
             <label className="flex flex-col gap-1">
@@ -555,7 +560,7 @@ export function McpPanel({
       {/* --- expiry --------------------------------------------------------- */}
       <section className="k-card p-4">
         <h2 className="text-sm font-bold mb-1">{t("mcp.expiry.heading")}</h2>
-        <p className="k-muted text-sm leading-relaxed">{t("mcp.expiry.body")}</p>
+        <p className="k-muted text-sm leading-relaxed max-w-2xl">{t("mcp.expiry.body")}</p>
         {/*
           THE LIMIT IS PRINTED, NOT IMPLIED.
 
@@ -620,14 +625,7 @@ export function McpPanel({
                       className="k-btn-ghost text-xs px-3 py-1.5 shrink-0"
                       style={{ color: "var(--crit)" }}
                       disabled={pending}
-                      onClick={() =>
-                        start(async () => {
-                          setError(null);
-                          if (!window.confirm(t("mcp.list.revokeConfirm"))) return;
-                          const r = await revokeConnection(c.id);
-                          if (!r.ok) setError(r.message);
-                        })
-                      }
+                      onClick={() => setRevoking({ id: c.id, label: c.label })}
                     >
                       {pending ? t("mcp.list.revoking") : t("mcp.list.revoke")}
                     </button>
@@ -637,6 +635,45 @@ export function McpPanel({
             })}
           </ul>
         )}
+
+        {/*
+          ONE DIALOG FOR THE WHOLE LIST, not one per row.
+
+          A dialog rendered inside the `map` would mount a `<dialog>` per
+          connection, and a page with eleven of them would carry eleven modal
+          elements waiting to be told which of them the person meant. The id
+          being asked about IS the state, so it lives beside the list.
+
+          It names the connection. "Revoke this connection?" over a list of
+          eleven identically-shaped rows is the question a person cannot answer
+          — which is precisely what `confirm()` could not do.
+        */}
+        <ConfirmDialog
+          open={revoking !== null}
+          tone="destructive"
+          title={t("mcp.list.revokeTitle")}
+          /* The label, then a blank line, then the consequence — which
+             `ConfirmDialog` splits into a lead and a quieter note. An
+             ESCAPE rather than two real newlines inside the template: a
+             formatter re-indenting that literal would prepend the
+             indentation to the second paragraph, silently. */
+          body={revoking
+            ? `${revoking.label}\n\n${t("mcp.list.revokeConfirm")}`
+            : t("mcp.list.revokeConfirm")}
+          confirmLabel={t("mcp.list.revoke")}
+          busy={pending}
+          onCancel={() => setRevoking(null)}
+          onConfirm={() => {
+            const target = revoking;
+            setRevoking(null);
+            if (!target) return;
+            start(async () => {
+              setError(null);
+              const r = await revokeConnection(target.id);
+              if (!r.ok) setError(r.message);
+            });
+          }}
+        />
       </section>
     </div>
   );
