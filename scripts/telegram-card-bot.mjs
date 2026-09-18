@@ -560,7 +560,7 @@ while (true) {
       const g = u.message.chat;
       if (!g.is_forum) { await tg("sendMessage", { chat_id: g.id, text: "This group needs Topics enabled (group settings → Topics), then /ops-setup again." }); continue; }
       const topics = {};
-      for (const [key, name, emoji] of [["fleet","🏁 fleet",""],["receipts","🧾 receipts",""],["opslog","📜 ops log",""]]) {
+      for (const [key, name] of [["fleet","🏁 fleet"],["receipts","🧾 receipts"],["opslog","📜 ops log"]]) {
         const t = await tg("createForumTopic", { chat_id: g.id, name });
         if (t?.message_thread_id) topics[key] = t.message_thread_id;
       }

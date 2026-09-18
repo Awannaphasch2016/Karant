@@ -635,6 +635,16 @@ npm run notify-checks  # the Slack notify projection (#46/#54), PURE + STUBBED: 
                        #   a Slack reply maps to an asks UPDATE through the one door
                        #   (stubbed ctx). No live Slack — the bot token is Anak-only.
                        #   CANARIED: a still-waiting run produces no ping
+npm run member-roles-checks # 0082, #169 — ONE PERSON, SEVERAL ROLES. BEHAVIOURAL and
+                       #   rolled back: it arranges the scenario in a transaction against the
+                       #   LIVE schema, asks the database the same questions the app asks, and
+                       #   rolls back. What must be true is a property of karant_clearance,
+                       #   karant_can and four policies, so a pure test would only prove the
+                       #   shape of some TypeScript. Sets the role AND the claims — on
+                       #   DIRECT_URL a test connects as `postgres`, which carries BYPASSRLS,
+                       #   and a policy check that forgets passes for the wrong reason. The
+                       #   last section is CANARIES: each arranges the mistake the design
+                       #   exists to prevent and asserts the database refuses it
 npm run permission-checks # 21 — 0076-0080 BEHAVIOURAL: the role ladder DERIVED from a
                        #   table, grants enumerated, acknowledgement follows the
                        #   provider. Nordize's suite, merged up 2026-09-15
