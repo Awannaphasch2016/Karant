@@ -1798,6 +1798,11 @@ away from it on purpose. Internalized thought would be cheaper and unauditable
 _Realization_: the visible tool stream; the mid-turn catches of 2026-09-15
 (the sponsor steering from inside a turn); the record rows that carry what was
 considered, not only what was concluded.
+_Amended 2026-09-19_ (Anak): visible reasoning whose WARRANTS are unstated is
+auditable in appearance only — the steps show and the licenses do not, which is
+the station-that-verifies-nothing failure wearing this agent's own thinking. So
+the practice owes more than visibility: the [[Warrant]] belongs IN the private
+speech, or there is nothing later to refine and [[The ratchet]] does not grip.
 _Avoid_: chain-of-thought (a vendor mechanism, not the practice); logging
 (instrumentation of a system, not speech of a thinker)
 
@@ -2058,6 +2063,66 @@ the law's recovery half; re-projection of already-sent surfaces
 _Avoid_: sync (the hand-maintained anti-pattern this law deletes); cache
 invalidation (mechanism, not obligation); refresh (the user doing the
 law's job)
+
+**Warrant**:
+The inferential license carrying GROUNDS to a CLAIM — nearly always unstated,
+which is where an argument fails rather than where it is examined. Its companion
+is the **qualifier**, the scope the claim actually holds over. The obligation
+here: when a claim's span exceeds the evidence's span, the warrant is WRITTEN,
+and an unwritten one is the defect itself.
+_Provenance_: borrowed (Toulmin, *The Uses of Argument*, 1958 — claim · grounds ·
+warrant · backing · qualifier · rebuttal). Named 2026-09-19 from the Bedrock
+overclaim, which maps exactly: grounds = a 947ms probe, real; claim = "proven";
+warrant = "module success transfers to the route", never written; qualifier =
+"for the module path only", absent.
+_Where we depart_: Toulmin is a CRITIC'S scheme, applied to arguments after the
+fact. We require the warrant at the MOMENT of claiming, because the reader of a
+claim here usually acts on it before anyone audits it — Anak forwarded the
+Bedrock claim to a third party the same hour.
+_Realization_: the kinds of thing that sit in the slot are a REGISTER, not
+vocabulary — `docs/agents/assumption-types.md`, eleven types, seeded from
+mechanical draws over `gaps.jsonl` and grown from incidents.
+_Note_: only the explicit ratchets ([[The ratchet]]). An assumption never
+written cannot be corrected, inherited or refined, so implicit reasoning
+produces gains that die with the session. Making warrants explicit is not
+hygiene; it is the precondition for the ratchet gripping at all.
+_Avoid_: assumption (the genus, and unactionable alone); reasoning
+
+**Level transfer**:
+Concluding about a MEMBER from evidence about its CLASS. Not weak evidence for
+the individual claim — evidence about a different question, and aggregation can
+INVERT a relation rather than merely dilute it.
+_Provenance_: borrowed (the ecological fallacy — Robinson 1950, where illiteracy
+and foreign birth correlated POSITIVELY across US states and NEGATIVELY across
+individuals; Simpson's paradox is the formal shape, the atomistic fallacy the
+converse, the fallacy of division the classical form). Named 2026-09-19 at
+Anak's framing: reasoning about a person from their group's classification is
+flawed at the altitude, not merely imprecise.
+_Where we depart_: informal logic treats it as an inference error to be
+avoided; we treat it as a SCOPING RULE with an existing instance — the
+[[Resource algebra]]'s certificates are already scoped `(candidate × rubric ×
+date)`, and EXP-006 says outright "never System One models as a class". That
+sentence IS this law, written at one site and never generalised — which makes
+it the founding case of [[Read-across]] as well.
+_Avoid_: generalization (the useful act); stereotype (the social sense only)
+
+**Forcing function**:
+A constraint that will not let the next step happen until something is done —
+as against a habit, which decays. What makes a declaration reliable is that its
+slot cannot be left blank unnoticed.
+_Provenance_: borrowed (Norman, *The Design of Everyday Things*; kin to [[The
+Norman triad]] already here).
+_Where we depart_: Norman's are physical interlocks — the key will not leave the
+ignition until the car is in park, so the error is IMPOSSIBLE. Ours act on
+generated text, where an empty slot is merely VISIBLE. That is a weaker
+instrument and the entry says so, because over-trusting it is the way this term
+would do harm.
+_Realization_: the EXP declaration is the proven instance — Objective,
+Invariants, Determinism statement, Oracle, Controls N/C/M, refused by
+`exp-check` when incomplete. It binds EXPERIMENTS only; claims in conversation
+are orders of magnitude more frequent and carry no form at all. That gap is the
+open work.
+_Avoid_: checklist (a list, with no interlock); guard (ours, and structural)
 
 **Projection is not a witness**:
 A projection may be RENDERED from a fact; a fact may never be CONCLUDED from a
@@ -3622,6 +3687,45 @@ address) · ORC-1, the first blocker written this way — and the run of "blocke
 on OPS_LOG_DB_URL" lines before it, which are what the rule is against.
 _Avoid_: status update (reports state and asks nothing), escalation (names a
 direction, not a standard), "FYI", "just flagging"
+
+**Read-across**:
+Applying an established finding to every structurally similar site, rather than
+to the site you happened to be standing on. The obligation is a SEARCH with a
+stated reach; a reach that could not be taken is reported UNKNOWN, never clean.
+_Provenance_: borrowed (regulatory science and safety engineering — read-across
+between structurally similar substances; in aviation and nuclear, the mandatory
+fleet-wide applicability review after an incident). Named 2026-09-19 at Anak's
+question: how does a proven experimental finding get adopted back into what was
+already built, instead of being fixed just-in-time wherever someone trips on it.
+_Where we depart_: a fleet is ENUMERABLE and our sites are not, so read-across
+here cannot be a checklist over a known population — it is a search obligation
+whose reach is declared, which makes [[Assumption type 5 · Reach]] its standing
+failure mode.
+_Realization_: HALF-BUILT and it says so. `npm run facts dirty` already flags
+every belief citing a superseded fact — the invalidation half, working, 13 found
+on first run. But `scripts/facts.mjs` contains ZERO references to experiments,
+so EXP verdicts — the most rigorously established facts we produce — never enter
+the graph, cannot be cited, and cannot supersede anything. Two wires missing
+from a mechanism that runs.
+_Avoid_: rollout (one-directional and scheduled); refactor (code shape)
+
+**Correction · corrective · preventive**:
+The three depths of response to a finding, so that "we fixed it" stops being
+ambiguous about which happened. **Correction** repairs this instance;
+**corrective action** removes the cause so it cannot recur here; **preventive
+action** acts where it has not happened yet.
+_Provenance_: borrowed (ISO 9001 / the quality-system CAPA vocabulary — which is
+also the corpus this product serves, so the words arrive already meaning this to
+a Thai government reader).
+_Realization_: measured 2026-09-19 — nearly every incident this epoch was a
+CORRECTION. The dev-supervisor fix (`c17894b`) was the first corrective action:
+it removed the cause rather than restarting the server again. Nothing yet has
+been preventive, and naming that is the point of holding three words instead of
+one.
+_Note_: [[Read-across]] is how a corrective action becomes preventive — the
+finding travels to sites that have not failed yet.
+_Avoid_: fix (collapses all three); mitigation (a fourth thing — reducing impact
+without addressing cause)
 
 **Continuous documentation**:
 Deliverable documents derived from an append-only record at read time, rather
