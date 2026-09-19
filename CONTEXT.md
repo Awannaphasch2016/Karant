@@ -2326,6 +2326,49 @@ ritual is its pawl-click; CLAUDE.md's session-load is the engagement.
 _Avoid_: learning (one mind, no pawl); knowledge base (a pile, not a
 climbing mechanism); progress (the effect, not the mechanism)
 
+**Sourcing posture**:
+Whether a capability is **sole-sourced** (only one provider exists — a single
+point of failure nobody chose), **single-sourced** (one chosen while
+alternatives exist — a decision, therefore revisitable and owing a reason), or
+**multi-sourced** (alternatives QUALIFIED in advance, so switching is a routing
+change rather than a project). The distinction the word earns: with no overlap
+there is no decision; with overlap there is always one, and leaving it implicit
+does not make it absent.
+_Provenance_: borrowed (supply-chain sourcing, where sole/single/dual-source and
+supplier QUALIFICATION are the standing vocabulary). Named 2026-09-19 from
+Anak's framing: "if it's non-overlapping then you always use that … but if it's
+overlapping, then there have to be a thing you should try for first."
+_Where we depart_: manufacturing qualifies a supplier once and holds the
+qualification; ours is a [[Resource algebra]] CERTIFICATE, scoped `(candidate ×
+rubric × date)` — so a posture DECAYS and must be re-earned. A multi-sourced
+capability whose alternatives were qualified a quarter ago is single-sourced
+again and does not know it.
+_Realization_: the video-in adapter is the founding instance — Supadata
+single-sourced until 2026-09-19, multi-sourced the moment TranscriptAPI was
+qualified behind the same seam (#153). [[Execution-spec]] names the CHAMPION;
+this names the bench.
+_Avoid_: vendor lock-in (the failure, not the posture); redundancy (availability
+only — this is also about cost and quota)
+
+**Failover order**:
+The declared sequence of qualified providers behind ONE door, together with the
+condition that advances it. Declared, because an undeclared order is exactly the
+path-picking `docs/agents/routes.md` exists to forbid — the door stays singular
+for the caller, and the switching happens BELOW the line where judgment
+operates.
+_Provenance_: borrowed (failover chains; the circuit breaker — Nygard, *Release
+It!* — for the advance-and-stop-calling mechanism), 2026-09-19.
+_Where we depart_: ordinary failover advances on HEALTH — the provider is down.
+Ours advances on **budget exhaustion** as readily as on failure, so the trigger
+is economic and a perfectly healthy provider is skipped for being spent. That
+also means the breaker must open per-BUDGET-WINDOW, not per-error: a
+`limit-exceeded` is not retryable this month and is fully retryable next.
+_Realization_: `scripts/experiments/fetch-transcripts.mjs`. Before 2026-09-19 it
+held one provider, no quota handling, and no fallback — so a single
+`limit-exceeded` failed an entire batch, which is how a 15-video queue stalled.
+_Avoid_: retry (the same door again); load balancing (spreads across peers —
+this is an ordered preference with a stop)
+
 **Resource algebra**:
 The laws of well-spent resources (tokens, compute, money, model access),
 stated as composable rules with residuals — not tips. Four law-types:
