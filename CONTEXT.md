@@ -1326,6 +1326,45 @@ the tripwires is the point, not a side effect (ADR-0003's phase boundary runs
 on it).
 _Avoid_: testing, trialing
 
+**Coupling taxonomy**:
+The dimensions along which two parts can depend on each other, so that
+"decoupled" names something checkable instead of a mood. Four: **space** (the
+parties know each other's identity or address), **time** (both must be
+participating at the same moment), **synchronization** (one blocks the other's
+main flow), and **format** (they must agree on message shape). A broker removes
+the first three and narrows the fourth. It removes none of the fifth thing,
+which is not on the list and cannot be: **semantic** dependence — the consumer
+still has to understand what the producer MEANT.
+_Provenance_: borrowed (Eugster, Felber, Guerraoui & Kermarrec, "The Many Faces
+of Publish/Subscribe", ACM Computing Surveys 2003 — space, time and
+synchronization decoupling), at Anak's 2026-09-18 observation that coupling has
+TYPES and naming them would strengthen the space. Format is the fourth
+dimension the integration literature treats separately.
+_Where we depart_: we add [[Phase coupling]], which sits ASKEW of the three —
+it is about what WAKES a consumer, and a pull-based subscriber is time-decoupled
+and phase-uncoupled at once. And we name the semantic residue explicitly,
+because "put a broker in" reads as solving routing when it only solves
+delivery.
+_Collision_: the 1974 Stevens/Myers/Constantine ladder (content · common ·
+external · control · stamp · data) is MODULE coupling inside one program —
+same word, wrong altitude. Borrowing it here would import the wrong structure.
+_Avoid_: decoupled (a claim with no dimension named); loose coupling
+
+**Integration event**:
+An event published ACROSS a boundary, as against a **domain event**, which stays
+inside the part that raised it. The distinction is what makes a bus finite: not
+everything that happens is published, so the feed carries decisions and
+completions rather than every internal step.
+_Provenance_: borrowed (domain-driven design), from the AI-in-Finance talk Anak
+scouted 2026-09-18 — `Transaction Created` local, `Transaction Approved` /
+`Payment Failed` published.
+_Realization_: settles FACTORY #174's first open question, which asked whether a
+subscriber fires on every station, every line-end, or only a decision. A station
+finishing is a domain event; a LINE ending or a DECISION landing is an
+integration event. A principled cut rather than a volume-and-cost guess —
+PROPOSED 2026-09-18, not yet ruled on.
+_Avoid_: event (the genus); webhook (a transport)
+
 **Phase coupling**:
 Whether an observer's sample times are driven by the emitter's event times, or
 run free. A COUPLED observer is woken by the emission — zero phase error, and
@@ -3471,6 +3510,61 @@ missed is a capability the optimization silently drops)
 _Realization_: Andres's speed_to_lead — Act 1 is his running system; the
 hinge is docs/record/speed-to-lead-mapping-2026-0907.md
 _Avoid_: MVP-then-rewrite (hides the hinge), refactor (code-scale only)
+
+**Legibility**:
+A structure is legible when a person can tell where a thing goes without being
+told. The load it removes is the sorting a reader would otherwise do; the sign
+is short because the contents are coherent, not the other way round.
+_Provenance_: borrowed (Kevin Lynch, *The Image of the City*, 1960 —
+"legibility", the ease with which a place's parts can be recognised and
+organised into a coherent pattern; he coined "wayfinding" in the same book).
+Named 2026-09-18 from Anak's example: a person looking for a toilet reads one
+sign and the question of where is lifted off them.
+_Where we depart_: Lynch designs for someone walking through a space they can
+SEE. Our parts are invisible until entered and are entered by routing, so a
+wrong sign costs no detour — it routes confidently into somewhere nobody
+re-checks. Hence [[Room]]'s occupancy obligation.
+_Collision_: **wayfinding** is TAKEN in this repo, at another altitude — the
+`/wayfinder` skill charts a route through fog for work too big for one session.
+Use *legibility* for the property; never "wayfinding" for it.
+_Avoid_: discoverability (whether a thing can be found at all — this is whether
+its PLACE is obvious); intuitive
+
+**Near-decomposability**:
+The test for where a boundary goes: interaction DENSE within a part and SPARSE
+between parts. It converts "how should this be chunked" from taste into a
+measurement, and it says when NOT to add a boundary — a wall drawn across a
+dense region is paid for in cross-referencing forever.
+_Provenance_: borrowed (Herbert Simon, "The Architecture of Complexity", 1962 —
+hierarchic systems are near-decomposable: strong intra-component and weak
+inter-component interaction).
+_Realization_: the semantics [[Room]] (rulings share a glossary and a mode, and
+share almost nothing with a client deadline); `docs/agents/storage.md`'s
+shelves; and DDD's bounded contexts, which are the same idea under another name
+— worth noticing, because it means the slides and the rooms argument were one
+argument arriving twice.
+_Avoid_: modular (the effect, not the test); separation of concerns (a slogan
+with no measurement in it)
+
+**Room**:
+A bounded set of decisions sharing a MODE, with a sign short enough to route by
+and an occupancy count visible from outside. The mode is the point: ruling on a
+mint loads the glossary and its traditions; ruling on a deliverable loads the
+client and the deadline. Interleaving them costs a mode change per item, which
+is what breaks flow — not the volume.
+_Provenance_: coined 2026-09-18, at Anak's "each room has a purpose, and people
+who want to do something know where to go". Tradition: architectural
+programming (deciding what rooms a building needs and how they relate, before
+design).
+_Where we depart_: a physical room is seen from outside; ours is not, so
+**every room owes an occupancy count to a surface beyond itself** — the pit
+wall says how many wait in each. That obligation is the whole content of the
+term, and without it a room is just a place work goes quiet.
+_Note_: the cut that earns a room is [[Near-decomposability]], and the second
+test is batchability — semantic rulings batch (independent, untimed), client
+decisions do not.
+_Avoid_: channel, topic (transports that may carry a room, and may not);
+category (a filing idea with no mode in it)
 
 **Execution-spec**:
 A capability — an abstract action-taker, of which MCP tools, CLIs, local
