@@ -108,3 +108,4 @@ deliverables/
 # personal harness config — the shared .claude/settings.json is tracked and
 # imposes on both developers; #27/#28 have not settled multi-dev .claude yet
 .claude/settings.local.json
+infra/lambda-dispatcher/function.zip

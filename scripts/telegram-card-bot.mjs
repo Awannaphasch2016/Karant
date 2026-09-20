@@ -23,7 +23,28 @@ if (!TOKEN || !ANAK) { console.error("REFUSED: need TELEGRAM_BOT_TOKEN and TELEG
 const API = `https://api.telegram.org/bot${TOKEN}`;
 const BOOK = "https://claude.ai/code/artifact/db2364d0-33c0-4524-80db-68903586c5bf";
 
+/*
+  REPLY THREAD, set per incoming ops-room message and cleared after.
+
+  Every handler below calls tg("sendMessage", { chat_id, ... }) with no notion
+  of topics, because for a year there was one destination. Once a room can be
+  SPOKEN INTO, an answer that ignores the thread lands in General — the reader
+  asks in `semantics` and is answered somewhere they are not looking, which is
+  the Split-surface failure the rooms exist to avoid.
+
+  Threading it through every call site would touch dozens of sends and is the
+  kind of wide edit that breaks a working bot. This injects it once, at the
+  single place every send already passes through, and ONLY when the caller
+  did not set a thread itself and the destination is the ops room.
+*/
+let replyThread = null;
+const THREADED = new Set(["sendMessage", "sendPhoto", "sendDocument", "sendChatAction"]);
+
 const tg = async (method, body) => {
+  if (replyThread && THREADED.has(method) && body && body.message_thread_id == null
+      && state.opsRoom && String(body.chat_id) === String(state.opsRoom.chat)) {
+    body = { ...body, message_thread_id: replyThread };
+  }
   const r = await fetch(`${API}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json();
   if (!j.ok) console.error(`${method}: ${j.description}`);
@@ -579,8 +600,40 @@ while (true) {
     // never enter the stranger funnel. Only /ops-setup (handled above) and
     // ops-room traffic mean anything here; everything else is ignored.
     const ctype = u.message?.chat?.type ?? u.callback_query?.message?.chat?.type ?? "";
-    if (ctype === "group" || ctype === "supergroup") continue;
-    const seat = chat === ANAK ? "anak" : (state.seats?.[chat]?.seat ?? null);
+
+    /*
+      A GROUP IS NOT EVIDENCE OF A CROWD. This skipped every group-typed chat
+      outright, using `chat.type` as a stand-in for "strangers can read this".
+      Anak, 2026-09-20: the ops room is a supergroup with TWO members — him and
+      the bot — so it is private in fact, and the Room it realizes is his DESK,
+      not a public square. Telegram's type is a PROJECTION of the venue's
+      shape; the witness is who is in it.
+
+      The test is now AUTHORIZATION, not venue shape: the BOUND ops room (whose
+      id comes from the record, never a constant) with ANAK as sender is
+      principal input and is read. Every other group stays ignored, which is
+      what the original rule actually protected — the stranger funnel, which
+      rooms must never enter.
+
+      Symptom this fixes: a voice note in the ops room did nothing at all. The
+      room was WRITE-ONLY by construction, so a decision card posted there
+      could be read and never answered — Split-surface, built by me an hour
+      after minting the term.
+    */
+    const inOpsRoom = !!state.opsRoom && String(chat) === String(state.opsRoom.chat);
+    const fromAnak = String(u.message?.from?.id ?? u.callback_query?.from?.id ?? "") === ANAK;
+    const roomThread = u.message?.message_thread_id ?? u.callback_query?.message?.message_thread_id ?? null;
+    const roomKey = inOpsRoom && state.opsRoom.topics
+      ? (Object.entries(state.opsRoom.topics).find(([, id]) => String(id) === String(roomThread))?.[0] ?? "general")
+      : null;
+    if ((ctype === "group" || ctype === "supergroup") && !(inOpsRoom && fromAnak)) continue;
+    /* In the ops room the principal is still the principal: same handlers,
+       same surface. What changes is WHERE the reply lands — in the topic the
+       message came from, or the room becomes a place you can be answered
+       somewhere you are not looking. */
+    const seat = (chat === ANAK || (inOpsRoom && fromAnak)) ? "anak" : (state.seats?.[chat]?.seat ?? null);
+    const inThread = roomThread ? { message_thread_id: roomThread } : {};
+    replyThread = inOpsRoom ? roomThread : null;
     if (!seat) {
       // unknown sender: capture ONCE, notify the principal, stay silent to them.
       // Enrollment is Anak's explicit act ("enroll <chatid> <seat>"), never automatic.
@@ -620,7 +673,7 @@ while (true) {
       // Telegram gives a bot AUDIO, never text — transcription is assembled,
       // not provided. Rent: Groq whisper-large-v3-turbo (key: assistant-agent).
       const v = u.message.voice;
-      const ack = await tg("sendMessage", { chat_id: chat, text: `🎙 ${v.duration}s — transcribing…` });
+      const ack = await tg("sendMessage", { chat_id: chat, ...inThread, text: `🎙 ${v.duration}s — transcribing…` });
       try {
         const f = await tg("getFile", { file_id: v.file_id });
         const audio = await (await fetch(`https://api.telegram.org/file/bot${TOKEN}/${f.file_path}`)).arrayBuffer();
