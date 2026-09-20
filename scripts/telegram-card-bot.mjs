@@ -232,7 +232,18 @@ const capabilityCard = (who) => ({
     [{ text: "✍️ ฝากไอเดียงาน", callback_data: "ex:idea" }],
   ] },
 });
-// 🏁 PIT WALL — ambient situational awareness: glance = throttle state.
+/*
+  🏁 PIT WALL — NO LONGER A STANDING CARD. Anak, 2026-09-21 02:58, pointing
+  at it: "what is that feature that's showed in the General room, that sits
+  at the bottom?" Having to ask what a surface is IS the verdict on it.
+
+  It was ambient situational awareness — everything at once, pinned, edited
+  forever — which is precisely the design the desk collapsed away from
+  tonight. It is kept because it holds two things nothing else shows (the
+  declared loops and their cog-sets, and the record's rate), and it is now
+  reached by 🔍 dig like every other page. Pulled, never pushed.
+*/
+
 // EVIDENCE ONLY: every line from a live check or the record; absent says
 // UNKNOWN. One message, edited on a timer — the Monitor loop's face.
 const pitPayload = () => {
@@ -304,6 +315,7 @@ const loopDecl = (name) => {
 };
 const BOT_T0 = Date.now();
 const sendPit = async (chat) => {
+  return;   // retired as a standing card; reachable by dig
   const text = pitPayload();
   if (state.pitMsg) { const r = await tg("editMessageText", { chat_id: chat, message_id: state.pitMsg, parse_mode: "Markdown", text }); if (r) return; }
   const m = await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text });
@@ -904,7 +916,8 @@ ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the 
           [{ text: "🏁 fleet", callback_data: "room:priorities:dig:fleet" },
            { text: "🧾 receipts", callback_data: "room:priorities:dig:receipts" }],
           [{ text: "📜 ops log", callback_data: "room:priorities:dig:ops" },
-           { text: "📋 everything open", callback_data: "room:priorities:dig:all" }]] } });
+           { text: "📋 everything open", callback_data: "room:priorities:dig:all" }],
+          [{ text: "🏁 pit wall", callback_data: "room:priorities:dig:pit" }]] } });
       return;
     }
     if (!top) { await tg("sendMessage", { chat_id: chat, text: "nothing in this lane.", reply_markup: WHEEL }); return; }
@@ -1461,7 +1474,8 @@ while (true) {
                 [{ text: "📜 ops log", callback_data: "room:priorities:dig:ops" },
                  { text: "📋 everything open", callback_data: "room:priorities:dig:all" }]] } });
           } else {
-            const lines = digCtx ? digPage(which, digCtx) : ["nothing read yet — wait for the next render"];
+            const lines = which === "pit" ? [pitPayload()]
+              : digCtx ? digPage(which, digCtx) : ["nothing read yet — wait for the next render"];
             await tg("sendMessage", { ...dst, parse_mode: "Markdown", text: lines.join("\n") });
           }
           continue;

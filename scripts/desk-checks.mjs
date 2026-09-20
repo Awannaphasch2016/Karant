@@ -219,8 +219,18 @@ const BOT = readFileSync("scripts/telegram-card-bot.mjs", "utf8");
   const offered = [...BOT.matchAll(/callback_data: *"room:priorities:dig:([a-z]+)"/g)].map((m) => m[1]);
   ok("the dig menu offers something", offered.length > 0, offered.join(","));
   const ctx = { units: [], rows: [], queue: [], declared: [], lastBeat: {}, now: Date.now(), spend: [] };
-  for (const w of offered)
-    ok(`dig page "${w}" exists`, !digPage(w, ctx)[0].startsWith("no page"), digPage(w, ctx)[0]);
+  /*
+    A DIG TARGET IS SERVED BY EITHER PATH. Most come from digPage(); the pit
+    wall is rendered by the bot's own pitPayload(). The first version of this
+    check only knew about digPage() and reported a live page dead — the same
+    one-sided-matcher mistake the coherence check made twice.
+  */
+  for (const w of offered) {
+    const fromPage = !digPage(w, ctx)[0].startsWith("no page");
+    const fromBot = new RegExp(`which === "${w}"`).test(BOT);
+    ok(`dig target "${w}" is served`, fromPage || fromBot,
+       fromPage ? "digPage()" : fromBot ? "the bot renders it" : "NOTHING renders this page");
+  }
 }
 
 /* ── 9 · the wheel ──────────────────────────────────────────────────────
@@ -263,8 +273,13 @@ const BOT = readFileSync("scripts/telegram-card-bot.mjs", "utf8");
      "dig -> everything open already shows that list on demand");
   const digTargets = [...BOT.matchAll(/callback_data: *"room:priorities:dig:([a-z]+)"/g)].map((m) => m[1]);
   ok("everything a retired room showed is reachable by dig",
-     ["fleet", "receipts", "ops", "all"].every((w) => digTargets.includes(w)),
+     ["fleet", "receipts", "ops", "all", "pit"].every((w) => digTargets.includes(w)),
      digTargets.join(","));
+  // A retired surface must be UNREACHABLE by push and REACHABLE by pull —
+  // half-retiring it leaves a standing card nobody asked for.
+  ok("the pit wall no longer pushes itself",
+     /return; *\/\/ retired as a standing card/.test(BOT),
+     "it was pinned and edited forever; it is a dig page now");
 }
 
 /* ── 11 · the banner is never softened ──────────────────────────────────── */
