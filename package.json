@@ -131,7 +131,9 @@
     "toc": "node --env-file-if-exists=.env.local scripts/toc.mjs",
     "facts": "node scripts/facts.mjs",
     "daytona-build-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/daytona-build-checks.mts",
-    "desk-checks": "node --env-file-if-exists=.env.local scripts/desk-checks.mjs"
+    "desk-checks": "node --env-file-if-exists=.env.local scripts/desk-checks.mjs",
+    "desk-live-checks": "node --env-file-if-exists=.env.local scripts/desk-live-checks.mjs",
+    "mistake": "node --env-file-if-exists=.env.local scripts/mistake.mjs"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

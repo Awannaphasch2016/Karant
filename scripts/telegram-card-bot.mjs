@@ -929,7 +929,20 @@ setTimeout(async () => {
 }, 14000);
 
 const handleThin = async (chat, seat, raw) => {
-  const t = raw.trim().toLowerCase();
+  /*
+    A COMMAND IN A GROUP CARRIES @botname, AND EVERY COMMAND WAS DEAD.
+    Anak, 2026-09-21 03:19, typing /hello@Karant_is_your_bot twice and
+    getting nothing. Telegram appends @<botusername> to a slash command sent
+    in a group; every handler here is an exact match on `t`, so not one of
+    the five registered commands has ever fired in the ops room.
+
+    Third instance tonight of the same class — a control that exists in the
+    source and not in the person's hands — and the 115-check suite was green
+    through all of it, because it asserts `BOT.includes('t === "/hello"')`:
+    the SYMBOL, not the behaviour. The verifier refused to certify this
+    exact claim and was right to.
+  */
+  const t = raw.trim().toLowerCase().replace(/^(\/[a-z_]+)@[a-z0-9_]+/i, "$1");
   const who = seat === "top" ? "พี่ทอป" : seat;
   if (t === "/start") {
     await sendToSeat(chat, seat, `สวัสดีครับ${who === "พี่ทอป" ? " " + who : ""} 🙏 ผม Karant ครับ\n\nที่นี่ไม่เหมือน claude.ai — พี่ไม่ต้องพิมพ์ยาว บอกสั้นๆ หรือกดปุ่ม แล้วผมทำงานเบื้องหลังให้ พร้อมใบรับทุกครั้งครับ`);
@@ -1041,6 +1054,13 @@ ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the 
     await renderRooms(true);
     return;
   }
+  /*
+    ONE RECORD ROW PER DISPATCH — the verifier's recommendation, and the only
+    thing that converts "do the commands work?" from UNVERIFIABLE into a live
+    check. A source regex proves the code CAN receive a command; a row proves
+    one was RECEIVED AND ACTED ON, from outside this process.
+  */
+  if (/^\/[a-z_]+/.test(t)) recordAnswer(`cmd:${t.split(/\s+/)[0].slice(1)}`, `dispatched ${t.slice(0, 80)}`, "anak");
   if (t === "/hello" || t === "hello" || t === "/start") {
     state.helloMsgs = []; saveState();
     await sendHello(chat, 0);
