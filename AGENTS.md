@@ -623,6 +623,29 @@ npm run chain-fuse-checks # 25 — the chain's TWO fuses, PURE with a stubbed cl
                        #   It does NOT void the ask — 0003's `answer` policy needs
                        #   clearance >= ask_required_rank and a refused UPDATE returns
                        #   success affecting zero rows
+npm run desk-checks    # 71 — the DESK, PURE: no Telegram, no network, no database.
+                       #   Built 2026-09-21 after Anak asked "do you have a test for
+                       #   this? If you don't, why not?" — the bot had been edited all
+                       #   night with no oracle, so the only test harness was a person
+                       #   taking screenshots at 2am. It does not check that a function
+                       #   returns a string; it checks SURFACE COHERENCE — the couplings
+                       #   that break silently when one end moves: a button whose
+                       #   callback_data no handler reads, a handler for a control that
+                       #   vanished, a room rendered with no walkthrough and no admission
+                       #   of it, a room reporting CLEAN when its source was UNREADABLE,
+                       #   a factory line swallowing a second decision at one station.
+                       #   FOUND A REAL DEAD CONTROL on its first honest run: the Thai
+                       #   Register button emitted `reg:start` and nothing handled it.
+                       #   CRIED WOLF TWICE FIRST — v1 reported four dead controls of
+                       #   which three were its own imprecision, v2 conflated the two
+                       #   callback namespaces and called seven live controls dead. It
+                       #   was tightened before being believed. CANARIED three ways: a
+                       #   planted handler-less button, health() reporting UNKNOWN as
+                       #   clean, and a re-statement blanking a description.
+                       #   RUNS ON CI, not here — recon.yml's header says a thing and
+                       #   the thing that checks it must not share a mortality span, and
+                       #   this suite was authored, run and judged by one agent on one
+                       #   box until that was noticed
 npm run queue-checks   # 11 — the standing queue, PURE: rows on the record parsed
                        #   into items, ordered by THEORY OF CONSTRAINTS (weight = how
                        #   much work is blocked behind, transitively; ties break on age,
