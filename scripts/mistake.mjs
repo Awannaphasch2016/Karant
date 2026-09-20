@@ -50,6 +50,19 @@ const CLASSES = {
   // mistake corpus polluted with false entries is worse than no corpus, because
   // the statistics he wants to mechanize from would be drawn from fiction.
   "false-self-indictment": "declared working behaviour broken — a timing gap or a transient read as a permanent failure",
+  /*
+    THE EIGHT THE MINER COINED, added 2026-09-21 after `mistake asserted-unchecked`
+    was refused for a class that 11 verified incidents already used. A vocabulary
+    that lives only in one agent's report is a vocabulary the tool cannot speak.
+  */
+  "asserted-unchecked":     "stated something as fact when the check for it was available and not run",
+  "prose-not-queue":        "a commitment made in conversation that never became a queue row",
+  "stale-projection":       "a surface kept showing a fact its source had already changed",
+  "untaught-surface":       "shipped a control or room with no walkthrough — the user had to discover it",
+  "handed-work-back":       "converted the agent's own blocker into a task for the person",
+  "inferred-not-asked":     "guessed the referent instead of searching or asking",
+  "execution-word-unbacked": "used a word implying execution (ran, works, running) with no run behind it",
+  "write-only-artifact":    "produced something only the agent can read — reported by path, or stored where nobody looks",
 };
 
 const [cmd, ...rest] = process.argv.slice(2);
