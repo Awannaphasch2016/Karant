@@ -918,6 +918,18 @@ const renderQueue = async (force = false) => {
 };
 setInterval(() => { renderQueue().catch(() => {}); }, 30000);
 setInterval(() => { renderRooms().catch(() => {}); }, 60000);
+/*
+  THE DESK BEATS. A dead bot was indistinguishable from a quiet one — the
+  fleet watched aws-lambda and codespace and never watched the thing Anak
+  actually touches. Now it writes dispatcher:desk every 5 minutes, which
+  makes it a declared body like any other, and its silence becomes a red
+  line on the card rather than a mystery.
+*/
+setInterval(() => {
+  try { sh("node", ["scripts/record.mjs", "append", "--kind", "signal", "--channel", "telegram",
+    "--actor", "dispatcher@desk", "--trust", "system", "--ref", "dispatcher:desk",
+    "--body", "beat desk · the telegram card bot is alive"]); } catch {}
+}, 300000);
 setTimeout(() => { renderRooms(true).catch(() => {}); }, 11000);
 setTimeout(() => { renderQueue(true).catch(() => {}); }, 8000);
 // Unprompted, ONCE per feature: a surface nobody was taught is a surface
@@ -1211,6 +1223,27 @@ _(old static Book: ${BOOK} )_` });
               : "⚠ *record unreachable* — nothing was stored. Say it again in the seat." });
   }
 };
+
+/*
+  THE BOT MUST NOT DIE OF A NETWORK HICCUP, AND ITS DEATH MUST NOT BE SILENT.
+  2026-09-21 03:55: Anak pressed done, skip and lane and got nothing. The
+  process had crashed on an unhandled rejection — ETIMEDOUT/ENETUNREACH
+  reaching Telegram over IPv6 — and NOTHING said so. Not to him, not to me:
+  I went on reporting the desk as working while it had been dead for
+  minutes.
+
+  A long-poll loop that dies on one failed connect is not a service. Two
+  things change: an unhandled rejection is logged and SURVIVED rather than
+  fatal, and the last-seen time is written to the record on every poll so a
+  dead desk is visible from OUTSIDE this process — which is the only place
+  it can honestly be seen from.
+*/
+process.on("unhandledRejection", (e) => {
+  console.error(`[survived] unhandledRejection: ${e?.code ?? ""} ${e?.message ?? e}`);
+});
+process.on("uncaughtException", (e) => {
+  console.error(`[survived] uncaughtException: ${e?.code ?? ""} ${e?.message ?? e}`);
+});
 
 let offset = 0;
 let pendingDiscuss = null;

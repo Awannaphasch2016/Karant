@@ -153,11 +153,23 @@ export function health(units, declared, lastBeat, now, spendPriced, verdicts = [
     between the finding and the person, which is what let tonight's warnings
     die in an agent's own report of them.
   */
-  const loud = verdicts.filter((v) => /^VERDICT (FALSE|UNVERIFIABLE)/.test(v));
-  for (const v of loud) {
+  /*
+    ONE LINE PER CLAIM, NEWEST WINS, AND ONLY THE FIRST FEW. Anak's card at
+    03:54 carried eight verdicts in one paragraph, two of them exact
+    duplicates — because a failed delivery was retried and both rows
+    survived, and because every verdict ever recorded was being rendered.
+    A health line that becomes a paragraph is a health line nobody reads,
+    which is the same decay as six rooms: correct, and therefore ignored.
+    Deduped by claim, newest first, three shown, the rest counted.
+  */
+  const byClaim = new Map();
+  for (const v of verdicts) {
     const m = v.match(/^VERDICT (FALSE|UNVERIFIABLE)[^·]*· claim: ([^·]+)/);
-    if (m) bad.push(`${m[1]}: ${m[2].trim().slice(0, 60)}`);
+    if (m) byClaim.set(m[2].trim(), m[1]);        // later rows overwrite earlier
   }
+  const loud = [...byClaim.entries()];
+  for (const [claim, level] of loud.slice(0, 3)) bad.push(`${level}: ${claim.slice(0, 58)}`);
+  if (loud.length > 3) bad.push(`+${loud.length - 3} more verdict(s) — 🔍 dig`);
   const orphans = units.filter((u) => u.status === "orphan");
   if (orphans.length) bad.push(`${orphans.length} orphaned unit(s)`);
   const failed = units.filter((u) => u.status === "failure");

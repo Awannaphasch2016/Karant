@@ -1,9 +1,9 @@
 {
-  "_why": "The fleet alarm's subjects, DECLARED. It used to derive them from observation — any actor that had ever beaten became a permanent alarm subject — so a body could not be retired and a finished ephemeral task alarmed forever. Anak caught it 2026-09-20 looking at a fleet room carrying two reds, neither of which was a fault. A check with no declared subject is UNBOUND: it outlives what it watched and reports on something that is no longer there, which reads as a fault and is a ghost. See assumption-types.md row 12.",
+  "_why": "The fleet alarm's subjects, DECLARED. It used to derive them from observation \u2014 any actor that had ever beaten became a permanent alarm subject \u2014 so a body could not be retired and a finished ephemeral task alarmed forever. Anak caught it 2026-09-20 looking at a fleet room carrying two reds, neither of which was a fault. A check with no declared subject is UNBOUND: it outlives what it watched and reports on something that is no longer there, which reads as a fault and is a ghost. See assumption-types.md row 12.",
   "_states": {
-    "standing": "should always beat — silence past the limit is a fault, ALARM",
-    "ephemeral": "beats only while a bounded job runs — silence is NORMAL, never alarm",
-    "retired": "decommissioned — silence is EXPECTED, never alarm, kept so the name is not reused and the history stays readable"
+    "standing": "should always beat \u2014 silence past the limit is a fault, ALARM",
+    "ephemeral": "beats only while a bounded job runs \u2014 silence is NORMAL, never alarm",
+    "retired": "decommissioned \u2014 silence is EXPECTED, never alarm, kept so the name is not reused and the history stays readable"
   },
   "bodies": [
     {
@@ -16,7 +16,7 @@
       "id": "codespace",
       "state": "standing",
       "limit_min": 40,
-      "note": "the development box. It dies often — five times on 2026-09-20 — and that IS worth hearing, because a dead codespace means the local fleet is down and someone must revive it."
+      "note": "the development box. It dies often \u2014 five times on 2026-09-20 \u2014 and that IS worth hearing, because a dead codespace means the local fleet is down and someone must revive it."
     },
     {
       "id": "aws-fargate",
@@ -26,7 +26,13 @@
     {
       "id": "daytona-eadff164",
       "state": "retired",
-      "note": "credits depleted, org suspended — g-a963dd, 2026-09-16. Superseded by aws-fargate and then aws-lambda. Retired, not broken."
+      "note": "credits depleted, org suspended \u2014 g-a963dd, 2026-09-16. Superseded by aws-fargate and then aws-lambda. Retired, not broken."
+    },
+    {
+      "id": "desk",
+      "state": "standing",
+      "limit_min": 15,
+      "note": "the telegram card bot \u2014 the surface Anak actually touches. Declared 2026-09-21 after it crashed on an unhandled network rejection and three button presses vanished with nothing reporting it. 15min allows two missed beats."
     }
   ]
 }
