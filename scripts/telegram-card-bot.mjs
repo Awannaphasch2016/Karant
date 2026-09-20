@@ -14,6 +14,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { alarmDecisions } from "./lib/fleet-alarm.mjs";
 import { parseQueue, tocOrder } from "./lib/queue.mjs";
+import { renderRoom, fleetRoom, prioritiesRoom, receiptsRoom, semanticsRoom, opsLogRoom } from "./lib/rooms.mjs";
+import { readFileSync as _rf } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -500,6 +502,51 @@ const stamp = (d = new Date()) => {
   return `${loc} · ${utc}`;
 };
 
+/*
+  EVERY ROOM, ONE SHAPE, ON A CHANGE SIGNATURE. Anak, 2026-09-21: "have a
+  mode to each of the rooms ... I can just look at the mode and see the
+  option." And FLOW: a card edited in place stays ABOVE you, so reading the
+  current state means scrolling UP. These POST on change instead — new state
+  arrives at the bottom, so the room only ever reads downward. The cost is
+  history in the room; that is the trade he asked for.
+*/
+const roomSig = {};
+const renderRooms = async (force = false) => {
+  const R = state.opsRoom; if (!R?.topics) return;
+  let rows = [];
+  try { rows = JSON.parse(sh("node", ["scripts/record.mjs", "read", "--json"])).rows ?? []; } catch { return; }
+  const now = Date.now();
+
+  const lastBeat = {};
+  for (const r of rows) {
+    const m = String(r.ref ?? "").match(/^dispatcher:(.+)$/);
+    if (m) lastBeat[m[1]] = r.at;
+  }
+  let declared = [];
+  try { const d = JSON.parse(_rf("docs/agents/bodies.json", "utf8")); declared = Array.isArray(d) ? d : d.bodies ?? []; } catch {}
+
+  const q = tocOrder(parseQueue(rows));
+  const spend = rows.filter((r) => String(r.ref ?? "").startsWith("spend:"))
+    .map((r) => ({ what: String(r.ref).slice(6), usd: Number((String(r.body ?? "").match(/\$?([0-9.]+)/) ?? [])[1] ?? 0) }));
+
+  const built = {
+    fleet:      fleetRoom(declared, lastBeat, now),
+    priorities: prioritiesRoom(q),
+    receipts:   receiptsRoom(spend),
+    semantics:  semanticsRoom([], []),
+    opslog:     opsLogRoom(rows),
+  };
+
+  for (const [key, data] of Object.entries(built)) {
+    const thread = R.topics[key]; if (!thread) continue;
+    const { text, kb } = renderRoom(key, data);
+    if (!force && roomSig[key] === text) continue;   // only speak when something changed
+    roomSig[key] = text;
+    await tg("sendMessage", { chat_id: R.chat, message_thread_id: thread, parse_mode: "Markdown",
+      text: `${text}\n\n_${stamp()}_`, ...(kb ? { reply_markup: kb } : {}) }).catch(() => {});
+  }
+};
+
 const renderQueue = async (force = false) => {
   if (!state.opsRoom?.topics?.queue) return;
   try {
@@ -525,6 +572,8 @@ const renderQueue = async (force = false) => {
   } catch (e) { console.error(`queue render: ${e.message}`); }
 };
 setInterval(() => { renderQueue().catch(() => {}); }, 30000);
+setInterval(() => { renderRooms().catch(() => {}); }, 60000);
+setTimeout(() => { renderRooms(true).catch(() => {}); }, 11000);
 setTimeout(() => { renderQueue(true).catch(() => {}); }, 8000);
 // Unprompted, ONCE per feature: a surface nobody was taught is a surface
 // nobody uses. Never re-shown after dismissal; /tour brings it back.
@@ -1036,6 +1085,20 @@ while (true) {
         await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, parse_mode: "Markdown",
           text: `${q.message.text}\n✅ ${label} ${r ? "· `" + r.replace("appended: ","seq ").split("|")[0] + "`" : "⚠ not recorded"}`,
           reply_markup: { inline_keyboard: kb } });
+        continue;
+      }
+      if (data.startsWith("room:")) {
+        const [, key, ...restp] = data.split(":"); const opt = restp.join(":");
+        const dst = { chat_id: chat, message_thread_id: q.message?.message_thread_id };
+        if (opt === "full") { await renderQueue(true); await tg("sendMessage", { ...dst, text: "📋 queue card refreshed above." }); }
+        else if (opt === "constraint") {
+          const top = tocOrder(parseQueue(JSON.parse(sh("node",["scripts/record.mjs","read","--json"])).rows))[0];
+          await tg("sendMessage", { ...dst, parse_mode: "Markdown", text: top ? `🔴 *${top.id}*\n${top.what}\n\n_recorded only — pressing this dispatches nothing yet._` : "queue empty." });
+        } else {
+          const r = recordAnswer(`room:${key}:${opt}`, `room action ${key}/${opt}`, "anak");
+          await tg("sendMessage", { ...dst, parse_mode: "Markdown",
+            text: `📝 recorded · ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"}\n_${key} · ${opt} — recorded only, nothing dispatched._` });
+        }
         continue;
       }
       if (data.startsWith("tour:ok:")) {
