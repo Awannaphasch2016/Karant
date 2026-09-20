@@ -361,47 +361,82 @@ setInterval(async () => {
   must say so rather than look current. A queue card that silently lags is
   worse than none: it would be trusted.
 */
-const renderQueue = async () => {
+let queueSig = null;
+
+/*
+  THE QUEUE CARD — the constraint visible, and every action READINESS-GATED.
+
+  Anak, 2026-09-20: the first version was "a bit hard to read, no visual cue",
+  and — the sharper half — "things queued up are asking to be run", so the card
+  should let him run one. With the caveat that carries the design: an item is
+  queued PARTLY BECAUSE its information is incomplete. So a run button cannot
+  be offered and then fail; it must not be offered at all when the item is not
+  ready, and the card must say what is missing instead.
+
+  That is launch.mjs's three refusals surfaced as UI rather than as errors
+  after the fact.
+
+  COUPLING, stated honestly. The render is driven by a CHANGE CHECK every 30s,
+  not by a subscription: a signature over the open queue, re-rendered only when
+  it moves. That is a tighter poll, NOT [[Phase coupling]] — the emission does
+  not drive the render, a faster clock does. True event-coupling needs the
+  sequenced-log reader the 09-12 infra recon specifies, and that recon also
+  names why a naive tail is unsafe today (bigserial is not landing order; a
+  reader can permanently skip a row). So this is deliberately the weaker
+  mechanism, and says so rather than claiming the stronger one.
+*/
+const queueCard = (open) => {
+  const asOf = new Date().toISOString().slice(0, 16).replace("T", " ");
+  const lines = [`📋 QUEUE — ${open.length} open · ${asOf}Z`];
+  if (!open.length) return { text: lines.join("\n") + "\n\nnothing queued.", kb: null };
+
+  const blocked = new Set(open.filter((i) => i.needs.length).map((i) => i.id));
+  const rows = [];
+  for (const i of open) {
+    const ageH = ((Date.now() - Date.parse(i.at)) / 3600e3).toFixed(1);
+    const ready = i.needs.length === 0;
+    /* The constraint gets the only red mark on the card. Everything else
+       recedes, because if three things are emphasised nothing is. */
+    const head = i.weight > 0 ? `🔴 ${i.id}` : ready ? `▸ ${i.id}` : `⛔ ${i.id}`;
+    lines.push("");
+    lines.push(`${head}   ${ageH}h${i.weight > 0 ? `   ← ${i.weight} waiting on this` : ""}`);
+    lines.push(`   ${i.what.slice(0, 130)}`);
+    if (!ready) lines.push(`   blocked by: ${i.needs.join(", ")}`);
+    rows.push([ready
+      ? { text: `▶ run ${i.id}`.slice(0, 40), callback_data: `q:run:${i.id}`.slice(0, 60) }
+      : { text: `⛔ ${i.id} — needs ${i.needs[0]}`.slice(0, 40), callback_data: `q:why:${i.id}`.slice(0, 60) }]);
+  }
+  lines.push("");
+  lines.push(`🔴 = the constraint · ▸ = ready to run · ⛔ = blocked`);
+  return { text: lines.join("\n"), kb: { inline_keyboard: rows } };
+};
+
+const renderQueue = async (force = false) => {
   if (!state.opsRoom?.topics?.queue) return;
   try {
     const raw = sh("node", ["scripts/record.mjs", "read", "--json"]);
-    const rows = JSON.parse(raw).rows;
-    const open = tocOrder(parseQueue(rows));
-    const asOf = new Date().toISOString().slice(0, 16).replace("T", " ");
-    /*
-      PLAIN TEXT, NO parse_mode. The first version used Markdown and Telegram
-      refused it: "can't parse entities" — because a queue item said
-      AWS_ACCESS_KEY_ID and Markdown reads underscores as italics. Escaping
-      would work until the next item carries a backtick or an asterisk. A card
-      that cannot render is worse than an unstyled one, and the content here is
-      operational rather than prose.
-    */
-    let text = `QUEUE — ${open.length} open · as of ${asOf}Z\n`;
-    text += `potential still to be realized · derived from the record, not stored\n`;
-    if (!open.length) text += `\nnothing queued.`;
-    for (const i of open) {
-      const ageH = ((Date.now() - Date.parse(i.at)) / 3600e3).toFixed(1);
-      /* Mark the constraint: the point of the ordering is that ONE of these
-         is holding up the others. */
-      const mark = i.weight > 0 ? `[${i.weight} behind]` : "   ·";
-      text += `\n\n${mark} ${i.id}  (${ageH}h)\n   ${i.what.slice(0, 140)}`;
-      if (i.needs.length) text += `\n   needs: ${i.needs.join(", ")}`;
-    }
+    const open = tocOrder(parseQueue(JSON.parse(raw).rows));
+    /* Signature over what a reader would SEE. Age changes every second and is
+       deliberately excluded, or the card would rewrite itself forever. */
+    const sig = JSON.stringify(open.map((i) => [i.id, i.weight, i.needs.join(","), i.what]));
+    if (!force && sig === queueSig) return;
+    queueSig = sig;
+    const { text, kb } = queueCard(open);
     const dst = { chat_id: state.opsRoom.chat, message_thread_id: state.opsRoom.topics.queue };
     if (state.queueMsg) {
-      const r = await tg("editMessageText", { ...dst, message_id: state.queueMsg, text });
+      const r = await tg("editMessageText", { ...dst, message_id: state.queueMsg, text, reply_markup: kb ?? undefined });
       if (r) return;
       state.queueMsg = null;
     }
-    const m = await tg("sendMessage", { ...dst, text, disable_web_page_preview: true });
+    const m = await tg("sendMessage", { ...dst, text, reply_markup: kb ?? undefined, disable_web_page_preview: true });
     if (m?.message_id) {
       state.queueMsg = m.message_id; saveState();
       await tg("pinChatMessage", { chat_id: state.opsRoom.chat, message_id: m.message_id, disable_notification: true });
     }
   } catch (e) { console.error(`queue render: ${e.message}`); }
 };
-setInterval(() => { renderQueue().catch(() => {}); }, 600000);
-setTimeout(() => { renderQueue().catch(() => {}); }, 8000);
+setInterval(() => { renderQueue().catch(() => {}); }, 30000);
+setTimeout(() => { renderQueue(true).catch(() => {}); }, 8000);
 
 const handleThin = async (chat, seat, raw) => {
   const t = raw.trim().toLowerCase();
@@ -724,6 +759,35 @@ while (true) {
       ? (Object.entries(state.opsRoom.topics).find(([, id]) => String(id) === String(roomThread))?.[0] ?? "general")
       : null;
     if ((ctype === "group" || ctype === "supergroup") && !(inOpsRoom && fromAnak)) continue;
+
+    /*
+      QUEUE CARD BUTTONS. Readiness is re-checked HERE, at press time, never
+      trusted from the card — the card may be minutes old and an item's needs
+      can have changed since it rendered. A button that was offered and is no
+      longer valid must refuse, not run.
+    */
+    const qcb = u.callback_query?.data ?? "";
+    if (qcb.startsWith("q:")) {
+      const [, verb, qid] = qcb.split(":");
+      await tg("answerCallbackQuery", { callback_query_id: u.callback_query.id });
+      const dst = { chat_id: chat, message_thread_id: u.callback_query?.message?.message_thread_id };
+      let item = null;
+      try {
+        const rows = JSON.parse(sh("node", ["scripts/record.mjs", "read", "--json"])).rows;
+        item = tocOrder(parseQueue(rows)).find((i) => i.id === qid) ?? null;
+      } catch {}
+      if (!item) { await tg("sendMessage", { ...dst, text: `${qid} is not open any more — it was resolved or never existed. The card will catch up.` }); renderQueue(true).catch(()=>{}); continue; }
+      if (verb === "why" || item.needs.length) {
+        await tg("sendMessage", { ...dst, text:
+          `⛔ ${qid} cannot run yet.\n\nblocked by: ${item.needs.join(", ") || "(nothing — the card is stale)"}\n\n${item.what}\n\nResolve the blocker first: queue resolve <id> --how "..."` });
+        continue;
+      }
+      /* Ready. Say what WOULD happen and where — a run button that silently
+         starts work off-screen is the clutter this room exists to remove. */
+      await tg("sendMessage", { ...dst, text:
+        `▶ ${qid} is ready.\n\n${item.what}\n\nRunning it means queuing an off-box unit: node scripts/launch.mjs --unit ${qid} --out <path> --task-file <file>, then commit and push. I have not started it — naming the output and the task is a judgement, and this button does not make it for you.` });
+      continue;
+    }
     /* In the ops room the principal is still the principal: same handlers,
        same surface. What changes is WHERE the reply lands — in the topic the
        message came from, or the room becomes a place you can be answered
