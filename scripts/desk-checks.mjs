@@ -255,9 +255,27 @@ const BOT = readFileSync("scripts/telegram-card-bot.mjs", "utf8");
   ok("the wheel is attached on boot by a sendMessage, not only by an edit",
      /wheel attached/.test(BOT) && /sendMessage[\s\S]{0,200}reply_markup: WHEEL/.test(BOT),
      "a reply keyboard can only be established by a fresh message");
-  ok("the slash menu is cleared, not left stale",
-     /setMyCommands", *\{ *commands: *\[\] *\}/.test(BOT),
-     "a menu duplicating the wheel is two ways to do one thing, one of them stale");
+  /*
+    A HANDLER IS NOT A COMMAND. The previous check asserted that `t === "/hello"`
+    existed somewhere in the source and called that done — while the menu was
+    EMPTY, so typing `/` listed nothing and no person could issue it. A check
+    that proves the code can RECEIVE an instruction but not that anyone can
+    GIVE it reports a surface as working while it is unusable. Discoverability
+    is the property; the handler is only half of it.
+  */
+  const menu = BOT.match(/const COMMANDS = \[[\s\S]*?\n\];/)?.[0] ?? "";
+  ok("a command menu exists", !!menu, "setMyCommands([]) makes every command undiscoverable");
+  ok("the menu is registered with Telegram", /setMyCommands", *\{ *commands: *COMMANDS/.test(BOT));
+  const registered = [...menu.matchAll(/command: *"([a-z]+)"/g)].map((m) => m[1]);
+  ok("the menu is not empty", registered.length > 0, registered.join(", "));
+  for (const c of registered)
+    ok(`registered command "/${c}" is handled`,
+       BOT.includes(`t === "/${c}"`) || BOT.includes(`t.startsWith("/${c} ")`) || BOT.includes(`t === "/${c} on"`),
+       "the menu offers it and nothing reads it");
+  ok("every command the walkthrough teaches is IN the menu",
+     [...(BOT.match(/const HELLO = \[[\s\S]*?\n\];/)?.[0] ?? "").matchAll(/`\/([a-z_]+)/g)]
+       .map((m) => m[1]).every((c) => registered.includes(c)),
+     `menu: ${registered.join(",")}`);
 }
 
 /* ── 10 · one room ──────────────────────────────────────────────────────

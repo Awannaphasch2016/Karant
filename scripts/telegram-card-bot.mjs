@@ -1287,7 +1287,31 @@ const DEBUG_BAR = () => {
   return { keyboard: rows, resize_keyboard: true, is_persistent: true };
 };
 
-await tg("setMyCommands", { commands: [] }).catch(() => {});
+/*
+  THE MENU IS THE COMMAND LIST, AND IT IS DERIVED. Anak, 2026-09-21 03:03,
+  typing `/priori` and getting nothing: "there is no command because we
+  deleted it and you never registered it. If you didn't do it, how do you
+  even ask me to do it? Where's the check? You claim you made a test."
+
+  Both halves were right. I cleared the menu with setMyCommands([]) and then
+  wrote a walkthrough telling him to type commands — either a command is
+  discoverable or it does not exist. And the check I had written verified a
+  HANDLER existed, never that a person could ISSUE it, which is a check that
+  reports a thing as done while the thing is unusable.
+
+  So COMMANDS below is the one source of truth: registered with Telegram so
+  typing `/` lists them, and asserted by desk-checks to be handled AND to
+  cover everything the walkthrough teaches. There is no way to add a command
+  a person cannot find, or to teach one that is not registered.
+*/
+const COMMANDS = [
+  { command: "hello",      description: "walk me through this desk, step by step" },
+  { command: "factory",    description: "list the factory lines, or walk one" },
+  { command: "tour",       description: "deeper walkthrough of one surface" },
+  { command: "drivereset", description: "bring back everything I skipped" },
+  { command: "flow",       description: "flow on | flow off — narrate changes, or don't" },
+];
+await tg("setMyCommands", { commands: COMMANDS }).catch(() => {});
 /*
   THE WHEEL IS ATTACHED ON BOOT, ONCE, DELIBERATELY.
 
