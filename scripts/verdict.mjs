@@ -80,13 +80,21 @@ if (facing === "user" && cmd !== "CONFIRMED") {
   const TOKEN = process.env.TELEGRAM_BOT_TOKEN, CHAT = process.env.KARANT_OPS_CHAT ?? "-1004395486854";
   if (!TOKEN) console.error("⚠ verdict recorded but NOT DELIVERED — TELEGRAM_BOT_TOKEN absent. Recorded is not reached.");
   else {
+    /*
+      PLAIN TEXT, NO parse_mode. A verdict's evidence quotes identifiers —
+      tool_use, BOT.includes, snake_case names — and Telegram's Markdown
+      treats _ and * as entities, so a delivery failed at byte 486 on an
+      underscore. A channel that drops a warning because of punctuation in
+      the warning is not a channel. Formatting is worth nothing here;
+      arrival is worth everything.
+    */
     const icon = cmd === "FALSE" ? "🚨" : "❔";
-    const text = [`${icon} *${cmd}* — from a checker, not from the agent it is about`, ``,
-      `*claim:* ${claim}`, flag("evidence") ? `*observed:* ${flag("evidence")}` : `*observed:* NOT STATED`,
-      ``, `_by ${flag("by", "unnamed-checker")} · this reached you directly; nothing summarised it_`].join("\n");
+    const text = [`${icon} ${cmd} — from a checker, not from the agent it is about`, ``,
+      `claim: ${claim}`, flag("evidence") ? `observed: ${flag("evidence")}` : `observed: NOT STATED`,
+      ``, `by ${flag("by", "unnamed-checker")} · this reached you directly; nothing summarised it`].join("\n");
     const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: CHAT, parse_mode: "Markdown", text }) }).then((x) => x.json()).catch(() => null);
+      body: JSON.stringify({ chat_id: CHAT, text }) }).then((x) => x.json()).catch(() => null);
     console.log(r?.ok ? "delivered to Telegram" : `⚠ NOT DELIVERED: ${r?.description ?? "network"} — recorded is not reached`);
   }
 }

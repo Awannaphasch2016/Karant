@@ -75,3 +75,26 @@ const body = [
 const out = execFileSync("node", ["scripts/record.mjs", "append", "--kind", "signal", "--channel", "app",
   "--actor", "agent", "--trust", "system", "--ref", `mistake:${klass}`, "--body", body], { encoding: "utf8" });
 console.log(out.trim().split("\n")[0]);
+
+/*
+  A RECOGNISED MISTAKE REACHES HIM, NOT JUST THE RECORD. Anak, 2026-09-21
+  03:54: "do you store these mistakes you made too?"
+
+  Fourteen were stored — and he could only ever have learned that by asking
+  me, which is exactly the filter that was removed for verdicts an hour
+  earlier and left in place here. An agent that records its own failures to
+  a store only it reads has built a confessional, not an accountability
+  path. Plain text, no parse_mode: a mistake's text quotes identifiers, and
+  a delivery that dies on an underscore is a delivery that did not happen —
+  learned when a verdict failed at byte 486.
+*/
+const TOKEN = process.env.TELEGRAM_BOT_TOKEN, CHAT = process.env.KARANT_OPS_CHAT ?? "-1004395486854";
+if (!TOKEN) console.error("⚠ mistake recorded but NOT DELIVERED — TELEGRAM_BOT_TOKEN absent. Recorded is not reached.");
+else {
+  const text = [`🔻 mistake · ${klass}`, ``, CLASSES[klass], ``, what, ``,
+    flag("fix") ? `would be prevented by: ${flag("fix")}` : `no mechanism yet — habitual, which is debt`].join("\n");
+  const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, { method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: CHAT, text, disable_notification: true }) }).then((x) => x.json()).catch(() => null);
+  console.log(r?.ok ? "delivered to Telegram" : `⚠ NOT DELIVERED: ${r?.description ?? "network"}`);
+}
