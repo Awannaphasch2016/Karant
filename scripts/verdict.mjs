@@ -60,3 +60,33 @@ const out = execFileSync("node", ["scripts/record.mjs", "append", "--kind", "sig
   "--actor", flag("by", "checker"), "--trust", "system", "--ref", `verdict:${cmd.toLowerCase()}`, "--body", body],
   { encoding: "utf8" });
 console.log(out.trim().split("\n")[0]);
+
+/*
+  RECORDING A VERDICT IS REACHING HIM. Anak, 2026-09-21 03:55: "mechanize it
+  using hooks on that intelligent unit, so the hook reaches ME, not you,
+  through Telegram."
+
+  Waiting for the desk's next render would leave the finding sitting until a
+  poll came round — and worse, would leave a path where the implementing
+  agent is still the one who decides whether it is worth mentioning. So the
+  push happens HERE, in the same call that writes the row: a checker cannot
+  record a user-facing FALSE or UNVERIFIABLE without it arriving on his
+  phone. There is no step in between for anyone to skip.
+
+  CONFIRMED does not push. A channel that fires on good news becomes one
+  nobody reads, and then the bad news does not arrive either.
+*/
+if (facing === "user" && cmd !== "CONFIRMED") {
+  const TOKEN = process.env.TELEGRAM_BOT_TOKEN, CHAT = process.env.KARANT_OPS_CHAT ?? "-1004395486854";
+  if (!TOKEN) console.error("⚠ verdict recorded but NOT DELIVERED — TELEGRAM_BOT_TOKEN absent. Recorded is not reached.");
+  else {
+    const icon = cmd === "FALSE" ? "🚨" : "❔";
+    const text = [`${icon} *${cmd}* — from a checker, not from the agent it is about`, ``,
+      `*claim:* ${claim}`, flag("evidence") ? `*observed:* ${flag("evidence")}` : `*observed:* NOT STATED`,
+      ``, `_by ${flag("by", "unnamed-checker")} · this reached you directly; nothing summarised it_`].join("\n");
+    const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: CHAT, parse_mode: "Markdown", text }) }).then((x) => x.json()).catch(() => null);
+    console.log(r?.ok ? "delivered to Telegram" : `⚠ NOT DELIVERED: ${r?.description ?? "network"} — recorded is not reached`);
+  }
+}
