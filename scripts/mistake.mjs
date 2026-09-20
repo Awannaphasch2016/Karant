@@ -28,6 +28,7 @@
   decides; this only makes the decision durable.
 */
 import { execFileSync } from "node:child_process";
+import { drivingLine } from "./lib/driving.mjs";
 
 const CLASSES = {
   "symbol-not-observable": "asserted over a symbol in the source rather than the thing a person meets",
@@ -41,6 +42,14 @@ const CLASSES = {
   "unnamed-term":          "shipped a coined word to a surface without defining it",
   "bypassed-own-gate":     "built a gate and then routed around it",
   "stale-prose":           "a documented number or fact drifted from the constraint behind it",
+  // COINED 2026-09-21 04:12. Anak: "how is that not callable? It's by design
+  // callable. Am I confused on something?" He was not. builder/miner/verifier
+  // were fine; I called one in the same turn I wrote it, before the registry
+  // refreshed, and recorded a FALSE verdict about my own working code. After a
+  // night of being caught, the apparatus began MANUFACTURING failures — and a
+  // mistake corpus polluted with false entries is worse than no corpus, because
+  // the statistics he wants to mechanize from would be drawn from fiction.
+  "false-self-indictment": "declared working behaviour broken — a timing gap or a transient read as a permanent failure",
 };
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -92,7 +101,7 @@ const TOKEN = process.env.TELEGRAM_BOT_TOKEN, CHAT = process.env.KARANT_OPS_CHAT
 if (!TOKEN) console.error("⚠ mistake recorded but NOT DELIVERED — TELEGRAM_BOT_TOKEN absent. Recorded is not reached.");
 else {
   const text = [`🔻 mistake · ${klass}`, ``, CLASSES[klass], ``, what, ``,
-    flag("fix") ? `would be prevented by: ${flag("fix")}` : `no mechanism yet — habitual, which is debt`].join("\n");
+    flag("fix") ? `would be prevented by: ${flag("fix")}` : `no mechanism yet — habitual, which is debt`, ``, drivingLine()].join("\n");
   const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, { method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ chat_id: CHAT, text, disable_notification: true }) }).then((x) => x.json()).catch(() => null);

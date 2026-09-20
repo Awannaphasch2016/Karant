@@ -26,6 +26,7 @@
     node scripts/verdict.mjs open        # what is unresolved and reaches a person
 */
 import { execFileSync } from "node:child_process";
+import { drivingLine } from "./lib/driving.mjs";
 
 const LEVELS = ["CONFIRMED", "FALSE", "UNVERIFIABLE"];
 const [cmd, ...rest] = process.argv.slice(2);
@@ -91,7 +92,7 @@ if (facing === "user" && cmd !== "CONFIRMED") {
     const icon = cmd === "FALSE" ? "🚨" : "❔";
     const text = [`${icon} ${cmd} — from a checker, not from the agent it is about`, ``,
       `claim: ${claim}`, flag("evidence") ? `observed: ${flag("evidence")}` : `observed: NOT STATED`,
-      ``, `by ${flag("by", "unnamed-checker")} · this reached you directly; nothing summarised it`].join("\n");
+      ``, `by ${flag("by", "unnamed-checker")} · this reached you directly; nothing summarised it`, ``, drivingLine()].join("\n");
     const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ chat_id: CHAT, text }) }).then((x) => x.json()).catch(() => null);

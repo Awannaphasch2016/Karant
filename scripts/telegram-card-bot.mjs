@@ -1057,11 +1057,32 @@ ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the 
     }
     if (!top) { await tg("sendMessage", { chat_id: chat, text: "nothing in this lane.", reply_markup: WHEEL }); return; }
     if (t === "✅ done") {
-      const out = sh("node", ["scripts/queue.mjs", "resolve", top.id, "--how", "closed from the wheel"]);
+      /*
+        A DESTRUCTIVE PRESS NAMES ITS TARGET AND ASKS AGAIN. 2026-09-21 20:59:
+        factory-first-run — the constraint the whole night resolved to — was
+        closed from the wheel with no run, no brief and no repository,
+        because alerts had pushed the card out of view and the button acted
+        on an item nobody could see. recon-naming went the same way at 20:39.
+
+        The wheel is permanent and the card is not, so `done` must never
+        assume its subject is on screen. It now names the item and waits for
+        a confirming tap. `skip` stays one-press: it is reversible, and a
+        confirm on a harmless act trains people to tap through confirms.
+      */
+      const pend = state.pendingDone;
+      if (!pend || pend.id !== top.id || Date.now() - pend.at > 120000) {
+        state.pendingDone = { id: top.id, at: Date.now() }; saveState();
+        await tg("sendMessage", { chat_id: chat, reply_markup: WHEEL,
+          text: `resolve ${top.id}?\n\n${top.what.slice(0, 140)}\n\nThis writes a RESOLVED row and the item leaves the queue. Press ✅ done again within 2 minutes to confirm, or ⏭ skip to move past it.` });
+        return;
+      }
+      delete state.pendingDone; saveState();
+      const out = sh("node", ["scripts/queue.mjs", "resolve", top.id, "--how", "closed from the wheel, confirmed"]);
       await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
         text: `✅ *${top.id}* resolved${out ? " · " + String(out).trim().split("\n")[0].replace("appended: ", "seq ").split("|")[0] : " · ⚠ not recorded"}`,
         reply_markup: WHEEL });
     } else {
+      delete state.pendingDone;                       // a skip cancels a pending resolve
       (state.roomSkip ??= {})[top.id] = true; saveState();
       await tg("sendMessage", { chat_id: chat, text: `⏭ ${top.id} skipped for this pass`, reply_markup: WHEEL });
     }
