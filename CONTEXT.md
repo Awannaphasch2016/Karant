@@ -2066,10 +2066,11 @@ law's job)
 
 **Enforcement grade**:
 What actually holds a rule: **structural** — the wrong path is refused by code,
-so the rule cannot not-hold; **evidential** — the act leaves a row or commit
-that audits the selection, so a breach is findable afterwards; **habitual** —
-only convention holds it, which is the weakest grade and the standing
-lift-candidate. Every rule sits at one, and a rule with no grade recorded is at
+so the rule cannot not-hold; **gradient** — the wrong path stays possible and
+becomes UPHILL, so behaviour follows the slope rather than the rule;
+**evidential** — the act leaves a row or commit that audits the selection, so a
+breach is findable afterwards; **habitual** — only convention holds it, which
+is the weakest grade and the standing lift-candidate. Every rule sits at one, and a rule with no grade recorded is at
 `habitual` whether or not anyone meant it to be.
 _Provenance_: the three words are `docs/agents/routes.md`'s own, in use since
 2026-09-16 and unminted until 2026-09-20 — a working vocabulary living in one
@@ -2092,6 +2093,12 @@ the reason it drifts: a habitual rule is OPERATING expenditure — CLAUDE.md is
 ~64KB loaded every session, paid per turn whether or not the rule fires — while
 a structural one is CAPITAL, paid once and nothing until called. Opex needs no
 approval, which is why prose accumulates.
+_Note on `gradient`_ (added 2026-09-20, Anak: "making the correct path the
+cheapest one"): it is the rung between structural and evidential, and most of
+what gets built here lands on it. `scripts/launch.mjs` does not make an ad-hoc
+launch IMPOSSIBLE; it makes it cost a flag and a sentence. That is honestly
+weaker than an interlock and it DECAYS — the moment the uphill path becomes
+convenient again, a gradient is habitual wearing a slope. Say which you built.
 _Realization_: `docs/agents/routes.md` grades 13 rows (6 structural · 6
 evidential · 1 habitual). `docs/agents/assumption-types.md` gained a grade
 column 2026-09-20: 1 structural, 10 habitual. Nothing else in the repo carries
@@ -2099,6 +2106,60 @@ a grade, which means CLAUDE.md's laws and ~100 glossary entries are ungraded
 and therefore habitual by default.
 _Avoid_: enforcement (the act); severity (how bad a breach is, not what holds
 the rule); maturity (a different ladder — see [[Two-axes]])
+
+**Desire path**:
+The route actually taken, as against the route designed. It is DATA, never
+error: a habit is evidence of where the work wants to go, and the design move
+is to pave it rather than to fence it. Fencing produces a sign nobody reads;
+paving produces a mechanism that fires without being recognised as applying.
+_Provenance_: borrowed (urban planning and landscape architecture — the worn
+trail across the grass beside the paved path). Named 2026-09-20 after the
+launch rule failed by NON-RECOGNITION: "go read this" is the desire path, and
+the repair was to put the mechanism on it rather than to restate the law.
+_Where we depart_: theirs are worn into grass and must be noticed; ours are
+RECORDED — `docs/record/agent-runs.jsonl` held 192 subagent launches with
+exactly one description ever repeated (measured 2026-09-20; the count only
+grows, and the ratio is the finding rather than the number), which is a desire
+path measurable before anyone walks out to look at the lawn. That makes paving a decision with
+evidence rather than an aesthetic judgement.
+_Note_: the mechanism for paving is [[Enforcement grade]]'s `gradient` — make
+the correct path the cheapest. Choice architecture (Thaler & Sunstein) is the
+adjacent tradition; the departure there is that ours acts on an agent that
+READS ITS OWN RULES, so the friction must be declared. A gradient concealed
+from ourselves would be a system lying to its own reader.
+_Avoid_: bad habit (the judgement this term refuses); workaround (implies the
+designed route was correct)
+
+**Bound check**:
+A check declared against a specific SUBJECT and sharing that subject's
+lifecycle — born with it, retired with it. An UNBOUND check survives what it
+watched and reports on something no longer there, which reads as a fault and is
+a ghost. The test: is the subject set DECLARED, or derived from what happened
+to be observed?
+_Provenance_: coined 2026-09-20, from Anak's framing that a check is part of
+an object's realization — the part that realizes its PERCEPTION rather than the
+thing itself, and so must ship and die with it. Traditions: Design by Contract,
+where invariants live ON the class and cannot outlive it; co-located tests
+(Go's `_test.go`, Rust's `#[cfg(test)]`), where the binding is physical; and
+metrology, where a calibration is scoped to an instrument-and-measurand pair
+and a detached calibration is not a weaker instrument but a FALSE one.
+_Where we depart_: a deleted service takes its dashboards with it, so
+deployment practice never needed the word. Ours do not — checks live in a
+different repo from the things they watch — and a check must survive
+[[Transposition continuity]]: when a subject moves bodies the check moves with
+it or is explicitly retired.
+_Realization_: the fleet alarm, 2026-09-20. It derived subjects from beats, so
+any actor that ever beat alarmed forever and no body could be retired: the room
+held two reds and NEITHER was a fault — an EXP-003 Fargate task that
+self-terminated on purpose, and a Daytona body dead four days with nothing to
+act on. Now bound to `docs/agents/bodies.json`;
+`npm run fleet-alarm-checks` 8/8, canaried by removing the binding (6/8, and
+the two that fail are exactly the two false reds).
+_Note_: binding must not become blindness — an undeclared subject that signals
+is REPORTED, never ignored. And retiring a subject REMOVES its check rather
+than silencing it; a silenced check is still a check that can come back.
+_Avoid_: monitoring (the activity); alert hygiene (tidying symptoms rather than
+binding the check)
 
 **Warrant**:
 The inferential license carrying GROUNDS to a CLAIM — nearly always unstated,
