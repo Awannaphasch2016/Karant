@@ -78,6 +78,77 @@ const refHash = (ref) => ref ? createHash("sha256").update(ref).digest("hex").sl
   what to do about a dead run is a person's, and an automatic retry would
   spend money on a judgement nobody made.
 */
+const QUEUE_AGE_HOURS = 6;
+
+/* ---- inlined from scripts/lib/queue.mjs ---------------------------------
+   A Lambda zip carries no repo, so the pure logic is copied rather than
+   imported. It is COPIED, not re-derived: scripts/queue-checks.mjs is the
+   fixture suite for this exact code, and a drift between the two is a real
+   defect rather than a style question. If this diverges, the suite is the
+   authority. ---------------------------------------------------------- */
+
+
+/** QUEUED <id> · needs=<blocker> · blocks=<id,id> · <what> */
+const QUEUED = /^QUEUED (\S+)(?:\s+·\s+needs=(\S*))?(?:\s+·\s+blocks=(\S*))?(?:\s+·\s+(.*))?$/;
+const RESOLVED = /^RESOLVED (\S+)(?:\s+·\s+(.*))?$/;
+
+function parseQueue(rows) {
+  const items = new Map();
+  for (const r of rows) {
+    const body = String(r.body ?? "");
+    let m = body.match(QUEUED);
+    if (m) {
+      items.set(m[1], {
+        id: m[1],
+        needs: (m[2] || "").split(",").filter(Boolean),
+        blocks: (m[3] || "").split(",").filter(Boolean),
+        what: m[4] ?? "",
+        at: r.at, seq: r.seq, resolved: false, resolution: null,
+      });
+      continue;
+    }
+    m = body.match(RESOLVED);
+    if (m && items.has(m[1])) {
+      const it = items.get(m[1]);
+      it.resolved = true; it.resolution = m[2] ?? ""; it.resolvedAt = r.at;
+    }
+  }
+  return [...items.values()];
+}
+
+/*
+  TOC ORDERING. An item's weight is how much work is waiting behind it —
+  transitively, because a chain of two is a longer stall than a fan of one.
+  The constraint is whatever the most work is queued behind, and elevating it
+  is the only move that shortens the whole line.
+
+  Ties break on AGE, oldest first: two items blocking equal work are separated
+  by how long they have already cost.
+*/
+function tocOrder(items) {
+  const open = items.filter((i) => !i.resolved);
+  const byId = Object.fromEntries(open.map((i) => [i.id, i]));
+
+  const behind = (id, seen = new Set()) => {
+    if (seen.has(id)) return 0;          // a cycle contributes once, not forever
+    seen.add(id);
+    const it = byId[id];
+    if (!it) return 0;
+    let n = 0;
+    for (const b of it.blocks) { n += 1 + behind(b, seen); }
+    return n;
+  };
+
+  return open
+    .map((i) => ({ ...i, weight: behind(i.id) }))
+    .sort((a, b) => b.weight - a.weight || Date.parse(a.at) - Date.parse(b.at));
+}
+
+/** Items open longer than `hours` — what the cadence reports instead of a person remembering. */
+function agedItems(items, hours, now = Date.now()) {
+  return tocOrder(items).filter((i) => now - Date.parse(i.at) > hours * 3600e3);
+}
+
 const GRACE_MIN = 45;
 
 /* One append path for both the beat and the orphan finding — a second copy is
@@ -135,6 +206,39 @@ export const handler = async (event) => {
     const missing = [!REST && "OPS_REST_URL", !KEY && "OPS_REST_KEY"].filter(Boolean);
     console.error(`REFUSED: ${missing.join(" and ")} not set`);
     return { ok: false, refused: missing };
+  }
+
+  /*
+    source=queue: age the standing queue and report the constraint.
+
+    Anak, 2026-09-20: "queued, not running" must not mean asking the same thing
+    repeatedly in the main thread — the queue should hold the pressure. This
+    runs off-box on a clock, finds items open past a threshold, and appends ONE
+    row naming the constraint by Theory of Constraints weight: whatever has the
+    most work blocked behind it.
+
+    It reports the TOP item only. A cadence that lists the whole queue every
+    hour is a cadence that gets muted, and muting is how a signal dies.
+  */
+  if (source === "queue") {
+    const rows = await readRecord(REST, KEY);
+    const items = parseQueue(rows);
+    const stale = agedItems(items, QUEUE_AGE_HOURS, Date.now());
+    if (!stale.length) { console.log("queue: nothing aged"); return { ok: true, aged: 0 }; }
+    const top = stale[0];
+    const hrs = ((Date.now() - Date.parse(top.at)) / 3600e3).toFixed(1);
+    /* Report once per constraint per window — a prior row closes the case, the
+       same idempotence the orphan check uses. */
+    const already = rows.some((r) => String(r.ref) === `queue-aged:${top.id}`
+      && Date.now() - Date.parse(r.at) < QUEUE_AGE_HOURS * 3600e3);
+    if (already) { console.log(`queue: ${top.id} already reported this window`); return { ok: true, aged: stale.length, reported: 0 }; }
+    await append(REST, KEY, {
+      kind: "signal", actor: "queue@aws-lambda", ref: `queue-aged:${top.id}`,
+      body: `QUEUE CONSTRAINT ${top.id} · open ${hrs}h · ${top.weight} item(s) blocked behind it · ${top.what}`,
+      payload: { id: top.id, hours: Number(hrs), weight: top.weight, aged_total: stale.length },
+    });
+    console.log(`queue constraint reported: ${top.id} (${hrs}h, weight ${top.weight})`);
+    return { ok: true, aged: stale.length, reported: 1 };
   }
 
   /* source=units: check for units whose body died mid-flight, and say so. */

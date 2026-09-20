@@ -112,6 +112,7 @@
     "dsl-parity-checks": "node --no-warnings scripts/dsl-parity-checks.mts",
     "new-branch": "scripts/new-branch.sh",
     "attention-checks": "node --no-warnings scripts/attention-checks.mts",
+    "queue-checks": "node --no-warnings scripts/queue-checks.mjs",
     "fleet-alarm-checks": "node --no-warnings scripts/fleet-alarm-checks.mjs",
     "claim-check-checks": "node --no-warnings scripts/claim-check-checks.mjs",
     "notify-checks": "node --no-warnings scripts/notify-checks.mts",
