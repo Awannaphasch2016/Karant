@@ -116,7 +116,11 @@ export function parseUnits(rows) {
 }
 
 /* ── priorities ── a PROJECTION of the queue, never a second list. */
-export function prioritiesRoom(items) {
+export function prioritiesRoom(all) {
+  // LINE WORK ONLY. A bet is not a lower priority — it is a different
+  // scheduler, and showing it here would make it lose a race it never entered.
+  const items = all.filter((i) => i.klass !== "bet");
+  const bets = all.filter((i) => i.klass === "bet");
   /*
     THE ROOM THAT ANSWERS "WHAT DO I DO NOW". Anak, 2026-09-21: "the room I
     want to work on is priorities — that's the place where, what is the work
@@ -139,7 +143,8 @@ export function prioritiesRoom(items) {
     top.weight ? `unblocks ${top.weight} other item(s) — nothing else shortens the line as much` : `nothing is queued behind it; it is first because it is oldest`,
     top.ready ? `✓ ready — nothing is in its way` : `⛔ blocked by ${top.blockedBy.join(", ")} — that is the real constraint`,
     "",
-    `_${rest} other item(s) · ${ready} ready · the queue room has them all_`,
+    `_${rest} other line item(s) · ${ready} ready_`,
+    bets.length ? `_${bets.length} bet(s) wait on SLACK, not on this — they are in the queue room_` : "",
   ];
   return { icon: "🎯", title: "priorities", mode: "the one thing to work on now",
     state,
@@ -148,6 +153,22 @@ export function prioritiesRoom(items) {
          { id: `defer:${top.id}`, label: "⏭ not this — show me the next" }]
       : [{ id: `start:${top.blockedBy[0]}`, label: `▶ clear ${top.blockedBy[0]}`.slice(0, 40) }],
     idle: "" };
+}
+
+/*
+  SLACK — what to run when there is spare capacity rather than spare attention.
+  Ordered by potential, never by what is blocked behind it: a bet unblocks
+  nothing by definition, so constraint weight would rank every bet at zero and
+  sort them by age, which is not a judgement about potential at all.
+*/
+export function slackRoom(all) {
+  const bets = all.filter((i) => i.klass === "bet" && i.ready);
+  return {
+    icon: "🎲", title: "bets", mode: "worth running when there is spare compute or a spare hour — not on the critical path",
+    state: bets.length ? bets.map((b) => `• *${b.id}* — ${b.what.slice(0, 90)}`) : [],
+    options: bets.slice(0, 3).map((b) => ({ id: `bet:${b.id}`, label: `🎲 run ${b.id}`.slice(0, 40) })),
+    idle: "no bet is queued — everything open is committed line work",
+  };
 }
 
 /* ── receipts ── what has been SPENT. Absent is not zero. */

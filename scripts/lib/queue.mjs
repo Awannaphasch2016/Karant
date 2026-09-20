@@ -21,7 +21,28 @@
 */
 
 /** QUEUED <id> · needs=<blocker> · blocks=<id,id> · <what> */
-export const QUEUED = /^QUEUED (\S+)(?:\s+·\s+needs=(\S*))?(?:\s+·\s+blocks=(\S*))?(?:\s+·\s+(.*))?$/;
+export const QUEUED = /^QUEUED (\S+)(?:\s+·\s+needs=(\S*))?(?:\s+·\s+blocks=(\S*))?(?:\s+·\s+class=(\S*))?(?:\s+·\s+(.*))?$/;
+
+/*
+  TWO CLASSES, TWO SCHEDULERS. Anak, 2026-09-21, asking what I thought the
+  difference was between the queue and priorities — and the honest answer was
+  that in the code there was none: priorities was queue[0].
+
+    line — committed work on the path to a deliverable. Ordered by CONSTRAINT:
+           what unblocks the most. This is where a person drives.
+    bet  — an experiment that is not a main task but could unlock capability.
+           Ordered by POTENTIAL, and run on SLACK — spare time, spare compute.
+
+  These are not urgency levels. They want different schedulers, and ranking
+  them together is a category error: a bet losing to the constraint on weight
+  was never competing for the same resource. In Theory of Constraints terms
+  the non-constraint has idle capacity BY DESIGN, and spending it on
+  speculative capability work is the correct use of it — not a distraction
+  from the line. Default is `line`, because an unclassified item is committed
+  until someone says otherwise; treating unknowns as optional is how work
+  goes quiet.
+*/
+export const CLASSES = ["line", "bet"];
 export const RESOLVED = /^RESOLVED (\S+)(?:\s+·\s+(.*))?$/;
 
 export function parseQueue(rows) {
@@ -30,15 +51,35 @@ export function parseQueue(rows) {
     const body = String(r.body ?? "");
     let m = body.match(QUEUED);
     if (m) {
+      /*
+        A RE-STATEMENT IS NOT A NEW ITEM. Learned by doing it wrong, 2026-09-21:
+        re-appending six rows to set class=bet reset every age to 0.0h and
+        replaced every description with the reclassification note. An
+        append-only store has no UPDATE, so the parser must decide what a
+        second QUEUED row MEANS — and it means "here is more about this item",
+        never "this item is new". So `at` and `seq` stay at FIRST SIGHTING
+        (age is how long it has waited, which a later edit cannot shorten),
+        and every other field takes the newest NON-EMPTY value, so a row that
+        mentions only class cannot erase a description.
+      */
+      const prev = items.get(m[1]);
+      const needs = (m[2] || "").split(",").filter(Boolean);
+      const blocks = (m[3] || "").split(",").filter(Boolean);
       items.set(m[1], {
         id: m[1],
-        needs: (m[2] || "").split(",").filter(Boolean),
-        blocks: (m[3] || "").split(",").filter(Boolean),
-        what: m[4] ?? "",
-        at: r.at, seq: r.seq, resolved: false, resolution: null,
+        needs: needs.length ? needs : prev?.needs ?? [],
+        blocks: blocks.length ? blocks : prev?.blocks ?? [],
+        klass: CLASSES.includes(m[4]) ? m[4] : prev?.klass ?? "line",
+        what: (m[5] ?? "").trim() || prev?.what || "",
+        at: prev?.at ?? r.at, seq: prev?.seq ?? r.seq,
+        resolved: false, resolution: null,
       });
       continue;
     }
+    // RECLASS changes ONE field and asserts nothing else, so it can never
+    // blank a description or restart a clock.
+    m = body.match(/^RECLASS (\S+) · class=(\S+)/);
+    if (m && items.has(m[1]) && CLASSES.includes(m[2])) { items.get(m[1]).klass = m[2]; continue; }
     m = body.match(RESOLVED);
     if (m && items.has(m[1])) {
       const it = items.get(m[1]);

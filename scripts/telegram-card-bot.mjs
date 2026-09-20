@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { alarmDecisions } from "./lib/fleet-alarm.mjs";
 import { parseQueue, tocOrder, queueDelta } from "./lib/queue.mjs";
 import { STATIONS as FST, TYPES as FTY, stationCard, gateCard, runCard, LEGEND as FLEG } from "./lib/factory-cards.mjs";
-import { renderRoom, fleetRoom, parseUnits, prioritiesRoom, receiptsRoom, semanticsRoom, opsLogRoom } from "./lib/rooms.mjs";
+import { renderRoom, fleetRoom, parseUnits, slackRoom, prioritiesRoom, receiptsRoom, semanticsRoom, opsLogRoom } from "./lib/rooms.mjs";
 import { readFileSync as _rf } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
@@ -622,6 +622,7 @@ const renderRooms = async (force = false) => {
     fleet:      fleetRoom(declared, lastBeat, now, parseUnits(rows)),
     priorities: prioritiesRoom(q),
     receipts:   receiptsRoom(spend),
+    bets:       slackRoom(q),
     semantics:  semanticsRoom([], []),
     opslog:     opsLogRoom(rows),
   };
