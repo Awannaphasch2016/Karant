@@ -46,53 +46,108 @@ export function renderRoom(key, r) {
    Bound to the DECLARED body set, never to what has been observed beating:
    an undeclared beater is reported (binding must not become blindness) and a
    retired body is REMOVED rather than silenced. */
-export function fleetRoom(declared, lastBeat, now) {
+export function fleetRoom(declared, lastBeat, now, units = []) {
+  /*
+    UNITS FIRST, BODIES SECOND. Anak, 2026-09-21, reading a fleet card full of
+    heartbeats: "I was thinking of what units is running — intelligent units.
+    Not the body that's running. It does not give me the information I need:
+    what is going on, who's doing what, and what to do next."
+
+    A body is infrastructure. A UNIT is the work. A room that reports bodies
+    answers "is the machine on", which is almost never the question — and it
+    answers it every minute, which is how a room becomes wallpaper.
+
+    So: running units, then what finished, then orphans (STARTED with no
+    FINISHED — the thing the off-box checker exists to catch). Bodies drop to
+    one line at the foot, and only SHOUT when one is late.
+  */
   const state = [], options = [];
-  for (const b of declared) {
-    const t = lastBeat[b.id];
-    if (b.state === "retired") continue;
-    if (!t) { state.push(`❔ ${b.id} — declared, never seen`); continue; }
-    const mins = Math.round((now - Date.parse(t)) / 60000);
-    // AN EPHEMERAL BODY THAT FINISHED IS NOT ALIVE, AND MUST NOT RENDER AS
-    // GREEN. Caught in the dry run: aws-fargate last beat 5795m ago showed
-    // 🟢 because an ephemeral body carries no limit_min, so `late` was false
-    // and absence of an alarm was drawn as health. It exited 0 on purpose —
-    // that is a THIRD state, and collapsing it into either alive or late is
-    // the false-calm failure the bound alarm exists against.
-    if (b.state === "ephemeral" && b.limit_min == null) {
-      state.push(`⚪ ${b.id} — ephemeral, last beat ${mins}m ago (finished by design; not watched)`);
-      continue;
-    }
-    const late = b.limit_min != null && mins > b.limit_min;
-    state.push(`${late ? "🔴" : "🟢"} ${b.id} — ${mins}m ago${late ? ` (limit ${b.limit_min}m)` : ""}`);
-    if (late) options.push({ id: `why:${b.id}`, label: `🔴 why is ${b.id} late?` });
+  const running = units.filter((u) => u.status === "running");
+  const orphan  = units.filter((u) => u.status === "orphan");
+  const recent  = units.filter((u) => u.status !== "running" && u.status !== "orphan").slice(-3);
+
+  if (running.length) {
+    for (const u of running) state.push(`⚙️ *${u.id}* — running ${Math.round((now - Date.parse(u.at)) / 60000)}m · ${u.what}`);
+  } else {
+    state.push(`no unit is running — nothing is being worked on right now`);
   }
-  for (const id of Object.keys(lastBeat)) {
-    if (!declared.some((d) => d.id === id)) {
-      state.push(`⚠️ ${id} — BEATING BUT UNDECLARED`);
-      options.push({ id: `declare:${id}`, label: `➕ declare ${id}` });
-    }
+  for (const u of orphan) {
+    // Age on the line, because an orphan from this morning and one from a
+    // minute ago need different reactions, and a bare 🔴 invites neither.
+    const h = ((now - Date.parse(u.at)) / 3600e3).toFixed(1);
+    state.push(`🔴 *${u.id}* — ORPHAN: started ${h}h ago, never finished`);
+    options.push({ id: `orphan:${u.id}`, label: `🔴 chase ${u.id}` });
   }
-  const retired = declared.filter((b) => b.state === "retired").map((b) => b.id);
-  return {
-    icon: "🏁", title: "fleet", mode: "which bodies are alive, against the set that was DECLARED alive",
-    state, options,
-    note: retired.length ? `retired, so not checked: ${retired.join(", ")}` : null,
-    idle: "every declared body is beating inside its limit",
-  };
+  if (recent.length) { state.push(""); for (const u of recent) state.push(`${u.status === "done" ? "✓" : "✗"} ${u.id} — ${u.status}`); }
+
+  const late = declared.filter((b) => b.state !== "retired" && b.limit_min != null &&
+    lastBeat[b.id] && (now - Date.parse(lastBeat[b.id])) / 60000 > b.limit_min);
+  const alive = declared.filter((b) => b.state === "standing" && lastBeat[b.id]).length;
+  state.push("");
+  state.push(late.length
+    ? `🔴 body LATE: ${late.map((b) => b.id).join(", ")} — the fleet cannot pick up work`
+    : `_bodies: ${alive} standing, all inside their limit_`);
+  for (const b of late) options.push({ id: `why:${b.id}`, label: `🔴 why is ${b.id} late?` });
+
+  for (const id of Object.keys(lastBeat)) if (!declared.some((d) => d.id === id)) {
+    state.push(`⚠️ ${id} — BEATING BUT UNDECLARED`);
+    options.push({ id: `declare:${id}`, label: `➕ declare ${id}` });
+  }
+  return { icon: "🏁", title: "fleet", mode: "what work is running, and who is doing it",
+    state, options, note: null,
+    idle: running.length ? "everything running is inside its limits" : "nothing is running and nothing is stuck" };
+}
+
+/** unit-run rows -> one row per unit, latest state wins. */
+export function parseUnits(rows) {
+  const by = {};
+  for (const r of rows) {
+    const m = String(r.ref ?? "").match(/^unit-run:(.+)$/); if (!m) continue;
+    const b = String(r.body ?? "");
+    const st = /^ORPHAN/.test(b) ? "orphan"
+      : /status=running/.test(b) ? "running"
+      : (b.match(/status=([a-z]+)/) ?? [])[1] ?? "done";
+    by[m[1]] ??= { id: m[1], at: r.at, what: "" };
+    by[m[1]].status = st;
+    if (st === "running") by[m[1]].at = r.at;
+    by[m[1]].what = (b.split("·").pop() ?? "").trim().slice(0, 48);
+  }
+  return Object.values(by);
 }
 
 /* ── priorities ── a PROJECTION of the queue, never a second list. */
 export function prioritiesRoom(items) {
-  const top = items.slice(0, 5);
-  return {
-    icon: "🎯", title: "priorities", mode: "the queue in order of how much is blocked behind it — this is a view, not a second list",
-    state: top.length
-      ? top.map((i, n) => `${n === 0 ? "🔴" : `${n + 1}.`} ${i.id} — ${i.weight} behind${i.ready ? "" : ` · blocked by ${i.blockedBy.join(", ")}`}`)
-      : [],
-    options: top.length ? [{ id: "constraint", label: `▶ work the constraint: ${top[0].id}` }, { id: "full", label: "📋 the whole queue" }] : [],
-    idle: "the queue is empty",
-  };
+  /*
+    THE ROOM THAT ANSWERS "WHAT DO I DO NOW". Anak, 2026-09-21: "the room I
+    want to work on is priorities — that's the place where, what is the work
+    do I do now?"
+
+    So it does not list. A list is a menu, and a menu is a decision you have
+    to make before you can start. It names ONE thing — the constraint — says
+    what it unblocks, and offers the act. Everything else is a count, because
+    knowing there are eight others is reassurance, and reading them is work.
+  */
+  if (!items.length) return { icon: "🎯", title: "priorities",
+    mode: "the one thing to work on now", state: [], options: [], idle: "the queue is empty" };
+
+  const top = items[0], rest = items.length - 1;
+  const ready = items.filter((i) => i.ready).length;
+  const state = [
+    `*${top.id}*`,
+    top.what.slice(0, 160),
+    "",
+    top.weight ? `unblocks ${top.weight} other item(s) — nothing else shortens the line as much` : `nothing is queued behind it; it is first because it is oldest`,
+    top.ready ? `✓ ready — nothing is in its way` : `⛔ blocked by ${top.blockedBy.join(", ")} — that is the real constraint`,
+    "",
+    `_${rest} other item(s) · ${ready} ready · the queue room has them all_`,
+  ];
+  return { icon: "🎯", title: "priorities", mode: "the one thing to work on now",
+    state,
+    options: top.ready
+      ? [{ id: `start:${top.id}`, label: `▶ start ${top.id}`.slice(0, 40) },
+         { id: `defer:${top.id}`, label: "⏭ not this — show me the next" }]
+      : [{ id: `start:${top.blockedBy[0]}`, label: `▶ clear ${top.blockedBy[0]}`.slice(0, 40) }],
+    idle: "" };
 }
 
 /* ── receipts ── what has been SPENT. Absent is not zero. */

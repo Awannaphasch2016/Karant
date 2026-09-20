@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { alarmDecisions } from "./lib/fleet-alarm.mjs";
 import { parseQueue, tocOrder, queueDelta } from "./lib/queue.mjs";
 import { STATIONS as FST, TYPES as FTY, stationCard, gateCard, runCard, LEGEND as FLEG } from "./lib/factory-cards.mjs";
-import { renderRoom, fleetRoom, prioritiesRoom, receiptsRoom, semanticsRoom, opsLogRoom } from "./lib/rooms.mjs";
+import { renderRoom, fleetRoom, parseUnits, prioritiesRoom, receiptsRoom, semanticsRoom, opsLogRoom } from "./lib/rooms.mjs";
 import { readFileSync as _rf } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
@@ -618,7 +618,7 @@ const renderRooms = async (force = false) => {
     .map((r) => ({ what: String(r.ref).slice(6), usd: Number((String(r.body ?? "").match(/\$?([0-9.]+)/) ?? [])[1] ?? 0) }));
 
   const built = {
-    fleet:      fleetRoom(declared, lastBeat, now),
+    fleet:      fleetRoom(declared, lastBeat, now, parseUnits(rows)),
     priorities: prioritiesRoom(q),
     receipts:   receiptsRoom(spend),
     semantics:  semanticsRoom([], []),
@@ -628,8 +628,19 @@ const renderRooms = async (force = false) => {
   for (const [key, data] of Object.entries(built)) {
     const thread = R.topics[key]; if (!thread) continue;
     const { text, kb } = renderRoom(key, data);
-    if (!force && roomSig[key] === text) continue;   // only speak when something changed
-    roomSig[key] = text;
+    /*
+      THE SIGNATURE MUST NOT CONTAIN A CLOCK. Anak, 2026-09-21: "are you
+      producing it every minute for the fleet? what's the point of that?"
+      The signature was the RENDERED TEXT, which carries "2m ago" — so it
+      differed every minute and the room reposted an unchanged fact forever.
+      Exactly the bug the queue card has a comment against, reintroduced one
+      file over. Ages, counts of minutes and timestamps are stripped before
+      comparing, so a room speaks on a CHANGE OF STATE and never on the
+      passage of time. A room that talks every minute is wallpaper.
+    */
+    const sig = text.replace(/\b\d+m ago\b/g, "").replace(/running \d+m/g, "").replace(/\b\d{2}:\d{2}\b/g, "");
+    if (!force && roomSig[key] === sig) continue;
+    roomSig[key] = sig;
     await tg("sendMessage", { chat_id: R.chat, message_thread_id: thread, parse_mode: "Markdown",
       text: `${text}\n\n_${stamp()}_`, ...(kb ? { reply_markup: kb } : {}) }).catch(() => {});
   }
