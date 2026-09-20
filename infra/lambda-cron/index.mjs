@@ -1,4 +1,34 @@
 /*
+  karant-cron — ONE function, MANY schedules, discriminated by `source`.
+
+  THE TEMPLATE, AND WHY IT IS ONE. Anak, 2026-09-20, on cost: creating
+  instances costs to make and to maintain, so the cheap shape is a template
+  whose variations are CONFIGURABLE — and cheaper still is configuring within
+  one instance rather than minting a new one per job. Each job here is one
+  EventBridge rule plus one branch: no new function, role, deploy or log group.
+
+  Measured before the refactor: the money cost is ZERO either way — 8,640
+  invocations a month at 128MB is three orders of magnitude inside the
+  perpetual free tier. So "cheapest to run" was never the binding constraint.
+  The cost is CREATION and MAINTENANCE, and that is what a template removes.
+
+  THE BOUND, which is his too: bundle only jobs that share a CHANGE RATE and a
+  DEPENDENCY SET. A job under active iteration drags a stable beat into every
+  deploy (pace layering), and one needing a library the others do not makes the
+  body expand for reasons unrelated to its tenants ([[Near-decomposability]]).
+  When either stops holding, the job leaves and gets its own function.
+
+  THE AWS FUNCTION KEEPS THE NAME `karant-dispatcher`. It is now a misnomer —
+  it serves two jobs — and renaming it is NOT worth doing: a Lambda rename is a
+  create-and-delete, which is a transposition, and every transposition puts
+  [[Transposition continuity]] at risk. Taking that risk for a cosmetic gain is
+  the trade this repo should refuse. A function name is an ADDRESS, not a
+  description; the description lives here.
+
+  Tenants today:
+    source=beat   rate(5 min)   INV-5 liveness
+    source=units  rate(15 min)  orphaned unit runs — the checker
+
   The dispatcher's beat, lifted off the codespace.
 
   WHY IT MOVED. The beat ran every 300s inside the development box and died

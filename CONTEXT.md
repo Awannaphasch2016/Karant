@@ -2362,6 +2362,31 @@ ritual is its pawl-click; CLAUDE.md's session-load is the engagement.
 _Avoid_: learning (one mind, no pawl); knowledge base (a pile, not a
 climbing mechanism); progress (the effect, not the mechanism)
 
+**Transposition continuity**:
+A concept's own signal shows NO GAP across a change of body — measured on the
+UNION of its bodies, never on either one. Bodies start and stop; the thing they
+carry may not. The criterion is the concept's cadence, not any body's health,
+so a venue can die mid-move without the concept dying with it.
+_Provenance_: borrowed (live migration — moving a RUNNING virtual machine
+between hosts without stopping it; blue-green and canary release are special
+cases concerned with traffic and rollback). Named 2026-09-20 by Anak: "the same
+concept demands different bodies, but it still should not die — the cadence
+doesn't go silent during the transposition."
+_Where we depart_: deployment practice measures continuity AT the cutover and
+then forgets it. Ours is auditable retrospectively for as long as the record
+holds, because every beat is a row — so the union gap is a number anyone can
+recompute months later. That turns continuity into a property with a RESIDUAL
+rather than a procedure somebody followed, which is the difference between
+`evidential` and `habitual` on the [[Enforcement grade]].
+_Realization_: the beat lift, 2026-09-20. Lambda's first beat 08:56:26; the
+codespace kept beating 23 beats past that point; union 74 beats, largest union
+gap 300s, never silent. Honest note kept deliberately: the overlap happened
+because the old body was not switched off, not because an overlap was planned.
+The property held; the intent was absent, and a property that holds by accident
+is `habitual` until something enforces it.
+_Avoid_: zero-downtime (an availability claim about a SERVICE — this is about a
+concept, which may have no users at all); migration (the act, not the property)
+
 **Sourcing posture**:
 Whether a capability is **sole-sourced** (only one provider exists — a single
 point of failure nobody chose), **single-sourced** (one chosen while

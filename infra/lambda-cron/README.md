@@ -1,4 +1,19 @@
-# karant-dispatcher — the beat, off the box
+# karant-cron — the off-box schedule template
+
+One Lambda, many EventBridge rules, discriminated by `source`. Each new job is
+**one rule plus one branch** — no new function, role, deploy or log group.
+
+**The AWS function is still named `karant-dispatcher`.** A rename is a
+create-and-delete, which is a transposition, and a transposition risks
+[[Transposition continuity]] for what would be a cosmetic gain. A function name
+is an address; the description lives in the code.
+
+| source | cadence | job |
+|---|---|---|
+| `beat` | `rate(5 minutes)` | INV-5 liveness |
+| `units` | `rate(15 minutes)` | orphaned unit runs — the checker |
+
+## The beat, off the box
 
 ⚠ AI draft · not run · not tested · not reviewed
 Karant reads documents and proposes approaches. It cannot execute code.
