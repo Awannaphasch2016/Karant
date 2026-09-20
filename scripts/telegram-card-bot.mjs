@@ -64,9 +64,16 @@ const desk = () => {
   return d;
 };
 const recordAnswer = (item, choice, actor = "anak") => {
+  // THE BODY IS WHAT WAS SAID, NOT WHO SAID IT. Anak, 2026-09-20, after
+  // "Run it" landed as seq 628 with body `anak-phone`: the words went into
+  // the PAYLOAD and every reader prints the BODY, so the ops-log room and
+  // the reply both looked empty and the reply could only say "noted".
+  // Provenance moves into the payload where it belongs; the sentence takes
+  // the body. Actor and channel already carry who and where.
+  const body = String(choice ?? "").trim().slice(0, 3500) || `(empty) ${item}`;
   const out = sh("node", ["scripts/record.mjs","append","--kind","binding","--channel","telegram",
-    "--actor", actor, "--trust","authenticated:telegram","--recorded-body", actor + "-phone",
-    "--ref",`toc:${item}`,"--payload",JSON.stringify({ tg_answer: item, choice })]);
+    "--actor", actor, "--trust","authenticated:telegram","--recorded-body", body,
+    "--ref",`toc:${item}`,"--payload",JSON.stringify({ tg_answer: item, choice, via: actor + "-phone" })]);
   return out ? out.trim().split("\n")[0] : null; // "appended: <seq>|<ts> …"
 };
 
@@ -411,6 +418,52 @@ const queueCard = (open) => {
   return { text: lines.join("\n"), kb: { inline_keyboard: rows } };
 };
 
+// ── TOURS ─────────────────────────────────────────────────────────────────
+// A NEW SURFACE MUST TEACH ITSELF, ONCE, AND THEN GET OUT OF THE WAY. Anak,
+// 2026-09-20: "when a new interface is introduced, at least I want to know
+// how to use it ... like when you go into a new website they show the
+// features; after that, if you dismiss it, it's gone."
+//
+// So: keyed by feature, shown ONCE unprompted, dismissed by the person
+// saying so — and dismissal DELETES the message rather than greying it, so
+// the room returns to exactly the state it had before the tour existed.
+// Re-summonable with /tour, because "gone" must not mean "unrecoverable".
+// The dismissal is recorded, so which surfaces a person has been taught is
+// a fact on the record and not a guess held in /tmp.
+const TOURS = {
+  "queue-v2": {
+    title: "📋 the queue room",
+    body: [
+      "*what it is* — everything you have queued, ordered by how much work is",
+      "blocked behind it (theory of constraints), not by when you added it.",
+      "",
+      "*reading a row*",
+      "`▸` the constraint — the one item unblocking the most",
+      "`⛔` blocked — it names what it is waiting for",
+      "` ` ready — nothing in its way",
+      "",
+      "*the buttons* — a `▶ run` button appears ONLY on a ready item, and",
+      "readiness is re-checked when you press, not when it was drawn.",
+      "",
+      "*what a press does today* — it prints what running that item WOULD",
+      "involve and records the press. **It does not start anything.** Nothing",
+      "on this desk dispatches a unit yet; when that changes, this tour",
+      "changes with it.",
+      "",
+      "*adding* — just type. Free text is recorded and quoted back to you",
+      "with its seq, and the receipt says it was recorded and nothing more.",
+    ].join("\n"),
+  },
+};
+const rest0 = (x) => (x.split(/\s+/)[1] ?? "").trim();
+const sendTour = async (chat, key, thread = null) => {
+  const t = TOURS[key]; if (!t) return false;
+  await tg("sendMessage", { chat_id: chat, message_thread_id: thread ?? undefined,
+    parse_mode: "Markdown", text: `${t.title}\n\n${t.body}`,
+    reply_markup: { inline_keyboard: [[{ text: "✅ got it", callback_data: `tour:ok:${key}` }]] } });
+  return true;
+};
+
 const renderQueue = async (force = false) => {
   if (!state.opsRoom?.topics?.queue) return;
   try {
@@ -437,6 +490,15 @@ const renderQueue = async (force = false) => {
 };
 setInterval(() => { renderQueue().catch(() => {}); }, 30000);
 setTimeout(() => { renderQueue(true).catch(() => {}); }, 8000);
+// Unprompted, ONCE per feature: a surface nobody was taught is a surface
+// nobody uses. Never re-shown after dismissal; /tour brings it back.
+setTimeout(async () => {
+  try {
+    const chat = state.opsRoom?.chat, th = state.opsRoom?.topics?.queue;
+    if (!chat || !th) return;
+    for (const k of Object.keys(TOURS)) if (!state.tours?.[k]) await sendTour(chat, k, th);
+  } catch {}
+}, 14000);
 
 const handleThin = async (chat, seat, raw) => {
   const t = raw.trim().toLowerCase();
@@ -466,6 +528,11 @@ const handleText = async (chat, raw) => {
     await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
       text: `🔎 inquiry *${id}* open — “${raw.slice(0,120)}”
 ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the seat digs against this brief and unrolls HERE. Follow-ups land on it automatically. Close with *got it*.` });
+    return;
+  }
+  if (t === "/tour" || t === "/help" || t === "tour") {
+    const key = rest0(t) || "queue-v2";
+    if (!(await sendTour(chat, key))) await tg("sendMessage", { chat_id: chat, text: `no tour for "${key}". Known: ${Object.keys(TOURS).join(", ")}` });
     return;
   }
   if (state.focus) {
@@ -592,8 +659,18 @@ _(old static Book: ${BOOK} )_` });
       } catch {}
     }
     const r = recordAnswer(tag ?? "free-text", raw.slice(0, 3500), "anak");
-    const where = tag?.startsWith("focus:") ? `📝 on *${tag.slice(6)}*` : "noted";
-    await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: r ? `${where} · ${r.replace("appended: ","seq ").split("|")[0]}` : "record unreachable — say it again in the seat." });
+    // A RECEIPT NAMES WHAT IT DID AND WHAT IT DID NOT DO. Anak, 2026-09-20:
+    // "I run it. You just say noted. I don't know what was noted. And if
+    // nothing is run, I should know that, so I don't have to think about it."
+    // A reply whose examination cost is high decays into a rubber stamp —
+    // so the receipt quotes the sentence back and DECLARES the non-action.
+    // Three outcomes exist; only one is reachable from free text today, and
+    // saying so is the point.
+    const echo = raw.trim().replace(/\s+/g, " ").slice(0, 70);
+    const where = tag?.startsWith("focus:") ? `📝 filed on *${tag.slice(6)}*` : "📝 recorded";
+    await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+      text: r ? `${where} · ${r.replace("appended: ","seq ").split("|")[0]}\n> ${echo}${raw.trim().length > 70 ? "…" : ""}\n\n_recorded only — nothing was queued and no unit was dispatched. To run something: \`/queue\` then tap a ▶ button._`
+              : "⚠ *record unreachable* — nothing was stored. Say it again in the seat." });
   }
 };
 
@@ -923,6 +1000,13 @@ while (true) {
         await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, parse_mode: "Markdown",
           text: `${q.message.text}\n✅ ${label} ${r ? "· `" + r.replace("appended: ","seq ").split("|")[0] + "`" : "⚠ not recorded"}`,
           reply_markup: { inline_keyboard: kb } });
+        continue;
+      }
+      if (data.startsWith("tour:ok:")) {
+        const key = data.slice(8);
+        (state.tours ??= {})[key] = { dismissed: new Date().toISOString() }; saveState();
+        recordAnswer(`tour:dismissed:${key}`, `tour ${key} dismissed — surface understood`, "anak");
+        await tg("deleteMessage", { chat_id: chat, message_id: q.message.message_id }).catch(() => {});
         continue;
       }
       if (data.startsWith("enr:")) {
