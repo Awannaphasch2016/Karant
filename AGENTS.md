@@ -689,6 +689,33 @@ npm run notify-checks  # the Slack notify projection (#46/#54), PURE + STUBBED: 
                        #   a Slack reply maps to an asks UPDATE through the one door
                        #   (stubbed ctx). No live Slack — the bot token is Anak-only.
                        #   CANARIED: a still-waiting run produces no ping
+npm run agent-evals    # 27 — the eval suite for the three agents in `.claude/agents/`
+                       #   (builder · verifier · miner). SCORED AGAINST SAVED FIXTURES,
+                       #   NOT AGAINST A LIVE AGENT, and the header says so on every run:
+                       #   `claude plugin eval` is in EARLY ACCESS and refuses both to run
+                       #   a suite and to scaffold one (measured 2026-09-21 — `init --bare`
+                       #   prints "currently in early access" and writes nothing). The
+                       #   cases are written in that harness's documented shape anyway
+                       #   (case.yaml + prompt.md + graders/*.md) so the gate opening
+                       #   costs no rewrite, and ONE CHECK PROBES THE REAL BINARY — the day
+                       #   it stops refusing, this suite goes red rather than staying a
+                       #   fixture runner quietly. What runs today: each case's
+                       #   DETERMINISTIC graders (regex · tool_used) executed against two
+                       #   saved responses — a pass fixture and a MUST-FAIL fixture that
+                       #   READS WELL and violates the contract. The scored property is
+                       #   INERTNESS: at least one grader must FAIL the must-fail fixture,
+                       #   because a grader that passes everything is how a suite comes to
+                       #   report 115/115 over five dead commands (2026-09-21). Every case
+                       #   names a DATED INCIDENT from this repo in its meta.json — delete
+                       #   one only after reading which failure it stands against. What it
+                       #   CANNOT establish: whether an agent behaves this way, and whether
+                       #   the judgement is right rather than the SHAPE — the 8 `llm`
+                       #   graders carry that half and need a judge model, so they are
+                       #   reported skipped, never passed. CANARIED four ways: a must-fail
+                       #   fixture made to satisfy every grader (inertness went red), a
+                       #   grader pattern replaced with `.` (case stayed green — which is
+                       #   why the non-discriminating count is printed), `claude` off PATH
+                       #   (SKIP, never PASS), and no cases (REFUSED, exit 3, no SUMMARY)
 npm run member-roles-checks # 20 — 0082, #169: ONE PERSON, SEVERAL ROLES.
                        #   BEHAVIOURAL and rolled back — it arranges the scenario in a
                        #   transaction against the LIVE schema, asks the database the same
@@ -842,21 +869,36 @@ npm run desk-live-checks # the desk's LIVE checks, kept separate from `desk-chec
                       #   to exist. Every check here must touch the Telegram API, the
                       #   record or a running process, and it REFUSES rather than passes
                       #   when it cannot reach its subject. Needs TELEGRAM_BOT_TOKEN
-npm run mind          # the MIND store on R2 — `probe | ls | put | get | sync`. The mind is
-                      #   what the agent-system knows about ITSELF (rulings, mistakes,
+npm run mind          # the MIND store on AWS S3 — `probe | ls | put | get | sync`. The mind
+                      #   is what the agent-system knows about ITSELF (rulings, mistakes,
                       #   verdicts, audits, records); artifacts are a project's documents and
-                      #   run outputs. ONE BUCKET, NOT TWO: probed 2026-09-21, the ai-pilot/dev
-                      #   credentials return 403 on ListBuckets AND on CreateBucket, and
-                      #   CreateBucket needs account-wide Admin, so `mind/` is a PREFIX on
-                      #   karant-documents and the split is LOGICAL, not physical. Run under
-                      #   `doppler run -p ai-pilot -c dev --`
-npm run mind-live-checks # 16 — the mind store, EVERY CHECK OVER THE NETWORK: a signed LIST,
-                      #   each synced file's remote ETag against the local MD5, a PUT/GET/
-                      #   DELETE round trip, and CreateBucket re-measured so the one-bucket
-                      #   claim above cannot drift into a sentence nobody re-checks. REFUSES
-                      #   (exit 3, no SUMMARY) with no credentials. CANARIED twice on
-                      #   2026-09-21: a wrong secret refused rather than passing, and deleting
-                      #   one synced object gave 14/16 · 2 failed
+                      #   run outputs. THE SPLIT IS PHYSICAL AS OF 2026-09-21 and it was a
+                      #   PREFIX before: the R2 ai-pilot/dev token is BUCKET-SCOPED and
+                      #   returns 403 on ListBuckets and CreateBucket, so `mind/` had to live
+                      #   inside karant-documents. Anak, 04:45 — "if R2 has a problem, just
+                      #   use S3". The self-hosted-model/dev AWS keys (IAM user `anak`,
+                      #   account 755283537543) DO list and DO create, so the mind is now
+                      #   s3://karant-mind in ap-southeast-1 — public access blocked four
+                      #   ways, VERSIONING ON so an overwrite is recoverable. R2 KEEPS THE
+                      #   ARTIFACTS and holds no mind/ key. Six objects migrated ETag-verified
+                      #   before any R2 delete. SigV4 is the same computation as
+                      #   src/lib/r2/sign.ts; the canonical URI is encoded ONCE because this
+                      #   is S3 — bedrock.ts double-encodes because it is NOT, and copying
+                      #   that here is a 403 that reads like a bad secret. Run under
+                      #   `doppler run -p self-hosted-model -c dev --`
+npm run mind-live-checks # 23 — the mind store, EVERY CHECK OVER THE NETWORK, no regex over
+                      #   its own source: a signed LIST, each synced file's remote ETag
+                      #   against the local MD5, a PUT/GET/DELETE round trip, public access
+                      #   blocked, the bucket holding NOTHING outside mind/, and versioning
+                      #   OBSERVED rather than read off a setting — two PUTs to one key must
+                      #   leave two recoverable versions. Check 7 asks R2 whether any mind/
+                      #   key is left and is SKIPPED, never passed, when the R2 variables are
+                      #   absent (stack both dopplers to run it). REFUSES (exit 3, no SUMMARY)
+                      #   with no credentials AND on an unreachable bucket. CANARIED four ways
+                      #   on 2026-09-21: the wrong-secret check made inert gave 22/23 · 1
+                      #   failed; deleting gaps.jsonl gave 21/23 · 2 failed (and restoring it
+                      #   by dropping the delete marker proved the versioning claim); no env
+                      #   and a non-existent bucket both exited 3 with no summary line
 npm run knowledge-index # DERIVES the "What is already known" block in CLAUDE.md from the
                       #   record, docs/record/*.md, .claude/agents/*.md and package.json, and
                       #   writes it between TOC:BEGIN/TOC:END. NOT `npm run toc`, which is the
@@ -1074,19 +1116,19 @@ Presentation only: nothing there overrides this file. A new one is a file in
 Read with `doppler run -p ops -c dev -- node scripts/record.mjs read --json`.
 Counts move every hour; the guard compares which kinds appear and how old this stamp is, never the numbers.
 
-- **ruling** — 3 on the record
+- **ruling** — 4 on the record
+  - `ruling:isolate-concurrent-agents` · seq 811 · 2026-09-20 · anak — RULING (Anak, 2026-09-21 04:50): CONTAINER-USE PER SET OF AGENTS ON THE SAME TASK. Agents working concurrently
   - `ruling:lift-off-the-main-thread` · seq 788 · 2026-09-20 · anak — STANDING RULING (Anak, 2026-09-21 04:05): ANYTHING THAT CAN BE LIFTED OFF THE MAIN THREAD MUST BE. "Whatever y
   - `ruling:mechanize-or-admit` · seq 706 · 2026-09-20 · anak — RULING (Anak, 2026-09-21 01:01): TURN IT MECHANICAL. "So you do not forget it, because you cannot, because it 
-  - `ruling:least-resistance-first` · seq 672 · 2026-09-20 · anak — RULING (Anak, 2026-09-21): START WITH ONE AGENT. Expand only when it fails, and only as far as the failure req
-- **mistake** — 20 on the record
+- **mistake** — 21 on the record
+  - `mistake:edited-while-running` · seq 810 · 2026-09-20 · agent — MISTAKE edited-while-running — mutated a thing while it was being used or measured · what: launched six agents
   - `mistake:shipped-unshipped` · seq 800 · 2026-09-20 · agent — MISTAKE shipped-unshipped — a control existed in the code and never reached the user · what: the wheel resolve
   - `mistake:false-self-indictment` · seq 795 · 2026-09-20 · agent — MISTAKE false-self-indictment — declared working behaviour broken — a timing gap or a transient read as a perm
-  - `mistake:shipped-unshipped` · seq 790 · 2026-09-20 · agent — MISTAKE shipped-unshipped — a control existed in the code and never reached the user · what: wrote builder.md,
-- **verdict** — 13 on the record
+- **verdict** — 14 on the record
+  - `verdict:false` · seq 807 · 2026-09-20 · verifier — VERDICT FALSE (user-facing) · claim: the mistake corpus is sound enough to append · observed: All 148 quotes l
   - `verdict:unverifiable` · seq 805 · 2026-09-20 · builder — VERDICT UNVERIFIABLE · claim: docs/record/mistake-corpus-2026-0921.jsonl was complete when it was lifted to th
   - `verdict:false` · seq 804 · 2026-09-20 · builder — VERDICT FALSE (user-facing) · claim: There are two R2 filesystems, one for the MIND and one for ARTIFACTS · ob
-  - `verdict:confirmed` · seq 794 · 2026-09-20 · self-correction — VERDICT CONFIRMED (user-facing) · claim: three agents were created tonight and are callable · observed: the ha
-#### The record — 111 dated documents under `docs/record/`
+#### The record — 112 dated documents under `docs/record/`
 
 Each purpose below is the file's own first heading and lead sentence, never a summary written here.
 
@@ -1132,6 +1174,7 @@ Each purpose below is the file's own first heading and lead sentence, never a su
 - `docs/record/maturity-ladders.md` — Maturity ladders — the theory, and the foundation for a maturity-ladder agent — *Synthesised 2026-09-03 with Anak, from the many ladders named acro…
 - `docs/record/mcp-ui-recon-2026-0905.md` — MCP-UI recon — servers that serve INTERACTIVE UI, and whether Karant should (#135 delta) — **Record**, dated 2026-09-05.
 - `docs/record/mistake-corpus-2026-0921.md` — Mistake corpus — 148 user corrections, 2026-08-20 → 2026-09-20 — Mined 2026-09-21 from `/home/codespace/.claude/projects/-workspaces-karant/*.jsonl`.
+- `docs/record/mistake-corpus-verification-2026-0921.md` — Verification of the mistake corpus — all 148 incidents — Subject:
 - `docs/record/notebooklm-ecosystem-recon-2026-0912.md` — NotebookLM-equivalent ecosystem — recon — **2026-09-12 (UTC; 2026-09-13 BKK).** Asked by Anak after a NotebookLM route was
 - `docs/record/out-of-band-nordize-2026-0904.md` — Out-of-band voice message — Nordize (Panupong Wongsupa) → Anak, 2026-09-04 — **Captured in-band on Anak's instruction ("out of band conversation —
 - `docs/record/out-of-band-robert-2026-0904.md` — Out-of-band chat — Robert Grant → Anak, 2026-09-04 — **Captured in-band on Anak's instruction ("out of band conversation with Robert
