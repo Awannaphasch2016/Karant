@@ -94,9 +94,30 @@ jobs:
       - name: install the harness
         run: npm i -g @anthropic-ai/claude-code@2.1.237
 
+      # BEDROCK, NOT AN ANTHROPIC KEY. Anak, 2026-09-20: "at no point did I ask
+      # for an Anthropic API key myself — only rejection when I see you
+      # implement one." The project's model access is OpenRouter (BYOK) and,
+      # since this morning, Bedrock; docs/adr/0000 records the direct-key
+      # question as RAISED FOR DISCUSSION and never settled in its favour.
+      #
+      # The CLI supports this natively — its own help: "3P providers
+      # (Bedrock/Vertex/Foundry) use their own credentials." So the unit runs
+      # on the same AWS credentials that karant-cron already uses, in the same
+      # region, on a model probed live today. One credential family for the
+      # whole off-box fleet instead of a second one nobody asked for.
+      #
+      # The model is a Bedrock inference-profile id, not a bare model name, and
+      # it is one of the four VERIFIED accessible to this account on
+      # 2026-09-20 — the region lists Sonnet 5 and Opus 5 and returns 403
+      # "not available for this account" on invoke, so the list is a
+      # projection and the invoke is the witness.
       - name: run the unit
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_USE_BEDROCK: "1"
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ap-southeast-1
+          ANTHROPIC_MODEL: global.anthropic.claude-sonnet-4-6
         run: |
           set -o pipefail
           claude -p "$(cat /tmp/task.txt)" --permission-mode acceptEdits --output-format text 2>&1 | tee /tmp/unit.log
