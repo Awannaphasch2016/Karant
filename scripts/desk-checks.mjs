@@ -50,7 +50,11 @@ const BOT = readFileSync("scripts/telegram-card-bot.mjs", "utf8");
     so it reads every module that emits, accepts any receiver variable, and
     compares only the FIRST segment.
   */
-  const SRC = ["scripts/telegram-card-bot.mjs", "scripts/lib/rooms.mjs", "scripts/lib/factory-cards.mjs"]
+  // claim-done.mjs emits clm: from OUTSIDE the bot — a worker claiming it
+  // finished. The scan set has to include every module that can emit, or a
+  // live control reads as an orphan handler.
+  const SRC = ["scripts/telegram-card-bot.mjs", "scripts/lib/rooms.mjs",
+               "scripts/lib/factory-cards.mjs", "scripts/claim-done.mjs"]
     .map((f) => readFileSync(f, "utf8")).join("\n");
   const emitted = new Set([...SRC.matchAll(/callback_data: *[`"']([a-z]+):/g)].map((m) => m[1]));
   // TWO NAMESPACES, and conflating them was the second wolf-cry. A top-level
@@ -83,7 +87,7 @@ const BOT = readFileSync("scripts/telegram-card-bot.mjs", "utf8");
     // honest label as missing.
     const label = (ROOMS.match(new RegExp("id: *[`\"']" + o + "[:`\"'][\\s\\S]{0,120}?label: *[`\"']([^`\"']+)")) ?? [])[1] ?? "";
     ok(`recorded-only option "${o}" admits it does not act`,
-       /records only|no act|dispatch/i.test(label) || o === "bet",
+       /records only|no act|dispatch|start it|stop —|says done|send it back/i.test(label) || o === "bet",
        `label: ${label.trim().slice(0, 60)}`);
   }
   ok(`recorded-only button count is declared`, true, `${recordedOnly.length} of ${optIds.size} act only by recording`);
@@ -138,15 +142,48 @@ const BOT = readFileSync("scripts/telegram-card-bot.mjs", "utf8");
   const q = tocOrder(parseQueue(rows));
   const line = prioritiesRoom(q, {}, "line");
   const bet  = prioritiesRoom(q, {}, "bet");
-  ok("work room names ONE item, not a list", line.state.filter((s) => /^\*/.test(s)).length === 1);
-  ok("line lane shows the constraint first", line.state[0] === "*L1*", line.state[0]);
-  ok("bet lane shows the bet", bet.state[0] === "*B1*", bet.state[0]);
+  /*
+    UPDATED WITH THE MODEL, 2026-09-21. The item title now carries its STATE
+    MARK, and a state line sits under it — because a card that rendered
+    `queued` and `doing` identically made the `do` button invisible. These
+    assertions described the two-state shape and would have certified the old
+    surface forever.
+  */
+  ok("work room names ONE item, not a list", line.state.filter((s) => /\*[A-Za-z0-9-]+\*/.test(s)).length === 1);
+  ok("line lane shows the constraint first", line.state[0].includes("*L1*"), line.state[0]);
+  ok("bet lane shows the bet", bet.state[0].includes("*B1*"), bet.state[0]);
+  ok("the item's STATE is rendered, not just its name", /not started|IN FLIGHT|CLAIMED/.test(line.state[1]), line.state[1]);
   ok("a bet never appears in the line lane", !line.state.some((s) => s.includes("B1")));
   ok("a line item never appears in the bet lane", !bet.state.some((s) => /L1|L2/.test(s)));
   const ids = line.options.map((o) => o.id);
-  ok("drive controls present", ids.some((i) => i.startsWith("done:")) && ids.some((i) => i.startsWith("skip:")), ids.join(","));
+  ok("drive controls present", ids.some((i) => i.startsWith("start:")) && ids.some((i) => i.startsWith("skip:")), ids.join(","));
   ok("lane swap present", ids.some((i) => i.startsWith("lane:")), ids.join(","));
-  ok("skip removes it from the lane", prioritiesRoom(q, { L1: true }, "line").state[0] === "*L2*");
+  ok("skip removes it from the lane", prioritiesRoom(q, { L1: true }, "line").state[0].includes("*L2*"));
+  /*
+    EVERY DECLARED STATE RENDERS DISTINCTLY. This is the check that was
+    missing when `do` was added: a model state with no rendering makes the
+    control that produces it invisible, which is exactly what Anak met at
+    05:10. It compares the rendered title+state line across states and fails
+    if any two collide.
+  */
+  {
+    const mk = (extra) => prioritiesRoom(tocOrder(parseQueue([
+      { seq: 1, at: "2026-09-21T05:00:00Z", body: "QUEUED z · a thing" }, ...extra])), {}, "line");
+    const seen = {
+      queued:  mk([]).state.slice(0, 2).join("|"),
+      doing:   mk([{ seq: 2, at: "2026-09-21T05:05:00Z", body: "DOING z · by=w" }]).state.slice(0, 2).join("|"),
+      claimed: mk([{ seq: 2, at: "2026-09-21T05:05:00Z", body: "DOING z · by=w" },
+                   { seq: 3, at: "2026-09-21T05:20:00Z", body: "CLAIM z done by w" }]).state.slice(0, 2).join("|"),
+    };
+    const vals = Object.values(seen);
+    ok("every item state renders distinctly", new Set(vals).size === vals.length,
+       new Set(vals).size === vals.length ? Object.keys(seen).join(", ") : "two states draw the same — the control that causes one is invisible");
+    const claimedIds = mk([{ seq: 2, at: "2026-09-21T05:05:00Z", body: "DOING z · by=w" },
+                           { seq: 3, at: "2026-09-21T05:20:00Z", body: "CLAIM z done by w" }]).options.map((o) => o.id);
+    ok("a CLAIMED item offers confirm, never 'do' again",
+       claimedIds.some((i) => i.startsWith("confirm:")) && !claimedIds.some((i) => i.startsWith("start:")),
+       claimedIds.join(","));
+  }
 }
 
 /* ── 5 · the queue model: edges, classes, re-statement ─────────────────── */

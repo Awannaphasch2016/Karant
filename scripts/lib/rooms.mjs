@@ -95,8 +95,22 @@ export function prioritiesRoom(all, skipped = {}, lane = "line", hx = null) {
     idle: "" };
 
   const top = pool[0], rest = pool.length - 1;
+  /*
+    ONE ENCODING PER STATE, AND EVERY STATE RENDERS DISTINCTLY. The card used
+    to draw `queued` and `doing` identically, so pressing `do` returned a card
+    that looked exactly like the one before it. A surface that cannot show a
+    transition makes the control that caused it invisible.
+  */
+  const MARK = { queued: "○", doing: "▶", claimed: "🧾", resolved: "●", rejected: "✗" };
+  const mins = top.since ? Math.round((Date.now() - Date.parse(top.since)) / 60000) : null;
+  const stateLine =
+    top.state === "doing"   ? `${MARK.doing} IN FLIGHT — ${top.by} started it ${mins}m ago`
+  : top.state === "claimed" ? `${MARK.claimed} CLAIMED done by ${top.by} — waiting on you to confirm`
+  : top.state === "rejected"? `${MARK.rejected} you rejected the last claim — back to queued`
+  :                           `${MARK.queued} not started`;
   const state = [
-    `*${top.id}*`,
+    `${MARK[top.state] ?? "○"} *${top.id}*`,
+    stateLine,
     top.what.slice(0, 160),
     "",
     lane === "bet"
@@ -113,9 +127,18 @@ export function prioritiesRoom(all, skipped = {}, lane = "line", hx = null) {
     mode: lane === "bet" ? "run when there is spare compute — not on the critical path" : "the one thing to work on now",
     state,
     options: [
-      { id: `done:${top.id}`,  label: "✅ done — resolve it" },
+      /*
+        THE CONTROLS FOLLOW THE STATE. Offering "do" on an item already
+        claimed done is the same class of defect as the card that never
+        changed: a control whose availability ignores the model.
+      */
+      ...(top.state === "doing"
+        ? [{ id: `stop:${top.id}`, label: `⏹ stop — ${top.by} has it, ${mins}m` }]
+        : top.state === "claimed"
+        ? [{ id: `confirm:${top.id}`, label: `✅ ${top.by} says done — confirm` },
+           { id: `reject:${top.id}`,  label: "✗ not done — send it back" }]
+        : [{ id: `start:${top.id}`, label: "▶ do — start it" }]),
       { id: `skip:${top.id}`,  label: "⏭ skip — next one here" },
-      { id: `start:${top.id}`, label: "▶ working on it (records only)" },
       swap,
       { id: "dig", label: hx && hx.level !== "ok" ? "🔍 dig — something is off" : "🔍 dig" },
     ],
@@ -188,8 +211,59 @@ export function health(units, declared, lastBeat, now, spendPriced, verdicts = [
 export function digPage(which, ctx) {
   const { units, rows, queue, declared, lastBeat, now, spend } = ctx;
   if (which === "fleet") {
+    /*
+      AGENTS ARE UNITS. Anak, 2026-09-21 04:35, looking at a fleet page that
+      said "nothing is running" while three agents worked: "do you think this
+      UI is for decorating or for the real work? Certain rooms, certain
+      buttons are meant to be connected to what we are talking about AT ALL
+      TIMES."
+
+      The page read only `unit-run:` rows — GitHub Actions units — and the
+      agent dispatch log built twenty minutes earlier was never connected to
+      the one surface whose whole job is showing what runs. Data built,
+      projection left stale. A surface that cannot see the work being done in
+      front of it is decoration.
+    */
+    const disp = rows.filter((r) => String(r.ref ?? "").startsWith("agent:dispatch:"));
+    const fin = rows.filter((r) => String(r.ref ?? "").startsWith("agent:finish:"));
+    const finBy = {};
+    for (const f of fin) { const t = String(f.ref).split(":")[2]; finBy[t] = (finBy[t] ?? 0) + 1; }
+    const openBy = {};
+    for (const d of disp) {
+      const t = String(d.ref).split(":")[2];
+      openBy[t] ??= [];
+      openBy[t].push(d);
+    }
+    const liveAgents = [];
+    for (const [t, ds] of Object.entries(openBy)) {
+      const open = ds.slice((finBy[t] ?? 0));            // finishes retire the oldest dispatches
+      for (const d of open) {
+        const m = String(d.body ?? "").match(/"([^"]*)"/);
+        /*
+          AN IN-PROCESS AGENT IS NOT MULTI-MACHINE, AND THE SURFACE MUST NOT
+          IMPLY IT IS. Anak, 2026-09-21 05:05: "where the fuck is this agent
+          running? If it runs in the same session, how is it supposed to show
+          the update across machines, or is it only working on one machine?"
+
+          Only on one. Every agent launched tonight is a subagent of THIS
+          session on THIS codespace: it dies when the box recycles, and no
+          other machine can see it, reach it, or inherit it. The RECORD of
+          the dispatch is multi-machine — the agent is not. Drawing both the
+          same way makes the fleet honest about Postgres and dishonest about
+          reality, which is the one thing this surface cannot afford.
+
+          So the body is named. An off-box unit says where it ran; an
+          in-process agent says it will not survive this box.
+        */
+        liveAgents.push(`🧠 ${t} — ${Math.round((now - Date.parse(d.at)) / 60000)}m · ${m ? m[1] : "?"}`);
+        liveAgents.push(`     ⚠ in-process on codespace — dies with this session, invisible elsewhere`);
+      }
+    }
     const run = units.filter((u) => u.status === "running");
-    return [`*fleet* — what is running`, ...(run.length ? run.map((u) => `⚙️ ${u.id}`) : ["nothing is running"]),
+    return [`*fleet* — what is running`,
+      ...liveAgents,
+      ...run.map((u) => `⚙️ ${u.id}  (off-box — survives this box)`),
+      ...(liveAgents.length + run.length === 0 ? ["nothing is running"] : []),
       ...units.filter((u) => u.status === "orphan").map((u) => `🔴 ${u.id} — orphan`),
       ...units.filter((u) => u.status === "failure").slice(-3).map((u) => `✗ ${u.id} — failed`),
       ``, `_bodies: ${declared.filter((b) => b.state === "standing" && lastBeat[b.id]).length} standing_`];

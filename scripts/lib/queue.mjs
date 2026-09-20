@@ -43,6 +43,32 @@ export const QUEUED = /^QUEUED (\S+)(?:\s+·\s+needs=(\S*))?(?:\s+·\s+blocks=(\
   goes quiet.
 */
 export const CLASSES = ["line", "bet"];
+
+/*
+  AN ITEM HAS FIVE STATES, NOT TWO. Anak, 2026-09-21 05:10, after pressing
+  `do` and watching an identical card come back: "is it done? what is it
+  doing? what is it running for? how long? I don't know nothing. Explain what
+  is missing. Why can you not connect the concept, the logic, to the UI?"
+
+  What was missing is upstream of the UI. The model had `open` and
+  `resolved`, and `do` was added as a verb that maps to NEITHER — so pressing
+  it could only write a log line and re-render the same card. An action that
+  produces no state change is not an action, it is a receipt.
+
+  THE RULE THAT FOLLOWS, and it is the answer to "what do you need so I do
+  not have to tell you every time": name the state transition a control
+  causes BEFORE adding the control, and check the surface renders every state
+  in the model distinctly. A model that cannot represent the outcome makes
+  the control decoration, and no visual algebra rescues that — the algebra
+  encodes meanings, it does not supply them.
+
+    queued -> doing(by, since) -> claimed(evidence) -> resolved
+                                              \-> rejected -> queued
+*/
+export const STATES = ["queued", "doing", "claimed", "resolved", "rejected"];
+export const DOING = /^DOING (\S+)(?:\s+·\s+by=(\S+))?/;
+export const CLAIMED = /^CLAIM (\S+) done by (\S+)/;
+export const REJECTED = /^(?:REJECTED|claim:rejected)\D*(\S+)/;
 export const RESOLVED = /^RESOLVED (\S+)(?:\s+·\s+(.*))?$/;
 
 export function parseQueue(rows) {
@@ -72,6 +98,7 @@ export function parseQueue(rows) {
         klass: CLASSES.includes(m[4]) ? m[4] : prev?.klass ?? "line",
         what: (m[5] ?? "").trim() || prev?.what || "",
         at: prev?.at ?? r.at, seq: prev?.seq ?? r.seq,
+        state: prev?.state ?? "queued", by: prev?.by ?? null, since: prev?.since ?? null,
         resolved: false, resolution: null,
       });
       continue;
@@ -80,10 +107,18 @@ export function parseQueue(rows) {
     // blank a description or restart a clock.
     m = body.match(/^RECLASS (\S+) · class=(\S+)/);
     if (m && items.has(m[1]) && CLASSES.includes(m[2])) { items.get(m[1]).klass = m[2]; continue; }
+    // A state transition carries WHO and WHEN, because "in flight" with no
+    // actor and no clock is the same non-answer the card was giving.
+    m = body.match(DOING);
+    if (m && items.has(m[1])) { const it = items.get(m[1]); it.state = "doing"; it.by = m[2] ?? "someone"; it.since = r.at; continue; }
+    m = body.match(CLAIMED);
+    if (m && items.has(m[1])) { const it = items.get(m[1]); it.state = "claimed"; it.by = m[2]; it.claimedAt = r.at; continue; }
+    m = body.match(REJECTED);
+    if (m && items.has(m[1])) { const it = items.get(m[1]); it.state = "queued"; it.rejectedAt = r.at; continue; }
     m = body.match(RESOLVED);
     if (m && items.has(m[1])) {
       const it = items.get(m[1]);
-      it.resolved = true; it.resolution = m[2] ?? ""; it.resolvedAt = r.at;
+      it.resolved = true; it.state = "resolved"; it.resolution = m[2] ?? ""; it.resolvedAt = r.at;
     }
   }
   return [...items.values()];

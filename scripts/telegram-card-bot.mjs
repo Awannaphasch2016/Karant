@@ -492,9 +492,15 @@ const TOURS = {
       "resource.",
       "",
       "*driving, without leaving*",
-      "`✅ done` asks first, and LOOKS for evidence the work happened. If the",
-      "record holds none it says so plainly before resolving anything — because",
-      "`done` is a claim, and a second tap on a false claim is still false.",
+      "`▶ do` dispatches. It does NOT mark anything finished — you are asking",
+      "for the work, not asserting it happened. Nothing on this desk dispatches",
+      "a unit yet, and the reply says exactly that.",
+      "",
+      "*how something becomes done* — a worker finishes, comes back here, and",
+      "CLAIMS it, with its evidence. The ✅ sits on THAT message. You confirm the",
+      "claim, not the queue — so a confirm can never resolve something that",
+      "scrolled out of view, which is how factory-first-run was closed at 20:59",
+      "with zero factory runs on the record.",
       "`⏭ skip` sets it aside for this pass; the next appears in this same card",
       "`▶ working on it` records intent and nothing else — nothing here dispatches yet",
       "`🎯/🎲` swaps lane",
@@ -661,7 +667,7 @@ const HELLO = [
   { t: "🎛 *2 · the wheel*",
     b: ["Look at the bottom of your screen, where the keyboard normally is.",
         "",
-        "`✅ done`  `⏭ skip`  `🎲 lane`  `🔍 dig`  `📋 desk`",
+        "`▶ do`  `⏭ skip`  `🎲 lane`  `🔍 dig`  `📋 desk`",
         "",
         "*📋 desk* brings the work back. An alert is allowed to be the last thing",
         "you see — that is what an alert is for — but the card should never be",
@@ -761,7 +767,7 @@ const sendHello = async (chat, i = 0) => {
 */
 const WHEEL = {
   keyboard: [
-    [{ text: "✅ done" }, { text: "⏭ skip" }],
+    [{ text: "▶ do" }, { text: "⏭ skip" }],
     [{ text: "🎲 lane" }, { text: "🔍 dig" }],
     [{ text: "📋 desk" }],
   ],
@@ -1066,7 +1072,7 @@ ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the 
     rule can claim them. Each acts on the item the card currently names, so
     the wheel and the card can never disagree about what "done" meant.
   */
-  if (t === "✅ done" || t === "⏭ skip" || t === "🎲 lane" || t === "🔍 dig" || t === "📋 desk") {
+  if (t === "▶ do" || t === "⏭ skip" || t === "🎲 lane" || t === "🔍 dig" || t === "📋 desk") {
     const rows = JSON.parse(sh("node", ["scripts/record.mjs", "read", "--json"])).rows ?? [];
     const q = tocOrder(parseQueue(rows));
     const lane = state.lane ?? "line";
@@ -1101,47 +1107,41 @@ ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the 
       return;
     }
     if (!top) { await tg("sendMessage", { chat_id: chat, text: "nothing in this lane.", reply_markup: WHEEL }); return; }
-    if (t === "✅ done") {
+    if (t === "▶ do") {
       /*
-        A DESTRUCTIVE PRESS NAMES ITS TARGET AND ASKS AGAIN. 2026-09-21 20:59:
-        factory-first-run — the constraint the whole night resolved to — was
-        closed from the wheel with no run, no brief and no repository,
-        because alerts had pushed the card out of view and the button acted
-        on an item nobody could see. recon-naming went the same way at 20:39.
+        DO, NOT DONE. Anak, 2026-09-21 04:40: "instead of say done, it should
+        be DO. And when it's done, you come to me and say you're done. Then I
+        verify, and that done attaches to the last message where you claim
+        what you did."
 
-        The wheel is permanent and the card is not, so `done` must never
-        assume its subject is on screen. It now names the item and waits for
-        a confirming tap. `skip` stays one-press: it is reversible, and a
-        confirm on a harmless act trains people to tap through confirms.
-      */
-      /*
-        DONE IS A CLAIM, AND A CLAIM NEEDS EVIDENCE. Anak, 04:25: "it's done
-        when I haven't fucking done anything. I just press it."
+        `done` pointed the wrong way — it asked a person to assert completion
+        of work he had not done, which is how factory-first-run got closed at
+        20:59 with zero factory runs on the record. The direction reverses:
+        he DISPATCHES, the worker CLAIMS, and the confirm is attached to the
+        claim itself. A confirm bound to a specific message cannot resolve
+        something that scrolled away, because the claim and the button are
+        the same object.
 
-        He is right that a second tap fixes nothing — it asks a person to
-        confirm a false thing twice. factory-first-run was closed at 20:59
-        while zero factory runs existed on the record, and the button had no
-        way to know that. So the desk now LOOKS for evidence the item was
-        done and reports what it found, in the answer contract's own three
-        states: found it, looked and found nothing, or could not look.
-        Resolving over an absence stays possible — it is his queue — but it
-        can no longer happen without him being told the evidence is missing.
+        Today nothing on this desk dispatches a unit, and `do` says exactly
+        that instead of implying more.
       */
-      const ev = evidenceFor(top.id);
-      const pend = state.pendingDone;
-      if (!pend || pend.id !== top.id || Date.now() - pend.at > 120000) {
-        state.pendingDone = { id: top.id, at: Date.now() }; saveState();
-        await tg("sendMessage", { chat_id: chat, reply_markup: WHEEL,
-          text: `resolve ${top.id}?\n\n${top.what.slice(0, 140)}\n\n${ev}\n\nPress ✅ done again within 2 minutes to confirm, or ⏭ skip to move past it.` });
-        return;
-      }
-      delete state.pendingDone; saveState();
-      const out = sh("node", ["scripts/queue.mjs", "resolve", top.id, "--how", "closed from the wheel, confirmed"]);
-      await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
-        text: `✅ *${top.id}* resolved${out ? " · " + String(out).trim().split("\n")[0].replace("appended: ", "seq ").split("|")[0] : " · ⚠ not recorded"}`,
-        reply_markup: WHEEL });
-    } else {
-      delete state.pendingDone;                       // a skip cancels a pending resolve
+      // `do` now MOVES THE ITEM. Recording an intention while leaving the
+      // state untouched is what made the card come back identical.
+      const r = recordAnswer(`queue:${top.id}`, `DOING ${top.id} · by=anak`, "anak");
+      await tg("sendMessage", { chat_id: chat, reply_markup: WHEEL,
+        text: [`▶ ${top.id}`, ``, top.what.slice(0, 160), ``,
+          r ? `recorded · ${String(r).replace("appended: ", "seq ").split("|")[0]}` : "⚠ not recorded",
+          ``,
+          `▶ IN FLIGHT — the card will show it started, by you, with a clock.`,
+          `Nothing on this desk dispatches a unit yet, so no worker has picked it up:`,
+          `that is the difference between started and being worked on, and the card says which.`,
+          `When something finishes it will come back here and CLAIM it is done, with its evidence,`,
+          `and the ✅ will be on that message. You confirm the claim, not the queue.`].join("\n") });
+      await renderRooms(true);
+      return;
+    }
+    {
+      delete state.pendingDone;
       (state.roomSkip ??= {})[top.id] = true; saveState();
       await tg("sendMessage", { chat_id: chat, text: `⏭ ${top.id} skipped for this pass`, reply_markup: WHEEL });
     }
@@ -1769,6 +1769,24 @@ while (true) {
           await renderRooms(true); continue;
         }
         if (opt === "unskip") { state.roomSkip = {}; saveState(); await renderRooms(true); continue; }
+        if (opt.startsWith("confirm:")) {
+          const id = opt.slice(8);
+          const out = sh("node", ["scripts/queue.mjs", "resolve", id, "--how", "claim confirmed by Anak from the card"]);
+          await tg("answerCallbackQuery", { callback_query_id: q.id, text: out ? `${id} resolved` : "not recorded" }).catch(()=>{});
+          await renderRooms(true); continue;
+        }
+        if (opt.startsWith("reject:")) {
+          const id = opt.slice(7);
+          recordAnswer(`queue:${id}`, `claim:rejected ${id} — Anak says not done`, "anak");
+          await tg("answerCallbackQuery", { callback_query_id: q.id, text: `${id} sent back` }).catch(()=>{});
+          await renderRooms(true); continue;
+        }
+        if (opt.startsWith("stop:")) {
+          const id = opt.slice(5);
+          recordAnswer(`queue:${id}`, `claim:rejected ${id} — stopped, back to queued`, "anak");
+          await tg("answerCallbackQuery", { callback_query_id: q.id, text: `${id} stopped` }).catch(()=>{});
+          await renderRooms(true); continue;
+        }
         if (opt.startsWith("done:")) {
           const id = opt.slice(5);
           const out = sh("node", ["scripts/queue.mjs", "resolve", id, "--how", `closed from the ${key} room`]);
@@ -1791,6 +1809,26 @@ while (true) {
           await tg("sendMessage", { ...dst, parse_mode: "Markdown",
             text: `📝 recorded · ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"}\n_${key} · ${opt} — recorded only, nothing dispatched._` });
         }
+        continue;
+      }
+      if (data.startsWith("clm:")) {
+        /*
+          THE CONFIRM IS THE CLAIM'S OWN BUTTON. Bound to the message that
+          made the claim, so it can never resolve a different item — which is
+          the whole reason `done` moved off the wheel.
+        */
+        const [, act, ...idp] = data.split(":"); const id = idp.join(":");
+        await tg("answerCallbackQuery", { callback_query_id: q.id }).catch(() => {});
+        if (act === "ok") {
+          const out = sh("node", ["scripts/queue.mjs", "resolve", id, "--how", "claimed done by a worker, confirmed by Anak against the claim"]);
+          await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id,
+            text: `${q.message.text}\n\n✅ you agreed — ${id} resolved${out ? " · " + String(out).trim().split("\n")[0].replace("appended: ", "seq ") : ""}` });
+        } else {
+          recordAnswer(`claim:rejected:${id}`, `Anak rejected the claim that ${id} was done`, "anak");
+          await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id,
+            text: `${q.message.text}\n\n✗ you said NOT done — ${id} stays open and the rejection is on the record.` });
+        }
+        await renderRooms(true);
         continue;
       }
       if (data.startsWith("hlo:")) {
