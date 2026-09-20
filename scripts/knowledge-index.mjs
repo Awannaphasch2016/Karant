@@ -277,15 +277,28 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (argv.includes("--print")) {
     process.stdout.write(block);
   } else if (argv.includes("--check")) {
+    /* Same two-part rule as the guard: the FILE sections compare exactly, the
+       record section does not. Comparing the whole block here would report
+       STALE on any machine without the ops record, which is most of them —
+       and a check that cries wolf offline is one nobody runs. */
     const have = committedBlock();
     if (have === null) {
-      console.error("STALE: CLAUDE.md carries no TOC:BEGIN/TOC:END markers.");
+      console.error("STALE: CLAUDE.md carries no TOC:BEGIN/TOC:END markers. Run `npm run knowledge-index`.");
       process.exitCode = 1;
-    } else if (have === block) {
-      console.log("The committed index matches a fresh derivation, byte for byte.");
     } else {
-      console.error("STALE: the committed index differs from a fresh derivation. Run `npm run knowledge-index`.");
-      process.exitCode = 1;
+      const committed = splitSections(have).filter((s) => !s.title.startsWith(RECORD_TITLE_PREFIX));
+      const want = fileSections().map(renderSection);
+      const got = committed.map((s) => `#### ${s.title}\n\n${s.body}`);
+      if (want.length === got.length && want.every((w, k) => w === got[k])) {
+        console.log(`The ${want.length} file-derived sections match a fresh derivation, byte for byte.`);
+        console.log("The record section is NOT compared here — `npm run guards` checks its shape and stamp age.");
+      } else {
+        console.error("STALE: the file-derived index differs from a fresh derivation. Run `npm run knowledge-index`.");
+        for (let k = 0; k < Math.max(want.length, got.length); k++)
+          if (want[k] !== got[k])
+            console.error(`  · section ${k + 1}: ${(got[k] ?? "(missing)").split("\n")[0]}  →  ${(want[k] ?? "(extra)").split("\n")[0]}`);
+        process.exitCode = 1;
+      }
     }
   } else {
     write(block);
