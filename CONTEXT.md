@@ -2064,6 +2064,42 @@ _Avoid_: sync (the hand-maintained anti-pattern this law deletes); cache
 invalidation (mechanism, not obligation); refresh (the user doing the
 law's job)
 
+**Enforcement grade**:
+What actually holds a rule: **structural** — the wrong path is refused by code,
+so the rule cannot not-hold; **evidential** — the act leaves a row or commit
+that audits the selection, so a breach is findable afterwards; **habitual** —
+only convention holds it, which is the weakest grade and the standing
+lift-candidate. Every rule sits at one, and a rule with no grade recorded is at
+`habitual` whether or not anyone meant it to be.
+_Provenance_: the three words are `docs/agents/routes.md`'s own, in use since
+2026-09-16 and unminted until 2026-09-20 — a working vocabulary living in one
+13-row table and nowhere else. Tradition: Aristotle's potentiality and
+actuality (*Metaphysics* Θ), where **entelecheia** is a thing "having its end
+within itself". Habitual is the rule as form only; structural is entelecheia —
+the rule holds by construction rather than by being read.
+_Where we depart_: Aristotle's actualization is a NATURAL process — an acorn
+becomes an oak with nobody building anything. Ours never happens on its own. A
+rule stays at potential forever unless someone spends to realize it, so the
+grade must be RECORDED PER RULE and never assumed to improve. And the
+corollary that makes the term worth holding: **prose is not failure, it is an
+earlier stage of the same thing** — the defect is arrest, not existence. A
+badly-worded rule cannot be realized correctly however good the code is, which
+is why the form still has to be right (the "end to end" span defect existed
+before any guard did).
+_Note_: [[Operational commitment]] says what a term demands of its implementing
+layer; this says how far that demand has actually been met. The economics are
+the reason it drifts: a habitual rule is OPERATING expenditure — CLAUDE.md is
+~64KB loaded every session, paid per turn whether or not the rule fires — while
+a structural one is CAPITAL, paid once and nothing until called. Opex needs no
+approval, which is why prose accumulates.
+_Realization_: `docs/agents/routes.md` grades 13 rows (6 structural · 6
+evidential · 1 habitual). `docs/agents/assumption-types.md` gained a grade
+column 2026-09-20: 1 structural, 10 habitual. Nothing else in the repo carries
+a grade, which means CLAUDE.md's laws and ~100 glossary entries are ungraded
+and therefore habitual by default.
+_Avoid_: enforcement (the act); severity (how bad a breach is, not what holds
+the rule); maturity (a different ladder — see [[Two-axes]])
+
 **Warrant**:
 The inferential license carrying GROUNDS to a CLAIM — nearly always unstated,
 which is where an argument fails rather than where it is examined. Its companion
