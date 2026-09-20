@@ -29,6 +29,73 @@ import { createHash } from "node:crypto";
    returns 23514, which reads as a mysterious 400 from the Lambda side. */
 const refHash = (ref) => ref ? createHash("sha256").update(ref).digest("hex").slice(0, 16) : null;
 
+/*
+  THE ORPHAN CHECK — the checker that does not share fate with the checked.
+
+  Anak, 2026-09-20: "if X dissolves, the thing that checks it cannot dissolve,
+  otherwise it does not hold the property it is supposed to have." A checker
+  sharing a mortality span with the checked is not a failing checker; it stops
+  being one. Twice that day a recon agent died with a codespace recycle and
+  nothing reported it — because the launcher, the unit and the observer were
+  one process.
+
+  scripts/agents.mjs now writes STARTED/FINISHED rows to the shared record. An
+  orphan is a STARTED with no FINISHED after a grace window: the unit's body
+  died mid-flight. This runs in Lambda, so it survives exactly the event it
+  exists to detect.
+
+  It REPORTS and never reaps. A finding is appended to the record; deciding
+  what to do about a dead run is a person's, and an automatic retry would
+  spend money on a judgement nobody made.
+*/
+const GRACE_MIN = 45;
+
+/* One append path for both the beat and the orphan finding — a second copy is
+   a second place for the kb_complete constraint to be got wrong. */
+const append = async (REST, KEY, { kind, actor, ref, body, payload }) => {
+  const r = await fetch(`${REST}/rest/v1/rpc/record_append`, {
+    method: "POST",
+    headers: { apikey: KEY, authorization: `Bearer ${KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      p_event_id: crypto.randomUUID(), p_at: new Date().toISOString(),
+      p_body: body, p_actor: actor, p_trust: "system", p_channel: "app",
+      p_kind: kind, p_payload: payload ?? {}, p_ref: ref,
+      p_ref_hash: refHash(ref), p_prev_seq: null, p_sensitivity: 0,
+      p_engine: "none", p_kb: { state: "checker-only" },
+    }),
+  });
+  if (!r.ok) throw new Error(`append ${r.status}: ${(await r.text()).slice(0, 200)}`);
+};
+
+const readRecord = async (REST, KEY) => {
+  const r = await fetch(`${REST}/rest/v1/rpc/record_read`, {
+    method: "POST",
+    headers: { apikey: KEY, authorization: `Bearer ${KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({ p_after: 0, p_limit: 2000 }),
+  });
+  if (!r.ok) throw new Error(`record_read ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  return r.json();
+};
+
+const findOrphans = (rows) => {
+  const runs = new Map();
+  for (const row of rows) {
+    const ref = String(row.ref ?? "");
+    if (!ref.startsWith("unit-run:")) continue;
+    const id = ref.slice("unit-run:".length);
+    const body = String(row.body ?? "");
+    const cur = runs.get(id) ?? { id, started: null, finished: null, reported: false };
+    if (body.startsWith("STARTED")) cur.started = row.at;
+    if (body.startsWith("FINISHED")) cur.finished = row.at;
+    /* A previous orphan finding closes the case — report once, not every 5min. */
+    if (body.startsWith("ORPHAN")) cur.reported = true;
+    runs.set(id, cur);
+  }
+  const cutoff = Date.now() - GRACE_MIN * 60000;
+  return [...runs.values()].filter((r) =>
+    r.started && !r.finished && !r.reported && new Date(r.started).getTime() < cutoff);
+};
+
 export const handler = async (event) => {
   const source = event?.source ?? "beat";
   const REST = process.env.OPS_REST_URL;
@@ -38,6 +105,24 @@ export const handler = async (event) => {
     const missing = [!REST && "OPS_REST_URL", !KEY && "OPS_REST_KEY"].filter(Boolean);
     console.error(`REFUSED: ${missing.join(" and ")} not set`);
     return { ok: false, refused: missing };
+  }
+
+  /* source=units: check for units whose body died mid-flight, and say so. */
+  if (source === "units") {
+    const rows = await readRecord(REST, KEY);
+    const orphans = findOrphans(rows);
+    if (!orphans.length) { console.log("no orphaned unit runs"); return { ok: true, orphans: 0 }; }
+    for (const o of orphans) {
+      const mins = Math.round((Date.now() - new Date(o.started).getTime()) / 60000);
+      await append(REST, KEY, {
+        kind: "casualty", actor: "checker@aws-lambda", ref: `unit-run:${o.id}`,
+        body: `ORPHAN unit ${o.id} · STARTED ${o.started} · no FINISHED after ${mins}min ` +
+              `(grace ${GRACE_MIN}) — its body died mid-flight. Reported, not reaped.`,
+        payload: { unit: o.id, started: o.started, minutes: mins },
+      });
+      console.log(`orphan reported: ${o.id} (${mins}min)`);
+    }
+    return { ok: true, orphans: orphans.length };
   }
 
   const body = {
