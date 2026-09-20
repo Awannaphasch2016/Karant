@@ -134,7 +134,10 @@
     "desk-checks": "node --env-file-if-exists=.env.local scripts/desk-checks.mjs",
     "desk-live-checks": "node --env-file-if-exists=.env.local scripts/desk-live-checks.mjs",
     "mistake": "node --env-file-if-exists=.env.local scripts/mistake.mjs",
-    "verdict": "node --env-file-if-exists=.env.local scripts/verdict.mjs"
+    "verdict": "node --env-file-if-exists=.env.local scripts/verdict.mjs",
+    "knowledge-index": "node --env-file-if-exists=.env.local scripts/knowledge-index.mjs",
+    "mind": "node --env-file-if-exists=.env.local scripts/mind.mjs",
+    "mind-live-checks": "node --env-file-if-exists=.env.local scripts/mind-live-checks.mjs"
   },
   "dependencies": {
     "@next/env": "^15.1.0",
