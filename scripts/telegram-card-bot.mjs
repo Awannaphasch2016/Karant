@@ -397,21 +397,25 @@ const queueCard = (open) => {
   const lines = [`📋 QUEUE — ${open.length} open · ${asOf}Z`];
   if (!open.length) return { text: lines.join("\n") + "\n\nnothing queued.", kb: null };
 
-  const blocked = new Set(open.filter((i) => i.needs.length).map((i) => i.id));
+  // LIVE edges only — a needs-edge whose target is resolved is not a block.
+  const blocked = new Set(open.filter((i) => i.blockedBy?.length).map((i) => i.id));
   const rows = [];
   for (const i of open) {
     const ageH = ((Date.now() - Date.parse(i.at)) / 3600e3).toFixed(1);
-    const ready = i.needs.length === 0;
+    const ready = i.ready ?? (i.blockedBy?.length ?? 0) === 0;
     /* The constraint gets the only red mark on the card. Everything else
        recedes, because if three things are emphasised nothing is. */
     const head = i.weight > 0 ? `🔴 ${i.id}` : ready ? `▸ ${i.id}` : `⛔ ${i.id}`;
     lines.push("");
     lines.push(`${head}   ${ageH}h${i.weight > 0 ? `   ← ${i.weight} waiting on this` : ""}`);
     lines.push(`   ${i.what.slice(0, 130)}`);
-    if (!ready) lines.push(`   blocked by: ${i.needs.join(", ")}`);
+    if (!ready) lines.push(`   blocked by: ${i.blockedBy.join(", ")}`);
+    // A phantom is NOT a block, but it is a mistake in the asking and the
+    // reader must see it rather than a silently clean row.
+    if (i.phantomNeeds?.length) lines.push(`   ⚠ waits on ${i.phantomNeeds.join(", ")} — never queued; not blocking`);
     rows.push([ready
       ? { text: `▶ run ${i.id}`.slice(0, 40), callback_data: `q:run:${i.id}`.slice(0, 60) }
-      : { text: `⛔ ${i.id} — needs ${i.needs[0]}`.slice(0, 40), callback_data: `q:why:${i.id}`.slice(0, 60) }]);
+      : { text: `⛔ ${i.id} — needs ${i.blockedBy[0]}`.slice(0, 40), callback_data: `q:why:${i.id}`.slice(0, 60) }]);
   }
   lines.push("");
   lines.push(`🔴 = the constraint · ▸ = ready to run · ⛔ = blocked`);
@@ -471,7 +475,7 @@ const renderQueue = async (force = false) => {
     const open = tocOrder(parseQueue(JSON.parse(raw).rows));
     /* Signature over what a reader would SEE. Age changes every second and is
        deliberately excluded, or the card would rewrite itself forever. */
-    const sig = JSON.stringify(open.map((i) => [i.id, i.weight, i.needs.join(","), i.what]));
+    const sig = JSON.stringify(open.map((i) => [i.id, i.weight, (i.blockedBy ?? []).join(","), i.what]));
     if (!force && sig === queueSig) return;
     queueSig = sig;
     const { text, kb } = queueCard(open);

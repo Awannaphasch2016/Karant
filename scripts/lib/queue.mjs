@@ -60,6 +60,30 @@ export function parseQueue(rows) {
 export function tocOrder(items) {
   const open = items.filter((i) => !i.resolved);
   const byId = Object.fromEntries(open.map((i) => [i.id, i]));
+  const everId = new Set(items.map((i) => i.id));
+
+  /*
+    A NEEDS-EDGE OUTLIVES ITS TARGET, AND THAT IS HOW A BLOCKER THAT STOPPED
+    EXISTING KEEPS BLOCKING. Anak, 2026-09-20, reading the card: two items
+    showed ⛔ "needs: model-cred" while model-cred had been resolved OBSOLETE
+    at seq 573 hours earlier. `open` filtered the resolved ITEM and nothing
+    filtered the resolved EDGE, so the queue reported a stall that no longer
+    had a cause — the exact failure this queue was built against (a blocker
+    asked for five times that turned out never to have been real).
+
+    Two kinds of dead edge, and they are NOT the same fact:
+      · `needs` a RESOLVED item  -> satisfied; the edge is gone, silently is fine
+      · `needs` an id that NEVER existed -> a phantom. Surfaced as `phantomNeeds`,
+        never silently dropped: an item waiting on something nobody ever queued
+        is a mistake in the asking, and hiding it hides the mistake.
+    Readiness is computed from `blockedBy` — live edges only — so a resolved
+    blocker releases its dependants the moment it closes.
+  */
+  const live = (i) => {
+    const blockedBy = i.needs.filter((n) => byId[n]);
+    const phantomNeeds = i.needs.filter((n) => !everId.has(n));
+    return { ...i, blockedBy, phantomNeeds, ready: blockedBy.length === 0 };
+  };
 
   const behind = (id, seen = new Set()) => {
     if (seen.has(id)) return 0;          // a cycle contributes once, not forever
@@ -72,7 +96,7 @@ export function tocOrder(items) {
   };
 
   return open
-    .map((i) => ({ ...i, weight: behind(i.id) }))
+    .map((i) => ({ ...live(i), weight: behind(i.id) }))
     .sort((a, b) => b.weight - a.weight || Date.parse(a.at) - Date.parse(b.at));
 }
 
