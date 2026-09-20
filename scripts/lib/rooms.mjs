@@ -25,7 +25,21 @@
 export const UNKNOWN = Symbol("unknown");
 
 /** Uniform render. Rooms return {mode, state[], options[], note?}. */
-export function renderRoom(key, r) {
+/*
+  A ROOM WITHOUT A TOUR SAYS SO. Anak, 2026-09-21, opening the bets room:
+  "it was created with no tutorial mode. I don't know what the fuck it means,
+  what to do, why it's useful. It's completely blank."
+
+  The rule that a new surface teaches itself was written an hour earlier and
+  broken immediately, because it was a PROMISE rather than a mechanism. Now
+  the renderer itself refuses to present an untaught surface as if it were
+  finished: a room whose key has no tour prints a line saying so and how to
+  get one. A blank room reads as "nothing here"; an untaught room should read
+  as "nobody has explained this yet", which is a different and truer fact.
+*/
+export const TOURED = new Set(["queue", "priorities", "fleet", "receipts", "semantics", "opslog"]);
+
+export function renderRoom(key, r, toured = TOURED) {
   const L = [];
   L.push(`${r.icon} *${r.title}*`);
   L.push(`_${r.mode}_`);
@@ -116,42 +130,64 @@ export function parseUnits(rows) {
 }
 
 /* ── priorities ── a PROJECTION of the queue, never a second list. */
-export function prioritiesRoom(all) {
-  // LINE WORK ONLY. A bet is not a lower priority — it is a different
-  // scheduler, and showing it here would make it lose a race it never entered.
-  const items = all.filter((i) => i.klass !== "bet");
-  const bets = all.filter((i) => i.klass === "bet");
+export function prioritiesRoom(all, skipped = {}, lane = "line") {
   /*
-    THE ROOM THAT ANSWERS "WHAT DO I DO NOW". Anak, 2026-09-21: "the room I
-    want to work on is priorities — that's the place where, what is the work
-    do I do now?"
+    ONE ROOM, TWO LANES. Anak, 2026-09-21: "maybe we can combine queue and
+    priority into a room where queue and priority is one of the interactive
+    buttons in the drive mode of that room."
 
-    So it does not list. A list is a menu, and a menu is a decision you have
-    to make before you can start. It names ONE thing — the constraint — says
-    what it unblocks, and offers the act. Everything else is a count, because
-    knowing there are eight others is reassurance, and reading them is work.
+    Better than the two rooms I was building. The CLASSES stay distinct —
+    they have different schedulers and always will — but making them separate
+    ROOMS meant navigating somewhere else to change what you are driving. A
+    lane is a MODE of the room, not a destination. You stand here, drive the
+    line, and when you have capacity but no attention you tap across to bets
+    and drive those. Nothing about the ordering changes; only the walk to it
+    disappears.
+
+    Drive lives here too: the buttons act on the item named above them and
+    re-render THIS card, so the next thing appears where the last one was.
+    `done` resolves for real. `skip` defers for this pass. `start` records
+    intent and says so, because nothing on this desk dispatches yet.
   */
-  if (!items.length) return { icon: "🎯", title: "priorities",
-    mode: "the one thing to work on now", state: [], options: [], idle: "the queue is empty" };
+  const line = all.filter((i) => i.klass !== "bet");
+  const bets = all.filter((i) => i.klass === "bet");
+  const pool = (lane === "bet" ? bets : line).filter((i) => !skipped[i.id]);
+  const other = lane === "bet" ? line : bets;
+  const otherLabel = lane === "bet" ? "🎯 line work" : "🎲 bets";
 
-  const top = items[0], rest = items.length - 1;
-  const ready = items.filter((i) => i.ready).length;
+  const swap = { id: `lane:${lane === "bet" ? "line" : "bet"}`,
+                 label: `${otherLabel} — ${other.length} waiting` };
+
+  if (!pool.length) return {
+    icon: lane === "bet" ? "🎲" : "🎯", title: "work",
+    mode: lane === "bet" ? "run when there is spare compute — not on the critical path" : "the one thing to work on now",
+    state: [`nothing left in this lane${Object.keys(skipped).length ? " (some skipped this pass)" : ""}`],
+    options: [swap, ...(Object.keys(skipped).length ? [{ id: "unskip", label: "↩ bring back what I skipped" }] : [])],
+    idle: "" };
+
+  const top = pool[0], rest = pool.length - 1;
   const state = [
     `*${top.id}*`,
     top.what.slice(0, 160),
     "",
-    top.weight ? `unblocks ${top.weight} other item(s) — nothing else shortens the line as much` : `nothing is queued behind it; it is first because it is oldest`,
-    top.ready ? `✓ ready — nothing is in its way` : `⛔ blocked by ${top.blockedBy.join(", ")} — that is the real constraint`,
+    lane === "bet"
+      ? `a BET — worth running on slack; it is not on the critical path`
+      : (top.weight ? `unblocks ${top.weight} other item(s) — nothing else shortens the line as much`
+                    : `nothing is queued behind it; it is first because it is oldest`),
+    top.ready ? `✓ ready — nothing is in its way` : `⛔ blocked by ${top.blockedBy.join(", ")}`,
     "",
-    `_${rest} other line item(s) · ${ready} ready_`,
-    bets.length ? `_${bets.length} bet(s) wait on SLACK, not on this — they are in the queue room_` : "",
+    `_${rest} more in this lane · ${other.length} in the other_`,
   ];
-  return { icon: "🎯", title: "priorities", mode: "the one thing to work on now",
+  return {
+    icon: lane === "bet" ? "🎲" : "🎯", title: "work",
+    mode: lane === "bet" ? "run when there is spare compute — not on the critical path" : "the one thing to work on now",
     state,
-    options: top.ready
-      ? [{ id: `start:${top.id}`, label: `▶ start ${top.id}`.slice(0, 40) },
-         { id: `defer:${top.id}`, label: "⏭ not this — show me the next" }]
-      : [{ id: `start:${top.blockedBy[0]}`, label: `▶ clear ${top.blockedBy[0]}`.slice(0, 40) }],
+    options: [
+      { id: `done:${top.id}`,  label: "✅ done — resolve it" },
+      { id: `skip:${top.id}`,  label: "⏭ skip — next one here" },
+      { id: `start:${top.id}`, label: "▶ working on it (records only)" },
+      swap,
+    ],
     idle: "" };
 }
 

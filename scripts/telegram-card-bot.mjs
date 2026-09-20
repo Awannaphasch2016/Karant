@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { alarmDecisions } from "./lib/fleet-alarm.mjs";
 import { parseQueue, tocOrder, queueDelta } from "./lib/queue.mjs";
 import { STATIONS as FST, TYPES as FTY, stationCard, gateCard, runCard, LEGEND as FLEG } from "./lib/factory-cards.mjs";
-import { renderRoom, fleetRoom, parseUnits, slackRoom, prioritiesRoom, receiptsRoom, semanticsRoom, opsLogRoom } from "./lib/rooms.mjs";
+import { renderRoom, TOURED as ROOM_TOURED, fleetRoom, parseUnits, slackRoom, prioritiesRoom, receiptsRoom, semanticsRoom, opsLogRoom } from "./lib/rooms.mjs";
 import { readFileSync as _rf } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
@@ -461,6 +461,34 @@ const TOURS = {
       "with its seq, and the receipt says it was recorded and nothing more.",
     ].join("\n"),
   },
+  "priorities": {
+    title: "🎯 the work room — one thing at a time, two lanes",
+    body: [
+      "This room answers one question: *what do I do now.* It never lists —",
+      "a list is a menu, and a menu is a decision before you can start.",
+      "",
+      "*the two lanes* — same room, one button apart.",
+      "`🎯 line` committed work toward a deliverable. Ordered by what unblocks",
+      "the most, so the item shown is the constraint: nothing else shortens",
+      "the line as much.",
+      "`🎲 bets` experiments that could unlock capability. Not on the critical",
+      "path, ordered by potential, meant for when you have spare compute or a",
+      "spare hour but not spare attention.",
+      "",
+      "They are different schedulers, not priority levels. A bet is not",
+      "'less important' — it was never racing the constraint for the same",
+      "resource.",
+      "",
+      "*driving, without leaving*",
+      "`✅ done` resolves it for real — writes a RESOLVED row, item leaves the queue",
+      "`⏭ skip` sets it aside for this pass; the next appears in this same card",
+      "`▶ working on it` records intent and nothing else — nothing here dispatches yet",
+      "`🎯/🎲` swaps lane",
+      "",
+      "The card is the whole loop. The next thing appears where the last one",
+      "was, and you only leave when you choose to.",
+    ].join("\n"),
+  },
   "factory-v1": {
     title: "🏭 driving a factory line from here",
     body: [
@@ -598,7 +626,7 @@ const stepWalk = async (chat) => {
 };
 
 const roomSig = {};
-const roomOwed = {};   // was something owed at the last render? the ding is the TRANSITION
+
 let lastQueueState = null;   // previous reading, for the flow delta
 const renderRooms = async (force = false) => {
   const R = state.opsRoom; if (!R?.topics) return;
@@ -620,9 +648,8 @@ const renderRooms = async (force = false) => {
 
   const built = {
     fleet:      fleetRoom(declared, lastBeat, now, parseUnits(rows)),
-    priorities: prioritiesRoom(q),
+    priorities: prioritiesRoom(q, state.roomSkip ?? {}, state.lane ?? "line"),
     receipts:   receiptsRoom(spend),
-    bets:       slackRoom(q),
     semantics:  semanticsRoom([], []),
     opslog:     opsLogRoom(rows),
   };
@@ -646,30 +673,44 @@ const renderRooms = async (force = false) => {
   */
   for (const [key, data] of Object.entries(built)) {
     const thread = R.topics[key]; if (!thread) continue;
-    const { text, kb } = renderRoom(key, data);
+    const { text, kb } = renderRoom(key, data, ROOM_TOURED);
     const sig = text.replace(/\b\d+m ago\b/g, "").replace(/running \d+m/g, "")
                     .replace(/\b\d+\.\d+h ago\b/g, "").replace(/\b\d{2}:\d{2}\b/g, "");
     if (!force && roomSig[key] === sig) continue;
-    const owedBefore = roomOwed[key] ?? false, owedNow = data.options.length > 0;
-    roomSig[key] = sig; roomOwed[key] = owedNow;
+    /*
+      THE OWED FLAG LIVES ON DISK, NOT IN MEMORY. It was a module const, so
+      every restart forgot it and every room re-announced itself — receipts
+      dinged at 00:49 and again at 00:53 for the same unchanged fact. A
+      transition guard that resets on restart guards nothing on a night of
+      restarts.
+    */
+    state.roomOwed ??= {};
+    const owedBefore = state.roomOwed[key] ?? false, owedNow = data.options.length > 0;
+    roomSig[key] = sig; state.roomOwed[key] = owedNow; saveState();
 
     const body = { chat_id: R.chat, message_thread_id: thread, parse_mode: "Markdown",
                    text: `${text}\n\n_${stamp()}_`, ...(kb ? { reply_markup: kb } : {}) };
+    /*
+      THE CARD IS THE NOTIFICATION. Anak, 2026-09-21: "X now needs you. And I
+      look below it, there's nothing. And I look above it, and I'm unsure if
+      the state of that thing is reflective of what the last message meant."
+
+      A ping that is a SEPARATE message is a pointer with no target: to learn
+      one fact you must reconcile two artifacts, and the older one may have
+      moved. So there is no ping. When a room starts needing you, the card
+      itself is re-posted — audibly, once — and the stale anchor is deleted.
+      One message, always current, with the buttons on it. Every other render
+      edits in place and makes no sound.
+    */
+    const becameOwed = owedNow && !owedBefore;
     const mid = state.roomMsg?.[key];
-    let edited = false;
-    if (mid) {
+    if (mid && !becameOwed) {
       const r = await tg("editMessageText", { ...body, message_id: mid }).catch(() => null);
-      edited = !!r;
+      if (r) continue;
     }
-    if (!edited) {
-      const m = await tg("sendMessage", { ...body, disable_notification: true }).catch(() => null);
-      if (m?.message_id) { (state.roomMsg ??= {})[key] = m.message_id; saveState(); }
-    }
-    // The ONE audible event: nothing owed -> something owed.
-    if (owedNow && !owedBefore) {
-      await tg("sendMessage", { chat_id: R.chat, message_thread_id: thread, parse_mode: "Markdown",
-        text: `🔔 *${key}* now needs you — ${data.options[0].label}` }).catch(() => {});
-    }
+    if (mid && becameOwed) await tg("deleteMessage", { chat_id: R.chat, message_id: mid }).catch(() => {});
+    const m = await tg("sendMessage", { ...body, disable_notification: !becameOwed }).catch(() => null);
+    if (m?.message_id) { (state.roomMsg ??= {})[key] = m.message_id; saveState(); }
   }
 };
 
@@ -1302,6 +1343,25 @@ while (true) {
       if (data.startsWith("room:")) {
         const [, key, ...restp] = data.split(":"); const opt = restp.join(":");
         const dst = { chat_id: chat, message_thread_id: q.message?.message_thread_id };
+        if (opt.startsWith("lane:")) {
+          state.lane = opt.slice(5); state.roomSkip = {}; saveState();
+          await tg("answerCallbackQuery", { callback_query_id: q.id, text: `now driving ${state.lane === "bet" ? "bets" : "line work"}` }).catch(()=>{});
+          await renderRooms(true); continue;
+        }
+        if (opt === "unskip") { state.roomSkip = {}; saveState(); await renderRooms(true); continue; }
+        if (opt.startsWith("done:")) {
+          const id = opt.slice(5);
+          const out = sh("node", ["scripts/queue.mjs", "resolve", id, "--how", `closed from the ${key} room`]);
+          await tg("answerCallbackQuery", { callback_query_id: q.id, text: out ? `${id} resolved` : "not recorded" }).catch(()=>{});
+          delete state.roomSkip?.[id]; saveState();
+          await renderRooms(true); continue;
+        }
+        if (opt.startsWith("skip:")) {
+          const id = opt.slice(5);
+          (state.roomSkip ??= {})[id] = true; saveState();
+          await tg("answerCallbackQuery", { callback_query_id: q.id, text: `${id} skipped for now` }).catch(()=>{});
+          await renderRooms(true); continue;
+        }
         if (opt === "full") { await renderQueue(true); await tg("sendMessage", { ...dst, text: "📋 queue card refreshed above." }); }
         else if (opt === "constraint") {
           const top = tocOrder(parseQueue(JSON.parse(sh("node",["scripts/record.mjs","read","--json"])).rows))[0];
