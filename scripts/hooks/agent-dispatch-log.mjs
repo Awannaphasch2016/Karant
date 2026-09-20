@@ -47,6 +47,45 @@ try {
 } catch { /* never block a dispatch on a logging failure */ }
 
 if (risky) {
+  /*
+    STRUCTURAL, NOT ADVISORY. Anak, 2026-09-21 04:50: "is it ad hoc, act from
+    memory, or mechanized already?" It was half — the hook DETECTED a
+    write-capable agent launched without isolation and then let it through,
+    which leaves compliance resting on the agent remembering a parameter.
+    That is the habitual grade the whole night has been about.
+
+    So it DENIES. A PreToolUse hook can refuse the call, and refusing is the
+    only grade at which "I forgot" stops being possible. The refusal names
+    the exact fix, because a gate that blocks without saying how to pass is a
+    gate people route around — and a routed-around gate checks nothing.
+
+    THE ESCAPE IS DELIBERATE AND NARROW: a prompt containing
+    `ISOLATION-NOT-NEEDED:` followed by a reason passes. Not a flag — a
+    sentence, because stating why is the part that makes an exemption a
+    decision rather than a habit. The reason lands on the record with the
+    dispatch.
+  */
+  const excuse = String(inp.prompt ?? "").match(/ISOLATION-NOT-NEEDED:\s*([^\n]{8,})/);
+  if (!excuse) {
+    console.log(JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason:
+          `${type} can write files and was launched without isolation, into a checkout shared with the main thread and every other agent. ` +
+          `Ruling seq 811 (container-use per set of agents on the same task). ` +
+          `Add isolation: "worktree" to this Agent call. ` +
+          `If isolation genuinely is not needed, put a line in the prompt reading ISOLATION-NOT-NEEDED: <why>, which is recorded with the dispatch.`,
+      },
+    }));
+    process.exit(0);
+  }
+  try {
+    execFileSync("node", ["scripts/record.mjs", "append", "--kind", "signal", "--channel", "app",
+      "--actor", `agent@${type}`, "--trust", "system", "--ref", `agent:isolation-waived:${type}`,
+      "--body", `ISOLATION WAIVED for ${type} · reason: ${excuse[1].trim().slice(0, 200)}`],
+      { encoding: "utf8", timeout: 25000 });
+  } catch {}
   const TOKEN = process.env.TELEGRAM_BOT_TOKEN, CHAT = process.env.KARANT_OPS_CHAT ?? "-1004395486854";
   if (TOKEN) {
     const text = [`⚠️ ${type} dispatched WITHOUT isolation`, "",

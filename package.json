@@ -138,7 +138,9 @@
     "verdict": "node --env-file-if-exists=.env.local scripts/verdict.mjs",
     "knowledge-index": "node --env-file-if-exists=.env.local scripts/knowledge-index.mjs",
     "mind": "node --env-file-if-exists=.env.local scripts/mind.mjs",
-    "mind-live-checks": "node --env-file-if-exists=.env.local scripts/mind-live-checks.mjs"
+    "mind-live-checks": "node --env-file-if-exists=.env.local scripts/mind-live-checks.mjs",
+    "claim-done": "node --env-file-if-exists=.env.local scripts/claim-done.mjs",
+    "agent-cost": "node --env-file-if-exists=.env.local scripts/agent-cost.mjs"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

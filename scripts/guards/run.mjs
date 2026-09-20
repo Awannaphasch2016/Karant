@@ -16,6 +16,7 @@ import { checkMcpSurface } from "./rules/mcp-surface.mjs";
 import { checkMessageKeys } from "./rules/messages.mjs";
 import { checkCommandList } from "./rules/commands.mjs";
 import { checkOracle } from "./rules/oracle.mjs";
+import { checkHookPlacement } from "./rules/hook-placement.mjs";
 import { checkSharedVocabulary } from "./rules/vocabulary.mjs";
 import { checkBuildVerdict } from "./rules/build-verdict.mjs";
 import { checkMermaidBundlePath } from "./rules/mermaid.mjs";
@@ -40,6 +41,7 @@ const SUITE = [
   checkMessageKeys,
   checkCommandList,
   checkOracle,
+  checkHookPlacement,
   checkSharedVocabulary,
   checkBuildVerdict,
   checkMermaidBundlePath,
