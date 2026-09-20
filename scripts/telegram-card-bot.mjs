@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { alarmDecisions } from "./lib/fleet-alarm.mjs";
 import { parseQueue, tocOrder, queueDelta } from "./lib/queue.mjs";
 import { STATIONS as FST, TYPES as FTY, stationCard, gateCard, runCard, LEGEND as FLEG } from "./lib/factory-cards.mjs";
-import { renderRoom, TOURED as ROOM_TOURED, fleetRoom, parseUnits, slackRoom, prioritiesRoom, receiptsRoom, semanticsRoom, opsLogRoom } from "./lib/rooms.mjs";
+import { renderRoom, TOURED as ROOM_TOURED, health, digPage, fleetRoom, parseUnits, slackRoom, prioritiesRoom, receiptsRoom, semanticsRoom, opsLogRoom } from "./lib/rooms.mjs";
 import { readFileSync as _rf } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
@@ -626,6 +626,7 @@ const stepWalk = async (chat) => {
 };
 
 const roomSig = {};
+let digCtx = null;   // what the 🔍 pages read, refreshed on every render
 
 let lastQueueState = null;   // previous reading, for the flow delta
 const renderRooms = async (force = false) => {
@@ -646,12 +647,17 @@ const renderRooms = async (force = false) => {
   const spend = rows.filter((r) => String(r.ref ?? "").startsWith("spend:"))
     .map((r) => ({ what: String(r.ref).slice(6), usd: Number((String(r.body ?? "").match(/\$?([0-9.]+)/) ?? [])[1] ?? 0) }));
 
+  /*
+    ONE ROOM RENDERS. The others are pages of it now, reachable by 🔍 and
+    never resident — six surfaces each renewing their claim on attention is
+    what made the desk noisy, and no one of them was wrong.
+  */
+  const units = parseUnits(rows);
+  const priced = spend.some((r) => Number.isFinite(r.usd) && r.usd > 0);
+  const hx = health(units, declared, lastBeat, now, priced);
+  digCtx = { units, rows, queue: q, declared, lastBeat, now, spend };
   const built = {
-    fleet:      fleetRoom(declared, lastBeat, now, parseUnits(rows)),
-    priorities: prioritiesRoom(q, state.roomSkip ?? {}, state.lane ?? "line"),
-    receipts:   receiptsRoom(spend),
-    semantics:  semanticsRoom([], []),
-    opslog:     opsLogRoom(rows),
+    priorities: prioritiesRoom(q, state.roomSkip ?? {}, state.lane ?? "line", hx),
   };
 
   /*
@@ -1343,6 +1349,24 @@ while (true) {
       if (data.startsWith("room:")) {
         const [, key, ...restp] = data.split(":"); const opt = restp.join(":");
         const dst = { chat_id: chat, message_thread_id: q.message?.message_thread_id };
+        if (opt === "dig" || opt.startsWith("dig:")) {
+          const which = opt.startsWith("dig:") ? opt.slice(4) : null;
+          const dst = { chat_id: chat, message_thread_id: q.message?.message_thread_id };
+          await tg("answerCallbackQuery", { callback_query_id: q.id }).catch(()=>{});
+          if (!which) {
+            await tg("sendMessage", { ...dst, parse_mode: "Markdown",
+              text: "🔍 *dig* — what do you want to look at?",
+              reply_markup: { inline_keyboard: [
+                [{ text: "🏁 fleet", callback_data: "room:priorities:dig:fleet" },
+                 { text: "🧾 receipts", callback_data: "room:priorities:dig:receipts" }],
+                [{ text: "📜 ops log", callback_data: "room:priorities:dig:ops" },
+                 { text: "📋 everything open", callback_data: "room:priorities:dig:all" }]] } });
+          } else {
+            const lines = digCtx ? digPage(which, digCtx) : ["nothing read yet — wait for the next render"];
+            await tg("sendMessage", { ...dst, parse_mode: "Markdown", text: lines.join("\n") });
+          }
+          continue;
+        }
         if (opt.startsWith("lane:")) {
           state.lane = opt.slice(5); state.roomSkip = {}; saveState();
           await tg("answerCallbackQuery", { callback_query_id: q.id, text: `now driving ${state.lane === "bet" ? "bets" : "line work"}` }).catch(()=>{});

@@ -130,7 +130,7 @@ export function parseUnits(rows) {
 }
 
 /* ── priorities ── a PROJECTION of the queue, never a second list. */
-export function prioritiesRoom(all, skipped = {}, lane = "line") {
+export function prioritiesRoom(all, skipped = {}, lane = "line", hx = null) {
   /*
     ONE ROOM, TWO LANES. Anak, 2026-09-21: "maybe we can combine queue and
     priority into a room where queue and priority is one of the interactive
@@ -177,6 +177,7 @@ export function prioritiesRoom(all, skipped = {}, lane = "line") {
     top.ready ? `✓ ready — nothing is in its way` : `⛔ blocked by ${top.blockedBy.join(", ")}`,
     "",
     `_${rest} more in this lane · ${other.length} in the other_`,
+    hx ? `\n${hx.line}` : "",
   ];
   return {
     icon: lane === "bet" ? "🎲" : "🎯", title: "work",
@@ -187,6 +188,7 @@ export function prioritiesRoom(all, skipped = {}, lane = "line") {
       { id: `skip:${top.id}`,  label: "⏭ skip — next one here" },
       { id: `start:${top.id}`, label: "▶ working on it (records only)" },
       swap,
+      { id: "dig", label: hx && hx.level !== "ok" ? "🔍 dig — something is off" : "🔍 dig" },
     ],
     idle: "" };
 }
@@ -254,4 +256,69 @@ export function opsLogRoom(rows) {
     options: news.length ? [{ id: "more", label: "📖 more history" }] : [],
     idle: "nothing but heartbeats since the last look",
   };
+}
+
+/*
+  ONE SURFACE. Anak, 2026-09-21 01:00, after six rooms notified him in a
+  night: "clean, quiet, only the thing that's important, one at a time,
+  switch when I want, dig more if I want ... ops log, fleet, receipts were
+  there because I wanted to know something. But if I'm confident enough I
+  don't need to always know. If there is something that makes me SURE it's
+  working, then it doesn't need to be there all the time — but if I want to
+  dig into it, in drive mode, I should be able to."
+
+  That is the whole design. A standing room is a claim on attention that
+  renews itself forever; the thing that actually lets a person stop looking
+  is ONE honest line saying whether anything is wrong. So:
+
+    · one card, one item, drive buttons
+    · one HEALTH line — and it must distinguish CLEAR from UNKNOWN, because
+      a confidence signal that cannot say "I could not check" is the exact
+      instrument that makes someone stop looking at a thing that is broken
+    · a 🔍 that opens the old rooms IN PLACE, as pages of this same card
+
+  Nothing else renders. Nothing else dings.
+*/
+export function health(units, declared, lastBeat, now, spendPriced) {
+  const bad = [], unknown = [];
+  const orphans = units.filter((u) => u.status === "orphan");
+  if (orphans.length) bad.push(`${orphans.length} orphaned unit(s)`);
+  const failed = units.filter((u) => u.status === "failure");
+  if (failed.length) bad.push(`${failed.length} failed unit(s)`);
+  const late = declared.filter((b) => b.state === "standing" && b.limit_min != null &&
+    (!lastBeat[b.id] || (now - Date.parse(lastBeat[b.id])) / 60000 > b.limit_min));
+  if (late.length) bad.push(`${late.length} body late (${late.map((b) => b.id).join(", ")})`);
+  if (!spendPriced) unknown.push("spend unreadable");
+
+  if (bad.length) return { level: "bad",     line: `🔴 ${bad.join(" · ")}` };
+  if (unknown.length) return { level: "unknown", line: `❔ working, except: ${unknown.join(" · ")} — not clear, UNKNOWN` };
+  return { level: "ok", line: `🟢 nothing needs you elsewhere` };
+}
+
+/** The 🔍 pages — the old rooms, reachable from the one card, never resident. */
+export function digPage(which, ctx) {
+  const { units, rows, queue, declared, lastBeat, now, spend } = ctx;
+  if (which === "fleet") {
+    const run = units.filter((u) => u.status === "running");
+    return [`*fleet* — what is running`, ...(run.length ? run.map((u) => `⚙️ ${u.id}`) : ["nothing is running"]),
+      ...units.filter((u) => u.status === "orphan").map((u) => `🔴 ${u.id} — orphan`),
+      ...units.filter((u) => u.status === "failure").slice(-3).map((u) => `✗ ${u.id} — failed`),
+      ``, `_bodies: ${declared.filter((b) => b.state === "standing" && lastBeat[b.id]).length} standing_`];
+  }
+  if (which === "receipts") {
+    const priced = spend.filter((r) => Number.isFinite(r.usd) && r.usd > 0);
+    return priced.length
+      ? [`*receipts*`, `$${priced.reduce((a, r) => a + r.usd, 0).toFixed(4)} across ${priced.length} row(s)`,
+         ...priced.slice(-4).map((r) => `· ${r.what} $${r.usd.toFixed(4)}`)]
+      : [`*receipts*`, `${spend.length} spend row(s), NONE with a readable amount`, `total is UNKNOWN — not $0.00`];
+  }
+  if (which === "ops") {
+    const news = rows.filter((r) => String(r.ref ?? "").split(":")[0] !== "dispatcher");
+    return [`*ops log* — heartbeats excluded`, ...news.slice(-7).map((r) => `${r.seq} · ${String(r.body ?? "").slice(0, 60)}`)];
+  }
+  if (which === "all") {
+    return [`*everything open* — ${queue.length}`,
+      ...queue.map((i) => `${i.ready ? "▸" : "⛔"} ${i.klass === "bet" ? "🎲" : "🎯"} ${i.id}`)];
+  }
+  return [`no page "${which}"`];
 }
