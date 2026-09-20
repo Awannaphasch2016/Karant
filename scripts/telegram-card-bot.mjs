@@ -84,7 +84,7 @@ const deskPayload = () => {
   const rows = d.items.slice(0, SHOW).map(i => [{ text: `${i.id} · ${i.text.slice(0, 40)}`, callback_data: `open:${i.id}` }]);
   rows.push([{ text: `⚖ deal one at a time (${d.items.length})`, callback_data: "toc" }]);
   const unknown = d.sources.filter(s => /UNKNOWN|UNREACHABLE/.test(s)).length;
-  return { text: `📋 *All — showing ${Math.min(12,d.items.length)} of ${d.items.length}* (the desk deals these one at a time; this is the browse fallback) · ${new Date().toISOString().slice(11,16)}Z\n_${unknown ? unknown+" source UNKNOWN — real count may be higher" : "no source UNKNOWN"}_`,
+  return { text: `📋 *All — showing ${Math.min(12,d.items.length)} of ${d.items.length}* (the desk deals these one at a time; this is the browse fallback) · ${stamp()}\n_${unknown ? unknown+" source UNKNOWN — real count may be higher" : "no source UNKNOWN"}_`,
            kb: { inline_keyboard: rows } };
 };
 // CSW typing: the ask is DERIVED from the item's state — a question form,
@@ -268,7 +268,7 @@ const pitPayload = () => {
   const deskN = (lanes.match(/(\d+)H/) || [])[1];
   const waiting = [cards, deskN && deskN !== "0" ? `📋 desk: ${deskN} items (tap Desk)` : null]
     .filter(Boolean).join("\n") || (cards === null && deskN === "0" ? "— none —" : "UNKNOWN");
-  return `🏁 *Pit wall* · ${new Date().toISOString().slice(11,16)}Z
+  return `🏁 *Pit wall* · ${stamp()}
 \`\`\`
 BODY        BEAT   STATE
 ${(rec.bodies||"").split(" · ").map(b=>{const[n,a]=b.split(" ");return `${(n||"?").slice(0,11).padEnd(11)} ${(a||"?").padStart(4)}   ${parseInt(a)<25?"🟢":"🔴"}`}).join("\n")}
@@ -466,6 +466,38 @@ const sendTour = async (chat, key, thread = null) => {
     parse_mode: "Markdown", text: `${t.title}\n\n${t.body}`,
     reply_markup: { inline_keyboard: [[{ text: "✅ got it", callback_data: `tour:ok:${key}` }]] } });
   return true;
+};
+
+/*
+  THE READER'S CLOCK, NOT THE MACHINE'S. Anak, 2026-09-21 00:03 local,
+  reading a card stamped 16:59Z: "do you remember my time zone? shouldn't it
+  be recorded in a configuration layer for the personal seat so you know it?"
+  A fact an agent holds in its head is forgotten at every context boundary
+  and unavailable to every other body. It lives on the record (ref
+  identity:<seat>) and every surface reads it from there.
+  UTC is still printed beside it — two bodies in two zones must be able to
+  agree on when something happened.
+*/
+const seatTz = () => {
+  try {
+    const rows = JSON.parse(sh("node", ["scripts/record.mjs","read","--json"])).rows ?? [];
+    for (let k = rows.length - 1; k >= 0; k--) {
+      const r = rows[k];
+      if (String(r.ref ?? "") !== "identity:anak") continue;
+      const m = JSON.stringify(r).match(/"tz"\s*:\s*"([^"]+)"/) || String(r.body ?? "").match(/tz=([A-Za-z_\/]+)/);
+      if (m) return m[1];
+    }
+  } catch {}
+  return null;                      // UNKNOWN, never a guessed zone
+};
+let TZ = null;
+const stamp = (d = new Date()) => {
+  TZ ??= seatTz();
+  const utc = d.toISOString().slice(11, 16) + "Z";
+  if (!TZ) return `${utc} (reader tz UNKNOWN — not set on the record)`;
+  const loc = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit",
+    weekday: "short", day: "2-digit", month: "short" }).format(d);
+  return `${loc} · ${utc}`;
 };
 
 const renderQueue = async (force = false) => {

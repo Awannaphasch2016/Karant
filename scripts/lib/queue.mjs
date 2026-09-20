@@ -85,13 +85,29 @@ export function tocOrder(items) {
     return { ...i, blockedBy, phantomNeeds, ready: blockedBy.length === 0 };
   };
 
+  /*
+    THE GRAPH IS ONE GRAPH, WRITTEN FROM BOTH ENDS. Anak, 2026-09-20:
+    factory-first-run sat at weight 0 while robert-accounting declared it
+    needed it — because `behind` walked only explicit `blocks` edges and an
+    item is far more often described by what IT waits on than by what waits
+    on it. A dependency stated from the dependant's side was invisible to
+    the ordering, so the queue mis-prioritised exactly the items a person had
+    taken the trouble to connect. `needs` and `blocks` are the SAME edge seen
+    from the two ends; the weight must see both.
+  */
+  const edges = {};
+  for (const i of open) (edges[i.id] ??= new Set());
+  for (const i of open) {
+    for (const b of i.blocks) if (byId[b]) edges[i.id].add(b);
+    for (const n of i.needs)  if (byId[n]) (edges[n] ??= new Set()).add(i.id);
+  }
+
   const behind = (id, seen = new Set()) => {
     if (seen.has(id)) return 0;          // a cycle contributes once, not forever
     seen.add(id);
-    const it = byId[id];
-    if (!it) return 0;
+    if (!byId[id]) return 0;
     let n = 0;
-    for (const b of it.blocks) { n += 1 + behind(b, seen); }
+    for (const b of edges[id] ?? []) { n += 1 + behind(b, seen); }
     return n;
   };
 
