@@ -13,6 +13,7 @@
 // pass OPS_LOG_DB_URL through).
 import { readFileSync, writeFileSync } from "node:fs";
 import { alarmDecisions } from "./lib/fleet-alarm.mjs";
+import { parseQueue, tocOrder } from "./lib/queue.mjs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -344,6 +345,64 @@ setInterval(async () => {
   } catch (e) { console.error(`fleet alarm: ${e.message}`); }
 }, 300000);
 
+/*
+  THE QUEUE ROOM — one PINNED card, re-rendered, never a feed.
+
+  Anak, 2026-09-20: "this deserves a room on my desk, so I know at all times
+  what I queued up — the potential that still needs to be realized."
+
+  A feed of queue updates would be the thing the fleet room already taught us
+  to ignore. This is the other shape: ONE message, edited in place, so the room
+  always shows the current state and never a history of it. That is the
+  projection law — the surface is derived from the record, and when a fact
+  lands the surface re-derives rather than accumulating.
+
+  It carries an AS-OF, because a render made by a mortal bot can be stale and
+  must say so rather than look current. A queue card that silently lags is
+  worse than none: it would be trusted.
+*/
+const renderQueue = async () => {
+  if (!state.opsRoom?.topics?.queue) return;
+  try {
+    const raw = sh("node", ["scripts/record.mjs", "read", "--json"]);
+    const rows = JSON.parse(raw).rows;
+    const open = tocOrder(parseQueue(rows));
+    const asOf = new Date().toISOString().slice(0, 16).replace("T", " ");
+    /*
+      PLAIN TEXT, NO parse_mode. The first version used Markdown and Telegram
+      refused it: "can't parse entities" — because a queue item said
+      AWS_ACCESS_KEY_ID and Markdown reads underscores as italics. Escaping
+      would work until the next item carries a backtick or an asterisk. A card
+      that cannot render is worse than an unstyled one, and the content here is
+      operational rather than prose.
+    */
+    let text = `QUEUE — ${open.length} open · as of ${asOf}Z\n`;
+    text += `potential still to be realized · derived from the record, not stored\n`;
+    if (!open.length) text += `\nnothing queued.`;
+    for (const i of open) {
+      const ageH = ((Date.now() - Date.parse(i.at)) / 3600e3).toFixed(1);
+      /* Mark the constraint: the point of the ordering is that ONE of these
+         is holding up the others. */
+      const mark = i.weight > 0 ? `[${i.weight} behind]` : "   ·";
+      text += `\n\n${mark} ${i.id}  (${ageH}h)\n   ${i.what.slice(0, 140)}`;
+      if (i.needs.length) text += `\n   needs: ${i.needs.join(", ")}`;
+    }
+    const dst = { chat_id: state.opsRoom.chat, message_thread_id: state.opsRoom.topics.queue };
+    if (state.queueMsg) {
+      const r = await tg("editMessageText", { ...dst, message_id: state.queueMsg, text });
+      if (r) return;
+      state.queueMsg = null;
+    }
+    const m = await tg("sendMessage", { ...dst, text, disable_web_page_preview: true });
+    if (m?.message_id) {
+      state.queueMsg = m.message_id; saveState();
+      await tg("pinChatMessage", { chat_id: state.opsRoom.chat, message_id: m.message_id, disable_notification: true });
+    }
+  } catch (e) { console.error(`queue render: ${e.message}`); }
+};
+setInterval(() => { renderQueue().catch(() => {}); }, 600000);
+setTimeout(() => { renderQueue().catch(() => {}); }, 8000);
+
 const handleThin = async (chat, seat, raw) => {
   const t = raw.trim().toLowerCase();
   const who = seat === "top" ? "พี่ทอป" : seat;
@@ -548,8 +607,24 @@ try {
       // open inquiries survive recycles the same way (projection law):
       // an inquiry:open without a later inquiry:close reopens on boot.
       // the backstage binding survives recycles too (projection law)
-      if (ref === "toc:ops-room:bound" || ref === "ops-room:bound") {
-        const m = String(r.payload?.choice ?? "").match(/group (-?\d+) topics (\{.*\})/);
+      /* ANY ops-room:* ref, not just ops-room:bound. /ops-setup writes
+         `ops-room:bound`; scripts/tg-room.mjs writes `ops-room:<newRoomKey>`
+         when it adds a room. Matching the exact string meant every room
+         created by the CLI was recorded and then ignored — `semantics` and
+         `queue` both existed on the record and in Telegram while the bot's
+         state held four topics, so the queue card silently never rendered.
+         Two writers, one reader, and the reader was matching the writer it
+         already knew about. */
+      if (ref.startsWith("ops-room:") || ref.startsWith("toc:ops-room:")) {
+        /* TWO WRITERS, ONE READER. /ops-setup writes the binding into
+           payload.choice; scripts/tg-room.mjs writes it into the BODY. Read
+           both, or a room created by the CLI is invisible to the bot — which
+           is exactly what happened on 2026-09-20: `semantics` and `queue` were
+           created, recorded, and the bot never saw them, so the queue card
+           silently never rendered. Body first, because it is the newer and
+           more readable form. */
+        const m = String(r.body ?? "").match(/group (-?\d+) topics (\{.*\})/)
+              ?? String(r.payload?.choice ?? "").match(/group (-?\d+) topics (\{.*\})/);
         if (m) { try { state.opsRoom = { chat: m[1], topics: JSON.parse(m[2]) }; } catch {} }
       }
       const io = ref.match(/^(?:toc:)?inquiry:open:(\w+)$/); if (io) (state._inq ??= {})[io[1]] = String(r.payload?.choice ?? r.payload?.tg_answer ?? "").slice(0, 600) || "(brief on record)";
