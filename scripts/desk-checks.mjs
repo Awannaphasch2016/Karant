@@ -250,7 +250,24 @@ const BOT = readFileSync("scripts/telegram-card-bot.mjs", "utf8");
      "a menu duplicating the wheel is two ways to do one thing, one of them stale");
 }
 
-/* ── 10 · the banner is never softened ──────────────────────────────────── */
+/* ── 10 · one room ──────────────────────────────────────────────────────
+   Anak asked for ONE place to work and got six, then five quiet ones. Quiet
+   is not gone: a closed topic still badges and a sidebar is still a choice
+   before you can start. This asserts the surface stays collapsed. */
+{
+  const roomsRendered = [...BOT.matchAll(/^ *([a-z]+): *(?:prioritiesRoom)\(/gm)].map((m) => m[1]);
+  ok("exactly one room renders", roomsRendered.length === 1, roomsRendered.join(",") || "none");
+  ok("the card lives in priorities, not scattered", /topics\?\.priorities/.test(BOT));
+  ok("no standing second card (the queue card is retired)",
+     !/const \{ text, kb \} = queueCard\(open\)/.test(BOT),
+     "dig -> everything open already shows that list on demand");
+  const digTargets = [...BOT.matchAll(/callback_data: *"room:priorities:dig:([a-z]+)"/g)].map((m) => m[1]);
+  ok("everything a retired room showed is reachable by dig",
+     ["fleet", "receipts", "ops", "all"].every((w) => digTargets.includes(w)),
+     digTargets.join(","));
+}
+
+/* ── 11 · the banner is never softened ──────────────────────────────────── */
 {
   const cards = readFileSync("scripts/lib/factory-cards.mjs", "utf8");
   ok("the dry walk says nothing is built", /nothing is built/.test(cards));

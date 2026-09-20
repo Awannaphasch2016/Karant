@@ -695,9 +695,18 @@ const renderRooms = async (force = false) => {
     on every render after — the transition is the news, the state is not.
   */
   for (const [key, data] of Object.entries(built)) {
-    // ONE CHANNEL. Topics scattered the desk across six sidebars; the card
-    // belongs where the person already is.
-    const thread = undefined;
+    /*
+      PRIORITIES IS THE ROOM. Anak, 2026-09-21 02:52, circling the whole
+      sidebar: "do we still need these rooms? I just want a place to do my
+      work. My idea started with just one. Priorities. Put everything inside
+      of that."
+
+      He started with one room; I added five and then spent the night making
+      them quieter rather than removing them. Quiet is not gone — they still
+      badge, and a sidebar you must choose from is a decision before you can
+      start. The card lives in priorities and everything reachable from it.
+    */
+    const thread = R.topics?.priorities;
     const { text, kb } = renderRoom(key, data, ROOM_TOURED);
     const sig = text.replace(/\b\d+m ago\b/g, "").replace(/running \d+m/g, "")
                     .replace(/\b\d+\.\d+h ago\b/g, "").replace(/\b\d{2}:\d{2}\b/g, "");
@@ -740,7 +749,15 @@ const renderRooms = async (force = false) => {
 };
 
 const renderQueue = async (force = false) => {
-  if (!state.opsRoom?.topics?.queue) return;
+  /*
+    THE QUEUE CARD IS GONE; ITS FLOW LINES ARE NOT. Anak wants one room, so a
+    second standing card listing everything is exactly the sidebar he asked
+    to be rid of — `🔍 dig → everything open` already shows that list on
+    demand. What survives is the FLOW: a line when something actually moved,
+    posted into priorities beside the card it changed. Transitions are news;
+    a standing list is furniture.
+  */
+  if (!state.opsRoom?.topics?.priorities) return;
   try {
     const raw = sh("node", ["scripts/record.mjs", "read", "--json"]);
     const open = tocOrder(parseQueue(JSON.parse(raw).rows));
@@ -760,12 +777,11 @@ const renderQueue = async (force = false) => {
     lastQueueState = open;
     if (prevQ && state.flow !== false) {
       for (const line of queueDelta(prevQ, open))
-        await tg("sendMessage", { chat_id: state.opsRoom.chat, message_thread_id: state.opsRoom.topics.queue,
+        await tg("sendMessage", { chat_id: state.opsRoom.chat, message_thread_id: state.opsRoom.topics.priorities,
           parse_mode: "Markdown", text: line }).catch(() => {});
     }
     queueSig = sig;
-    const { text, kb } = queueCard(open);
-    const dst = { chat_id: state.opsRoom.chat, message_thread_id: state.opsRoom.topics.queue };
+    return;   // the card itself is retired; only the flow lines above remain
     if (state.queueMsg) {
       const r = await tg("editMessageText", { ...dst, message_id: state.queueMsg, text, reply_markup: kb ?? undefined });
       if (r) return;
