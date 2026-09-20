@@ -143,8 +143,21 @@ export function prioritiesRoom(all, skipped = {}, lane = "line", hx = null) {
 
   Nothing else renders. Nothing else dings.
 */
-export function health(units, declared, lastBeat, now, spendPriced) {
+export function health(units, declared, lastBeat, now, spendPriced, verdicts = []) {
   const bad = [], unknown = [];
+  /*
+    A CHECKER'S VERDICT REACHES THE PERSON WITHOUT PASSING THROUGH THE AGENT
+    IT IS ABOUT. Anak, 2026-09-21: "if the verifier warned you, it can also
+    warn ME." Verdicts of FALSE and UNVERIFIABLE on user-facing claims are
+    read straight off the record and put on the card. No summariser stands
+    between the finding and the person, which is what let tonight's warnings
+    die in an agent's own report of them.
+  */
+  const loud = verdicts.filter((v) => /^VERDICT (FALSE|UNVERIFIABLE)/.test(v));
+  for (const v of loud) {
+    const m = v.match(/^VERDICT (FALSE|UNVERIFIABLE)[^·]*· claim: ([^·]+)/);
+    if (m) bad.push(`${m[1]}: ${m[2].trim().slice(0, 60)}`);
+  }
   const orphans = units.filter((u) => u.status === "orphan");
   if (orphans.length) bad.push(`${orphans.length} orphaned unit(s)`);
   const failed = units.filter((u) => u.status === "failure");

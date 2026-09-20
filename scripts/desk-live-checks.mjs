@@ -49,6 +49,16 @@ const api = async (m, b) => (await fetch(`https://api.telegram.org/bot${TOKEN}/$
     ok(`/${want} is registered at Telegram`, names.includes(want));
 }
 
+/* 2b · the MENU BUTTON is present — the list being populated is not the same
+   as it being findable. A command list with no menu button asks a person to
+   remember a string; that is the failure that made five live commands
+   invisible tonight. */
+{
+  const b = await api("getChatMenuButton");
+  ok("a Menu button is set", b.ok && b.result?.type === "commands",
+     b.ok ? `type=${b.result?.type}` : b.description);
+}
+
 /* 3 · the room the desk posts into actually accepts a message */
 {
   const m = await api("sendMessage", { chat_id: CHAT, text: ".", disable_notification: true });

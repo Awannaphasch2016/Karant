@@ -504,7 +504,7 @@ const TOURS = {
   "factory-v1": {
     title: "🏭 driving a factory line from here",
     body: [
-      "`/factory` lists the eleven lines. `/factory accounting_finance` walks one.",
+      "Tap *Menu* → *factory* to list the eleven lines; add a name to walk one.",
       "",
       "*what a walk does* — stations land one per line, downward, in flow.",
       "At every station where a decision is owed the walk *stops* and asks you",
@@ -692,7 +692,7 @@ const HELLO = [
         "record and the item leaves the queue. You will see a seq number.",
         "",
         "`⏭ skip` sets it aside for this pass only; the next item takes its place.",
-        "`/drivereset` brings the skipped ones back.",
+        "*Menu* → *drivereset* brings the skipped ones back.",
         "",
         "`▶ working on it` records intent and *nothing else*. Nothing on this desk",
         "dispatches a unit yet, and the button says so rather than letting you assume."].join("\n") },
@@ -726,7 +726,8 @@ const HELLO = [
   { t: "🏁 *that is all of it*",
     b: ["One room. One card. One wheel. Everything else is one press of `🔍 dig`.",
         "",
-        "`/hello` replays this. `/tour priorities` and `/tour factory-v1` go deeper.",
+        "Tap *Menu* beside the text box to replay this or go deeper — everything",
+      "you can ask for is listed there. Nothing needs to be remembered or typed.",
         "",
         "Press finish and this walkthrough deletes itself."].join("\n") },
 ];
@@ -788,7 +789,8 @@ const renderRooms = async (force = false) => {
   */
   const units = parseUnits(rows);
   const priced = spend.some((r) => Number.isFinite(r.usd) && r.usd > 0);
-  const hx = health(units, declared, lastBeat, now, priced);
+  const verdicts = rows.filter((r) => String(r.ref ?? "").startsWith("verdict:")).map((r) => String(r.body));
+  const hx = health(units, declared, lastBeat, now, priced, verdicts);
   digCtx = { units, rows, queue: q, declared, lastBeat, now, spend };
   const built = {
     priorities: prioritiesRoom(q, state.roomSkip ?? {}, state.lane ?? "line", hx),
@@ -1205,7 +1207,7 @@ _(old static Book: ${BOOK} )_` });
     const echo = raw.trim().replace(/\s+/g, " ").slice(0, 70);
     const where = tag?.startsWith("focus:") ? `📝 filed on *${tag.slice(6)}*` : "📝 recorded";
     await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
-      text: r ? `${where} · ${r.replace("appended: ","seq ").split("|")[0]}\n> ${echo}${raw.trim().length > 70 ? "…" : ""}\n\n_recorded only — nothing was queued and no unit was dispatched. To run something: \`/queue\` then tap a ▶ button._`
+      text: r ? `${where} · ${r.replace("appended: ","seq ").split("|")[0]}\n> ${echo}${raw.trim().length > 70 ? "…" : ""}\n\n_recorded only — nothing was queued and no unit was dispatched. To act on something, use the buttons below or tap *Menu*._`
               : "⚠ *record unreachable* — nothing was stored. Say it again in the seat." });
   }
 };
@@ -1335,6 +1337,17 @@ const COMMANDS = [
   { command: "flow",       description: "flow on | flow off — narrate changes, or don't" },
 ];
 await tg("setMyCommands", { commands: COMMANDS }).catch(() => {});
+/*
+  THE MENU BUTTON, NOT TYPING. Anak, 2026-09-21 03:40: "I like menu more
+  than command. Just use menu, remove command."
+
+  setMyCommands POPULATES the list; setChatMenuButton is what puts a
+  tappable Menu beside the text field so the list can be FOUND rather than
+  recalled. Telling someone to type `/hello` asks them to remember a string;
+  a Menu button asks them to look. Every piece of copy here now says tap
+  Menu, and the commands remain only as what the Menu contains.
+*/
+await tg("setChatMenuButton", { menu_button: { type: "commands" } }).catch(() => {});
 /*
   THE WHEEL IS ATTACHED ON BOOT, ONCE, DELIBERATELY.
 
