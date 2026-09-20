@@ -285,7 +285,11 @@ const BOT = readFileSync("scripts/telegram-card-bot.mjs", "utf8");
 {
   const roomsRendered = [...BOT.matchAll(/^ *([a-z]+): *(?:prioritiesRoom)\(/gm)].map((m) => m[1]);
   ok("exactly one room renders", roomsRendered.length === 1, roomsRendered.join(",") || "none");
-  ok("the card lives in priorities, not scattered", /topics\?\.priorities/.test(BOT));
+  // ONE ROOM means no thread id at all: General is the room, renamed. A
+  // card addressed to a named topic implies a second one exists.
+  ok("the card posts to the one room, not to a topic beside it",
+     /const thread = undefined;/.test(BOT),
+     "a thread id means a topic beside General, which is one room too many");
   ok("no standing second card (the queue card is retired)",
      !/const \{ text, kb \} = queueCard\(open\)/.test(BOT),
      "dig -> everything open already shows that list on demand");

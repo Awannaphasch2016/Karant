@@ -813,17 +813,20 @@ const renderRooms = async (force = false) => {
   */
   for (const [key, data] of Object.entries(built)) {
     /*
-      PRIORITIES IS THE ROOM. Anak, 2026-09-21 02:52, circling the whole
-      sidebar: "do we still need these rooms? I just want a place to do my
-      work. My idea started with just one. Priorities. Put everything inside
-      of that."
+      THERE IS ONE ROOM AND IT IS GENERAL, RENAMED. Anak, 2026-09-21 03:10:
+      "if there is just one General that cannot be hidden, might as well
+      rename it to priority ... we just need one room."
 
-      He started with one room; I added five and then spent the night making
-      them quieter rather than removing them. Quiet is not gone — they still
-      badge, and a sidebar you must choose from is a decision before you can
-      start. The card lives in priorities and everything reachable from it.
+      Every Telegram forum has a General topic and nobody can delete it — so
+      keeping a separate `priorities` topic beside it was always one room too
+      many, and hiding General was me working around a constraint instead of
+      using it. General is now NAMED priorities, unhidden, and the spare
+      topic is deleted. The card posts with NO thread id, which is General.
+
+      He started this with one room. I built seven, quieted five, deleted
+      six, and arrived back where he began.
     */
-    const thread = R.topics?.priorities;
+    const thread = undefined;
     const { text, kb } = renderRoom(key, data, ROOM_TOURED);
     const sig = text.replace(/\b\d+m ago\b/g, "").replace(/running \d+m/g, "")
                     .replace(/\b\d+\.\d+h ago\b/g, "").replace(/\b\d{2}:\d{2}\b/g, "");
