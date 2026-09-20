@@ -239,6 +239,12 @@ const BOT = readFileSync("scripts/telegram-card-bot.mjs", "utf8");
     ok(`wheel button "${l}" is handled as text`, BOT.includes(`t === "${l}"`),
        BOT.includes(`t === "${l}"`) ? "" : "DEAD WHEEL BUTTON — a reply-keyboard press arrives as text and nothing reads it");
   ok("the card carries the wheel", /reply_markup: WHEEL/.test(BOT));
+  // A WHEEL ONLY IN THE SOURCE IS NOT A WHEEL. editMessageText cannot carry a
+  // reply keyboard, so a bot that only ever edits would define one and never
+  // show it — and the source would read as if it had shipped.
+  ok("the wheel is attached on boot by a sendMessage, not only by an edit",
+     /wheel attached/.test(BOT) && /sendMessage[\s\S]{0,200}reply_markup: WHEEL/.test(BOT),
+     "a reply keyboard can only be established by a fresh message");
   ok("the slash menu is cleared, not left stale",
      /setMyCommands", *\{ *commands: *\[\] *\}/.test(BOT),
      "a menu duplicating the wheel is two ways to do one thing, one of them stale");

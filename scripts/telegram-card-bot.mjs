@@ -1148,7 +1148,28 @@ const DEBUG_BAR = () => {
   return { keyboard: rows, resize_keyboard: true, is_persistent: true };
 };
 
-await tg("setMyCommands", { commands: [] }).catch(() => {});   // NO SLASH MENU (Anak 2026-09-21): a menu of commands that duplicate the wheel is two ways to do one thing, and one of them is stale.
+await tg("setMyCommands", { commands: [] }).catch(() => {});
+/*
+  THE WHEEL IS ATTACHED ON BOOT, ONCE, DELIBERATELY.
+
+  editMessageText CANNOT carry a reply keyboard — only a fresh sendMessage
+  can. The card edits in place after its first post, so the wheel would
+  attach only on an anchor reset and, once cleared or missed, would never
+  come back. A control that exists in the source and not on the phone is the
+  same as no control, and it is worse than no control because the source
+  reads as if it shipped.
+
+  So the bot establishes the keyboard itself when it starts, silently. The
+  keyboard then persists for the chat regardless of how the card is updated.
+*/
+(async () => {
+  try {
+    const R = state.opsRoom; if (!R?.chat) return;
+    await tg("sendMessage", { chat_id: R.chat, text: "🎛 the wheel is here — drive from the buttons below.",
+                              disable_notification: true, reply_markup: WHEEL });
+    console.log("wheel attached");
+  } catch (e) { console.error("wheel NOT attached:", e?.message ?? e); }
+})();   // NO SLASH MENU (Anak 2026-09-21): a menu of commands that duplicate the wheel is two ways to do one thing, and one of them is stale.
 console.log(`card bot up — @Karant_is_your_bot ↔ chat ${ANAK}. Long-polling.`);
 while (true) {
   let updates;
