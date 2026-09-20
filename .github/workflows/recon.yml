@@ -13,7 +13,22 @@ name: recon
 # and never ended — the checker separation and the producer separation finally
 # held by two different bodies.
 
+# TWO TRIGGERS, and the push one is why this works TODAY.
+#
+# workflow_dispatch requires the workflow file to exist on the DEFAULT branch
+# (main). This lives on anak_dev_ui, so dispatch returns 404 until a merge — a
+# decision that is Anak's, not mine. behavior-evals has the same constraint and
+# solves it the same way: it triggers on PUSH, which runs the workflow version
+# on the pushed branch.
+#
+# So a task is QUEUED by committing a file. That is not a workaround dressed as
+# a design — it makes the request durable and readable by any body, which is
+# what the birth rule asks for anyway. A task nobody can find later was never
+# really requested.
 on:
+  push:
+    paths:
+      - "docs/record/recon-queue/**"
   workflow_dispatch:
     inputs:
       unit:
@@ -41,6 +56,29 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
 
+      # One resolver for both triggers, so the rest of the job never asks how
+      # it was started. A queued task is a markdown file whose frontmatter
+      # carries `unit` and `out`; everything after the frontmatter is the task.
+      - name: resolve the task
+        id: task
+        run: |
+          set -euo pipefail
+          if [ -n "${{ github.event.inputs.prompt || '' }}" ]; then
+            UNIT="${{ github.event.inputs.unit }}"; OUT="${{ github.event.inputs.out }}"
+            printf '%s' "${{ github.event.inputs.prompt }}" > /tmp/task.txt
+          else
+            F=$(ls -1t docs/record/recon-queue/*.md 2>/dev/null | head -1)
+            [ -n "$F" ] || { echo "REFUSED: push triggered but no queued task found"; exit 1; }
+            echo "queued task: $F"
+            UNIT=$(awk -F': *' '/^unit:/{print $2; exit}' "$F")
+            OUT=$(awk -F': *' '/^out:/{print $2; exit}' "$F")
+            awk 'f{print} /^---$/{c++} c==2 && !f{f=1}' "$F" > /tmp/task.txt
+          fi
+          [ -n "$UNIT" ] && [ -n "$OUT" ] || { echo "REFUSED: task must declare unit and out"; exit 1; }
+          [ -s /tmp/task.txt ] || { echo "REFUSED: empty task body"; exit 1; }
+          echo "unit=$UNIT" >> "$GITHUB_OUTPUT"
+          echo "out=$OUT"   >> "$GITHUB_OUTPUT"
+
       # STARTED first, before anything can fail. A unit that dies during setup
       # must still be visible as a unit that started, or the checker sees
       # nothing and the lift proves nothing.
@@ -50,8 +88,8 @@ jobs:
           OPS_REST_KEY: ${{ secrets.OPS_REST_KEY }}
         run: |
           node scripts/agents.mjs record \
-            --id "${{ inputs.unit }}-gha-${{ github.run_id }}" \
-            --task "${{ inputs.out }}" --source session || true
+            --id "${{ steps.task.outputs.unit }}-gha-${{ github.run_id }}" \
+            --task "${{ steps.task.outputs.out }}" --source session || true
 
       - name: install the harness
         run: npm i -g @anthropic-ai/claude-code@2.1.237
@@ -61,19 +99,16 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           set -o pipefail
-          claude -p "$(cat <<'TASK'
-          ${{ inputs.prompt }}
-          TASK
-          )" --permission-mode acceptEdits --output-format text 2>&1 | tee /tmp/unit.log
-          test -f "${{ inputs.out }}" || { echo "REFUSED: the unit did not write ${{ inputs.out }}"; exit 1; }
+          claude -p "$(cat /tmp/task.txt)" --permission-mode acceptEdits --output-format text 2>&1 | tee /tmp/unit.log
+          test -f "${{ steps.task.outputs.out }}" || { echo "REFUSED: the unit did not write ${{ steps.task.outputs.out }}"; exit 1; }
 
       - name: commit what it wrote
         run: |
           git config user.name "karant-recon"
           git config user.email "noreply@anthropic.com"
-          git add "${{ inputs.out }}"
+          git add "${{ steps.task.outputs.out }}"
           git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
-          git commit -m "recon (off-box, GHA run ${{ github.run_id }}): ${{ inputs.out }}
+          git commit -m "recon (off-box, GHA run ${{ github.run_id }}): ${{ steps.task.outputs.out }}
 
           Produced by a unit running on a GitHub Actions runner, not on the
           codespace — the producer lift. The body that ran it does not share a
@@ -89,5 +124,5 @@ jobs:
           OPS_REST_KEY: ${{ secrets.OPS_REST_KEY }}
         run: |
           node scripts/agents.mjs done \
-            --id "${{ inputs.unit }}-gha-${{ github.run_id }}" \
+            --id "${{ steps.task.outputs.unit }}-gha-${{ github.run_id }}" \
             --status "${{ job.status }}" --note "GHA ${{ github.run_id }}" || true
