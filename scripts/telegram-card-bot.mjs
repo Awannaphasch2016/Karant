@@ -638,6 +638,111 @@ const stepWalk = async (chat) => {
 };
 
 /*
+  HELLO — the walkthrough, driven the same way everything else here is.
+
+  Anak, 2026-09-21 03:00: "create a hello world tutorial, walk me through
+  how to use this new thing, all the user journey you expect."
+
+  It is NOT a wall of text, because the whole night's argument was that a
+  wall is a decision before you can start. One step per message, one button,
+  and the last step DELETES the lot — the same dismissal contract as a tour.
+  Two steps ask him to actually press something before advancing, because a
+  walkthrough you only read teaches recognition, not use.
+*/
+const HELLO = [
+  { t: "👋 *1 · where you are*",
+    b: ["This is the only room. There used to be seven; the other six were deleted",
+        "and General is hidden, so there is nothing to choose between.",
+        "",
+        "The card above is *the work card*. It always names ONE thing — never a list —",
+        "because a list is a decision you have to make before you can start."].join("\n") },
+  { t: "🎛 *2 · the wheel*",
+    b: ["Look at the bottom of your screen, where the keyboard normally is.",
+        "",
+        "`✅ done`  `⏭ skip`  `🎲 lane`  `🔍 dig`",
+        "",
+        "That is the wheel. It never moves and it never scrolls away, so driving",
+        "never means hunting for a button. Tap the text field and you can still type.",
+        "",
+        "*Press `🔍 dig` now, then come back and hit next.*"].join("\n") },
+  { t: "🔍 *3 · digging*",
+    b: ["`dig` is how you get everything that is not the current item:",
+        "",
+        "`🏁 fleet` what units are running, what failed, what is orphaned",
+        "`🧾 receipts` what has been spent",
+        "`📜 ops log` what actually happened, heartbeats excluded",
+        "`📋 everything open` the full queue",
+        "`🏁 pit wall` bodies, loops, cog-sets, record rate",
+        "",
+        "Each was a separate room this morning. They are pages now — *pulled*, not",
+        "pushed at you. Nothing here notifies."].join("\n") },
+  { t: "🎯 *4 · the two lanes*",
+    b: ["`🎲 lane` swaps what you are driving.",
+        "",
+        "*line* — committed work toward a deliverable, ordered by what unblocks the",
+        "most. The item shown is the constraint: nothing else shortens the line as much.",
+        "",
+        "*bets* — experiments that could unlock capability. Ordered by potential, run",
+        "on slack: spare compute, a spare hour. Not less important — a different",
+        "scheduler. A bet was never racing the constraint for the same resource.",
+        "",
+        "*Press `🎲 lane` to look at bets, then `🎲 lane` again to come back.*"].join("\n") },
+  { t: "✅ *5 · actually moving work*",
+    b: ["`✅ done` resolves the item **for real** — it writes a RESOLVED row to the",
+        "record and the item leaves the queue. You will see a seq number.",
+        "",
+        "`⏭ skip` sets it aside for this pass only; the next item takes its place.",
+        "`/drivereset` brings the skipped ones back.",
+        "",
+        "`▶ working on it` records intent and *nothing else*. Nothing on this desk",
+        "dispatches a unit yet, and the button says so rather than letting you assume."].join("\n") },
+  { t: "🔴 *6 · the health line*",
+    b: ["At the bottom of the card, one line:",
+        "",
+        "`🟢 nothing needs you elsewhere`",
+        "`❔ working, except: … — not clear, UNKNOWN`",
+        "`🔴 1 orphaned unit · 2 failed units`",
+        "",
+        "That line is what earns you the right *not* to look at anything else. It",
+        "distinguishes CLEAR from UNKNOWN on purpose — a signal that cannot say",
+        "\"I could not check\" is exactly what makes someone stop watching a broken thing."].join("\n") },
+  { t: "🏭 *7 · walking a factory line*",
+    b: ["`/factory` lists the eleven lines. `/factory accounting_finance` walks one.",
+        "",
+        "Stations land one per message. At every station where a decision is owed the",
+        "walk *stops* and asks you the question that station's type names — `which way?`,",
+        "not \"Direction\" — and will not advance until you press an answer.",
+        "",
+        "It is a DRY WALK: no station does work, nothing is built, nothing is billed.",
+        "The stops are real; the work is not. Every card says so."].join("\n") },
+  { t: "✍️ *8 · just typing*",
+    b: ["Type anything and it is recorded to the append-only record. The reply quotes",
+        "your words back with their seq and tells you plainly:",
+        "",
+        "_recorded only — nothing was queued and no unit was dispatched._",
+        "",
+        "That sentence exists because a receipt saying just \"noted\" made you do the",
+        "thinking about what had happened. A receipt names what it did AND what it did not."].join("\n") },
+  { t: "🏁 *that is all of it*",
+    b: ["One room. One card. One wheel. Everything else is one press of `🔍 dig`.",
+        "",
+        "`/hello` replays this. `/tour priorities` and `/tour factory-v1` go deeper.",
+        "",
+        "Press finish and this walkthrough deletes itself."].join("\n") },
+];
+
+const sendHello = async (chat, i = 0) => {
+  const step = HELLO[i]; if (!step) return;
+  const last = i === HELLO.length - 1;
+  const m = await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+    text: `${step.t}\n\n${step.b}`,
+    reply_markup: { inline_keyboard: [[
+      { text: last ? "✅ finish — clear this" : `next ▸  (${i + 2} of ${HELLO.length})`,
+        callback_data: `hlo:${i + 1}` }]] } });
+  if (m?.message_id) { (state.helloMsgs ??= []).push(m.message_id); saveState(); }
+};
+
+/*
   THE WHEEL. Anak, 2026-09-21 02:42, having asked for this repeatedly: "the
   drive mode that I want is the one sitting in place of the keyboard ... I
   know where to drive it. I know where the wheel is."
@@ -931,6 +1036,11 @@ ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the 
       await tg("sendMessage", { chat_id: chat, text: `⏭ ${top.id} skipped for this pass`, reply_markup: WHEEL });
     }
     await renderRooms(true);
+    return;
+  }
+  if (t === "/hello" || t === "hello" || t === "/start") {
+    state.helloMsgs = []; saveState();
+    await sendHello(chat, 0);
     return;
   }
   if (t === "/tour" || t === "/help" || t === "tour") {
@@ -1508,6 +1618,21 @@ while (true) {
           await tg("sendMessage", { ...dst, parse_mode: "Markdown",
             text: `📝 recorded · ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"}\n_${key} · ${opt} — recorded only, nothing dispatched._` });
         }
+        continue;
+      }
+      if (data.startsWith("hlo:")) {
+        const i = +data.slice(4);
+        await tg("answerCallbackQuery", { callback_query_id: q.id }).catch(()=>{});
+        if (i >= HELLO.length) {
+          // The walkthrough clears ITSELF, every message of it — the same
+          // dismissal contract a tour has. A tutorial that lingers is clutter
+          // that once explained something.
+          for (const id of state.helloMsgs ?? [])
+            await tg("deleteMessage", { chat_id: chat, message_id: id }).catch(() => {});
+          state.helloMsgs = []; saveState();
+          recordAnswer("hello:finished", "walkthrough completed and cleared", "anak");
+          await tg("sendMessage", { chat_id: chat, text: "🏁 you are driving. /hello replays it.", reply_markup: WHEEL });
+        } else await sendHello(chat, i);
         continue;
       }
       if (data.startsWith("tour:ok:")) {

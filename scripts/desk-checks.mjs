@@ -282,7 +282,32 @@ const BOT = readFileSync("scripts/telegram-card-bot.mjs", "utf8");
      "it was pinned and edited forever; it is a dig page now");
 }
 
-/* ── 11 · the banner is never softened ──────────────────────────────────── */
+/* ── 11 · the walkthrough ────────────────────────────────────────────────
+   A tutorial that describes controls that no longer exist is worse than
+   none — it teaches a surface the person will then fail to find. So every
+   control it names is checked against the code, and it must clear itself. */
+{
+  const hello = BOT.match(/const HELLO = \[[\s\S]*?\n\];/)?.[0] ?? "";
+  ok("the walkthrough exists", !!hello);
+  const steps = (hello.match(/\{ t: "/g) ?? []).length;
+  ok("it is staged, not a wall", steps >= 5, `${steps} steps`);
+  ok("it is reachable", /t === "\/hello"/.test(BOT));
+  ok("it deletes itself at the end", /deleteMessage[\s\S]{0,120}helloMsgs|helloMsgs[\s\S]{0,200}deleteMessage/.test(BOT));
+  // every wheel label it teaches must be a real wheel button
+  const wheelDef2 = BOT.match(/const WHEEL = \{[\s\S]*?\n\};/)?.[0] ?? "";
+  const realLabels = [...wheelDef2.matchAll(/text: *"([^"]+)"/g)].map((m) => m[1]);
+  for (const l of realLabels)
+    ok(`the walkthrough teaches the real "${l}" button`, hello.includes(l), "it names a control that does not exist");
+  // every command it tells him to type must exist
+  const taught = [...hello.matchAll(/`(\/[a-z_]+)/g)].map((m) => m[1]);
+  for (const c of new Set(taught))
+    ok(`the walkthrough teaches a real command "${c}"`, BOT.includes(`t === "${c}"`) || BOT.includes(`t.startsWith("${c} ")`),
+       "a tutorial naming a dead command teaches a surface that will fail");
+  ok("it does not promise dispatch", /records intent and \*nothing else\*|dispatches a unit yet/.test(hello),
+     "nothing on this desk dispatches, and the walkthrough must not imply it does");
+}
+
+/* ── 12 · the banner is never softened ──────────────────────────────────── */
 {
   const cards = readFileSync("scripts/lib/factory-cards.mjs", "utf8");
   ok("the dry walk says nothing is built", /nothing is built/.test(cards));
