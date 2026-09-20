@@ -12,6 +12,7 @@
 // OPS_LOG_DB_URL (via ops/dev for record appends — run under BOTH configs or
 // pass OPS_LOG_DB_URL through).
 import { readFileSync, writeFileSync } from "node:fs";
+import { alarmDecisions } from "./lib/fleet-alarm.mjs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -302,7 +303,30 @@ setInterval(() => { if (state.pitMsg) sendPit(ANAK).catch(()=>{}); }, 150000);
 // Edge-triggered: one 🔴 when a body's beat gap crosses 40min, one 🟢 when
 // it recovers — never a repeat while the state holds.
 setInterval(async () => {
+  /*
+    THE ALARM IS BOUND TO A DECLARATION, not to what it has observed.
+
+    It used to build its subject set from beats: any actor that had EVER beaten
+    became a permanent alarm subject. That is an UNBOUND check — it outlives
+    what it watched and reports on something no longer there, which reads as a
+    fault and is a ghost. Anak, 2026-09-20, looking at a fleet room holding two
+    reds: daytona (retired four days earlier, nothing to do) and aws-fargate
+    (an EXP-003 task that self-terminated ON PURPOSE and was never a standing
+    loop). Two of two alarms should not have existed, which is how a room of
+    real signals trains its reader to skip it.
+
+    Subjects now come from docs/agents/bodies.json. Retiring a body REMOVES its
+    check rather than silencing it — the stronger repair, because a silenced
+    check is still a check that can come back.
+
+    AN UNDECLARED BODY IS REPORTED, NEVER IGNORED. Binding must not become
+    blindness: a body that beats and is in no declaration is a finding of its
+    own — either a new venue nobody wrote down, or something beating that
+    should not be.
+  */
   try {
+    const decl = JSON.parse(rf(resolve(REPO, "docs/agents/bodies.json"), "utf8"));
+    const byId = Object.fromEntries(decl.bodies.map((b) => [b.id, b]));
     const raw = sh("node", ["scripts/record.mjs","read","--json"]);
     const rows = JSON.parse(raw).rows, now = Date.now(), seen = {};
     for (const r of rows) if (r.kind === "beat" && String(r.actor||"").startsWith("dispatcher@")) {
@@ -310,16 +334,14 @@ setInterval(async () => {
       if (b.endsWith("-test") || b.startsWith("rest-")) continue;
       seen[b] = Date.parse(r.at);
     }
-    state.alerted ??= {};
-    for (const [b, at] of Object.entries(seen)) {
-      const gapMin = (now - at) / 60000, red = gapMin > 40;
-      const fleetDst = state.opsRoom ? { chat_id: state.opsRoom.chat, message_thread_id: state.opsRoom.topics.fleet } : { chat_id: ANAK };
-      if (red && !state.alerted[b]) { state.alerted[b] = true; saveState();
-        await tg("sendMessage", { ...fleetDst, text: `🔴 body ${b}: no beat for ${Math.round(gapMin)}min (limit 40) — the standing loop there is down.` }); }
-      else if (!red && state.alerted[b]) { delete state.alerted[b]; saveState();
-        await tg("sendMessage", { ...fleetDst, text: `🟢 body ${b}: beating again.` }); }
+    state.alerted ??= {}; state.undeclared ??= {};
+    const fleetDst = state.opsRoom ? { chat_id: state.opsRoom.chat, message_thread_id: state.opsRoom.topics.fleet } : { chat_id: ANAK };
+    for (const d of alarmDecisions(decl, seen, now, state.alerted, state.undeclared)) {
+      if (d.kind === "red")   { state.alerted[d.id] = true;  saveState(); await tg("sendMessage", { ...fleetDst, text: `🔴 body ${d.id}: ${d.detail} — declared standing, so this is a fault.` }); }
+      if (d.kind === "green") { delete state.alerted[d.id];  saveState(); await tg("sendMessage", { ...fleetDst, text: `🟢 body ${d.id}: beating again.` }); }
+      if (d.kind === "undeclared") { state.undeclared[d.id] = true; saveState(); await tg("sendMessage", { ...fleetDst, text: `⚪ body ${d.id} is beating and is in no declaration — add it to docs/agents/bodies.json with a state, or find out what it is.` }); }
     }
-  } catch {}
+  } catch (e) { console.error(`fleet alarm: ${e.message}`); }
 }, 300000);
 
 const handleThin = async (chat, seat, raw) => {

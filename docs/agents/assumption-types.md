@@ -44,9 +44,11 @@ biased.
 | 10 | **Authority** | this control governs this action | who actually decides — and what reads it? | habitual | the `/ask` picker vs `ai_settings` (2026-09-18) · `check_coverage` returning `ready=true` beside an absence reason  |
 | 11 | **Attribution** | this work or failure is mine, or theirs | what evidence assigns it? | habitual | both guard failures called pre-existing; both were mine (2026-09-18)  |
 
+| 12 | **Subject drift** | the set a check watches is the set it SHOULD watch | is the subject set DECLARED, or derived from what was observed? | **structural** — `npm run fleet-alarm-checks`, 8 fixtures, canaried by removing the binding | the fleet alarm built its subjects from beats, so a finished EXP-003 task and a retired Daytona body alarmed for four days and neither was a fault (2026-09-20) |
+
 ## The grades, and what they say
 
-**1 structural · 3 partial · 1 evidential · 6 habitual.** Ten of eleven checks
+**2 structural · 3 partial · 1 evidential · 6 habitual.** Ten of twelve checks
 are still sentences, which is the honest state of this register: it catalogues
 failure types well and enforces almost none of them.
 
