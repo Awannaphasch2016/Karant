@@ -598,6 +598,7 @@ const stepWalk = async (chat) => {
 };
 
 const roomSig = {};
+const roomOwed = {};   // was something owed at the last render? the ding is the TRANSITION
 let lastQueueState = null;   // previous reading, for the flow delta
 const renderRooms = async (force = false) => {
   const R = state.opsRoom; if (!R?.topics) return;
@@ -625,24 +626,49 @@ const renderRooms = async (force = false) => {
     opslog:     opsLogRoom(rows),
   };
 
+  /*
+    POSTURE: A ROOM IS A FEED OR A REFERENCE, AND MOST ARE REFERENCES.
+    Anak, 2026-09-21, on the ops log: "instead of keep queuing it, one is
+    enough — just keep recreating it. Then it's not gonna ding every fucking
+    minute. I wanted to look at it when I wanted to get information, rather
+    than having it ding me like a maniac."
+
+    A FEED earns an interruption: something happened that you would want to
+    be told. A REFERENCE is consulted — it must be current when you arrive
+    and must never arrive at you. Conflating them is what turns a room into
+    wallpaper, and wallpaper is unread whether or not it is accurate.
+
+    So a reference room keeps ONE message, edited in place, posted silently.
+    The exception is the only thing that justifies a ding: when a reference
+    goes from NOTHING OWED to SOMETHING OWED, it says so once, audibly. Not
+    on every render after — the transition is the news, the state is not.
+  */
   for (const [key, data] of Object.entries(built)) {
     const thread = R.topics[key]; if (!thread) continue;
     const { text, kb } = renderRoom(key, data);
-    /*
-      THE SIGNATURE MUST NOT CONTAIN A CLOCK. Anak, 2026-09-21: "are you
-      producing it every minute for the fleet? what's the point of that?"
-      The signature was the RENDERED TEXT, which carries "2m ago" — so it
-      differed every minute and the room reposted an unchanged fact forever.
-      Exactly the bug the queue card has a comment against, reintroduced one
-      file over. Ages, counts of minutes and timestamps are stripped before
-      comparing, so a room speaks on a CHANGE OF STATE and never on the
-      passage of time. A room that talks every minute is wallpaper.
-    */
-    const sig = text.replace(/\b\d+m ago\b/g, "").replace(/running \d+m/g, "").replace(/\b\d{2}:\d{2}\b/g, "");
+    const sig = text.replace(/\b\d+m ago\b/g, "").replace(/running \d+m/g, "")
+                    .replace(/\b\d+\.\d+h ago\b/g, "").replace(/\b\d{2}:\d{2}\b/g, "");
     if (!force && roomSig[key] === sig) continue;
-    roomSig[key] = sig;
-    await tg("sendMessage", { chat_id: R.chat, message_thread_id: thread, parse_mode: "Markdown",
-      text: `${text}\n\n_${stamp()}_`, ...(kb ? { reply_markup: kb } : {}) }).catch(() => {});
+    const owedBefore = roomOwed[key] ?? false, owedNow = data.options.length > 0;
+    roomSig[key] = sig; roomOwed[key] = owedNow;
+
+    const body = { chat_id: R.chat, message_thread_id: thread, parse_mode: "Markdown",
+                   text: `${text}\n\n_${stamp()}_`, ...(kb ? { reply_markup: kb } : {}) };
+    const mid = state.roomMsg?.[key];
+    let edited = false;
+    if (mid) {
+      const r = await tg("editMessageText", { ...body, message_id: mid }).catch(() => null);
+      edited = !!r;
+    }
+    if (!edited) {
+      const m = await tg("sendMessage", { ...body, disable_notification: true }).catch(() => null);
+      if (m?.message_id) { (state.roomMsg ??= {})[key] = m.message_id; saveState(); }
+    }
+    // The ONE audible event: nothing owed -> something owed.
+    if (owedNow && !owedBefore) {
+      await tg("sendMessage", { chat_id: R.chat, message_thread_id: thread, parse_mode: "Markdown",
+        text: `🔔 *${key}* now needs you — ${data.options[0].label}` }).catch(() => {});
+    }
   }
 };
 
