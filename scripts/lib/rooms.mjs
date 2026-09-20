@@ -1,27 +1,12 @@
 /*
-  ROOMS — every room states its MODE, its STATE, and its OPTIONS.
+  ROOMS — the one card, and the pages behind its 🔍.
 
-  Anak, 2026-09-21, after asking about the fleet room four or five times in a
-  day and finding nothing built: "make it clear, make it interactive, make it
-  flowing, have a mode to each of the rooms. So I don't have to figure out
-  what the fuck to do. I can just look at the mode and see the option."
-
-  So the shape is fixed across all five rooms and each room only supplies data:
-
-    MODE    one line — what this room is FOR. Present even when nothing is
-            happening, because a room whose purpose you must infer is a room
-            you avoid.
-    STATE   what is true now. UNKNOWN is a state and is printed as UNKNOWN;
-            a room that cannot read its source must never render as empty,
-            because empty reads as calm.
-    OPTIONS what you can do from here, as buttons. When there are none the
-            room SAYS there are none and why — "nothing to mint right now" is
-            an answer; a silent room is not.
-
-  A room that verifies nothing is worse than one that is absent, so no room
-  here reports a check it did not run.
+  fleetRoom, receiptsRoom, semanticsRoom, opsLogRoom and slackRoom were
+  DELETED 2026-09-21 rather than left unrendered. They became pages of
+  digPage(), and desk-checks found what leaving them cost: seven buttons
+  defined on cards nobody renders, each of which the coherence check had to
+  report as recorded-only. Dead code with buttons is dead buttons.
 */
-
 export const UNKNOWN = Symbol("unknown");
 
 /** Uniform render. Rooms return {mode, state[], options[], note?}. */
@@ -54,62 +39,6 @@ export function renderRoom(key, r, toured = TOURED) {
       ? { inline_keyboard: r.options.map((o) => [{ text: o.label.slice(0, 40), callback_data: `room:${key}:${o.id}`.slice(0, 60) }]) }
       : undefined,
   };
-}
-
-/* ── fleet ──────────────────────────────────────────────────────────────
-   Bound to the DECLARED body set, never to what has been observed beating:
-   an undeclared beater is reported (binding must not become blindness) and a
-   retired body is REMOVED rather than silenced. */
-export function fleetRoom(declared, lastBeat, now, units = []) {
-  /*
-    UNITS FIRST, BODIES SECOND. Anak, 2026-09-21, reading a fleet card full of
-    heartbeats: "I was thinking of what units is running — intelligent units.
-    Not the body that's running. It does not give me the information I need:
-    what is going on, who's doing what, and what to do next."
-
-    A body is infrastructure. A UNIT is the work. A room that reports bodies
-    answers "is the machine on", which is almost never the question — and it
-    answers it every minute, which is how a room becomes wallpaper.
-
-    So: running units, then what finished, then orphans (STARTED with no
-    FINISHED — the thing the off-box checker exists to catch). Bodies drop to
-    one line at the foot, and only SHOUT when one is late.
-  */
-  const state = [], options = [];
-  const running = units.filter((u) => u.status === "running");
-  const orphan  = units.filter((u) => u.status === "orphan");
-  const recent  = units.filter((u) => u.status !== "running" && u.status !== "orphan").slice(-3);
-
-  if (running.length) {
-    for (const u of running) state.push(`⚙️ *${u.id}* — running ${Math.round((now - Date.parse(u.at)) / 60000)}m · ${u.what}`);
-  } else {
-    state.push(`no unit is running — nothing is being worked on right now`);
-  }
-  for (const u of orphan) {
-    // Age on the line, because an orphan from this morning and one from a
-    // minute ago need different reactions, and a bare 🔴 invites neither.
-    const h = ((now - Date.parse(u.at)) / 3600e3).toFixed(1);
-    state.push(`🔴 *${u.id}* — ORPHAN: started ${h}h ago, never finished`);
-    options.push({ id: `orphan:${u.id}`, label: `🔴 chase ${u.id}` });
-  }
-  if (recent.length) { state.push(""); for (const u of recent) state.push(`${u.status === "done" ? "✓" : "✗"} ${u.id} — ${u.status}`); }
-
-  const late = declared.filter((b) => b.state !== "retired" && b.limit_min != null &&
-    lastBeat[b.id] && (now - Date.parse(lastBeat[b.id])) / 60000 > b.limit_min);
-  const alive = declared.filter((b) => b.state === "standing" && lastBeat[b.id]).length;
-  state.push("");
-  state.push(late.length
-    ? `🔴 body LATE: ${late.map((b) => b.id).join(", ")} — the fleet cannot pick up work`
-    : `_bodies: ${alive} standing, all inside their limit_`);
-  for (const b of late) options.push({ id: `why:${b.id}`, label: `🔴 why is ${b.id} late?` });
-
-  for (const id of Object.keys(lastBeat)) if (!declared.some((d) => d.id === id)) {
-    state.push(`⚠️ ${id} — BEATING BUT UNDECLARED`);
-    options.push({ id: `declare:${id}`, label: `➕ declare ${id}` });
-  }
-  return { icon: "🏁", title: "fleet", mode: "what work is running, and who is doing it",
-    state, options, note: null,
-    idle: running.length ? "everything running is inside its limits" : "nothing is running and nothing is stuck" };
 }
 
 /** unit-run rows -> one row per unit, latest state wins. */
@@ -191,71 +120,6 @@ export function prioritiesRoom(all, skipped = {}, lane = "line", hx = null) {
       { id: "dig", label: hx && hx.level !== "ok" ? "🔍 dig — something is off" : "🔍 dig" },
     ],
     idle: "" };
-}
-
-/*
-  SLACK — what to run when there is spare capacity rather than spare attention.
-  Ordered by potential, never by what is blocked behind it: a bet unblocks
-  nothing by definition, so constraint weight would rank every bet at zero and
-  sort them by age, which is not a judgement about potential at all.
-*/
-export function slackRoom(all) {
-  const bets = all.filter((i) => i.klass === "bet" && i.ready);
-  return {
-    icon: "🎲", title: "bets", mode: "worth running when there is spare compute or a spare hour — not on the critical path",
-    state: bets.length ? bets.map((b) => `• *${b.id}* — ${b.what.slice(0, 90)}`) : [],
-    options: bets.slice(0, 3).map((b) => ({ id: `bet:${b.id}`, label: `🎲 run ${b.id}`.slice(0, 40) })),
-    idle: "no bet is queued — everything open is committed line work",
-  };
-}
-
-/* ── receipts ── what has been SPENT. Absent is not zero. */
-export function receiptsRoom(spendRows) {
-  if (!spendRows) return { icon: "🧾", title: "receipts", mode: "what has been spent, and on what", state: [], options: [], idle: "spend is UNREADABLE from here — not $0.00" };
-  // $0.0000 ACROSS 22 ROWS IS NOT A TOTAL, IT IS A PARSE FAILURE. Caught in
-  // the dry run. Absent and zero are different facts and a shared return
-  // shape is where they get conflated — so a row whose amount could not be
-  // read is COUNTED AS UNREADABLE and never silently summed as nothing.
-  const priced = spendRows.filter((r) => Number.isFinite(r.usd) && r.usd > 0);
-  const unread = spendRows.length - priced.length;
-  const total = priced.reduce((a, r) => a + r.usd, 0);
-  if (!priced.length) return {
-    icon: "🧾", title: "receipts", mode: "what has been spent, and on what",
-    state: [`${spendRows.length} spend row(s) on the record, NONE with a readable amount`,
-            `total is UNKNOWN — not $0.00`],
-    options: [{ id: "parse", label: "🔧 fix the amount parser" }],
-    idle: "", };
-  return {
-    icon: "🧾", title: "receipts", mode: "what has been spent, and on what",
-    state: [`total on the record: $${total.toFixed(4)} across ${priced.length} row(s)` +
-            (unread ? ` · ⚠ ${unread} row(s) UNREADABLE, excluded` : ""),
-            ...priced.slice(-4).map((r) => `· ${r.what} $${r.usd.toFixed(4)}`)],
-    options: priced.length ? [{ id: "breakdown", label: "📊 break it down" }] : [],
-    idle: "nothing has been billed to the record",
-  };
-}
-
-/* ── semantics ── terms. Silence here is a legitimate answer and must be said. */
-export function semanticsRoom(pending, recent) {
-  return {
-    icon: "🔤", title: "semantics", mode: "terms minted and waiting to be minted — kept apart from delivery so a mint never interleaves with a deadline",
-    state: pending.length
-      ? pending.map((p) => `• ${p}`)
-      : recent.length ? recent.slice(0, 4).map((r) => `✓ ${r} (minted)`) : [],
-    options: pending.map((p) => ({ id: `mint:${p}`, label: `✍️ mint "${p}"` })),
-    idle: "no term is waiting on a ruling — nothing to mint right now",
-  };
-}
-
-/* ── ops log ── what happened, BEATS EXCLUDED, because a pulse is not news. */
-export function opsLogRoom(rows) {
-  const news = rows.filter((r) => String(r.ref ?? "").split(":")[0] !== "dispatcher");
-  return {
-    icon: "📜", title: "ops log", mode: "what actually happened — heartbeats excluded, because a pulse is not news",
-    state: news.slice(-6).map((r) => `${r.seq} · ${String(r.body ?? "").slice(0, 64)}`),
-    options: news.length ? [{ id: "more", label: "📖 more history" }] : [],
-    idle: "nothing but heartbeats since the last look",
-  };
 }
 
 /*

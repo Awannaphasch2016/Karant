@@ -130,7 +130,8 @@
     "canary-checks": "node --env-file-if-exists=.env.local scripts/canary-checks.mjs",
     "toc": "node --env-file-if-exists=.env.local scripts/toc.mjs",
     "facts": "node scripts/facts.mjs",
-    "daytona-build-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/daytona-build-checks.mts"
+    "daytona-build-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/daytona-build-checks.mts",
+    "desk-checks": "node --env-file-if-exists=.env.local scripts/desk-checks.mjs"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { alarmDecisions } from "./lib/fleet-alarm.mjs";
 import { parseQueue, tocOrder, queueDelta } from "./lib/queue.mjs";
 import { STATIONS as FST, TYPES as FTY, stationCard, gateCard, runCard, LEGEND as FLEG } from "./lib/factory-cards.mjs";
-import { renderRoom, TOURED as ROOM_TOURED, health, digPage, fleetRoom, parseUnits, slackRoom, prioritiesRoom, receiptsRoom, semanticsRoom, opsLogRoom } from "./lib/rooms.mjs";
+import { renderRoom, TOURED as ROOM_TOURED, health, digPage, parseUnits, prioritiesRoom } from "./lib/rooms.mjs";
 import { readFileSync as _rf } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
@@ -1217,7 +1217,10 @@ while (true) {
       } else if (!reg || reg.stage >= 3) {
         if (!reg) await tg("sendMessage", { chat_id: chat,
           text: "สวัสดีครับ ผม Karant — ผู้ช่วย AI ของ Anak ครับ 🙏\nHi, I'm Karant, Anak's AI. Register to get a seat:",
-          reply_markup: { inline_keyboard: [[{ text: "📝 ลงทะเบียน / Register", callback_data: "reg:start" }]] } });
+          reply_markup: { inline_keyboard: [[{ text: "📝 ลงทะเบียน / Register", callback_data: "enr:ask" }]] } });
+          // `reg:start` was emitted here with no handler anywhere — a button
+          // that did nothing when pressed, found by desk-checks on its first
+          // honest run. Routed to the enrolment handler that already exists.
         // stage>=3: request pending — stay quiet, no nagging
       }
       continue;
