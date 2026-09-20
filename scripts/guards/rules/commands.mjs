@@ -46,8 +46,20 @@ export function checkCommandList() {
     const named = [...md.matchAll(/^npm run ([a-z0-9:_-]+)/gm)].map((m) => m[1]);
     const ghosts = [...new Set(named)].filter((n) => !(n in scripts));
 
+    /*
+      THE DERIVED INDEX DOES NOT COUNT AS A MENTION.
+
+      `npm run knowledge-index` writes a block between TOC:BEGIN/TOC:END that
+      lists every `*-checks` script straight out of package.json. Left in, it
+      would satisfy this rule for every suite ever added — the guard would be
+      checking that a generator ran, not that a person wrote the suite into the
+      ledger with what it covers and what it cannot. So the block is cut out
+      before the mention test. Measured 2026-09-21: with the block counted this
+      rule passed while one suite had no ledger entry at all.
+    */
+    const ledger = md.replace(/<!-- TOC:BEGIN -->[\s\S]*?<!-- TOC:END -->/g, "");
     const suites = Object.keys(scripts).filter((k) => k.endsWith("-checks"));
-    const unmentioned = suites.filter((k) => !md.includes(k));
+    const unmentioned = suites.filter((k) => !ledger.includes(k));
 
     if (named.length === 0) {
       /* A matcher that finds nothing is a guard that cannot fail — this file has

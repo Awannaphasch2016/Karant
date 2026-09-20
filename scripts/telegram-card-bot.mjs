@@ -757,8 +757,34 @@ const WHEEL = {
   keyboard: [
     [{ text: "✅ done" }, { text: "⏭ skip" }],
     [{ text: "🎲 lane" }, { text: "🔍 dig" }],
+    [{ text: "📋 desk" }],
   ],
   resize_keyboard: true, is_persistent: true, selective: false,
+};
+/*
+  What, on the record, would show this item was actually done? Derived per
+  item id from rows that only exist BECAUSE work happened — a run, a unit, a
+  resolve by another body. It reports one of three states and never guesses:
+  ABSENT is a finding, UNKNOWN is a refusal, and neither is "fine".
+*/
+const evidenceFor = (id) => {
+  let rows = [];
+  try { rows = JSON.parse(sh("node", ["scripts/record.mjs", "read", "--json"])).rows ?? []; }
+  catch { return "❔ evidence UNKNOWN — the record could not be read from here."; }
+  const since = Date.now() - 30 * 24 * 3600e3;
+  const recent = rows.filter((r) => Date.parse(r.at) > since);
+  const hit = (re) => recent.filter((r) => re.test(String(r.ref ?? "") + " " + String(r.body ?? "")));
+  if (id === "factory-first-run") {
+    const runs = hit(/^factory:(?!dry)|station.*completed|workflow_row/);
+    return runs.length ? `✅ evidence: ${runs.length} factory row(s), newest seq ${runs[runs.length - 1].seq}`
+      : "🔴 NO EVIDENCE: zero factory runs on the record. A dry walk is not a run. Resolving this marks done something that has not happened.";
+  }
+  const units = hit(new RegExp(`unit-run:.*${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+  if (units.length) return `✅ evidence: unit ${units[units.length - 1].seq} ran for this`;
+  const mentions = hit(new RegExp(id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).filter((r) => !/^QUEUED/.test(String(r.body ?? "")));
+  return mentions.length
+    ? `⚠ partial: ${mentions.length} row(s) mention it, none of them a run. Check that the work actually happened.`
+    : "🔴 NO EVIDENCE on the record that this was done — only the row that queued it.";
 };
 const roomSig = {};
 let digCtx = null;   // what the 🔍 pages read, refreshed on every render
@@ -1034,7 +1060,7 @@ ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the 
     rule can claim them. Each acts on the item the card currently names, so
     the wheel and the card can never disagree about what "done" meant.
   */
-  if (t === "✅ done" || t === "⏭ skip" || t === "🎲 lane" || t === "🔍 dig") {
+  if (t === "✅ done" || t === "⏭ skip" || t === "🎲 lane" || t === "🔍 dig" || t === "📋 desk") {
     const rows = JSON.parse(sh("node", ["scripts/record.mjs", "read", "--json"])).rows ?? [];
     const q = tocOrder(parseQueue(rows));
     const lane = state.lane ?? "line";
@@ -1045,6 +1071,19 @@ ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the 
       await tg("sendMessage", { chat_id: chat, text: `now driving ${state.lane === "bet" ? "🎲 bets" : "🎯 line work"}`, reply_markup: WHEEL });
       await renderRooms(true); return;
     }
+    /*
+      📋 desk — BRING THE WORK BACK. Anak, 2026-09-21 04:25: "the thing I was
+      pointing out is the fact that the last thing I see is a notification of
+      the mistake, not the work I'm doing now. Add one more, call it desk,
+      where if I click it, it shows the latest work — the highest priority
+      thing I should work on."
+
+      Alerts are allowed to be the last thing; that is what an alert is for.
+      What was missing is a way BACK. One press re-posts the card at the
+      bottom, so the work is never more than a tap away from whatever
+      interrupted it.
+    */
+    if (t === "📋 desk") { await renderRooms(true); return; }
     if (t === "🔍 dig") {
       await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: "🔍 *dig*",
         reply_markup: { inline_keyboard: [
@@ -1069,11 +1108,25 @@ ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the 
         a confirming tap. `skip` stays one-press: it is reversible, and a
         confirm on a harmless act trains people to tap through confirms.
       */
+      /*
+        DONE IS A CLAIM, AND A CLAIM NEEDS EVIDENCE. Anak, 04:25: "it's done
+        when I haven't fucking done anything. I just press it."
+
+        He is right that a second tap fixes nothing — it asks a person to
+        confirm a false thing twice. factory-first-run was closed at 20:59
+        while zero factory runs existed on the record, and the button had no
+        way to know that. So the desk now LOOKS for evidence the item was
+        done and reports what it found, in the answer contract's own three
+        states: found it, looked and found nothing, or could not look.
+        Resolving over an absence stays possible — it is his queue — but it
+        can no longer happen without him being told the evidence is missing.
+      */
+      const ev = evidenceFor(top.id);
       const pend = state.pendingDone;
       if (!pend || pend.id !== top.id || Date.now() - pend.at > 120000) {
         state.pendingDone = { id: top.id, at: Date.now() }; saveState();
         await tg("sendMessage", { chat_id: chat, reply_markup: WHEEL,
-          text: `resolve ${top.id}?\n\n${top.what.slice(0, 140)}\n\nThis writes a RESOLVED row and the item leaves the queue. Press ✅ done again within 2 minutes to confirm, or ⏭ skip to move past it.` });
+          text: `resolve ${top.id}?\n\n${top.what.slice(0, 140)}\n\n${ev}\n\nPress ✅ done again within 2 minutes to confirm, or ⏭ skip to move past it.` });
         return;
       }
       delete state.pendingDone; saveState();
