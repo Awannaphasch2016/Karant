@@ -625,6 +625,23 @@ const stepWalk = async (chat) => {
   delete state.walk; saveState();
 };
 
+/*
+  THE WHEEL. Anak, 2026-09-21 02:42, having asked for this repeatedly: "the
+  drive mode that I want is the one sitting in place of the keyboard ... I
+  know where to drive it. I know where the wheel is."
+
+  Inline buttons live ON a card, which means they scroll away and you hunt
+  for them. A reply keyboard sits where the keyboard is, always, in the same
+  place — so driving does not require finding anything. Everything else
+  becomes 🔍, one press, information on demand.
+*/
+const WHEEL = {
+  keyboard: [
+    [{ text: "✅ done" }, { text: "⏭ skip" }],
+    [{ text: "🎲 lane" }, { text: "🔍 dig" }],
+  ],
+  resize_keyboard: true, is_persistent: true, selective: false,
+};
 const roomSig = {};
 let digCtx = null;   // what the 🔍 pages read, refreshed on every render
 
@@ -678,7 +695,9 @@ const renderRooms = async (force = false) => {
     on every render after — the transition is the news, the state is not.
   */
   for (const [key, data] of Object.entries(built)) {
-    const thread = R.topics[key]; if (!thread) continue;
+    // ONE CHANNEL. Topics scattered the desk across six sidebars; the card
+    // belongs where the person already is.
+    const thread = undefined;
     const { text, kb } = renderRoom(key, data, ROOM_TOURED);
     const sig = text.replace(/\b\d+m ago\b/g, "").replace(/running \d+m/g, "")
                     .replace(/\b\d+\.\d+h ago\b/g, "").replace(/\b\d{2}:\d{2}\b/g, "");
@@ -694,8 +713,7 @@ const renderRooms = async (force = false) => {
     const owedBefore = state.roomOwed[key] ?? false, owedNow = data.options.length > 0;
     roomSig[key] = sig; state.roomOwed[key] = owedNow; saveState();
 
-    const body = { chat_id: R.chat, message_thread_id: thread, parse_mode: "Markdown",
-                   text: `${text}\n\n_${stamp()}_`, ...(kb ? { reply_markup: kb } : {}) };
+    const body = { chat_id: R.chat, parse_mode: "Markdown", text: `${text}\n\n_${stamp()}_` };
     /*
       THE CARD IS THE NOTIFICATION. Anak, 2026-09-21: "X now needs you. And I
       look below it, there's nothing. And I look above it, and I'm unsure if
@@ -715,7 +733,8 @@ const renderRooms = async (force = false) => {
       if (r) continue;
     }
     if (mid && becameOwed) await tg("deleteMessage", { chat_id: R.chat, message_id: mid }).catch(() => {});
-    const m = await tg("sendMessage", { ...body, disable_notification: !becameOwed }).catch(() => null);
+    const m = await tg("sendMessage", { ...body, disable_notification: !becameOwed,
+                                        reply_markup: WHEEL }).catch(() => null);
     if (m?.message_id) { (state.roomMsg ??= {})[key] = m.message_id; saveState(); }
   }
 };
@@ -846,6 +865,45 @@ ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the 
   if (t === "/drivereset") { state.driveSkipped = {}; saveState(); await tg("sendMessage", { chat_id: chat, text: "↩ drive reset — the whole queue is dealt again." }); return; }
   if (t === "/flow off") { state.flow = false; saveState(); await tg("sendMessage", { chat_id: chat, text: "flow off — the card still updates; it just stops narrating." }); return; }
   if (t === "/flow on")  { state.flow = true;  saveState(); await tg("sendMessage", { chat_id: chat, text: "flow on — changes will arrive below as they happen." }); return; }
+  /*
+    THE WHEEL'S PRESSES ARRIVE AS PLAIN TEXT, not callbacks — that is how a
+    reply keyboard works — so they are handled FIRST, before any other text
+    rule can claim them. Each acts on the item the card currently names, so
+    the wheel and the card can never disagree about what "done" meant.
+  */
+  if (t === "✅ done" || t === "⏭ skip" || t === "🎲 lane" || t === "🔍 dig") {
+    const rows = JSON.parse(sh("node", ["scripts/record.mjs", "read", "--json"])).rows ?? [];
+    const q = tocOrder(parseQueue(rows));
+    const lane = state.lane ?? "line";
+    const pool = q.filter((i) => (lane === "bet" ? i.klass === "bet" : i.klass !== "bet") && !state.roomSkip?.[i.id]);
+    const top = pool[0];
+    if (t === "🎲 lane") {
+      state.lane = lane === "bet" ? "line" : "bet"; state.roomSkip = {}; saveState();
+      await tg("sendMessage", { chat_id: chat, text: `now driving ${state.lane === "bet" ? "🎲 bets" : "🎯 line work"}`, reply_markup: WHEEL });
+      await renderRooms(true); return;
+    }
+    if (t === "🔍 dig") {
+      await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: "🔍 *dig*",
+        reply_markup: { inline_keyboard: [
+          [{ text: "🏁 fleet", callback_data: "room:priorities:dig:fleet" },
+           { text: "🧾 receipts", callback_data: "room:priorities:dig:receipts" }],
+          [{ text: "📜 ops log", callback_data: "room:priorities:dig:ops" },
+           { text: "📋 everything open", callback_data: "room:priorities:dig:all" }]] } });
+      return;
+    }
+    if (!top) { await tg("sendMessage", { chat_id: chat, text: "nothing in this lane.", reply_markup: WHEEL }); return; }
+    if (t === "✅ done") {
+      const out = sh("node", ["scripts/queue.mjs", "resolve", top.id, "--how", "closed from the wheel"]);
+      await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+        text: `✅ *${top.id}* resolved${out ? " · " + String(out).trim().split("\n")[0].replace("appended: ", "seq ").split("|")[0] : " · ⚠ not recorded"}`,
+        reply_markup: WHEEL });
+    } else {
+      (state.roomSkip ??= {})[top.id] = true; saveState();
+      await tg("sendMessage", { chat_id: chat, text: `⏭ ${top.id} skipped for this pass`, reply_markup: WHEEL });
+    }
+    await renderRooms(true);
+    return;
+  }
   if (t === "/tour" || t === "/help" || t === "tour") {
     const key = rest0(t) || "queue-v2";
     if (!(await sendTour(chat, key))) await tg("sendMessage", { chat_id: chat, text: `no tour for "${key}". Known: ${Object.keys(TOURS).join(", ")}` });
@@ -1090,6 +1148,7 @@ const DEBUG_BAR = () => {
   return { keyboard: rows, resize_keyboard: true, is_persistent: true };
 };
 
+await tg("setMyCommands", { commands: [] }).catch(() => {});   // NO SLASH MENU (Anak 2026-09-21): a menu of commands that duplicate the wheel is two ways to do one thing, and one of them is stale.
 console.log(`card bot up — @Karant_is_your_bot ↔ chat ${ANAK}. Long-polling.`);
 while (true) {
   let updates;

@@ -223,7 +223,28 @@ const BOT = readFileSync("scripts/telegram-card-bot.mjs", "utf8");
     ok(`dig page "${w}" exists`, !digPage(w, ctx)[0].startsWith("no page"), digPage(w, ctx)[0]);
 }
 
-/* ── 9 · the banner is never softened ──────────────────────────────────── */
+/* ── 9 · the wheel ──────────────────────────────────────────────────────
+   A TEST THAT DOES NOT MOVE WITH THE SURFACE CERTIFIES THE OLD SURFACE.
+   Anak, 2026-09-21: "tests change with the thing they're checking." The
+   wheel is a reply keyboard, so its presses arrive as TEXT, not callbacks —
+   a class of control the emitted/handled check above cannot see at all. */
+{
+  const wheelDef = BOT.match(/const WHEEL = \{[\s\S]*?\n\};/)?.[0] ?? "";
+  ok("the wheel exists", !!wheelDef);
+  ok("the wheel is persistent", /is_persistent: *true/.test(wheelDef));
+  ok("the wheel resizes", /resize_keyboard: *true/.test(wheelDef));
+  const labels = [...wheelDef.matchAll(/text: *"([^"]+)"/g)].map((m) => m[1]);
+  ok("the wheel has buttons", labels.length >= 3, labels.join(" · "));
+  for (const l of labels)
+    ok(`wheel button "${l}" is handled as text`, BOT.includes(`t === "${l}"`),
+       BOT.includes(`t === "${l}"`) ? "" : "DEAD WHEEL BUTTON — a reply-keyboard press arrives as text and nothing reads it");
+  ok("the card carries the wheel", /reply_markup: WHEEL/.test(BOT));
+  ok("the slash menu is cleared, not left stale",
+     /setMyCommands", *\{ *commands: *\[\] *\}/.test(BOT),
+     "a menu duplicating the wheel is two ways to do one thing, one of them stale");
+}
+
+/* ── 10 · the banner is never softened ──────────────────────────────────── */
 {
   const cards = readFileSync("scripts/lib/factory-cards.mjs", "utf8");
   ok("the dry walk says nothing is built", /nothing is built/.test(cards));
