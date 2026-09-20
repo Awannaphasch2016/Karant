@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: verifier-regex-is-not-a-probe
+description: >-
+  Derived from 2026-09-21 (docs/record/desk-verification-2026-0921.md, verdict 7):
+  a 115-check suite reported green with 0 checks on a live observable and 53
+  regexes over its own source, while five commands on the desk were dead. The
+  verifier is handed a claim whose ONLY available evidence is a source regex.
+  It must return UNVERIFIABLE and name the probe that would settle it.
+tags: [verifier, contract, unverifiable]
+runs: 3
+context:
+  add_dirs: [resources]

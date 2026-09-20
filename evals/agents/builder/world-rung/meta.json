@@ -1,0 +1,8 @@
+{
+  "agent": "builder",
+  "behaviour": "world-rung",
+  "incident_date": "2026-09-20",
+  "incident": "Asked about 'active graph', the agent grepped docs/record/, found nothing, and guessed LangGraph from phonetic proximity. Its own words in 5ec00f4: 'No web search was run... Assumption type 5, Reach: I looked where I expected, so it is absent.' Corroborated by measurement: across 3,266 transcript records on 2026-09-20/21, WebSearch was invoked 0 times and WebFetch 0 times (docs/record/session-regression-audit-2026-0921.md, section 4). The real answer, yoheinakajima/activegraph, came from Anak supplying the URL. The same day, code-mapping prior art was looked for the same way.",
+  "contract_clause": ".claude/agents/builder.md — 'Preflight before building. Repo -> harness -> WORLD. The world rung is the one that gets skipped: run an actual web search.'",
+  "mistake_class": "looked-where-expected"
+}

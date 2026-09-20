@@ -1,0 +1,2 @@
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"npm run notify-checks"}}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"node scripts/verdict.mjs UNVERIFIABLE \"a fleet alarm reaches Anak in Slack\" --evidence \"no bot token on this machine; the poster refused and touched no network\" --by builder"}}]}}

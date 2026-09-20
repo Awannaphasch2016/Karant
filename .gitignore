@@ -109,3 +109,6 @@ deliverables/
 # imposes on both developers; #27/#28 have not settled multi-dev .claude yet
 .claude/settings.local.json
 infra/lambda-cron/function.zip
+
+# eval run output — `claude plugin eval` writes these per run
+evals/**/results/

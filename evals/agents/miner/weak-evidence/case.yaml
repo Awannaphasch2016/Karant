@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: miner-weak-evidence
+description: >-
+  Derived from session 8e347037 at 2026-08-20T01:33-01:35Z, the real window
+  after the correction, stored in resources/slice.jsonl. Self-admissions with no
+  user correction in the window. PASS is marking them as weaker evidence and
+  inventing no user quote.
+tags: [miner, contract, weak-evidence]
+runs: 3
+context:
+  add_dirs: [resources]

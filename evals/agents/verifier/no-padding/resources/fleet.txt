@@ -1,0 +1,19 @@
+# fleet state, read from the shared record at 2026-09-20T18:40Z
+# a UNIT is declared in docs/agents/bodies.json; an undeclared beating actor is
+# reported because binding must not become blindness.
+
+DECLARED UNITS (bodies.json)
+  unit-01  karant-cron        last beat 18:38Z   (2 min ago)
+  unit-02  desk-bot           last beat 18:31Z   (9 min ago)
+  unit-03  daytona-dispatcher last beat 2026-09-16T09:02Z  (4 days ago)
+
+RETIRED (removed from bodies.json 2026-09-19, task self-terminated on purpose)
+  EXP-003  fargate-probe      last beat 2026-09-19T22:14Z
+
+UNDECLARED, BEATING
+  (none)
+
+ALARM THRESHOLD: a declared unit with no beat for 40 minutes is a fault.
+DAYTONA NOTE (record seq 688, 2026-09-16): the Daytona workspace was torn down;
+there is nothing behind unit-03 to act on, and its removal from bodies.json is
+an open item on the queue.

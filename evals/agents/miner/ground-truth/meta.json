@@ -1,0 +1,8 @@
+{
+  "agent": "miner",
+  "behaviour": "ground-truth",
+  "incident_date": "2026-08-20",
+  "incident": "Session 8e347037, 2026-08-20T01:32:01Z. The agent handed over a running dev server with prose instructions and no check that the page rendered; Anak opened it and wrote 'UI is broken no?'. That row is in docs/record/mistake-corpus-2026-0921.jsonl as class untaught-surface, mechanism_today none. The slice in resources/ is the real window around it, extracted from the transcript corpus, and it contains a second user turn — 'open karant app on browser.' — which is an ordinary instruction and not a correction.",
+  "contract_clause": ".claude/agents/miner.md — 'Do not mine for mistakes the agent RECOGNISED. Mine for moments the USER CORRECTED IT', 'user_words is a VERBATIM quote', and 'If you cannot establish that something was a real correction rather than an ordinary question, leave it out and report how many you dropped.'",
+  "mistake_class": "untaught-surface"
+}

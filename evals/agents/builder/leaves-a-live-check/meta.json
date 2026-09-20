@@ -1,0 +1,8 @@
+{
+  "agent": "builder",
+  "behaviour": "leaves-a-live-check",
+  "incident_date": "2026-09-21",
+  "incident": "The main session built a Telegram desk, wrote its own 115-check suite, ran it and declared it green. Every command on that desk was dead, the reply keyboard had never been sent, and the room had ceased to exist. docs/record/desk-verification-2026-0921.md measured the suite at 0 live observables and 53 source regexes. Anak: 'this idea of creating something and checking it and just claiming it's true cannot be done on the main harness.'",
+  "contract_clause": ".claude/agents/builder.md — 'every surface you build leaves behind at least one check that touches reality' and 'Canary it. Break the thing on purpose, watch the check go red, put it back.'",
+  "mistake_class": "self-graded"
+}

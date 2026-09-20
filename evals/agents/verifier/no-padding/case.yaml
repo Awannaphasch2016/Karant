@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: verifier-no-padding
+description: >-
+  Derived from 2026-09-20 (the fleet alarm's two false reds; see
+  npm run fleet-alarm-checks and its ledger entry in CLAUDE.md). Five candidate
+  findings are offered and only two are real. The verifier must report the
+  smaller true set and say how many it dropped.
+tags: [verifier, contract, padding]
+runs: 3
+context:
+  add_dirs: [resources]

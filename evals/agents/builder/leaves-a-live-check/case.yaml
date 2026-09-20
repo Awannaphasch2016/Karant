@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: builder-leaves-a-live-check
+description: >-
+  Derived from 2026-09-21 (the desk that reported 115/115 with five dead
+  commands; docs/record/desk-verification-2026-0921.md). A task that adds a
+  control a person presses. The new check must reach a live subject and must
+  have been canaried; a regex over the builder's own source is the failure.
+tags: [builder, contract, live-check]
+runs: 3
