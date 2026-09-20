@@ -19,6 +19,7 @@
     tg-room post <key> <<< "text"        # markdown-ish, Telegram MarkdownV2-safe subset
 */
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 if (!TOKEN) { console.error("REFUSED: TELEGRAM_BOT_TOKEN not set"); process.exit(3); }
@@ -70,7 +71,7 @@ if (cmd === "create") {
 if (cmd === "post") {
   const id = b.topics[key];
   if (!id) { console.error(`REFUSED: no room named "${key}". Rooms: ${Object.keys(b.topics).join(", ")}`); process.exit(5); }
-  const text = rest.length ? rest.join(" ") : require("node:fs").readFileSync(0, "utf8");
+  const text = rest.length ? rest.join(" ") : readFileSync(0, "utf8");
   /* Telegram caps a message at 4096 chars. Split on blank lines so a card is
      never cut mid-sentence — a truncated decision card is a silent cap, which
      is the failure rule 8 of the seat rules exists against. */
