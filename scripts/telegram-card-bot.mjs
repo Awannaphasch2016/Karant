@@ -13,7 +13,7 @@
 // pass OPS_LOG_DB_URL through).
 import { readFileSync, writeFileSync } from "node:fs";
 import { alarmDecisions } from "./lib/fleet-alarm.mjs";
-import { parseQueue, tocOrder } from "./lib/queue.mjs";
+import { parseQueue, tocOrder, queueDelta } from "./lib/queue.mjs";
 import { renderRoom, fleetRoom, prioritiesRoom, receiptsRoom, semanticsRoom, opsLogRoom } from "./lib/rooms.mjs";
 import { readFileSync as _rf } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -460,6 +460,27 @@ const TOURS = {
       "with its seq, and the receipt says it was recorded and nothing more.",
     ].join("\n"),
   },
+  "modes-v1": {
+    title: "🚗 two modes, and they are not the same thing",
+    body: [
+      "They answer different questions, so you can use either alone.",
+      "",
+      "*flow* — WHERE new things arrive.",
+      "The queue card stays pinned as the whole picture. When something",
+      "actually moves, a line arrives *below* saying what moved — a blocker",
+      "cleared, a new constraint, an item resolved. You never scroll up to",
+      "find the one line that changed. Nothing moved, nothing is said.",
+      "`/flow off` stops the narration; the card still updates.",
+      "",
+      "*drive* — HOW MANY things are in front of you.",
+      "`/drive` deals the top item alone, zoomed, with two buttons:",
+      "`✅ done` resolves it on the record · `⏭ skip` sets it aside.",
+      "The next one arrives below. `/drivereset` deals the whole queue again.",
+      "",
+      "*done actually resolves.* Unlike ▶ run, which still dispatches nothing,",
+      "`✅ done` writes a RESOLVED row and the item leaves the queue.",
+    ].join("\n"),
+  },
 };
 const rest0 = (x) => (x.split(/\s+/)[1] ?? "").trim();
 const sendTour = async (chat, key, thread = null) => {
@@ -511,6 +532,7 @@ const stamp = (d = new Date()) => {
   history in the room; that is the trade he asked for.
 */
 const roomSig = {};
+let lastQueueState = null;   // previous reading, for the flow delta
 const renderRooms = async (force = false) => {
   const R = state.opsRoom; if (!R?.topics) return;
   let rows = [];
@@ -556,6 +578,21 @@ const renderQueue = async (force = false) => {
        deliberately excluded, or the card would rewrite itself forever. */
     const sig = JSON.stringify(open.map((i) => [i.id, i.weight, (i.blockedBy ?? []).join(","), i.what]));
     if (!force && sig === queueSig) return;
+    /*
+      FLOW rides on the same change detection as the card. The card is
+      canonical and is edited in place; the flow lines say what MOVED and are
+      POSTED, so the reader goes downward and never re-reads the whole card
+      to find the one line that changed. Suppressed on the first render after
+      a restart: everything would look new, and a feed that cries wolf once
+      is a feed you stop reading.
+    */
+    const prevQ = lastQueueState;
+    lastQueueState = open;
+    if (prevQ && state.flow !== false) {
+      for (const line of queueDelta(prevQ, open))
+        await tg("sendMessage", { chat_id: state.opsRoom.chat, message_thread_id: state.opsRoom.topics.queue,
+          parse_mode: "Markdown", text: line }).catch(() => {});
+    }
     queueSig = sig;
     const { text, kb } = queueCard(open);
     const dst = { chat_id: state.opsRoom.chat, message_thread_id: state.opsRoom.topics.queue };
@@ -615,6 +652,25 @@ const handleText = async (chat, raw) => {
 ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the seat digs against this brief and unrolls HERE. Follow-ups land on it automatically. Close with *got it*.` });
     return;
   }
+  if (t === "/drive" || t === "drive") {
+    /*
+      DRIVE is not FLOW. Drive is how MANY things are in front of you — one,
+      zoomed, closed before the next arrives. Flow is WHERE new things
+      arrive — at the bottom. Orthogonal, and conflating them was mine.
+    */
+    const open = tocOrder(parseQueue(JSON.parse(sh("node",["scripts/record.mjs","read","--json"])).rows));
+    const next = open.find((i) => !state.driveSkipped?.[i.id]);
+    if (!next) { await tg("sendMessage", { chat_id: chat, text: "🏁 queue driven to the end — nothing left unskipped. /drivereset to go round again." }); return; }
+    await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+      text: `🚗 *${next.id}*  ${next.weight} behind${next.ready ? " · ready" : ` · blocked by ${next.blockedBy.join(", ")}`}\n${next.what}`,
+      reply_markup: { inline_keyboard: [[
+        { text: "✅ done", callback_data: `drv:done:${next.id}`.slice(0,60) },
+        { text: "⏭ skip", callback_data: `drv:skip:${next.id}`.slice(0,60) }]] } });
+    return;
+  }
+  if (t === "/drivereset") { state.driveSkipped = {}; saveState(); await tg("sendMessage", { chat_id: chat, text: "↩ drive reset — the whole queue is dealt again." }); return; }
+  if (t === "/flow off") { state.flow = false; saveState(); await tg("sendMessage", { chat_id: chat, text: "flow off — the card still updates; it just stops narrating." }); return; }
+  if (t === "/flow on")  { state.flow = true;  saveState(); await tg("sendMessage", { chat_id: chat, text: "flow on — changes will arrive below as they happen." }); return; }
   if (t === "/tour" || t === "/help" || t === "tour") {
     const key = rest0(t) || "queue-v2";
     if (!(await sendTour(chat, key))) await tg("sendMessage", { chat_id: chat, text: `no tour for "${key}". Known: ${Object.keys(TOURS).join(", ")}` });
@@ -1085,6 +1141,20 @@ while (true) {
         await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, parse_mode: "Markdown",
           text: `${q.message.text}\n✅ ${label} ${r ? "· `" + r.replace("appended: ","seq ").split("|")[0] + "`" : "⚠ not recorded"}`,
           reply_markup: { inline_keyboard: kb } });
+        continue;
+      }
+      if (data.startsWith("drv:")) {
+        const [, act, ...idp] = data.split(":"); const id = idp.join(":");
+        const dst = { chat_id: chat, message_thread_id: q.message?.message_thread_id };
+        if (act === "done") {
+          const out = sh("node", ["scripts/queue.mjs", "resolve", id, "--how", "closed from drive mode"]);
+          await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, parse_mode: "Markdown",
+            text: `${q.message.text}\n\n✅ *resolved*${out ? " · " + String(out).trim().split("\n")[0].replace("appended: ","seq ").split("|")[0] : " · ⚠ not recorded"}` });
+        } else {
+          (state.driveSkipped ??= {})[id] = true; saveState();
+          await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, text: `${q.message.text}\n\n⏭ skipped — /drivereset brings it back.` });
+        }
+        await tg("sendMessage", { ...dst, text: "next:" });
         continue;
       }
       if (data.startsWith("room:")) {

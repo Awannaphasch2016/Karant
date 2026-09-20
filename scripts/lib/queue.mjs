@@ -120,3 +120,41 @@ export function tocOrder(items) {
 export function aged(items, hours, now = Date.now()) {
   return tocOrder(items).filter((i) => now - Date.parse(i.at) > hours * 3600e3);
 }
+
+/*
+  FLOW — the DELTA between two readings of the queue, as sentences.
+
+  Anak, 2026-09-21, separating two ideas I had collapsed into one: drive mode
+  is how MANY things are in front of you (one, zoomed, deal-and-next); flow
+  mode is WHERE new things arrive (at the bottom, so reading is always
+  downward). They are orthogonal — either can exist without the other.
+
+  A pinned card edited in place is canonical but stays ABOVE the reader, so
+  seeing what changed means scrolling up and re-reading everything to find
+  the one line that moved. Flow posts only what MOVED, downward, in words.
+  The card stays as the whole picture; this is the running account of it.
+
+  Only real transitions are emitted. A re-render with nothing changed
+  produces NOTHING — a feed that speaks every tick trains you to ignore it,
+  which is the same death as a banner nobody reads.
+*/
+export function queueDelta(prev, next) {
+  const out = [];
+  const P = Object.fromEntries((prev ?? []).map((i) => [i.id, i]));
+  const N = Object.fromEntries(next.map((i) => [i.id, i]));
+
+  for (const i of next) if (!P[i.id]) out.push(`➕ *${i.id}* queued — ${i.what.slice(0, 80)}`);
+  for (const i of prev ?? []) if (!N[i.id]) out.push(`✅ *${i.id}* resolved — left the queue`);
+
+  for (const i of next) {
+    const was = P[i.id]; if (!was) continue;
+    if (!was.ready && i.ready) out.push(`▸ *${i.id}* is now READY — ${was.blockedBy.join(", ")} cleared`);
+    if (was.ready && !i.ready) out.push(`⛔ *${i.id}* became BLOCKED — waiting on ${i.blockedBy.join(", ")}`);
+    if (was.weight !== i.weight) out.push(`⚖ *${i.id}* now has ${i.weight} behind it (was ${was.weight})`);
+  }
+  // The constraint changing is the one fact that changes what to do next, so
+  // it is said last and said plainly, even when the mover was reported above.
+  const c0 = (prev ?? [])[0]?.id, c1 = next[0]?.id;
+  if (c1 && c0 !== c1) out.push(`🔴 the constraint is now *${c1}* — ${next[0].weight} behind it`);
+  return out;
+}
