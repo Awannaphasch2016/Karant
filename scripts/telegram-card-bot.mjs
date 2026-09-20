@@ -14,6 +14,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { alarmDecisions } from "./lib/fleet-alarm.mjs";
 import { parseQueue, tocOrder, queueDelta } from "./lib/queue.mjs";
+import { STATIONS as FST, TYPES as FTY, stationCard, gateCard, runCard, LEGEND as FLEG } from "./lib/factory-cards.mjs";
 import { renderRoom, fleetRoom, prioritiesRoom, receiptsRoom, semanticsRoom, opsLogRoom } from "./lib/rooms.mjs";
 import { readFileSync as _rf } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -460,6 +461,31 @@ const TOURS = {
       "with its seq, and the receipt says it was recorded and nothing more.",
     ].join("\n"),
   },
+  "factory-v1": {
+    title: "🏭 driving a factory line from here",
+    body: [
+      "`/factory` lists the eleven lines. `/factory accounting_finance` walks one.",
+      "",
+      "*what a walk does* — stations land one per line, downward, in flow.",
+      "At every station where a decision is owed the walk *stops* and asks you",
+      "ONE question — the question that station's decision type names:",
+      "",
+      "`interpret` → what is in scope?      (Scope)",
+      "`evaluate`  → how serious is this?   (Assessment)",
+      "`decide`    → which way?             (Direction)",
+      "`plan`      → how, and when?         (Approach)",
+      "`verify`    → is this right?         (Accuracy)",
+      "`confirm`   → may this go?           (Approval)",
+      "",
+      "*the ribbon* — one line, where the run is:",
+      "▶ here · ⏸ stopped on you · ◆ gate ahead · ● done · ○ ahead · · skipped",
+      "",
+      "*it is a DRY WALK.* No station does work. Nothing is built, nothing is",
+      "billed. The STOPS are real — they land exactly where the model says a",
+      "person is owed an answer — and the WORK is not. Your answers ARE",
+      "recorded, so the walk is evidence about the gates and about nothing else.",
+    ].join("\n"),
+  },
   "modes-v1": {
     title: "🚗 two modes, and they are not the same thing",
     body: [
@@ -531,6 +557,46 @@ const stamp = (d = new Date()) => {
   arrives at the bottom, so the room only ever reads downward. The cost is
   history in the room; that is the trade he asked for.
 */
+/* The lines, read ONCE from the model file — the same source the web card reads. */
+const FACTORY_LINES = (() => {
+  try {
+    const src = _rf("src/lib/factory/v2-model.ts", "utf8");
+    const seg = src.slice(src.indexOf("WORKFLOW_TYPES"));
+    const re = /id: *"([a-z_]+)",\s*uses: *\[([0-9, ]+)\],\s*decisions: *\[([\s\S]*?)\]/g;
+    const out = []; let m;
+    while ((m = re.exec(seg))) out.push({ id: m[1],
+      uses: m[2].split(",").map(x => +x.trim()).filter(Boolean),
+      decisions: [...m[3].matchAll(/id: *"([^"]+)", *at: *"([^"]+)"/g)].map(d => ({ id: d[1], at: d[2] })) });
+    return out;
+  } catch { return []; }
+})();
+
+/* Advance until the next gate, then stop. A gate that can be scrolled past
+   is not a gate, so the walk parks here and waits for a press. */
+const stepWalk = async (chat) => {
+  const w = state.walk; if (!w) return;
+  const line = FACTORY_LINES.find(l => l.id === w.line); if (!line) return;
+  while (w.idx < line.uses.length) {
+    const st = FST[line.uses[w.idx] - 1];
+    // ALL decisions at this station, not the first — two lines owe two.
+    const owed = line.decisions.filter(d => d.at === st && !w.answered[d.id]);
+    const total = line.decisions.filter(d => d.at === st).length;
+    if (owed.length) {
+      const g = owed[0];
+      const c = gateCard(line, st, g.id, w.runId, total > 1 ? `${total - owed.length + 1} of ${total} here` : null);
+      saveState();
+      await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: c.text, reply_markup: c.kb });
+      return;                                  // STOP. Nothing advances on its own.
+    }
+    w.idx++; saveState();
+    await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: stationCard(line, st, w.idx).text });
+  }
+  const answered = new Set(Object.keys(w.answered));
+  await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+    text: `🏁 *walk complete* — ${line.id}\n${answered.size} of ${line.decisions.length} decisions answered.\n\n_No repository was produced. A dry walk proves the STOPS land in the right places; it proves nothing about the work._` });
+  delete state.walk; saveState();
+};
+
 const roomSig = {};
 let lastQueueState = null;   // previous reading, for the flow delta
 const renderRooms = async (force = false) => {
@@ -650,6 +716,30 @@ const handleText = async (chat, raw) => {
     await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
       text: `🔎 inquiry *${id}* open — “${raw.slice(0,120)}”
 ${r ? r.replace("appended: ","seq ").split("|")[0] : "⚠ not recorded"} · the seat digs against this brief and unrolls HERE. Follow-ups land on it automatically. Close with *got it*.` });
+    return;
+  }
+  if (t === "/factory" || t.startsWith("/factory ")) {
+    /*
+      THE DRY WALK. A factory run as it feels from a phone: stations land in
+      flow, and at every gate the walk STOPS and asks the one question that
+      station's decision type names. Nothing is built and nothing is billed —
+      the STOPS are real, the WORK is not, and every card says so rather than
+      leaving the reader to infer it.
+    */
+    const lines = FACTORY_LINES;
+    const want = rest0(t);
+    if (!want) {
+      await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown",
+        text: `🏭 *pick a line* — \`/factory <id>\`\n\n` + lines.map(l=>`\`${l.id}\`  ${l.uses.length}/11 · ${l.decisions.length} gates`).join("\n") + `\n\n_${FLEG}_` });
+      return;
+    }
+    const line = lines.find(l => l.id === want || l.id.startsWith(want));
+    if (!line) { await tg("sendMessage", { chat_id: chat, text: `no line "${want}". /factory lists them.` }); return; }
+    const runId = "dw" + Date.now().toString(36).slice(-5);
+    state.walk = { runId, line: line.id, idx: 0, answered: {} }; saveState();
+    recordAnswer(`factory:dry:${runId}`, `DRY WALK started on ${line.id} — no work, no spend`, "anak");
+    await tg("sendMessage", { chat_id: chat, parse_mode: "Markdown", text: runCard(line, FST[line.uses[0]-1], new Set()).text });
+    await stepWalk(chat);
     return;
   }
   if (t === "/drive" || t === "drive") {
@@ -1141,6 +1231,20 @@ while (true) {
         await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, parse_mode: "Markdown",
           text: `${q.message.text}\n✅ ${label} ${r ? "· `" + r.replace("appended: ","seq ").split("|")[0] + "`" : "⚠ not recorded"}`,
           reply_markup: { inline_keyboard: kb } });
+        continue;
+      }
+      if (data.startsWith("fac:")) {
+        const [, runId, decId, ai] = data.split(":");
+        const w = state.walk;
+        if (!w || w.runId !== runId) { await tg("sendMessage", { chat_id: chat, text: "that walk is over — /factory to start another." }); continue; }
+        const lineNow = FACTORY_LINES.find(l => l.id === w.line);
+        const station = lineNow?.decisions.find(d => d.id === decId)?.at ?? "";
+        const answer = (FTY[station]?.answers ?? [])[+ai] ?? "?";
+        w.answered[decId] = answer; saveState();
+        recordAnswer(`factory:${runId}:${decId}`, `${FTY[station]?.type ?? station}: ${answer}`, "anak");
+        await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, parse_mode: "Markdown",
+          text: `${q.message.text}\n\n✅ *${answer}* — recorded. Walking on.` });
+        await stepWalk(chat);
         continue;
       }
       if (data.startsWith("drv:")) {

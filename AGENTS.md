@@ -75,10 +75,39 @@ supabase/migrations/0061_generated_not_citable  FACTORY.md §9, closed. Karant's
                                        output, re-uploaded, was quotable as evidence.
                                        A STATEMENT trigger, so the decision does not
                                        depend on chunk 0 arriving first
+supabase/migrations/0082_member_roles  ONE PERSON, SEVERAL ROLES (#169). A SECOND TABLE,
+                                       not a second org_members row — 0001's primary key is
+                                       inside the protected range AND four things break on a
+                                       duplicate row: visible_project_ids' array_agg has no
+                                       DISTINCT, whoami ties on its sort key (the bug 0046
+                                       closed), the member list shows one human twice, and
+                                       add-by-email answers already_member. A second role
+                                       grants CAPABILITIES, never project VISIBILITY. Read
+                                       the header for why admin carries min_rank 40
 supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen and
-                                       nobody ever wrote down. It is TWENTY-NINE, as
+                                       nobody ever wrote down. It is THIRTY-TWO as of
+                                       2026-09-21 (was 29 when 0060 landed; the CHECK now
+                                       lives in 0081_iso_documents_line.sql), as
                                        `<line>.<decision>`, and guards keeps it in
-                                       step with v2-model.ts
+                                       step with v2-model.ts. THE NUMBER IS NOT THE POINT
+                                       AND WILL DRIFT AGAIN — `decision-point-vocabulary`
+                                       compares the code against the CHECK, so those two
+                                       cannot disagree; only this sentence can, and on
+                                       2026-09-21 it did. Read the guard, not this line.
+                                       The SHAPE is stable and is what matters: every
+                                       decision point is one of SIX types, each bound to
+                                       the station that asks it —
+                                         Scope      · interpret · what is being asked
+                                         Assessment · evaluate  · how serious is it
+                                         Direction  · decide    · which way
+                                         Approach   · plan      · how, and when
+                                         Accuracy   · verify    · is this right
+                                         Approval   · confirm   · may this go
+                                       The DISTRIBUTION is a finding about the product,
+                                       not a tally: Direction 9 and Approval 10 are 19 of
+                                       32, while Approach is 1. A person here chooses
+                                       WHICH WAY and grants PERMISSION; almost nothing
+                                       asks them HOW
 src/lib/factory/local-build.ts         BOTH factories build in Karant's OWN process
                                        — V2 at station 9, the Factory at gate 5.
                                        Refused on Vercel, off outside development, and
@@ -594,6 +623,42 @@ npm run chain-fuse-checks # 25 — the chain's TWO fuses, PURE with a stubbed cl
                        #   It does NOT void the ask — 0003's `answer` policy needs
                        #   clearance >= ask_required_rank and a refused UPDATE returns
                        #   success affecting zero rows
+npm run queue-checks   # 11 — the standing queue, PURE: rows on the record parsed
+                       #   into items, ordered by THEORY OF CONSTRAINTS (weight = how
+                       #   much work is blocked behind, transitively; ties break on age,
+                       #   oldest first), aged past a threshold, resolved by a later row.
+                       #   Built 2026-09-20 after a blocker was asked for FIVE times and
+                       #   turned out never to have been real — the fixture for a
+                       #   resolved item is that exact case. A dependency cycle
+                       #   terminates rather than hanging the walk. The Lambda inlines
+                       #   this logic (a zip carries no repo); this suite is the
+                       #   authority if the two ever drift
+npm run fleet-alarm-checks # 8 — the fleet alarm is BOUND to a declared subject set
+                       #   (docs/agents/bodies.json), not derived from what it has
+                       #   observed. It used to alarm on any actor that had ever
+                       #   beaten, so a body could not be retired and a finished
+                       #   ephemeral task alarmed forever: on 2026-09-20 the room
+                       #   held two reds and NEITHER was a fault — EXP-003's Fargate
+                       #   task self-terminated on purpose, and Daytona had been dead
+                       #   four days with nothing to act on. Every fixture is drawn
+                       #   from the fleet that day. Retiring a body REMOVES its check
+                       #   rather than silencing it, and an UNDECLARED beating body is
+                       #   reported, because binding must not become blindness.
+                       #   CANARIED by removing the binding: 6/8, and the two that
+                       #   fail are exactly the two false reds
+npm run claim-check-checks # 10 — the SPAN rule as code, not a sentence. A claim that
+                       #   says "end to end" must name BOTH ends on its own line; every
+                       #   other span word ("proven", "verified", "it works") must carry
+                       #   a boundary marker. Two fixtures per rule, a must-fail and a
+                       #   must-pass, every must-fail drawn from real history rather than
+                       #   invented — a170a2e's actual line, the v2 neighbour-line
+                       #   regression, and the two phrases the never-claim-completion
+                       #   table bans. TOOK THREE VERSIONS TO BITE: v1 passed its own
+                       #   founding case because a latency satisfied "some boundary
+                       #   nearby", and v2 passed because an unrelated arrow on the NEXT
+                       #   line rescued the claim. CANARIED both ways — inert tool 6/10,
+                       #   reverted own-line fix 9/10. It checks that both ends are
+                       #   NAMED, never that they are the RIGHT ends
 npm run notify-checks  # the Slack notify projection (#46/#54), PURE + STUBBED: an
                        #   attention TRANSITION → one Slack payload per change kind,
                        #   rendered through the real dictionary; the real poster
@@ -601,16 +666,26 @@ npm run notify-checks  # the Slack notify projection (#46/#54), PURE + STUBBED: 
                        #   a Slack reply maps to an asks UPDATE through the one door
                        #   (stubbed ctx). No live Slack — the bot token is Anak-only.
                        #   CANARIED: a still-waiting run produces no ping
-npm run member-roles-checks # 0082, #169 — ONE PERSON, SEVERAL ROLES. BEHAVIOURAL and
-                       #   rolled back: it arranges the scenario in a transaction against the
-                       #   LIVE schema, asks the database the same questions the app asks, and
-                       #   rolls back. What must be true is a property of karant_clearance,
-                       #   karant_can and four policies, so a pure test would only prove the
-                       #   shape of some TypeScript. Sets the role AND the claims — on
-                       #   DIRECT_URL a test connects as `postgres`, which carries BYPASSRLS,
-                       #   and a policy check that forgets passes for the wrong reason. The
-                       #   last section is CANARIES: each arranges the mistake the design
-                       #   exists to prevent and asserts the database refuses it
+npm run member-roles-checks # 20 — 0082, #169: ONE PERSON, SEVERAL ROLES.
+                       #   BEHAVIOURAL and rolled back — it arranges the scenario in a
+                       #   transaction against the LIVE schema, asks the database the same
+                       #   questions the app asks, and rolls back. What must be true is a
+                       #   property of karant_clearance, karant_can and four policies, so a
+                       #   pure test would only prove the shape of some TypeScript. Sets the
+                       #   role AND the claims — on DIRECT_URL a test connects as `postgres`,
+                       #   which carries BYPASSRLS, and a policy check that forgets passes
+                       #   for the wrong reason. Covers the ladder (owner 50 > admin 40 >
+                       #   project_manager 30, all three able to manage people and
+                       #   permissions) and the union both ways. Ends in five CANARIES, each
+                       #   arranging the mistake the design exists to prevent: owner refused
+                       #   as a secondary role, a non-member refused, an undefined role
+                       #   refused, the same role twice refused, and project visibility NOT
+                       #   doubling — the last is the property that made a second table the
+                       #   right answer. The discriminating case is arranged on purpose: a
+                       #   capability the PRIMARY role lacks, or the union test would pass
+                       #   whether or not the union existed. admin's min_rank=40 pin proven
+                       #   load-bearing by removing it: admin derives to 30 and collapses
+                       #   into manager
 npm run permission-checks # 21 — 0076-0080 BEHAVIOURAL: the role ladder DERIVED from a
                        #   table, grants enumerated, acknowledgement follows the
                        #   provider. Nordize's suite, merged up 2026-09-15

@@ -4,7 +4,7 @@
 - Enter plan mode for ANY non-trivial task (3+ steps or architectural decisions)
 - If something goes sideways, STOP and re-plan immediately 
 - Don't keep pushing.
-- Use plan mode for verification steps, not just building
+- Use plan mode for verification steps.  , not just building
 - Write detailed specs upfront to reduce ambiguity
 
 ### 2. Subagent Strategy
