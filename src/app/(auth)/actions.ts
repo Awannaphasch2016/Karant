@@ -50,6 +50,32 @@ export async function signIn(formData: FormData): Promise<AuthResult> {
   return { ok: true, needsEmailConfirmation: false };
 }
 
+/**
+ * The origin THIS request is being served from.
+ *
+ * Lifted out of `requestPasswordReset` on 2026-09-21 so `signUp` could use the
+ * same one rather than grow a second copy — see that function for the incident
+ * that produced it. The short version: reading `NEXT_PUBLIC_APP_URL` gave ""
+ * on Vercel, Supabase discarded the relative URL WITHOUT COMPLAINT and
+ * substituted the project's Site URL, and the emailed link landed somewhere
+ * that could not exchange the code.
+ *
+ * `headers()` describes the deployment actually serving this request, so it is
+ * right on localhost, on a preview URL and in production, with nothing to
+ * configure and nothing to forget. The env var stays only as a fallback for a
+ * context with no request headers.
+ *
+ * Returns "" when it cannot be established — callers REFUSE on that rather
+ * than sending a link that goes nowhere.
+ */
+async function requestOrigin(): Promise<string> {
+  const h = await headers();
+  const forwardedHost = h.get("x-forwarded-host") ?? h.get("host");
+  const forwardedProto = h.get("x-forwarded-proto") ?? (forwardedHost?.startsWith("localhost") ? "http" : "https");
+  const fromRequest = forwardedHost ? `${forwardedProto}://${forwardedHost}` : "";
+  return (fromRequest || (process.env.NEXT_PUBLIC_APP_URL ?? "")).trim().replace(/\/$/, "");
+}
+
 export async function signUp(formData: FormData): Promise<AuthResult> {
   const t = await getT();
 
@@ -71,9 +97,35 @@ export async function signUp(formData: FormData): Promise<AuthResult> {
   }
 
   const supabase = await createClient();
+  /*
+    WHERE THE CONFIRMATION LINK LANDS — and until 2026-09-21 the answer was
+    "on a page telling you to set a new password".
+
+    `signUp` sent no `emailRedirectTo` at all, so Supabase substituted the
+    project's Site URL — the bare origin. The PKCE `code` therefore arrived at
+    `/`, and middleware's rescue (src/middleware.ts) forwards a stray code to
+    `/auth/callback` with `next` defaulting to `/reset-password`, because that
+    default was written for RECOVERY links where it is right. A person
+    confirming a brand-new account met "Set a new password" as their first
+    authenticated screen, then reached onboarding through it.
+
+    Named explicitly here instead. `/onboarding` is where a confirmed account
+    with no organisation belongs, and it is the page the whole signup redesign
+    is about.
+
+    REFUSED rather than sent when the origin cannot be established, for the
+    reason `requestPasswordReset` gives: a link that goes somewhere useless is
+    harder to diagnose than a failure at the point of asking.
+  */
+  const origin = await requestOrigin();
+  if (!/^https?:\/\//.test(origin)) {
+    return { ok: false, message: t("authError.noOrigin") };
+  }
+
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
+    options: { emailRedirectTo: `${origin}/auth/callback?next=%2Fonboarding` },
   });
   if (error) return { ok: false, message: readableAuthError(t, error.message) };
 
@@ -182,11 +234,7 @@ export async function requestPasswordReset(formData: FormData): Promise<AuthResu
     `<origin>/auth/callback` must be listed under Authentication > URL
     Configuration or this silently regresses to the same broken behaviour.
   */
-  const h = await headers();
-  const forwardedHost = h.get("x-forwarded-host") ?? h.get("host");
-  const forwardedProto = h.get("x-forwarded-proto") ?? (forwardedHost?.startsWith("localhost") ? "http" : "https");
-  const fromRequest = forwardedHost ? `${forwardedProto}://${forwardedHost}` : "";
-  const origin = (fromRequest || (process.env.NEXT_PUBLIC_APP_URL ?? "")).trim().replace(/\/$/, "");
+  const origin = await requestOrigin();
 
   /*
     Refused rather than sent. A relative `redirectTo` is not a smaller problem

@@ -140,5 +140,30 @@ for (const [input, expected] of BENIGN) {
   else fail(`same-site ${JSON.stringify(input)}`, `next resolved to ${JSON.stringify(got)}, expected ${JSON.stringify(expected)}`);
 }
 
+/* ---------------------------------------------------------------------------
+   WHERE A STRAY `code` GOES — and why signUp must name its own destination.
+
+   middleware.ts rescues an auth `code` that landed on a page instead of the
+   callback, and its `next` DEFAULTS to `/reset-password`, which is right for a
+   recovery link and wrong for every other kind. Until 2026-09-21 `signUp` sent
+   no `emailRedirectTo` at all, so Supabase substituted the project's Site URL,
+   the confirmation code arrived at `/`, and a person confirming a brand-new
+   account met "Set a new password" as their first authenticated screen.
+
+   These two checks are the oracle for that fix. The first OBSERVES the default
+   — the fix does not remove it, because recovery still needs it. The second
+   observes that a NAMED `next` survives, which is the whole of why naming one
+   in `signUp` works. If somebody ever deletes the `emailRedirectTo` again, the
+   second check still passes and the first still shows what the person would
+   meet instead: the pair says what the destination is, not merely that one
+   exists.
+--------------------------------------------------------------------------- */
+
+console.log("");
+await redirectsTo("/?code=probe-not-a-real-code",
+  "/auth/callback?code=probe-not-a-real-code&next=%2Freset-password");
+await redirectsTo("/?code=probe-not-a-real-code&next=%2Fonboarding",
+  "/auth/callback?code=probe-not-a-real-code&next=%2Fonboarding");
+
 console.log("");
 summary({ name: "http-checks", passed, failed });

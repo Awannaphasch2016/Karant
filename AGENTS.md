@@ -75,6 +75,13 @@ supabase/migrations/0061_generated_not_citable  FACTORY.md §9, closed. Karant's
                                        output, re-uploaded, was quotable as evidence.
                                        A STATEMENT trigger, so the decision does not
                                        depend on chunk 0 arriving first
+supabase/migrations/0085_context_injected  the event that makes #87 F8 DECIDABLE. An
+                                       evaporated cross-line handoff and an unreadable note
+                                       produced the SAME symptom and neither left a row, so
+                                       trail 1's finding could not be diagnosed. Written per
+                                       WALK, never per station. It RECORDS, it does not gate —
+                                       nothing reads it to decide anything, which is why the
+                                       call site ignores a failed write
 supabase/migrations/0082_member_roles  ONE PERSON, SEVERAL ROLES (#169). A SECOND TABLE,
                                        not a second org_members row — 0001's primary key is
                                        inside the protected range AND four things break on a
@@ -591,6 +598,16 @@ npm run documents-line-checks # 32 — a line that hands over DOCUMENTS (#87 F9)
                        #   first — the test case shared no words, so both matchers passed;
                        #   "integration alone is not integration and tests" is the case
                        #   that discriminates
+npm run context-event-checks # 7 — 0085 / #87 F8, BEHAVIOURAL and rolled back. Two rows with
+                       #   an IDENTICAL empty `stations_carried` must still be distinguishable:
+                       #   empty + no `unreadable` means the previous line wrote nothing, empty
+                       #   + a reason means it wrote and could not be fetched. That pair IS the
+                       #   finding. The canary is a SECOND INSERT of a near-miss type, not a
+                       #   read of pg_get_constraintdef — a check that reads the constraint text
+                       #   passes against one recreated NOT VALID, and a canary touching zero
+                       #   rows tests nothing. CANARIED by restoring the pre-0085 constraint:
+                       #   2/7. What it CANNOT establish: that a real walk writes one — that
+                       #   needs a paid walk, and the next trail is the test of it
 npm run chain-blocks-checks # 26 — the two blocks appended to a chain request, PURE. A read
                        #   REGENERATES (baseRequest -> rebuild -> server appends fresh);
                        #   ten reads converge to the same bytes.
@@ -716,6 +733,30 @@ npm run agent-evals    # 27 — the eval suite for the three agents in `.claude/
                        #   grader pattern replaced with `.` (case stayed green — which is
                        #   why the non-discriminating count is printed), `claude` off PATH
                        #   (SKIP, never PASS), and no cases (REFUSED, exit 3, no SUMMARY)
+npm run org-visibility-checks # 28 — 0083 AND 0084, BEHAVIOURAL, rolled back. An organisation
+                       #   chooses whether it can be FOUND; private withdraws LISTING, not
+                       #   the door — somebody told the slug may still ask, which is how
+                       #   0042 expected this to work. Publishing is the OWNER's, not
+                       #   can_manage_permissions, because since 0082 that includes
+                       #   project_manager and publishing the client's NAME is not a
+                       #   personnel act. Closes the one-step oracle 0042 promised shut and
+                       #   0045 twice found open: org_id left the column grant, so a real
+                       #   slug and a nonsense one are indistinguishable again. TWO CANARIES
+                       #   that only discriminate as a PAIR — private unreadable by a
+                       #   stranger AND public readable — because either alone passes an
+                       #   always-true or always-false policy. Canaried by widening org_read
+                       #   to `using (true)`: 23/24. 0084 — A PERSON MAY JOIN SEVERAL
+                       #   ORGANISATIONS: org_request_join's refusal was `user_id = v_uid`
+                       #   with no org, so belonging anywhere refused you everywhere; it is
+                       #   scoped now. The OTHER door stays shut on purpose — 0040 refuses a
+                       #   cross-org address for TWO reasons and multi-org spent only the
+                       #   second (whoami picking arbitrarily, fixed by 0046 + pickOrg); the
+                       #   first stands, since separating its three answers tells anyone who
+                       #   can guess an address where that person works. So multi-org happens
+                       #   by ASKING, which also means nobody is put into another company's
+                       #   organisation without consenting. Canarying 0084 CRASHES the suite
+                       #   rather than reddening one line — the pre-0084 function throws
+                       #   23505 on a second Join press, which is itself the bug 0083 fixed
 npm run member-roles-checks # 20 — 0082, #169: ONE PERSON, SEVERAL ROLES.
                        #   BEHAVIOURAL and rolled back — it arranges the scenario in a
                        #   transaction against the LIVE schema, asks the database the same
@@ -1111,7 +1152,7 @@ Presentation only: nothing there overrides this file. A new one is a file in
 *Generated by `npm run knowledge-index`. Do not hand-edit: `npm run guards`
 (`knowledge-index`) fails when this block no longer matches a fresh derivation.*
 
-#### The shared record — rulings, mistakes, verdicts (as of 2026-09-20)
+#### The shared record — rulings, mistakes, verdicts (as of 2026-09-21)
 
 Read with `doppler run -p ops -c dev -- node scripts/record.mjs read --json`.
 Counts move every hour; the guard compares which kinds appear and how old this stamp is, never the numbers.
@@ -1120,15 +1161,15 @@ Counts move every hour; the guard compares which kinds appear and how old this s
   - `ruling:isolate-concurrent-agents` · seq 811 · 2026-09-20 · anak — RULING (Anak, 2026-09-21 04:50): CONTAINER-USE PER SET OF AGENTS ON THE SAME TASK. Agents working concurrently
   - `ruling:lift-off-the-main-thread` · seq 788 · 2026-09-20 · anak — STANDING RULING (Anak, 2026-09-21 04:05): ANYTHING THAT CAN BE LIFTED OFF THE MAIN THREAD MUST BE. "Whatever y
   - `ruling:mechanize-or-admit` · seq 706 · 2026-09-20 · anak — RULING (Anak, 2026-09-21 01:01): TURN IT MECHANICAL. "So you do not forget it, because you cannot, because it 
-- **mistake** — 21 on the record
-  - `mistake:edited-while-running` · seq 810 · 2026-09-20 · agent — MISTAKE edited-while-running — mutated a thing while it was being used or measured · what: launched six agents
-  - `mistake:shipped-unshipped` · seq 800 · 2026-09-20 · agent — MISTAKE shipped-unshipped — a control existed in the code and never reached the user · what: the wheel resolve
-  - `mistake:false-self-indictment` · seq 795 · 2026-09-20 · agent — MISTAKE false-self-indictment — declared working behaviour broken — a timing gap or a transient read as a perm
-- **verdict** — 14 on the record
-  - `verdict:false` · seq 807 · 2026-09-20 · verifier — VERDICT FALSE (user-facing) · claim: the mistake corpus is sound enough to append · observed: All 148 quotes l
-  - `verdict:unverifiable` · seq 805 · 2026-09-20 · builder — VERDICT UNVERIFIABLE · claim: docs/record/mistake-corpus-2026-0921.jsonl was complete when it was lifted to th
-  - `verdict:false` · seq 804 · 2026-09-20 · builder — VERDICT FALSE (user-facing) · claim: There are two R2 filesystems, one for the MIND and one for ARTIFACTS · ob
-#### The record — 112 dated documents under `docs/record/`
+- **mistake** — 26 on the record
+  - `mistake:shipped-unshipped` · seq 947 · 2026-09-21 · agent — MISTAKE shipped-unshipped — a control existed in the code and never reached the user · model: UNKNOWN · what: 
+  - `mistake:asserted-unchecked` · seq 946 · 2026-09-21 · agent — MISTAKE asserted-unchecked — stated something as fact when the check for it was available and not run · model:
+  - `mistake:local-not-shared` · seq 940 · 2026-09-21 · agent — MISTAKE local-not-shared — wrote shared state to a file on one box · model: UNKNOWN · what: the mind synced a 
+- **verdict** — 21 on the record
+  - `verdict:false` · seq 851 · 2026-09-20 · ablation — VERDICT FALSE (user-facing) · claim: mechanical agent tasks are one class that a cheaper model handles identic
+  - `verdict:confirmed` · seq 850 · 2026-09-20 · ablation — VERDICT CONFIRMED · claim: haiku matches opus exactly on a small deterministic extract-and-count task · observ
+  - `verdict:unverifiable` · seq 845 · 2026-09-20 · self-audit — VERDICT UNVERIFIABLE (user-facing) · claim: a cheaper model performs mechanical agent tasks identically to Opu
+#### The record — 113 dated documents under `docs/record/`
 
 Each purpose below is the file's own first heading and lead sentence, never a summary written here.
 
@@ -1226,6 +1267,7 @@ Each purpose below is the file's own first heading and lead sentence, never a su
 - `docs/record/semantic-space-loose-threads-2026-0906.md` — Semantic-space loose threads — transcript reconnaissance, 2026-09-06 — Mined from the raw session transcripts under
 - `docs/record/session-capability-gaps-2026-0916.md` — Session capability gaps — MAPE-K Monitor pass 1 (2026-09-16) — The Acquire loop's Monitor stage (cn-10):
 - `docs/record/session-regression-audit-2026-0921.md` — Session regression audit — 2026-09-20/21 — Karant reads documents and proposes approaches.
+- `docs/record/settings-sync-recon-2026-0921.md` — Settings sync across multiple Claude instances — recon, 2026-09-21 — **Question**, asked by Anak 2026-09-21:
 - `docs/record/shelve-runs.md` — Shelving runs — the reference log — APPEND-ONLY and dated.
 - `docs/record/slack-agent-rooms-2026-0902.md` — Slack agent rooms — identification and substrate-vs-UI assessment — **Record**, dated 2026-09-02.
 - `docs/record/software-factory-deep-pull-2026-0915.md` — Deep pull: the two public software factories — 2026-09-15 — Karant reads documents and proposes approaches.
@@ -1250,10 +1292,10 @@ Each purpose below is the file's own first heading and lead sentence, never a su
 - **miner** (`.claude/agents/miner.md`) — Mines the whole conversation corpus for moments the user corrected the agent, and emits them as a timestamped, classed sequence for statistical analysis. Use to build or extend …
 - **recon** (`.claude/agents/recon.md`) — Investigate a question against primary sources and land the findings as a repo file. Use for any reconnaissance — a vocabulary, a vendor landscape, a standard, a technique — whe…
 - **verifier** (`.claude/agents/verifier.md`) — Independently checks claims made by another agent, by observation rather than by reading its source. Use after any build, before believing any "it works", and whenever a claim i…
-#### The suites — 71 `*-checks` scripts in package.json
+#### The suites — 73 `*-checks` scripts in package.json
 
 Derived from package.json, so this list cannot claim a suite that does not exist — which `runner-checks` did for weeks.
 2 of them are LIVE suites that must reach a real subject and refuse rather than pass: `desk-live-checks`, `mind-live-checks`.
 
-`anchor-checks` · `answer-checks` · `artifact-checks` · `attention-checks` · `buildability-checks` · `bundle-checks` · `cache-checks` · `canary-checks` · `caption-checks` · `caption-run-checks` · `cascade-checks` · `chain-blocks-checks` · `chain-checks` · `chain-fuse-checks` · `chain-obligation-checks` · `chain-plan-checks` · `chain-walk-checks` · `cite-checks` · `claim-check-checks` · `clearance-checks` · `connect-checks` · `contamination-checks` · `corpus-checks` · `correction-checks` · `cropbox-checks` · `daytona-build-checks` · `db-checks` · `defect-checks` · `desk-checks` · `desk-live-checks` · `documents-line-checks` · `drain-resume-checks` · `dsl-org-checks` · `dsl-parity-checks` · `export-checks` · `factory-checks` · `fleet-alarm-checks` · `gate-checks` · `gate-engine-checks` · `http-checks` · `ingest-checks` · `line-checks` · `mcp-checks` · `member-roles-checks` · `messages-checks` · `mind-live-checks` · `notify-checks` · `ocr-checks` · `org-checks` · `page-gate-checks` · `permission-checks` · `plan-checks` · `provenance-checks` · `provider-checks` · `queue-checks` · `reaper-checks` · `repo-checks` · `requirements-checks` · `rework-checks` · `risk-checks` · `router-checks` · `search-isolation-checks` · `spend-checks` · `telegram-checks` · `thai-checks` · `thread-checks` · `typed-checks` · `v2-loop-checks` · `v2-requirements-checks` · `virtual-walk-checks` · `zip-checks`
+`anchor-checks` · `answer-checks` · `artifact-checks` · `attention-checks` · `buildability-checks` · `bundle-checks` · `cache-checks` · `canary-checks` · `caption-checks` · `caption-run-checks` · `cascade-checks` · `chain-blocks-checks` · `chain-checks` · `chain-fuse-checks` · `chain-obligation-checks` · `chain-plan-checks` · `chain-walk-checks` · `cite-checks` · `claim-check-checks` · `clearance-checks` · `connect-checks` · `contamination-checks` · `context-event-checks` · `corpus-checks` · `correction-checks` · `cropbox-checks` · `daytona-build-checks` · `db-checks` · `defect-checks` · `desk-checks` · `desk-live-checks` · `documents-line-checks` · `drain-resume-checks` · `dsl-org-checks` · `dsl-parity-checks` · `export-checks` · `factory-checks` · `fleet-alarm-checks` · `gate-checks` · `gate-engine-checks` · `http-checks` · `ingest-checks` · `line-checks` · `mcp-checks` · `member-roles-checks` · `messages-checks` · `mind-live-checks` · `notify-checks` · `ocr-checks` · `org-checks` · `org-visibility-checks` · `page-gate-checks` · `permission-checks` · `plan-checks` · `provenance-checks` · `provider-checks` · `queue-checks` · `reaper-checks` · `repo-checks` · `requirements-checks` · `rework-checks` · `risk-checks` · `router-checks` · `search-isolation-checks` · `spend-checks` · `telegram-checks` · `thai-checks` · `thread-checks` · `typed-checks` · `v2-loop-checks` · `v2-requirements-checks` · `virtual-walk-checks` · `zip-checks`
 <!-- TOC:END -->

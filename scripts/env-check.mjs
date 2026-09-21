@@ -16,6 +16,7 @@
  * Secrets are never printed. Values are shown as a prefix plus a length.
  */
 
+import { readFileSync } from "node:fs";
 import { createHash, createHmac } from "node:crypto";
 import pg from "pg";
 import "./load-env.mjs";
@@ -402,6 +403,53 @@ if (env("JWT_SECRET") || env("SUPABASE_JWT_SECRET")) {
   );
 } else {
   pass("JWT_SECRET", "absent — nothing here can mint a service_role token");
+}
+
+/*
+  THE ANTHROPIC HOLD AND THE FACT IT CLAIMS, COMPARED.
+
+  `src/lib/ai/catalogue.ts` holds the three native Claude models `not_ready`
+  with the reason "No ANTHROPIC_API_KEY is configured", and its comment says
+  plainly: the day a key exists, delete the hold, because native citations
+  return character offsets the OpenRouter shim strips.
+
+  Nothing compared the two. On 2026-09-21 the name ANTHROPIC_API_KEY was
+  present in Doppler ai-pilot/dev with an EMPTY value, which reads at a glance
+  as "the key is configured" and is not — a hold that had been described as
+  removable for weeks was in fact still correct. This check makes that
+  comparison mechanical rather than a thing somebody remembers to look at.
+
+  It is a PASS in both consistent states and a FAIL only when the declaration
+  and the environment disagree. A name with an empty value counts as ABSENT,
+  since that is what the calling code will find.
+*/
+const anthropicKey = env("ANTHROPIC_API_KEY");
+const catalogueSrc = readFileSync("src/lib/ai/catalogue.ts", "utf8");
+const anthropicHeld = /No ANTHROPIC_API_KEY is configured/.test(catalogueSrc);
+
+if (anthropicKey && anthropicHeld) {
+  fail(
+    "ANTHROPIC_API_KEY",
+    [
+      "present, but catalogue.ts still holds the three native Claude models not_ready",
+      'with the reason "No ANTHROPIC_API_KEY is configured" — which is no longer true.',
+      "That hold is the picker refusing to offer the best answer route available.",
+      "Delete it (src/lib/ai/catalogue.ts, the anthropic entries) per its own comment.",
+    ].join("\n"),
+  );
+} else if (!anthropicKey && anthropicHeld) {
+  pass("ANTHROPIC_API_KEY", "absent — and the native Claude models are held, saying so");
+} else if (anthropicKey && !anthropicHeld) {
+  pass("ANTHROPIC_API_KEY", "present — and the hold is gone, so the direct route is offered");
+} else {
+  fail(
+    "ANTHROPIC_API_KEY",
+    [
+      "absent, yet catalogue.ts no longer holds the native Claude models.",
+      "A picker that offers a model which fails at call time is a trap: the failure",
+      "arrives per document, after the setting looked applied.",
+    ].join("\n"),
+  );
 }
 
 // ── MCP ────────────────────────────────────────────────────────────────────

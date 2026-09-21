@@ -54,7 +54,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   WORKFLOW_TYPES, modelStations, functionNumber, stationOfNote, STATION_NOTE_PREFIX,
-  FUNCTION_IDS, gateForStation,
+  FUNCTION_IDS, gateForStation, V2_SOURCE,
 } from "@/lib/factory/v2-model";
 import { nextStep } from "@/lib/factory/chain-walk";
 import { downloadUrl, putArtifact } from "@/lib/factory/engine";
@@ -222,7 +222,7 @@ async function walk(request: NextRequest) {
     /* The live run for this position, if one has been started. */
     const { data: runs, error: runsError } = await supabase
       .from("runs")
-      .select("id, workflow_row, current_function, status, spend_usd")
+      .select("id, org_id, client_id, workflow_row, current_function, status, spend_usd")
       .eq("chain_id", chainId)
       .eq("workflow_row", line)
       .order("created_at", { ascending: false })
@@ -277,7 +277,7 @@ async function walk(request: NextRequest) {
              may be standalone, and only a V2 run is ever chained. */
           mode: "run", engine: "v2", status: "running",
         })
-        .select("id, workflow_row, current_function, status, spend_usd")
+        .select("id, org_id, client_id, workflow_row, current_function, status, spend_usd")
         .single();
       if (createError) {
         return NextResponse.json(
@@ -603,6 +603,58 @@ async function walk(request: NextRequest) {
       budget, because a request that dies mid-loop leaves a paid pass unrecorded
       in the reply even though the ledger has it.
     */
+    /*
+      BUILT ONCE, AND RECORDED — #87 F8.
+
+      Two things changed here. The context is assembled once for this station
+      rather than re-fetched for every Execute pass, and what it contains is
+      written to `run_events` so the next trail can be diagnosed instead of
+      argued about. Trail 1 could not distinguish "the handoff evaporated" from
+      "the notes could not be read", because neither left a trace.
+
+      The event is written only when a cross-line handoff was ATTEMPTED — that
+      is, when this walk is starting a fresh line that has a line before it.
+      Writing one on every station of every run would bury the case anybody
+      wants to look at.
+    */
+    const priorResult = await priorFor(
+      supabase,
+      run.id as string,
+      startingFreshLine ? (previousLineRun ?? undefined) : undefined,
+    );
+
+    if (startingFreshLine && previousLineRun) {
+      const carried = priorResult.entries.filter((e) => e.fromLine);
+      /*
+        IT RECORDS, IT DOES NOT GATE. A failed write here must never stop a
+        walk: this row exists to make a diagnosis possible, and losing a
+        diagnostic is not a reason to refuse work a person is paying for. The
+        error is deliberately ignored rather than surfaced — and that is safe
+        ONLY because nothing reads this event to decide anything.
+      */
+      await supabase.from("run_events").insert({
+        org_id: run.org_id,
+        client_id: run.client_id,
+        run_id: run.id as string,
+        type: "context.injected",
+        function_id: step.station,
+        payload: {
+          source: V2_SOURCE,
+          from_line: previousLineRun.line,
+          from_run: previousLineRun.runId,
+          stations_carried: carried.map((e) => e.station),
+          chars_carried: carried.reduce((n, e) => n + e.text.length, 0),
+          /*
+            THE DISAMBIGUATOR. An empty `stations_carried` with an empty
+            `unreadable` means the previous line wrote no notes; an empty
+            `stations_carried` WITH entries here means they existed and could
+            not be fetched. Those are different bugs with one symptom.
+          */
+          unreadable: priorResult.unreadable,
+        },
+      });
+    }
+
     let result = await runStation({
       runId: run.id as string,
       workflowId: line,
@@ -610,7 +662,7 @@ async function walk(request: NextRequest) {
       brief: chain.prompt as string,
       modelId: planModels.get(line) ?? null,
       effort: planEfforts.get(line) ?? null,
-      prior: await priorFor(supabase, run.id as string, startingFreshLine ? (previousLineRun ?? undefined) : undefined),
+      prior: priorResult.entries,
     });
 
     let passes = 1;
@@ -627,7 +679,11 @@ async function walk(request: NextRequest) {
         brief: chain.prompt as string,
         modelId: planModels.get(line) ?? null,
         effort: planEfforts.get(line) ?? null,
-        prior: await priorFor(supabase, run.id as string, startingFreshLine ? (previousLineRun ?? undefined) : undefined),
+        /* The same assembly the first pass used. Re-fetching it per pass
+           re-read R2 once per Execute iteration for bytes that cannot have
+           changed — the notes it reads are from stations that already
+           finished. */
+        prior: priorResult.entries,
       });
     }
     /*
@@ -758,11 +814,25 @@ async function walk(request: NextRequest) {
  * as another line's conclusion rather than this run's own recent history —
  * conflating the two would blur two different decisions under one heading.
  */
+export type PriorEntry = { station: number; text: string; fromLine?: string };
+export type UnreadableNote = { station: number; fromLine?: string; reason: string };
+export type PriorResult = { entries: PriorEntry[]; unreadable: UnreadableNote[] };
+
+/**
+ * What the station about to run is handed, and what could not be handed to it.
+ *
+ * RETURNS BOTH HALVES SINCE #87 F8. It used to return only the entries, so a
+ * note that failed to fetch was indistinguishable from a station that produced
+ * nothing — and that ambiguity is precisely why trail 1's cross-line finding
+ * could not be diagnosed. The walk still never fails over an unreadable note;
+ * it just says so now.
+ */
 async function priorFor(
   supabase: Awaited<ReturnType<typeof createClient>>,
   runId: string,
   previousLine?: { runId: string; line: string },
-): Promise<{ station: number; text: string; fromLine?: string }[]> {
+): Promise<PriorResult> {
+  const unreadable: UnreadableNote[] = [];
   async function tail(
     forRunId: string,
   ): Promise<{ station: number; r2_key: string }[]> {
@@ -781,25 +851,47 @@ async function priorFor(
   async function readAll(
     notes: { station: number; r2_key: string }[],
     fromLine?: string,
-  ): Promise<{ station: number; text: string; fromLine?: string }[]> {
-    const out: { station: number; text: string; fromLine?: string }[] = [];
+  ): Promise<PriorEntry[]> {
+    const out: PriorEntry[] = [];
     for (const n of notes) {
       try {
         const res = await fetch(downloadUrl(n.r2_key, "note.md", "text/plain"));
         if (res.ok) {
           out.push({ station: n.station, text: await res.text(), ...(fromLine ? { fromLine } : {}) });
+        } else {
+          /* A presigned GET that answers 403 or 404 does not throw. This branch
+             was the quieter half of the same blindness: the note simply never
+             appeared in `prior`, and the walk carried on as though the station
+             had produced nothing. */
+          unreadable.push({
+            station: n.station,
+            ...(fromLine ? { fromLine } : {}),
+            reason: `HTTP ${res.status}`,
+          });
         }
-      } catch {
+      } catch (e) {
         /* A note that cannot be read is context the next station does
            without. Failing the walk here would stop a chain over a stale
-           presigned URL. */
+           presigned URL — so it still does not throw.
+
+           IT IS NO LONGER SILENT, though, and that is #87 F8. An unreadable
+           note and a note that carried nothing produced the same downstream
+           symptom (a line with no trace of the line before it) and could not
+           be told apart afterwards, because nothing recorded which had
+           happened. The reason is collected here and written to
+           `context.injected` at the call site. */
+        unreadable.push({
+          station: n.station,
+          ...(fromLine ? { fromLine } : {}),
+          reason: e instanceof Error ? e.message : String(e),
+        });
       }
     }
     return out;
   }
 
   const prior = await readAll(await tail(runId));
-  if (!previousLine) return prior;
+  if (!previousLine) return { entries: prior, unreadable };
 
   /*
     PREPENDED, not appended: the prior LINE's conclusion is older than
@@ -808,5 +900,5 @@ async function priorFor(
     finished line's decision as more recent than work this run just did.
   */
   const crossLine = await readAll(await tail(previousLine.runId), previousLine.line);
-  return [...crossLine, ...prior];
+  return { entries: [...crossLine, ...prior], unreadable };
 }
