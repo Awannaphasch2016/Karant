@@ -940,7 +940,15 @@ npm run mind-live-checks # 23 — the mind store, EVERY CHECK OVER THE NETWORK, 
                       #   failed; deleting gaps.jsonl gave 21/23 · 2 failed (and restoring it
                       #   by dropping the delete marker proved the versioning claim); no env
                       #   and a non-existent bucket both exited 3 with no summary line
-npm run knowledge-index # DERIVES the "What is already known" block in CLAUDE.md from the
+npm run knowledge-index # RUN IT UNDER `doppler run -p ops -c dev --`, or it writes a
+                      #   DEGRADED block: the record is unreachable without OPS_LOG_DB_URL, and
+                      #   the derivation then replaces the rulings/mistakes/verdicts section with
+                      #   "UNREADABLE from here". That is the honest output and it is still a
+                      #   REGRESSION to commit — it reports absent, never zero, but it throws
+                      #   away a block somebody else derived correctly. Nearly committed
+                      #   2026-09-21; `guards` cannot catch it, because a degraded block matches
+                      #   a fresh degraded derivation. DERIVES the "What is already known" block
+                      #   in CLAUDE.md from the
                       #   record, docs/record/*.md, .claude/agents/*.md and package.json, and
                       #   writes it between TOC:BEGIN/TOC:END. NOT `npm run toc`, which is the
                       #   standing WORK QUEUE — this one answers what is already known, that
