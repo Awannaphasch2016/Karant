@@ -1,5 +1,6 @@
 /**
- * AN ORGANISATION CHOOSES WHETHER IT CAN BE FOUND — 0083. BEHAVIOURAL, rolled back.
+ * WHO CAN FIND AN ORGANISATION, AND HOW MANY A PERSON MAY JOIN — 0083 and 0084.
+ * BEHAVIOURAL, rolled back.
  *
  * Every check here asks the live schema the same question the app asks, as an
  * `authenticated` caller with claims set — because on DIRECT_URL a test
@@ -198,6 +199,55 @@ say("CANARY making it public is what makes it readable",
     return n === 1;
   })(),
   "the pair discriminates: without both, a always-true or always-false policy passes one of them");
+
+/* ------------------------------------------ 0084 — several organisations */
+
+console.log("\nhow many organisations a person may join — 0084\n");
+
+await asPostgres();
+const joiner = await one(`
+  select m.user_id, o.slug as mine,
+         (select o2.slug from orgs o2
+           where o2.id not in (select org_id from org_members where user_id = m.user_id)
+           limit 1) as other
+    from org_members m join orgs o on o.id = m.org_id
+   limit 1`);
+
+if (!joiner?.other) {
+  console.log("  \x1b[33mSKIP\x1b[0m  no member with a second organisation to ask");
+} else {
+  await asPostgres();
+  await c.query(`delete from org_join_requests where user_id = $1`, [joiner.user_id]);
+  await beA(joiner.user_id as string);
+
+  say("a person already in one organisation may ASK a second",
+    (await one(`select status from org_request_join($1,null,'tester')`, [joiner.other])).status === "sent",
+    "the refusal was `where m.user_id = v_uid` with no org — belonging anywhere refused you everywhere");
+
+  say("asking the one they are ALREADY in still says so",
+    (await one(`select status from org_request_join($1,null,null)`, [joiner.mine])).status === "already_member",
+    "and it reveals nothing: they plainly know which organisation they are in");
+
+  say("a wrong slug is STILL indistinguishable",
+    (await one(`select status from org_request_join('no-such-xyzzy',null,null)`)).status === "sent",
+    "the branch is only reachable once the slug resolved, so a prober's answer set is unchanged");
+}
+
+/*
+  THE OTHER DOOR STAYS SHUT, AND THAT IS THE POINT OF 0084 RATHER THAN AN
+  OVERSIGHT. 0040 refuses a cross-org address with `not_available` for TWO
+  reasons; multi-org spent the second (whoami picking arbitrarily) and left the
+  first untouched — separating the three cases would answer "does this person
+  have a Karant account, and where do they work" to anyone who can guess an
+  address. If this ever goes red, somebody has opened an enumeration oracle
+  over PEOPLE while opening one over memberships.
+*/
+await asPostgres();
+say("CANARY add-by-email still refuses a cross-org address",
+  String((await one(`select prosrc from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+                      where n.nspname='public' and p.proname='org_add_member_by_email'`)).prosrc)
+    .includes("not_available"),
+  "multi-org happens by ASKING; being added silently to another company is a different question");
 
 await c.query("rollback");
 await c.end();
