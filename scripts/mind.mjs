@@ -96,8 +96,8 @@
     doppler run -p self-hosted-model -c dev -- node scripts/mind.mjs probe
 */
 import { createHash, createHmac } from "node:crypto";
-import { readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
-import { resolve } from "node:path";
+import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
+import { resolve, join } from "node:path";
 
 export const MIND_PREFIX = "mind/";
 export const MIND_BUCKET_DEFAULT = "karant-mind";
@@ -109,14 +109,46 @@ export const MIND_BUCKET_DEFAULT = "karant-mind";
   of these right now; half a corpus uploaded as though whole is worse than a
   gap.
 */
-export const SYNC_SET = [
-  "docs/record/session-regression-audit-2026-0921.md",
-  "docs/record/desk-verification-2026-0921.md",
-  "docs/record/gaps.jsonl",
-  "docs/record/mistake-corpus-2026-0921.jsonl",
-  "docs/record/mistake-corpus-verification-2026-0921.md",
-  "docs/record/mistake-corpus-2026-0921.verified.jsonl",
+/*
+  THE MIND SYNCS A SET IT DERIVES, NOT A LIST SOMEONE MAINTAINS.
+
+  Anak, 2026-09-21, circling a file path I had just reported: "is that local
+  again?" It was. And checking properly found why: SYNC_SET was six hardcoded
+  paths while docs/record held 131 files, so every new record stayed local
+  until someone remembered to add it — and the whole reason the mind exists
+  is that remembering does not survive a session.
+
+  A hardcoded list is the same failure one layer down from the thing it was
+  built to fix. The set is DERIVED now: everything under docs/record/ that is
+  a .md or .jsonl. New records join by existing.
+
+  EXCLUSIONS ARE NAMED, NOT IMPLIED — a file skipped silently is a file
+  nobody knows is missing.
+*/
+const MIND_ROOT = "docs/record";
+const MIND_EXCLUDE = [
+  /\/recon-queue\//,        // launch inputs, not knowledge — they belong to a run
 ];
+
+export function syncSet() {
+  const out = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const rel = join(dir, e.name);
+      if (e.isDirectory()) { walk(rel); continue; }
+      if (!/\.(md|jsonl)$/.test(e.name)) continue;
+      if (MIND_EXCLUDE.some((re) => re.test(rel))) continue;
+      out.push(rel);
+    }
+  };
+  // A SWALLOWED ERROR HERE RETURNS AN EMPTY SET, WHICH READS AS "NOTHING TO
+  // SYNC" — absent reported as clean, at the one place it would silently
+  // strand every record. It throws instead.
+  walk(MIND_ROOT);
+  if (!out.length) throw new Error(`syncSet: ${MIND_ROOT} yielded no .md/.jsonl — refusing to report an empty mind as clean`);
+  return out.sort();
+}
+export const SYNC_SET = syncSet();
 
 const SERVICE = "s3";
 const sha256Hex = (d) => createHash("sha256").update(d).digest("hex");
