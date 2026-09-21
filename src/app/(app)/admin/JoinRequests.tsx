@@ -11,6 +11,9 @@ export type JoinRequestRow = {
   email: string;
   note: string | null;
   created_at: string;
+  /* 0083 — the position they ASKED for. Advisory: the select below is what is
+     actually granted, and `org_decide_join` never reads this. */
+  requested_role: string | null;
 };
 
 /**
@@ -110,6 +113,17 @@ export function JoinRequests({
                     on an approval screen — the one place a persuasive sentence
                     would most like to be.
                   */}
+                  {/* 0083 — what they ASKED for, beside what you are about to
+                      grant. Shown as a chip rather than preselected in the
+                      role picker: preselecting would make their request look
+                      like a decision somebody had already taken. */}
+                  {r.requested_role && (
+                    <p className="k-muted text-xs mt-1">
+                      <span className="k-chip k-chip-quiet">
+                        {t("admin.requestedRole", { role: r.requested_role })}
+                      </span>
+                    </p>
+                  )}
                   {r.note && <p className="text-sm mt-1.5 break-words" lang="th">{r.note}</p>}
                 </div>
 

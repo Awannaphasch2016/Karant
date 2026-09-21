@@ -18,8 +18,12 @@ export async function bootstrapOrg(name: string): Promise<mod.BootstrapResult> {
   return mod.bootstrapOrg(await buildCtx({ kind: "cookie" }), name);
 }
 
-export async function requestJoin(slug: string, note: string): Promise<mod.JoinResult> {
-  return mod.requestJoin(await buildCtx({ kind: "cookie" }), slug, note);
+export async function requestJoin(
+  slug: string,
+  note: string,
+  role?: string,
+): Promise<mod.JoinResult> {
+  return mod.requestJoin(await buildCtx({ kind: "cookie" }), slug, note, role);
 }
 
 export async function withdrawJoinRequest(requestId: string): Promise<mod.JoinResult> {

@@ -32,6 +32,11 @@ export async function removeMemberRole(userId: string, role: string): Promise<Re
   return members.removeMemberRole(await buildCtx({ kind: "cookie" }), userId, role);
 }
 
+/* 0083 — owner-only. Thin by the rule. */
+export async function setOrgVisibility(visibility: string): Promise<Result> {
+  return members.setOrgVisibility(await buildCtx({ kind: "cookie" }), visibility);
+}
+
 export async function setProjectAssignment(
   userId: string,
   projectId: string,

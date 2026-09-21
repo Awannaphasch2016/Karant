@@ -604,7 +604,15 @@
         "noOrg": "You are not in an organisation.",
         "refused": "That change was refused: {error}"
       }
-    }
+    },
+    "visibilityHeading": "Can this organisation be found?",
+    "visibilityPrivate": "Private — only people you invite, or who know the short name",
+    "visibilityPublic": "Public — listed to anyone signed in, who may ask to join",
+    "visibilityNote": "Public lists this organisation's name and short name to every Karant user. It does not let anyone in: joining still needs approval.",
+    "visibilitySaved": "Saved.",
+    "visibilityOwnerOnly": "Only an owner can change this.",
+    "visibilityFailed": "Could not change it: {error}",
+    "requestedRole": "asked for {role}"
   },
   "project": {
     "back": "← All projects",
@@ -972,7 +980,13 @@
       "refused": "This account cannot request to join.",
       "notSignedIn": "Your session expired — sign in again.",
       "failed": "The request could not be sent: {error}",
-      "slugRequired": "Enter the organisation slug first."
+      "slugRequired": "Enter the organisation slug first.",
+      "directoryHeading": "Organisations you can ask to join",
+      "directoryEmpty": "No organisation has chosen to be listed. If you were given a short name, type it below.",
+      "directoryPick": "Use this one",
+      "roleLabel": "What position are you asking for?",
+      "rolePlaceholder": "Not sure — let them decide",
+      "roleNote": "This is a request. Whoever approves you chooses the role you actually get."
     },
     "pending": {
       "heading": "Waiting for approval",

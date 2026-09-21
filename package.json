@@ -102,6 +102,7 @@
     "chain-blocks-checks": "node --no-warnings scripts/chain-blocks-checks.mts",
     "documents-line-checks": "node --no-warnings scripts/documents-line-checks.mts",
     "member-roles-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/member-roles-checks.mts",
+    "org-visibility-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/org-visibility-checks.mts",
     "provenance-checks": "node --no-warnings scripts/s19-provenance-checks.mts",
     "buildability-checks": "node --no-warnings scripts/s17-buildability-checks.mts",
     "v2-requirements-checks": "node --no-warnings scripts/s18-v2-requirements-checks.mts",

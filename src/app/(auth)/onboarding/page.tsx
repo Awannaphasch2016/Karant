@@ -31,6 +31,31 @@ export default async function OnboardingPage() {
     and wrong for a page whose job is to show you what you already have.
   */
   const { data: orgs, error } = await supabase.rpc("my_org_list");
+
+  /*
+    0083 — the organisations that chose to be findable, and the positions a
+    person may ASK for.
+
+    Both are read here rather than in the client component: this page is a
+    server component with the caller's session, and the directory is gated by
+    RLS on `orgs` plus `org_public_directory()`'s own check. Fetching from the
+    browser would need a route for something the page already has.
+
+    OWNER IS EXCLUDED from the list on purpose. A stranger asking to own the
+    company is not a request anybody wants in a queue, and 0083 refuses owner
+    as a secondary role for the neighbouring reason.
+  */
+  const { data: directoryRows } = await supabase.rpc("org_public_directory");
+  const directory = (directoryRows ?? []) as Array<{ id: string; slug: string; name: string }>;
+
+  const { data: roleRows } = directory.length
+    ? await supabase.from("org_roles").select("key, label").neq("key", "owner").order("sort")
+    : { data: [] as { key: string; label: string }[] };
+  /* Deduplicated by key: `org_roles` is per-organisation, so the same nine
+     builtins appear once per org and a raw list would repeat them. */
+  const roles = [...new Map(
+    (roleRows ?? []).map((r) => [r.key as string, { value: r.key as string, label: r.label as string }]),
+  ).values()];
   const memberships = orgs ?? [];
 
   // Already in an org: nothing to onboard. Sending them through the form again
@@ -71,7 +96,7 @@ export default async function OnboardingPage() {
             />
           </div>
         ) : (
-          <OnboardingForm email={user.email ?? ""} />
+          <OnboardingForm email={user.email ?? ""} directory={directory} roles={roles} />
         )}
 
         {error && (

@@ -114,7 +114,32 @@ export type JoinResult = { ok: true } | { ok: false; message: string };
  * Same discipline as `requestPasswordReset` — one answer on the success path,
  * not conditional on anything the database knows about who exists.
  */
-export async function requestJoin(ctx: Ctx, slug: string, note: string): Promise<JoinResult> {
+/**
+ * ORGANISATIONS THAT CHOSE TO BE FINDABLE — 0083.
+ *
+ * Public only, and name + slug only. A private organisation is absent from
+ * this list in the same way a nonexistent one is: the directory is the
+ * consequence of a choice its owner made, never a window onto the tenancy.
+ *
+ * Returns an EMPTY list on error rather than throwing. Nothing on the
+ * onboarding page depends on it — the slug box works without it — and a
+ * signup screen that 500s because a list could not be read would block the one
+ * path a new person has.
+ */
+export async function orgDirectory(
+  ctx: Ctx,
+): Promise<Array<{ id: string; slug: string; name: string }>> {
+  const { data, error } = await ctx.supabase.rpc("org_public_directory");
+  if (error) return [];
+  return (data ?? []) as Array<{ id: string; slug: string; name: string }>;
+}
+
+export async function requestJoin(
+  ctx: Ctx,
+  slug: string,
+  note: string,
+  role?: string,
+): Promise<JoinResult> {
   const { supabase, t } = ctx;
   const wanted = slug.trim();
   if (!wanted) return { ok: false, message: t("onboarding.join.slugRequired") };
@@ -122,6 +147,13 @@ export async function requestJoin(ctx: Ctx, slug: string, note: string): Promise
   const { data, error } = await supabase.rpc("org_request_join", {
     p_slug: wanted,
     p_note: note.trim() || undefined,
+    /*
+      THE POSITION ASKED FOR, never granted. 0083 stores it as advisory and
+      `org_decide_join` does not read it — the approver picks the role. Owner
+      is excluded at the form, because a stranger asking to own the company is
+      not a request anybody wants to see in a queue.
+    */
+    p_role: role?.trim() || undefined,
   });
   if (error) return { ok: false, message: t("onboarding.join.failed", { error: error.message }) };
 

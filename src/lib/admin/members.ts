@@ -213,6 +213,39 @@ export async function removeMemberRole(ctx: Ctx, userId: string, role: string): 
   return { ok: true, message: t("act.admin.roleRemoved") };
 }
 
+/**
+ * CAN THIS ORGANISATION BE FOUND? — 0083.
+ *
+ * Owner only, and the database says so: `org_set_visibility` checks the ROLE
+ * rather than a clearance number, because publishing the client's NAME to
+ * every other client of this product is not a personnel act and 0082 showed a
+ * rank can move under a capability edit.
+ *
+ * As everywhere else in this module: no check here. The function returns a
+ * word and this turns it into a sentence.
+ */
+export async function setOrgVisibility(ctx: Ctx, visibility: string): Promise<Result> {
+  const { t, supabase } = ctx;
+  const orgId = await ctx.getOrgId();
+  if (!orgId) return { ok: false, message: t("act.admin.noOrg") };
+
+  const { data, error } = await supabase.rpc("org_set_visibility", {
+    p_org_id: orgId,
+    p_visibility: visibility,
+  });
+  if (error) return { ok: false, message: t("admin.visibilityFailed", { error: error.message }) };
+
+  switch (data as string) {
+    case "ok":
+      ctx.revalidate("/admin");
+      return { ok: true, message: t("admin.visibilitySaved") };
+    case "not_owner":
+      return { ok: false, message: t("admin.visibilityOwnerOnly") };
+    default:
+      return { ok: false, message: t("admin.visibilityFailed", { error: String(data) }) };
+  }
+}
+
 export async function setProjectAssignment(
   ctx: Ctx,
   userId: string,

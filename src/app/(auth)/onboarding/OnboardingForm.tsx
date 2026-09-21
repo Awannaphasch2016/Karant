@@ -7,7 +7,17 @@ import { actionErrorMessage } from "@/lib/stale-deployment";
 import { useT } from "@/lib/i18n/provider";
 import { JoinOrgForm } from "./JoinOrgForm";
 
-export function OnboardingForm({ email }: { email: string }) {
+export function OnboardingForm({
+  email,
+  directory = [],
+  roles = [],
+}: {
+  email: string;
+  /* 0083: organisations that chose to be listed. Passed down, not fetched
+     here — the page is the server component and this is the client one. */
+  directory?: Array<{ id: string; slug: string; name: string }>;
+  roles?: Array<{ value: string; label: string }>;
+}) {
   const t = useT();
   const router = useRouter();
   /*
@@ -65,7 +75,7 @@ export function OnboardingForm({ email }: { email: string }) {
           >
             {t("onboarding.kicker")}
           </div>
-          <JoinOrgForm onBack={() => setMode("choose")} />
+          <JoinOrgForm onBack={() => setMode("choose")} directory={directory} roles={roles} />
         </div>
       </main>
     );
