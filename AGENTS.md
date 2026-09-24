@@ -906,7 +906,17 @@ npm run mcp-checks     # the MCP server, over stdio. Asserts the tool AND prompt
                        #   surfaces as SETS, that NO tool can start a run or open a
                        #   gate, that no prompt asks for one, and that the prompts
                        #   which ANSWER name the coverage gate first
-npm run http-checks    # middleware + open-redirect — needs `npm run dev`
+npm run http-checks    # 20 — middleware + open-redirect + the two PUBLIC pages a link lands on.
+                       #   Needs `npm run dev`. THE ANCHOR IS THE <h1>, never a substring of the
+                       #   page: the dictionary is serialised into the client provider, so EVERY
+                       #   message key appears in the payload of EVERY page and a grep for one
+                       #   branch's wording matches a page that rendered the other. Measured
+                       #   twice — the `next` prop in 2026-08-04, the invite heading in 2026-09-24.
+                       #   Covers where a stray auth `code` goes (the /reset-password default that
+                       #   ate the signup confirmation) and /invite signed out, as a PAIR of URLs
+                       #   because an always-one-branch page passes either alone. CANARIED by
+                       #   breaking the middleware default (16/17) and by removing /invite from
+                       #   PUBLIC_PATHS (17/20)
 npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, five interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
 # ---- the rest of the suite ledger (union completed at the chain merge,
