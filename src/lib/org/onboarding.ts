@@ -171,6 +171,41 @@ export async function requestJoin(
 }
 
 /** Take it back. The only write the RLS policy allows on this table. */
+export type PendingRequest = {
+  id: string;
+  requestedSlug: string;
+  requestedRole: string | null;
+  createdAt: string;
+};
+
+/**
+ * EVERY request this person has in flight — 0087.
+ *
+ * `org_my_join_request()` (0045) is `limit 1`, which was right while one was the
+ * maximum. 0087 widened the index to one pending request per ORGANISATION, so a
+ * screen built on the singular would show one of several and silently drop the
+ * rest — and the person would have no way to withdraw the ones they could not
+ * see, which is the dead end 0045 added withdrawal to avoid.
+ *
+ * IT DOES NOT RETURN org_id, and neither does the function behind it. That column
+ * is the one-step oracle 0045 withheld and 0083 closed at the grant level: a real
+ * slug resolving to a uuid while a nonsense one resolves to null answers "does
+ * this organisation exist" in one step. The slug shown back is the one the PERSON
+ * TYPED, which tells them nothing they did not supply.
+ */
+export async function myPendingRequests(ctx: Ctx): Promise<PendingRequest[]> {
+  const { data, error } = await ctx.supabase.rpc("org_my_join_requests");
+  if (error) return [];
+  return ((data ?? []) as Array<{
+    id: string; requested_slug: string; requested_role: string | null; created_at: string;
+  }>).map((r) => ({
+    id: r.id,
+    requestedSlug: r.requested_slug,
+    requestedRole: r.requested_role ?? null,
+    createdAt: r.created_at,
+  }));
+}
+
 export async function withdrawJoinRequest(ctx: Ctx, requestId: string): Promise<JoinResult> {
   const { supabase, t } = ctx;
   const { error } = await supabase

@@ -143,7 +143,9 @@
     "claim-done": "node --env-file-if-exists=.env.local scripts/claim-done.mjs",
     "agent-cost": "node --env-file-if-exists=.env.local scripts/agent-cost.mjs",
     "case": "node --env-file-if-exists=.env.local scripts/case.mjs",
-    "context-event-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/context-event-checks.mts"
+    "context-event-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/context-event-checks.mts",
+    "invite-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/invite-checks.mts",
+    "removal-checks": "node --no-warnings --env-file-if-exists=.env.local scripts/removal-checks.mts"
   },
   "dependencies": {
     "@next/env": "^15.1.0",

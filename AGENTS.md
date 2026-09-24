@@ -75,6 +75,50 @@ supabase/migrations/0061_generated_not_citable  FACTORY.md §9, closed. Karant's
                                        output, re-uploaded, was quotable as evidence.
                                        A STATEMENT trigger, so the decision does not
                                        depend on chunk 0 arriving first
+supabase/migrations/0088_restore_not_admin  A STATUS WORD IS A CONTRACT. 0083 renamed
+                                       org_decide_join's refusal not_admin -> not_allowed while
+                                       fixing its default role, and three callers read that
+                                       word. `decideJoinRequest` had no case for the new one, so
+                                       every PERMISSION refusal fell to `default` and told the
+                                       person "that request no longer exists" — they would go
+                                       looking for a deleted row while it sat in the queue.
+                                       Found only because two connect-checks canaries went red.
+                                       Restored rather than the callers updated, because
+                                       org_add_member_by_email says not_admin for the same
+                                       condition and keeping the rename left TWO words for one
+                                       state. Renaming an RPC status has no compiler behind it
+                                       and fails in the flattering direction
+supabase/migrations/0086_org_invites  the OTHER half of 0084's asymmetric doors —
+                                       inviting somebody who already works elsewhere. It is not
+                                       an oracle because it NEVER LOOKS THE ADDRESS UP: the
+                                       privacy property comes from the ABSENCE of a lookup, not
+                                       from a matched pair of answers, which is the weaker
+                                       construction 0045 kept having to repair. The token is
+                                       NEVER in the database — the app sends sha256 only, and
+                                       hashes before the wire so pgcrypto cannot put the
+                                       plaintext in pg_stat_statements or a slow-query log. The
+                                       inviter's clearance is re-checked AT ACCEPT TIME, because
+                                       an invite outlives by 90 days the session that made it and
+                                       a demoted admin's promise must stop being keepable.
+                                       `owner` is refused outright. Header records a DESIGN THAT
+                                       CHANGED BECAUSE A CHECK SAID NO: peek was granted to
+                                       `anon` so the accept screen could name the organisation
+                                       while signed out, 0011's lockdown revoked it on the next
+                                       line with no allowlist, and the page now says what it is
+                                       without saying whose — which reveals less anyway
+supabase/migrations/0087_many_pending_and_removal  TWO THINGS, and the second one ADDS NO
+                                       POLICY. Part 1: the pending-request index goes per
+                                       (person, organisation) — but COALESCED, because org_id is
+                                       NULL for an unmatched slug and (user_id, org_id) would
+                                       restore 0045's accumulation bug where a typist reaches
+                                       hundreds. Part 2: 0004 has let an OWNER remove another
+                                       OWNER since August (50 <= 50) and nothing ever offered it
+                                       — `shipped-unshipped`. The last owner needs no guard and
+                                       the header proves why: removing an owner requires being
+                                       one AND not being yourself, so it takes two and leaves
+                                       one. `org_remove_member` exists for what a bare DELETE
+                                       cannot do — name which clause refused, and withdraw the
+                                       pending request that does NOT cascade
 supabase/migrations/0085_context_injected  the event that makes #87 F8 DECIDABLE. An
                                        evaporated cross-line handoff and an unreadable note
                                        produced the SAME symptom and neither left a row, so
@@ -598,6 +642,30 @@ npm run documents-line-checks # 32 — a line that hands over DOCUMENTS (#87 F9)
                        #   first — the test case shared no words, so both matchers passed;
                        #   "integration alone is not integration and tests" is the case
                        #   that discriminates
+npm run invite-checks  # 38 — 0086, BEHAVIOURAL and rolled back. Proves the DATABASE accepts
+                       #   what src/lib/org/invites.ts produces (the hash is recomputed here
+                       #   rather than imported), that the plaintext token appears nowhere, and
+                       #   that token_hash left the column grant. CAUGHT A DESIGN ERROR ON ITS
+                       #   FIRST RUN: peek was granted to `anon` and 0011's lockdown revoked it
+                       #   on the next line, so the grant was dead and the page would have said
+                       #   "not found" for a valid invitation. THE CANARY IS A PAIR — a
+                       #   since-demoted inviter refused AND the same invite working once they
+                       #   outrank it again — because either half alone passes an always-refuse
+                       #   implementation. Canaried by making karant_clearance_of return 999:
+                       #   36/38. What it CANNOT establish: that a link reaches a mailbox.
+                       #   Karant sends no mail (#172) and the panel says so rather than
+                       #   claiming delivery
+npm run removal-checks # 25 — 0087, BEHAVIOURAL and rolled back. EVERY REMOVAL CASE IS ARRANGED
+                       #   TWICE, against the raw DELETE (where 0004's policy decides) and
+                       #   against org_remove_member (which is `security definer`, runs as
+                       #   postgres, carries BYPASSRLS, and so the policy does NOT run for it —
+                       #   its own three checks are the enforcement). The ladder therefore lives
+                       #   in two places and can drift; a case passing one door and failing the
+                       #   other IS the drift, and is the whole reason this suite is not shorter.
+                       #   Canaried by restoring 0045's per-person index: 16/23. The coalesce
+                       #   canary is the one that matters — without it unresolved requests
+                       #   accumulate, which is the bug 0045 closed and the reason 0084 refused
+                       #   to widen this index at all
 npm run context-event-checks # 7 — 0085 / #87 F8, BEHAVIOURAL and rolled back. Two rows with
                        #   an IDENTICAL empty `stations_carried` must still be distinguishable:
                        #   empty + no `unreadable` means the previous line wrote nothing, empty
@@ -1160,7 +1228,7 @@ Presentation only: nothing there overrides this file. A new one is a file in
 *Generated by `npm run knowledge-index`. Do not hand-edit: `npm run guards`
 (`knowledge-index`) fails when this block no longer matches a fresh derivation.*
 
-#### The shared record — rulings, mistakes, verdicts (as of 2026-09-21)
+#### The shared record — rulings, mistakes, verdicts (as of 2026-09-24)
 
 Read with `doppler run -p ops -c dev -- node scripts/record.mjs read --json`.
 Counts move every hour; the guard compares which kinds appear and how old this stamp is, never the numbers.
@@ -1300,10 +1368,10 @@ Each purpose below is the file's own first heading and lead sentence, never a su
 - **miner** (`.claude/agents/miner.md`) — Mines the whole conversation corpus for moments the user corrected the agent, and emits them as a timestamped, classed sequence for statistical analysis. Use to build or extend …
 - **recon** (`.claude/agents/recon.md`) — Investigate a question against primary sources and land the findings as a repo file. Use for any reconnaissance — a vocabulary, a vendor landscape, a standard, a technique — whe…
 - **verifier** (`.claude/agents/verifier.md`) — Independently checks claims made by another agent, by observation rather than by reading its source. Use after any build, before believing any "it works", and whenever a claim i…
-#### The suites — 73 `*-checks` scripts in package.json
+#### The suites — 75 `*-checks` scripts in package.json
 
 Derived from package.json, so this list cannot claim a suite that does not exist — which `runner-checks` did for weeks.
 2 of them are LIVE suites that must reach a real subject and refuse rather than pass: `desk-live-checks`, `mind-live-checks`.
 
-`anchor-checks` · `answer-checks` · `artifact-checks` · `attention-checks` · `buildability-checks` · `bundle-checks` · `cache-checks` · `canary-checks` · `caption-checks` · `caption-run-checks` · `cascade-checks` · `chain-blocks-checks` · `chain-checks` · `chain-fuse-checks` · `chain-obligation-checks` · `chain-plan-checks` · `chain-walk-checks` · `cite-checks` · `claim-check-checks` · `clearance-checks` · `connect-checks` · `contamination-checks` · `context-event-checks` · `corpus-checks` · `correction-checks` · `cropbox-checks` · `daytona-build-checks` · `db-checks` · `defect-checks` · `desk-checks` · `desk-live-checks` · `documents-line-checks` · `drain-resume-checks` · `dsl-org-checks` · `dsl-parity-checks` · `export-checks` · `factory-checks` · `fleet-alarm-checks` · `gate-checks` · `gate-engine-checks` · `http-checks` · `ingest-checks` · `line-checks` · `mcp-checks` · `member-roles-checks` · `messages-checks` · `mind-live-checks` · `notify-checks` · `ocr-checks` · `org-checks` · `org-visibility-checks` · `page-gate-checks` · `permission-checks` · `plan-checks` · `provenance-checks` · `provider-checks` · `queue-checks` · `reaper-checks` · `repo-checks` · `requirements-checks` · `rework-checks` · `risk-checks` · `router-checks` · `search-isolation-checks` · `spend-checks` · `telegram-checks` · `thai-checks` · `thread-checks` · `typed-checks` · `v2-loop-checks` · `v2-requirements-checks` · `virtual-walk-checks` · `zip-checks`
+`anchor-checks` · `answer-checks` · `artifact-checks` · `attention-checks` · `buildability-checks` · `bundle-checks` · `cache-checks` · `canary-checks` · `caption-checks` · `caption-run-checks` · `cascade-checks` · `chain-blocks-checks` · `chain-checks` · `chain-fuse-checks` · `chain-obligation-checks` · `chain-plan-checks` · `chain-walk-checks` · `cite-checks` · `claim-check-checks` · `clearance-checks` · `connect-checks` · `contamination-checks` · `context-event-checks` · `corpus-checks` · `correction-checks` · `cropbox-checks` · `daytona-build-checks` · `db-checks` · `defect-checks` · `desk-checks` · `desk-live-checks` · `documents-line-checks` · `drain-resume-checks` · `dsl-org-checks` · `dsl-parity-checks` · `export-checks` · `factory-checks` · `fleet-alarm-checks` · `gate-checks` · `gate-engine-checks` · `http-checks` · `ingest-checks` · `invite-checks` · `line-checks` · `mcp-checks` · `member-roles-checks` · `messages-checks` · `mind-live-checks` · `notify-checks` · `ocr-checks` · `org-checks` · `org-visibility-checks` · `page-gate-checks` · `permission-checks` · `plan-checks` · `provenance-checks` · `provider-checks` · `queue-checks` · `reaper-checks` · `removal-checks` · `repo-checks` · `requirements-checks` · `rework-checks` · `risk-checks` · `router-checks` · `search-isolation-checks` · `spend-checks` · `telegram-checks` · `thai-checks` · `thread-checks` · `typed-checks` · `v2-loop-checks` · `v2-requirements-checks` · `virtual-walk-checks` · `zip-checks`
 <!-- TOC:END -->

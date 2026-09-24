@@ -637,10 +637,33 @@ check("a connection cannot be created already expired", bornDead,
     check("org_join_requests: the requester reads their own request",
       own.rows.length === 1, own.error ?? `${own.rows.length} row(s)`);
 
+    /*
+      0083 CLOSED THE ORACLE, AND THIS CHECK WAS THE THING THAT NOTICED.
+
+      It used to read the table with `where org_id = $1`, and that is now
+      `permission denied` — deliberately. `org_id` left `authenticated`'s column
+      grant, because a requester could otherwise read it back and learn whether
+      the slug they typed resolved to anything: real slug -> a uuid, nonsense slug
+      -> null. That is the one-step enumeration oracle 0042 promised was shut and
+      0045 twice found open.
+
+      So the capability is checked through the door that still exists, and the
+      closed one is asserted closed. The check got STRONGER, not laxer: the
+      original only proved an approver could see the queue, and this proves that
+      AND that the column nobody should read is unreadable.
+    */
     const admin = await asRole(owner.user_id,
-      `select id from public.org_join_requests where org_id = $1 and state = 'pending'`, [org.id]);
+      `select id from public.org_pending_join_requests($1)`, [org.id]);
     check("org_join_requests: an approver reads their org's queue",
       admin.rows.length >= 1, admin.error ?? `${admin.rows.length} row(s)`);
+
+    const viaColumn = await asRole(owner.user_id,
+      `select id from public.org_join_requests where org_id = $1`, [org.id]);
+    check("CANARY: org_id is unreadable even by an approver — 0083",
+      viaColumn.rows.length === 0 && /permission denied/i.test(viaColumn.error ?? ""),
+      viaColumn.error
+        ? `refused: ${String(viaColumn.error).slice(0, 60)}`
+        : `READ ${viaColumn.rows.length} row(s) — the 0045 oracle is open again`);
 
     const nosy = await asRole(STRANGER,
       `select id from public.org_join_requests`, []);

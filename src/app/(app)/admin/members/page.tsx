@@ -5,6 +5,9 @@ import { getCurrentOrg } from "@/lib/org/current";
 import { MemberRow } from "../MemberRow";
 import { AddMemberForm } from "../AddMemberForm";
 import { JoinRequests, type JoinRequestRow } from "../JoinRequests";
+import { InvitePanel } from "../InvitePanel";
+import { listInvites } from "@/lib/org/invites";
+import { buildCtx } from "@/lib/api/ctx";
 import { ROLE_LADDER, CLEARANCE, roleLabel as labelFor, type RoleOption } from "@/lib/auth/clearance";
 import { getT } from "@/lib/i18n/dictionary";
 
@@ -83,6 +86,16 @@ export default async function MembersPage() {
     on screen rather than an empty select, and an admin who cannot pick a role
     cannot fix a read that is failing.
   */
+  /*
+    OUTSTANDING AND SPENT INVITATIONS — 0086.
+
+    Through the one-door module rather than a table read here, because the state
+    of an invite is DERIVED from two timestamps and a clock and that derivation
+    must not exist twice. 0086's `invite_read` policy gates it on
+    `manage_people`, which this page already required to render at all.
+  */
+  const invites = await listInvites(await buildCtx({ kind: "cookie" }), me.org_id as string);
+
   const { data: roleRows } = await supabase
     .from("org_roles")
     .select("key, label, rank")
@@ -147,6 +160,14 @@ export default async function MembersPage() {
       />
 
       <AddMemberForm orgId={me.org_id as string} myClearance={myRank} roles={orgRoles} />
+
+      {/*
+        INVITING SOMEBODY WHO WORKS SOMEWHERE ELSE — 0086, the other half of
+        0084's asymmetric doors. It sits BELOW add-by-email on purpose: adding
+        somebody who already has an account here is the common case and the
+        cheaper path, and an invite is what you reach for when that refuses.
+      */}
+      <InvitePanel roles={orgRoles} invites={invites} myClearance={myRank} />
 
       {/* --- who is who, at a glance -------------------------------------- */}
       <div className="flex gap-2 flex-wrap mb-4">

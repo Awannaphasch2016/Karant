@@ -142,7 +142,20 @@ export async function middleware(request: NextRequest) {
  * `/auth` has no page of its own; it covers `/auth/callback`, and the test
  * above is `pathname === p || pathname.startsWith(`${p}/`)`. A route-table
  * lookup is the wrong question to ask of this list. */
-const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/forgot-password", "/reset-password", "/tutorial", "/tg"] as const;
+/*
+ * `/invite` IS PUBLIC, AND IT HAS TO BE — 0086.
+ *
+ * The link arrives in a mailbox and opens in whatever browser is nearest, which
+ * is usually one with no session. Behind the auth wall the person would meet a
+ * sign-in page with `?next=/invite/krnt_inv_…` and no idea what they were being
+ * asked to sign in FOR — which is how an invitation gets mistaken for phishing
+ * and reported rather than accepted.
+ *
+ * The page itself renders what the invitation is for (`org_invite_peek`, granted
+ * to `anon`) and then requires a session to ACCEPT it. Reading is public;
+ * joining never is.
+ */
+const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/forgot-password", "/reset-password", "/tutorial", "/tg", "/invite"] as const;
 
 export const config = {
   matcher: [

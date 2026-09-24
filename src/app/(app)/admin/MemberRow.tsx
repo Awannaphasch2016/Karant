@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { changeRole, setProjectAssignment, addMemberRole, removeMemberRole } from "./actions";
+import { changeRole, setProjectAssignment, addMemberRole, removeMemberRole, removeMember } from "./actions";
 // The ladder lives in one place. It used to be restated here as five literal
 // ranks, which is precisely what 0003_roles.sql warns against — it exists so
 // "you change ONE number in role_rank() and not a single policy breaks", and a
@@ -48,6 +48,8 @@ export function MemberRow({
      /admin/members, so a refresh agrees with what is on screen either way. */
   const [extra, setExtra] = useState<string[]>(extraRoles);
   const [adding, setAdding] = useState("");
+  /* Two presses for a destructive control — see the remove button below. */
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   // Mirrors the RLS predicate exactly. Disabling the control is a courtesy so
   // the user is not invited to attempt something that will fail; the refusal
@@ -83,6 +85,23 @@ export function MemberRow({
       const r = await removeMemberRole(member.user_id, role);
       setMsg({ ok: r.ok, text: r.message });
       if (r.ok) setExtra((c) => c.filter((x) => x !== role));
+    });
+  }
+
+  /*
+    REMOVE THIS PERSON — 0087.
+
+    On success the row is NOT hidden locally. `removeMember` revalidates
+    /admin/members, so the server list is what makes the row disappear; a local
+    filter as well would mean two things deciding whether somebody is a member,
+    and they disagree the moment the write is refused after the optimistic hide.
+    Same reasoning the role select follows.
+  */
+  function onRemoveMember() {
+    start(async () => {
+      const r = await removeMember(member.user_id);
+      setMsg({ ok: r.ok, text: r.message ?? "" });
+      setConfirmRemove(false);
     });
   }
 
@@ -206,11 +225,53 @@ export function MemberRow({
               : t("members.row.projectsMany", { count: member.project_count })
             : t("members.row.all")}
         </td>
-        <td className="px-4 py-2.5 text-right">
+        <td className="px-4 py-2.5 text-right whitespace-nowrap">
           {showProjects && (
             <button className="k-btn-ghost text-xs px-2.5 py-1" onClick={toggleProjects}>
               {open ? t("members.row.close") : t("members.row.assign")}
             </button>
+          )}
+          {/*
+            REMOVE — 0087, and the permission is 0004's. `locked` is the same
+            mirror of the DELETE policy the role select uses: is_self OR ranks
+            above me. So an OWNER sees this on another owner (50 <= 50) and an
+            ADMIN does not (50 <= 40 is false), which is what the policy decides
+            anyway — the control is hidden because offering a refusal teaches
+            people to distrust the screen, not because hiding it is the barrier.
+
+            TWO PRESSES, held in this row's own state. A single-press destructive
+            control in a table is a mis-click that removes the wrong person, and
+            the rows are one line apart. The confirming press names nobody — the
+            row it is in is the name.
+          */}
+          {!locked && (
+            confirmRemove ? (
+              <span className="inline-flex items-center gap-1 ml-1">
+                <button
+                  className="k-btn-ghost text-xs px-2.5 py-1"
+                  style={{ color: "var(--crit)" }}
+                  disabled={pending}
+                  onClick={onRemoveMember}
+                >
+                  {pending ? t("members.row.removing") : t("members.row.removeConfirm")}
+                </button>
+                <button
+                  className="k-btn-ghost text-xs px-2 py-1"
+                  disabled={pending}
+                  onClick={() => setConfirmRemove(false)}
+                >
+                  {t("members.row.cancel")}
+                </button>
+              </span>
+            ) : (
+              <button
+                className="k-btn-ghost text-xs px-2.5 py-1 ml-1"
+                disabled={pending}
+                onClick={() => { setMsg(null); setConfirmRemove(true); }}
+              >
+                {t("members.row.remove")}
+              </button>
+            )
           )}
         </td>
       </tr>

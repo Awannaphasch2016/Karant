@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/provider";
 import { withdrawJoinRequest } from "./actions";
+import type { PendingRequest as PendingRequestRow } from "@/lib/org/onboarding";
 
 /**
  * What someone sees between asking and being let in.
@@ -33,11 +34,19 @@ export function PendingRequest({
   slug,
   createdAt,
   onWithdrawn,
+  askedFor = null,
+  showCreateHint = true,
 }: {
   requestId: string;
   slug: string;
   createdAt: string;
   onWithdrawn?: () => void;
+  /* The position they asked for — advisory, and 0083 is explicit that the
+     approver picks the role. Shown so a person can see what they requested,
+     never as a promise about what they will get. */
+  askedFor?: string | null;
+  /* Suppressed on every card but the last when several are listed. */
+  showCreateHint?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -46,13 +55,17 @@ export function PendingRequest({
 
   return (
     <div>
-      <h1 className="text-xl font-bold mb-2">{t("onboarding.pending.heading")}</h1>
       <p className="k-muted text-sm leading-relaxed">
         {t("onboarding.pending.body", { slug })}
       </p>
       <p className="k-muted text-[11px] mt-2 leading-relaxed">
         {t("onboarding.pending.sameEitherWay")}
       </p>
+      {askedFor && (
+        <p className="k-muted text-[11px] mt-2">
+          {t("onboarding.pending.askedFor", { role: askedFor })}
+        </p>
+      )}
       <p className="k-muted text-[11px] mt-2 k-tabular">
         {t("onboarding.pending.sentAt", {
           when: new Date(createdAt).toLocaleString("en-GB", {
@@ -88,7 +101,69 @@ export function PendingRequest({
       >
         {pending ? t("onboarding.pending.withdrawing") : t("onboarding.pending.withdraw")}
       </button>
-      <p className="k-muted text-[11px] mt-2">{t("onboarding.pending.orCreate")}</p>
+      {showCreateHint && (
+        <p className="k-muted text-[11px] mt-2">{t("onboarding.pending.orCreate")}</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * EVERY request in flight — 0087.
+ *
+ * -----------------------------------------------------------------------------
+ * WHY THE PLURAL EXISTS AT ALL
+ * -----------------------------------------------------------------------------
+ *
+ * 0045 allowed one pending request per PERSON, so a single card was the whole
+ * truth. 0087 widened the index to one per ORGANISATION — a person may be waiting
+ * on two clients at once — and a screen built on the singular would render one of
+ * them and silently drop the rest. The dropped ones could not be withdrawn,
+ * because nothing on screen said they were there.
+ *
+ * It is a list even when there is one item. A component that switches layout at
+ * two is a component whose common case is never the one anybody looks at.
+ *
+ * EVERY CARD STILL SHOWS ONLY THE SLUG THE PERSON TYPED. The reasoning in
+ * `PendingRequest` above is unchanged and is the reason `myPendingRequests` does
+ * not return `org_id`: a real slug resolving and a nonsense one not resolving is
+ * the one-step oracle 0045 withheld and 0083 closed at the grant level.
+ */
+export function PendingRequests({ requests }: { requests: PendingRequestRow[] }) {
+  const t = useT();
+
+  if (requests.length === 0) return null;
+
+  return (
+    <div>
+      <h1 className="text-xl font-bold mb-2">
+        {requests.length === 1
+          ? t("onboarding.pending.heading")
+          : t("onboarding.pending.headingMany", { count: requests.length })}
+      </h1>
+
+      <ul className="flex flex-col gap-4">
+        {requests.map((r, i) => (
+          <li
+            key={r.id}
+            /* A rule BETWEEN cards rather than around each: several bordered
+               boxes inside a bordered card is three nested frames for one list. */
+            className={i > 0 ? "pt-4 border-t" : undefined}
+            style={i > 0 ? { borderColor: "var(--line)" } : undefined}
+          >
+            <PendingRequest
+              requestId={r.id}
+              slug={r.requestedSlug}
+              createdAt={r.createdAt}
+              askedFor={r.requestedRole}
+              /* The "or create one instead" line belongs to the SCREEN, not to
+                 each row — repeated under every card it reads as an instruction
+                 to create one organisation per pending request. */
+              showCreateHint={i === requests.length - 1}
+            />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

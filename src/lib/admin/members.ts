@@ -214,6 +214,70 @@ export async function removeMemberRole(ctx: Ctx, userId: string, role: string): 
 }
 
 /**
+ * REMOVE A PERSON FROM THE ORGANISATION — 0087.
+ *
+ * -----------------------------------------------------------------------------
+ * THE PERMISSION IS OLDER THAN THE BUTTON BY EIGHTY-THREE MIGRATIONS
+ * -----------------------------------------------------------------------------
+ *
+ * 0004 gave `org_members` a DELETE policy in August and nothing in the product
+ * ever offered it. Read against the ladder 0082 settled:
+ *
+ *   an OWNER removing another owner    50 <= 50   allowed
+ *   an ADMIN removing an owner         50 <= 40   refused
+ *   anybody removing THEMSELVES        refused outright
+ *
+ * So "can an owner be removed by somebody else" was already yes, for another
+ * owner, and no surface said so. That is the `shipped-unshipped` class.
+ *
+ * It calls `org_remove_member` rather than issuing the DELETE, for three reasons
+ * 0087's header sets out: a refused DELETE returns success affecting zero rows so
+ * the caller cannot tell refused from already-gone; a pending join request does
+ * NOT cascade and would put the removed person straight back in the approver's
+ * queue; and a live invite would silently re-admit them tomorrow.
+ *
+ * No check here. The function returns a word and this turns it into a sentence —
+ * the rule for every operation in this module.
+ */
+export async function removeMember(ctx: Ctx, userId: string): Promise<Result> {
+  const { t, supabase } = ctx;
+
+  const orgId = await ctx.getOrgId();
+  if (!orgId) return { ok: false, message: t("act.admin.noOrg") };
+
+  const { data, error } = await supabase.rpc("org_remove_member", {
+    p_org: orgId,
+    p_user: userId,
+  });
+  if (error) return { ok: false, message: error.message };
+
+  const status = (data as { status: string }[] | null)?.[0]?.status ?? "failed";
+  switch (status) {
+    case "ok":
+      ctx.revalidate("/admin/members");
+      return { ok: true, message: t("act.admin.memberRemoved") };
+    case "not_yourself":
+      /* Nordize, 2026-09-21: "Owner is still and cannot be able to remove
+         himself out of the ORG, only able to delete ORG." 0004's second clause
+         applies that to everybody, and `org_leave` is the door for the rest. */
+      return { ok: false, message: t("act.admin.removeNotYourself") };
+    case "outranks_you":
+      return { ok: false, message: t("act.admin.removeOutranksYou") };
+    case "not_allowed":
+      return { ok: false, message: t("act.admin.removeNotAllowed") };
+    case "not_a_member":
+      return { ok: false, message: t("act.admin.removeNotMember") };
+    case "vanished":
+      /* The row went between the read and the delete — somebody else removed
+         them, or they left. Not claimed as success: "done" would tell a person
+         their press did something it did not do. */
+      return { ok: false, message: t("act.admin.removeVanished") };
+    default:
+      return { ok: false, message: t("act.admin.removeFailed", { error: status }) };
+  }
+}
+
+/**
  * CAN THIS ORGANISATION BE FOUND? — 0083.
  *
  * Owner only, and the database says so: `org_set_visibility` checks the ROLE
@@ -402,15 +466,45 @@ export async function decideJoinRequest(
       return { ok: true, message: t("members.requests.approved", { email, role: t(`roles.${role}`) }) };
     case "denied":
       return { ok: true, message: t("members.requests.denied") };
+    /*
+      BOTH WORDS, and the second one is a scar.
+
+      0083 renamed this refusal `not_allowed` and nothing here had a case for it,
+      so every permission refusal fell to `default` and told the person "that
+      request no longer exists" — sending them to look for a deleted row while it
+      sat in the queue. 0088 restored `not_admin` as the contract word (it is also
+      what `org_add_member_by_email` returns for the same condition).
+
+      `not_allowed` is kept anyway. It reached stage, and a client built against
+      that version must not meet the wrong sentence. Two cases pointing at one
+      message costs nothing; a `default` branch that invents a plausible reason
+      costs somebody an afternoon.
+    */
     case "not_admin":
+    case "not_allowed":
       return { ok: false, message: t("members.requests.notAdmin") };
     case "refused_role":
       return { ok: false, message: t("members.requests.refusedRole") };
     case "bad_role":
       return { ok: false, message: t("members.requests.badRole") };
+    /* 0083 — approving without naming a role. It used to default to `junior`,
+       which stopped existing when 0076 replaced the ladder, so this arrived as a
+       foreign-key violation rather than as a word. */
+    case "no_role":
+      return { ok: false, message: t("members.requests.noRole") };
     case "already_elsewhere":
       return { ok: false, message: t("members.requests.alreadyElsewhere") };
-    default:
+    /*
+      NAMED, so `default` means "a word this code has never heard of" and nothing
+      else. The version of this switch that lacked `not_admin` produced a wrong
+      sentence rather than an unknown-status one, because `default` was carrying
+      two jobs.
+    */
+    case "not_found":
       return { ok: false, message: t("members.requests.notFound") };
+    case "not_signed_in":
+      return { ok: false, message: t("members.requests.notSignedIn") };
+    default:
+      return { ok: false, message: t("members.requests.unknown", { status }) };
   }
 }

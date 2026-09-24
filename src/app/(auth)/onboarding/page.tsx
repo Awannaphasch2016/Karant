@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { OnboardingForm } from "./OnboardingForm";
 import { SignOutButton } from "./SignOutButton";
-import { PendingRequest } from "./PendingRequest";
+import { PendingRequests } from "./PendingRequest";
+import { myPendingRequests } from "@/lib/org/onboarding";
+import { buildCtx } from "@/lib/api/ctx";
 import { getT } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
@@ -73,8 +75,17 @@ export default async function OnboardingPage() {
     deliberately does NOT return `org_id` — whether it resolved is the fact 0045
     withholds.
   */
-  const { data: pendingRows } = await supabase.rpc("org_my_join_request");
-  const waiting = (pendingRows as { id: string; requested_slug: string; created_at: string }[] | null)?.[0];
+  /*
+    EVERY request in flight, not the newest — 0087.
+
+    This was `org_my_join_request()` (singular, `limit 1`), correct while 0045
+    allowed one pending request per PERSON. 0087 widened the index to one per
+    ORGANISATION, so a person may reasonably be waiting on two clients at once —
+    and the singular read would show one of them while silently dropping the
+    other, leaving no way to withdraw a request they cannot see. That is the dead
+    end 0045 added withdrawal to avoid, reintroduced from the other direction.
+  */
+  const waiting = await myPendingRequests(await buildCtx({ kind: "cookie" }));
 
   return (
     <main className="min-h-screen px-4 py-6">
@@ -87,17 +98,24 @@ export default async function OnboardingPage() {
           <SignOutButton />
         </div>
 
-        {waiting ? (
-          <div className="k-card p-7">
-            <PendingRequest
-              requestId={waiting.id}
-              slug={waiting.requested_slug}
-              createdAt={waiting.created_at}
-            />
+        {/*
+          THE REQUESTS AND THE FORM, BOTH — not one or the other.
+
+          It used to be a choice: waiting on something meant the form vanished.
+          Under 0087 a person may ask several organisations, so hiding the form
+          while one request is outstanding would make the second ask impossible —
+          and they would have no way to tell that, because the form simply is not
+          there.
+
+          The form still carries 0083's reasoning about what it may reveal; what
+          changed is only that having asked once no longer ends the conversation.
+        */}
+        {waiting.length > 0 && (
+          <div className="k-card p-7 mb-4">
+            <PendingRequests requests={waiting} />
           </div>
-        ) : (
-          <OnboardingForm email={user.email ?? ""} directory={directory} roles={roles} />
         )}
+        <OnboardingForm email={user.email ?? ""} directory={directory} roles={roles} />
 
         {error && (
           <p className="k-muted text-xs mt-4 text-center">

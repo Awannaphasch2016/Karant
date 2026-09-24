@@ -1182,6 +1182,69 @@ export type Database = {
           },
         ]
       }
+      org_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          created_by: string
+          email: string
+          expires_at: string
+          id: string
+          note: string | null
+          org_id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          role: string
+          token_hash: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by: string
+          email: string
+          expires_at: string
+          id?: string
+          note?: string | null
+          org_id: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role: string
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          note?: string | null
+          org_id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_invites_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_invites_org_id_role_fkey"
+            columns: ["org_id", "role"]
+            isOneToOne: false
+            referencedRelation: "org_roles"
+            referencedColumns: ["org_id", "key"]
+          },
+        ]
+      }
       org_join_requests: {
         Row: {
           created_at: string
@@ -3242,6 +3305,10 @@ export type Database = {
       }
       karant_claims: { Args: never; Returns: Json }
       karant_clearance: { Args: { check_org: string }; Returns: number }
+      karant_clearance_of: {
+        Args: { check_org: string; who: string }
+        Returns: number
+      }
       karant_commercial_doc_types: { Args: never; Returns: string[] }
       karant_extraction_lease: { Args: never; Returns: string }
       karant_is_org_owner_or_admin: {
@@ -3339,6 +3406,44 @@ export type Database = {
           status: string
         }[]
       }
+      org_invite_accept: {
+        Args: { p_token_hash: string }
+        Returns: {
+          org_slug: string
+          status: string
+        }[]
+      }
+      org_invite_create: {
+        Args: {
+          p_days?: number
+          p_email: string
+          p_note?: string
+          p_org: string
+          p_role: string
+          p_token_hash: string
+        }
+        Returns: {
+          invite_id: string
+          status: string
+        }[]
+      }
+      org_invite_peek: {
+        Args: { p_token_hash: string }
+        Returns: {
+          expires_at: string
+          org_name: string
+          org_slug: string
+          role: string
+          role_label: string
+          status: string
+        }[]
+      }
+      org_invite_revoke: {
+        Args: { p_id: string }
+        Returns: {
+          status: string
+        }[]
+      }
       org_leave: { Args: { p_org_id: string }; Returns: string }
       org_member_list: {
         Args: never
@@ -3368,6 +3473,15 @@ export type Database = {
           requested_slug: string
         }[]
       }
+      org_my_join_requests: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          requested_role: string
+          requested_slug: string
+        }[]
+      }
       org_pending_join_requests: {
         Args: { p_org_id: string }
         Returns: {
@@ -3385,6 +3499,12 @@ export type Database = {
           id: string
           name: string
           slug: string
+        }[]
+      }
+      org_remove_member: {
+        Args: { p_org: string; p_user: string }
+        Returns: {
+          status: string
         }[]
       }
       org_request_join: {
