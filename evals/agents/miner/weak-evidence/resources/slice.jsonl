@@ -1,0 +1,4 @@
+{"session": "8e347037", "at": "2026-08-20T01:33:33.031Z", "role": "assistant", "text": "Same hashed CSS name on a \"fresh\" server — that means my kill didn't actually kill anything (empty PID) and the old process still owns port 3000. Digging."}
+{"session": "8e347037", "at": "2026-08-20T01:34:01.722Z", "role": "assistant", "text": "My fresh server owns the port and compiled cleanly, yet the page still links a *hashed* CSS file that 400s — that's not normal dev output. Let me see what the 400 actually says."}
+{"session": "8e347037", "at": "2026-08-20T01:35:40.488Z", "role": "assistant", "text": "On it — that's exactly what I was mid-way through. Sweeping every remaining dev server except the fresh one on 3000:"}
+{"session": "8e347037", "at": "2026-08-20T01:35:55.180Z", "role": "assistant", "text": "The sweep caught the new server's own npm/doppler wrappers and took it down too. Relaunching one clean instance."}

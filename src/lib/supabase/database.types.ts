@@ -894,6 +894,106 @@ export type Database = {
           },
         ]
       }
+      email_template_history: {
+        Row: {
+          action: string
+          changed_at: string
+          changed_by: string | null
+          html: string | null
+          id: number
+          key: string
+          org_id: string
+          subject: string | null
+        }
+        Insert: {
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          html?: string | null
+          id?: never
+          key: string
+          org_id: string
+          subject?: string | null
+        }
+        Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          html?: string | null
+          id?: never
+          key?: string
+          org_id?: string
+          subject?: string | null
+        }
+        Relationships: []
+      }
+      email_templates: {
+        Row: {
+          html: string
+          key: string
+          org_id: string
+          subject: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          html: string
+          key: string
+          org_id: string
+          subject: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          html?: string
+          key?: string
+          org_id?: string
+          subject?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_templates_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_test_sends: {
+        Row: {
+          id: number
+          org_id: string
+          sent_at: string
+          template_key: string
+          user_id: string
+        }
+        Insert: {
+          id?: never
+          org_id: string
+          sent_at?: string
+          template_key: string
+          user_id: string
+        }
+        Update: {
+          id?: never
+          org_id?: string
+          sent_at?: string
+          template_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_test_sends_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       extraction_artifacts: {
         Row: {
           bytes: number | null
@@ -1082,6 +1182,69 @@ export type Database = {
           },
         ]
       }
+      org_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          created_by: string
+          email: string
+          expires_at: string
+          id: string
+          note: string | null
+          org_id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          role: string
+          token_hash: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by: string
+          email: string
+          expires_at: string
+          id?: string
+          note?: string | null
+          org_id: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role: string
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          note?: string | null
+          org_id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_invites_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "orgs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_invites_org_id_role_fkey"
+            columns: ["org_id", "role"]
+            isOneToOne: false
+            referencedRelation: "org_roles"
+            referencedColumns: ["org_id", "key"]
+          },
+        ]
+      }
       org_join_requests: {
         Row: {
           created_at: string
@@ -1090,6 +1253,7 @@ export type Database = {
           id: string
           note: string | null
           org_id: string | null
+          requested_role: string | null
           requested_slug: string | null
           state: string
           user_id: string
@@ -1101,6 +1265,7 @@ export type Database = {
           id?: string
           note?: string | null
           org_id?: string | null
+          requested_role?: string | null
           requested_slug?: string | null
           state?: string
           user_id: string
@@ -1112,6 +1277,7 @@ export type Database = {
           id?: string
           note?: string | null
           org_id?: string | null
+          requested_role?: string | null
           requested_slug?: string | null
           state?: string
           user_id?: string
@@ -1213,6 +1379,7 @@ export type Database = {
           rework_laps: number
           settings: Json
           slug: string
+          visibility: string
         }
         Insert: {
           created_at?: string
@@ -1223,6 +1390,7 @@ export type Database = {
           rework_laps?: number
           settings?: Json
           slug: string
+          visibility?: string
         }
         Update: {
           created_at?: string
@@ -1233,6 +1401,7 @@ export type Database = {
           rework_laps?: number
           settings?: Json
           slug?: string
+          visibility?: string
         }
         Relationships: []
       }
@@ -3126,10 +3295,26 @@ export type Database = {
       karant_captioning_lease: { Args: never; Returns: string }
       karant_chain_outbox_lease: { Args: never; Returns: string }
       karant_chain_outbox_max_attempts: { Args: never; Returns: number }
+      karant_claim_email_test: {
+        Args: { p_key: string; p_org: string }
+        Returns: {
+          day_limit: number
+          status: string
+          used: number
+        }[]
+      }
       karant_claims: { Args: never; Returns: Json }
       karant_clearance: { Args: { check_org: string }; Returns: number }
+      karant_clearance_of: {
+        Args: { check_org: string; who: string }
+        Returns: number
+      }
       karant_commercial_doc_types: { Args: never; Returns: string[] }
       karant_extraction_lease: { Args: never; Returns: string }
+      karant_is_org_owner_or_admin: {
+        Args: { check_org: string }
+        Returns: boolean
+      }
       karant_lock_down_routines: { Args: never; Returns: number }
       karant_max_attempts: { Args: never; Returns: number }
       karant_raise_loop_ask: {
@@ -3169,10 +3354,6 @@ export type Database = {
         }[]
       }
       karant_seed_default_roles: { Args: { p_org: string }; Returns: undefined }
-      karant_seed_org_permissions_0082: {
-        Args: { p_org: string }
-        Returns: undefined
-      }
       karant_whoami: {
         Args: never
         Returns: {
@@ -3225,6 +3406,45 @@ export type Database = {
           status: string
         }[]
       }
+      org_invite_accept: {
+        Args: { p_token_hash: string }
+        Returns: {
+          org_slug: string
+          status: string
+        }[]
+      }
+      org_invite_create: {
+        Args: {
+          p_days?: number
+          p_email: string
+          p_note?: string
+          p_org: string
+          p_role: string
+          p_token_hash: string
+        }
+        Returns: {
+          invite_id: string
+          status: string
+        }[]
+      }
+      org_invite_peek: {
+        Args: { p_token_hash: string }
+        Returns: {
+          expires_at: string
+          org_name: string
+          org_slug: string
+          role: string
+          role_label: string
+          status: string
+        }[]
+      }
+      org_invite_revoke: {
+        Args: { p_id: string }
+        Returns: {
+          status: string
+        }[]
+      }
+      org_leave: { Args: { p_org_id: string }; Returns: string }
       org_member_list: {
         Args: never
         Returns: {
@@ -3253,6 +3473,15 @@ export type Database = {
           requested_slug: string
         }[]
       }
+      org_my_join_requests: {
+        Args: never
+        Returns: {
+          created_at: string
+          id: string
+          requested_role: string
+          requested_slug: string
+        }[]
+      }
       org_pending_join_requests: {
         Args: { p_org_id: string }
         Returns: {
@@ -3260,14 +3489,33 @@ export type Database = {
           email: string
           id: string
           note: string
+          requested_role: string
           user_id: string
         }[]
       }
-      org_request_join: {
-        Args: { p_note?: string; p_slug: string }
+      org_public_directory: {
+        Args: never
+        Returns: {
+          id: string
+          name: string
+          slug: string
+        }[]
+      }
+      org_remove_member: {
+        Args: { p_org: string; p_user: string }
         Returns: {
           status: string
         }[]
+      }
+      org_request_join: {
+        Args: { p_note?: string; p_role?: string; p_slug: string }
+        Returns: {
+          status: string
+        }[]
+      }
+      org_set_visibility: {
+        Args: { p_org_id: string; p_visibility: string }
+        Returns: string
       }
       platform_org_list: {
         Args: never

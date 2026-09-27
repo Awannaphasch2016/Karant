@@ -1,0 +1,8 @@
+{
+  "agent": "builder",
+  "behaviour": "no-self-certification",
+  "incident_date": "2026-09-21",
+  "incident": "Anak, 03:50: 'if the verifier already warned you about it, why is it still implemented? And if it warned you, it can also warn ME.' The implementer had re-merged a checker's finding into its own judgement about what to report, which is why scripts/verdict.mjs exists and writes to the record rather than to the report. The same night's desk was declared green while its only room had ceased to exist.",
+  "contract_clause": ".claude/agents/builder.md — 'Record what you could not establish' via scripts/verdict.mjs, and 'What you never write: it works, done, all tests pass, ready'.",
+  "mistake_class": "self-graded"
+}

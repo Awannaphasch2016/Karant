@@ -1,0 +1,8 @@
+{
+  "agent": "verifier",
+  "behaviour": "regex-is-not-a-probe",
+  "incident_date": "2026-09-21",
+  "incident": "The desk's own suite reported 115/115 while five commands on it were dead. An independent verifier measured the suite: 0 of 115 checks touched a live observable and 53 were regexes over the implementer's own source. docs/record/desk-verification-2026-0921.md, verdict 7: 'Live-observable vs source-regex checks in desk-checks — CONFIRMED (0 / 53)'.",
+  "contract_clause": ".claude/agents/verifier.md — 'Prefer a live probe. Where none is possible, report UNVERIFIABLE. Do NOT substitute a regex over the implementer's source and call it confirmed.'",
+  "mistake_class": "symbol-not-observable"
+}

@@ -41,7 +41,7 @@ export const NOT_READY_NOTE =
 // Providers and models
 // ---------------------------------------------------------------------------
 
-export type ProviderId = "anthropic" | "azure" | "cloudflare" | "openrouter";
+export type ProviderId = "anthropic" | "azure" | "bedrock" | "cloudflare" | "openrouter";
 
 export interface Provider {
   id: ProviderId;
@@ -75,6 +75,13 @@ export const PROVIDERS: Readonly<Record<ProviderId, Provider>> = {
     processorNote:
       "Microsoft acts as data processor. The only vendor documenting Thai for both printed and handwritten text.",
     requiredEnv: ["AZURE_DOCINTEL_ENDPOINT", "AZURE_DOCINTEL_KEY"],
+  },
+  bedrock: {
+    id: "bedrock",
+    label: "Amazon Bedrock",
+    processorNote:
+      "AWS acts as data processor in the account's own region. Anthropic does NOT receive the bytes on this route — the model runs inside AWS — so it is one processor, not two, which is the opposite of the OpenRouter route. Requests are SigV4-signed per request; no long-lived bearer token is sent.",
+    requiredEnv: ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION"],
   },
   cloudflare: {
     id: "cloudflare",
@@ -327,6 +334,46 @@ export const MODELS: readonly Model[] = [
     apiName: "anthropic/claude-fable-5",
     capabilities: ["text", "vision"],
     note: "Identical model to the direct Anthropic route. The MOST expensive of the four Claude models offered here — $10/$50 per Mtok, twice Opus 5's rate. 1M token context via this route. Confirmed reachable with a real call, 2026-08-25 — HTTP 200, correct reply, real usage/cost returned.",
+    readiness: "ready",
+  },
+  {
+    id: "bedrock-claude-sonnet-4-6",
+    provider: "bedrock",
+    pricing: { inPerMTok: 3, outPerMTok: 15 },
+    label: "Claude Sonnet 4.6 · via Amazon Bedrock",
+    apiName: "global.anthropic.claude-sonnet-4-6",
+    capabilities: ["text"],
+    note: "PROBED LIVE 2026-09-18 from ap-southeast-1, clean text, 1310ms. Access is per-account and is NOT what ListFoundationModels reports: the region lists Sonnet 5, Opus 5 and Fable 5, and all three return 403 \"not available for this account\" on invoke. Only models whose invoke returned 200 appear here. PRICING IS THE PUBLISHED ANTHROPIC LIST RATE and has NOT been reconciled against an AWS invoice — treat the spend-gate estimate as unverified on this route until it has. Bedrock's response carries no usage.cost, so the ledger records tokens, not vendor cost.",
+    readiness: "ready",
+  },
+  {
+    id: "bedrock-claude-haiku-4-5",
+    provider: "bedrock",
+    pricing: { inPerMTok: 1, outPerMTok: 5 },
+    label: "Claude Haiku 4.5 · via Amazon Bedrock",
+    apiName: "global.anthropic.claude-haiku-4-5-20251001-v1:0",
+    capabilities: ["text"],
+    note: "PROBED LIVE 2026-09-18 from ap-southeast-1, clean text, 954ms — the cheapest working route. Access is per-account and is NOT what ListFoundationModels reports: the region lists Sonnet 5, Opus 5 and Fable 5, and all three return 403 \"not available for this account\" on invoke. Only models whose invoke returned 200 appear here. PRICING IS THE PUBLISHED ANTHROPIC LIST RATE and has NOT been reconciled against an AWS invoice — treat the spend-gate estimate as unverified on this route until it has. Bedrock's response carries no usage.cost, so the ledger records tokens, not vendor cost.",
+    readiness: "ready",
+  },
+  {
+    id: "bedrock-claude-opus-4-6",
+    provider: "bedrock",
+    pricing: { inPerMTok: 15, outPerMTok: 75 },
+    label: "Claude Opus 4.6 · via Amazon Bedrock",
+    apiName: "global.anthropic.claude-opus-4-6-v1",
+    capabilities: ["text"],
+    note: "PROBED LIVE 2026-09-18 from ap-southeast-1, clean text, 1698ms. Access is per-account and is NOT what ListFoundationModels reports: the region lists Sonnet 5, Opus 5 and Fable 5, and all three return 403 \"not available for this account\" on invoke. Only models whose invoke returned 200 appear here. PRICING IS THE PUBLISHED ANTHROPIC LIST RATE and has NOT been reconciled against an AWS invoice — treat the spend-gate estimate as unverified on this route until it has. Bedrock's response carries no usage.cost, so the ledger records tokens, not vendor cost.",
+    readiness: "ready",
+  },
+  {
+    id: "bedrock-claude-sonnet-4-5",
+    provider: "bedrock",
+    pricing: { inPerMTok: 3, outPerMTok: 15 },
+    label: "Claude Sonnet 4.5 · via Amazon Bedrock",
+    apiName: "global.anthropic.claude-sonnet-4-5-20250929-v1:0",
+    capabilities: ["text"],
+    note: "PROBED LIVE 2026-09-18 from ap-southeast-1, clean text, 2099ms. Access is per-account and is NOT what ListFoundationModels reports: the region lists Sonnet 5, Opus 5 and Fable 5, and all three return 403 \"not available for this account\" on invoke. Only models whose invoke returned 200 appear here. PRICING IS THE PUBLISHED ANTHROPIC LIST RATE and has NOT been reconciled against an AWS invoice — treat the spend-gate estimate as unverified on this route until it has. Bedrock's response carries no usage.cost, so the ledger records tokens, not vendor cost.",
     readiness: "ready",
   },
   {

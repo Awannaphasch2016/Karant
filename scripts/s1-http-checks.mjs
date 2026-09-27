@@ -14,6 +14,7 @@
  * test. Nothing here proves anything about a real session.
  */
 
+import { randomBytes } from "node:crypto";
 import { summary } from "./lib/summary.mjs";
 
 const BASE = process.env.KARANT_BASE_URL ?? "http://localhost:3000";
@@ -138,6 +139,107 @@ for (const [input, expected] of BENIGN) {
   const got = await resolvedNext(input);
   if (got === expected) pass(`same-site ${JSON.stringify(input)} preserved`, `next=${JSON.stringify(got)}`);
   else fail(`same-site ${JSON.stringify(input)}`, `next resolved to ${JSON.stringify(got)}, expected ${JSON.stringify(expected)}`);
+}
+
+/* ---------------------------------------------------------------------------
+   WHERE A STRAY `code` GOES — and why signUp must name its own destination.
+
+   middleware.ts rescues an auth `code` that landed on a page instead of the
+   callback, and its `next` DEFAULTS to `/reset-password`, which is right for a
+   recovery link and wrong for every other kind. Until 2026-09-21 `signUp` sent
+   no `emailRedirectTo` at all, so Supabase substituted the project's Site URL,
+   the confirmation code arrived at `/`, and a person confirming a brand-new
+   account met "Set a new password" as their first authenticated screen.
+
+   These two checks are the oracle for that fix. The first OBSERVES the default
+   — the fix does not remove it, because recovery still needs it. The second
+   observes that a NAMED `next` survives, which is the whole of why naming one
+   in `signUp` works. If somebody ever deletes the `emailRedirectTo` again, the
+   second check still passes and the first still shows what the person would
+   meet instead: the pair says what the destination is, not merely that one
+   exists.
+--------------------------------------------------------------------------- */
+
+console.log("");
+await redirectsTo("/?code=probe-not-a-real-code",
+  "/auth/callback?code=probe-not-a-real-code&next=%2Freset-password");
+await redirectsTo("/?code=probe-not-a-real-code&next=%2Fonboarding",
+  "/auth/callback?code=probe-not-a-real-code&next=%2Fonboarding");
+
+/* ---------------------------------------------------------------------------
+   THE INVITATION ACCEPT SCREEN, SIGNED OUT — 0086.
+
+   `/invite` is in PUBLIC_PATHS because the link opens in whatever browser is
+   nearest, and a redirect to /login?next=/invite/krnt_inv_… tells a person
+   nothing about what they are signing in FOR. That is indistinguishable from
+   phishing, and the right response to phishing is not to sign in.
+
+   THE ANCHOR IS THE <h1>, NOT THE WORDS ANYWHERE ON THE PAGE, and that is the
+   same measurement this file already carries about `resolvedNext`. The dictionary
+   is serialised into the client provider, so EVERY message key appears in the
+   payload of every page — a substring search for "cannot be used" matches a page
+   that correctly rendered the other branch. Measured while writing this check: a
+   naive grep reported both branches on both URLs.
+
+   Two URLs, two branches, because the pair is what discriminates. A page that
+   always said "invited to Karant" would pass the first alone; one that always
+   said "cannot be used" would pass the second alone.
+--------------------------------------------------------------------------- */
+
+console.log("");
+
+async function inviteHeading(token) {
+  const res = await fetch(`${BASE}/invite/${token}`, { redirect: "manual" });
+  if (res.status !== 200) return `(status ${res.status})`;
+  const m = (await res.text()).match(/<h1[^>]*>([^<]*)<\/h1>/);
+  return m ? m[1] : "(no h1)";
+}
+
+/* 32 bytes base64url — the shape `parseInviteToken` accepts. Random, so it
+   resolves to no invitation: this checks the SIGNED-OUT branch, not a lookup. */
+const wellFormed = "krnt_inv_" + randomBytes(32).toString("base64url");
+const mangled = "krnt_inv_tooshort";
+
+{
+  const h = await inviteHeading(wellFormed);
+  if (/invited to Karant/i.test(h)) {
+    pass("a well-formed invite link is readable signed out", `h1 = ${JSON.stringify(h)}`);
+  } else {
+    fail("a well-formed invite link signed out",
+      `h1 = ${JSON.stringify(h)} — expected the neutral "invited to Karant" heading. ` +
+      `A login wall or a "cannot be used" here is how an invitation gets reported as phishing.`);
+  }
+}
+
+{
+  const h = await inviteHeading(mangled);
+  if (/cannot be used/i.test(h)) {
+    pass("a MANGLED link is told it is mangled", `h1 = ${JSON.stringify(h)}`);
+  } else {
+    fail("a mangled invite link",
+      `h1 = ${JSON.stringify(h)} — a copy error must not be reported as a missing invitation, ` +
+      `which sends the person to ask somebody to investigate a bug that is not there.`);
+  }
+}
+
+{
+  /* It must not name the organisation while signed out — `org_invite_peek` is
+     authenticated-only (0086 §7) and the page is built so that holds. */
+  const res = await fetch(`${BASE}/invite/${wellFormed}`, { redirect: "manual" });
+  /*
+    THE TWO FAILURE MODES ARE REPORTED SEPARATELY. The first version of this
+    check collapsed them into one boolean, and under the canary — /invite removed
+    from PUBLIC_PATHS — it answered 307 and reported "it rendered an organisation
+    name", which is the opposite of what happened. A message that names the wrong
+    cause is worse than a bare fail, because somebody will act on it.
+  */
+  if (res.status !== 200) {
+    fail("signed-out invite page", `status ${res.status} — it never rendered, so this proves nothing`);
+  } else if (/\bJoin [A-Z]/.test(await res.text())) {
+    fail("signed-out invite page", "it named an organisation — peek is authenticated-only (0086 §7)");
+  } else {
+    pass("and it does not name an organisation signed out");
+  }
 }
 
 console.log("");

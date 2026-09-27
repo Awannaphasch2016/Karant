@@ -123,7 +123,15 @@ if (cmd === "append" && REST && !DB) {
   const refHash = ref ? createHash("sha256").update(ref).digest("hex").slice(0, 16) : null;
   const out = await restRpc("record_append", {
     p_event_id: eventId, p_at: flag("at", new Date().toISOString()),
-    p_body: flag("recorded-body", "unknown"), p_actor: flag("actor"), p_trust: trust,
+    /* `--body`, the SAME flag the psql path reads at line ~138. This read
+       `--recorded-body` and defaulted to "unknown", so every REST append
+       silently wrote the literal string "unknown" as its body while exiting 0
+       — a wrong value reported as success, which is the same failure shape as
+       PostgREST reporting a refused write as zero rows. Found 2026-09-20 when
+       an ops-room binding landed with body "unknown" and the room it created
+       became unreadable to the next reader. `--recorded-body` is still
+       accepted so any caller written against the old name keeps working. */
+    p_body: flag("body", flag("recorded-body", "unknown")), p_actor: flag("actor"), p_trust: trust,
     p_channel: channel, p_kind: kind, p_payload: JSON.parse(flag("payload", "{}")),
     p_ref: ref, p_ref_hash: refHash, 
     p_sensitivity: Number(flag("sensitivity", 0)), p_engine: flag("engine", "unknown") });
@@ -141,7 +149,16 @@ if (cmd === "append") {
   const refHash = ref ? createHash("sha256").update(ref).digest("hex").slice(0, 16) : null;
   const at = flag("at", null); // caller may supply the claimed time; else now()
   const sql = `select seq, landed_at from record_append(${lit(eventId)}, ${at ? lit(at) : "now()"}, `
-    + `${lit(flag("recorded-body", "unknown"))}, ${lit(actor)}, ${lit(trust)}, ${lit(channel)}, ${lit(kind)}, `
+    /* `body`, the variable read from --body four lines up. This passed
+       `flag("recorded-body", "unknown")` and NEVER USED `body` — a dead
+       variable beside a wrong flag name, so the documented --body flag wrote
+       the literal string "unknown" on this path while exiting 0 and printing
+       "appended: <seq>". A wrong value reported as success. Found 2026-09-20
+       after three records this session (a plan, a standing reminder, a cost
+       pause) landed with empty bodies and nobody noticed, because the ref
+       survived and only the ref was ever read back. --recorded-body stays
+       accepted so any caller written against it keeps working. */
+    + `${lit(body ?? flag("recorded-body", "unknown"))}, ${lit(actor)}, ${lit(trust)}, ${lit(channel)}, ${lit(kind)}, `
     + `${lit(payload)}::jsonb, ${lit(ref)}, ${lit(refHash)}, null, ${sensitivity}::smallint, ${lit(engine)});`;
   const out = psql(sql).trim();
   console.log(`appended: ${out}  (event_id ${eventId})`);

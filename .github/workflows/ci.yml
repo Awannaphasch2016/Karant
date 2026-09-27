@@ -72,6 +72,20 @@ jobs:
       - name: Static guards
         run: node scripts/guards.mjs
 
+      # THE CHECKER MUST NOT SHARE A BODY WITH THE THING IT CHECKS.
+      # recon.yml's header states this (Anak, 2026-09-20: "a unit, the thing
+      # that runs it, and the thing that checks it must not share a mortality
+      # span") and desk-checks was built on 2026-09-21 in violation of it:
+      # authored, run and judged by one agent, on one box, at a time that
+      # agent chose. A suite its author runs when convenient is a suite that
+      # is green whenever it is convenient. Here it runs on a body with a
+      # different fate, on every push, whether or not anyone remembers.
+      - name: desk surface coherence
+        run: node scripts/desk-checks.mjs
+
+      - name: queue model
+        run: node scripts/queue-checks.mjs
+
       # Regenerating types needs a live schema, which CI has no credentials for.
       # This only proves the generator still parses and refuses cleanly.
       - name: Type generator is runnable

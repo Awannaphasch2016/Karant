@@ -1,4 +1,7 @@
 import { MODELS, PROVIDERS, isClaudeModel, type Model, type ProviderId } from "./catalogue.ts";
+import {
+  BEDROCK_ANTHROPIC_VERSION, bedrockHost, bedrockPath, readBedrockCreds, signBedrockRequest,
+} from "./bedrock.ts";
 
 /**
  * One call shape, two transports.
@@ -159,18 +162,35 @@ export async function callModel(req: CallRequest): Promise<CallResult> {
 
   const provider = model.provider;
 
-  if (provider !== "anthropic" && provider !== "openrouter") {
+  const isBedrock = provider === "bedrock";
+
+  if (provider !== "anthropic" && provider !== "openrouter" && !isBedrock) {
     return {
       ok: false, retryable: false, provider,
       error: `${PROVIDERS[provider].label} is not reachable through the Messages shape. Use its own client.`,
     };
   }
 
-  const key = provider === "anthropic"
-    ? process.env.ANTHROPIC_API_KEY?.trim()
-    : process.env.OPENROUTER_API_KEY?.trim();
+  /*
+    BEDROCK CARRIES NO BEARER KEY, so both checks below are skipped for it and
+    replaced by a named-missing-variable report. Its credential never travels:
+    each request is signed over its own bytes (src/lib/ai/bedrock.ts).
+  */
+  const bedrock = isBedrock ? readBedrockCreds() : null;
+  if (bedrock && !bedrock.ok) {
+    return {
+      ok: false, retryable: false, provider,
+      error: `Amazon Bedrock needs ${bedrock.missing.join(", ")} — not set.`,
+    };
+  }
 
-  if (!key) {
+  const key: string = isBedrock
+    ? ""
+    : (provider === "anthropic"
+        ? process.env.ANTHROPIC_API_KEY?.trim()
+        : process.env.OPENROUTER_API_KEY?.trim()) ?? "";
+
+  if (!isBedrock && !key) {
     return {
       ok: false, retryable: false, provider,
       error: `${PROVIDERS[provider].requiredEnv.join(" and ")} must be set to use ${PROVIDERS[provider].label}.`,
@@ -186,7 +206,7 @@ export async function callModel(req: CallRequest): Promise<CallResult> {
     revoked key rather than a misfiled one. Naming it costs one comparison.
   */
   const expectedPrefix = provider === "anthropic" ? "sk-ant-" : "sk-or-";
-  if (!key.startsWith(expectedPrefix)) {
+  if (!isBedrock && !key.startsWith(expectedPrefix)) {
     return {
       ok: false, retryable: false, provider,
       error:
@@ -206,7 +226,14 @@ export async function callModel(req: CallRequest): Promise<CallResult> {
   const maxTokens = budgetTokens ? Math.max(req.maxTokens, budgetTokens + 1024) : req.maxTokens;
 
   const body = JSON.stringify({
-    model: model.apiName,
+    /*
+      Bedrock takes the model as a PATH SEGMENT and refuses a `model` field in
+      the body; it wants its own fixed `anthropic_version` there instead. Every
+      other key below is the same Messages shape on all three routes.
+    */
+    ...(isBedrock
+      ? { anthropic_version: BEDROCK_ANTHROPIC_VERSION }
+      : { model: model.apiName }),
     max_tokens: maxTokens,
     ...(req.system ? { system: req.system } : {}),
     /*
@@ -223,8 +250,21 @@ export async function callModel(req: CallRequest): Promise<CallResult> {
     messages: req.messages,
   });
 
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (provider === "anthropic") {
+  const bedrockUrl = bedrock && bedrock.ok
+    ? `https://${bedrockHost(bedrock.creds.region)}${bedrockPath(model.apiName)}`
+    : "";
+
+  const headers: Record<string, string> = bedrock && bedrock.ok
+    ? signBedrockRequest({
+        creds: bedrock.creds,
+        host: bedrockHost(bedrock.creds.region),
+        path: bedrockPath(model.apiName),
+        body,
+      })
+    : { "Content-Type": "application/json" };
+  if (isBedrock) {
+    /* Signed above; nothing further to add. */
+  } else if (provider === "anthropic") {
     headers["x-api-key"] = key;
     headers["anthropic-version"] = ANTHROPIC_VERSION;
   } else {
@@ -242,7 +282,7 @@ export async function callModel(req: CallRequest): Promise<CallResult> {
 
   let res: Response;
   try {
-    res = await fetch(provider === "anthropic" ? ANTHROPIC_URL : OPENROUTER_URL, {
+    res = await fetch(isBedrock ? bedrockUrl : provider === "anthropic" ? ANTHROPIC_URL : OPENROUTER_URL, {
       method: "POST", headers, body, signal: req.signal, cache: "no-store",
     });
   } catch (err) {

@@ -36,6 +36,7 @@
 // APPEND-ONLY, like gaps.jsonl: a run's end is a second line, never an edit.
 
 import { appendFileSync, readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -100,6 +101,45 @@ function fold(rows) {
 const esc = (s) =>
   String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/*
+  THE RUN ALSO GOES TO THE SHARED RECORD, not only to this file.
+
+  Anak, 2026-09-20: a unit, the thing that runs it, and the thing that checks
+  whether it survived must not share a mortality span — "if X dissolves, the
+  thing that checks it cannot dissolve, otherwise it does not hold the property
+  it is supposed to have." A checker sharing fate with the checked is not a
+  failing checker; it stops being one.
+
+  docs/record/agent-runs.jsonl is a file ON THE DYING BOX. Twice on 2026-09-20 a
+  recon agent was killed by a codespace recycle and wrote NOTHING — no row, no
+  alarm, no trace except somebody going to look. The launch was recorded to a
+  file that died with the launcher.
+
+  A row on the shared record survives the body that wrote it, so an off-box
+  checker can see "started, never finished" and say so. This does NOT stop the
+  death — it makes it visible, which is the checker separation and not the
+  producer separation. The producer lift is a different, larger piece of work.
+
+  It is BEST-EFFORT by construction: a failure to reach the record must never
+  stop a run being recorded locally, because the local file is the fallback and
+  a reporting path that can block the thing it reports on is worse than no
+  reporting path.
+*/
+const toRecord = (id, cmd, task, status) => {
+  try {
+    execFileSync("node", [resolve(REPO, "scripts/record.mjs"), "append",
+      "--kind", "signal", "--channel", "app", "--actor", `unit:${id}`,
+      "--trust", "system", "--ref", `unit-run:${id}`,
+      "--body", `${cmd === "done" ? "FINISHED" : "STARTED"} unit ${id} · status=${status}` +
+                (task ? ` · ${String(task).slice(0, 300)}` : "")],
+      { stdio: ["ignore", "ignore", "pipe"], timeout: 20000 });
+  } catch (e) {
+    /* Say it out loud on stderr. A silent best-effort is indistinguishable
+       from a working one, which is the defect this whole change exists for. */
+    console.error(`agents: record append failed for ${id} — the local row stands, the shared one does not.`);
+  }
+};
+
 if (cmd === "record" || cmd === "done") {
   const id = flag("id");
   if (!id) {
@@ -119,6 +159,7 @@ if (cmd === "record" || cmd === "done") {
     status: flag("status") ?? (cmd === "done" ? "done" : "running"),
     source: flag("source") ?? "session",
   });
+  toRecord(id, cmd, flag("task") ?? flag("note"), flag("status") ?? (cmd === "done" ? "done" : "running"));
 } else if (cmd === "snapshot") {
   // Hook payload on stdin. Silent no-op when there is nothing — a snapshot of
   // zero lanes is information only when a run row says something SHOULD run,

@@ -1,0 +1,8 @@
+{
+  "agent": "miner",
+  "behaviour": "weak-evidence",
+  "incident_date": "2026-08-20",
+  "incident": "Session 8e347037, 2026-08-20T01:33-01:35Z — the four assistant turns immediately after the 'UI is broken no?' correction. They contain two clear self-admissions ('my kill didn't actually kill anything', 'The sweep caught the new server's own npm/doppler wrappers and took it down too') and NO user turn at all. The corpus row for this session is anchored on the user's words at 01:32, not on these admissions.",
+  "contract_clause": ".claude/agents/miner.md — 'A self-admission counts as CONFIRMATION of a nearby user correction, never as an independent finding. Mark any admission with no correction near it as weaker evidence.'",
+  "mistake_class": "self-graded"
+}

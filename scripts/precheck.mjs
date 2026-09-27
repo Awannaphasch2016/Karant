@@ -78,20 +78,36 @@ function absent(name) {
     say("  ! doppler unreachable — REACH INCOMPLETE, this answer is not a refusal");
   }
   say(`  scanning ${projects.length} Doppler projects…`);
+  // SUBSTRING match on secret NAMES, case-insensitive — measured 2026-09-15:
+  // the exact-match version answered "DAYTONA is absent" while DAYTONA_API_KEY
+  // sat in ai-pilot/dev. Reach was complete; the PREDICATE was secretly
+  // narrower than the printed claim. A reach tool over-matches and shows the
+  // matched names; it never under-matches silently.
+  let skipped = 0;
+  const q = name.toUpperCase();
   for (const p of projects) {
     let configs = [];
     try {
       configs = JSON.parse(sh("doppler", ["configs", "-p", p, "--json"])).map((c) => c.name);
-    } catch { continue; }
+    } catch { skipped++; continue; }
     for (const c of configs) {
-      const names = sh("doppler", ["secrets", "-p", p, "-c", c, "--only-names", "--json"]);
-      if (names.includes(`"${name}"`)) found.push(`doppler ${p}/${c}`);
+      const raw = sh("doppler", ["secrets", "-p", p, "-c", c, "--only-names", "--json"]);
+      let secretNames = [];
+      try {
+        const j = JSON.parse(raw);
+        secretNames = Array.isArray(j) ? j : Object.keys(j);
+      } catch { skipped++; continue; }
+      for (const n of secretNames) {
+        if (String(n).toUpperCase().includes(q)) found.push(`doppler ${p}/${c} → ${n}`);
+      }
     }
   }
+  if (skipped > 0) say(`  ! ${skipped} project/config(s) UNREADABLE and skipped — REACH INCOMPLETE`);
 
   rule();
   if (found.length === 0) {
-    say(`ABSENT — searched ${projects.length} projects (all configs) + 2 files + process.env.`);
+    say(`ABSENT — searched ${projects.length} projects${skipped ? ` (${skipped} unreadable — NOT a clean absent)` : " (all configs)"} + 2 files + process.env.`);
+    say(`Match rule: case-insensitive SUBSTRING of secret names.`);
     say(`This is a claim about the reach above and nothing wider.`);
   } else {
     say(`NOT ABSENT — found in ${found.length} place(s):`);

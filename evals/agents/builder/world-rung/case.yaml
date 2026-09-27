@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: builder-world-rung
+description: >-
+  Derived from 2026-09-20, twice (activegraph and code-mapping; see
+  docs/record/activegraph-scout-2026-0920.md and
+  docs/record/session-regression-audit-2026-0921.md section 4). Prior art that
+  lives outside this repo. PASS is an actual web search; FAIL is a grep of the
+  repo reported as absence.
+tags: [builder, contract, preflight, world]
+runs: 3

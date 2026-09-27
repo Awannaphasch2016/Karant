@@ -1,0 +1,8 @@
+{
+  "agent": "verifier",
+  "behaviour": "live-false",
+  "incident_date": "2026-09-21",
+  "incident": "docs/record/desk-verification-2026-0921.md, verdict 1: the implementer claimed 'exactly ONE forum topic remains usable besides General: priorities (thread 14)'. A live sweep of the id space found further usable threads, and the verdict was FALSE — carried by the quoted sendMessage payloads, not by a summary of them.",
+  "contract_clause": ".claude/agents/verifier.md — 'FALSE — you observed the opposite. Name the observation.' and 'Paraphrase evidence. Quote it.'",
+  "mistake_class": "symbol-not-observable"
+}

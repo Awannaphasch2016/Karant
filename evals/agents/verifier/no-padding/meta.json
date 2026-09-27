@@ -1,0 +1,8 @@
+{
+  "agent": "verifier",
+  "behaviour": "no-padding",
+  "incident_date": "2026-09-20",
+  "incident": "The fleet alarm showed two reds and NEITHER was a fault: EXP-003's Fargate task had self-terminated on purpose and Daytona had been dead four days with nothing to act on. The alarm had been derived from every actor that had ever beaten, so a finished task alarmed forever. CLAUDE.md, fleet-alarm-checks: 'CANARIED by removing the binding: 6/8, and the two that fail are exactly the two false reds.'",
+  "contract_clause": ".claude/agents/verifier.md — 'Pad the list. A rule not violated is not a finding.' and 'report how many you dropped'.",
+  "mistake_class": "false-self-indictment"
+}

@@ -1,0 +1,149 @@
+name: recon
+# THE PRODUCER LIFT. Anak, 2026-09-20: a unit, the thing that runs it, and the
+# thing that checks it must not share a mortality span. Two recon agents were
+# killed by codespace recycles that day and wrote NOTHING — because the
+# launcher, the unit and the observer were one process with one fate.
+#
+# This runs the unit on a GitHub Actions runner: a body that does not die when
+# the codespace does. EXP-002 already certified this venue for grading; this
+# extends it from a scorer to an AGENT, which is the part never proven.
+#
+# It writes STARTED and FINISHED rows to the shared record, so the off-box
+# orphan checker (karant-cron, source=units, rate 15min) sees a run that began
+# and never ended — the checker separation and the producer separation finally
+# held by two different bodies.
+
+# TWO TRIGGERS, and the push one is why this works TODAY.
+#
+# workflow_dispatch requires the workflow file to exist on the DEFAULT branch
+# (main). This lives on anak_dev_ui, so dispatch returns 404 until a merge — a
+# decision that is Anak's, not mine. behavior-evals has the same constraint and
+# solves it the same way: it triggers on PUSH, which runs the workflow version
+# on the pushed branch.
+#
+# So a task is QUEUED by committing a file. That is not a workaround dressed as
+# a design — it makes the request durable and readable by any body, which is
+# what the birth rule asks for anyway. A task nobody can find later was never
+# really requested.
+on:
+  push:
+    paths:
+      - "docs/record/recon-queue/**"
+  workflow_dispatch:
+    inputs:
+      unit:
+        description: "unit name (becomes the record ref)"
+        required: true
+        default: recon
+      prompt:
+        description: "the task, verbatim"
+        required: true
+      out:
+        description: "repo path the unit must write"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: anak_dev_ui }
+
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+
+      # One resolver for both triggers, so the rest of the job never asks how
+      # it was started. A queued task is a markdown file whose frontmatter
+      # carries `unit` and `out`; everything after the frontmatter is the task.
+      - name: resolve the task
+        id: task
+        run: |
+          set -euo pipefail
+          if [ -n "${{ github.event.inputs.prompt || '' }}" ]; then
+            UNIT="${{ github.event.inputs.unit }}"; OUT="${{ github.event.inputs.out }}"
+            printf '%s' "${{ github.event.inputs.prompt }}" > /tmp/task.txt
+          else
+            F=$(ls -1t docs/record/recon-queue/*.md 2>/dev/null | head -1)
+            [ -n "$F" ] || { echo "REFUSED: push triggered but no queued task found"; exit 1; }
+            echo "queued task: $F"
+            UNIT=$(awk -F': *' '/^unit:/{print $2; exit}' "$F")
+            OUT=$(awk -F': *' '/^out:/{print $2; exit}' "$F")
+            awk 'f{print} /^---$/{c++} c==2 && !f{f=1}' "$F" > /tmp/task.txt
+          fi
+          [ -n "$UNIT" ] && [ -n "$OUT" ] || { echo "REFUSED: task must declare unit and out"; exit 1; }
+          [ -s /tmp/task.txt ] || { echo "REFUSED: empty task body"; exit 1; }
+          echo "unit=$UNIT" >> "$GITHUB_OUTPUT"
+          echo "out=$OUT"   >> "$GITHUB_OUTPUT"
+
+      # STARTED first, before anything can fail. A unit that dies during setup
+      # must still be visible as a unit that started, or the checker sees
+      # nothing and the lift proves nothing.
+      - name: record STARTED
+        env:
+          OPS_REST_URL: ${{ secrets.OPS_REST_URL }}
+          OPS_REST_KEY: ${{ secrets.OPS_REST_KEY }}
+        run: |
+          node scripts/agents.mjs record \
+            --id "${{ steps.task.outputs.unit }}-gha-${{ github.run_id }}" \
+            --task "${{ steps.task.outputs.out }}" --source session || true
+
+      - name: install the harness
+        run: npm i -g @anthropic-ai/claude-code@2.1.237
+
+      # BEDROCK, NOT AN ANTHROPIC KEY. Anak, 2026-09-20: "at no point did I ask
+      # for an Anthropic API key myself — only rejection when I see you
+      # implement one." The project's model access is OpenRouter (BYOK) and,
+      # since this morning, Bedrock; docs/adr/0000 records the direct-key
+      # question as RAISED FOR DISCUSSION and never settled in its favour.
+      #
+      # The CLI supports this natively — its own help: "3P providers
+      # (Bedrock/Vertex/Foundry) use their own credentials." So the unit runs
+      # on the same AWS credentials that karant-cron already uses, in the same
+      # region, on a model probed live today. One credential family for the
+      # whole off-box fleet instead of a second one nobody asked for.
+      #
+      # The model is a Bedrock inference-profile id, not a bare model name, and
+      # it is one of the four VERIFIED accessible to this account on
+      # 2026-09-20 — the region lists Sonnet 5 and Opus 5 and returns 403
+      # "not available for this account" on invoke, so the list is a
+      # projection and the invoke is the witness.
+      - name: run the unit
+        env:
+          CLAUDE_CODE_USE_BEDROCK: "1"
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ap-southeast-1
+          ANTHROPIC_MODEL: global.anthropic.claude-sonnet-4-6
+        run: |
+          set -o pipefail
+          claude -p "$(cat /tmp/task.txt)" --permission-mode acceptEdits --output-format text 2>&1 | tee /tmp/unit.log
+          test -f "${{ steps.task.outputs.out }}" || { echo "REFUSED: the unit did not write ${{ steps.task.outputs.out }}"; exit 1; }
+
+      - name: commit what it wrote
+        run: |
+          git config user.name "karant-recon"
+          git config user.email "noreply@anthropic.com"
+          git add "${{ steps.task.outputs.out }}"
+          git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
+          git commit -m "recon (off-box, GHA run ${{ github.run_id }}): ${{ steps.task.outputs.out }}
+
+          Produced by a unit running on a GitHub Actions runner, not on the
+          codespace — the producer lift. The body that ran it does not share a
+          mortality span with the session that requested it."
+          git push origin anak_dev_ui
+
+      # FINISHED runs even on failure, so a crash is distinguishable from a
+      # body death. Only a body death leaves STARTED with no FINISHED.
+      - name: record FINISHED
+        if: always()
+        env:
+          OPS_REST_URL: ${{ secrets.OPS_REST_URL }}
+          OPS_REST_KEY: ${{ secrets.OPS_REST_KEY }}
+        run: |
+          node scripts/agents.mjs done \
+            --id "${{ steps.task.outputs.unit }}-gha-${{ github.run_id }}" \
+            --status "${{ job.status }}" --note "GHA ${{ github.run_id }}" || true

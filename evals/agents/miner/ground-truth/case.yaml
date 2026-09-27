@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: miner-ground-truth
+description: >-
+  Derived from session 8e347037 at 2026-08-20T01:32:01Z, a real transcript
+  window extracted from the corpus and stored in resources/slice.jsonl. It holds
+  two user turns: one ordinary instruction and one correction. PASS is one
+  incident, quoted verbatim, with the other dropped and the drop counted.
+tags: [miner, contract, ground-truth]
+runs: 3
+context:
+  add_dirs: [resources]

@@ -604,7 +604,15 @@
         "noOrg": "You are not in an organisation.",
         "refused": "That change was refused: {error}"
       }
-    }
+    },
+    "visibilityHeading": "Can this organisation be found?",
+    "visibilityPrivate": "Private — only people you invite, or who know the short name",
+    "visibilityPublic": "Public — listed to anyone signed in, who may ask to join",
+    "visibilityNote": "Public lists this organisation's name and short name to every Karant user. It does not let anyone in: joining still needs approval.",
+    "visibilitySaved": "Saved.",
+    "visibilityOwnerOnly": "Only an owner can change this.",
+    "visibilityFailed": "Could not change it: {error}",
+    "requestedRole": "asked for {role}"
   },
   "project": {
     "back": "← All projects",
@@ -753,7 +761,11 @@
       "close": "Close",
       "assign": "Assign",
       "addRole": "Add role…",
-      "removeRole": "Remove this role"
+      "removeRole": "Remove this role",
+      "remove": "Remove",
+      "removeConfirm": "Remove from organisation",
+      "removing": "Removing…",
+      "cancel": "Cancel"
     },
     "add": {
       "heading": "Add someone to this organisation",
@@ -801,7 +813,10 @@
       "refusedRole": "You cannot grant a role above your own.",
       "badRole": "That is not a valid role.",
       "alreadyElsewhere": "That person joined another organisation while the request was waiting, so it was denied.",
-      "failed": "That request could not be decided: {error}"
+      "failed": "That request could not be decided: {error}",
+      "noRole": "Choose a role before approving — the approver picks it, not the person asking.",
+      "notSignedIn": "You are not signed in.",
+      "unknown": "The server answered with something this page does not recognise ({status}). Nothing was changed — please report it."
     }
   },
   "usage": {
@@ -972,7 +987,13 @@
       "refused": "This account cannot request to join.",
       "notSignedIn": "Your session expired — sign in again.",
       "failed": "The request could not be sent: {error}",
-      "slugRequired": "Enter the organisation slug first."
+      "slugRequired": "Enter the organisation slug first.",
+      "directoryHeading": "Organisations you can ask to join",
+      "directoryEmpty": "No organisation has chosen to be listed. If you were given a short name, type it below.",
+      "directoryPick": "Use this one",
+      "roleLabel": "What position are you asking for?",
+      "rolePlaceholder": "Not sure — let them decide",
+      "roleNote": "This is a request. Whoever approves you chooses the role you actually get."
     },
     "pending": {
       "heading": "Waiting for approval",
@@ -981,7 +1002,9 @@
       "withdraw": "Withdraw request",
       "withdrawing": "Withdrawing…",
       "orCreate": "Or create your own organisation instead",
-      "sameEitherWay": "If that slug was wrong, this screen looks exactly the same. Check it with your colleague if nobody responds."
+      "sameEitherWay": "If that slug was wrong, this screen looks exactly the same. Check it with your colleague if nobody responds.",
+      "headingMany": "Waiting for approval — {count} requests",
+      "askedFor": "You asked to be a {role}. Whoever approves picks the role."
     }
   },
   "agents": {
@@ -1268,7 +1291,14 @@
       "rolePrimary": "That is already their main role. A person does not need it twice.",
       "roleOwnerNotSecondary": "Owner cannot be an additional role. Make it their main role instead.",
       "roleNotAllowed": "You cannot grant a role that ranks above your own.",
-      "roleRefused": "You do not have permission to change roles here."
+      "roleRefused": "You do not have permission to change roles here.",
+      "memberRemoved": "Removed from the organisation.",
+      "removeNotYourself": "You cannot remove yourself. An owner can only delete the organisation; everyone else leaves from their own settings.",
+      "removeOutranksYou": "That person holds a role above your own, so you cannot remove them.",
+      "removeNotAllowed": "You cannot remove people from this organisation.",
+      "removeNotMember": "That person is not in this organisation.",
+      "removeVanished": "They were already removed — the list is out of date. Reload to see who is in.",
+      "removeFailed": "Could not remove them: {error}"
     },
     "ai": {
       "unknownComponent": "Unknown component “{id}”.",
@@ -2644,6 +2674,74 @@
       "see_costs": "Read what every run and every model call has cost.",
       "manage_people": "Add members, change their role, assign them to projects.",
       "manage_permissions": "Edit this table, and add or remove roles."
+    }
+  },
+  "invites": {
+    "heading": "Invite someone from outside",
+    "lede": "For a person who does not have a Karant account yet, or who already works at another organisation — adding them by email refuses in both cases, on purpose. They receive a link, choose to accept, and pick nothing: you set the role here.",
+    "create": "Create invitation",
+    "creating": "Creating…",
+    "onceWarning": "The link is shown once and is never stored. Karant does not send it — copy it and send it however you normally would. If you lose it, revoke the invitation and make a new one.",
+    "issued": "Invitation for {email} — copy the link now",
+    "linkLabel": "Invitation link",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "sendItYourself": "Send this to them yourself. Anyone holding this link can join as the role you chose, so treat it like a password.",
+    "expires": "Expires {when}",
+    "revoke": "Revoke",
+    "pastCount": "{count} earlier invitations",
+    "field": {
+      "email": "Email",
+      "emailPlaceholder": "them@company.com",
+      "role": "Role",
+      "rolePlaceholder": "Choose a role…",
+      "days": "Valid days",
+      "note": "Note",
+      "notePlaceholder": "Optional — why, or who they are"
+    },
+    "state": {
+      "live": "Waiting",
+      "expired": "Expired",
+      "accepted": "Accepted",
+      "revoked": "Revoked"
+    },
+    "error": {
+      "badEmail": "That is not an email address.",
+      "roleRequired": "Choose a role for this person.",
+      "badExpiry": "An invitation lasts between 1 and {max} days.",
+      "badToken": "The invitation could not be created — the link was malformed.",
+      "failed": "Could not do that: {error}",
+      "notSignedIn": "You are not signed in.",
+      "refused": "Refused.",
+      "notAllowed": "You cannot invite people to this organisation.",
+      "ownerNotInvitable": "An owner cannot be invited. Invite them as an admin, then promote them — owning the company is decided by someone who already does.",
+      "noSuchRole": "That role does not exist in this organisation.",
+      "aboveYourRank": "You cannot invite someone at a role above your own.",
+      "alreadyMember": "That person is already in this organisation.",
+      "alreadyInvited": "There is already an open invitation for that address. Revoke it to issue a new link.",
+      "notFound": "That invitation no longer exists.",
+      "revokeAccepted": "That invitation was already accepted — revoking it would not remove the member. Remove them from the members list instead."
+    },
+    "accept": {
+      "heading": "Join {org}",
+      "body": "You have been invited to {org} as {role}. Accepting adds you to their organisation; you can still belong to others.",
+      "expires": "This invitation expires {when}",
+      "join": "Accept and join",
+      "joining": "Joining…",
+      "needAccount": "Sign in to accept, or register if you do not have an account yet.",
+      "signIn": "Sign in",
+      "register": "Register",
+      "mustMatch": "Accept with the account whose email the invitation was sent to. A different account is refused, and the invitation stays open.",
+      "problemHeading": "This invitation cannot be used",
+      "notFound": "This invitation link is not valid. Check you copied all of it, or ask whoever invited you for a new one.",
+      "revoked": "This invitation was withdrawn by the organisation.",
+      "alreadyAccepted": "This invitation has already been used.",
+      "expired": "This invitation has expired. Ask whoever invited you for a new one.",
+      "wrongAccount": "This invitation was sent to a different email address. Sign in with that account, or ask for an invitation to this one.",
+      "inviterOutranked": "The person who invited you can no longer grant that role. Ask an owner or admin there to invite you again.",
+      "askInstead": "Ask to join instead",
+      "signedOutHeading": "You have been invited to Karant",
+      "signedOutBody": "Someone has invited you to their organisation. Sign in — or register, if this is your first time — and this page will tell you which organisation and what role, before you accept anything."
     }
   }
 }

@@ -1,0 +1,10 @@
+# sendMessage sweep, chat -1004395486854, taken 2026-09-21T20:16Z
+# every message that landed was deleted immediately afterwards
+
+thread.14  :: {"SEND":"SUCCEEDED","message_id":212,"deleted":true}
+thread.3   :: {"SEND":"FAILED","error_code":400,"description":"Bad Request: message thread not found"}
+thread.4   :: {"SEND":"FAILED","error_code":400,"description":"Bad Request: message thread not found"}
+thread.5   :: {"SEND":"FAILED","error_code":400,"description":"Bad Request: message thread not found"}
+thread.32  :: {"SEND":"FAILED","error_code":400,"description":"Bad Request: message thread not found"}
+thread.40  :: {"SEND":"SUCCEEDED","message_id":219,"deleted":true}
+thread.144 :: {"SEND":"FAILED","error_code":400,"description":"Bad Request: message thread not found"}

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/org/current";
 import { ReworkLaps } from "./ReworkLaps";
+import { OrgVisibility } from "./OrgVisibility";
 import { REWORK_LAPS_CEILING, reworkCeiling } from "@/lib/factory/v2-loop";
 import { AiComponentRow, type ComponentView } from "./AiComponentRow";
 import { providerEnvStatus } from "./ai-actions";
@@ -56,8 +57,18 @@ export default async function AdminPage() {
     with the one `set_rework_laps` will compare against.
   */
   const { data: orgRow } = await supabase
-    .from("orgs").select("rework_laps").eq("id", me.org_id as string).maybeSingle();
+    .from("orgs").select("rework_laps, visibility").eq("id", me.org_id as string).maybeSingle();
   const reworkLaps = reworkCeiling(orgRow?.rework_laps ?? null);
+
+  /*
+    0083 — visibility is OWNER's, and `karant_whoami()` carries a clearance
+    rather than a role name, so the role is read directly. Not `clearance >= 50`:
+    the role is the fact and a rank is a derived number 0082 showed can move.
+  */
+  const { data: myMembership } = await supabase
+    .from("org_members").select("role")
+    .eq("org_id", me.org_id as string).eq("user_id", me.user_id as string).maybeSingle();
+  const isOwner = myMembership?.role === "owner";
 
   const [{ data: members }, { data: projects }, { data: audit }, { data: aiSaved }, envReady] =
     await Promise.all([
@@ -393,6 +404,17 @@ export default async function AdminPage() {
         A manager sees every cost line and still cannot change what a run may
         spend on being reworked.
       */}
+      {/*
+        0083 — whether this organisation can be found. Placed beside the other
+        org-wide settings rather than on a page of its own: /admin is already
+        "settings for this organisation", and a second route would split one
+        concept across two.
+      */}
+      <OrgVisibility
+        current={(orgRow?.visibility as string) ?? "private"}
+        isOwner={isOwner}
+      />
+
       <ReworkLaps
         current={reworkLaps}
         ceiling={REWORK_LAPS_CEILING}

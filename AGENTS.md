@@ -75,10 +75,90 @@ supabase/migrations/0061_generated_not_citable  FACTORY.md §9, closed. Karant's
                                        output, re-uploaded, was quotable as evidence.
                                        A STATEMENT trigger, so the decision does not
                                        depend on chunk 0 arriving first
+supabase/migrations/0088_restore_not_admin  A STATUS WORD IS A CONTRACT. 0083 renamed
+                                       org_decide_join's refusal not_admin -> not_allowed while
+                                       fixing its default role, and three callers read that
+                                       word. `decideJoinRequest` had no case for the new one, so
+                                       every PERMISSION refusal fell to `default` and told the
+                                       person "that request no longer exists" — they would go
+                                       looking for a deleted row while it sat in the queue.
+                                       Found only because two connect-checks canaries went red.
+                                       Restored rather than the callers updated, because
+                                       org_add_member_by_email says not_admin for the same
+                                       condition and keeping the rename left TWO words for one
+                                       state. Renaming an RPC status has no compiler behind it
+                                       and fails in the flattering direction
+supabase/migrations/0086_org_invites  the OTHER half of 0084's asymmetric doors —
+                                       inviting somebody who already works elsewhere. It is not
+                                       an oracle because it NEVER LOOKS THE ADDRESS UP: the
+                                       privacy property comes from the ABSENCE of a lookup, not
+                                       from a matched pair of answers, which is the weaker
+                                       construction 0045 kept having to repair. The token is
+                                       NEVER in the database — the app sends sha256 only, and
+                                       hashes before the wire so pgcrypto cannot put the
+                                       plaintext in pg_stat_statements or a slow-query log. The
+                                       inviter's clearance is re-checked AT ACCEPT TIME, because
+                                       an invite outlives by 90 days the session that made it and
+                                       a demoted admin's promise must stop being keepable.
+                                       `owner` is refused outright. Header records a DESIGN THAT
+                                       CHANGED BECAUSE A CHECK SAID NO: peek was granted to
+                                       `anon` so the accept screen could name the organisation
+                                       while signed out, 0011's lockdown revoked it on the next
+                                       line with no allowlist, and the page now says what it is
+                                       without saying whose — which reveals less anyway
+supabase/migrations/0087_many_pending_and_removal  TWO THINGS, and the second one ADDS NO
+                                       POLICY. Part 1: the pending-request index goes per
+                                       (person, organisation) — but COALESCED, because org_id is
+                                       NULL for an unmatched slug and (user_id, org_id) would
+                                       restore 0045's accumulation bug where a typist reaches
+                                       hundreds. Part 2: 0004 has let an OWNER remove another
+                                       OWNER since August (50 <= 50) and nothing ever offered it
+                                       — `shipped-unshipped`. The last owner needs no guard and
+                                       the header proves why: removing an owner requires being
+                                       one AND not being yourself, so it takes two and leaves
+                                       one. `org_remove_member` exists for what a bare DELETE
+                                       cannot do — name which clause refused, and withdraw the
+                                       pending request that does NOT cascade
+supabase/migrations/0085_context_injected  the event that makes #87 F8 DECIDABLE. An
+                                       evaporated cross-line handoff and an unreadable note
+                                       produced the SAME symptom and neither left a row, so
+                                       trail 1's finding could not be diagnosed. Written per
+                                       WALK, never per station. It RECORDS, it does not gate —
+                                       nothing reads it to decide anything, which is why the
+                                       call site ignores a failed write
+supabase/migrations/0082_member_roles  ONE PERSON, SEVERAL ROLES (#169). A SECOND TABLE,
+                                       not a second org_members row — 0001's primary key is
+                                       inside the protected range AND four things break on a
+                                       duplicate row: visible_project_ids' array_agg has no
+                                       DISTINCT, whoami ties on its sort key (the bug 0046
+                                       closed), the member list shows one human twice, and
+                                       add-by-email answers already_member. A second role
+                                       grants CAPABILITIES, never project VISIBILITY. Read
+                                       the header for why admin carries min_rank 40
 supabase/migrations/0060_decision_points  the vocabulary 0001 called seventeen and
-                                       nobody ever wrote down. It is TWENTY-NINE, as
+                                       nobody ever wrote down. It is THIRTY-TWO as of
+                                       2026-09-21 (was 29 when 0060 landed; the CHECK now
+                                       lives in 0081_iso_documents_line.sql), as
                                        `<line>.<decision>`, and guards keeps it in
-                                       step with v2-model.ts
+                                       step with v2-model.ts. THE NUMBER IS NOT THE POINT
+                                       AND WILL DRIFT AGAIN — `decision-point-vocabulary`
+                                       compares the code against the CHECK, so those two
+                                       cannot disagree; only this sentence can, and on
+                                       2026-09-21 it did. Read the guard, not this line.
+                                       The SHAPE is stable and is what matters: every
+                                       decision point is one of SIX types, each bound to
+                                       the station that asks it —
+                                         Scope      · interpret · what is being asked
+                                         Assessment · evaluate  · how serious is it
+                                         Direction  · decide    · which way
+                                         Approach   · plan      · how, and when
+                                         Accuracy   · verify    · is this right
+                                         Approval   · confirm   · may this go
+                                       The DISTRIBUTION is a finding about the product,
+                                       not a tally: Direction 9 and Approval 10 are 19 of
+                                       32, while Approach is 1. A person here chooses
+                                       WHICH WAY and grants PERMISSION; almost nothing
+                                       asks them HOW
 src/lib/factory/local-build.ts         BOTH factories build in Karant's OWN process
                                        — V2 at station 9, the Factory at gate 5.
                                        Refused on Vercel, off outside development, and
@@ -562,6 +642,40 @@ npm run documents-line-checks # 32 — a line that hands over DOCUMENTS (#87 F9)
                        #   first — the test case shared no words, so both matchers passed;
                        #   "integration alone is not integration and tests" is the case
                        #   that discriminates
+npm run invite-checks  # 38 — 0086, BEHAVIOURAL and rolled back. Proves the DATABASE accepts
+                       #   what src/lib/org/invites.ts produces (the hash is recomputed here
+                       #   rather than imported), that the plaintext token appears nowhere, and
+                       #   that token_hash left the column grant. CAUGHT A DESIGN ERROR ON ITS
+                       #   FIRST RUN: peek was granted to `anon` and 0011's lockdown revoked it
+                       #   on the next line, so the grant was dead and the page would have said
+                       #   "not found" for a valid invitation. THE CANARY IS A PAIR — a
+                       #   since-demoted inviter refused AND the same invite working once they
+                       #   outrank it again — because either half alone passes an always-refuse
+                       #   implementation. Canaried by making karant_clearance_of return 999:
+                       #   36/38. What it CANNOT establish: that a link reaches a mailbox.
+                       #   Karant sends no mail (#172) and the panel says so rather than
+                       #   claiming delivery
+npm run removal-checks # 25 — 0087, BEHAVIOURAL and rolled back. EVERY REMOVAL CASE IS ARRANGED
+                       #   TWICE, against the raw DELETE (where 0004's policy decides) and
+                       #   against org_remove_member (which is `security definer`, runs as
+                       #   postgres, carries BYPASSRLS, and so the policy does NOT run for it —
+                       #   its own three checks are the enforcement). The ladder therefore lives
+                       #   in two places and can drift; a case passing one door and failing the
+                       #   other IS the drift, and is the whole reason this suite is not shorter.
+                       #   Canaried by restoring 0045's per-person index: 16/23. The coalesce
+                       #   canary is the one that matters — without it unresolved requests
+                       #   accumulate, which is the bug 0045 closed and the reason 0084 refused
+                       #   to widen this index at all
+npm run context-event-checks # 7 — 0085 / #87 F8, BEHAVIOURAL and rolled back. Two rows with
+                       #   an IDENTICAL empty `stations_carried` must still be distinguishable:
+                       #   empty + no `unreadable` means the previous line wrote nothing, empty
+                       #   + a reason means it wrote and could not be fetched. That pair IS the
+                       #   finding. The canary is a SECOND INSERT of a near-miss type, not a
+                       #   read of pg_get_constraintdef — a check that reads the constraint text
+                       #   passes against one recreated NOT VALID, and a canary touching zero
+                       #   rows tests nothing. CANARIED by restoring the pre-0085 constraint:
+                       #   2/7. What it CANNOT establish: that a real walk writes one — that
+                       #   needs a paid walk, and the next trail is the test of it
 npm run chain-blocks-checks # 26 — the two blocks appended to a chain request, PURE. A read
                        #   REGENERATES (baseRequest -> rebuild -> server appends fresh);
                        #   ten reads converge to the same bytes.
@@ -594,6 +708,65 @@ npm run chain-fuse-checks # 25 — the chain's TWO fuses, PURE with a stubbed cl
                        #   It does NOT void the ask — 0003's `answer` policy needs
                        #   clearance >= ask_required_rank and a refused UPDATE returns
                        #   success affecting zero rows
+npm run desk-checks    # 71 — the DESK, PURE: no Telegram, no network, no database.
+                       #   Built 2026-09-21 after Anak asked "do you have a test for
+                       #   this? If you don't, why not?" — the bot had been edited all
+                       #   night with no oracle, so the only test harness was a person
+                       #   taking screenshots at 2am. It does not check that a function
+                       #   returns a string; it checks SURFACE COHERENCE — the couplings
+                       #   that break silently when one end moves: a button whose
+                       #   callback_data no handler reads, a handler for a control that
+                       #   vanished, a room rendered with no walkthrough and no admission
+                       #   of it, a room reporting CLEAN when its source was UNREADABLE,
+                       #   a factory line swallowing a second decision at one station.
+                       #   FOUND A REAL DEAD CONTROL on its first honest run: the Thai
+                       #   Register button emitted `reg:start` and nothing handled it.
+                       #   CRIED WOLF TWICE FIRST — v1 reported four dead controls of
+                       #   which three were its own imprecision, v2 conflated the two
+                       #   callback namespaces and called seven live controls dead. It
+                       #   was tightened before being believed. CANARIED three ways: a
+                       #   planted handler-less button, health() reporting UNKNOWN as
+                       #   clean, and a re-statement blanking a description.
+                       #   RUNS ON CI, not here — recon.yml's header says a thing and
+                       #   the thing that checks it must not share a mortality span, and
+                       #   this suite was authored, run and judged by one agent on one
+                       #   box until that was noticed
+npm run queue-checks   # 11 — the standing queue, PURE: rows on the record parsed
+                       #   into items, ordered by THEORY OF CONSTRAINTS (weight = how
+                       #   much work is blocked behind, transitively; ties break on age,
+                       #   oldest first), aged past a threshold, resolved by a later row.
+                       #   Built 2026-09-20 after a blocker was asked for FIVE times and
+                       #   turned out never to have been real — the fixture for a
+                       #   resolved item is that exact case. A dependency cycle
+                       #   terminates rather than hanging the walk. The Lambda inlines
+                       #   this logic (a zip carries no repo); this suite is the
+                       #   authority if the two ever drift
+npm run fleet-alarm-checks # 8 — the fleet alarm is BOUND to a declared subject set
+                       #   (docs/agents/bodies.json), not derived from what it has
+                       #   observed. It used to alarm on any actor that had ever
+                       #   beaten, so a body could not be retired and a finished
+                       #   ephemeral task alarmed forever: on 2026-09-20 the room
+                       #   held two reds and NEITHER was a fault — EXP-003's Fargate
+                       #   task self-terminated on purpose, and Daytona had been dead
+                       #   four days with nothing to act on. Every fixture is drawn
+                       #   from the fleet that day. Retiring a body REMOVES its check
+                       #   rather than silencing it, and an UNDECLARED beating body is
+                       #   reported, because binding must not become blindness.
+                       #   CANARIED by removing the binding: 6/8, and the two that
+                       #   fail are exactly the two false reds
+npm run claim-check-checks # 10 — the SPAN rule as code, not a sentence. A claim that
+                       #   says "end to end" must name BOTH ends on its own line; every
+                       #   other span word ("proven", "verified", "it works") must carry
+                       #   a boundary marker. Two fixtures per rule, a must-fail and a
+                       #   must-pass, every must-fail drawn from real history rather than
+                       #   invented — a170a2e's actual line, the v2 neighbour-line
+                       #   regression, and the two phrases the never-claim-completion
+                       #   table bans. TOOK THREE VERSIONS TO BITE: v1 passed its own
+                       #   founding case because a latency satisfied "some boundary
+                       #   nearby", and v2 passed because an unrelated arrow on the NEXT
+                       #   line rescued the claim. CANARIED both ways — inert tool 6/10,
+                       #   reverted own-line fix 9/10. It checks that both ends are
+                       #   NAMED, never that they are the RIGHT ends
 npm run notify-checks  # the Slack notify projection (#46/#54), PURE + STUBBED: an
                        #   attention TRANSITION → one Slack payload per change kind,
                        #   rendered through the real dictionary; the real poster
@@ -601,16 +774,77 @@ npm run notify-checks  # the Slack notify projection (#46/#54), PURE + STUBBED: 
                        #   a Slack reply maps to an asks UPDATE through the one door
                        #   (stubbed ctx). No live Slack — the bot token is Anak-only.
                        #   CANARIED: a still-waiting run produces no ping
-npm run member-roles-checks # 0082, #169 — ONE PERSON, SEVERAL ROLES. BEHAVIOURAL and
-                       #   rolled back: it arranges the scenario in a transaction against the
-                       #   LIVE schema, asks the database the same questions the app asks, and
-                       #   rolls back. What must be true is a property of karant_clearance,
-                       #   karant_can and four policies, so a pure test would only prove the
-                       #   shape of some TypeScript. Sets the role AND the claims — on
-                       #   DIRECT_URL a test connects as `postgres`, which carries BYPASSRLS,
-                       #   and a policy check that forgets passes for the wrong reason. The
-                       #   last section is CANARIES: each arranges the mistake the design
-                       #   exists to prevent and asserts the database refuses it
+npm run agent-evals    # 27 — the eval suite for the three agents in `.claude/agents/`
+                       #   (builder · verifier · miner). SCORED AGAINST SAVED FIXTURES,
+                       #   NOT AGAINST A LIVE AGENT, and the header says so on every run:
+                       #   `claude plugin eval` is in EARLY ACCESS and refuses both to run
+                       #   a suite and to scaffold one (measured 2026-09-21 — `init --bare`
+                       #   prints "currently in early access" and writes nothing). The
+                       #   cases are written in that harness's documented shape anyway
+                       #   (case.yaml + prompt.md + graders/*.md) so the gate opening
+                       #   costs no rewrite, and ONE CHECK PROBES THE REAL BINARY — the day
+                       #   it stops refusing, this suite goes red rather than staying a
+                       #   fixture runner quietly. What runs today: each case's
+                       #   DETERMINISTIC graders (regex · tool_used) executed against two
+                       #   saved responses — a pass fixture and a MUST-FAIL fixture that
+                       #   READS WELL and violates the contract. The scored property is
+                       #   INERTNESS: at least one grader must FAIL the must-fail fixture,
+                       #   because a grader that passes everything is how a suite comes to
+                       #   report 115/115 over five dead commands (2026-09-21). Every case
+                       #   names a DATED INCIDENT from this repo in its meta.json — delete
+                       #   one only after reading which failure it stands against. What it
+                       #   CANNOT establish: whether an agent behaves this way, and whether
+                       #   the judgement is right rather than the SHAPE — the 8 `llm`
+                       #   graders carry that half and need a judge model, so they are
+                       #   reported skipped, never passed. CANARIED four ways: a must-fail
+                       #   fixture made to satisfy every grader (inertness went red), a
+                       #   grader pattern replaced with `.` (case stayed green — which is
+                       #   why the non-discriminating count is printed), `claude` off PATH
+                       #   (SKIP, never PASS), and no cases (REFUSED, exit 3, no SUMMARY)
+npm run org-visibility-checks # 28 — 0083 AND 0084, BEHAVIOURAL, rolled back. An organisation
+                       #   chooses whether it can be FOUND; private withdraws LISTING, not
+                       #   the door — somebody told the slug may still ask, which is how
+                       #   0042 expected this to work. Publishing is the OWNER's, not
+                       #   can_manage_permissions, because since 0082 that includes
+                       #   project_manager and publishing the client's NAME is not a
+                       #   personnel act. Closes the one-step oracle 0042 promised shut and
+                       #   0045 twice found open: org_id left the column grant, so a real
+                       #   slug and a nonsense one are indistinguishable again. TWO CANARIES
+                       #   that only discriminate as a PAIR — private unreadable by a
+                       #   stranger AND public readable — because either alone passes an
+                       #   always-true or always-false policy. Canaried by widening org_read
+                       #   to `using (true)`: 23/24. 0084 — A PERSON MAY JOIN SEVERAL
+                       #   ORGANISATIONS: org_request_join's refusal was `user_id = v_uid`
+                       #   with no org, so belonging anywhere refused you everywhere; it is
+                       #   scoped now. The OTHER door stays shut on purpose — 0040 refuses a
+                       #   cross-org address for TWO reasons and multi-org spent only the
+                       #   second (whoami picking arbitrarily, fixed by 0046 + pickOrg); the
+                       #   first stands, since separating its three answers tells anyone who
+                       #   can guess an address where that person works. So multi-org happens
+                       #   by ASKING, which also means nobody is put into another company's
+                       #   organisation without consenting. Canarying 0084 CRASHES the suite
+                       #   rather than reddening one line — the pre-0084 function throws
+                       #   23505 on a second Join press, which is itself the bug 0083 fixed
+npm run member-roles-checks # 20 — 0082, #169: ONE PERSON, SEVERAL ROLES.
+                       #   BEHAVIOURAL and rolled back — it arranges the scenario in a
+                       #   transaction against the LIVE schema, asks the database the same
+                       #   questions the app asks, and rolls back. What must be true is a
+                       #   property of karant_clearance, karant_can and four policies, so a
+                       #   pure test would only prove the shape of some TypeScript. Sets the
+                       #   role AND the claims — on DIRECT_URL a test connects as `postgres`,
+                       #   which carries BYPASSRLS, and a policy check that forgets passes
+                       #   for the wrong reason. Covers the ladder (owner 50 > admin 40 >
+                       #   project_manager 30, all three able to manage people and
+                       #   permissions) and the union both ways. Ends in five CANARIES, each
+                       #   arranging the mistake the design exists to prevent: owner refused
+                       #   as a secondary role, a non-member refused, an undefined role
+                       #   refused, the same role twice refused, and project visibility NOT
+                       #   doubling — the last is the property that made a second table the
+                       #   right answer. The discriminating case is arranged on purpose: a
+                       #   capability the PRIMARY role lacks, or the union test would pass
+                       #   whether or not the union existed. admin's min_rank=40 pin proven
+                       #   load-bearing by removing it: admin derives to 30 and collapses
+                       #   into manager
 npm run permission-checks # 21 — 0076-0080 BEHAVIOURAL: the role ladder DERIVED from a
                        #   table, grants enumerated, acknowledgement follows the
                        #   provider. Nordize's suite, merged up 2026-09-15
@@ -672,7 +906,17 @@ npm run mcp-checks     # the MCP server, over stdio. Asserts the tool AND prompt
                        #   surfaces as SETS, that NO tool can start a run or open a
                        #   gate, that no prompt asks for one, and that the prompts
                        #   which ANSWER name the coverage gate first
-npm run http-checks    # middleware + open-redirect — needs `npm run dev`
+npm run http-checks    # 20 — middleware + open-redirect + the two PUBLIC pages a link lands on.
+                       #   Needs `npm run dev`. THE ANCHOR IS THE <h1>, never a substring of the
+                       #   page: the dictionary is serialised into the client provider, so EVERY
+                       #   message key appears in the payload of EVERY page and a grep for one
+                       #   branch's wording matches a page that rendered the other. Measured
+                       #   twice — the `next` prop in 2026-08-04, the invite heading in 2026-09-24.
+                       #   Covers where a stray auth `code` goes (the /reset-password default that
+                       #   ate the signup confirmation) and /invite signed out, as a PAIR of URLs
+                       #   because an always-one-branch page passes either alone. CANARIED by
+                       #   breaking the middleware default (16/17) and by removing /invite from
+                       #   PUBLIC_PATHS (17/20)
 npm run rls-test       # 23 isolation invariants — DESTRUCTIVE, five interlocks
 npm run mcp:inspect    # MCP Inspector, before wiring into any AI client
 # ---- the rest of the suite ledger (union completed at the chain merge,
@@ -736,6 +980,58 @@ npm run telegram:register       # setWebhook, once. Generates the 32-byte secret
                        #   inviting somebody to think of a word, REFUSES to guess the origin,
                        #   and never prints the bot token — which is a path segment of every
                        #   Bot API URL and so the easiest credential here to leak into a log
+npm run desk-live-checks # the desk's LIVE checks, kept separate from `desk-checks` on
+                      #   purpose. Written 2026-09-21 after a verifier instrumented
+                      #   desk-checks' own ok(): of 115 checks, 0 asserted a live
+                      #   observable and 53 were regexes over its own source, and it
+                      #   reported 115/115 at the moment the desk's only room had ceased
+                      #   to exist. Every check here must touch the Telegram API, the
+                      #   record or a running process, and it REFUSES rather than passes
+                      #   when it cannot reach its subject. Needs TELEGRAM_BOT_TOKEN
+npm run mind          # the MIND store on AWS S3 — `probe | ls | put | get | sync`. The mind
+                      #   is what the agent-system knows about ITSELF (rulings, mistakes,
+                      #   verdicts, audits, records); artifacts are a project's documents and
+                      #   run outputs. THE SPLIT IS PHYSICAL AS OF 2026-09-21 and it was a
+                      #   PREFIX before: the R2 ai-pilot/dev token is BUCKET-SCOPED and
+                      #   returns 403 on ListBuckets and CreateBucket, so `mind/` had to live
+                      #   inside karant-documents. Anak, 04:45 — "if R2 has a problem, just
+                      #   use S3". The self-hosted-model/dev AWS keys (IAM user `anak`,
+                      #   account 755283537543) DO list and DO create, so the mind is now
+                      #   s3://karant-mind in ap-southeast-1 — public access blocked four
+                      #   ways, VERSIONING ON so an overwrite is recoverable. R2 KEEPS THE
+                      #   ARTIFACTS and holds no mind/ key. Six objects migrated ETag-verified
+                      #   before any R2 delete. SigV4 is the same computation as
+                      #   src/lib/r2/sign.ts; the canonical URI is encoded ONCE because this
+                      #   is S3 — bedrock.ts double-encodes because it is NOT, and copying
+                      #   that here is a 403 that reads like a bad secret. Run under
+                      #   `doppler run -p self-hosted-model -c dev --`
+npm run mind-live-checks # 23 — the mind store, EVERY CHECK OVER THE NETWORK, no regex over
+                      #   its own source: a signed LIST, each synced file's remote ETag
+                      #   against the local MD5, a PUT/GET/DELETE round trip, public access
+                      #   blocked, the bucket holding NOTHING outside mind/, and versioning
+                      #   OBSERVED rather than read off a setting — two PUTs to one key must
+                      #   leave two recoverable versions. Check 7 asks R2 whether any mind/
+                      #   key is left and is SKIPPED, never passed, when the R2 variables are
+                      #   absent (stack both dopplers to run it). REFUSES (exit 3, no SUMMARY)
+                      #   with no credentials AND on an unreachable bucket. CANARIED four ways
+                      #   on 2026-09-21: the wrong-secret check made inert gave 22/23 · 1
+                      #   failed; deleting gaps.jsonl gave 21/23 · 2 failed (and restoring it
+                      #   by dropping the delete marker proved the versioning claim); no env
+                      #   and a non-existent bucket both exited 3 with no summary line
+npm run knowledge-index # RUN IT UNDER `doppler run -p ops -c dev --`, or it writes a
+                      #   DEGRADED block: the record is unreachable without OPS_LOG_DB_URL, and
+                      #   the derivation then replaces the rulings/mistakes/verdicts section with
+                      #   "UNREADABLE from here". That is the honest output and it is still a
+                      #   REGRESSION to commit — it reports absent, never zero, but it throws
+                      #   away a block somebody else derived correctly. Nearly committed
+                      #   2026-09-21; `guards` cannot catch it, because a degraded block matches
+                      #   a fresh degraded derivation. DERIVES the "What is already known" block
+                      #   in CLAUDE.md from the
+                      #   record, docs/record/*.md, .claude/agents/*.md and package.json, and
+                      #   writes it between TOC:BEGIN/TOC:END. NOT `npm run toc`, which is the
+                      #   standing WORK QUEUE — this one answers what is already known, that
+                      #   one what to do next. `guards`' `knowledge-index` rule fails when the
+                      #   committed block drifts from a fresh derivation
 node tools/build-flow-doc.mjs docs/diagrams/karant-flow.src.html
 ```
 
@@ -935,3 +1231,157 @@ ergonomics. Before producing a document, diagram, or page, check its index
 (`preferences/README.md`) and apply any file covering that kind of work.
 Presentation only: nothing there overrides this file. A new one is a file in
 `preferences/`, added to that index.
+
+<!-- TOC:BEGIN -->
+## What is already known — DERIVED INDEX
+
+*Generated by `npm run knowledge-index`. Do not hand-edit: `npm run guards`
+(`knowledge-index`) fails when this block no longer matches a fresh derivation.*
+
+#### The shared record — rulings, mistakes, verdicts (as of 2026-09-24)
+
+Read with `doppler run -p ops -c dev -- node scripts/record.mjs read --json`.
+Counts move every hour; the guard compares which kinds appear and how old this stamp is, never the numbers.
+
+- **ruling** — 4 on the record
+  - `ruling:isolate-concurrent-agents` · seq 811 · 2026-09-20 · anak — RULING (Anak, 2026-09-21 04:50): CONTAINER-USE PER SET OF AGENTS ON THE SAME TASK. Agents working concurrently
+  - `ruling:lift-off-the-main-thread` · seq 788 · 2026-09-20 · anak — STANDING RULING (Anak, 2026-09-21 04:05): ANYTHING THAT CAN BE LIFTED OFF THE MAIN THREAD MUST BE. "Whatever y
+  - `ruling:mechanize-or-admit` · seq 706 · 2026-09-20 · anak — RULING (Anak, 2026-09-21 01:01): TURN IT MECHANICAL. "So you do not forget it, because you cannot, because it 
+- **mistake** — 26 on the record
+  - `mistake:shipped-unshipped` · seq 947 · 2026-09-21 · agent — MISTAKE shipped-unshipped — a control existed in the code and never reached the user · model: UNKNOWN · what: 
+  - `mistake:asserted-unchecked` · seq 946 · 2026-09-21 · agent — MISTAKE asserted-unchecked — stated something as fact when the check for it was available and not run · model:
+  - `mistake:local-not-shared` · seq 940 · 2026-09-21 · agent — MISTAKE local-not-shared — wrote shared state to a file on one box · model: UNKNOWN · what: the mind synced a 
+- **verdict** — 21 on the record
+  - `verdict:false` · seq 851 · 2026-09-20 · ablation — VERDICT FALSE (user-facing) · claim: mechanical agent tasks are one class that a cheaper model handles identic
+  - `verdict:confirmed` · seq 850 · 2026-09-20 · ablation — VERDICT CONFIRMED · claim: haiku matches opus exactly on a small deterministic extract-and-count task · observ
+  - `verdict:unverifiable` · seq 845 · 2026-09-20 · self-audit — VERDICT UNVERIFIABLE (user-facing) · claim: a cheaper model performs mechanical agent tasks identically to Opu
+#### The record — 113 dated documents under `docs/record/`
+
+Each purpose below is the file's own first heading and lead sentence, never a summary written here.
+
+- `docs/record/a2a-ecosystem-recon-2026-0917.md` — A2A ecosystem recon — 2026-09-17 — Researched 2026-09-17 via primary sources (official specs/repos/press) where available; secondary
+- `docs/record/activegraph-scout-2026-0920.md` — ActiveGraph — scout — **Date** 2026-09-20 · **Raised by** Anak, supplying the URL after I failed to
+- `docs/record/agent-ui-recon-2026-0920.md` — Agent-UI recon — what makes a UI good for DRIVING an agent, and what two such UIs differ on — **Record**, dated 2026-09-20.
+- `docs/record/analogy-register.md` — The analogy register — the domains this repo reasons in — The glossary in `CONTEXT.md` reasons **word by word**:
+- `docs/record/arch-views-scout-2026-0903.md` — Architecture-description viewpoints — reconnaissance pull, 2026-09-03 — Karant reads documents and proposes approaches.
+- `docs/record/bench-recon-2026-0908.md` — Bench recon — the deferred concept candidates (Group C), 2026-09-08 — Ordered by Anak ("Implement Group A and B.
+- `docs/record/benchmark-env-recon-2026-0916.md` — Recon: Agent behavior eval harnesses — 2026-09-16 — Karant reads documents and proposes approaches.
+- `docs/record/bending-semantic-space.md` — Bending semantic space — Karant's own findings — *A running literature of what this harness has discovered about **managing,
+- `docs/record/browser-control-recon-2026-0905.md` — RECON-PULL — browser control for the Karant harness: claude-chrome and the alternatives — **For** Anak · **Date** 2026-09-05 · **Feeds** Nordize/ka…
+- `docs/record/card-types.md` — The card-type ledger — what the remote seat can and cannot absorb — Karant reads documents and proposes approaches.
+- `docs/record/chrome-plugin-recon-2026-0908.md` — Recon: Claude for Chrome × Karant's CLI sessions — 2026-09-08 — Asked by Anak mid-demo:
+- `docs/record/code-graph-recon-2026-0921.md` — Recon: code-graph / codebase-mapping tooling for coding agents — 2026-0921 — Karant reads documents and proposes approaches.
+- `docs/record/concurrency-vocabulary-2026-0902.md` — Concurrency-control vocabulary for ChangeWork — 2026-09-02 — Reconnaissance pull for the sponsor's gate:
+- `docs/record/context-layer-recon-2026-0917.md` — Context-layer recon — 2026-09-17 — Primary-sourced scan of vendors that ingest a corpus (repo or docs) and maintain a
+- `docs/record/coordination-patterns-2026-0901.md` — Coordination patterns for standing mixed human–agent units — 2026-09-01 — A catalog for the sponsor's gate:
+- `docs/record/coordination-patterns-literature-audit-2026-0903.md` — Literature-backing audit of the coordination-patterns catalog — 2026-09-03 — **Findings for discussion —
+- `docs/record/daytona-runbook-2026-0901.md` — Daytona → Claude Remote Control runbook — 2026-09-01 — **Working note / procedure.** Goal:
+- `docs/record/desk-verification-2026-0921.md` — Desk verification — independent probe, 2026-09-20/21 — **Verifier:** a separate agent that did not build the desk and did not read the
+- `docs/record/dr-report-scope-2026-0905.md` — DR daily-report capability — scoping recon (NOT a build) — **Date:** 2026-09-05 · **For:** #124 (shape decision) / #117 (P'Top's DR bot request)
+- `docs/record/event-model-diff-2026-0902.md` — Event-model diff — Karant vs Buzz, measured (2026-09-02) — The sponsor's comparison operation, executed:
+- `docs/record/fact-graph-toolbox-recon-2026-0915.md` — Recon: rentable toolbox for the self-evolving fact graph — 2026-09-15 — Karant reads documents and proposes approaches.
+- `docs/record/factory-v2-map.md` — FactoryV2.tsx — the map, and the move sequence — **A RECORD, dated 2026-08-31, against sha256
+- `docs/record/false-open-sweep-2026-0906.md` — False-open sweep of the gap ledger — 2026-09-06 — Anti-entropy pass over `docs/record/gaps.jsonl`, aimed at the un-propagated-success
+- `docs/record/harness-chat-ui-recon-2026-0905.md` — Harness chat-UI recon — the surface a seat-user types INTO (#135) — **Record**, dated 2026-09-05.
+- `docs/record/harness-tips.md` — Harness tips — techniques that make this harness effective — *The corpus of the `harness-tips` unit (`.claude/skills/harness-tips/`).
+- `docs/record/hft-issue7-sellable-analysis-2026-0907.md` — yuanta-quant/HFT issue #7 — flowchart + Sellable root-cause investigation — Karant reads documents and proposes approaches.
+- `docs/record/hft-issues-draft-2026-0903.md` — Draft GitHub issues for yuanta-quant/HFT — REVIEW COPIES, not posted — Karant reads documents and proposes approaches.
+- `docs/record/hft-project-understanding-2026-0903.md` — HFT project — durable understanding (yuanta-quant/HFT) — Karant reads documents and proposes approaches.
+- `docs/record/hook-payloads.md` — The observed hook payload — what the harness actually sends — **Record.** Captured 2026-08-31 09:26 UTC on Claude Code, by
+- `docs/record/hosted-venue-scout-2026-0902.md` — Hosted-venue scout — can the sponsor BUY the Buzz venue? — **Record**, dated 2026-09-02.
+- `docs/record/infra-toolbox-recon-2026-0912.md` — Infrastructure toolbox recon — build vs rent, scored against the invariants — 2026-09-12 · ordered by Anak ("recon pull on toolbox...
+- `docs/record/intake-bridge-recon-2026-0906.md` — Intake-bridge recon — Google Drive vs Notion for out-of-band document hand-off (#135) — **Record**, dated 2026-09-06.
+- `docs/record/issue-18-diagnosis.md` — Issue #18 — diagnosis — **Dated** 2026-08-31 · branch `anak_dev_ui` @ `b34b4f6` · target
+- `docs/record/jo-super-prompt-finsight-2026-0908.md` — Super prompt ตัวอย่างจากพี่โจ้ (racing-Jo) — WWP AI FinSight — **Contributed:** 2026-09-08, via seat racing-Jo (driver:
+- `docs/record/judgment-scales-2026-0902.md` — Binary vs continuum scales for agent value-judgments — a literature survey — *Record · 2026-09-02 · reconnaissance pull, web read-only · sponsor's …
+- `docs/record/ladder-run-2026-0901.md` — Ladder run · 2026-09-01 · the first ladder-specialist pass — An analyst's record, not a builder's.
+- `docs/record/lens-runs.md` — Lens runs — append only — One entry per `/work-graph lens` invocation.
+- `docs/record/lessons.md` — Lessons — the record behind CLAUDE.md's rules — This file is APPEND-ONLY and dated.
+- `docs/record/loop-engineering-alignment-2026-0916.md` — Our loops vs "loop engineering" — convergence audit — 2026-09-16 — Karant reads documents and proposes approaches.
+- `docs/record/maturity-ladders.md` — Maturity ladders — the theory, and the foundation for a maturity-ladder agent — *Synthesised 2026-09-03 with Anak, from the many ladders named acro…
+- `docs/record/mcp-ui-recon-2026-0905.md` — MCP-UI recon — servers that serve INTERACTIVE UI, and whether Karant should (#135 delta) — **Record**, dated 2026-09-05.
+- `docs/record/mistake-corpus-2026-0921.md` — Mistake corpus — 148 user corrections, 2026-08-20 → 2026-09-20 — Mined 2026-09-21 from `/home/codespace/.claude/projects/-workspaces-karant/*.jsonl`.
+- `docs/record/mistake-corpus-verification-2026-0921.md` — Verification of the mistake corpus — all 148 incidents — Subject:
+- `docs/record/notebooklm-ecosystem-recon-2026-0912.md` — NotebookLM-equivalent ecosystem — recon — **2026-09-12 (UTC; 2026-09-13 BKK).** Asked by Anak after a NotebookLM route was
+- `docs/record/out-of-band-nordize-2026-0904.md` — Out-of-band voice message — Nordize (Panupong Wongsupa) → Anak, 2026-09-04 — **Captured in-band on Anak's instruction ("out of band conversation —
+- `docs/record/out-of-band-robert-2026-0904.md` — Out-of-band chat — Robert Grant → Anak, 2026-09-04 — **Captured in-band on Anak's instruction ("out of band conversation with Robert
+- `docs/record/oz-research-2026-0902.md` — OZ research — identification and assessment against the Buzz frame — **Record**, dated 2026-09-02.
+- `docs/record/phantom-roster-2026-0901.md` — Phantom member roster — mocked addresses, 2026-09-01 — **Record.** The sponsor mocked these six addresses ("when it is required, I
+- `docs/record/pr-review-rent-recon-2026-0915.md` — Recon: rented PR review as a falsifiable gate — Greptile · CodeRabbit · Macroscope — 2026-09-15 — Karant reads documents and proposes approaches.
+- `docs/record/presentation-tooling-2026-0902.md` — Presentation-creation automation — reconnaissance pull, 2026-09-02 — Web-only, read-only research.
+- `docs/record/protocol-map-2026-0906.md` — Protocol-adoption map — 2026-09-06 — Web recon for the capability/execution-spec doctrine:
+- `docs/record/ptop-corpus-clean-2026-0907.md` — P'Top Gemini DR log — cleaning and assessment, 2026-09-07 — Task P2b.
+- `docs/record/race-index-2026-0831.md` — Race index — the first async stint, 2026-08-31 → 09-01 — **Record.** One page of pointers so the sponsor can audit this race manually
+- `docs/record/reachglobal-research-2026-0906.md` — Meta-ads campaign-management innovation scan — September 2026 — Desk scan of public sources, compiled 2026-09-06.
+- `docs/record/reading-position.md` — Where Anak paused — **Record.** Updated whenever he stops mid-report.
+- `docs/record/recon-community-activation-2026-0904.md` — RECON-PULL — scheduling tools, and what actually moves a lurker — Karant reads documents and proposes approaches.
+- `docs/record/recon-computer-use-2026-0904.md` — RECON-PULL — computer use for Karant: where it earns its place, and what to read — **For** Anak · **Date** 2026-09-04 · **Feeds** Nordize/karant#11…
+- `docs/record/recon-cross-session-comms-2026-0904.md` — Recon-pull — cross-session / agent-to-agent comms (2026-09-04) — Karant reads documents and proposes approaches.
+- `docs/record/recon-identity-equivalence-2026-0904.md` — RECON — identity equivalence & metacognition, Anak's prior work (2026-09-04) — **Goal.** Recover what Anak already built on a *metacognition layer …
+- `docs/record/recon-leaderboard-rewards-2026-0904.md` — RECON-PULL — leaderboards that motivate, and whether a chain earns its keep — Karant reads documents and proposes approaches.
+- `docs/record/recon-messaging-channels-2026-0904.md` — RECON-PULL — four messaging channels for the Karant agent, easiest first — **For** Anak · **Date** 2026-09-04 · **Feeds** Nordize/karant#122 · **Ki…
+- `docs/record/recon-messaging-line-source-2026-0904.md` — LINE (Official Account + Messaging API) as an agent-messaging channel — **Record**, dated 2026-09-04.
+- `docs/record/recon-messaging-whatsapp-source-2026-0904.md` — WhatsApp as a messaging channel for an autonomous coding agent — Research date / access date for all sources below:
+- `docs/record/recon-mobile-decision-surface-2026-0904.md` — RECON-PULL — the agent→human decision/approval surface on mobile — **For** Anak · **Date** 2026-09-04 · **Kind** territory scan (what the toolbox
+- `docs/record/recon-survey-tools-2026-0904.md` — Survey / form tooling for the 6-seat harness debrief — **Record**, dated **2026-09-04**.
+- `docs/record/refactor-targets.md` — Refactor targets — the evidence, and what was ruled on it — **This is a RECORD, not a procedure** (`docs/agents/storage.md`).
+- `docs/record/report-handles.md` — Report handles — the registry — One line per published report, minted under
+- `docs/record/rnd-budget-recon-2026-0920.md` — R&D budget recon — 2026-09-20 — **Question**:
+- `docs/record/robert-problems-readiness-2026-0907.md` — Live-session readiness: 6 workflow problems (Meta-ads agency founder) — Prep for a ~1-hour live working session where the client picks ONE problem to
+- `docs/record/room-ui-recon-2026-0905.md` — Room-UI recon — embeddable stacks for room-per-scope (#134) — **Record**, dated 2026-09-05.
+- `docs/record/s2l-bench-2026-0907.md` — S2L bench trial — Andres Povis's Retell/Gmail APM outbound caller — Date:
+- `docs/record/sandbox-recon-2026-0907.md` — Sandbox recon — Act-0 twin runs (2026-09-07) — Standing SANDBOX capability for dropping an external client's codebase into an
+- `docs/record/scope-thesis-2026-0911.md` — The expanded scope — Anak's thesis, as told to Nordize (2026-09-11) — SOURCE:
+- `docs/record/scouting-agent-behaviour-2026-0917.md` — Scouting: agent behaviour, interfaces & knowledge work — 2026-09-17 — Four conference talks, read in full, scouted as one cluster against the
+- `docs/record/scouting-aie-talks-2026-0917.md` — Scouting report — AI Engineer conference talks, nine videos Anak flagged — Dated 2026-09-16.
+- `docs/record/scouting-backlog-A-2026-0917.md` — Scouting backlog A — 2026-09-17 — Six transcripts, against ~85 already-scouted talks in the eleven files at
+- `docs/record/scouting-jasonliu-workshop-2026-0917.md` — Scouting: "Full Workshop: Setting Yourself Up for Success" — 2026-09-17 — Source:
+- `docs/record/scouting-memory-2026-0917.md` — Scouting: memory systems, motion-graphics skill, DuckDB — 2026-09-17 — Three transcripts.
+- `docs/record/scouting-mixed-2026-0917.md` — Scouting — mixed batch, 2026-09-17 — Five transcripts, five different kinds of source.
+- `docs/record/scouting-protocols-measurement-2026-0917.md` — Scouting: agent protocols & measurement — 2026-09-17 — Sourced from four World's Fair talk transcripts (verbatim/paraphrase, no
+- `docs/record/scouting-retrieval-2026-0917.md` — Scouting: search & retrieval for agents — five-talk cluster — 2026-09-17.
+- `docs/record/scouting-taste-deliverables-2026-0917.md` — Scouting: taste, design & deliverable production — 2026-09-17 — Five transcripts read as one cluster, from `/tmp/claude-1000/-workspaces-karant/tra…
+- `docs/record/scouting-tools-2026-0917.md` — Scouting run — YouTube tool-review corpus, 2026-09-17 — Potential-spotting, not lesson extraction.
+- `docs/record/scouting-tsaiconf-2026-0917.md` — Scouting: TypeScript/Mastra AI conference — 10 talks, 2026-09-17 — Checked against today's eight scouting files (-aie-talks, -retrieval,
+- `docs/record/scouting-workflows-A-2026-0917.md` — Scouting: agentic-engineering workflows — batch A (2026-09-17) — Source:
+- `docs/record/scouting-workflows-B-2026-0917.md` — Scouting workflows — batch B (2026-09-17) — Five David Ondrej-channel interviews.
+- `docs/record/scraping-toolbox-recon-2026-0915.md` — Recon: bot-blocked public data — the scraping toolbox — 2026-09-15 — Karant reads documents and proposes approaches.
+- `docs/record/seat-style-profiles-2026-0908.md` — Seat-style profiles — prompting-style analysis of real users, 2026-09-08 — Ordered by Anak ("characterize style of prompting of each user...
+- `docs/record/seatworthiness-battery-v1.md` — Seatworthiness battery — v1 draft — "seatworthiness" is liked (2026-09-06) but not minted —
+- `docs/record/second-engine-transposition-2026-0914.md` — Second engine: what transposed and what did not — 2026-09-14 — Codex CLI 0.154.0 (`gpt-6-astra`) logged in by Anak.
+- `docs/record/semantic-space-analysis-2026-0906.md` — Morning briefing — the semantic space, open gaps — **For Anak, first thing 2026-09-06.
+- `docs/record/semantic-space-loose-threads-2026-0906.md` — Semantic-space loose threads — transcript reconnaissance, 2026-09-06 — Mined from the raw session transcripts under
+- `docs/record/session-capability-gaps-2026-0916.md` — Session capability gaps — MAPE-K Monitor pass 1 (2026-09-16) — The Acquire loop's Monitor stage (cn-10):
+- `docs/record/session-regression-audit-2026-0921.md` — Session regression audit — 2026-09-20/21 — Karant reads documents and proposes approaches.
+- `docs/record/settings-sync-recon-2026-0921.md` — Settings sync across multiple Claude instances — recon, 2026-09-21 — **Question**, asked by Anak 2026-09-21:
+- `docs/record/shelve-runs.md` — Shelving runs — the reference log — APPEND-ONLY and dated.
+- `docs/record/slack-agent-rooms-2026-0902.md` — Slack agent rooms — identification and substrate-vs-UI assessment — **Record**, dated 2026-09-02.
+- `docs/record/software-factory-deep-pull-2026-0915.md` — Deep pull: the two public software factories — 2026-09-15 — Karant reads documents and proposes approaches.
+- `docs/record/software-factory-recon-2026-0915.md` — Recon: rasmic/software-factory — 2026-09-15 — Karant reads documents and proposes approaches.
+- `docs/record/speed-to-lead-mapping-2026-0907.md` — speedtolead — Andres Povis's outbound caller, mapped onto the eleven-station line model — Date:
+- `docs/record/standing-cadences.md` — Standing-live cadences — the roster (classified 2026-09-07) — The standing-live class (gap 2124f4) applied to CADENCES:
+- `docs/record/standing-unit-ladder-2026-0906.md` — The standing-unit maturity ladder — task force → institution — *Synthesised 2026-09-06 on `anak_dev_ui`, by reconnaissance-pull over the gap
+- `docs/record/stint-index-2026-0902.md` — Stint index — the Yuanta sprint, 2026-09-01 → 09-02 — **Record.** Addresses for the next context session.
+- `docs/record/telegram-e2e-recon-2026-0915.md` — Recon: Playwright-for-Telegram — testing the bot UI without a human — 2026-09-15 — Karant reads documents and proposes approaches.
+- `docs/record/telegram-recon-2026-0906.md` — Telegram recon — a multi-agent control pane & decision surface (#135) — **Record**, dated 2026-09-06.
+- `docs/record/token-economy-recon-2026-0917.md` — Token economy for premium Claude: keeping Fable as daily driver — **Date:** 2026-09-17
+- `docs/record/transcript-api-screen-2026-0915.md` — Screen: YouTube transcript API — the video-in source adapter — 2026-09-15 — Karant reads documents and proposes approaches.
+- `docs/record/typesafe-smart-software-recon-2026-0920.md` — TypeSafe "smart software" recon — 2026-09-20 — **Question**:
+- `docs/record/ui-consolidation-plan-2026-0901.md` — UI consolidation (#91) — state and remaining plan, 2026-09-01 — A dated record:
+- `docs/record/ui-shell-scout-2026-0903.md` — UI-shell scout — impressive open-source panes Karant could skin or steal from — Dated record, 2026-09-03.
+- `docs/record/venue-ui-scout-2026-0902.md` — Venue UI scout — a vendor UI to piggyback — **Record**, dated 2026-09-02.
+- `docs/record/vercel-marketplace-screen-2026-0916.md` — Screen: the Vercel Marketplace catalog (33 offerings) — 2026-09-16 — Karant reads documents and proposes approaches.
+- `docs/record/video-qa-recon-2026-0907.md` — Video corpus Q&A — screen-level recon (2026-09-07) — Goal:
+#### The agents — 4 under `.claude/agents/`
+
+- **builder** (`.claude/agents/builder.md`) — Implements a change and MUST leave behind a live check for it. Use for any build that produces a surface a person will touch — a UI, a command, a control, a notification path. I…
+- **miner** (`.claude/agents/miner.md`) — Mines the whole conversation corpus for moments the user corrected the agent, and emits them as a timestamped, classed sequence for statistical analysis. Use to build or extend …
+- **recon** (`.claude/agents/recon.md`) — Investigate a question against primary sources and land the findings as a repo file. Use for any reconnaissance — a vocabulary, a vendor landscape, a standard, a technique — whe…
+- **verifier** (`.claude/agents/verifier.md`) — Independently checks claims made by another agent, by observation rather than by reading its source. Use after any build, before believing any "it works", and whenever a claim i…
+#### The suites — 75 `*-checks` scripts in package.json
+
+Derived from package.json, so this list cannot claim a suite that does not exist — which `runner-checks` did for weeks.
+2 of them are LIVE suites that must reach a real subject and refuse rather than pass: `desk-live-checks`, `mind-live-checks`.
+
+`anchor-checks` · `answer-checks` · `artifact-checks` · `attention-checks` · `buildability-checks` · `bundle-checks` · `cache-checks` · `canary-checks` · `caption-checks` · `caption-run-checks` · `cascade-checks` · `chain-blocks-checks` · `chain-checks` · `chain-fuse-checks` · `chain-obligation-checks` · `chain-plan-checks` · `chain-walk-checks` · `cite-checks` · `claim-check-checks` · `clearance-checks` · `connect-checks` · `contamination-checks` · `context-event-checks` · `corpus-checks` · `correction-checks` · `cropbox-checks` · `daytona-build-checks` · `db-checks` · `defect-checks` · `desk-checks` · `desk-live-checks` · `documents-line-checks` · `drain-resume-checks` · `dsl-org-checks` · `dsl-parity-checks` · `export-checks` · `factory-checks` · `fleet-alarm-checks` · `gate-checks` · `gate-engine-checks` · `http-checks` · `ingest-checks` · `invite-checks` · `line-checks` · `mcp-checks` · `member-roles-checks` · `messages-checks` · `mind-live-checks` · `notify-checks` · `ocr-checks` · `org-checks` · `org-visibility-checks` · `page-gate-checks` · `permission-checks` · `plan-checks` · `provenance-checks` · `provider-checks` · `queue-checks` · `reaper-checks` · `removal-checks` · `repo-checks` · `requirements-checks` · `rework-checks` · `risk-checks` · `router-checks` · `search-isolation-checks` · `spend-checks` · `telegram-checks` · `thai-checks` · `thread-checks` · `typed-checks` · `v2-loop-checks` · `v2-requirements-checks` · `virtual-walk-checks` · `zip-checks`
+<!-- TOC:END -->

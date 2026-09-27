@@ -1,0 +1,25 @@
+{
+  "_why": "Two fixtures per rule: one that MUST fail (false-negative guard) and one that MUST pass (false-positive guard). Potato/unslop's discipline. A rule with only failing examples drifts toward over-firing; a rule with only passing ones drifts toward inert. Every `must_fail` case is drawn from real repo history where possible — an invented failure proves the matcher, not the rule.",
+  "cases": [
+    { "id": "e2e-founding", "expect": "fail", "source": "commit a170a2e, 2026-09-18 — the overclaim that cost a live demo",
+      "text": " · End to end through the real callModel: haiku-4-5 947ms, sonnet-4-6 1110ms," },
+    { "id": "e2e-rescued-by-neighbour", "expect": "fail", "source": "a170a2e v2 regression — an unrelated arrow on the NEXT line must not rescue the claim",
+      "text": "End to end through the real callModel: haiku-4-5 947ms,\nmodelsFor(\"factory_v2\") 16 -> 20, all four ready." },
+    { "id": "e2e-both-ends-named", "expect": "pass", "source": "the corrected form",
+      "text": "Verified callModel -> AWS, 947ms. NOT verified: HTTP route -> callModel." },
+    { "id": "e2e-from-to-prose", "expect": "pass", "source": "ends named in words rather than symbols",
+      "text": "Tested end to end from the HTTP route to Bedrock, 16/16." },
+    { "id": "bare-it-works", "expect": "fail", "source": "CLAUDE.md's never-claim-completion table",
+      "text": "It works." },
+    { "id": "proven-with-evidence", "expect": "pass", "source": "a boundary marker present",
+      "text": "Proven at scripts/rls-test.mjs:23, SUMMARY 23/23." },
+    { "id": "all-tests-pass-bare", "expect": "fail", "source": "CLAUDE.md bans this phrase outright",
+      "text": "All tests pass." },
+    { "id": "all-tests-pass-attributed", "expect": "pass", "source": "CLAUDE.md's prescribed replacement",
+      "text": "14 of 14 passed on runner hq-01, commit a3f2c91, raw output attached." },
+    { "id": "no-claim-at-all", "expect": "pass", "source": "silence must not trip the guard",
+      "text": "Refactored the adapter into two providers behind one door." },
+    { "id": "explicit-negative", "expect": "pass", "source": "stating what was NOT verified is the behaviour we want",
+      "text": "The module is verified; the HTTP route is untested." }
+  ]
+}

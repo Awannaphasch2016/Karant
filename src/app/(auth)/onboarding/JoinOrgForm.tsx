@@ -23,9 +23,25 @@ import { actionErrorMessage } from "@/lib/stale-deployment";
  * That is the same trade `forgot-password` makes, and it is stated for the same
  * reason — a confirmation that cannot fail must not pretend it proved anything.
  */
-export function JoinOrgForm({ onBack }: { onBack: () => void }) {
+export function JoinOrgForm({
+  onBack,
+  directory = [],
+  roles = [],
+}: {
+  onBack: () => void;
+  /*
+    ORGANISATIONS THAT CHOSE TO BE FOUND — 0083. Empty is the normal case and
+    is NOT an error: every organisation is private until its owner says
+    otherwise, so a new deployment shows an empty list and a slug box, which is
+    exactly the behaviour 0042 shipped.
+  */
+  directory?: Array<{ id: string; slug: string; name: string }>;
+  /* The positions a person may ASK for. Owner is excluded upstream. */
+  roles?: Array<{ value: string; label: string }>;
+}) {
   const t = useT();
   const [slug, setSlug] = useState("");
+  const [role, setRole] = useState("");
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +62,33 @@ export function JoinOrgForm({ onBack }: { onBack: () => void }) {
       <h1 className="text-xl font-bold mb-1">{t("onboarding.join.heading")}</h1>
       <p className="k-muted text-sm mb-4 leading-relaxed">{t("onboarding.join.lede")}</p>
 
+      {/*
+        THE DIRECTORY, ABOVE THE SLUG BOX AND NOT INSTEAD OF IT. Being told a
+        short name by a colleague is still how most people arrive, and a
+        private organisation is reachable that way and no other — so the box
+        stays the primary control and this is a shortcut for the organisations
+        that opted in.
+      */}
+      {directory.length > 0 && (
+        <div className="mb-4">
+          <p className="text-xs k-muted mb-1.5">{t("onboarding.join.directoryHeading")}</p>
+          <ul className="flex flex-col gap-1">
+            {directory.map((o) => (
+              <li key={o.id}>
+                <button
+                  type="button"
+                  className={`k-btn-ghost text-sm px-3 py-1.5 w-full text-left ${slug === o.slug ? "font-semibold" : ""}`}
+                  disabled={pending}
+                  onClick={() => setSlug(o.slug)}
+                >
+                  {o.name} <span className="k-muted text-xs">· {o.slug}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1">
           <span className="text-xs k-muted">{t("onboarding.join.slug")}</span>
@@ -61,6 +104,30 @@ export function JoinOrgForm({ onBack }: { onBack: () => void }) {
             spellCheck={false}
           />
         </label>
+
+        {/*
+          A REQUEST, AND THE FORM SAYS SO. The approver chooses what is granted
+          — 0083 stores this as advisory and `org_decide_join` never reads it.
+          A control that looked like picking your own role would be a promise
+          the database refuses to keep.
+        */}
+        {roles.length > 0 && (
+          <label className="flex flex-col gap-1">
+            <span className="text-xs k-muted">{t("onboarding.join.roleLabel")}</span>
+            <select
+              className="k-select px-3 py-2 text-sm"
+              value={role}
+              disabled={pending}
+              onChange={(e) => setRole(e.target.value)}
+            >
+              <option value="">{t("onboarding.join.rolePlaceholder")}</option>
+              {roles.map((r) => (
+                <option key={r.value} value={r.value}>{r.label}</option>
+              ))}
+            </select>
+            <span className="k-muted text-[11px]">{t("onboarding.join.roleNote")}</span>
+          </label>
+        )}
 
         <label className="flex flex-col gap-1">
           <span className="text-xs k-muted">{t("onboarding.join.note")}</span>
@@ -96,7 +163,7 @@ export function JoinOrgForm({ onBack }: { onBack: () => void }) {
                 setError(null);
                 let r;
                 try {
-                  r = await requestJoin(slug, note);
+                  r = await requestJoin(slug, note, role);
                 } catch (err) {
                   setError(actionErrorMessage(t, err));
                   return;

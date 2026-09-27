@@ -1275,10 +1275,21 @@ _Avoid_: author (the drafter may be an agent), owner
 ## Time and change
 
 **Transition**:
-One label added or removed — the unit of graph change, and the signal stream
-automation consumes (#25 §1). Richer event vocabulary (what a webhook carries,
-ping semantics) is reserved for #46.
-_Avoid_: event, update
+The unit of graph change — one move of an issue's state. A label added or
+removed is how a transition is PERFORMED and PROJECTED on GitHub today, and
+that is not the same fact: the label is a projection, so anything reading it
+binds to the projection's **Attachment point** rather than to the state's.
+Richer event vocabulary (what a webhook carries, ping semantics) is reserved
+for #46.
+_Amended 2026-09-18_ (Anak): this read "one label added or removed" — defining
+the transition AS its projection. Corrected because the signal-layer design
+turns on the difference; #25 §1's settlement is unchanged, only its altitude.
+_Realization_: GitHub labels, validated by the A4 "exactly one owner-state"
+rule in `docs/agents/issue-labels.md`. There is no DECLARED state machine — the
+legal transitions live in prose, so no transition can be illegal against them.
+The factory has the counterpart Karant lacks here: 29 decision points declared
+as `<line>.<decision>`, kept in step by guards.
+_Avoid_: event, update; label change (the projection, not the move)
 
 **As-of**:
 The moment a view claims to describe.
@@ -1314,6 +1325,69 @@ Using the tool on its own real work as the stabilization evidence — feeding
 the tripwires is the point, not a side effect (ADR-0003's phase boundary runs
 on it).
 _Avoid_: testing, trialing
+
+**Coupling taxonomy**:
+The dimensions along which two parts can depend on each other, so that
+"decoupled" names something checkable instead of a mood. Four: **space** (the
+parties know each other's identity or address), **time** (both must be
+participating at the same moment), **synchronization** (one blocks the other's
+main flow), and **format** (they must agree on message shape). A broker removes
+the first three and narrows the fourth. It removes none of the fifth thing,
+which is not on the list and cannot be: **semantic** dependence — the consumer
+still has to understand what the producer MEANT.
+_Provenance_: borrowed (Eugster, Felber, Guerraoui & Kermarrec, "The Many Faces
+of Publish/Subscribe", ACM Computing Surveys 2003 — space, time and
+synchronization decoupling), at Anak's 2026-09-18 observation that coupling has
+TYPES and naming them would strengthen the space. Format is the fourth
+dimension the integration literature treats separately.
+_Where we depart_: we add [[Phase coupling]], which sits ASKEW of the three —
+it is about what WAKES a consumer, and a pull-based subscriber is time-decoupled
+and phase-uncoupled at once. And we name the semantic residue explicitly,
+because "put a broker in" reads as solving routing when it only solves
+delivery.
+_Collision_: the 1974 Stevens/Myers/Constantine ladder (content · common ·
+external · control · stamp · data) is MODULE coupling inside one program —
+same word, wrong altitude. Borrowing it here would import the wrong structure.
+_Avoid_: decoupled (a claim with no dimension named); loose coupling
+
+**Integration event**:
+An event published ACROSS a boundary, as against a **domain event**, which stays
+inside the part that raised it. The distinction is what makes a bus finite: not
+everything that happens is published, so the feed carries decisions and
+completions rather than every internal step.
+_Provenance_: borrowed (domain-driven design), from the AI-in-Finance talk Anak
+scouted 2026-09-18 — `Transaction Created` local, `Transaction Approved` /
+`Payment Failed` published.
+_Realization_: settles FACTORY #174's first open question, which asked whether a
+subscriber fires on every station, every line-end, or only a decision. A station
+finishing is a domain event; a LINE ending or a DECISION landing is an
+integration event. A principled cut rather than a volume-and-cost guess —
+PROPOSED 2026-09-18, not yet ruled on.
+_Avoid_: event (the genus); webhook (a transport)
+
+**Phase coupling**:
+Whether an observer's sample times are driven by the emitter's event times, or
+run free. A COUPLED observer is woken by the emission — zero phase error, and
+cost paid only when something happened. An UNCOUPLED observer keeps its own
+clock: latency uniform across its interval, cost paid every tick, and
+transitions arriving faster than the tick ALIAS — two changes read as one, or
+as none. Gives `docs/loops/INVARIANTS.md`'s transition/cadence column its
+reason: a transition gate is a coupled observer, a cadence gate an uncoupled
+one.
+_Provenance_: borrowed (signal processing — phase error and aliasing between a
+signal and its sampler), at Anak's framing 2026-09-18: "a detection cadence
+off-beat with the emission cadence".
+_Tradition_ (derivation chain): Nyquist–Shannon sampling -> aliasing -> the
+hardware interrupt-vs-polling choice, where the same distinction stops being a
+limit and becomes a design decision.
+_Where we depart_: sampling theory is about fidelity of a reconstructed signal;
+we also care about the COST asymmetry — an uncoupled observer pays on every
+tick whether or not anything happened, which has no analogue there. And an
+uncoupled observer is kept ON PURPOSE as an audit, since a checker that shares
+fate with the checked is no checker — so "uncoupled" is not simply the worse
+choice, which is the inference the borrowed word would otherwise carry.
+_Avoid_: push vs poll (the mechanism, not the property); latency (a symptom of
+it); real-time (a guarantee neither side makes)
 
 ## Verification
 
@@ -1724,6 +1798,11 @@ away from it on purpose. Internalized thought would be cheaper and unauditable
 _Realization_: the visible tool stream; the mid-turn catches of 2026-09-15
 (the sponsor steering from inside a turn); the record rows that carry what was
 considered, not only what was concluded.
+_Amended 2026-09-19_ (Anak): visible reasoning whose WARRANTS are unstated is
+auditable in appearance only — the steps show and the licenses do not, which is
+the station-that-verifies-nothing failure wearing this agent's own thinking. So
+the practice owes more than visibility: the [[Warrant]] belongs IN the private
+speech, or there is nothing later to refine and [[The ratchet]] does not grip.
 _Avoid_: chain-of-thought (a vendor mechanism, not the practice); logging
 (instrumentation of a system, not speech of a thinker)
 
@@ -1985,6 +2064,193 @@ _Avoid_: sync (the hand-maintained anti-pattern this law deletes); cache
 invalidation (mechanism, not obligation); refresh (the user doing the
 law's job)
 
+**Enforcement grade**:
+What actually holds a rule: **structural** — the wrong path is refused by code,
+so the rule cannot not-hold; **gradient** — the wrong path stays possible and
+becomes UPHILL, so behaviour follows the slope rather than the rule;
+**evidential** — the act leaves a row or commit that audits the selection, so a
+breach is findable afterwards; **habitual** — only convention holds it, which
+is the weakest grade and the standing lift-candidate. Every rule sits at one, and a rule with no grade recorded is at
+`habitual` whether or not anyone meant it to be.
+_Provenance_: the three words are `docs/agents/routes.md`'s own, in use since
+2026-09-16 and unminted until 2026-09-20 — a working vocabulary living in one
+13-row table and nowhere else. Tradition: Aristotle's potentiality and
+actuality (*Metaphysics* Θ), where **entelecheia** is a thing "having its end
+within itself". Habitual is the rule as form only; structural is entelecheia —
+the rule holds by construction rather than by being read.
+_Where we depart_: Aristotle's actualization is a NATURAL process — an acorn
+becomes an oak with nobody building anything. Ours never happens on its own. A
+rule stays at potential forever unless someone spends to realize it, so the
+grade must be RECORDED PER RULE and never assumed to improve. And the
+corollary that makes the term worth holding: **prose is not failure, it is an
+earlier stage of the same thing** — the defect is arrest, not existence. A
+badly-worded rule cannot be realized correctly however good the code is, which
+is why the form still has to be right (the "end to end" span defect existed
+before any guard did).
+_Note_: [[Operational commitment]] says what a term demands of its implementing
+layer; this says how far that demand has actually been met. The economics are
+the reason it drifts: a habitual rule is OPERATING expenditure — CLAUDE.md is
+~64KB loaded every session, paid per turn whether or not the rule fires — while
+a structural one is CAPITAL, paid once and nothing until called. Opex needs no
+approval, which is why prose accumulates.
+_Note on `gradient`_ (added 2026-09-20, Anak: "making the correct path the
+cheapest one"): it is the rung between structural and evidential, and most of
+what gets built here lands on it. `scripts/launch.mjs` does not make an ad-hoc
+launch IMPOSSIBLE; it makes it cost a flag and a sentence. That is honestly
+weaker than an interlock and it DECAYS — the moment the uphill path becomes
+convenient again, a gradient is habitual wearing a slope. Say which you built.
+_Realization_: `docs/agents/routes.md` grades 13 rows (6 structural · 6
+evidential · 1 habitual). `docs/agents/assumption-types.md` gained a grade
+column 2026-09-20: 1 structural, 10 habitual. Nothing else in the repo carries
+a grade, which means CLAUDE.md's laws and ~100 glossary entries are ungraded
+and therefore habitual by default.
+_Avoid_: enforcement (the act); severity (how bad a breach is, not what holds
+the rule); maturity (a different ladder — see [[Two-axes]])
+
+**Desire path**:
+The route actually taken, as against the route designed. It is DATA, never
+error: a habit is evidence of where the work wants to go, and the design move
+is to pave it rather than to fence it. Fencing produces a sign nobody reads;
+paving produces a mechanism that fires without being recognised as applying.
+_Provenance_: borrowed (urban planning and landscape architecture — the worn
+trail across the grass beside the paved path). Named 2026-09-20 after the
+launch rule failed by NON-RECOGNITION: "go read this" is the desire path, and
+the repair was to put the mechanism on it rather than to restate the law.
+_Where we depart_: theirs are worn into grass and must be noticed; ours are
+RECORDED — `docs/record/agent-runs.jsonl` held 192 subagent launches with
+exactly one description ever repeated (measured 2026-09-20; the count only
+grows, and the ratio is the finding rather than the number), which is a desire
+path measurable before anyone walks out to look at the lawn. That makes paving a decision with
+evidence rather than an aesthetic judgement.
+_Note_: the mechanism for paving is [[Enforcement grade]]'s `gradient` — make
+the correct path the cheapest. Choice architecture (Thaler & Sunstein) is the
+adjacent tradition; the departure there is that ours acts on an agent that
+READS ITS OWN RULES, so the friction must be declared. A gradient concealed
+from ourselves would be a system lying to its own reader.
+_Avoid_: bad habit (the judgement this term refuses); workaround (implies the
+designed route was correct)
+
+**Bound check**:
+A check declared against a specific SUBJECT and sharing that subject's
+lifecycle — born with it, retired with it. An UNBOUND check survives what it
+watched and reports on something no longer there, which reads as a fault and is
+a ghost. The test: is the subject set DECLARED, or derived from what happened
+to be observed?
+_Provenance_: coined 2026-09-20, from Anak's framing that a check is part of
+an object's realization — the part that realizes its PERCEPTION rather than the
+thing itself, and so must ship and die with it. Traditions: Design by Contract,
+where invariants live ON the class and cannot outlive it; co-located tests
+(Go's `_test.go`, Rust's `#[cfg(test)]`), where the binding is physical; and
+metrology, where a calibration is scoped to an instrument-and-measurand pair
+and a detached calibration is not a weaker instrument but a FALSE one.
+_Where we depart_: a deleted service takes its dashboards with it, so
+deployment practice never needed the word. Ours do not — checks live in a
+different repo from the things they watch — and a check must survive
+[[Transposition continuity]]: when a subject moves bodies the check moves with
+it or is explicitly retired.
+_Realization_: the fleet alarm, 2026-09-20. It derived subjects from beats, so
+any actor that ever beat alarmed forever and no body could be retired: the room
+held two reds and NEITHER was a fault — an EXP-003 Fargate task that
+self-terminated on purpose, and a Daytona body dead four days with nothing to
+act on. Now bound to `docs/agents/bodies.json`;
+`npm run fleet-alarm-checks` 8/8, canaried by removing the binding (6/8, and
+the two that fail are exactly the two false reds).
+_Note_: binding must not become blindness — an undeclared subject that signals
+is REPORTED, never ignored. And retiring a subject REMOVES its check rather
+than silencing it; a silenced check is still a check that can come back.
+_Avoid_: monitoring (the activity); alert hygiene (tidying symptoms rather than
+binding the check)
+
+**Warrant**:
+The inferential license carrying GROUNDS to a CLAIM — nearly always unstated,
+which is where an argument fails rather than where it is examined. Its companion
+is the **qualifier**, the scope the claim actually holds over. The obligation
+here: when a claim's span exceeds the evidence's span, the warrant is WRITTEN,
+and an unwritten one is the defect itself.
+_Provenance_: borrowed (Toulmin, *The Uses of Argument*, 1958 — claim · grounds ·
+warrant · backing · qualifier · rebuttal). Named 2026-09-19 from the Bedrock
+overclaim, which maps exactly: grounds = a 947ms probe, real; claim = "proven";
+warrant = "module success transfers to the route", never written; qualifier =
+"for the module path only", absent.
+_Where we depart_: Toulmin is a CRITIC'S scheme, applied to arguments after the
+fact. We require the warrant at the MOMENT of claiming, because the reader of a
+claim here usually acts on it before anyone audits it — Anak forwarded the
+Bedrock claim to a third party the same hour.
+_Realization_: the kinds of thing that sit in the slot are a REGISTER, not
+vocabulary — `docs/agents/assumption-types.md`, eleven types, seeded from
+mechanical draws over `gaps.jsonl` and grown from incidents.
+_Note_: only the explicit ratchets ([[The ratchet]]). An assumption never
+written cannot be corrected, inherited or refined, so implicit reasoning
+produces gains that die with the session. Making warrants explicit is not
+hygiene; it is the precondition for the ratchet gripping at all.
+_Avoid_: assumption (the genus, and unactionable alone); reasoning
+
+**Level transfer**:
+Concluding about a MEMBER from evidence about its CLASS. Not weak evidence for
+the individual claim — evidence about a different question, and aggregation can
+INVERT a relation rather than merely dilute it.
+_Provenance_: borrowed (the ecological fallacy — Robinson 1950, where illiteracy
+and foreign birth correlated POSITIVELY across US states and NEGATIVELY across
+individuals; Simpson's paradox is the formal shape, the atomistic fallacy the
+converse, the fallacy of division the classical form). Named 2026-09-19 at
+Anak's framing: reasoning about a person from their group's classification is
+flawed at the altitude, not merely imprecise.
+_Where we depart_: informal logic treats it as an inference error to be
+avoided; we treat it as a SCOPING RULE with an existing instance — the
+[[Resource algebra]]'s certificates are already scoped `(candidate × rubric ×
+date)`, and EXP-006 says outright "never System One models as a class". That
+sentence IS this law, written at one site and never generalised — which makes
+it the founding case of [[Read-across]] as well.
+_Avoid_: generalization (the useful act); stereotype (the social sense only)
+
+**Forcing function**:
+A constraint that will not let the next step happen until something is done —
+as against a habit, which decays. What makes a declaration reliable is that its
+slot cannot be left blank unnoticed.
+_Provenance_: borrowed (Norman, *The Design of Everyday Things*; kin to [[The
+Norman triad]] already here).
+_Where we depart_: Norman's are physical interlocks — the key will not leave the
+ignition until the car is in park, so the error is IMPOSSIBLE. Ours act on
+generated text, where an empty slot is merely VISIBLE. That is a weaker
+instrument and the entry says so, because over-trusting it is the way this term
+would do harm.
+_Realization_: the EXP declaration is the proven instance — Objective,
+Invariants, Determinism statement, Oracle, Controls N/C/M, refused by
+`exp-check` when incomplete. It binds EXPERIMENTS only; claims in conversation
+are orders of magnitude more frequent and carry no form at all. That gap is the
+open work.
+_Avoid_: checklist (a list, with no interlock); guard (ours, and structural)
+
+**Projection is not a witness**:
+A projection may be RENDERED from a fact; a fact may never be CONCLUDED from a
+projection. A check attached to a rendering inherits every defect of whatever
+produced the rendering — silently, because a rendering looks like the thing it
+renders. The corollary the projection law did not state: that law says surfaces
+derive FROM the record; this says nothing derives FROM the surfaces.
+_Provenance_: coined 2026-09-18, at Anak's catch that gating on a GitHub label
+means gating on what an agent happened to apply, not on the state it stood for.
+Third member of a family already in `CLAUDE.md`: *only a file can say what a
+file contains*, and *a cast is a promise, not a check* — naming it makes the
+family visible as one rule rather than three habits.
+_Avoid_: don't trust the UI (a rule about people, not about where a check binds)
+
+**Attachment point**:
+The layer a gate, check or subscriber READS: the substrate (the fact as stored)
+or a projection of it. Claims two things at once — a gate on a projection
+inherits the projector's defects, AND it does not transpose, because the
+projection belongs to whichever system renders it while the substrate is ours.
+Portability is therefore not a property added later; it is a consequence of
+where the check was attached.
+_Provenance_: coined 2026-09-18. Adjacent to the SEAM vocabulary `/work-graph`
+uses — a seam is where two things meet; an attachment point is which side of it
+a check binds to.
+_Realization_: open, and named as open. The work-graph signal layer is the
+instance being decided — GitHub label webhooks as INGEST appending to the
+record, with the router subscribing to the record rather than to GitHub. Today
+nothing does this: `src/lib/notify/` is written and imported by no caller but
+its own test.
+_Avoid_: layer, level (neither names the binding decision)
+
 **The Norman triad (design model · system image · user model)**:
 The three states every built surface lives in, and the chain that must hold:
 the DESIGN MODEL (what the maker believes and intends), the SYSTEM IMAGE
@@ -2156,6 +2422,74 @@ _Realization_: this glossary is the ratchet's tooth-rack; the mint
 ritual is its pawl-click; CLAUDE.md's session-load is the engagement.
 _Avoid_: learning (one mind, no pawl); knowledge base (a pile, not a
 climbing mechanism); progress (the effect, not the mechanism)
+
+**Transposition continuity**:
+A concept's own signal shows NO GAP across a change of body — measured on the
+UNION of its bodies, never on either one. Bodies start and stop; the thing they
+carry may not. The criterion is the concept's cadence, not any body's health,
+so a venue can die mid-move without the concept dying with it.
+_Provenance_: borrowed (live migration — moving a RUNNING virtual machine
+between hosts without stopping it; blue-green and canary release are special
+cases concerned with traffic and rollback). Named 2026-09-20 by Anak: "the same
+concept demands different bodies, but it still should not die — the cadence
+doesn't go silent during the transposition."
+_Where we depart_: deployment practice measures continuity AT the cutover and
+then forgets it. Ours is auditable retrospectively for as long as the record
+holds, because every beat is a row — so the union gap is a number anyone can
+recompute months later. That turns continuity into a property with a RESIDUAL
+rather than a procedure somebody followed, which is the difference between
+`evidential` and `habitual` on the [[Enforcement grade]].
+_Realization_: the beat lift, 2026-09-20. Lambda's first beat 08:56:26; the
+codespace kept beating 23 beats past that point; union 74 beats, largest union
+gap 300s, never silent. Honest note kept deliberately: the overlap happened
+because the old body was not switched off, not because an overlap was planned.
+The property held; the intent was absent, and a property that holds by accident
+is `habitual` until something enforces it.
+_Avoid_: zero-downtime (an availability claim about a SERVICE — this is about a
+concept, which may have no users at all); migration (the act, not the property)
+
+**Sourcing posture**:
+Whether a capability is **sole-sourced** (only one provider exists — a single
+point of failure nobody chose), **single-sourced** (one chosen while
+alternatives exist — a decision, therefore revisitable and owing a reason), or
+**multi-sourced** (alternatives QUALIFIED in advance, so switching is a routing
+change rather than a project). The distinction the word earns: with no overlap
+there is no decision; with overlap there is always one, and leaving it implicit
+does not make it absent.
+_Provenance_: borrowed (supply-chain sourcing, where sole/single/dual-source and
+supplier QUALIFICATION are the standing vocabulary). Named 2026-09-19 from
+Anak's framing: "if it's non-overlapping then you always use that … but if it's
+overlapping, then there have to be a thing you should try for first."
+_Where we depart_: manufacturing qualifies a supplier once and holds the
+qualification; ours is a [[Resource algebra]] CERTIFICATE, scoped `(candidate ×
+rubric × date)` — so a posture DECAYS and must be re-earned. A multi-sourced
+capability whose alternatives were qualified a quarter ago is single-sourced
+again and does not know it.
+_Realization_: the video-in adapter is the founding instance — Supadata
+single-sourced until 2026-09-19, multi-sourced the moment TranscriptAPI was
+qualified behind the same seam (#153). [[Execution-spec]] names the CHAMPION;
+this names the bench.
+_Avoid_: vendor lock-in (the failure, not the posture); redundancy (availability
+only — this is also about cost and quota)
+
+**Failover order**:
+The declared sequence of qualified providers behind ONE door, together with the
+condition that advances it. Declared, because an undeclared order is exactly the
+path-picking `docs/agents/routes.md` exists to forbid — the door stays singular
+for the caller, and the switching happens BELOW the line where judgment
+operates.
+_Provenance_: borrowed (failover chains; the circuit breaker — Nygard, *Release
+It!* — for the advance-and-stop-calling mechanism), 2026-09-19.
+_Where we depart_: ordinary failover advances on HEALTH — the provider is down.
+Ours advances on **budget exhaustion** as readily as on failure, so the trigger
+is economic and a perfectly healthy provider is skipped for being spent. That
+also means the breaker must open per-BUDGET-WINDOW, not per-error: a
+`limit-exceeded` is not retryable this month and is fully retryable next.
+_Realization_: `scripts/experiments/fetch-transcripts.mjs`. Before 2026-09-19 it
+held one provider, no quota handling, and no fallback — so a single
+`limit-exceeded` failed an entire batch, which is how a 15-video queue stalled.
+_Avoid_: retry (the same door again); load balancing (spreads across peers —
+this is an ordered preference with a stop)
 
 **Resource algebra**:
 The laws of well-spent resources (tokens, compute, money, model access),
@@ -3407,6 +3741,61 @@ _Realization_: Andres's speed_to_lead — Act 1 is his running system; the
 hinge is docs/record/speed-to-lead-mapping-2026-0907.md
 _Avoid_: MVP-then-rewrite (hides the hinge), refactor (code-scale only)
 
+**Legibility**:
+A structure is legible when a person can tell where a thing goes without being
+told. The load it removes is the sorting a reader would otherwise do; the sign
+is short because the contents are coherent, not the other way round.
+_Provenance_: borrowed (Kevin Lynch, *The Image of the City*, 1960 —
+"legibility", the ease with which a place's parts can be recognised and
+organised into a coherent pattern; he coined "wayfinding" in the same book).
+Named 2026-09-18 from Anak's example: a person looking for a toilet reads one
+sign and the question of where is lifted off them.
+_Where we depart_: Lynch designs for someone walking through a space they can
+SEE. Our parts are invisible until entered and are entered by routing, so a
+wrong sign costs no detour — it routes confidently into somewhere nobody
+re-checks. Hence [[Room]]'s occupancy obligation.
+_Collision_: **wayfinding** is TAKEN in this repo, at another altitude — the
+`/wayfinder` skill charts a route through fog for work too big for one session.
+Use *legibility* for the property; never "wayfinding" for it.
+_Avoid_: discoverability (whether a thing can be found at all — this is whether
+its PLACE is obvious); intuitive
+
+**Near-decomposability**:
+The test for where a boundary goes: interaction DENSE within a part and SPARSE
+between parts. It converts "how should this be chunked" from taste into a
+measurement, and it says when NOT to add a boundary — a wall drawn across a
+dense region is paid for in cross-referencing forever.
+_Provenance_: borrowed (Herbert Simon, "The Architecture of Complexity", 1962 —
+hierarchic systems are near-decomposable: strong intra-component and weak
+inter-component interaction).
+_Realization_: the semantics [[Room]] (rulings share a glossary and a mode, and
+share almost nothing with a client deadline); `docs/agents/storage.md`'s
+shelves; and DDD's bounded contexts, which are the same idea under another name
+— worth noticing, because it means the slides and the rooms argument were one
+argument arriving twice.
+_Avoid_: modular (the effect, not the test); separation of concerns (a slogan
+with no measurement in it)
+
+**Room**:
+A bounded set of decisions sharing a MODE, with a sign short enough to route by
+and an occupancy count visible from outside. The mode is the point: ruling on a
+mint loads the glossary and its traditions; ruling on a deliverable loads the
+client and the deadline. Interleaving them costs a mode change per item, which
+is what breaks flow — not the volume.
+_Provenance_: coined 2026-09-18, at Anak's "each room has a purpose, and people
+who want to do something know where to go". Tradition: architectural
+programming (deciding what rooms a building needs and how they relate, before
+design).
+_Where we depart_: a physical room is seen from outside; ours is not, so
+**every room owes an occupancy count to a surface beyond itself** — the pit
+wall says how many wait in each. That obligation is the whole content of the
+term, and without it a room is just a place work goes quiet.
+_Note_: the cut that earns a room is [[Near-decomposability]], and the second
+test is batchability — semantic rulings batch (independent, untimed), client
+decisions do not.
+_Avoid_: channel, topic (transports that may carry a room, and may not);
+category (a filing idea with no mode in it)
+
 **Execution-spec**:
 A capability — an abstract action-taker, of which MCP tools, CLIs, local
 functions and services are all one category — bound to its currently-champion
@@ -3463,6 +3852,98 @@ address) · ORC-1, the first blocker written this way — and the run of "blocke
 on OPS_LOG_DB_URL" lines before it, which are what the rule is against.
 _Avoid_: status update (reports state and asks nothing), escalation (names a
 direction, not a standard), "FYI", "just flagging"
+
+**Read-across**:
+Applying an established finding to every structurally similar site, rather than
+to the site you happened to be standing on. The obligation is a SEARCH with a
+stated reach; a reach that could not be taken is reported UNKNOWN, never clean.
+_Provenance_: borrowed (regulatory science and safety engineering — read-across
+between structurally similar substances; in aviation and nuclear, the mandatory
+fleet-wide applicability review after an incident). Named 2026-09-19 at Anak's
+question: how does a proven experimental finding get adopted back into what was
+already built, instead of being fixed just-in-time wherever someone trips on it.
+_Where we depart_: a fleet is ENUMERABLE and our sites are not, so read-across
+here cannot be a checklist over a known population — it is a search obligation
+whose reach is declared, which makes [[Assumption type 5 · Reach]] its standing
+failure mode.
+_Realization_: HALF-BUILT and it says so. `npm run facts dirty` already flags
+every belief citing a superseded fact — the invalidation half, working, 13 found
+on first run. But `scripts/facts.mjs` contains ZERO references to experiments,
+so EXP verdicts — the most rigorously established facts we produce — never enter
+the graph, cannot be cited, and cannot supersede anything. Two wires missing
+from a mechanism that runs.
+_Avoid_: rollout (one-directional and scheduled); refactor (code shape)
+
+**Correction · corrective · preventive**:
+The three depths of response to a finding, so that "we fixed it" stops being
+ambiguous about which happened. **Correction** repairs this instance;
+**corrective action** removes the cause so it cannot recur here; **preventive
+action** acts where it has not happened yet.
+_Provenance_: borrowed (ISO 9001 / the quality-system CAPA vocabulary — which is
+also the corpus this product serves, so the words arrive already meaning this to
+a Thai government reader).
+_Realization_: measured 2026-09-19 — nearly every incident this epoch was a
+CORRECTION. The dev-supervisor fix (`c17894b`) was the first corrective action:
+it removed the cause rather than restarting the server again. Nothing yet has
+been preventive, and naming that is the point of holding three words instead of
+one.
+_Note_: [[Read-across]] is how a corrective action becomes preventive — the
+finding travels to sites that have not failed yet.
+_Avoid_: fix (collapses all three); mitigation (a fourth thing — reducing impact
+without addressing cause)
+
+**Continuous documentation**:
+Deliverable documents derived from an append-only record at read time, rather
+than authored at a moment. The document is never the source of truth and can
+always be discarded; what is kept is the log it projects from. Marginal cost
+per document approaches zero, and staleness becomes impossible — nothing is
+stored that could go stale.
+_Provenance_: borrowed (continuous delivery), Anak 2026-09-18, reasoning about
+the 24 ISO work products the Wewebplus contract names but never gives a form.
+_Tradition_: CD — every change to source triggers a build, so the shippable
+artifact is always current and never hand-maintained.
+_Where we depart_: CD builds an artifact FROM SOURCE and ships it as the
+product; here the record is not source, the artifact is a projection of
+EVIDENCE, and there is no build to keep green whose failure blocks anything.
+_Avoid_: doc generation (implies a one-way build); living document (implies a
+stored thing being edited)
+
+**Pinned cut**:
+A projection frozen at a position in the record, and reproducible from that
+position forever. What a person approved is therefore re-derivable and
+diffable against today — stronger provenance than a file somebody wrote. A
+Design Freeze is a pinned cut, not a separate ceremony.
+_Provenance_: borrowed (bitemporality — already carried by the ops-log's `at`
+vs `landed_at`), 2026-09-18.
+_Tradition_: bitemporal modelling — a store answers both "what is true" and
+"what did we believe at time T", so a past view is reconstructed rather than
+overwritten. Kin: point-in-time recovery; a git tag.
+_Where we depart_: a bitemporal store reconstructs the DATA as-of a time; a
+pinned cut reconstructs a RENDERING, so the projection FUNCTION is part of what
+must be pinned — a changed renderer invalidates the cut with the record
+untouched. That half has no counterpart in the tradition and is the easiest to
+forget.
+_Avoid_: snapshot (implies a stored copy — a pinned cut stores only a
+position); version
+
+**As-built / as-designed**:
+The two halves of a projection that runs past the present: AS-BUILT is folded
+from the record and is evidenced; AS-DESIGNED is intent that has not happened.
+They must not render identically — a document where the two are
+indistinguishable asserts as built what was only planned, which is the answer
+contract's worst failure wearing a new costume.
+_Provenance_: borrowed (engineering document control — design drawings vs
+as-built/record drawings), 2026-09-18.
+_Tradition_: construction and plant engineering keep the two document sets
+separate for the life of an asset, precisely because the built thing diverges
+from the drawn one.
+_Where we depart_: construction maintains TWO artifacts; we derive both from
+one log, so the distinction is a per-claim MARKER inside a single rendering.
+That makes conflating them possible in a way it is not on a drawing board —
+which is why the rule has to be written, rather than being enforced by the
+filing cabinet.
+_Avoid_: current vs future state; plan (none carries the evidenced /
+not-evidenced distinction that is the entire point)
 
 ## Addressing
 

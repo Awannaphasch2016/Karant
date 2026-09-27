@@ -15,6 +15,8 @@ import { checkThaiCorrectness } from "./rules/thai.mjs";
 import { checkMcpSurface } from "./rules/mcp-surface.mjs";
 import { checkMessageKeys } from "./rules/messages.mjs";
 import { checkCommandList } from "./rules/commands.mjs";
+import { checkOracle } from "./rules/oracle.mjs";
+import { checkHookPlacement } from "./rules/hook-placement.mjs";
 import { checkSharedVocabulary } from "./rules/vocabulary.mjs";
 import { checkBuildVerdict } from "./rules/build-verdict.mjs";
 import { checkMermaidBundlePath } from "./rules/mermaid.mjs";
@@ -27,6 +29,7 @@ import { checkCompletionClaims } from "./rules/claims.mjs";
 import { checkOneDoor } from "./rules/one-door.mjs";
 import { checkInternalLinks, checkLinkFragments } from "./rules/routes.mjs";
 import { checkFileManifest } from "./rules/manifest.mjs";
+import { checkKnowledgeIndex } from "./rules/knowledge-index.mjs";
 import { checkStyleClasses, checkNativeDialogs, checkTableOverflow, checkUtilitiesNotCancelled } from "./rules/styles.mjs";
 
 /** Every guard family, in the order the report prints them. */
@@ -37,6 +40,8 @@ const SUITE = [
   checkMcpSurface,
   checkMessageKeys,
   checkCommandList,
+  checkOracle,
+  checkHookPlacement,
   checkSharedVocabulary,
   checkBuildVerdict,
   checkMermaidBundlePath,
@@ -54,6 +59,7 @@ const SUITE = [
   checkTableOverflow,
   checkUtilitiesNotCancelled,
   checkFileManifest,
+  checkKnowledgeIndex,
 ];
 
 const RESET = "[0m";

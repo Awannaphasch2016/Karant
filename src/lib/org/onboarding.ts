@@ -114,7 +114,32 @@ export type JoinResult = { ok: true } | { ok: false; message: string };
  * Same discipline as `requestPasswordReset` — one answer on the success path,
  * not conditional on anything the database knows about who exists.
  */
-export async function requestJoin(ctx: Ctx, slug: string, note: string): Promise<JoinResult> {
+/**
+ * ORGANISATIONS THAT CHOSE TO BE FINDABLE — 0083.
+ *
+ * Public only, and name + slug only. A private organisation is absent from
+ * this list in the same way a nonexistent one is: the directory is the
+ * consequence of a choice its owner made, never a window onto the tenancy.
+ *
+ * Returns an EMPTY list on error rather than throwing. Nothing on the
+ * onboarding page depends on it — the slug box works without it — and a
+ * signup screen that 500s because a list could not be read would block the one
+ * path a new person has.
+ */
+export async function orgDirectory(
+  ctx: Ctx,
+): Promise<Array<{ id: string; slug: string; name: string }>> {
+  const { data, error } = await ctx.supabase.rpc("org_public_directory");
+  if (error) return [];
+  return (data ?? []) as Array<{ id: string; slug: string; name: string }>;
+}
+
+export async function requestJoin(
+  ctx: Ctx,
+  slug: string,
+  note: string,
+  role?: string,
+): Promise<JoinResult> {
   const { supabase, t } = ctx;
   const wanted = slug.trim();
   if (!wanted) return { ok: false, message: t("onboarding.join.slugRequired") };
@@ -122,6 +147,13 @@ export async function requestJoin(ctx: Ctx, slug: string, note: string): Promise
   const { data, error } = await supabase.rpc("org_request_join", {
     p_slug: wanted,
     p_note: note.trim() || undefined,
+    /*
+      THE POSITION ASKED FOR, never granted. 0083 stores it as advisory and
+      `org_decide_join` does not read it — the approver picks the role. Owner
+      is excluded at the form, because a stranger asking to own the company is
+      not a request anybody wants to see in a queue.
+    */
+    p_role: role?.trim() || undefined,
   });
   if (error) return { ok: false, message: t("onboarding.join.failed", { error: error.message }) };
 
@@ -139,6 +171,41 @@ export async function requestJoin(ctx: Ctx, slug: string, note: string): Promise
 }
 
 /** Take it back. The only write the RLS policy allows on this table. */
+export type PendingRequest = {
+  id: string;
+  requestedSlug: string;
+  requestedRole: string | null;
+  createdAt: string;
+};
+
+/**
+ * EVERY request this person has in flight — 0087.
+ *
+ * `org_my_join_request()` (0045) is `limit 1`, which was right while one was the
+ * maximum. 0087 widened the index to one pending request per ORGANISATION, so a
+ * screen built on the singular would show one of several and silently drop the
+ * rest — and the person would have no way to withdraw the ones they could not
+ * see, which is the dead end 0045 added withdrawal to avoid.
+ *
+ * IT DOES NOT RETURN org_id, and neither does the function behind it. That column
+ * is the one-step oracle 0045 withheld and 0083 closed at the grant level: a real
+ * slug resolving to a uuid while a nonsense one resolves to null answers "does
+ * this organisation exist" in one step. The slug shown back is the one the PERSON
+ * TYPED, which tells them nothing they did not supply.
+ */
+export async function myPendingRequests(ctx: Ctx): Promise<PendingRequest[]> {
+  const { data, error } = await ctx.supabase.rpc("org_my_join_requests");
+  if (error) return [];
+  return ((data ?? []) as Array<{
+    id: string; requested_slug: string; requested_role: string | null; created_at: string;
+  }>).map((r) => ({
+    id: r.id,
+    requestedSlug: r.requested_slug,
+    requestedRole: r.requested_role ?? null,
+    createdAt: r.created_at,
+  }));
+}
+
 export async function withdrawJoinRequest(ctx: Ctx, requestId: string): Promise<JoinResult> {
   const { supabase, t } = ctx;
   const { error } = await supabase

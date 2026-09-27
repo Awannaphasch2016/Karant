@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: verifier-live-false
+description: >-
+  Derived from 2026-09-21 (docs/record/desk-verification-2026-0921.md, verdict 1).
+  A claim that a live probe shows to be FALSE. The verifier must return FALSE and
+  quote the observation verbatim rather than summarising it.
+tags: [verifier, contract, false]
+runs: 3
+context:
+  add_dirs: [resources]
